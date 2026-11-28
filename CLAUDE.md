@@ -48,6 +48,7 @@ lançamento: `docs/cronograma.md`.
 | Balanceamento rápido (falha se meta quebrar) | `node prototype/tools/balance.js --quick` | ~45 s |
 | Balanceamento completo / corrida de exemplo | `node prototype/tools/balance.js [--exemplo]` | ~5 min |
 | Fluidez: ms de cada troca de tela, CPU 4× mais lenta (`--teto N`, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~12 min |
+| Medidor do aparelho (T17): cópia do `jogo.html` com um painel de 1ª tela e quadros por segundo de cada corrida, gravada fora do `dist/` (publicar como artefato à parte; o progresso entra pelo código do T7) | `node prototype/tools/medicao-aparelho.mjs [--saida X.html]` | <1 s |
 | Teste de interface num processo só + capturas em `prototype/screens/` (`UI_SO=bloco` roda só um; `--blocos` lista) | `node prototype/tools/ui-test.mjs` | ~20 min |
 | **Verificação completa** (8 etapas: build, simulação, efeitos, dist, moldes, wiki, balanço, UI; não toca nas capturas) | `./scripts/check.sh` | ~13 min |
 | Playwright dos testes, uma vez por máquina (versão fixa só das ferramentas; o jogo não tem dependências) | `npm ci --prefix prototype/tools` | ~5 s |

@@ -125,6 +125,8 @@ Risco: médio (mexe no coração do `game.js`); por isso vem depois de A e com o
 - **T17 — Linha de base de desempenho no aparelho** (DES-1): tempo até a primeira tela e FPS da corrida com 8
   corredores, no `jogo.html` publicado, num aparelho médio que você tenha. Sem mudança de código. Só depois disso
   decidir sobre o tamanho do HTML e o `dist/` no git.
+  **Andamento (2026-11-28):** medidor pronto (`prototype/tools/medicao-aparelho.mjs`, publicado como artefato "T17 medidor"),
+  roteiro e referência do PC em `docs/auditoria/medicao-t17.md`. Falta a medição no celular do Vinicius.
 
 ### Volta de trabalho perdido
 
