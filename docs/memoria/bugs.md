@@ -5,6 +5,7 @@ apague a linha (e registre em `decisoes.md` se virar decisão). O que depende de
 empacotamento está em `docs/cronograma.md`; as decisões de design em aberto, em `docs/exemplos.md` §5.
 
 ## Desempenho da corrida
+- **Corrigido em 2026-11-29 (V1, engasgo na largada):** a tela "Largar!" aquece os moldes dos corredores (todos os climas de cor) e a região antes do toque (`aqueceLargada`, `prototype/src/game.js`); CPU 4×: 950 → ~200 ms no maior quadro. Sobra: a região viva das viradas de clima e o idle da contagem (`moldeIdle`/`fatia`, `prototype/src/sprites.js`) em quadros de 50–83 ms (CPU 4×) — `docs/auditoria/medicao-t17.md` §6.
 - **Corrigido em 2026-11-24 (subidas engasgando no celular):** a hachura diagonal das subidas era pintada com ~19
   preenchimentos por padrão (`createPattern`) com a origem deslocada, e o relevo lia o buffer do quadro no meio dele
   (`deslocaFaixa`). No S24 FE (WebView, GPU), a seção custava 3,5–4,2 ms em média e até 20–28 ms por quadro numa subida

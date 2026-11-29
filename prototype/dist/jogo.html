@@ -17285,6 +17285,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var DV = null, DEV_MODE = false, DEV_BUILD = false, devHooks = null;
   // Preparação (D2): relógio parado = a sala nunca larga sozinha (os testes de interface; o jogo de produção nunca para)
   var relogioParado = false;
+  // V1: o aquecimento da tela "Largar!" desligado (só os testes de interface, para comparar a imagem com e sem ele)
+  var semAquecerLargada = false;
   
   // ?quadro=<segundos>: o relógio da animação ambiente parado nesse instante (cenas das abas, arena do desafio, cavalos
   // parados), para as capturas oficiais saírem iguais a cada vez; a corrida não muda. Só apresentação (vale também no jogo de produção: a captura do jogo.html).
@@ -22839,17 +22841,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // e continuam preparadas no toque). Só desenho: nada lê nem grava o save, nada sorteia.
   var AQUECE_FATIA_MS = 6, aqueceLarg = null;
   function aqueceLargada(L) {
-    if (!L || L.sim) return;
+    if (!L || L.sim || semAquecerLargada) return;
     var eu = L.racers[L.playerIdx], chave = L.seed + '|' + (eu && eu.horse.uid) + '|' + L.cond.weather;
     if (aqueceLarg && aqueceLarg.chave === chave) return;
     var regiao = regiaoDaPista(L), fila = [];
     fila.push(function () { SP.prepararRegiao(regiao, ['nublado', 'chuva', 'nevoa']); });
     if (!reduced() && SP.prepararRegiaoViva) fila.push(function () { SP.prepararRegiaoViva(regiao, [L.cond.weather]); });
-    // o jogador primeiro (o cavalo que a câmera segue)
+    // o jogador primeiro (o cavalo que a câmera segue); o clima inicial primeiro e depois os outros climas que mudam a cor
+    // do cavalo: as viradas saem da simulação, que ainda não existe, então vão todos (o toque usa os que a corrida tiver)
     var ordem = L.racers.map(function (r, q) { return q; });
     ordem.sort(function (a, b) { return (b === L.playerIdx) - (a === L.playerIdx); });
-    ordem.forEach(function (q) {
-      fila = fila.concat(SP.passosCavalo(opcoesCavaloCorrida(L, q, visuaisDaCorrida(L, q), L.cond.weather)));
+    var climas = [L.cond.weather].concat(['sol', 'nublado', 'chuva', 'nevoa'].filter(function (c) { return c !== L.cond.weather; }));
+    climas.forEach(function (cl) {
+      ordem.forEach(function (q) { fila = fila.concat(SP.passosCavalo(opcoesCavaloCorrida(L, q, visuaisDaCorrida(L, q), cl))); });
     });
     var A = aqueceLarg = { chave: chave, fila: fila, stats: { chave: chave, passos: fila.length, feitos: 0, pronto: !fila.length, maiorFatiaMs: 0 } };
     FX._stats.aquecimento = A.stats;

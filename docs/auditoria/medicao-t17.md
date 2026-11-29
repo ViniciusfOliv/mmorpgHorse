@@ -103,3 +103,35 @@ começo da corrida, e é lá que ficam os engasgos: **2 a 3 quadros travados no 
     empacotamento para o Play.
 - **Engasgo na largada** (0,1 a 0,4 s no 1º segundo de toda corrida): candidato a ticket da Fase 2, para achar a causa
   e preparar o que for preciso antes da largada.
+
+## 6. Depois do V1 (2026-11-29, ramo `fix/v1-engasgo-largada`)
+
+**A causa:** no toque no "Largar!", o jogo recoloria os moldes de todos os corredores, em todos os climas da corrida, e
+pré-desenhava a região. No perfil com a CPU 4× mais lenta, isso dava um quadro de 950 ms. Os primeiros quadros também
+montavam a região viva.
+
+**O conserto:** a tela "Largar!" prepara isso antes, em fatias de até 6 ms:
+- os cavalos em todos os climas que mudam a cor do cavalo, o clima inicial primeiro;
+- a região nos climas de paleta;
+- a região viva no clima inicial.
+
+Tudo sai do que a sala já mostra, sem a simulação. O cache dos moldes passou a ser limpo ao entrar na tela "Largar!",
+não na corrida. Se o jogador tocar antes do fim, o que falta é feito na hora, como antes.
+
+**PC, CPU 4× mais lenta, sala aquecida:**
+
+| | maior quadro do toque até 1,5 s |
+|---|---|
+| antes | 950 ms |
+| depois (bloco `largada-aquecida` do `ui-test`) | 183 a 217 ms |
+| depois (perfil com o medidor, que pesa um pouco) | 233 a 267 ms |
+
+Os quadros recoloridos no toque passaram a ser zero.
+
+**O que sobra:** quadros de 50 a 83 ms espalhados no 1º meio segundo (CPU 4×), vindos de duas coisas:
+- a região viva dos climas das viradas, que só se conhecem depois de pagar;
+- o idle dos cavalos na contagem (`moldeIdle`/`fatia`, `sprites.js`).
+
+Não entram neste ticket.
+
+**Falta:** a nova medição do Vinicius no celular, com o medidor republicado.

@@ -559,6 +559,8 @@ try {
   // ---------------- V1 (Fase 2): a tela "Largar!" aquece os cavalos e a região; o toque não recolore nada no clima inicial ----------------
   if (quer('largada-aquecida')) {
     const label = 'largada-aquecida'
+    // quadros de molde recoloridos até agora, somados em todos os climas (cacheStats().moldesPorClima)
+    const recoloridos = (pp) => pp.evaluate(() => Object.values(window.Sprites.cacheStats().moldesPorClima).reduce((x, y) => x + y, 0))
     const pg = await newPage(browser, { width: 390, height: 844 }, label)
     const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
     try {
@@ -573,15 +575,108 @@ try {
         if (a.sim || a.gold !== g0) problems.push(`${label}: o aquecimento calculou a corrida ou mexeu no Ouro ${JSON.stringify(a)}`)
         if (!(a.passos > 0) || a.feitos !== a.passos) problems.push(`${label}: aquecimento incompleto ${JSON.stringify(a)}`)
         const clima = await pg.evaluate(() => window.__galope.ui.lobby.cond.weather)
-        const antes = await pg.evaluate(() => window.Sprites.cacheStats().moldesPorClima)
+        const antes = await recoloridos(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
         await pg.waitForSelector('#pista')
-        const depois = await pg.evaluate(() => window.Sprites.cacheStats().moldesPorClima)
-        if ((depois[clima] || 0) !== (antes[clima] || 0)) problems.push(`${label}: o toque recoloriu ${(depois[clima] || 0) - (antes[clima] || 0)} quadros no clima inicial (${clima})`)
+        const depois = await recoloridos(pg)
+        if (depois !== antes) problems.push(`${label}: o toque recoloriu ${depois - antes} quadros (clima inicial ${clima})`)
         notes[label] = { aquecimento: a, clima, antes, depois }
       }
     } catch (e) { problems.push(`${label}: ${e.message}`) }
     await pg.context().close()
+
+    // a sala com o gêmeo (para a troca na preparação) e a Brasa; devolve a página na tela "Largar!"
+    const abreSala = async (pp, gemeo) => {
+      await pp.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await pp.waitForSelector('#t-estabulo')
+      if (gemeo) await pp.evaluate(() => {
+        const s = window.__galope.state, b = s.mounts[0], g = JSON.parse(JSON.stringify(b))
+        g.uid = 'm2'; g.name = 'Gêmeo'; s.mounts.push(g); s.nextUid = Math.max(s.nextUid, 3); s.stableSlots = Math.max(s.stableSlots, 2)
+      })
+      await pp.locator('[data-acao="aba"][data-id="correr"]').click()
+      await pp.locator('[data-acao="procurar"]').click()
+      await pp.waitForSelector('#t-largada')
+    }
+    const aq = (pp) => pp.evaluate(() => window.RaceFx._stats.aquecimento || null)
+
+    // 1. a conta do teste mede de verdade: com o aquecimento desligado (gancho de teste), o mesmo toque recolore os
+    //    quadros no clima inicial. Mesma imagem: a corrida acha no cache os quadros com a MESMA chave (cores, marcas,
+    //    jóquei, clima, cena), e o desenho de um quadro só depende do que está na chave (pintaMolde); uma comparação de
+    //    pixels da pista não serve, porque a pista não sai igual nem entre duas corridas aquecidas (relógio, decodificação)
+    const pn = await newPage(browser, { width: 390, height: 844 }, label + ' sem', { init: 'window.__GALOPE_SEM_AQUECER = true' })
+    try {
+      await abreSala(pn, false)
+      await sleep(1500)
+      if (await aq(pn)) problems.push(`${label}: o aquecimento rodou desligado`)
+      const clima = await pn.evaluate(() => window.__galope.ui.lobby.cond.weather)
+      const antes = await recoloridos(pn)
+      await pn.getByRole('button', { name: /^Largar/ }).click()
+      await pn.waitForSelector('#pista')
+      const depois = await recoloridos(pn)
+      if (!(depois > antes)) problems.push(`${label}: sem o aquecimento, o toque devia recolorir ${JSON.stringify({ clima, antes, depois })}`)
+    } catch (e) { problems.push(`${label} sem: ${e.message}`) }
+    await pn.context().close()
+
+    // 2. troca de cavalo na preparação: a chave muda, o aquecimento recomeça e termina, e o toque não recolore
+    const pt = await newPage(browser, { width: 390, height: 844 }, label + ' troca')
+    try {
+      await abreSala(pt, true)
+      const a0 = await aq(pt)
+      await pt.locator('[data-acao="prep-trocar"][data-id="m2"]').click()
+      const t0 = Date.now(); let a1 = null
+      while (Date.now() - t0 < 8000) { a1 = await aq(pt); if (a1 && a1.chave !== a0.chave && a1.pronto) break; await sleep(150) }
+      if (!a1 || a1.chave === a0.chave || !a1.pronto || !/\|m2\|/.test(a1.chave)) problems.push(`${label}: a troca não reaqueceu ${JSON.stringify({ a0, a1 })}`)
+      const clima = await pt.evaluate(() => window.__galope.ui.lobby.cond.weather)
+      const antes = await recoloridos(pt)
+      await pt.getByRole('button', { name: /^Largar/ }).click()
+      await pt.waitForSelector('#pista')
+      const depois = await recoloridos(pt)
+      if (depois !== antes) problems.push(`${label}: depois da troca, o toque recoloriu ${depois - antes} quadros (clima ${clima})`)
+    } catch (e) { problems.push(`${label} troca: ${e.message}`) }
+    await pt.context().close()
+
+    // 3. sair da tela antes do fim (CPU 4× mais lenta, para não dar tempo): o aquecimento para
+    const ps = await newPage(browser, { width: 390, height: 844 }, label + ' saida')
+    try {
+      const cdp = await ps.context().newCDPSession(ps)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+      await abreSala(ps, false)
+      await ps.getByRole('button', { name: /^Voltar/ }).click()
+      await ps.waitForSelector('#t-correr')
+      const f1 = (await aq(ps)).feitos
+      await sleep(1500)
+      const a2 = await aq(ps)
+      if (a2.feitos !== f1 || a2.pronto) problems.push(`${label}: o aquecimento continuou fora da tela ${JSON.stringify({ f1, a2 })}`)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    } catch (e) { problems.push(`${label} saída: ${e.message}`) }
+    await ps.context().close()
+
+    // 4. o engasgo (teto folgado, roda no CI): CPU 4× mais lenta, sala aquecida, o maior intervalo entre quadros do toque
+    //    até 1,5 s depois. Antes do V1: 950 ms (2026-11-29). O tempo de quadro varia com a máquina: o teto só pega a volta
+    //    do engasgo grande; a medição fina é a do medidor do T17.
+    const TETO_LARGADA_MS = 400
+    const pe = await newPage(browser, { width: 390, height: 844 }, label + ' engasgo')
+    try {
+      await abreSala(pe, false)
+      const t0 = Date.now()
+      while (Date.now() - t0 < 8000) { const a = await aq(pe); if (a && a.pronto) break; await sleep(150) }
+      const cdp = await pe.context().newCDPSession(pe)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+      await pe.evaluate(() => {
+        window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
+        window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
+        const f = (t) => { if (u !== null && t <= window.__qAte) { window.__qMax = Math.max(window.__qMax, t - u); u = t } if (t < fim) requestAnimationFrame(f) }
+        requestAnimationFrame(f)
+      })
+      await pe.evaluate(() => window.__qIni())
+      await pe.getByRole('button', { name: /^Largar/ }).click()
+      await sleep(2500)
+      const max = await pe.evaluate(() => window.__qMax)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+      notes[label + ' engasgo'] = { maiorQuadroMs: Math.round(max), teto: TETO_LARGADA_MS }
+      if (!(max > 0) || max > TETO_LARGADA_MS) problems.push(`${label}: maior quadro do 1º segundo e meio da corrida ${Math.round(max)} ms (teto ${TETO_LARGADA_MS}, CPU 4×)`)
+    } catch (e) { problems.push(`${label} engasgo: ${e.message}`) }
+    await pe.context().close()
   }
 
   if (quer('preparacao')) {
