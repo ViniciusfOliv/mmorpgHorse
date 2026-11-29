@@ -1375,8 +1375,9 @@
       // os moldes recoloridos saem só ao entrar e ao sair da corrida (ela enche o cache com os quadros do galope, que os
       // menus não usam, e não aproveita os deles). Entre os menus ficam: os mesmos cavalos voltam (Estábulo ↔ ficha ↔
       // Expedição) e repintar cada um a cada troca custava a maior parte do tempo dela (fluidez, 2026-11-25). Os caches
-      // têm teto em bytes (LRU), então não crescem sem limite.
-      if (screen === 'corrida' || ui.screen === 'corrida') SP.limparCacheMoldes();
+      // têm teto em bytes (LRU), então não crescem sem limite. Vindo da tela "Largar!", a limpeza já foi feita ao entrar
+      // nela: o que ela aqueceu para a corrida fica (V1 da Fase 2).
+      if ((screen === 'corrida' && ui.screen !== 'largada') || ui.screen === 'corrida' || screen === 'largada') SP.limparCacheMoldes();
     }
     // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado do Haras e da Loja
     var voltaMesmaAba = kindOf(ui.screen) === 'sub' && screen === ui.tab;
@@ -2213,6 +2214,7 @@
     if (devHooks) devHooks.render();
     afkLaco();   // o laço do treino AFK (só nas telas dele) e a medição da chance
     prepLaco();   // o relógio da preparação (D2), com o páreo aberto
+    if (ui.screen === 'largada') aqueceLargada(ui.lobby);   // V1: os cavalos e a região da corrida, antes do toque
     // a tela acabou de ser desenhada (hydrate): o 1º passo da animação dos canvas vivos vem um intervalo depois (~70 ms),
     // e não no quadro seguinte, colado na troca (fluidez)
     if (window.performance && ui.screen !== 'corrida') lastIdle = performance.now();
@@ -6265,6 +6267,43 @@
   function opcoesCavaloCorrida(L, q, v, clima) {
     var r = L.racers[q];
     return comVisuais({ palette: r.horse.palette, element: r.horse.element, silks: r.silks, clima: clima }, v);
+  }
+
+  // ---- Aquecimento da largada (V1 da Fase 2). O toque no "Largar!" recoloria os moldes de todos os corredores e montava
+  // a região de uma vez (no celular, de 0,1 a 0,4 s travados no 1º segundo de toda corrida). Agora a tela "Largar!" faz
+  // isso antes, em fatias de até AQUECE_FATIA_MS, com as mesmas chamadas do createRaceView (as chaves do cache batem):
+  // no toque, a corrida acha o cache pronto; o que faltar é feito na hora, como antes. Só usa o que a sala já mostra
+  // (corredores, pista, clima inicial): nunca a simulação, que só existe depois de pagar (as viradas de clima saem dela
+  // e continuam preparadas no toque). Só desenho: nada lê nem grava o save, nada sorteia.
+  var AQUECE_FATIA_MS = 6, aqueceLarg = null;
+  function aqueceLargada(L) {
+    if (!L || L.sim) return;
+    var eu = L.racers[L.playerIdx], chave = L.seed + '|' + (eu && eu.horse.uid) + '|' + L.cond.weather;
+    if (aqueceLarg && aqueceLarg.chave === chave) return;
+    var regiao = regiaoDaPista(L), fila = [];
+    fila.push(function () { SP.prepararRegiao(regiao, ['nublado', 'chuva', 'nevoa']); });
+    if (!reduced() && SP.prepararRegiaoViva) fila.push(function () { SP.prepararRegiaoViva(regiao, [L.cond.weather]); });
+    // o jogador primeiro (o cavalo que a câmera segue)
+    var ordem = L.racers.map(function (r, q) { return q; });
+    ordem.sort(function (a, b) { return (b === L.playerIdx) - (a === L.playerIdx); });
+    ordem.forEach(function (q) {
+      fila = fila.concat(SP.passosCavalo(opcoesCavaloCorrida(L, q, visuaisDaCorrida(L, q), L.cond.weather)));
+    });
+    var A = aqueceLarg = { chave: chave, fila: fila, stats: { chave: chave, passos: fila.length, feitos: 0, pronto: !fila.length, maiorFatiaMs: 0 } };
+    FX._stats.aquecimento = A.stats;
+    function fatia() {
+      if (aqueceLarg !== A) return;   // outra sala ou outro cavalo: esta fila foi descartada
+      if (ui.screen !== 'largada' || !ui.lobby || ui.lobby.sim) { aqueceLarg = null; return; }   // saiu da tela ou largou
+      var t0 = window.performance.now(), dt = 0;
+      do {
+        try { A.fila.shift()(); } catch (e) { /* um passo que falha fica para o toque, como antes */ }
+        A.stats.feitos++;
+        dt = window.performance.now() - t0;
+      } while (A.fila.length && dt < AQUECE_FATIA_MS);
+      A.stats.maiorFatiaMs = Math.max(A.stats.maiorFatiaMs, dt);
+      if (A.fila.length) window.setTimeout(fatia, 0); else A.stats.pronto = true;
+    }
+    if (fila.length) window.setTimeout(fatia, 0);
   }
 
   function createRaceView(L, root, fim, fimTxt) {

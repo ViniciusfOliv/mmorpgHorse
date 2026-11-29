@@ -882,7 +882,8 @@
     }
     ctx.drawImage(horseBase(opts).canvas, x, y, HORSE_W * s, HORSE_H * s);
   }
-  function cacheStats() { return { baseBytes: baseCache.bytes, baseCount: baseCache.map.size }; }
+  // moldesPorClima: quantos quadros de molde já foram recoloridos em cada clima (o teste da largada aquecida, V1)
+  function cacheStats() { return { baseBytes: baseCache.bytes, baseCount: baseCache.map.size, moldesPorClima: Object.assign({}, moldPorClima) }; }
 
   // ===================================================================
   // MOLDES DO PIXELLAB — recolor por paleta em tempo de execução
@@ -936,7 +937,7 @@
   var moldesGeracao = 0;   // descarta um carregamento antigo se loadMolds for chamado de novo
   var CORTE_MAX = 0.1;     // fração da altura do bbox que pode ser cortada no topo de um quadro de altura fixa
   // 64×64×4 = 16 KB por entrada; o teto em bytes é só uma rede de segurança (go() limpa ao trocar de tela)
-  var moldCache = new LruCanvasCache(8 * 1024 * 1024);
+  var moldCache = new LruCanvasCache(8 * 1024 * 1024), moldPorClima = {};
   var sombraCache = new LruCanvasCache(2 * 1024 * 1024);   // sombras dos moldes por quadro, chão e vista (sombraMolde)
   LruCanvasCache.prototype.clear = function () { this.map.clear(); this.bytes = 0; };
   // máscaras da crina para o brilho da raridade (recortadas na crina: poucos KB cada); fora do moldCache, que o
@@ -1338,6 +1339,7 @@
       var M = moldes[nome];
       c = pintaMolde(M, indicesMolde(M, estado, quadro), ancoraMolde(M, estado, quadro), o, vista);
       moldCache.set(key, c);
+      moldPorClima[cl || 'sol'] = (moldPorClima[cl || 'sol'] || 0) + 1;
     }
     return c;
   }

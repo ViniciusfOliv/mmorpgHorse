@@ -40,7 +40,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -556,6 +556,34 @@ try {
   // não grava nada; recarregar mantém a troca e a sala. Com o relógio ligado e o prazo vencido, a sala larga sozinha com m2.
   // Fora da sala (Estábulo), o zero larga em segundo plano: aviso, ponto na aba Correr e a corrida ao tocar nela. Sala de
   // save antigo (sem prazo, rank nem donos) ganha os 12 s cheios ao reaparecer.
+  // ---------------- V1 (Fase 2): a tela "Largar!" aquece os cavalos e a região; o toque não recolore nada no clima inicial ----------------
+  if (quer('largada-aquecida')) {
+    const label = 'largada-aquecida'
+    const pg = await newPage(browser, { width: 390, height: 844 }, label)
+    const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
+    try {
+      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await pg.waitForSelector('#t-estabulo')
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click()
+      await pg.locator('[data-acao="procurar"]').click()
+      await pg.waitForSelector('#t-largada')
+      const g0 = await pg.evaluate(() => window.__galope.state.gold)
+      if (await ate(() => { const a = window.RaceFx._stats.aquecimento; return !!(a && a.pronto) }, 8000, 'o aquecimento da tela Largar')) {
+        const a = await pg.evaluate(() => ({ ...window.RaceFx._stats.aquecimento, sim: !!window.__galope.ui.lobby.sim, gold: window.__galope.state.gold }))
+        if (a.sim || a.gold !== g0) problems.push(`${label}: o aquecimento calculou a corrida ou mexeu no Ouro ${JSON.stringify(a)}`)
+        if (!(a.passos > 0) || a.feitos !== a.passos) problems.push(`${label}: aquecimento incompleto ${JSON.stringify(a)}`)
+        const clima = await pg.evaluate(() => window.__galope.ui.lobby.cond.weather)
+        const antes = await pg.evaluate(() => window.Sprites.cacheStats().moldesPorClima)
+        await pg.getByRole('button', { name: /^Largar/ }).click()
+        await pg.waitForSelector('#pista')
+        const depois = await pg.evaluate(() => window.Sprites.cacheStats().moldesPorClima)
+        if ((depois[clima] || 0) !== (antes[clima] || 0)) problems.push(`${label}: o toque recoloriu ${(depois[clima] || 0) - (antes[clima] || 0)} quadros no clima inicial (${clima})`)
+        notes[label] = { aquecimento: a, clima, antes, depois }
+      }
+    } catch (e) { problems.push(`${label}: ${e.message}`) }
+    await pg.context().close()
+  }
+
   if (quer('preparacao')) {
     const label = 'preparacao'
     const pg = await newPage(browser, { width: 390, height: 844 }, label)
