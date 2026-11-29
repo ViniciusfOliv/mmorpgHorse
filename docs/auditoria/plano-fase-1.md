@@ -126,7 +126,8 @@ Risco: médio (mexe no coração do `game.js`); por isso vem depois de A e com o
   corredores, no `jogo.html` publicado, num aparelho médio que você tenha. Sem mudança de código. Só depois disso
   decidir sobre o tamanho do HTML e o `dist/` no git.
   **Andamento (2026-11-28):** medidor pronto (`prototype/tools/medicao-aparelho.mjs`, publicado como artefato "T17 medidor"),
-  roteiro e referência do PC em `docs/auditoria/medicao-t17.md`. Falta a medição no celular do Vinicius.
+  roteiro e referência do PC em `docs/auditoria/medicao-t17.md`. **Medido no celular em 2026-11-29**: 1ª tela em 0,8 s
+  (cache), corrida de 7 cavalos a 59,4 q/s; engasgo de 0,1–0,4 s no 1º segundo de toda corrida (seção 4 do medicao-t17).
 
 ### Volta de trabalho perdido
 

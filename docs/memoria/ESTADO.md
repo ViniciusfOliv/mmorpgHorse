@@ -23,7 +23,7 @@ T13 (grupo E): a ficha mostra pai e mãe do estábulo com o nome atual e o `#n`.
 T14 (grupo F): a liquidação do fim da corrida e o XP saíram do `game.js` para o `conta.js`, sem mudar nada (400 liquidações iguais à referência gravada antes, no jogo e no Node).
 T16 (grupo F): o saneamento e a migração do save (e o save novo) saíram do `game.js` para o `save.js`, sem mudar nada (1.424 saves iguais à referência gravada antes, no jogo e no Node; dois testes de mutação acusados). Grupo F fechado.
 T7 (grupo B): código do progresso no Perfil e na escolha do 1º cavalo (exportar e restaurar em texto, `Save.codigo`/`Save.lerCodigo`; cópia `:antes-importar`); decisão A (voltar no tempo aceito offline). Grupo B fechado.
-**Próximo:** para fechar a Fase 1, só o T17: medidor e roteiro prontos (`docs/auditoria/medicao-t17.md`, artefato "T17 medidor"); falta o Vinicius medir no celular e mandar o "Copiar resultado"; spec da loja (Gemas, VIP, vagas pagas) quando chegar o bloco 6;
+**Próximo:** para fechar a Fase 1, só o T17: medidor e roteiro prontos (`docs/auditoria/medicao-t17.md`, artefato "T17 medidor"); medido no celular em 2026-11-29 (1ª tela 0,8 s com cache, corrida a 59,4 q/s, engasgo de 0,1–0,4 s na largada); falta o Vinicius decidir a D11 e fechar a Fase 1; spec da loja (Gemas, VIP, vagas pagas) quando chegar o bloco 6;
 tickets em `docs/auditoria/plano-fase-1.md`. O ramo `claude/fluidez` foi integrado (D6, 2026-11-26); `claude/salas-economia` fica como referência.
 
 **Atualização geral de 2026-11-25 (pedido do Vinicius, para trabalhar numa pasta local):** a `main` recebeu a memória da

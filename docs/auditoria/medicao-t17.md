@@ -65,9 +65,40 @@ um deles de 0,6 s. O número do celular é o que vale; a referência só mostra 
 
 ## 4. Resultado no celular
 
-*(a preencher com o texto do "Copiar resultado")*
+Medido pelo Vinicius em 2026-11-29, no artefato "T17 medidor", com o progresso dele importado pelo código do T7.
+
+**Aparelho:** Android 10 no Chrome 158. O navegador esconde o modelo ("K"). Informa 10 núcleos e 8 GB. A tela tem
+384×832 (janela de 384×655) e densidade 2,8. A rede era 4G, mas a página veio do cache (transferida: 0 MB).
+
+**1ª tela:** visível em **792 ms** (o jogo montou a tela aos 756 ms; 1ª pintura aos 792 ms). A página só termina de
+carregar aos 4.220 ms, mas a essa altura a tela já está à vista e respondendo. A carga a frio, pela rede, não foi
+medida.
+
+**Corrida inteira:** a corrida 16, com 7 cavalos, foi vista do começo ao fim. Ela durou 50 s, com 2.969 quadros:
+
+| média | mediana / p95 / p99 | pior quadro | lentos / travadas |
+|---|---|---|---|
+| **59,4 q/s** | 16,7 / 16,8 / 16,9 ms | 160 ms | 5 / 5 |
+
+Ou seja, 60 quadros por segundo o tempo todo, com 5 engasgos.
+
+**Corridas puladas:** as corridas 1 a 15 (4 a 6 cavalos) foram puladas depois de 1 a 4 s. Por isso elas mostram só o
+começo da corrida, e é lá que ficam os engasgos: **2 a 3 quadros travados no 1º segundo de toda corrida, de 92 a
+409 ms**. A mediana fica em 16,7 ms em todas, e a média baixa (17 a 55 q/s) é efeito dos engasgos num trecho curto.
+
+**Conclusões:**
+- A corrida roda a 60 quadros num celular comum. O que aparece é um **engasgo na largada**: 0,1 a 0,4 s nos primeiros
+  quadros de cada corrida. Ele bate com a referência do PC (pior quadro de 633 ms com a CPU 4× mais lenta).
+- A 1ª tela sai em menos de 1 s com o cache. Os 2,6 MB do HTML não pesam na abertura de quem volta ao jogo.
+- **O que ficou de fora:**
+  - a corrida de 8 cavalos (a maior foi de 7 e não sorteou 8). Um cavalo a mais na mesma tela não deve mudar o quadro;
+  - a 1ª abertura sem cache, pela rede.
 
 ## 5. O que decidir depois
 
-- **D11:** o tamanho do `jogo.html` (2,6 MB) e o `dist/` no git, com a 1ª tela do celular na mão.
-- Se a corrida de 8 cavalos no celular tiver muitos quadros lentos: um ticket na Fase 2 para achar os engasgos.
+- **D11:** o tamanho do `jogo.html` (2,6 MB) e o `dist/` no git.
+  - O tamanho do HTML não atrasa a 1ª tela com o cache, então reduzir o HTML não é urgente.
+  - O `dist/` no git (204 MiB de histórico) é uma questão de repositório, não de desempenho. Dá para decidir no
+    empacotamento para o Play.
+- **Engasgo na largada** (0,1 a 0,4 s no 1º segundo de toda corrida): candidato a ticket da Fase 2, para achar a causa
+  e preparar o que for preciso antes da largada.
