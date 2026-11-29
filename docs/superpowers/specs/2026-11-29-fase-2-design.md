@@ -1,6 +1,6 @@
 # Fase 2 — Qualidade visual e experiência (plano)
 
-> **Status: proposta, aguardando aprovação do Vinicius.** Nada daqui começa sem um "sim" para o ticket. Base: a Fase 2
+> **Status: aprovado pelo Vinicius em 2026-11-29.** Cada ticket ainda começa e termina com a aprovação dele. Base: a Fase 2
 > do `docs/roadmap.md`, a auditoria (`docs/auditoria/problemas.md`), as pendências do `docs/memoria/bugs.md` e a
 > medição do T17 (`docs/auditoria/medicao-t17.md`).
 
