@@ -6254,6 +6254,19 @@
   // o nome do corredor na faixa de ordem e na narração: o do cavalo, ou o rótulo que a corrida der (no duelo de ginásio,
   // "Brasa (Cabo Tocha)" quando os dois cavalos têm o mesmo nome; a sala não tem rótulo)
   function nomeDoCorredor(r) { return r.rotulo || r.horse.name; }
+  // As opções de desenho do corredor q na corrida (marcas, jóquei, raridade, porte e o rastro do Mítico, que só a
+  // corrida tem) e as do cavalo num clima: a corrida e o aquecimento da tela "Largar!" usam as mesmas, para as chaves
+  // do cache dos moldes baterem.
+  function visuaisDaCorrida(L, q) {
+    var v = opcoesVisuais(L.racers[q].horse, joqueiDoCorredor(L, q));
+    v.rastro = true;   // rastro de luz do Mítico: só na corrida
+    return v;
+  }
+  function opcoesCavaloCorrida(L, q, v, clima) {
+    var r = L.racers[q];
+    return comVisuais({ palette: r.horse.palette, element: r.horse.element, silks: r.silks, clima: clima }, v);
+  }
+
   function createRaceView(L, root, fim, fimTxt) {
     var sim = L.sim, n = L.n, D = L.cond.distance, hills = L.cond.hills;
     var blocks = L.cond.blocks;
@@ -6417,13 +6430,10 @@
     });
     var poeiras = L.racers.map(function () { return { q: -1, lista: [] }; });
     var visuais = L.racers.map(function (r, q) {
-      var v = opcoesVisuais(r.horse, joqueiDoCorredor(L, q));
-      v.rastro = true;   // rastro de luz do Mítico: só na corrida
+      var v = visuaisDaCorrida(L, q);
       // e em cada clima que a corrida mostra (o inicial e as viradas, que já saíram da seed): a LUT do clima é pré-assada
       // no cavalo, que escurece junto com o fundo (guia de integração, Regra 8)
-      climasDaCorrida.forEach(function (cl) {
-        SP.prepararCavalo(comVisuais({ palette: r.horse.palette, element: r.horse.element, silks: r.silks, clima: cl }, v));
-      });
+      climasDaCorrida.forEach(function (cl) { SP.prepararCavalo(opcoesCavaloCorrida(L, q, v, cl)); });
       return v;
     });
 

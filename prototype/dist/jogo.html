@@ -9384,17 +9384,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // vez na largada). Só o número de quadros do molde decide o laço, e ele mora aqui. Devolve quantos quadros
   // ficaram prontos (0 sem moldes).
   function prepararCavalo(opts) {
+    var passos = passosCavalo(opts);
+    passos.forEach(function (p) { p(); });
+    return passos.length;
+  }
+  // Os mesmos quadros do prepararCavalo, um passo (função) por quadro, para quem quer recolorir aos poucos (a tela
+  // "Largar!" aquece a corrida em fatias, V1 da Fase 2). Sem moldes: lista vazia.
+  function passosCavalo(opts) {
     opts = opts || {};
-    if (!moldsOk) return 0;
-    var nome = chaveMolde(opts.element, opts.porte), M = moldes[nome], n = 0, feitos = {}, q;
+    if (!moldsOk) return [];
+    var nome = chaveMolde(opts.element, opts.porte), M = moldes[nome], passos = [], feitos = {};
     [true, false].forEach(function (idle) {
       var estado = estadoMolde({ idle: idle, jockey: opts.jockey, retrato: opts.retrato });
       if (!estado || feitos[estado]) return;
       feitos[estado] = true;
       var quadros = estado === 'galope' ? M.frames : 1;
-      for (q = 0; q < quadros; q++) { moldeRecolorido(nome, estado, q, opts); n++; }
+      for (var q = 0; q < quadros; q++) passos.push(moldeRecolorido.bind(null, nome, estado, q, opts));
     });
-    return n;
+    return passos;
   }
 
   // Quadro do galope do molde para o contador do sprite por código (pode ser fracionário).
@@ -11792,6 +11799,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     escalaMoldeCompativel: escalaMoldeCompativel,
     limparCacheMoldes: limparCacheMoldes,
     prepararCavalo: prepararCavalo,
+    passosCavalo: passosCavalo,
     moldeCanvas: moldeCanvas,
     _cacheMoldes: cacheMoldes,
     _cacheSilhuetas: cacheSilhuetas,
@@ -22806,6 +22814,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o nome do corredor na faixa de ordem e na narração: o do cavalo, ou o rótulo que a corrida der (no duelo de ginásio,
   // "Brasa (Cabo Tocha)" quando os dois cavalos têm o mesmo nome; a sala não tem rótulo)
   function nomeDoCorredor(r) { return r.rotulo || r.horse.name; }
+  // As opções de desenho do corredor q na corrida (marcas, jóquei, raridade, porte e o rastro do Mítico, que só a
+  // corrida tem) e as do cavalo num clima: a corrida e o aquecimento da tela "Largar!" usam as mesmas, para as chaves
+  // do cache dos moldes baterem.
+  function visuaisDaCorrida(L, q) {
+    var v = opcoesVisuais(L.racers[q].horse, joqueiDoCorredor(L, q));
+    v.rastro = true;   // rastro de luz do Mítico: só na corrida
+    return v;
+  }
+  function opcoesCavaloCorrida(L, q, v, clima) {
+    var r = L.racers[q];
+    return comVisuais({ palette: r.horse.palette, element: r.horse.element, silks: r.silks, clima: clima }, v);
+  }
+
   function createRaceView(L, root, fim, fimTxt) {
     var sim = L.sim, n = L.n, D = L.cond.distance, hills = L.cond.hills;
     var blocks = L.cond.blocks;
@@ -22969,13 +22990,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     });
     var poeiras = L.racers.map(function () { return { q: -1, lista: [] }; });
     var visuais = L.racers.map(function (r, q) {
-      var v = opcoesVisuais(r.horse, joqueiDoCorredor(L, q));
-      v.rastro = true;   // rastro de luz do Mítico: só na corrida
+      var v = visuaisDaCorrida(L, q);
       // e em cada clima que a corrida mostra (o inicial e as viradas, que já saíram da seed): a LUT do clima é pré-assada
       // no cavalo, que escurece junto com o fundo (guia de integração, Regra 8)
-      climasDaCorrida.forEach(function (cl) {
-        SP.prepararCavalo(comVisuais({ palette: r.horse.palette, element: r.horse.element, silks: r.silks, clima: cl }, v));
-      });
+      climasDaCorrida.forEach(function (cl) { SP.prepararCavalo(opcoesCavaloCorrida(L, q, v, cl)); });
       return v;
     });
 

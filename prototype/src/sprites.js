@@ -1370,17 +1370,24 @@
   // vez na largada). Só o número de quadros do molde decide o laço, e ele mora aqui. Devolve quantos quadros
   // ficaram prontos (0 sem moldes).
   function prepararCavalo(opts) {
+    var passos = passosCavalo(opts);
+    passos.forEach(function (p) { p(); });
+    return passos.length;
+  }
+  // Os mesmos quadros do prepararCavalo, um passo (função) por quadro, para quem quer recolorir aos poucos (a tela
+  // "Largar!" aquece a corrida em fatias, V1 da Fase 2). Sem moldes: lista vazia.
+  function passosCavalo(opts) {
     opts = opts || {};
-    if (!moldsOk) return 0;
-    var nome = chaveMolde(opts.element, opts.porte), M = moldes[nome], n = 0, feitos = {}, q;
+    if (!moldsOk) return [];
+    var nome = chaveMolde(opts.element, opts.porte), M = moldes[nome], passos = [], feitos = {};
     [true, false].forEach(function (idle) {
       var estado = estadoMolde({ idle: idle, jockey: opts.jockey, retrato: opts.retrato });
       if (!estado || feitos[estado]) return;
       feitos[estado] = true;
       var quadros = estado === 'galope' ? M.frames : 1;
-      for (q = 0; q < quadros; q++) { moldeRecolorido(nome, estado, q, opts); n++; }
+      for (var q = 0; q < quadros; q++) passos.push(moldeRecolorido.bind(null, nome, estado, q, opts));
     });
-    return n;
+    return passos;
   }
 
   // Quadro do galope do molde para o contador do sprite por código (pode ser fracionário).
@@ -3778,6 +3785,7 @@
     escalaMoldeCompativel: escalaMoldeCompativel,
     limparCacheMoldes: limparCacheMoldes,
     prepararCavalo: prepararCavalo,
+    passosCavalo: passosCavalo,
     moldeCanvas: moldeCanvas,
     _cacheMoldes: cacheMoldes,
     _cacheSilhuetas: cacheSilhuetas,
