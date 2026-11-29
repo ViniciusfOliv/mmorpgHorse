@@ -651,6 +651,27 @@ try {
     } catch (e) { problems.push(`${label} saída: ${e.message}`) }
     await ps.context().close()
 
+    // 3b. sair depois de o aquecimento terminar e voltar para a mesma sala: a entrada limpa o cache dos moldes, então o
+    //     aquecimento tem de rodar de novo, e o toque não recolore
+    const pv = await newPage(browser, { width: 390, height: 844 }, label + ' volta')
+    try {
+      await abreSala(pv, false)
+      const t0 = Date.now(); let a = null
+      while (Date.now() - t0 < 8000) { a = await aq(pv); if (a && a.pronto) break; await sleep(150) }
+      await pv.getByRole('button', { name: /^Voltar/ }).click()
+      await pv.waitForSelector('#t-correr')
+      await pv.locator('[data-acao="procurar"]').click()
+      await pv.waitForSelector('#t-largada')
+      const t1 = Date.now(); let b = null
+      while (Date.now() - t1 < 8000) { b = await aq(pv); if (b && b !== a && b.pronto && b.feitos > 0) break; await sleep(150) }
+      const antes = await recoloridos(pv)
+      await pv.getByRole('button', { name: /^Largar/ }).click()
+      await pv.waitForSelector('#pista')
+      const depois = await recoloridos(pv)
+      if (depois !== antes) problems.push(`${label}: ao voltar para a mesma sala, o toque recoloriu ${depois - antes} quadros`)
+    } catch (e) { problems.push(`${label} volta: ${e.message}`) }
+    await pv.context().close()
+
     // 4. o engasgo (teto folgado, roda no CI): CPU 4× mais lenta, sala aquecida, o maior intervalo entre quadros do toque
     //    até 1,5 s depois. Antes do V1: 950 ms (2026-11-29). O tempo de quadro varia com a máquina: o teto só pega a volta
     //    do engasgo grande; a medição fina é a do medidor do T17.

@@ -1381,6 +1381,9 @@
       // têm teto em bytes (LRU), então não crescem sem limite. Vindo da tela "Largar!", a limpeza já foi feita ao entrar
       // nela: o que ela aqueceu para a corrida fica (V1 da Fase 2).
       if ((screen === 'corrida' && ui.screen !== 'largada') || ui.screen === 'corrida' || screen === 'largada') SP.limparCacheMoldes();
+      // saiu da tela "Largar!": o aquecimento dela acaba aqui (pronto ou não); ao voltar, a entrada limpa o cache e ele roda
+      // de novo, mesmo para a mesma sala
+      if (ui.screen === 'largada') aqueceLarg = null;
     }
     // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado do Haras e da Loja
     var voltaMesmaAba = kindOf(ui.screen) === 'sub' && screen === ui.tab;
