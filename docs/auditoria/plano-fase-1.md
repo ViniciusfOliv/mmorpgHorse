@@ -1,6 +1,7 @@
 # Plano proposto da Fase 1 — consolidar o núcleo
 
-> **Status: proposta, aguardando aprovação do Vinicius.** Nada daqui começa sem um "sim" para o ticket.
+> **Status: concluída em 2026-11-29.** Último ticket: o T17 (medição no celular). A D11 ficou para o empacotamento do
+> Play. Antes: proposta aprovada ticket a ticket pelo Vinicius.
 
 ## Princípios
 

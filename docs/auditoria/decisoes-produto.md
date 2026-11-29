@@ -396,7 +396,7 @@ o `check.sh` completo.
 | Id | Pergunta | Base | Sugestão |
 |---|---|---|---|
 | D10 | Build equilibrada do bot domina no nível 50 (60–65%): é desenho ou problema? | COR-4 | Revisitar depois da D9 |
-| D11 | `dist/` no git (204 MiB de histórico, `jogo.html` 2,6 MB) | DES-1 | Medir no aparelho (T17) antes de decidir |
+| D11 | `dist/` no git (204 MiB de histórico, `jogo.html` 2,6 MB) | DES-1 | **Decidida (Vinicius, 2026-11-29): fica para o empacotamento do Play.** O T17 mediu a 1ª tela em 0,8 s no celular (com cache); o tamanho não atrasa a abertura |
 | D12 | O build dos testadores (`jogo-teste.html`) deve manter o DEV com `?dev=1`? | PER-7 | Decidir antes do teste fechado |
 | D13 | Campo de origem do cavalo (`born: 0` para iniciais, catálogo e 1º potro) | CAV-2 | Só junto com outra mudança de save |
 | D14 | Mercado em Ouro × "Ouro não se transfere entre contas" | R3 | Na spec do bloco 7 |

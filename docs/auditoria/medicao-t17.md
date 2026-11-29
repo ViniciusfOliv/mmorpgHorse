@@ -96,7 +96,8 @@ começo da corrida, e é lá que ficam os engasgos: **2 a 3 quadros travados no 
 
 ## 5. O que decidir depois
 
-- **D11:** o tamanho do `jogo.html` (2,6 MB) e o `dist/` no git.
+- **D11:** o tamanho do `jogo.html` (2,6 MB) e o `dist/` no git. **Decidida em 2026-11-29: fica para o empacotamento do
+  Play** (Vinicius).
   - O tamanho do HTML não atrasa a 1ª tela com o cache, então reduzir o HTML não é urgente.
   - O `dist/` no git (204 MiB de histórico) é uma questão de repositório, não de desempenho. Dá para decidir no
     empacotamento para o Play.
