@@ -134,4 +134,22 @@ Os quadros recoloridos no toque passaram a ser zero.
 
 Não entram neste ticket.
 
-**Falta:** a nova medição do Vinicius no celular, com o medidor republicado.
+**Celular, com o V1 (Vinicius, 2026-11-30):** o mesmo aparelho da seção 4, no medidor republicado. Foram três corridas
+vistas inteiras, sem pular.
+
+| corrida | cavalos | duração / quadros | média | mediana / p95 / p99 | pior quadro | lentos / travadas |
+|---|---|---|---|---|---|---|
+| 1 | 7 | 51,5 s / 3.083 | 59,8 q/s | 16,7 / 16,8 / 16,8 ms | 117 ms | 1 / 1 |
+| 2 | 5 | 48,6 s / 2.903 | 59,8 q/s | 16,7 / 16,8 / 16,9 ms | 83 ms | 3 / 2 |
+| 3 | 6 | 53,7 s / 3.181 | 59,2 q/s | 16,7 / 16,8 / 17,4 ms | 125 ms | 10 / 8 |
+
+- **O engasgo da largada sumiu como parada visível.** O pior quadro de cada corrida ficou entre 83 e 125 ms. Antes do V1,
+  eram 92 a 409 ms só no 1º segundo de toda corrida.
+- **A corrida inteira segue a 60 quadros.**
+- **Onde caem os quadros lentos não foi medido.** O medidor não marca o momento de cada quadro, então as 8 travadas da
+  corrida 3 podem vir:
+  - do que sobra na largada (região viva das viradas, idle da contagem);
+  - ou de outro ponto da corrida.
+- **1ª tela sem cache:** 2.176 ms (1ª pintura aos 904 ms, página carregada aos 5.717 ms). A página veio pela rede: 1,3 MB
+  transferidos no 4G, porque o artefato foi republicado. Isso cobre a 1ª abertura sem cache, que ficou de fora na seção 4.
+  Não é efeito do V1.
