@@ -55,7 +55,7 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // UI_SO=reserva,gravacao,...: roda só os blocos com esses nomes (para desenvolver um teste sem esperar o resto); sem UI_SO
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
-// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms). Só o CI do
+// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; largada, 400 ms). Só o CI do
 // GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
 const REGUA_QUADRO = 1.2 * REGUA_FATOR
@@ -675,7 +675,7 @@ try {
     // 4. o engasgo (teto folgado, roda no CI): CPU 4× mais lenta, sala aquecida, o maior intervalo entre quadros do toque
     //    até 1,5 s depois. Antes do V1: 950 ms (2026-11-29). O tempo de quadro varia com a máquina: o teto só pega a volta
     //    do engasgo grande; a medição fina é a do medidor do T17.
-    const TETO_LARGADA_MS = 400
+    const TETO_LARGADA_MS = 400 * REGUA_FATOR // CI: 800 (lá deu 600 ms em 2026-11-30)
     const pe = await newPage(browser, { width: 390, height: 844 }, label + ' engasgo')
     try {
       await abreSala(pe, false)
