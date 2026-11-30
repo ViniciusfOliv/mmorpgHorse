@@ -1348,6 +1348,9 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(64px + var(--ba
 .corrida-titulo { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .corrida-nome { font-family: var(--fonte-display); font-size: var(--t-l); line-height: var(--lh-s); color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
 .corrida-titulo .rotulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V2: o rótulo (distância · piso · clima · traçado) quebra em até 2 linhas quando não cabe, para o clima não cortar.
+   Vale em qualquer largura: a letra escala com a grade (--px), então um corte por largura de tela não acompanha */
+.corrida-titulo .rotulo { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .saldo--pote { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 6px 14px; flex: none; }   /* 14px: o texto fora dos rebites */
 .saldo--pote .rotulo { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .palco { position: relative; background: var(--sombra); line-height: 0; overflow: hidden; flex: none; }
@@ -15549,8 +15552,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *     auras = auras de skill de tipo desenhadas no quadro (drawTypeAura; não entram em particulas);
  *     tipoAuras = [{ racer, element }] dessas auras (a tela anota); tercos = trechos pintados no minimapa (3).
  *     natureza = { pingos, respingos, relampago, raios, calor, nevoa, nevoaFrente, sombras, folhas, poeiraCascos }
- *     do quadro (não entra em particulas, que é só dos efeitos de skill e do Dado); ventoHud = 'texto' |
- *     'icone' | '' (o selo de vento que a tela desenhou no HUD); minimapa = true se o minimapa foi desenhado.
+ *     do quadro (não entra em particulas, que é só dos efeitos de skill e do Dado); ventoHud = 'icone' |
+ *     '' (desde o V2 o vento do HUD é sempre ícone; era 'texto' nas telas largas) (o selo de vento que a tela desenhou no HUD); minimapa = true se o minimapa foi desenhado.
  *     climaPista = o clima que a tela usou para desenhar a pista no quadro (chuva, névoa...; '' antes de desenhar).
  *     faixaSkill = texto da faixa central desenhada no quadro ('' se não há); caixasBaloes = [{ racer,
  *     kind, tipo, texto, pilha, x, y, w, h, y0, y1 }] dos balões posicionados (tipo = skill de tipo; texto = o nome
@@ -17735,7 +17738,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       img.src = src; img.alt = ''; img.width = 16; img.height = 16;
       el.appendChild(img);
     }
-    el.appendChild(document.createTextNode('Clima: ' + GD.WEATHERS[id].name));
+    // V2: só o ícone e o nome à vista (o cabeçalho não corta no celular); o "Clima: " fica para o leitor de tela
+    var sr = document.createElement('span');
+    sr.className = 'sr'; sr.textContent = 'Clima: ';
+    el.appendChild(sr);
+    el.appendChild(document.createTextNode(GD.WEATHERS[id].name));
   }
 
   // ===========================================================================
@@ -22582,7 +22589,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // vento da corrida (só visual): o forçado no modo DEV (L.dev é null sem nada armado) ou o da seed da sala
   function ventoDaSala(L) { return (L.dev && L.dev.wind) || FX.wind(L.seed); }
   var VENTO_NOME = { calmo: 'Calmo', brisa: 'Brisa', ventania: 'Ventania' };
-  function ventoTxt(w) { return VENTO_NOME[w.intensity] + (w.intensity === 'calmo' ? '' : w.dir > 0 ? ' \u2192' : ' \u2190'); }
   function ventoFala(w) { return VENTO_NOME[w.intensity].toLowerCase() + (w.intensity === 'calmo' ? '' : w.dir > 0 ? ' para a direita' : ' para a esquerda'); }
   // trechos de subida/curva derivados dos blocos (só para desenhar: a simulação lê os blocos)
   function withRanges(cond) {
@@ -22799,7 +22805,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '<header class="corrida-topo"><div class="corrida-titulo">' +
         '<h1 class="corrida-nome" id="t-corrida" tabindex="-1" data-foco>' + esc(cab.titulo) + '</h1>' +
         '<span class="rotulo">' + esc(D + ' m · ' + GD.SURFACES[L.cond.surface].name + ' · ') +
-          '<span id="clima-atual">' + climaIcone(L.cond.weather) + esc(climaTxt) + '</span>' + esc(' · ' + tracado) + '</span></div>' +
+          '<span id="clima-atual">' + climaIcone(L.cond.weather) + '<span class="sr">Clima: </span>' + esc(GD.WEATHERS[L.cond.weather].name) + '</span>' + esc(' · ' + tracado) + '</span></div>' +
         '<span class="saldo saldo--pote">' + cab.placa + '</span></header>' +
       (cab.linha ? '<p class="corrida-duelo" id="corrida-duelo">' + esc(cab.linha) + '</p>' : '') +
       '<div class="palco"><canvas id="pista" role="img" aria-label="' + esc(cab.aria + ', ' + condTxt) + '"></canvas></div>' +
@@ -23045,10 +23051,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return v;
     });
 
-    // minimapa do HUD (fora do layout compacto): caixa em pixels de arte logo abaixo da linha de cima
+    // minimapa do HUD (fora do layout compacto): caixa em pixels de arte logo abaixo da placa do lugar e da estamina,
+    // com a mesma largura dela (V2, versão A, 2026-11-30: 30% da tela, entre 64 e 120)
     function miniCaixa(artW) {
-      var w = clamp(Math.round(artW * 0.2), 40, 72);
-      return { x: 3, y: 28, w: w, h: clamp(Math.round(w * 0.45), 22, 30) };   // embaixo do lugar (HUD de 20 + 5)
+      var w = clamp(Math.round(artW * 0.3), 64, 120);
+      return { x: 3, y: 26, w: w, h: clamp(Math.round(w * 0.4), 22, 30) };   // embaixo do lugar (HUD de 20 + 3)
     }
 
     // maior redutor d (divisor de S, com S/d ≥ 2 e os moldes compatíveis) até o canvas caber em CANVAS_MAX_PX
@@ -23185,7 +23192,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }).join(''));
       ajustaFeed();
       if (ev.racer === me && (ev.type === 'chegada' || ev.type === 'garra' || ev.type === 'skill')) hud.anuncio.textContent = ev.text;
-      if (ev.type === 'clima') climaNoPainel(hud.clima, ev.weather);
+      if (ev.type === 'clima') {
+        // o nome novo pode passar o rótulo do cabeçalho para 2 linhas (ou voltar a 1): a altura que sobra para a pista
+        // muda, então refaz o layout, como no redimensionar
+        var topo0 = hud.clima ? hud.clima.parentNode.getBoundingClientRect().height : 0;
+        climaNoPainel(hud.clima, ev.weather);
+        if (hud.clima && hud.clima.parentNode.getBoundingClientRect().height !== topo0) layout();
+      }
       if (ev.type === 'dado' && ev.changed && GD.WEATHERS[ev.weather]) {
         // virada de clima: o leitor de tela ouve no #anuncio e a pista ganha um clarão leve (na pista, a faixa do Dado
         // já diz o efeito na linha 2: a faixa "CLIMA: X" que vinha depois saiu, spec 3c §6)
@@ -23310,8 +23323,69 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // HUD no céu (guia §8, a amostra aprovada): placas de 20 pixels de arte, o lugar em Galmuri11 Bold, rótulos em
     // Galmuri7 e os números em Galmuri9; o minimapa embaixo do lugar
     var HUD_Y = 3, HUD_H = 20;
+    // fora do layout compacto (V2, versão A, escolhida pelo Vinicius em 2026-11-30): o essencial grande e o resto
+    // pequeno. Lugar e estamina numa placa só, com friso de ouro, da largura do minimapa logo embaixo; clima, piso,
+    // relógio e velocidade numa placa pequena à direita; o vento (só cenário) como ícone, sem placa
+    function drawHudLargo(st, order) {
+      var lay = self.lay, A = lay.artW, y = HUD_Y, h = HUD_H, S = self.S, mc = lay.mini;
+      var place = order.indexOf(me) + 1;
+      var big = self.phase === 'contagem' ? '—' : String(place) + 'º', small = '/' + n;
+      var stam = clamp(st.stamina[me], 0, 1);
+      var col = stam > 0.5 ? C.ganho : stam > 0.25 ? C.ouro : C.perda;
+      // essencial: lugar + estamina
+      // a largura do lugar é a do mais largo (2º a 8º): "1º" e "—" são mais estreitos, e a barra não pode andar nem
+      // mudar de número de segmentos ao assumir ou perder a liderança
+      var gw = mc.w, bwp = Math.max(tw(big, 'g11'), tw('8º', 'g11')) + tw(small, 'g7') + 6;
+      caixaPainel(3, y, gw, h, C.painel, C.ouro);
+      text(big, 6, y + Math.floor((h - 11) / 2), C.ouro, 'g11', null, C.sombra);
+      text(small, 6 + tw(big, 'g11') + 1, y + h - 10, C.texto, 'g7');
+      var sx = 3 + bwp + 2, segs = Math.max(6, Math.floor((gw - bwp - 6 + 1) / 4)), on = Math.round(stam * segs);   // enche a placa
+      for (var s = 0; s < segs; s++) {
+        ctx.fillStyle = s < on ? col : C.sombra;
+        ctx.fillRect((sx + s * 4) * S, (y + 5) * S, 3 * S, (h - 10) * S);
+      }
+      // estratégico: clima (vira com o Dado da Sorte) e piso; relógio e velocidade na 2ª coluna
+      var wName = GD.WEATHERS[climaMostrado(self.simT)].name.toUpperCase();
+      var piso = GD.SURFACES[L.cond.surface].name.toUpperCase();
+      var tTxt = fmtClock(Math.min(self.simT, fTime[me])), kmh = Math.round(st.speed[me] * 3.6) + ' KM/H';
+      var c1 = Math.max(tw(wName, 'g7'), tw(piso, 'g7'));
+      var c2 = Math.max(tw('0:00,0', 'g7'), tw(tTxt, 'g7'), tw('00 KM/H', 'g7'), tw(kmh, 'g7'));
+      var pw = c1 + c2 + 14, px = A - 3 - pw;
+      caixaPainel(px, y, pw, h, C.painel);
+      text(wName, px + 4, y + 3, C.texto, 'g7');
+      text(piso, px + 4, y + 11, C.texto2, 'g7');
+      text(tTxt, A - 7, y + 3, C.texto, 'g7', 'right', null, true);
+      text(kmh, A - 7, y + 11, C.texto2, 'g7', 'right', null, true);
+      // vento (T11: só cenário): seta (traço no calmo) e 1–3 barrinhas na cor apagada, sem placa, se couber
+      var vw = self.wind, seta = vw.intensity === 'calmo' ? '–' : vw.dir > 0 ? '→' : '←';
+      var vwid = tw('→', 'g7') + 11, ix = px - 4 - vwid, iy = y + 6;
+      if (ix - 2 > 3 + gw + 4) {
+        text(seta, ix, iy, C.texto2, 'g7', null, C.sombra);
+        var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1, bx = ix + tw(seta, 'g7') + 2;
+        for (var vb = 0; vb < 3; vb++) {
+          ctx.fillStyle = C.sombra; ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2 - 1) * S, 3 * S, (vb * 2 + 3) * S);
+          ctx.fillStyle = vb < nivel ? C.texto2 : C.sombra;
+          ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2) * S, 2 * S, (vb * 2 + 2) * S);
+        }
+        FX._stats.ventoHud = 'icone';
+      }
+      // tipo do bloco do jogador: SUBIDA ou CURVA (nada na reta), ao lado do minimapa
+      var bType = blocks[RS.blockAt(blocks, st.pos[me])].type;
+      var lbl = bType === 'subida' ? '▲SUBIDA' : bType === 'curva' ? 'CURVA' : '';   // a Galmuri não tem o ↪
+      if (lbl && self.phase !== 'contagem') {
+        var lw = tw(lbl, 'g7') + 6;
+        caixaPainel(mc.x + mc.w + 4, mc.y + 1, lw, 11, bType === 'curva' ? GD.BLOCK_TYPES.curva.color : C.ouro);
+        text(lbl, mc.x + mc.w + 7, mc.y + 3, C.tinta, 'g7');
+      }
+      // minimapa: o traçado visto de cima (curvas na cor da curva, subidas em ouro, retas na cor do piso) com
+      // um ponto por cavalo na cor da raia; o seu é maior, com contorno claro, e vem por cima
+      caixaPainel(mc.x, mc.y, mc.w, mc.h, C.painel);
+      FX.drawMiniMap(ctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: S, piso: pisoCor });
+    }
+    // layout compacto (tela muito baixa, sem minimapa): a linha de placas de antes
     function drawHud(st, order) {
-      var lay = self.lay, A = lay.artW, y = HUD_Y, h = lay.compact ? 14 : HUD_H;
+      if (!self.lay.compact) return drawHudLargo(st, order);
+      var lay = self.lay, A = lay.artW, y = HUD_Y, h = 14;
       // posição
       var place = order.indexOf(me) + 1;
       var big = self.phase === 'contagem' ? '—' : String(place) + 'º';
@@ -23324,74 +23398,41 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var sx = 3 + bw + 5, segs = clamp(Math.floor((A * 0.28 - 8) / 4), 8, 12), barW = segs * 4 - 1;
       var stam = clamp(st.stamina[me], 0, 1);
       caixaPainel(sx, y, barW + 8, h, C.painel);
-      if (!lay.compact) text('EST', sx + 4, y + 3, C.texto2, 'g7');
       var col = stam > 0.5 ? C.ganho : stam > 0.25 ? C.ouro : C.perda;
       var on = Math.round(stam * segs);
       for (var s = 0; s < segs; s++) {
         ctx.fillStyle = s < on ? col : C.sombra;
         ctx.fillRect((sx + 4 + s * 4) * self.S, (y + h - 8) * self.S, 3 * self.S, 5 * self.S);
       }
-      // tempo e velocidade (relógio da corrida)
-      var tShown = Math.min(self.simT, fTime[me]);
-      var tTxt = fmtClock(tShown), kmh = Math.round(st.speed[me] * 3.6) + ' KM/H';
+      // relógio da corrida
+      var tTxt = fmtClock(Math.min(self.simT, fTime[me])), kmh = Math.round(st.speed[me] * 3.6) + ' KM/H';
       var tw2 = Math.max(tw('0:00,0', 'g9'), tw(tTxt, 'g9'), tw(kmh, 'g7'), tw('00 KM/H', 'g7')) + 8, tx = A - 3 - tw2;
       caixaPainel(tx, y, tw2, h, C.painel);
-      if (lay.compact) text(tTxt, A - 7, y + 3, C.texto, 'g9', 'right', null, true);
-      else {
-        text(tTxt, A - 7, y + 2, C.texto, 'g9', 'right', null, true);
-        text(kmh, A - 7, y + 12, C.texto2, 'g7', 'right', null, true);
-      }
-      // clima atual (vira com o Dado da Sorte), à esquerda do relógio; no layout compacto
-      // não há espaço (a CURVA/SUBIDA fica ali) e o cabeçalho da tela mostra o clima
-      var wName = GD.WEATHERS[climaMostrado(self.simT)].name.toUpperCase();
-      var ww = Math.max(tw('CLIMA', 'g7'), tw(wName, 'g7')) + 8, wx = tx - 4 - ww;
-      var livre = sx + barW + 8 + 4, climaVisivel = !lay.compact && wx > livre;
-      if (climaVisivel) {
-        caixaPainel(wx, y, ww, h, C.painel);
-        text('CLIMA', wx + 4, y + 3, C.texto2, 'g7');
-        text(wName, wx + 4, y + 12, C.texto, 'g7');
-      }
-      // vento (só visual) à esquerda do clima: "VENTO / BRISA →"; sem espaço, ou no layout compacto (onde
-      // o selo CURVA/SUBIDA ocupa o lugar do clima), só o ícone: seta (traço no calmo) e 1–3 barrinhas
-      var vw = self.wind, vNome = ventoTxt(vw).toUpperCase(), dir0 = climaVisivel ? wx : tx;
-      var vbw = Math.max(tw('VENTO', 'g7'), tw(vNome, 'g7')) + 8, vx = dir0 - 4 - vbw;
-      if (!lay.compact && vx > livre) {
-        caixaPainel(vx, y, vbw, h, C.painel);
-        // T11 (COR-6): o vento é só cenário: o valor na cor apagada (texto2), abaixo do CLIMA, que conta na corrida
-        text('VENTO', vx + 4, y + 3, C.texto2, 'g7');
-        text(vNome, vx + 4, y + 12, C.texto2, 'g7');
-        FX._stats.ventoHud = 'texto';
-      } else {
-        var reserva = lay.compact ? Math.max(tw('\u25b2SUBIDA', 'g7'), tw('CURVA', 'g7')) + 8 + 4 : 0;
-        var iw = 14, ix = dir0 - 4 - reserva - iw;
-        if (ix > livre) {
-          caixaPainel(ix, y, iw, h, C.painel);
-          var seta = vw.intensity === 'calmo' ? '\u2013' : vw.dir > 0 ? '\u2192' : '\u2190';
-          text(seta, ix + Math.round((iw - tw(seta, 'g7')) / 2), y + 2, C.texto, 'g7');
-          var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1;
-          for (var vb = 0; vb < 3; vb++) {
-            ctx.fillStyle = vb < nivel ? C.texto : C.sombra;
-            ctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
-          }
-          FX._stats.ventoHud = 'icone';
+      text(tTxt, A - 7, y + 3, C.texto, 'g9', 'right', null, true);
+      // sem placa de clima (o selo CURVA/SUBIDA fica ali, e o cabeçalho da tela mostra o clima); o vento (só visual) é o
+      // ícone: seta (traço no calmo) e 1–3 barrinhas, à esquerda do lugar reservado ao selo
+      var vw = self.wind, livre = sx + barW + 8 + 4;
+      var reserva = Math.max(tw('▲SUBIDA', 'g7'), tw('CURVA', 'g7')) + 8 + 4;
+      var iw = 14, ix = tx - 4 - reserva - iw;
+      if (ix > livre) {
+        caixaPainel(ix, y, iw, h, C.painel);
+        var seta = vw.intensity === 'calmo' ? '–' : vw.dir > 0 ? '→' : '←';
+        text(seta, ix + Math.round((iw - tw(seta, 'g7')) / 2), y + 2, C.texto, 'g7');
+        var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1;
+        for (var vb = 0; vb < 3; vb++) {
+          ctx.fillStyle = vb < nivel ? C.texto : C.sombra;
+          ctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
         }
+        FX._stats.ventoHud = 'icone';
       }
-      // tipo do bloco do jogador: SUBIDA ou CURVA (nada na reta)
+      // tipo do bloco do jogador: SUBIDA ou CURVA (nada na reta), à esquerda do relógio
       var bType = blocks[RS.blockAt(blocks, st.pos[me])].type;
       var lbl = bType === 'subida' ? '▲SUBIDA' : bType === 'curva' ? 'CURVA' : '';   // a Galmuri não tem o ↪
-      var mc = lay.mini;
       if (lbl && self.phase !== 'contagem') {
-        var lw = tw(lbl, 'g7') + 6;
-        var hy = lay.compact ? y + 2 : mc.y + 1;
-        var hx = lay.compact ? tx - 4 - lw : mc.x + mc.w + 4;
-        caixaPainel(hx, hy, lw, 11, bType === 'curva' ? GD.BLOCK_TYPES.curva.color : C.ouro);
-        text(lbl, hx + 3, hy + 2, C.tinta, 'g7');
+        var lw = tw(lbl, 'g7') + 6, hx = tx - 4 - lw;
+        caixaPainel(hx, y + 2, lw, 11, bType === 'curva' ? GD.BLOCK_TYPES.curva.color : C.ouro);
+        text(lbl, hx + 3, y + 4, C.tinta, 'g7');
       }
-      if (lay.compact) return;
-      // minimapa: o traçado visto de cima (curvas na cor da curva, subidas em ouro, retas na cor do piso) com
-      // um ponto por cavalo na cor da raia; o seu é maior, com contorno claro, e vem por cima
-      caixaPainel(mc.x, mc.y, mc.w, mc.h, C.painel);
-      FX.drawMiniMap(ctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: self.S, piso: pisoCor });
     }
 
     // câmera centrada no jogador (ajustes 1, 2026-11-23, pedido do Vinicius; era o meio do grupo): perto (12 px de arte

@@ -1303,6 +1303,9 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(64px + var(--ba
 .corrida-titulo { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .corrida-nome { font-family: var(--fonte-display); font-size: var(--t-l); line-height: var(--lh-s); color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
 .corrida-titulo .rotulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V2: o rótulo (distância · piso · clima · traçado) quebra em até 2 linhas quando não cabe, para o clima não cortar.
+   Vale em qualquer largura: a letra escala com a grade (--px), então um corte por largura de tela não acompanha */
+.corrida-titulo .rotulo { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .saldo--pote { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 6px 14px; flex: none; }   /* 14px: o texto fora dos rebites */
 .saldo--pote .rotulo { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .palco { position: relative; background: var(--sombra); line-height: 0; overflow: hidden; flex: none; }

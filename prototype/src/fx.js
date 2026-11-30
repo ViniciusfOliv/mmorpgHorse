@@ -248,8 +248,8 @@
  *     auras = auras de skill de tipo desenhadas no quadro (drawTypeAura; não entram em particulas);
  *     tipoAuras = [{ racer, element }] dessas auras (a tela anota); tercos = trechos pintados no minimapa (3).
  *     natureza = { pingos, respingos, relampago, raios, calor, nevoa, nevoaFrente, sombras, folhas, poeiraCascos }
- *     do quadro (não entra em particulas, que é só dos efeitos de skill e do Dado); ventoHud = 'texto' |
- *     'icone' | '' (o selo de vento que a tela desenhou no HUD); minimapa = true se o minimapa foi desenhado.
+ *     do quadro (não entra em particulas, que é só dos efeitos de skill e do Dado); ventoHud = 'icone' |
+ *     '' (desde o V2 o vento do HUD é sempre ícone; era 'texto' nas telas largas) (o selo de vento que a tela desenhou no HUD); minimapa = true se o minimapa foi desenhado.
  *     climaPista = o clima que a tela usou para desenhar a pista no quadro (chuva, névoa...; '' antes de desenhar).
  *     faixaSkill = texto da faixa central desenhada no quadro ('' se não há); caixasBaloes = [{ racer,
  *     kind, tipo, texto, pilha, x, y, w, h, y0, y1 }] dos balões posicionados (tipo = skill de tipo; texto = o nome

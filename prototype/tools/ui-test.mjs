@@ -44,7 +44,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
-  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido',
+  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho',
   'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo',
@@ -7936,6 +7936,47 @@ try {
         await confereVigiaDado(pg, label)
         // com movimento reduzido, o mesmo texto (aparece e some sem animação: drawPlaceBanner é parado)
         await confereLugar(pg, label, '5º LUGAR')   // 2026-11-20, sim 4.1.0: era 7º (a seed 16 dava 5º de 7; desde a D9 é a 2691)
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
+
+    // V2 (versão A, 2026-11-30): o rótulo do cabeçalho (distância · piso · clima · traçado) não corta, com o clima e o
+    // piso de nome mais longo, a 360, 390, 600 (a letra escala com a grade: um corte só por largura de tela não bastava)
+    // e 1280, com o traçado de um termo (curvas) e o da sala (dois termos, com 8 cavalos); o "Clima: " fica só para o
+    // leitor de tela; no HUD, o vento é ícone e a placa do lugar tem a largura do minimapa
+    if (quer('corrida-cabecalho')) for (const [vp, seed, tracado] of [[{ width: 360, height: 740 }, SEED7, 'curvas'], [{ width: 390, height: 844 }, SEED7, 'curvas'],
+      [{ width: 600, height: 900 }, SEED7, 'curvas'], [{ width: 1280, height: 800 }, SEED7, 'curvas'], [{ width: 360, height: 740 }, SEED8, 'normal'], [{ width: 600, height: 900 }, SEED8, 'normal']]) {
+      const label = `corrida-cabecalho-${vp.width}-${tracado}`
+      const pg = await newPage(browser, vp, label, { query: '?dev=1' })
+      try {
+        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await devArmar(pg, { seed, clima: 'nublado', piso: 'areia', tracado })
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: /^Largar/ }).click()
+        await pg.waitForSelector('#pista')
+        await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida' && window.RaceFx._stats.minimapa, null, { timeout: 30000 })
+        const r = await pg.evaluate(() => {
+          const rot = document.querySelector('.corrida-titulo .rotulo'), cl = document.getElementById('clima-atual')
+          const a = rot.getBoundingClientRect(), b = cl.getBoundingClientRect(), sr = cl.querySelector('.sr')
+          const s = window.__galope.race._state
+          return {
+            cortado: rot.scrollWidth > rot.clientWidth + 1 || rot.scrollHeight > rot.clientHeight + 1,
+            climaDentro: b.width > 0 && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1,
+            texto: cl.textContent, srTexto: sr ? sr.textContent : null, srVisivel: sr ? sr.getBoundingClientRect().width > 1 : null,
+            vento: window.RaceFx._stats.ventoHud, mini: s.lay.mini, artW: s.lay.artW
+          }
+        })
+        // o clima não corta nunca; o fim do traçado pode sair com reticências na 2ª linha (a 360 com dois termos), como
+        // antes do V2: uma 3ª linha tiraria altura da pista
+        if (!r.climaDentro) problems.push(`[${label}] o clima do cabeçalho corta (${JSON.stringify(r)})`)
+        if (r.cortado && vp.width > 400) problems.push(`[${label}] o rótulo do cabeçalho corta a ${vp.width} (${JSON.stringify(r)})`)
+        if (r.texto !== 'Clima: Nublado' || r.srTexto !== 'Clima: ' || r.srVisivel) problems.push(`[${label}] o "Clima: " devia ficar só para o leitor de tela (${JSON.stringify(r)})`)
+        if (r.vento !== 'icone') problems.push(`[${label}] o vento do HUD devia ser ícone, sem placa (${r.vento})`)
+        const wEsperada = Math.min(120, Math.max(64, Math.round(r.artW * 0.3)))
+        if (!r.mini || r.mini.w !== wEsperada || r.mini.y !== 26) problems.push(`[${label}] minimapa fora da versão A (${JSON.stringify(r.mini)}; largura esperada ${wEsperada})`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
