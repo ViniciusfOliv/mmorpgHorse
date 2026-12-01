@@ -75,10 +75,9 @@ duas vezes. A revisão final da frente foi feita em 2026-11-18; o defeito que el
 - (V3, 2026-11-30: a "FOTO DE CHEGADA" e as etiquetas "Nº" viraram obstáculos dos balões; o selo de clima não existe mais na pista.)
 
 ## Natureza, curvas e HUD
+- Na chuva, grama e terra ficam abaixo da meta de leitura do V4 (ΔL* 20 e 22, meta 25): com o degrau +3 fecharia (28), a decidir junto com o tom da terra — `prototype/src/luz.js` (`LEITURA_PASSOS`).
 - O CSS de movimento reduzido depende do JavaScript até o 1º render — `prototype/src/game.css` e `prototype/src/game.js`.
-- A poeira das folhas e a da subida ainda são creme, parecidas com a areia — `prototype/src/fx.js` e `prototype/src/game.js`.
 - O HUD mais alto (minimapa) encolhe as raias em telas de altura média (360×740: raia 22 → 20): decisão de layout a rever com o Vinicius — `prototype/src/game.js`.
-- Na areia, reta e subida têm cores quase iguais no minimapa, e o véu translúcido deixa o fundo vazar — `prototype/src/fx.js` (`drawMiniMap`) e `prototype/src/game.js`.
 - Quando a subida começa dentro da tela, a hachura anda ao dobro da velocidade da câmera — `prototype/src/sprites.js`.
 
 ## Desempenho

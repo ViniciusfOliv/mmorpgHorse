@@ -266,6 +266,20 @@
   });
   // a região do cenário de uma corrida: a do ginásio (Fornalha no Sertão, Remanso no Litoral, Capoeira no Cerrado, as
   // mesmas paletas das arenas) ou a da pista (regioes.json, "pistas"); senão o Cerrado
+  // V4: a poeira (pouso, subida) é o chão alguns degraus ABAIXO na rampa dele, até separar ΔL* >= POEIRA_DL do chão; borda =
+  // um degrau mais claro que a cor (o topo iluminado). Chão escuro demais para descer: sobe. Cache por cor de chão
+  var POEIRA_DL = 22, poeiraCache = {};
+  function poeiraDoChao(chao) {
+    var Lz = window.Luz, r = poeiraCache[chao];
+    if (r) return r;
+    var l0 = Lz.claridade(chao), k, c = null;
+    for (k = 2; k <= 4 && !c; k++) { var d = Lz.degrau(chao, -k); if (Math.abs(l0 - Lz.claridade(d)) >= POEIRA_DL) c = { cor: d, borda: Lz.degrau(chao, 1 - k) }; }
+    // sem os 22 descendo: o mais escuro da rampa, se ele separar ao menos 12 (a poeira continua mais escura que o chão);
+    // só um chão já escuro demais sobe
+    if (!c && Math.abs(l0 - Lz.claridade(Lz.degrau(chao, -4))) >= 12) c = { cor: Lz.degrau(chao, -4), borda: Lz.degrau(chao, -3) };
+    for (k = 2; k <= 4 && !c; k++) { var u = Lz.degrau(chao, k); if (Math.abs(l0 - Lz.claridade(u)) >= POEIRA_DL) c = { cor: u, borda: Lz.degrau(chao, k - 1) }; }
+    return (poeiraCache[chao] = c || { cor: Lz.degrau(chao, -4), borda: Lz.degrau(chao, -3) });
+  }
   var GIN_REGIAO = { fogo: 'sertao', agua: 'litoral', grama: 'cerrado' };
   function regiaoDaPista(L) {
     var m = window.__REGIOES;
@@ -6186,7 +6200,7 @@
     ['reta', 'curva', 'subida'].forEach(function (tp) {
       if (!cond.blocks.some(function (bl) { return bl.type === tp; })) return;
       var nome = GD.BLOCK_TYPES[tp].name.toUpperCase();
-      R(lx, ly + 2, 5, 3, tp === 'reta' ? surf : GD.BLOCK_TYPES[tp].color);
+      R(lx, ly + 2, 5, 3, tp === 'reta' ? FX.corBloco('reta', surf) : GD.BLOCK_TYPES[tp].color);   // V4: a mesma cor do traçado
       SP.drawText(ctx, nome, (lx + 7) * k, ly * k, { fonte: 'g7', scale: k, color: C.texto2 });
       lx += 7 + SP.measureText(nome, 1, 'g7') + 5;
     });
@@ -6991,14 +7005,14 @@
             pj2.q = cascos.quadro;
           }
           pj2.lista = pj2.lista.filter(function (pz) { return tr - pz.t0 < FX.POUSO_S; });
-          var corP = window.Luz.degrau(chaoPista, 1), bordaP = window.Luz.degrau(chaoPista, 2);
+          var pzC = poeiraDoChao(chaoPista), corP = pzC.cor, bordaP = pzC.borda;
           pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, S, tr - pz.t0, corP, bordaP); });
           if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada };
         } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, S, tr + j * 0.37, L.cond.surface, red);
         if (lift > 0 && !standing && !reduced()) {
           // poeira levantada na subida
           var dp = Math.floor(tr * 10 + j) % 3;
-          ctx.fillStyle = '#ab947a';
+          ctx.fillStyle = poeiraDoChao(chaoPista).cor;
           ctx.fillRect(x + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
           ctx.fillRect(x + (1 + dp) * S, feetY - 4 * S, S, S);
         }
@@ -7029,8 +7043,15 @@
       }
       // primeiro plano da região (capim, paralaxe 1,25) por cima dos cavalos, abaixo das etiquetas
       SP.drawTrackFront(ctx);
+      // natureza, camada da frente (véu, pingos, relâmpago, sol, sombras, folhas) e a névoa da frente: antes das etiquetas
+      // (V4: pingos e névoa não passam por cima do "◀VOCÊ", dos "Nº" e das setas)
+      natO.camada = 'frente';
+      FX.drawNature(ctx, natO);
+      FX.drawFogFront(ctx, natO);
+      FX._stats.camadas.push('natureza-frente');
       // segunda passada: etiquetas por cima de todos os cavalos
       caixasPista = [];
+      FX._stats.camadas.push('etiquetas');
       badges.forEach(function (b) {
         var t = b.place + 'º', w = tw(t) + 3;   // Galmuri7: 7 da maiúscula, 1 de folga em cima (o º sobe 1) e embaixo
         var bx = Math.round(b.x / S) - Math.round(w / 2), by = Math.round(b.y / S) - 9;
@@ -7062,10 +7083,6 @@
       if (lCaixa && !lugarFaixa.embaixo) tagsTopo = Math.max(tagsTopo || 0, lCaixa.y + lCaixa.h + 2);
       var tagsObst = [dCaixa && lugarDado.embaixo ? dCaixa : null, lCaixa && lugarFaixa.embaixo ? lCaixa : null];
       layoutTags(tagsR, true, tagsTopo, tagsObst); layoutTags(tagsL, false, tagsTopo, tagsObst);
-      // natureza, camada da frente (véu, pingos, relâmpago, sol, sombras, folhas) e a névoa da frente
-      natO.camada = 'frente';
-      FX.drawNature(ctx, natO);
-      FX.drawFogFront(ctx, natO);
       if (self.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
       self.voceRect = null;
       if (dItem) drawDadosNaPista(dItem, vis, youTag, dCaixa);

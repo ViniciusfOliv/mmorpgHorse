@@ -2715,20 +2715,27 @@
     var Lz = luzApi(), k = SURF[surface] ? surface : 'grama';
     if (!Lz || !Lz.leituraPiso) return 0;
     if (!leituraCache[k]) {
-      var pel = Object.keys(PALETTES).map(function (n) { return naMestra(PALETTES[n].coat.toLowerCase()); });
+      // V4: as pelagens conferidas são a base e a sombra de cada paleta (e das pelagens dos moldes)
+      var pel = [];
+      Object.keys(PALETTES).map(function (n) { return PALETTES[n]; }).concat(COATS).forEach(function (p) { pel.push(naMestra(p.coat.toLowerCase()), naMestra(p.coatShade.toLowerCase())); });
       leituraCache[k] = Lz.leituraPiso(naMestra(SURF[k].a), pel);
     }
     var e = leituraCache[k][CLIMA_PALETA[clima] ? clima : 'sol'];
     return e ? e.passo : 0;
   }
   // regiao: o piso no clima por troca de paleta (sem o escurecido e as poças de antes, que eram mistura fora da mestra)
-  function surfaceTile(surface, weather, artH, regiao) {
-    var key = surface + '|' + weather + '|' + artH + (regiao ? '|r' : '');
-    var c = tileCache.get(key);
-    if (c) return c;
+  // as cores do tile do piso (64 × artH), sem canvas: o surfaceTile pinta, e o fx-test confere (V4)
+  function degrauNaRampa(c, n, rampa) {
+    var r = rampa && luzApi().RAMPAS[rampa], i = r ? r.indexOf(c) : -1;
+    return i < 0 ? c : r[Math.max(0, Math.min(r.length - 1, i + n))];
+  }
+  function coresDoTile(surface, weather, artH, regiao, passoForcado) {   // passoForcado: só para teste
     var TW = 64, S = SURF[surface] || SURF.grama;
     var cols = new Array(TW * artH);
-    var wet = weather === 'chuva' && !regiao, lutT = regiao ? lutClima(weather) : null, Lz = luzApi(), sh = regiao ? passoLeitura(surface, weather) : 0;
+    var wet = weather === 'chuva' && !regiao, lutT = regiao ? lutClima(weather) : null, Lz = luzApi(), sh = regiao ? (passoForcado != null ? passoForcado : passoLeitura(surface, weather)) : 0;
+    // V4: o degrau de leitura (sh) anda na rampa do chão-base; um detalhe do piso que a LUT levou para outra rampa (a ponta
+    // partilhada) fica na cor da LUT, sem pular para uma cor estranha (o roxo na terra com chuva)
+    var rb = sh ? Lz.rampaDe(corClima(lutT, naMestra(S.a))) : null;
     for (var y = 0; y < artH; y++) {
       for (var x = 0; x < TW; x++) {
         var h = hash2(x, y), col;
@@ -2756,10 +2763,17 @@
           if (surface !== 'grama' && pd > 0.42) col = mix(col, '#9fb4c8', 0.35);
           if (surface === 'grama' && h > 0.9) col = mix(col, '#cfe8ff', 0.4);
         }
-        cols[y * TW + x] = sh ? Lz.degrau(corClima(lutT, naMestra(col)), sh) : corClima(lutT, naMestra(col));
+        cols[y * TW + x] = sh ? degrauNaRampa(corClima(lutT, naMestra(col)), sh, rb) : corClima(lutT, naMestra(col));
       }
     }
-    c = gridToCanvas(cols, TW, artH);
+    return cols;
+  }
+  function surfaceTile(surface, weather, artH, regiao) {
+    var key = surface + '|' + weather + '|' + artH + (regiao ? '|r' : '');
+    var c = tileCache.get(key);
+    if (c) return c;
+    var cols = coresDoTile(surface, weather, artH, regiao);
+    c = gridToCanvas(cols, 64, artH);
     tileCache.set(key, c);
     if (tileCache.size > 60) tileCache.clear();
     return c;
@@ -3317,6 +3331,18 @@
     // (weather junta a névoa ao nublado, para o cenário por código; a troca de paleta da região usa o clima de verdade)
     var clima = o.weather || 'sol', RG = regiaoPronta(o.regiao), camArt = camPx / P, lutRG = RG ? lutClima(clima) : null;
     function K(c) { return corClima(lutRG, c); }   // com a região, a cor da cerca e do chão no clima (troca de paleta)
+    // V4: as divisórias das raias acompanham o degrau de leitura do piso; se ainda ficarem a menos de 10 de L* do chão,
+    // viram uma linha 2 degraus mais escura que ele (o chão mais claro engolia o tracejado claro)
+    var divisoria = null;
+    function corDivisoria() {
+      if (divisoria) return divisoria;
+      var SCd = SURF[surface] || SURF.grama, Lzd = luzApi(), pd = RG ? passoLeitura(surface, clima) : 0, d = K(SCd.lite);
+      if (!Lzd || !RG) return (divisoria = d);
+      if (pd) d = Lzd.degrau(d, pd);
+      var ch = corDoPiso(surface, clima, o.regiao);
+      if (Math.abs(Lzd.claridade(d) - Lzd.claridade(ch)) < 10) d = Lzd.degrau(ch, -2);
+      return (divisoria = d);
+    }
     frenteQuadro = null;
     // a região viva: o.vivo (o jogo manda falso em movimento reduzido); um passo por quadro, no tempo t
     var viv = RG && o.vivo ? regiaoViva(RG, clima) : null;
@@ -3518,7 +3544,7 @@
     var SC = SURF[surface] || SURF.grama;
     for (var l = 1; l < lanes; l++) {
       var ly = laneTop + l * laneH;
-      ctx.fillStyle = K(SC.lite);
+      ctx.fillStyle = corDivisoria();
       var dash = 6 * P, gap = 4 * P, dOff = mod(camPx, dash + gap);
       for (var dx = -dOff; dx < W; dx += dash + gap) ctx.fillRect(Math.round(dx), ly - Math.floor(P / 2) - dyX(dx + dash / 2), dash, Math.max(1, Math.floor(P / 2) || 1));
     }
@@ -3585,7 +3611,7 @@
     for (var mm = mStart; mm <= mEnd; mm += ev) {
       if (mm >= finishM) break;
       var mx = sx(mm), mdy = dyX(mx);
-      ctx.fillStyle = K(SC.lite);
+      ctx.fillStyle = corDivisoria();
       for (var my = laneTop; my < trackBottom; my += 3 * P) ctx.fillRect(mx, my - mdy, P, P * 2);
     }
     // largada
@@ -3812,6 +3838,7 @@
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)
     drawTrack: drawTrack,
+    coresDoTile: coresDoTile,
     get _placasCurva() { return placasCurva; },
     drawTrackFront: drawTrackFront,
     setRegioes: setRegioes,

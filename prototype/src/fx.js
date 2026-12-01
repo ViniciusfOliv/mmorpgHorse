@@ -910,7 +910,7 @@
     return { pingos: 0, respingos: 0, relampago: 0, raios: 0, calor: 0, nevoa: 0, nevoaFrente: 0, sombras: 0, folhas: 0, poeiraCascos: 0 };
   }
   var stats = { dados: 0, faixaDado: false, faixaDadoLinhas: [], faixaDadoCaixa: null, baloes: 0, particulas: 0, msQuadro: 0, quadros: 0, placas: [], faixaSkill: '', caixasBaloes: [], caixasCavalos: [], caixasEtiquetas: [],
-    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, tipoAuras: [], tercos: 0, climaPista: '',
+    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
     ordemContato: [], cascoCoberto: null, cascoJogador: null };
   var JANELA_MS = 60, amostras = [], somaMs = 0, intervalos = [], ultimoQuadro = null;
   // intervalo real entre quadros (mediana e p95 da janela), calculado só quando alguém lê
@@ -921,7 +921,7 @@
   } });
   function beginFrame() {
     stats.dados = 0; stats.faixaDado = false; stats.faixaDadoLinhas = []; stats.faixaDadoCaixa = null; stats.baloes = 0; stats.particulas = 0; stats.placas = []; stats.faixaSkill = ''; stats.caixasBaloes = []; stats.caixasCavalos = []; stats.caixasEtiquetas = [];
-    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = '';
+    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
     stats.ordemContato = []; stats.cascoCoberto = null; stats.cascoJogador = null;
   }
   function endFrame(ms, agora) {
@@ -1469,7 +1469,7 @@
   // com o cenário da região (o.paleta), o clima já está na troca de paleta das camadas (guia §3): a natureza sai sem véus
   // nem tintas de tela inteira, nas cores sólidas da mestra; névoa em pontilhado de 50%; só o relâmpago tem alfa
   var PALETA_NAT = {
-    pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#ab947a',
+    pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#694f62', graoPiso: { grama: '#4c3e24', terra: '#6e2727', areia: '#9e4539' },   // V4: grão escuro, por piso
     folhas: ['#91db69', '#fbb954', '#e6904e', '#a2a947', '#d5e04b'], folhasEscuras: ['#239063', '#cd683d', '#9e4539', '#676633', '#a2a947']
   };
   // xadrez de 50% (pixel aceso onde x + y é par), em cache por tamanho; null sem canvas (Node)
@@ -1493,8 +1493,9 @@
   var CALOR = { areia: 'rgba(220,238,255,0.50)', terra: 'rgba(220,238,255,0.40)', grama: 'rgba(240,255,224,0.24)' };
   // poeira dos cascos na mestra, sem alfa: a nuvenzinha some (deixa de ser desenhada) na segunda metade da vida
   var POEIRA = {
-    terra: { cor: '#fdcbb0', borda: null },
-    areia: { cor: '#ffffff', borda: '#cd683d' }
+    // V4 (clima legível): a poeira é MAIS ESCURA que o piso (era creme e sumia no pontilhado claro da areia e da terra)
+    terra: { cor: '#6e2727', borda: null },
+    areia: { cor: '#9e4539', borda: null }
   };
 
   function semente(seed) { var s = Number(seed); return Math.floor(hash((isFinite(s) ? s >>> 0 : 0) ^ SAL_NATUREZA) * 65536); }
@@ -1694,7 +1695,7 @@
       if (x < -2 * P || x >= W || y < 0 || y >= H) continue;
       var X = snap(x, P), Y = snap(y, P);
       if (seco && i % 4 === 3) {                       // grão de poeira
-        ctx.fillStyle = c.paleta ? PALETA_NAT.grao : 'rgba(214,190,140,0.60)'; ctx.fillRect(X, Y, P, P);
+        ctx.fillStyle = c.paleta ? (PALETA_NAT.graoPiso[c.piso] || PALETA_NAT.grao) : 'rgba(214,190,140,0.60)'; ctx.fillRect(X, Y, P, P);
       } else {
         var cor = Math.floor(h2 * FOLHA.cores.length);
         desenhaFolha(ctx, X, Y, P, FOLHA.quadros[Math.floor(frac(c.t * lento * (1.5 + 2 * h3) + h1) * 4)], c.w.dir < 0,
@@ -1768,7 +1769,7 @@
 
   // poeira do pouso (guia de integração, Regras 7 e 12): nasce no quadro em que o casco pousa, no ponto do chão onde ele
   // pousou (a tela passa o x de tela de agora desse ponto: a nuvem fica presa ao chão), em 2 tons da cor do chão (cor =
-  // 1 degrau acima, borda = 2 acima), sobe e cresce e some aos 0,4 s. idade em segundos reais.
+  // V4: 2 a 4 degraus abaixo, até separar ΔL* 22, borda = 1 acima da cor; poeiraDoChao no game.js), sobe e cresce e some aos 0,4 s. idade em segundos reais.
   var POUSO_S = 0.4;
   function drawPoeiraPouso(ctx, x, y, S, idade, cor, borda) {
     if (!ctx || !(idade >= 0) || idade >= POUSO_S) return 0;
@@ -1789,7 +1790,19 @@
     var g = gameData(), bt = g && g.BLOCK_TYPES && g.BLOCK_TYPES[tipo];
     return bt ? bt.color : (MAPA.tipo[tipo] || MAPA.tipo.reta);
   }
-  function corBloco(tipo, piso) { return tipo === 'reta' && piso ? piso : corTipo(tipo); }
+  function lEstrela(h) {
+    var v = hexRgb(h).map(function (c) { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; });
+    var y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  }
+  var RETA_DL = 15, retaCache = {};
+  // V4: a reta na cor do piso; se ficar a menos de RETA_DL de L* da subida (a areia), vira branco
+  function corReta(piso) {
+    if (retaCache[piso]) return retaCache[piso];
+    var ls = lEstrela(corTipo('subida')), lp = lEstrela(piso);
+    return (retaCache[piso] = Math.abs(lp - ls) >= RETA_DL ? piso : '#ffffff');   // branco: separa da subida e do painel escuro
+  }
+  function corBloco(tipo, piso) { return tipo === 'reta' && piso ? corReta(piso) : corTipo(tipo); }
   // escala única (sem distorcer) para o traçado caber na caixa com `folga` pixels de arte de cada lado,
   // centrado: ponto (x, y) em metros -> (ox + x·s, oy + y·s) em pixels de arte
   function encaixe(path, box, folga) {
@@ -1970,6 +1983,7 @@
     drawFogFront: drawFogFront,
     drawHoofDust: drawHoofDust, drawPoeiraPouso: drawPoeiraPouso, POUSO_S: POUSO_S,
     drawTrackMap: drawTrackMap,
+    corBloco: corBloco,
     drawMiniMap: drawMiniMap,
     // estatísticas
     _stats: stats,

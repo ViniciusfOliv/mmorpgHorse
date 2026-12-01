@@ -964,7 +964,7 @@ test('chuva: em reduced cada pingo anda 40 % do que anda em completas (deslocame
   assert.ok(Math.abs(med - 0.4) <= 0.03, 'reduced anda ' + (100 * med).toFixed(1) + ' % do completo');
   assert.ok(Math.abs(medI - FX.rainSlant(VENTANIA)) <= 0.05, 'cai inclinado pelo vento: dx/dy ' + medI.toFixed(3));
 });
-test('sol por piso: calor e poeira com tom e alfa próprios; na areia a poeira tem borda mais escura', function () {
+test('sol por piso: calor com tom e alfa próprios; a poeira sólida e mais escura que o piso (V4)', function () {
   function cor1(surface) {
     var d = desenha(nat({ weather: 'sol', wind: CALMO, t: 1, camada: 'tras', surface: surface }));
     assert.ok(d.st.calor > 0, surface + ': calor');
@@ -978,13 +978,14 @@ test('sol por piso: calor e poeira com tom e alfa próprios; na areia a poeira t
   var a = ctxNat(), t = ctxNat();
   FX.drawHoofDust(a, 100, 200, 3, 0.4, 'areia'); FX.drawHoofDust(t, 100, 200, 3, 0.4, 'terra');
   // a poeira dos cascos é sólida, na paleta-mestra (etapa 2.5): sem alfa
-  var cores = {}; a.rects.forEach(function (q) { cores[q.cor] = true; });
-  var cs = Object.keys(cores);
-  assert.strictEqual(cs.length, 2, 'areia: miolo e borda ' + cs.join(' '));
-  cs.forEach(function (c) { assert.ok(/^#[0-9a-f]{6}$/.test(c), 'poeira sem alfa: ' + c); });
-  cs.sort(function (x, y) { return lum(x) - lum(y); });
-  assert.ok(lum(cs[1]) - lum(cs[0]) > 60, 'borda bem mais escura que o miolo ' + cs.join(' '));
-  assert.ok(t.rects.length < a.rects.length, 'terra sem a borda');
+  // V4: uma cor só, sólida, escura (a borda clara/escura da areia saiu: a poeira já separa do chão por ser escura)
+  [['areia', a, '#fbb954'], ['terra', t, '#cd683d']].forEach(function (x) {
+    var cores = {}; x[1].rects.forEach(function (q) { cores[q.cor] = true; });
+    var cs = Object.keys(cores);
+    assert.deepStrictEqual(cs, [FX.POEIRA[x[0]].cor], x[0] + ': uma cor só ' + cs.join(' '));
+    assert.ok(/^#[0-9a-f]{6}$/.test(cs[0]), 'poeira sem alfa: ' + cs[0]);
+    assert.ok(lum(x[2]) - lum(cs[0]) > 60, x[0] + ': poeira bem mais escura que o piso ' + cs[0]);
+  });
   assert.ok(aT > 0, 'terra com calor');
 });
 test('poeira: nasce atrás do casco (x − 1 px de arte), sólida, e some no último quinto da vida (sem alfa)', function () {
@@ -996,7 +997,7 @@ test('poeira: nasce atrás do casco (x − 1 px de arte), sólida, e some no úl
     if (ph >= 0.8) { assert.strictEqual(c.rects.length, 0, 'no fim da vida não desenha (ph ' + ph.toFixed(2) + ')'); continue; }
     var q = c.rects[c.rects.length - 1];
     assert.ok(q.x + q.w <= 100, 'a nuvenzinha não passa do casco (borda direita ' + (q.x + q.w) + ')');
-    assert.strictEqual(q.cor, '#fdcbb0', 'cor sólida da mestra (ph ' + ph.toFixed(2) + ')');
+    assert.strictEqual(q.cor, FX.POEIRA.terra.cor, 'cor sólida da mestra (ph ' + ph.toFixed(2) + ')');
     vistas++;
   }
   assert.ok(vistas > 0);
@@ -3150,6 +3151,55 @@ test('ambiente.js: nos mapas, peixe, brasas e fumaça nunca nascem em cima do ca
   for (var k = 0; k < ag.lagos.length; k += 2) assert.strictEqual(caminhoEx[ag.lagos[k + 1] * 256 + ag.lagos[k]], 0, 'peixe no caminho');
   for (k = 0; k < fo.quentes.length; k += 2) assert.strictEqual(caminhoEx[fo.quentes[k + 1] * 256 + fo.quentes[k]], 0, 'brasa no caminho');
   assert.ok(ag.lagos.length > 20 && fo.quentes.length > 20, 'sobram lugares fora do caminho');
+});
+
+// ---- V4: clima legível (A + C, escolha do Vinicius em 2026-11-30, pela folha antes|depois do jogo real) ----
+section('V4: clima legível');
+var LZ4 = require('../src/luz.js'), SP4 = require('../src/sprites.js');
+test('V4 A1: a poeira dos cascos é mais escura que o piso (ΔL* ≥ 20), não creme', function () {
+  [['terra', '#cd683d'], ['areia', '#fbb954']].forEach(function (pc) {
+    var lp = LZ4.claridade(pc[1]), lc = LZ4.claridade(FX.POEIRA[pc[0]].cor);
+    assert.ok(lc < lp && lp - lc >= 20, pc[0] + ': poeira L* ' + lc.toFixed(1) + ' contra o piso ' + lp.toFixed(1));
+  });
+});
+test('V4 A2: no minimapa, a reta da areia se separa da subida (ΔL* ≥ 15); grama e terra ficam na cor do piso', function () {
+  var sub = FX.corBloco('subida');
+  var areia = FX.corBloco('reta', '#e2c27a');
+  assert.ok(Math.abs(LZ4.claridade(areia) - LZ4.claridade(sub)) >= 15, 'areia: reta ' + areia + ' × subida ' + sub);
+  // e contra o fundo do painel do minimapa (corrida #16271f, sala #1e3329): a reta não pode sumir nele
+  ['#16271f', '#1e3329'].forEach(function (f) { assert.ok(LZ4.claridade(areia) - LZ4.claridade(f) >= 40, 'areia: reta ' + areia + ' some no painel ' + f); });
+  ['#5fa34a', '#9a6b3f'].forEach(function (p) { assert.strictEqual(FX.corBloco('reta', p), p, 'piso ' + p + ' não muda'); });
+});
+test('V4 C: o degrau do piso deixa o chão claro (L* ≥ LEITURA_CLARO) ou no mais claro permitido, e a escada sol → nublado → chuva não clareia', function () {
+  var pel = Object.keys(SP4.PALETTES).map(function (n) { return SP4.naMestra(SP4.PALETTES[n].coat.toLowerCase()); });
+  assert.ok(LZ4.LEITURA_CLARO >= 60, 'LEITURA_CLARO definido: ' + LZ4.LEITURA_CLARO);
+  ['#239063', '#cd683d', '#fbb954'].forEach(function (base) {
+    var r = LZ4.leituraPiso(SP4.naMestra(base), pel), teto = Infinity;
+    ['sol', 'nublado', 'chuva'].forEach(function (cl) {
+      var e = r[cl], l = LZ4.claridade(e.chao);
+      assert.ok(l <= teto + 1e-9, base + '/' + cl + ': o chão clareou na escada');
+      if (l < LZ4.LEITURA_CLARO) {
+        // abaixo da meta só se nenhum degrau permitido (0, +1, +2, sem passar do teto) chega mais claro
+        [0, 1, 2].forEach(function (p) {
+          var ch = LZ4.degrau(LZ4.lutCondicao(cl)[SP4.naMestra(base)], p), lc = LZ4.claridade(ch);
+          assert.ok(lc > teto + 1e-9 || lc <= l + 0.5, base + '/' + cl + ': chão ' + e.chao + ' (L* ' + l.toFixed(1) + '), mas o degrau +' + p + ' dá ' + ch + ' (L* ' + lc.toFixed(1) + ')');
+        });
+      }
+      teto = l;
+    });
+  });
+});
+test('V4 C: clarear o piso não cria cores de outra rampa (cada pixel fica na cor da LUT ou anda na rampa do chão-base)', function () {
+  ['grama', 'terra', 'areia'].forEach(function (piso) {
+    ['sol', 'nublado', 'chuva', 'nevoa'].forEach(function (cl) {
+      var com = SP4.coresDoTile(piso, cl, 40, 'cerrado'), sem = SP4.coresDoTile(piso, cl, 40, 'cerrado', 0);
+      var base = SP4.corDoPiso(piso, cl, null) && LZ4.degrau(LZ4.lutCondicao(cl)[SP4.naMestra({ grama: '#239063', terra: '#cd683d', areia: '#fbb954' }[piso])], 0);
+      var rb = LZ4.rampaDe(base), ramp = rb ? LZ4.RAMPAS[rb] : [];
+      var permitidas = {}; sem.forEach(function (c) { permitidas[c] = true; }); ramp.forEach(function (c) { permitidas[c] = true; });
+      var estranhas = {}; com.forEach(function (c) { if (!permitidas[c]) estranhas[c] = (estranhas[c] || 0) + 1; });
+      assert.deepStrictEqual(Object.keys(estranhas), [], piso + '/' + cl + ': cores fora da LUT e da rampa do chão ' + JSON.stringify(estranhas));
+    });
+  });
 });
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');

@@ -257,6 +257,7 @@ A junta chão com chão é metade da beleza das referências (R9). É a falta de
 O personagem tem de se separar do chão **em valor**, não só em matiz. Caso típico: o castanho `9e4539` sobre a pista `cd683d`.
 - **CÓDIGO:** para cada cena e condição, calcular a diferença de valor entre a massa do corpo do cavalo e o chão sob ele. Se ficar abaixo do limite, a cena escolhe, pela tabela, outra cor de chão na faixa das raias, a variante de contorno escuro ou (com fonte emissiva) o contraluz.
 - **TESTE:** automático no `arte-check`/`ui-test`: diferença mínima de valor corpo × chão em cada condição (limite a calibrar no piloto). Visual: prancha da cena em escala de cinza.
+- **Calibrado no V4 (2026-11-30, folha antes|depois aprovada pelo Vinicius):** a diferença contra a cor-base da pelagem não previa o que se vê (os moldes têm contorno, sombra e jóquei escuros); o que separa o cavalo é o **chão claro**. A tabela (`Luz.leituraPiso`) escolhe, nos degraus `Luz.LEITURA_PASSOS` (0, +1, +2) aplicados depois da LUT do clima, o 1º com o chão em L* ≥ `Luz.LEITURA_CLARO` (67), ou o mais claro permitido; o degrau de antes fica quando já é claro (a areia). A escada sol → nublado → chuva continua. O `arte-check` confere isso; a chuva na grama e na terra fica abaixo da meta com +2 (+3 fecharia, a decidir).
 
 ### Regra 15 — Personagem dentro da sombra do cenário
 Nas referências, as copas projetam sombras grandes no chão. No mapa e na vila, um personagem que entra numa sombra e não escurece volta a parecer colado.

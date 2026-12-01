@@ -64,10 +64,10 @@ for (const [f, teto] of Object.entries(CATRACA_ALFA)) {
   else console.log(`  ok  alfa parcial em ${f}: ${k} fontes (catraca)`);
 }
 
-// Leitura por valor (guia de integração, Regra 14): para cada piso de corrida (na arte da região) e clima, a menor
-// diferença de claridade L* entre o corpo das pelagens dos elementos (na LUT de figura) e o chão das raias (na LUT do
-// clima, com o degrau que a tabela da cena escolheu). Na escada sol → nublado → chuva o chão nunca clareia. Cada degrau
-// escolhido é o melhor dos permitidos e, quando um permitido alcança Luz.LEITURA_MIN, pelo menos isso.
+// Leitura por valor (guia de integração, Regra 14; critério do V4, 2026-11-30): para cada piso de corrida (na arte da
+// região) e clima, o chão das raias (na LUT do clima, com o degrau aplicado DEPOIS dela, como o piso desenha) fica claro
+// (L* >= Luz.LEITURA_CLARO) ou é o mais claro dos degraus permitidos (Luz.LEITURA_PASSOS, sem passar do clima anterior).
+// Na escada sol → nublado → chuva o chão nunca clareia. A menor diferença de L* contra as pelagens fica no relatório.
 {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url), SP = req('../src/sprites.js'), LZ = req('../src/luz.js');
@@ -75,21 +75,22 @@ for (const [f, teto] of Object.entries(CATRACA_ALFA)) {
   const linhas = [];
   for (const piso of ['grama', 'terra', 'areia']) {
     const base = SP.naMestra({ grama: '#239063', terra: '#cd683d', areia: '#fbb954' }[piso]);
-    const minC = (p, cl) => { const ch = LZ.lutCondicao(cl)[LZ.degrau(base, p)]; return { m: Math.min(...pel.map((c) => Math.abs(LZ.claridade(LZ.lutFigura(cl)[c] || c) - LZ.claridade(ch)))), l: LZ.claridade(ch) }; };
+    const chao = (p, cl) => LZ.degrau(LZ.lutCondicao(cl)[base], p);
+    const minC = (p, cl) => { const ch = chao(p, cl); return { m: Math.min(...pel.map((c) => Math.abs(LZ.claridade(LZ.lutFigura(cl)[c] || c) - LZ.claridade(ch)))), l: LZ.claridade(ch) }; };
     let teto = Infinity; const partes = [];
     for (const cl of ['sol', 'nublado', 'chuva', 'nevoa']) {
       if (cl === 'nevoa') teto = Infinity;
       const passo = SP.passoLeitura(piso, cl), tem = minC(passo, cl);
-      const perm = [-1, 0, 1].map((p) => minC(p, cl)).filter((o) => o.l <= teto + 1e-9), melhor = Math.max(...perm.map((o) => o.m));
+      const perm = LZ.LEITURA_PASSOS.map((p) => minC(p, cl)).filter((o) => o.l <= teto + 1e-9);
+      const maisClaro = perm.length ? Math.max(...perm.map((o) => o.l)) : tem.l;
       if (tem.l > teto + 1e-9) { falhas++; console.log(`  FALHA leitura ${piso}/${cl}: o chão clareou em relação ao clima anterior`); }
-      if (tem.m < melhor - 0.51) { falhas++; console.log(`  FALHA leitura ${piso}/${cl}: degrau ${passo} dá ${tem.m.toFixed(1)} de L*, outro permitido dá ${melhor.toFixed(1)}`); }
-      else if (melhor >= LZ.LEITURA_MIN && tem.m < LZ.LEITURA_MIN) { falhas++; console.log(`  FALHA leitura ${piso}/${cl}: ${tem.m.toFixed(1)} de L* (mínimo ${LZ.LEITURA_MIN})`); }
-      partes.push(`${cl} ${passo >= 0 ? '+' : ''}${passo} ${tem.m.toFixed(1)}`);
+      if (tem.l < LZ.LEITURA_CLARO - 1e-9 && tem.l < maisClaro - 0.5) { falhas++; console.log(`  FALHA leitura ${piso}/${cl}: chão em L* ${tem.l.toFixed(1)} (meta ${LZ.LEITURA_CLARO}), e um degrau permitido chega a ${maisClaro.toFixed(1)}`); }
+      partes.push(`${cl} ${passo >= 0 ? '+' : ''}${passo} chão ${tem.l.toFixed(0)} (pelagem ${tem.m.toFixed(1)})`);
       teto = tem.l;
     }
     linhas.push(`${piso}: ${partes.join(', ')}`);
   }
-  console.log(`  ok  leitura por valor (degrau do piso e menor diferença de L*): ${linhas.join(' · ')}`);
+  console.log(`  ok  leitura por valor (degrau do piso, L* do chão e a menor diferença contra as pelagens): ${linhas.join(' · ')}`);
 }
 
 // Manifesto da animação ambiente (prototype/assets/arte/animacao.json; etapa 1): toda imagem que o motor

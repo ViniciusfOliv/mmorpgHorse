@@ -8052,22 +8052,39 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // e o chão (na LUT da condição) fica abaixo de LEITURA_MIN, o piso desloca 1 degrau (para baixo ou para cima, o que mais
   // separa); senão fica. Na escada sol → nublado → chuva o chão nunca clareia (o degrau escolhido respeita a ordem do
   // anterior); a névoa escolhe sozinha. leituraPiso(piso, pelagens) -> { <cond>: { passo, min, chao } }.
-  var LEITURA_MIN = 5, ESCADA_LEITURA = ['sol', 'nublado', 'chuva'];
+  // V4 (clima legível, escolha do Vinicius em 2026-11-30): o critério passa a ser o chão CLARO (L* >= LEITURA_CLARO), nos
+  // degraus LEITURA_PASSOS; LEITURA_MIN (base e sombra da pelagem) continua calculado, com mínimo 0
+  var LEITURA_MIN = 0, LEITURA_CLARO = 67, LEITURA_PASSOS = [0, 1, 2], ESCADA_LEITURA = ['sol', 'nublado', 'chuva'];
   function claridade(hex) { var y = valor(hex); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; }
   function leituraPiso(piso, pelagens) {
     piso = norm(piso);
     function opcao(cond, passo) {
-      var fig = lutFigura(cond), ch = lutCondicao(cond)[degrau(piso, passo)], m = Infinity;
+      var fig = lutFigura(cond), ch = degrau(lutCondicao(cond)[piso], passo), m = Infinity;   // o degrau depois da LUT, como o piso aplica
       pelagens.forEach(function (c) { m = Math.min(m, Math.abs(claridade(fig[norm(c)] || norm(c)) - claridade(ch))); });
       return { passo: passo, min: m, chao: ch };
     }
-    function escolhe(cond, teto) {
+    // V4: os moldes têm contorno, sombra e jóquei escuros, então o que separa o cavalo do chão é o chão CLARO (medido na
+    // matriz V4: em todo piso e clima, subir o chão aumentou o ΔL* do cavalo mais apagado). Fica o 1º degrau (de
+    // LEITURA_PASSOS, na ordem) com o chão em L* >= LEITURA_CLARO e a menor diferença base/sombra da pelagem >= LEITURA_MIN;
+    // sem nenhum, o mais claro permitido. Se o degrau de antes (escolheAntes) já deixa o chão claro, ele fica (a areia
+    // segue na cor de hoje e não vira a terra). A escada (o chão não clareia de sol para nublado para chuva) continua.
+    function escolheAntes(cond, teto) {
       var ops = [0, -1, 1].map(function (p) { return opcao(cond, p); }).filter(function (o) { return teto == null || claridade(o.chao) <= teto + 1e-9; });
       if (!ops.length) ops = [opcao(cond, -1)];
       var base = ops[0].passo === 0 ? ops[0] : null;
-      if (base && base.min >= LEITURA_MIN) return base;
+      if (base && base.min >= 5) return base;
       var melhor = ops[0];
       ops.forEach(function (o) { if (o.min > melhor.min + 0.5) melhor = o; });
+      return melhor;
+    }
+    function escolhe(cond, teto) {
+      var antes = escolheAntes(cond, teto);
+      if (claridade(antes.chao) >= LEITURA_CLARO) return antes;
+      var ops = LEITURA_PASSOS.map(function (p) { return opcao(cond, p); }).filter(function (o) { return teto == null || claridade(o.chao) <= teto + 1e-9; });
+      if (!ops.length) return antes;   // nenhum degrau claro cabe sob o teto: fica a escolha de antes (que respeita a escada)
+      for (var i = 0; i < ops.length; i++) if (claridade(ops[i].chao) >= LEITURA_CLARO && ops[i].min >= LEITURA_MIN) return ops[i];
+      var melhor = ops[0];
+      ops.forEach(function (o) { if (claridade(o.chao) > claridade(melhor.chao) + 0.5) melhor = o; });
       return melhor;
     }
     var out = {}, teto = null;
@@ -8076,7 +8093,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return out;
   }
 
-  return { RAMPAS: RAMPAS, LEITURA_MIN: LEITURA_MIN, claridade: claridade, leituraPiso: leituraPiso, rampaDe: rampaDe, degrau: degrau, valor: valor, sombraDoChao: sombraDoChao,
+  return { RAMPAS: RAMPAS, LEITURA_MIN: LEITURA_MIN, LEITURA_CLARO: LEITURA_CLARO, LEITURA_PASSOS: LEITURA_PASSOS, claridade: claridade, leituraPiso: leituraPiso, rampaDe: rampaDe, degrau: degrau, valor: valor, sombraDoChao: sombraDoChao,
     CONDICOES: CONDICOES, CONDICAO_FIGURA: CONDICAO_FIGURA, CONTRALUZ: CONTRALUZ, lutCondicao: lutCondicao, lutFigura: lutFigura, degrauEstendido: degrauEstendido };
 }));
 </script>
@@ -10799,20 +10816,27 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var Lz = luzApi(), k = SURF[surface] ? surface : 'grama';
     if (!Lz || !Lz.leituraPiso) return 0;
     if (!leituraCache[k]) {
-      var pel = Object.keys(PALETTES).map(function (n) { return naMestra(PALETTES[n].coat.toLowerCase()); });
+      // V4: as pelagens conferidas são a base e a sombra de cada paleta (e das pelagens dos moldes)
+      var pel = [];
+      Object.keys(PALETTES).map(function (n) { return PALETTES[n]; }).concat(COATS).forEach(function (p) { pel.push(naMestra(p.coat.toLowerCase()), naMestra(p.coatShade.toLowerCase())); });
       leituraCache[k] = Lz.leituraPiso(naMestra(SURF[k].a), pel);
     }
     var e = leituraCache[k][CLIMA_PALETA[clima] ? clima : 'sol'];
     return e ? e.passo : 0;
   }
   // regiao: o piso no clima por troca de paleta (sem o escurecido e as poças de antes, que eram mistura fora da mestra)
-  function surfaceTile(surface, weather, artH, regiao) {
-    var key = surface + '|' + weather + '|' + artH + (regiao ? '|r' : '');
-    var c = tileCache.get(key);
-    if (c) return c;
+  // as cores do tile do piso (64 × artH), sem canvas: o surfaceTile pinta, e o fx-test confere (V4)
+  function degrauNaRampa(c, n, rampa) {
+    var r = rampa && luzApi().RAMPAS[rampa], i = r ? r.indexOf(c) : -1;
+    return i < 0 ? c : r[Math.max(0, Math.min(r.length - 1, i + n))];
+  }
+  function coresDoTile(surface, weather, artH, regiao, passoForcado) {   // passoForcado: só para teste
     var TW = 64, S = SURF[surface] || SURF.grama;
     var cols = new Array(TW * artH);
-    var wet = weather === 'chuva' && !regiao, lutT = regiao ? lutClima(weather) : null, Lz = luzApi(), sh = regiao ? passoLeitura(surface, weather) : 0;
+    var wet = weather === 'chuva' && !regiao, lutT = regiao ? lutClima(weather) : null, Lz = luzApi(), sh = regiao ? (passoForcado != null ? passoForcado : passoLeitura(surface, weather)) : 0;
+    // V4: o degrau de leitura (sh) anda na rampa do chão-base; um detalhe do piso que a LUT levou para outra rampa (a ponta
+    // partilhada) fica na cor da LUT, sem pular para uma cor estranha (o roxo na terra com chuva)
+    var rb = sh ? Lz.rampaDe(corClima(lutT, naMestra(S.a))) : null;
     for (var y = 0; y < artH; y++) {
       for (var x = 0; x < TW; x++) {
         var h = hash2(x, y), col;
@@ -10840,10 +10864,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           if (surface !== 'grama' && pd > 0.42) col = mix(col, '#9fb4c8', 0.35);
           if (surface === 'grama' && h > 0.9) col = mix(col, '#cfe8ff', 0.4);
         }
-        cols[y * TW + x] = sh ? Lz.degrau(corClima(lutT, naMestra(col)), sh) : corClima(lutT, naMestra(col));
+        cols[y * TW + x] = sh ? degrauNaRampa(corClima(lutT, naMestra(col)), sh, rb) : corClima(lutT, naMestra(col));
       }
     }
-    c = gridToCanvas(cols, TW, artH);
+    return cols;
+  }
+  function surfaceTile(surface, weather, artH, regiao) {
+    var key = surface + '|' + weather + '|' + artH + (regiao ? '|r' : '');
+    var c = tileCache.get(key);
+    if (c) return c;
+    var cols = coresDoTile(surface, weather, artH, regiao);
+    c = gridToCanvas(cols, 64, artH);
     tileCache.set(key, c);
     if (tileCache.size > 60) tileCache.clear();
     return c;
@@ -11401,6 +11432,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // (weather junta a névoa ao nublado, para o cenário por código; a troca de paleta da região usa o clima de verdade)
     var clima = o.weather || 'sol', RG = regiaoPronta(o.regiao), camArt = camPx / P, lutRG = RG ? lutClima(clima) : null;
     function K(c) { return corClima(lutRG, c); }   // com a região, a cor da cerca e do chão no clima (troca de paleta)
+    // V4: as divisórias das raias acompanham o degrau de leitura do piso; se ainda ficarem a menos de 10 de L* do chão,
+    // viram uma linha 2 degraus mais escura que ele (o chão mais claro engolia o tracejado claro)
+    var divisoria = null;
+    function corDivisoria() {
+      if (divisoria) return divisoria;
+      var SCd = SURF[surface] || SURF.grama, Lzd = luzApi(), pd = RG ? passoLeitura(surface, clima) : 0, d = K(SCd.lite);
+      if (!Lzd || !RG) return (divisoria = d);
+      if (pd) d = Lzd.degrau(d, pd);
+      var ch = corDoPiso(surface, clima, o.regiao);
+      if (Math.abs(Lzd.claridade(d) - Lzd.claridade(ch)) < 10) d = Lzd.degrau(ch, -2);
+      return (divisoria = d);
+    }
     frenteQuadro = null;
     // a região viva: o.vivo (o jogo manda falso em movimento reduzido); um passo por quadro, no tempo t
     var viv = RG && o.vivo ? regiaoViva(RG, clima) : null;
@@ -11602,7 +11645,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var SC = SURF[surface] || SURF.grama;
     for (var l = 1; l < lanes; l++) {
       var ly = laneTop + l * laneH;
-      ctx.fillStyle = K(SC.lite);
+      ctx.fillStyle = corDivisoria();
       var dash = 6 * P, gap = 4 * P, dOff = mod(camPx, dash + gap);
       for (var dx = -dOff; dx < W; dx += dash + gap) ctx.fillRect(Math.round(dx), ly - Math.floor(P / 2) - dyX(dx + dash / 2), dash, Math.max(1, Math.floor(P / 2) || 1));
     }
@@ -11669,7 +11712,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var mm = mStart; mm <= mEnd; mm += ev) {
       if (mm >= finishM) break;
       var mx = sx(mm), mdy = dyX(mx);
-      ctx.fillStyle = K(SC.lite);
+      ctx.fillStyle = corDivisoria();
       for (var my = laneTop; my < trackBottom; my += 3 * P) ctx.fillRect(mx, my - mdy, P, P * 2);
     }
     // largada
@@ -11896,6 +11939,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)
     drawTrack: drawTrack,
+    coresDoTile: coresDoTile,
     get _placasCurva() { return placasCurva; },
     drawTrackFront: drawTrackFront,
     setRegioes: setRegioes,
@@ -16299,7 +16343,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return { pingos: 0, respingos: 0, relampago: 0, raios: 0, calor: 0, nevoa: 0, nevoaFrente: 0, sombras: 0, folhas: 0, poeiraCascos: 0 };
   }
   var stats = { dados: 0, faixaDado: false, faixaDadoLinhas: [], faixaDadoCaixa: null, baloes: 0, particulas: 0, msQuadro: 0, quadros: 0, placas: [], faixaSkill: '', caixasBaloes: [], caixasCavalos: [], caixasEtiquetas: [],
-    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, tipoAuras: [], tercos: 0, climaPista: '',
+    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
     ordemContato: [], cascoCoberto: null, cascoJogador: null };
   var JANELA_MS = 60, amostras = [], somaMs = 0, intervalos = [], ultimoQuadro = null;
   // intervalo real entre quadros (mediana e p95 da janela), calculado só quando alguém lê
@@ -16310,7 +16354,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   } });
   function beginFrame() {
     stats.dados = 0; stats.faixaDado = false; stats.faixaDadoLinhas = []; stats.faixaDadoCaixa = null; stats.baloes = 0; stats.particulas = 0; stats.placas = []; stats.faixaSkill = ''; stats.caixasBaloes = []; stats.caixasCavalos = []; stats.caixasEtiquetas = [];
-    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = '';
+    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
     stats.ordemContato = []; stats.cascoCoberto = null; stats.cascoJogador = null;
   }
   function endFrame(ms, agora) {
@@ -16858,7 +16902,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // com o cenário da região (o.paleta), o clima já está na troca de paleta das camadas (guia §3): a natureza sai sem véus
   // nem tintas de tela inteira, nas cores sólidas da mestra; névoa em pontilhado de 50%; só o relâmpago tem alfa
   var PALETA_NAT = {
-    pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#ab947a',
+    pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#694f62', graoPiso: { grama: '#4c3e24', terra: '#6e2727', areia: '#9e4539' },   // V4: grão escuro, por piso
     folhas: ['#91db69', '#fbb954', '#e6904e', '#a2a947', '#d5e04b'], folhasEscuras: ['#239063', '#cd683d', '#9e4539', '#676633', '#a2a947']
   };
   // xadrez de 50% (pixel aceso onde x + y é par), em cache por tamanho; null sem canvas (Node)
@@ -16882,8 +16926,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var CALOR = { areia: 'rgba(220,238,255,0.50)', terra: 'rgba(220,238,255,0.40)', grama: 'rgba(240,255,224,0.24)' };
   // poeira dos cascos na mestra, sem alfa: a nuvenzinha some (deixa de ser desenhada) na segunda metade da vida
   var POEIRA = {
-    terra: { cor: '#fdcbb0', borda: null },
-    areia: { cor: '#ffffff', borda: '#cd683d' }
+    // V4 (clima legível): a poeira é MAIS ESCURA que o piso (era creme e sumia no pontilhado claro da areia e da terra)
+    terra: { cor: '#6e2727', borda: null },
+    areia: { cor: '#9e4539', borda: null }
   };
 
   function semente(seed) { var s = Number(seed); return Math.floor(hash((isFinite(s) ? s >>> 0 : 0) ^ SAL_NATUREZA) * 65536); }
@@ -17083,7 +17128,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (x < -2 * P || x >= W || y < 0 || y >= H) continue;
       var X = snap(x, P), Y = snap(y, P);
       if (seco && i % 4 === 3) {                       // grão de poeira
-        ctx.fillStyle = c.paleta ? PALETA_NAT.grao : 'rgba(214,190,140,0.60)'; ctx.fillRect(X, Y, P, P);
+        ctx.fillStyle = c.paleta ? (PALETA_NAT.graoPiso[c.piso] || PALETA_NAT.grao) : 'rgba(214,190,140,0.60)'; ctx.fillRect(X, Y, P, P);
       } else {
         var cor = Math.floor(h2 * FOLHA.cores.length);
         desenhaFolha(ctx, X, Y, P, FOLHA.quadros[Math.floor(frac(c.t * lento * (1.5 + 2 * h3) + h1) * 4)], c.w.dir < 0,
@@ -17157,7 +17202,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   // poeira do pouso (guia de integração, Regras 7 e 12): nasce no quadro em que o casco pousa, no ponto do chão onde ele
   // pousou (a tela passa o x de tela de agora desse ponto: a nuvem fica presa ao chão), em 2 tons da cor do chão (cor =
-  // 1 degrau acima, borda = 2 acima), sobe e cresce e some aos 0,4 s. idade em segundos reais.
+  // V4: 2 a 4 degraus abaixo, até separar ΔL* 22, borda = 1 acima da cor; poeiraDoChao no game.js), sobe e cresce e some aos 0,4 s. idade em segundos reais.
   var POUSO_S = 0.4;
   function drawPoeiraPouso(ctx, x, y, S, idade, cor, borda) {
     if (!ctx || !(idade >= 0) || idade >= POUSO_S) return 0;
@@ -17178,7 +17223,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var g = gameData(), bt = g && g.BLOCK_TYPES && g.BLOCK_TYPES[tipo];
     return bt ? bt.color : (MAPA.tipo[tipo] || MAPA.tipo.reta);
   }
-  function corBloco(tipo, piso) { return tipo === 'reta' && piso ? piso : corTipo(tipo); }
+  function lEstrela(h) {
+    var v = hexRgb(h).map(function (c) { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; });
+    var y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  }
+  var RETA_DL = 15, retaCache = {};
+  // V4: a reta na cor do piso; se ficar a menos de RETA_DL de L* da subida (a areia), vira branco
+  function corReta(piso) {
+    if (retaCache[piso]) return retaCache[piso];
+    var ls = lEstrela(corTipo('subida')), lp = lEstrela(piso);
+    return (retaCache[piso] = Math.abs(lp - ls) >= RETA_DL ? piso : '#ffffff');   // branco: separa da subida e do painel escuro
+  }
+  function corBloco(tipo, piso) { return tipo === 'reta' && piso ? corReta(piso) : corTipo(tipo); }
   // escala única (sem distorcer) para o traçado caber na caixa com `folga` pixels de arte de cada lado,
   // centrado: ponto (x, y) em metros -> (ox + x·s, oy + y·s) em pixels de arte
   function encaixe(path, box, folga) {
@@ -17359,6 +17416,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     drawFogFront: drawFogFront,
     drawHoofDust: drawHoofDust, drawPoeiraPouso: drawPoeiraPouso, POUSO_S: POUSO_S,
     drawTrackMap: drawTrackMap,
+    corBloco: corBloco,
     drawMiniMap: drawMiniMap,
     // estatísticas
     _stats: stats,
@@ -17856,6 +17914,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   });
   // a região do cenário de uma corrida: a do ginásio (Fornalha no Sertão, Remanso no Litoral, Capoeira no Cerrado, as
   // mesmas paletas das arenas) ou a da pista (regioes.json, "pistas"); senão o Cerrado
+  // V4: a poeira (pouso, subida) é o chão alguns degraus ABAIXO na rampa dele, até separar ΔL* >= POEIRA_DL do chão; borda =
+  // um degrau mais claro que a cor (o topo iluminado). Chão escuro demais para descer: sobe. Cache por cor de chão
+  var POEIRA_DL = 22, poeiraCache = {};
+  function poeiraDoChao(chao) {
+    var Lz = window.Luz, r = poeiraCache[chao];
+    if (r) return r;
+    var l0 = Lz.claridade(chao), k, c = null;
+    for (k = 2; k <= 4 && !c; k++) { var d = Lz.degrau(chao, -k); if (Math.abs(l0 - Lz.claridade(d)) >= POEIRA_DL) c = { cor: d, borda: Lz.degrau(chao, 1 - k) }; }
+    // sem os 22 descendo: o mais escuro da rampa, se ele separar ao menos 12 (a poeira continua mais escura que o chão);
+    // só um chão já escuro demais sobe
+    if (!c && Math.abs(l0 - Lz.claridade(Lz.degrau(chao, -4))) >= 12) c = { cor: Lz.degrau(chao, -4), borda: Lz.degrau(chao, -3) };
+    for (k = 2; k <= 4 && !c; k++) { var u = Lz.degrau(chao, k); if (Math.abs(l0 - Lz.claridade(u)) >= POEIRA_DL) c = { cor: u, borda: Lz.degrau(chao, k - 1) }; }
+    return (poeiraCache[chao] = c || { cor: Lz.degrau(chao, -4), borda: Lz.degrau(chao, -3) });
+  }
   var GIN_REGIAO = { fogo: 'sertao', agua: 'litoral', grama: 'cerrado' };
   function regiaoDaPista(L) {
     var m = window.__REGIOES;
@@ -23776,7 +23848,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ['reta', 'curva', 'subida'].forEach(function (tp) {
       if (!cond.blocks.some(function (bl) { return bl.type === tp; })) return;
       var nome = GD.BLOCK_TYPES[tp].name.toUpperCase();
-      R(lx, ly + 2, 5, 3, tp === 'reta' ? surf : GD.BLOCK_TYPES[tp].color);
+      R(lx, ly + 2, 5, 3, tp === 'reta' ? FX.corBloco('reta', surf) : GD.BLOCK_TYPES[tp].color);   // V4: a mesma cor do traçado
       SP.drawText(ctx, nome, (lx + 7) * k, ly * k, { fonte: 'g7', scale: k, color: C.texto2 });
       lx += 7 + SP.measureText(nome, 1, 'g7') + 5;
     });
@@ -24581,14 +24653,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
             pj2.q = cascos.quadro;
           }
           pj2.lista = pj2.lista.filter(function (pz) { return tr - pz.t0 < FX.POUSO_S; });
-          var corP = window.Luz.degrau(chaoPista, 1), bordaP = window.Luz.degrau(chaoPista, 2);
+          var pzC = poeiraDoChao(chaoPista), corP = pzC.cor, bordaP = pzC.borda;
           pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, S, tr - pz.t0, corP, bordaP); });
           if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada };
         } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, S, tr + j * 0.37, L.cond.surface, red);
         if (lift > 0 && !standing && !reduced()) {
           // poeira levantada na subida
           var dp = Math.floor(tr * 10 + j) % 3;
-          ctx.fillStyle = '#ab947a';
+          ctx.fillStyle = poeiraDoChao(chaoPista).cor;
           ctx.fillRect(x + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
           ctx.fillRect(x + (1 + dp) * S, feetY - 4 * S, S, S);
         }
@@ -24619,8 +24691,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
       // primeiro plano da região (capim, paralaxe 1,25) por cima dos cavalos, abaixo das etiquetas
       SP.drawTrackFront(ctx);
+      // natureza, camada da frente (véu, pingos, relâmpago, sol, sombras, folhas) e a névoa da frente: antes das etiquetas
+      // (V4: pingos e névoa não passam por cima do "◀VOCÊ", dos "Nº" e das setas)
+      natO.camada = 'frente';
+      FX.drawNature(ctx, natO);
+      FX.drawFogFront(ctx, natO);
+      FX._stats.camadas.push('natureza-frente');
       // segunda passada: etiquetas por cima de todos os cavalos
       caixasPista = [];
+      FX._stats.camadas.push('etiquetas');
       badges.forEach(function (b) {
         var t = b.place + 'º', w = tw(t) + 3;   // Galmuri7: 7 da maiúscula, 1 de folga em cima (o º sobe 1) e embaixo
         var bx = Math.round(b.x / S) - Math.round(w / 2), by = Math.round(b.y / S) - 9;
@@ -24652,10 +24731,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (lCaixa && !lugarFaixa.embaixo) tagsTopo = Math.max(tagsTopo || 0, lCaixa.y + lCaixa.h + 2);
       var tagsObst = [dCaixa && lugarDado.embaixo ? dCaixa : null, lCaixa && lugarFaixa.embaixo ? lCaixa : null];
       layoutTags(tagsR, true, tagsTopo, tagsObst); layoutTags(tagsL, false, tagsTopo, tagsObst);
-      // natureza, camada da frente (véu, pingos, relâmpago, sol, sombras, folhas) e a névoa da frente
-      natO.camada = 'frente';
-      FX.drawNature(ctx, natO);
-      FX.drawFogFront(ctx, natO);
       if (self.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
       self.voceRect = null;
       if (dItem) drawDadosNaPista(dItem, vis, youTag, dCaixa);

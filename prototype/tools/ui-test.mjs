@@ -44,7 +44,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
-  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'corrida-dado-voce',
+  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo',
@@ -6679,15 +6679,26 @@ try {
         SP.drawHorse = orig
         const L = window.__galope.ui.lobby, s = window.__galope.race._state, st = window.RaceFx._stats
         const piso = chaos.length ? chaos[chaos.length - 1].split('|')[0] : '?', S = window.Luz.sombraDoChao(piso)
-        const b = st.caixasCavalos.find((c) => c.racer === L.playerIdx), cv = document.getElementById('pista'), g = cv.getContext('2d'), k = s.sTela
+        const cv = document.getElementById('pista'), g = cv.getContext('2d'), k = s.sTela
+        // as cores sob os cascos em ~3,5 s de quadros (V4: com o chão mais claro, o sulco do contato não tem mais a cor do
+        // contato por coincidência, e o casco pisa num sulco em parte dos quadros: a sombra de contato aparece nos outros)
         const cores = {}
-        if (b) {
-          for (let y = b.y + b.h - 2; y <= b.y + b.h + 3; y++) for (let x = b.x; x < b.x + b.w + 4; x++) {
-            const d = g.getImageData(x * k + (k >> 1), y * k + (k >> 1), 1, 1).data
-            const h = '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('')
-            cores[h] = (cores[h] || 0) + 1
+        let b = null
+        await new Promise((ok) => {
+          const t0 = performance.now()
+          const tick = () => {
+            b = st.caixasCavalos.find((c) => c.racer === L.playerIdx) || b
+            if (b) {
+              for (let y = b.y + b.h - 2; y <= b.y + b.h + 3; y++) for (let x = b.x; x < b.x + b.w + 4; x++) {
+                const d = g.getImageData(x * k + (k >> 1), y * k + (k >> 1), 1, 1).data
+                const h = '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('')
+                cores[h] = (cores[h] || 0) + 1
+              }
+            }
+            if (performance.now() - t0 < 3500) requestAnimationFrame(tick); else ok()
           }
-        }
+          requestAnimationFrame(tick)
+        })
         return { piso, S, chaos: [...new Set(chaos)], caixa: b || null, cores }
       })
       notes[label + '-sombra'] = som
@@ -8012,6 +8023,31 @@ try {
         const sob = r['sob-hud'].filter((p) => p.y < 40)
         if (sob.length) problems.push(`[${label}] placas desenhadas sob o HUD (topo < hudH): ${JSON.stringify(sob)}`)
         notes[label] = { cerca, sobHud: r['sob-hud'].length }
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
+
+    // V4 (clima legível): na chuva, os pingos e a névoa da frente são desenhados ANTES das etiquetas ("◀VOCÊ", "Nº", setas):
+    // não passam por cima delas (o chão claro é conferido no fx-test e no arte-check)
+    if (quer('clima-camadas')) {
+      const label = 'clima-camadas'
+      const pg = await newPage(browser, { width: 390, height: 844 }, label, { query: '?dev=1' })
+      try {
+        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await devArmar(pg, { seed: 4242, clima: 'chuva', piso: 'terra' })
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: /^Largar/ }).click()
+        await pg.waitForSelector('#pista')
+        await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida' && window.RaceFx._stats.natureza.pingos > 0, null, { timeout: 30000 })
+        const r = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => {
+          ok({ camadas: window.RaceFx._stats.camadas.slice() })
+        })))
+        const iN = r.camadas.indexOf('natureza-frente'), iE = r.camadas.indexOf('etiquetas')
+        if (iN < 0 || iE < 0 || iN > iE) problems.push(`[${label}] a camada da frente da natureza veio depois das etiquetas: ${r.camadas.join(' → ')}`)
+        notes[label] = r
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {

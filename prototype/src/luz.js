@@ -161,22 +161,39 @@
   // e o chão (na LUT da condição) fica abaixo de LEITURA_MIN, o piso desloca 1 degrau (para baixo ou para cima, o que mais
   // separa); senão fica. Na escada sol → nublado → chuva o chão nunca clareia (o degrau escolhido respeita a ordem do
   // anterior); a névoa escolhe sozinha. leituraPiso(piso, pelagens) -> { <cond>: { passo, min, chao } }.
-  var LEITURA_MIN = 5, ESCADA_LEITURA = ['sol', 'nublado', 'chuva'];
+  // V4 (clima legível, escolha do Vinicius em 2026-11-30): o critério passa a ser o chão CLARO (L* >= LEITURA_CLARO), nos
+  // degraus LEITURA_PASSOS; LEITURA_MIN (base e sombra da pelagem) continua calculado, com mínimo 0
+  var LEITURA_MIN = 0, LEITURA_CLARO = 67, LEITURA_PASSOS = [0, 1, 2], ESCADA_LEITURA = ['sol', 'nublado', 'chuva'];
   function claridade(hex) { var y = valor(hex); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; }
   function leituraPiso(piso, pelagens) {
     piso = norm(piso);
     function opcao(cond, passo) {
-      var fig = lutFigura(cond), ch = lutCondicao(cond)[degrau(piso, passo)], m = Infinity;
+      var fig = lutFigura(cond), ch = degrau(lutCondicao(cond)[piso], passo), m = Infinity;   // o degrau depois da LUT, como o piso aplica
       pelagens.forEach(function (c) { m = Math.min(m, Math.abs(claridade(fig[norm(c)] || norm(c)) - claridade(ch))); });
       return { passo: passo, min: m, chao: ch };
     }
-    function escolhe(cond, teto) {
+    // V4: os moldes têm contorno, sombra e jóquei escuros, então o que separa o cavalo do chão é o chão CLARO (medido na
+    // matriz V4: em todo piso e clima, subir o chão aumentou o ΔL* do cavalo mais apagado). Fica o 1º degrau (de
+    // LEITURA_PASSOS, na ordem) com o chão em L* >= LEITURA_CLARO e a menor diferença base/sombra da pelagem >= LEITURA_MIN;
+    // sem nenhum, o mais claro permitido. Se o degrau de antes (escolheAntes) já deixa o chão claro, ele fica (a areia
+    // segue na cor de hoje e não vira a terra). A escada (o chão não clareia de sol para nublado para chuva) continua.
+    function escolheAntes(cond, teto) {
       var ops = [0, -1, 1].map(function (p) { return opcao(cond, p); }).filter(function (o) { return teto == null || claridade(o.chao) <= teto + 1e-9; });
       if (!ops.length) ops = [opcao(cond, -1)];
       var base = ops[0].passo === 0 ? ops[0] : null;
-      if (base && base.min >= LEITURA_MIN) return base;
+      if (base && base.min >= 5) return base;
       var melhor = ops[0];
       ops.forEach(function (o) { if (o.min > melhor.min + 0.5) melhor = o; });
+      return melhor;
+    }
+    function escolhe(cond, teto) {
+      var antes = escolheAntes(cond, teto);
+      if (claridade(antes.chao) >= LEITURA_CLARO) return antes;
+      var ops = LEITURA_PASSOS.map(function (p) { return opcao(cond, p); }).filter(function (o) { return teto == null || claridade(o.chao) <= teto + 1e-9; });
+      if (!ops.length) return antes;   // nenhum degrau claro cabe sob o teto: fica a escolha de antes (que respeita a escada)
+      for (var i = 0; i < ops.length; i++) if (claridade(ops[i].chao) >= LEITURA_CLARO && ops[i].min >= LEITURA_MIN) return ops[i];
+      var melhor = ops[0];
+      ops.forEach(function (o) { if (claridade(o.chao) > claridade(melhor.chao) + 0.5) melhor = o; });
       return melhor;
     }
     var out = {}, teto = null;
@@ -185,6 +202,6 @@
     return out;
   }
 
-  return { RAMPAS: RAMPAS, LEITURA_MIN: LEITURA_MIN, claridade: claridade, leituraPiso: leituraPiso, rampaDe: rampaDe, degrau: degrau, valor: valor, sombraDoChao: sombraDoChao,
+  return { RAMPAS: RAMPAS, LEITURA_MIN: LEITURA_MIN, LEITURA_CLARO: LEITURA_CLARO, LEITURA_PASSOS: LEITURA_PASSOS, claridade: claridade, leituraPiso: leituraPiso, rampaDe: rampaDe, degrau: degrau, valor: valor, sombraDoChao: sombraDoChao,
     CONDICOES: CONDICOES, CONDICAO_FIGURA: CONDICAO_FIGURA, CONTRALUZ: CONTRALUZ, lutCondicao: lutCondicao, lutFigura: lutFigura, degrauEstendido: degrauEstendido };
 }));
