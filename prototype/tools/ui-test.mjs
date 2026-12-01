@@ -47,7 +47,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo',
+  'crescimento-jogo', 'estabulo-vitrine',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -235,7 +235,11 @@ async function ginComeca(page) {
 // Etapa 6 da direção de arte: a cena do Estábulo (256×160, a placa do título por cima das 40 linhas de baixo) soma ~120
 // pixels de arte ao topo da aba; a 360×780 (densidade 2, --px 1,5) isso dá 180 px de CSS + o espaço entre os blocos (16).
 // Os limites de altura do Estábulo das specs (3b §2, itens §8) ganham essa parcela.
-const CENA_ESTABULO = 196
+// V5 (2026-12-01, vitrine do cavalo, de propósito): a cena do Estábulo passou de 160 para 225 pixels de arte a 360 px (o
+// cavalo em 3× e a faixa de chão das setas), sem a placa do título por cima das últimas 40 linhas, e ganhou embaixo a placa
+// do cavalo e os botões "Ver ficha" e "Tornar ativa": o painel foi de 239 para 513 px (a página de 3 cavalos com a diária
+// resgatada, de 965 para 1.238). A parcela sobe os mesmos 273 px: de 196 para 469 (a folga de cada limite fica a de antes).
+const CENA_ESTABULO = 469
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
 const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
@@ -330,6 +334,14 @@ const quer = (nome) => {
   const roda = !SO.length || SO.includes(nome)
   if (roda && blocoAberto !== nome) { fechaBloco(); blocoAberto = nome; blocoT0 = Date.now() }
   return roda
+}
+// V5 (vitrine do Estábulo, 2026-12-01): a linha do cavalo no Estábulo já não abre a ficha — leva o cavalo para a vitrine,
+// e a ficha abre pelo "Ver ficha" de lá (a ação 'montaria' de sempre). fichaDe abre a ficha de um cavalo a partir do
+// Estábulo: toca na linha dele se a vitrine ainda mostra outro, e depois no "Ver ficha"
+const fichaDe = async (pg, uid) => {
+  const ver = pg.locator(`#tela .vit-botoes [data-acao="montaria"][data-id="${uid}"]`)
+  if (!(await ver.count())) await pg.locator(`#tela .montaria-linha[data-acao="vitrine"][data-id="${uid}"]`).click()
+  await ver.click()
 }
 // botão indisponível pela regra da 3b: aria-disabled="true" e NÃO disabled (o toque e o teclado ainda o alcançam e mostram o motivo)
 const indisp = (loc) => loc.evaluate((b) => b.getAttribute('aria-disabled') === 'true' && !b.hasAttribute('disabled'))
@@ -477,7 +489,7 @@ try {
       // 3. vender e desfazer venda (só com o equipamento ligado: suspenso, nada é vendido; o bloco crescimento confere)
       if (GEAR_ON) {
         await g2.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await g2.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(g2, 'm1')
         await g2.waitForSelector('#t-montaria')
         await g2.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
         await g2.locator('[data-acao="equip-slot"][data-id="sela"]').click()
@@ -530,7 +542,7 @@ try {
         const s0 = await st()
         const sela = s0.mounts[0].equip.sela
         await tr.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await tr.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(tr, 'm1')
         await tr.waitForSelector('#t-montaria')
         await tr.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
         await tr.locator('[data-acao="equip-slot"][data-id="sela"]').click()
@@ -884,7 +896,7 @@ try {
         const s0 = await st()
         const slot = Object.keys(s0.mounts[0].equip).find((k) => s0.mounts[0].equip[k])
         const uid = s0.mounts[0].equip[slot]
-        await gv.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(gv, 'm1')
         await gv.waitForSelector('#t-montaria')
         await gv.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
         await gv.locator(`[data-acao="equip-slot"][data-id="${slot}"]`).click()
@@ -1023,7 +1035,7 @@ try {
       if (!s.items.some((x) => x.uid === 'i99' && x.plus === 10)) problems.push('adulterado: a peça Lendária foi descartada')
       const real = await poderReal()
       if (s.pending.pr !== real) problems.push(`adulterado: Poder da sala ${s.pending.pr} != Poder real ${real}`)
-      await ad.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(ad, 'm1')
       await ad.waitForSelector('#t-montaria')
       if (GEAR_PVP) {
         // a trava continua: com o Poder da sala real, a Lendária não pode ser equipada
@@ -1922,7 +1934,7 @@ try {
   const pvePoderCabeca = (pg) => pg.evaluate(() => { const sp = Array.from(document.querySelectorAll('.montaria-cabeca .linha-meta span')).find((x) => /^Poder/.test(x.textContent)); return sp ? Number(sp.querySelector('b').textContent) : null })
   const pveAbrePecas = async (pg, uid, slot) => {
     await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
-    await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click(); await pg.waitForSelector('#t-montaria')
+    await fichaDe(pg, uid); await pg.waitForSelector('#t-montaria')
     await pg.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
     if (slot) await pg.locator(`[data-acao="equip-slot"][data-id="${slot}"]`).click()
   }
@@ -2838,7 +2850,7 @@ try {
       h.ficha = async (uid, aba = 'status') => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.waitForSelector('#t-estabulo')
-        await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+        await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
       }
@@ -4236,7 +4248,7 @@ try {
       const notaSkills = async () => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.waitForSelector('#t-estabulo')
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
         return pg.evaluate(() => [...document.querySelectorAll('#tela .nota')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()).find((t) => /de chance de aprender uma skill nova/.test(t)) || '')
@@ -6883,7 +6895,7 @@ try {
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'haras']) {
           await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await pg.waitForTimeout(2500)
-          vistos[aba] = await quadros(pg, 'canvas.cena-aba')
+          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : 'canvas.cena-aba')   // V5: no Estábulo a cena é a da vitrine
           await leMs(CENA[aba])   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
         }
@@ -8479,7 +8491,7 @@ try {
     const abreMontaria = async (uid) => {
       await bd.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await bd.waitForSelector('#t-estabulo')
-      await bd.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+      await fichaDe(bd, uid)
       await bd.waitForSelector('#t-montaria')
     }
     try {
@@ -8697,7 +8709,7 @@ try {
       const s = await vp.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const equipados = {}
       for (const slot of Object.keys(PLUS)) equipados[slot] = s.items.find((x) => x.uid === s.mounts[0].equip[slot]).id
-      await vp.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(vp, 'm1')
       await vp.waitForSelector('#t-montaria')
       await vp.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
       for (const slot of Object.keys(PLUS)) {
@@ -8798,7 +8810,7 @@ try {
       if ((await seloDe('m2')) !== '+13') problems.push(`selo-teto: com 13 sobrando e o ponto a 2, o selo é "${await seloDe('m2')}" (esperado "+13", o número do topo da aba Status)`)
       if (!/^Sobram 13 pontos para distribuir na aba Status$/.test((await sq.locator('.montaria-linha[data-id="m2"] .pontos-livres').first().getAttribute('title').catch(() => '')) || '')) problems.push('selo-teto: o title do selo da m2 não é "Sobram 13 pontos para distribuir na aba Status"')
       if (await seloDe('m3')) problems.push('selo-teto: a linha do Estábulo mostra "+N" sem nenhum ponto que caiba: ' + await seloDe('m3'))
-      await sq.locator('button[data-acao="montaria"][data-id="m3"]').click()
+      await fichaDe(sq, 'm3')
       await sq.waitForSelector('#t-montaria')
       if (await sq.locator('.montaria-cabeca .pontos-livres').count()) problems.push('selo-teto: o retrato da Montaria mostra "+N" sem nenhum ponto que caiba')
       const tx = ((await sq.locator('#tela').textContent()) || '').replace(/\s+/g, ' ')
@@ -8810,7 +8822,7 @@ try {
       // a m2 (13 sobrando, ponto a 2): +1 e +5 cabem, +10 (custa 20) desabilitado com o motivo
       await sq.locator('[data-acao="montaria-voltar"]').click()
       await sq.waitForSelector('#t-estabulo')
-      await sq.locator('button[data-acao="montaria"][data-id="m2"]').click()
+      await fichaDe(sq, 'm2')
       await sq.waitForSelector('#t-montaria')
       const b10 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="10"]'), b1 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]')
       if ((await b1.isDisabled()) || !(await indisp(b10)) || (await b10.getAttribute('title')) !== tituloMais(ms[1].alloc, 'vel', 10) + '. Faltam pontos: sobram 13.') problems.push(`selo-teto: m2 com +1 ${await indisp(b1) ? 'desabilitado' : 'habilitado'} e +10 "${await b10.getAttribute('title')}"`)
@@ -8831,7 +8843,7 @@ try {
       await b1.waitForSelector('#t-estabulo')
       if ((await b1.locator('.montaria-linha').count()) !== 1) problems.push('build-nivel1: o Estábulo sem a linha da Brasa')
       if ((await b1.locator('.montaria-linha .pontos-livres').count()) !== 0) problems.push('build-nivel1: a linha do Estábulo avisa pontos no nível 1')
-      await b1.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(b1, 'm1')
       await b1.waitForSelector('#t-montaria')
       const txt = ((await b1.locator('.build-topo').first().textContent()) || '').replace(/\s+/g, ' ')
       if (!txt.includes('Pontos: sobram 0 de 0') || !txt.includes('Cada nível ganho dá pontos para distribuir.')) problems.push('build-nivel1: topo sem "Pontos: sobram 0 de 0" e a explicação: ' + txt)
@@ -8844,7 +8856,7 @@ try {
       await confereLegivel(b1, ['.pontos-livres', '.nota-genetica', '.build-custo'], 'build-nivel1-360')
       // nível 2 (2 pontos): os +N aparecem; +1 cabe, +5 e +10 ficam desabilitados com o motivo; a Sorte sem botões
       await montaSave(b1, (raw) => { raw.mounts[0].level = 2 })
-      await b1.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(b1, 'm1')
       await b1.waitForSelector('#t-montaria')
       const m1 = await b1.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0])))
       const bs = await b1.evaluate(() => Array.from(document.querySelectorAll('[data-acao="ponto-mais"]')).map((b) => ({ k: b.getAttribute('data-id'), n: Number(b.getAttribute('data-n')), off: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled, title: b.getAttribute('title') })))
@@ -8884,7 +8896,7 @@ try {
         await confereLegivel(sl, ['.montaria-linha .selo-nivel', '.montaria-linha .pontos-livres'], tag + '-estabulo')
         if (vp.width === 360) await capT6(sl, tag + '-estabulo.png')
         // Montaria
-        await sl.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(sl, 'm1')
         await sl.waitForSelector('#t-montaria')
         if ((await seloEm('.montaria-cabeca .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(tag + ': Montaria sem o selo "Nv 12"')
         if ((await sl.locator('.montaria-cabeca .barra--xp').count()) !== 1) problems.push(tag + ': ficha sem a barra de XP')
@@ -8938,7 +8950,7 @@ try {
       const s = await vt.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       for (const m of s.mounts) {
         await vt.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await vt.locator(`button[data-acao="montaria"][data-id="${m.uid}"]`).click()
+        await fichaDe(vt, m.uid)
         await vt.waitForSelector('#t-montaria')
         await vt.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
         const ts = S.typeSkill(m), terco = tercoDe(m)
@@ -9246,7 +9258,7 @@ try {
     const abaSkills = async () => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await pg.waitForSelector('#t-estabulo')
-      await pg.locator('[data-acao="montaria"][data-id="' + (await cavalo()).uid + '"]').first().click()
+      await fichaDe(pg, '' + (await cavalo()).uid + '')
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
       await pg.waitForSelector('section[aria-label="Skills"] .habilidade--garra')
@@ -9372,7 +9384,7 @@ try {
         raw.mounts[0].rarity = 'raro'; raw.mounts[0].skills = SKS.slice(); raw.mounts[0].skillRanks = { arranque: 3, sprint: 1, 'arrancada-final': 5 }
         raw.mochila = Object.assign(raw.mochila || {}, { cupom: 1 })
       })
-      await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(pg, 'm1')
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
       await pg.waitForSelector('#tela .skill-rank')
@@ -9473,7 +9485,7 @@ try {
     const abaSkills = async (pg, uid) => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await pg.waitForSelector('#t-estabulo')
-      await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).first().click()
+      await fichaDe(pg, uid)
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
       await pg.waitForSelector('section[aria-label="Skills"]')
@@ -9840,7 +9852,7 @@ try {
         const rotPerfil = await pg.locator('.app-perfil').getAttribute('aria-label')
         if (rotPerfil !== 'Perfil') problems.push(`${tag} estábulo: botão do Perfil com aria-label "${rotPerfil}"`)
         // Montaria m1: aba Status (os 7 status) e aba Skills (ícones de 32 px)
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         espera(await confereTela(pg, tag + ' montaria-status'), 'montaria-status', G.STAT_KEYS.map((k) => 'st-' + k).concat(['liga-', 'ui-macho']))
         const sc1 = await sexoCabeca()
@@ -9852,7 +9864,7 @@ try {
         for (const uid of ['m1', 'm2', 'm3', 'm4']) {
           if (uid === 'm2') {
             await pg.locator('[data-acao="montaria-voltar"]').click()
-            await pg.locator('button[data-acao="montaria"][data-id="m2"]').click()
+            await fichaDe(pg, 'm2')
             await pg.waitForSelector('#t-montaria')
             // a aba Status da m2 (a ficha abre nela): as regras gerais da tela e os 7 status e a liga, como na m1
             espera(await confereTela(pg, tag + ' montaria-status m2'), 'montaria-status m2', G.STAT_KEYS.map((k) => 'st-' + k).concat(['liga-', 'ui-femea']))
@@ -9943,7 +9955,7 @@ try {
       await fa.getByRole('button', { name: 'Escolher Brasa' }).click()
       await fa.waitForSelector('#t-estabulo')
       await montaSave(fa, (raw) => { raw.mounts[0].skills = ['arranque'] })
-      await fa.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(fa, 'm1')
       await fa.waitForSelector('#t-montaria')
       const st = await fa.evaluate((ks) => ks.map((k) => {
         const nm = document.querySelector('.build-linha[data-status="' + k + '"] .build-nome')
@@ -10082,7 +10094,7 @@ try {
         }
         // ficha da Garoa alugada antes da 2a (RF4): o retrato com as marcas do modelo
         await espia(pg)
-        await pg.locator('button[data-acao="montaria"][data-id="m3"]').click()
+        await fichaDe(pg, 'm3')
         await pg.waitForSelector('#t-montaria')
         confereDesenhos(await desenhos(pg), [{ chave: 'm3', marcas: esperadas.m3, joquei: null, raridade: garoa.rarity }], 'ficha', (d) => d.quadro)
         await semQuebra(pg, label + '-montaria')
@@ -10395,7 +10407,7 @@ try {
           await pg.locator('[data-acao="perfil-voltar"]').click()
           await pg.waitForSelector('#t-estabulo')
           for (const uid of ['m1', 'm2', 'm3', 'm4']) {
-            await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+            await fichaDe(pg, uid)
             await pg.waitForSelector('#t-montaria')
             await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
             const m = (await estado(pg)).mounts.find((x) => x.uid === uid)
@@ -10533,7 +10545,7 @@ try {
     })
     // linhas da aba Ficha da Montaria (3b §5): o "Porte: …" e se ele vem logo antes do "Marcas: …"
     const fichaPorte = async (pg, uid, onde) => {
-      await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+      await fichaDe(pg, uid)
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
       const sp = await pg.evaluate(() => Array.from(document.querySelectorAll('.montaria-ficha .ficha-dados > li')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()))
@@ -10939,7 +10951,7 @@ try {
         raw.mounts[0].alloc = Object.assign({}, raw.mounts[0].alloc || {}, { vel: 4, acel: 3, man: 0, forca: 0, est: 2, garra: 0, sorte: 0 })
       })
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(pg, 'm1')
       await pg.waitForSelector('#t-montaria')
       // aba Status: 7 status, nota de genética, custo dos pontos, Rédea nova; cabeça: raridade, estrelas, Poder e liga
       for (const k of G.STAT_KEYS) await confereAjuda(pg, '.build', k, NOMES[k], 'ajuda-status', k === 'vel')
@@ -11050,7 +11062,7 @@ try {
       const p = await newPage(browser, vp, label, comSave(Object.assign({}, SAVE_3A, { v: 7, mochila, diaria: DIARIA, lojaItens: LOJA, itemCounter: 0 })))
       try {
         await p.waitForSelector('#t-estabulo')
-        await p.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(p, 'm1')
         await p.waitForSelector('#t-montaria')
         const alt = await p.evaluate(() => document.documentElement.scrollHeight)
         const usos = await p.locator('#tela .item-usos [data-acao="item-usar"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id') + ':' + Math.round(b.getBoundingClientRect().height)))
@@ -11361,7 +11373,7 @@ try {
         await temCores(pg, 'estabulo', '.saldo', ['--sombra', '--ouro-escuro'])
         await temCores(pg, 'estabulo', 'h1.titulo--tela', ['--sombra', '--madeira-luz', '--madeira-2'])
         await temCores(pg, 'estabulo', '.retrato', ['--sombra', '--madeira', '--madeira-luz'])
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
         const aSt = await altura()
@@ -11413,7 +11425,7 @@ try {
         const t = await pg.evaluate(() => ({ est: document.getElementById('t-estabulo').textContent, n: document.querySelectorAll('.montaria-linha').length }))
         if (!/10\/10 vagas/.test(t.est) || t.n !== 10) problems.push(`acabamento-longo: o Estábulo não ficou com 10/10 vagas (${JSON.stringify(t)})`)
         await confere('estabulo')
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         if (!(await pg.locator('#t-montaria').textContent()).includes(NOME_LONGO)) problems.push('acabamento-longo: a Montaria não mostra o nome de 24 caracteres')
         for (const sub of ['status', 'skills', 'ficha']) {
@@ -11795,7 +11807,7 @@ try {
         await abaAtual(pg, 'estabulo', '.app-aba--ativa', 'topo')
         await temCores(pg, 'estabulo', '.app-abas', ['--sombra', '--linha'])
         await selosRecortados(pg, 'estabulo', '.raridade, .badge-ativa, .selo-nivel, .pontos-livres--selo', true)
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
         await confere('status')
@@ -11874,7 +11886,7 @@ try {
         await checkOverflow(pg, 'acabamento-desktop estabulo')
         await abaAtual(pg, 'desktop', '.app-aba--ativa', 'esquerda')
         await temCores(pg, 'desktop', '.app-abas', ['--sombra', '--linha'])
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         for (const sub of ['status', 'skills', 'ficha']) { await pg.locator(`[data-acao="montaria-aba"][data-id="${sub}"]`).click(); await checkOverflow(pg, 'acabamento-desktop montaria ' + sub) }
         for (const id of ['correr', 'haras', 'expedicao', 'loja']) {
@@ -11939,7 +11951,7 @@ try {
       try {
         await pg.waitForSelector('#t-estabulo')
         await confereForcado(pg, 'estabulo')
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await confereForcado(pg, 'status')
         if (process.env.SHOTS_DIR) await pg.screenshot({ path: join(SHOTS, 'acabamento-forcado-status.png') })   // só na pasta temporária
@@ -11986,7 +11998,7 @@ try {
     const abreFicha = async (uid, aba = 'status') => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await pg.waitForSelector('#t-estabulo')
-      await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+      await fichaDe(pg, uid)
       await pg.waitForSelector('#t-montaria')
       if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
     }
@@ -12083,8 +12095,8 @@ try {
         raw.mounts.push(JSON.parse(JSON.stringify(TETO_M2)))
       })
       await confere('Expandir estábulo sem Ouro', '[data-acao="expandir"]', /^Falta Ouro para expandir o estábulo\.$/)
-      // 3b §4: "Tornar ativa" saiu da lista (só na ficha): nenhum botão de ativar no Estábulo; o da ficha, abaixo, tem os mesmos motivos
-      if (await pg.locator('#tela [data-acao="ativar"]').count()) problems.push(`${label}: "Tornar ativa" na lista do Estábulo (sem páreo)`)
+      // 3b §4: "Tornar ativa" saiu da lista (desde a V5 fica na vitrine e na ficha): nenhum botão de ativar nas linhas do Estábulo; o da ficha, abaixo, tem os mesmos motivos
+      if (await pg.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push(`${label}: "Tornar ativa" na lista do Estábulo (sem páreo)`)
       await abreFicha('m1', 'ficha')
       // 3b §5: a ficha da ativa não tem "Tornar ativa" (nem na aba Ficha nem na cabeça); um botão forçado (criado no DOM e
       // clicado) não muda nada: o handler recusa a que já é a ativa
@@ -12150,7 +12162,7 @@ try {
         raw.gold = B.precoVaga(raw.stableSlots ?? 3) + 50   // a próxima vaga (D1): com 100 da entrada reservados, falta 50 (o aviso da reserva fica na tela)
       })
       await confere('Expandir com a entrada reservada', '[data-acao="expandir"]', /^100 de Ouro reservados para a entrada do páreo aberto\.$/, { alvo: true })
-      if (await pg.locator('#tela [data-acao="ativar"]').count()) problems.push(`${label}: "Tornar ativa" na lista do Estábulo (páreo aberto)`)
+      if (await pg.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push(`${label}: "Tornar ativa" na lista do Estábulo (páreo aberto)`)
       await abreFicha('m1', 'ficha')
       await confere('Tornar ativa na ficha (páreo aberto)', '.montaria-ficha [data-acao="ativar"]', /^Páreo aberto: troque de cavalo na sala de largada \(só até o Poder da sala\)\.$/)
       await confere('Liberar com páreo aberto', '.montaria-ficha [data-acao="liberar"]', /^Páreo aberto: corra a sala antes de liberar uma montaria\.$/)
@@ -12207,15 +12219,17 @@ try {
       const ls = await linhasDe(p)
       const ids = ls.map((l) => l.id), esperado = s.mounts.map((m) => m.uid)
       if (JSON.stringify(ids) !== JSON.stringify(esperado)) problems.push(`${label} ${tag}: linhas ${JSON.stringify(ids)} fora da ordem de state.mounts ${JSON.stringify(esperado)}`)
-      if (await p.locator('#tela [data-acao="ativar"]').count()) problems.push(`${label} ${tag}: "Tornar ativa" na lista do Estábulo`)
+      // V5: o "Tornar ativa" do Estábulo fica na vitrine (um só, o do cavalo mostrado), nunca nas linhas
+      if (await p.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push(`${label} ${tag}: "Tornar ativa" na lista do Estábulo`)
+      if ((await p.locator('#tela [data-acao="ativar"]').count()) !== 1 || (await p.locator('#tela .vit-botoes [data-acao="ativar"]').count()) !== 1) problems.push(`${label} ${tag}: o Estábulo devia ter um "Tornar ativa" só, o da vitrine`)
       if (await p.locator('#tela .montaria').count()) problems.push(`${label} ${tag}: o cartão antigo (.montaria) continua no Estábulo`)
       for (const l of ls) {
         const m = s.mounts.find((x) => x.uid === l.id)
         if (!m) continue
         const ativa = m.uid === s.activeId, num = m.uid.replace(/\D+/g, '')
         const pts = podeComprar(m)
-        const rot = `${m.name} #${num}, ${m.sex === 'f' ? 'fêmea' : 'macho'}, nível ${m.level}${ativa ? ', ativa' : ''}${pts ? `, ${pts} ${pts === 1 ? 'ponto' : 'pontos'} para distribuir` : ''}. Abrir ficha.`
-        if (l.tag !== 'BUTTON' || l.tipo !== 'button' || l.acao !== 'montaria') problems.push(`${label} ${tag}: linha de ${m.uid} não é um <button type="button" data-acao="montaria"> (${l.tag} ${l.tipo} ${l.acao})`)
+        const rot = `${m.name} #${num}, ${m.sex === 'f' ? 'fêmea' : 'macho'}, nível ${m.level}${ativa ? ', ativa' : ''}${pts ? `, ${pts} ${pts === 1 ? 'ponto' : 'pontos'} para distribuir` : ''}. Mostrar na cena.`   // V5: a linha leva o cavalo para a vitrine (a ficha abre pelo "Ver ficha" de lá)
+        if (l.tag !== 'BUTTON' || l.tipo !== 'button' || l.acao !== 'vitrine') problems.push(`${label} ${tag}: linha de ${m.uid} não é um <button type="button" data-acao="vitrine"> (${l.tag} ${l.tipo} ${l.acao})`)
         if (l.rotulo !== rot) problems.push(`${label} ${tag}: aria-label da linha de ${m.uid} "${l.rotulo}" (esperado "${rot}")`)
         if (l.ativa !== ativa || l.selosAtiva !== (ativa ? 1 : 0)) problems.push(`${label} ${tag}: linha de ${m.uid} com destaque ${l.ativa} e ${l.selosAtiva} selo(s) "Ativa" (ativa: ${ativa})`)
         // à vista: nome e #N, estrelas, raridade, tipo e Poder (sem equipamento); fora da linha: cruzas, Corcel e XP (3b §4); o
@@ -12240,20 +12254,23 @@ try {
       await checkOverflow(p, `${label} ${tag}`)
       return h
     }
-    // o foco depois de "Voltar" da ficha (Review Focus 2): a linha daquele cavalo, inteira entre o cabeçalho e a barra de abas
+    // o foco depois de "Voltar" da ficha (Review Focus 2): o botão que a abriu — desde a V5, o "Ver ficha" da vitrine, que
+    // volta mostrando aquele cavalo (antes, a linha dele) —, inteiro entre o cabeçalho e a barra de abas
     const focoNaLinha = async (p, uid, tag) => {
       const f = await p.evaluate(() => {
         const a = document.activeElement
-        if (!a || !a.classList.contains('montaria-linha')) return { fora: a ? `${a.tagName.toLowerCase()}#${a.id}.${String(a.className).trim().replace(/\s+/g, '.')}` : null }
+        if (!a || !a.closest('.vit-botoes') || a.getAttribute('data-acao') !== 'montaria') return { fora: a ? `${a.tagName.toLowerCase()}#${a.id}.${String(a.className).trim().replace(/\s+/g, '.')}` : null }
         const r = a.getBoundingClientRect(), topo = document.querySelector('.app-topo').getBoundingClientRect(), abas = document.querySelector('.app-abas').getBoundingClientRect()
-        return { id: a.getAttribute('data-id'), visivel: r.top >= topo.bottom - 1 && r.bottom <= abas.top + 1 }
+        const cv = document.querySelector('#tela canvas[data-vitrine]')
+        return { id: a.getAttribute('data-id'), visivel: r.top >= topo.bottom - 1 && r.bottom <= abas.top + 1, mostrado: cv && cv.getAttribute('data-uid') }
       })
-      if (f.id !== uid) problems.push(`${label} ${tag}: depois de "Voltar" o foco ficou em ${f.id ? 'outra linha (' + f.id + ')' : f.fora} (esperado a linha de ${uid})`)
-      else if (!f.visivel) problems.push(`${label} ${tag}: a linha de ${uid}, com o foco, ficou fora da tela (atrás do cabeçalho ou da barra de abas)`)
+      if (f.id !== uid) problems.push(`${label} ${tag}: depois de "Voltar" o foco ficou em ${f.id ? 'outro "Ver ficha" (' + f.id + ')' : f.fora} (esperado o "Ver ficha" de ${uid})`)
+      else if (!f.visivel) problems.push(`${label} ${tag}: o "Ver ficha" de ${uid}, com o foco, ficou fora da tela (atrás do cabeçalho ou da barra de abas)`)
+      else if (f.mostrado !== uid) problems.push(`${label} ${tag}: depois de "Voltar" a vitrine mostra ${f.mostrado} (esperado ${uid})`)
     }
     // troca a ativa pela ficha: o "Tornar ativa" fica na aba Ficha (3b §5)
     const ativaPelaFicha = async (p, uid) => {
-      await p.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+      await fichaDe(p, uid)
       await p.waitForSelector('#t-montaria')
       await p.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
       await p.locator('.montaria-ficha [data-acao="ativar"]').click()
@@ -12265,16 +12282,21 @@ try {
       try {
         await p3.waitForSelector('#t-estabulo')
         await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO)
-        // tocar na 2ª linha abre a ficha daquele cavalo; "Voltar" devolve o foco à linha dele
+        // V5: tocar na 2ª linha leva aquele cavalo para a vitrine (sem sair do Estábulo); o "Ver ficha" de lá abre a ficha
+        // dele; "Voltar" devolve o foco ao "Ver ficha" (antes da V5 a linha abria a ficha direto e o foco voltava para ela)
         await p3.locator('#tela .montaria-linha').nth(1).click()
+        await p3.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+        const naVit = await p3.evaluate(() => ({ tela: window.__galope.ui.screen, ativa: window.__galope.state.activeId }))
+        if (naVit.tela !== 'estabulo' || naVit.ativa !== 'm1') problems.push(`${label}: a 2ª linha deu ${JSON.stringify(naVit)} (esperado o Estábulo, com a m1 ainda ativa)`)
+        await p3.locator('#tela .vit-botoes [data-acao="montaria"][data-id="m2"]').click()
         await p3.waitForSelector('#t-montaria')
         const f = await p3.evaluate(() => ({ tela: window.__galope.ui.screen, uid: window.__galope.ui.montaria && window.__galope.ui.montaria.uid }))
-        if (f.tela !== 'montaria' || f.uid !== 'm2') problems.push(`${label}: a 2ª linha abriu ${JSON.stringify(f)} (esperado a ficha da m2)`)
+        if (f.tela !== 'montaria' || f.uid !== 'm2') problems.push(`${label}: o "Ver ficha" da 2ª linha abriu ${JSON.stringify(f)} (esperado a ficha da m2)`)
         await p3.locator('[data-acao="montaria-voltar"]').click()
         await p3.waitForSelector('#t-estabulo')
         await focoNaLinha(p3, 'm2', '3 cavalos, Voltar da m2')
         // o voltar do aparelho (history.back, popstate) faz o mesmo: o foco na linha daquele cavalo
-        await p3.locator('button[data-acao="montaria"][data-id="m2"]').click()
+        await fichaDe(p3, 'm2')
         await p3.waitForSelector('#t-montaria')
         await p3.goBack()
         await p3.waitForSelector('#t-estabulo')
@@ -12300,7 +12322,7 @@ try {
       try {
         await p6.waitForSelector('#t-estabulo')
         await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO)   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto
-        await p6.locator('button[data-acao="montaria"][data-id="m6"]').click()
+        await fichaDe(p6, 'm6')
         await p6.waitForSelector('#t-montaria')
         await p6.locator('[data-acao="montaria-voltar"]').click()
         await p6.waitForSelector('#t-estabulo')
@@ -12324,7 +12346,7 @@ try {
         if ((await pl.locator('#tela .montaria-linha').count()) !== 10) problems.push(`${label} longo ${larg}: o Estábulo não mostra as 10 linhas`)
         await confereLista(pl, `longo ${larg}`, null)
         // a ficha do nome de 24 caracteres nas três abas: sem rolagem lateral e o nome quebrando dentro da placa
-        await pl.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pl, 'm1')
         await pl.waitForSelector('#t-montaria')
         for (const sub of ['status', 'skills', 'ficha']) {
           await pl.locator(`[data-acao="montaria-aba"][data-id="${sub}"]`).click()
@@ -12377,7 +12399,7 @@ try {
     const confereCabeca = async (p, tag, uid, estreita) => {
       await p.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await p.waitForSelector('#t-estabulo')
-      await p.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+      await fichaDe(p, uid)
       await p.waitForSelector('#t-montaria')
       const s = await p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const m = s.mounts.find((x) => x.uid === uid), ativa = uid === s.activeId, num = uid.replace(/\D+/g, '')
@@ -12627,7 +12649,7 @@ try {
       const ps = await newPage(browser, { width: 360, height: 780 }, label + '-status', comSave(SAVE_3A))
       try {
         await ps.waitForSelector('#t-estabulo')
-        await ps.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(ps, 'm1')
         await ps.waitForSelector('#t-montaria')
         const m1 = await ps.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0])))
         // altura do documento sem rascunho (decisão da Tarefa 4: a medida da linha única)
@@ -12686,7 +12708,7 @@ try {
       const centro = (sel) => pr.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } }, sel)
       try {
         await pr.waitForSelector('#t-estabulo')
-        await pr.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pr, 'm1')
         await pr.waitForSelector('#t-montaria')
         const livres = await pr.evaluate(() => { const m = window.__galope.state.mounts[0]; return window.RaceSim.allocInfo(m).left })
         if (livres !== 28) problems.push(`${label}: a Brasa nível 12 de teste tem ${livres} pontos livres (esperado 28)`)
@@ -12796,7 +12818,7 @@ try {
       const pk = await newPage(browser, { width: 1280, height: 800 }, label + '-status-1280', comSave(SAVE_3A))
       try {
         await pk.waitForSelector('#t-estabulo')
-        await pk.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pk, 'm1')
         await pk.waitForSelector('#t-montaria')
         await confereLinhas(pk, '1280 SAVE_3A')
         if (await pk.locator('#tela .barra-acao').count()) problems.push(`${label} 1280: sem rascunho, a barra presa está na tela`)
@@ -12817,7 +12839,7 @@ try {
         init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY_DEV)}, ${JSON.stringify(JSON.stringify(SAVE_3A))}) } } catch (e) {}` } })
       try {
         await pv.waitForSelector('#t-estabulo')
-        await pv.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pv, 'm1')
         await pv.waitForSelector('#t-montaria')
         await pv.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
         await esperaBarra(pv)
@@ -12843,7 +12865,7 @@ try {
       try {
         await pl.waitForSelector('#t-estabulo')
         await pl.evaluate((nome) => { const s = window.__galope.state; s.stableSlots = 10; s.mounts[0].name = nome }, NOME_LONGO)
-        await pl.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pl, 'm1')
         await pl.waitForSelector('#t-montaria')
         await confereLinhas(pl, 'longo 360')
         await pl.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
@@ -13069,7 +13091,7 @@ try {
         s = await estado(pg)
         const m1 = s.mounts[0]
         // Montaria: sub-abas Status, Skills e Ficha (sem Equipamento); a chance de skill (na aba Ficha, 3b §5) sem o bônus do conjunto
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         const subabas = await pg.locator('[data-acao="montaria-aba"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')))
         const subEsp = GEAR_ON ? ['status', 'skills', 'equip', 'ficha'] : ['status', 'skills', 'ficha']
@@ -13188,7 +13210,7 @@ try {
       const abreStatus = async (uid) => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.waitForSelector('#t-estabulo')
-        await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+        await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
       }
       // dois toques com a gravação quebrada: nada muda e o aviso de falha aparece; depois, os dois toques de verdade
@@ -13269,7 +13291,7 @@ try {
         await pg.locator('[data-acao="dev-criar"]').click()   // m2 (vira a ativa), com os mesmos pontos
         await devFechar(pg)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.locator('button[data-acao="montaria"][data-id="m1"]').click()   // 3b §4 e §5: "Tornar ativa" só na aba Ficha
+        await fichaDe(pg, 'm1')   // 3b §4 e §5: "Tornar ativa" só na aba Ficha
         await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
         await pg.locator('.montaria-ficha [data-acao="ativar"]').click()
         s = await estado(pg)
@@ -13336,7 +13358,7 @@ try {
       const abre = async (uid, aba = 'status') => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.waitForSelector('#t-estabulo')
-        await pg.locator(`button[data-acao="montaria"][data-id="${uid}"]`).click()
+        await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
       }
@@ -13468,7 +13490,7 @@ try {
         // RF3: m2 ativa com páreo aberto. Os +N que passariam do Poder da sala ficam desabilitados com o motivo; o sugerido
         // passa do Poder da sala, o Confirmar fica bloqueado com o motivo (na tela e no title) e nada é gravado, nem forçando
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.locator('button[data-acao="montaria"][data-id="m2"]').click()   // 3b §4 e §5: "Tornar ativa" só na aba Ficha
+        await fichaDe(pg, 'm2')   // 3b §4 e §5: "Tornar ativa" só na aba Ficha
         await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
         await pg.locator('.montaria-ficha [data-acao="ativar"]').click()
         await abrirSala(pg)
@@ -13526,6 +13548,407 @@ try {
     }
   }
 
+  // ---------------- vitrine do cavalo no Estábulo (V5, 2026-12-01; versão A da prévia) ----------------
+  // A cena do Estábulo mostra um cavalo em 3×; as setas, o deslizar e as linhas da lista só MOSTRAM outro cavalo (estado da
+  // interface: nada é gravado); a ativa só muda no "Tornar ativa" (a ação de sempre, com as recusas de sempre); "Ver ficha"
+  // abre a ficha. Confere também o cavalo que sai do estábulo, o estábulo de um cavalo só, o foco, o anúncio ao leitor de
+  // tela, o movimento reduzido e a geometria em 360, 390 e 1280 (sem rolagem lateral, o cavalo inteiro na cena e as setas
+  // fora do que o cavalo pinta, com folga).
+  if (quer('estabulo-vitrine')) {
+    const label = 'estabulo-vitrine'
+    const SAVE_VIT = Object.assign({}, SAVE_3A, {
+      mounts: SAVE_3A.mounts.concat([mod(G.WILD_HORSES.find((h) => h.id === 'w-fogareu'), { uid: 'm4', level: 30 })]),
+      nextUid: 5, stableSlots: 6
+    })
+    const SAVE_KEY_VIT = 'galope-elemental:v1'
+    // o que a vitrine mostra e o que o jogo tem
+    const vit = (p) => p.evaluate(() => {
+      const g = window.__galope, raiz = document.querySelector('#tela [data-vit]'), cv = raiz && raiz.querySelector('canvas[data-vitrine]')
+      const txt = (s) => { const e = raiz && raiz.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null }
+      const conta = raiz && raiz.querySelector('.vit-conta'), at = raiz && raiz.querySelector('.vit-botoes [data-acao="ativar"]'), a = document.activeElement
+      return {
+        tela: g.ui.screen, ativo: g.state.activeId, uiVit: g.ui.vit ? g.ui.vit.uid : null, mostrado: cv ? cv.getAttribute('data-uid') : null,
+        placa: txt('.vit-placa'), selo: raiz ? raiz.querySelectorAll('.vit-placa .badge-ativa').length : -1,
+        conta: conta ? conta.textContent.trim() : null, contaRotulo: conta ? conta.getAttribute('aria-label') : null,
+        pontos: conta ? conta.querySelectorAll('.vit-ponto').length : 0, pontoOn: conta ? [...conta.querySelectorAll('.vit-ponto')].findIndex((x) => x.classList.contains('vit-ponto--on')) : -1,
+        setas: raiz ? [...raiz.querySelectorAll('.vit-seta')].map((b) => [b.getAttribute('aria-label'), b.tabIndex, b.tagName]) : [],
+        ficha: raiz && raiz.querySelector('.vit-botoes [data-acao="montaria"]') ? raiz.querySelector('.vit-botoes [data-acao="montaria"]').getAttribute('data-id') : null,
+        ativar: at ? { id: at.getAttribute('data-id'), txt: at.textContent.trim(), indisp: at.getAttribute('aria-disabled') === 'true' && !at.hasAttribute('disabled'), motivo: at.getAttribute('data-motivo') } : null,
+        naCena: [...document.querySelectorAll('#tela .montarias .montaria-linha')].filter((b) => b.getAttribute('aria-current') === 'true' && b.querySelector('.vit-na-cena') && !b.querySelector('.vit-na-cena').hidden).map((b) => b.getAttribute('data-id')),
+        marcasAVista: [...document.querySelectorAll('#tela .montarias .vit-na-cena')].filter((x) => x.getClientRects().length).length,
+        anuncio: txt('[data-vit-anuncio]'), motivo: txt('.motivo'), entra: raiz ? /vit--entra-/.test(raiz.className) : null,
+        foco: a ? (a.id || a.getAttribute('data-acao') || a.tagName) + (a.getAttribute && a.getAttribute('data-id') ? ':' + a.getAttribute('data-id') : '') : null,
+        y: window.scrollY, h1: document.getElementById('t-estabulo') ? document.getElementById('t-estabulo').textContent.replace(/\s+/g, ' ').trim() : null,
+        rev: g.state.rev, save: localStorage.getItem('galope-elemental:v1'), n: g.state.mounts.length
+      }
+    })
+    const espera = (p, uid) => p.waitForFunction((u) => { const c = document.querySelector('#tela canvas[data-vitrine]'); return c && c.getAttribute('data-uid') === u }, uid, { timeout: 3000 })
+    // arrasta o mouse (pointer events) de (x0, y0) até (x0 + dx, y0 + dy)
+    const arrasta = async (p, x0, y0, dx, dy) => {
+      await p.mouse.move(x0, y0); await p.mouse.down()
+      for (let i = 1; i <= 4; i++) await p.mouse.move(x0 + dx * i / 4, y0 + dy * i / 4)
+      await p.mouse.up()
+    }
+    const caixaDe = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }, sel)
+
+    // ---- 1. o comportamento, a 390 × 844 ----
+    {
+      const pg = await newPage(browser, { width: 390, height: 844 }, label, comSave(SAVE_VIT))
+      try {
+        await pg.waitForSelector('#t-estabulo')
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        const s0 = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+        const m1 = s0.mounts[0]
+        let v = await vit(pg)
+        // abre mostrando a ativa: a placa com nome, #n, nível, raridade, elemento, Poder (sem equipamento) e o selo
+        if (v.mostrado !== 'm1' || v.ativo !== 'm1' || v.uiVit !== null) problems.push(`${label}: abriu mostrando ${v.mostrado} (ativa ${v.ativo}, ui.vit ${v.uiVit}; esperado a ativa m1 e nada escolhido)`)
+        const esperados = [m1.name, '#1', 'Nv ' + m1.level, G.RARITIES[m1.rarity].name, G.ELEMENTS[m1.element].name, 'Poder ' + S.powerRating(m1), 'Ativa']
+        const faltam = esperados.filter((t) => !(v.placa || '').includes(t))
+        if (faltam.length || v.selo !== 1) problems.push(`${label}: a placa da ativa sem ${JSON.stringify(faltam)} (selos "Ativa": ${v.selo}): "${v.placa}"`)
+        if ((await pg.locator('#tela .vit-placa .estrelas').count()) !== 1 || (await pg.locator('#tela .vit-placa .sexo-icone').count()) !== 1) problems.push(`${label}: a placa sem as estrelas ou sem o símbolo do sexo`)
+        if (v.conta !== '1/4' || v.contaRotulo !== 'Cavalo 1 de 4' || v.pontos !== 4 || v.pontoOn !== 0) problems.push(`${label}: contador ${JSON.stringify([v.conta, v.contaRotulo, v.pontos, v.pontoOn])} (esperado 1/4, 4 pontinhos, o 1º aceso)`)
+        if (JSON.stringify(v.setas) !== JSON.stringify([['Cavalo anterior', 0, 'BUTTON'], ['Próximo cavalo', 0, 'BUTTON']])) problems.push(`${label}: setas ${JSON.stringify(v.setas)} (esperado dois botões no Tab, "Cavalo anterior" e "Próximo cavalo")`)
+        if (!v.ativar || v.ativar.txt !== 'Já é a ativa' || !v.ativar.indisp || v.ficha !== 'm1') problems.push(`${label}: botões da ativa ${JSON.stringify([v.ficha, v.ativar])} (esperado "Ver ficha" da m1 e "Já é a ativa" apagado)`)
+        if (v.h1 !== 'Estábulo 4/6 vagas') problems.push(`${label}: o título da tela é "${v.h1}" (esperado "Estábulo 4/6 vagas" no h1 #t-estabulo)`)
+        if (JSON.stringify(v.naCena) !== '["m1"]' || v.marcasAVista !== 1) problems.push(`${label}: linhas marcadas "na cena" ${JSON.stringify(v.naCena)} (${v.marcasAVista} à vista; esperado só a m1)`)
+        if (v.anuncio !== '') problems.push(`${label}: o anúncio ao leitor de tela já vem preenchido ao abrir ("${v.anuncio}")`)
+        // o título continua recebendo o foco ao trocar de aba
+        await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        v = await vit(pg)
+        if (v.foco !== 't-estabulo') problems.push(`${label}: ao abrir a aba o foco ficou em ${v.foco} (esperado o h1 #t-estabulo)`)
+        if ((await pg.locator('#tela canvas.cena-aba').count()) !== 0) problems.push(`${label}: a cena antiga (canvas.cena-aba) continua no Estábulo`)
+        // a ordem da tela: a vitrine, a recompensa do dia e a lista
+        const ordem = await pg.evaluate(() => [...document.querySelectorAll('#tela .tela > *')].map((e) => (e.matches('[data-vit]') ? 'vitrine' : e.matches('.diaria') ? 'diaria' : e.querySelector('.montarias') ? 'lista' : e.className)))
+        if (JSON.stringify(ordem) !== '["vitrine","diaria","lista"]') problems.push(`${label}: a ordem da tela é ${JSON.stringify(ordem)} (esperado vitrine, recompensa do dia, lista)`)
+
+        // ▶: mostra a m2 sem trocar a ativa, sem gravar e sem redesenhar a tela (a lista é a mesma do DOM; o foco fica na seta)
+        const save0 = v.save
+        await pg.evaluate(() => { document.querySelector('#tela .montarias').__mesma = true })
+        await pg.locator('#tela .vit-seta--d').click(); await espera(pg, 'm2')
+        v = await vit(pg)
+        const m2 = s0.mounts[1]
+        if (v.ativo !== 'm1' || v.uiVit !== 'm2') problems.push(`${label}: ▶ deixou a ativa em ${v.ativo} e ui.vit em ${v.uiVit} (esperado m1 e m2)`)
+        if (v.conta !== '2/4' || v.contaRotulo !== 'Cavalo 2 de 4' || v.pontoOn !== 1) problems.push(`${label}: contador depois do ▶ ${JSON.stringify([v.conta, v.contaRotulo, v.pontoOn])}`)
+        if (!(v.placa || '').includes(m2.name) || !(v.placa || '').includes('Poder ' + S.powerRating(m2)) || v.selo !== 0) problems.push(`${label}: a placa depois do ▶ "${v.placa}" (esperado a m2, sem o selo "Ativa")`)
+        if (!v.ativar || v.ativar.txt !== 'Tornar ativa' || v.ativar.indisp || v.ativar.id !== 'm2' || v.ficha !== 'm2') problems.push(`${label}: botões da m2 ${JSON.stringify([v.ficha, v.ativar])}`)
+        if (JSON.stringify(v.naCena) !== '["m2"]' || v.marcasAVista !== 1) problems.push(`${label}: depois do ▶ as linhas "na cena" são ${JSON.stringify(v.naCena)} (${v.marcasAVista} à vista)`)
+        if (!(await pg.evaluate(() => document.querySelector('#tela .montarias').__mesma === true))) problems.push(`${label}: o ▶ redesenhou a tela inteira (a lista foi trocada)`)
+        if (v.foco !== 'vitrine-nav:1') problems.push(`${label}: depois do ▶ o foco ficou em ${v.foco} (esperado a própria seta)`)
+        if (!(v.anuncio || '').includes(m2.name) || !/Cavalo 2 de 4\.$/.test(v.anuncio || '')) problems.push(`${label}: anúncio ao leitor de tela depois do ▶: "${v.anuncio}"`)
+        if (v.entra !== true) problems.push(`${label}: sem a transição de entrada depois do ▶ (animações ligadas)`)
+        const vivo = await pg.evaluate(() => document.querySelector('#tela [data-vit-anuncio]').getAttribute('aria-live'))
+        if (vivo !== 'polite') problems.push(`${label}: o anúncio da vitrine tem aria-live="${vivo}" (esperado polite)`)
+        // ◀ duas vezes dá a volta (m1, m4); pelo teclado (Enter na seta) também
+        await pg.locator('#tela .vit-seta--e').click(); await espera(pg, 'm1')
+        await pg.locator('#tela .vit-seta--e').click(); await espera(pg, 'm4')
+        v = await vit(pg)
+        if (v.conta !== '4/4' || v.ativo !== 'm1') problems.push(`${label}: ◀ a partir da 1ª: contador ${v.conta}, ativa ${v.ativo} (esperado 4/4 e m1)`)
+        await pg.locator('#tela .vit-seta--e').focus(); await pg.keyboard.press('Enter'); await espera(pg, 'm3')
+        await pg.keyboard.press('Tab')
+        v = await vit(pg)
+        if (v.foco !== 'vitrine-nav:1') problems.push(`${label}: Tab depois do ◀ levou o foco a ${v.foco} (esperado a seta ▶)`)
+
+        // deslizar: para a esquerda o próximo, para a direita o anterior; em pé não muda; o clique que sobra do gesto não vale
+        const cvB = await caixaDe(pg, '#tela canvas[data-vitrine]'), meioX = cvB.x + cvB.w / 2, meioY = cvB.y + cvB.h / 2
+        await arrasta(pg, meioX + 50, meioY, -110, 6); await espera(pg, 'm4')
+        await arrasta(pg, meioX - 50, meioY, 110, -6); await espera(pg, 'm3')
+        await arrasta(pg, meioX, meioY - 40, 10, 90); await sleep(120)
+        v = await vit(pg)
+        if (v.mostrado !== 'm3') problems.push(`${label}: arrastar para baixo trocou o cavalo (${v.mostrado})`)
+        const sd = await caixaDe(pg, '#tela .vit-seta--d')
+        await arrasta(pg, sd.x + 1, sd.y + sd.h / 2, sd.w - 2, 0); await sleep(450)   // começa e acaba em cima do ▶, 42 px para a direita: o anterior, uma vez
+        v = await vit(pg)
+        if (v.mostrado !== 'm2') problems.push(`${label}: deslizar em cima da seta mostrou ${v.mostrado} (esperado a m2: o gesto vale uma vez e o clique que sobra não conta)`)
+        if (v.ativo !== 'm1') problems.push(`${label}: deslizar trocou a ativa (${v.ativo})`)
+        // navegar não grava nada: o save é o mesmo texto de antes
+        if (v.save !== save0 || v.rev !== s0.rev) problems.push(`${label}: navegar na vitrine mexeu no save (rev ${s0.rev} -> ${v.rev}; texto ${v.save === save0 ? 'igual' : 'diferente'})`)
+        if (/"vit"/.test(v.save || '')) problems.push(`${label}: o cavalo mostrado entrou no save`)
+
+        // a linha da lista leva o cavalo à vitrine (e a tela sobe até ela); a ficha não abre
+        await pg.locator('#tela .montaria-linha[data-id="m4"]').scrollIntoViewIfNeeded()
+        await pg.locator('#tela .montaria-linha[data-id="m4"]').click(); await espera(pg, 'm4')
+        v = await vit(pg)
+        if (v.tela !== 'estabulo' || v.ativo !== 'm1' || v.y !== 0 || JSON.stringify(v.naCena) !== '["m4"]') problems.push(`${label}: tocar na linha da m4: ${JSON.stringify({ tela: v.tela, ativo: v.ativo, y: v.y, naCena: v.naCena })} (esperado o Estábulo no topo, a m4 na cena e a ativa m1)`)
+        if (v.foco !== 'montaria:m4') problems.push(`${label}: depois da linha o foco ficou em ${v.foco} (esperado o "Ver ficha" da m4)`)
+        const rot = await pg.locator('#tela .montaria-linha[data-id="m4"]').getAttribute('aria-label')
+        if (!/Mostrar na cena\.$/.test(rot || '')) problems.push(`${label}: nome acessível da linha "${rot}" (esperado terminar em "Mostrar na cena.")`)
+        if (v.save !== save0) problems.push(`${label}: tocar na linha mexeu no save`)
+        // "Ver ficha" abre a ficha daquele cavalo; "Voltar" devolve a vitrine nele, com o foco no "Ver ficha"
+        await pg.locator('#tela .vit-botoes [data-acao="montaria"]').click(); await pg.waitForSelector('#t-montaria')
+        const fx = await pg.evaluate(() => window.__galope.ui.montaria && window.__galope.ui.montaria.uid)
+        if (fx !== 'm4') problems.push(`${label}: "Ver ficha" abriu a ficha de ${fx} (esperado m4)`)
+        await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+        v = await vit(pg)
+        if (v.mostrado !== 'm4' || v.foco !== 'montaria:m4') problems.push(`${label}: ao voltar da ficha a vitrine mostra ${v.mostrado} com o foco em ${v.foco} (esperado a m4 e o "Ver ficha" dela)`)
+
+        // "Tornar ativa": troca a ativa (e grava); o botão vira "Já é a ativa" no mesmo lugar, com o foco, e a tela não pula
+        await pg.locator('#tela .vit-seta--e').click(); await espera(pg, 'm3')
+        await pg.evaluate(() => window.scrollTo(0, 40))
+        const antesAt = await vit(pg), bAt0 = await caixaDe(pg, '#tela .vit-botoes [data-acao="ativar"]')
+        await pg.locator('#tela .vit-botoes [data-acao="ativar"]').click()
+        await pg.waitForFunction(() => window.__galope.state.activeId === 'm3')
+        v = await vit(pg)
+        const bAt1 = await caixaDe(pg, '#tela .vit-botoes [data-acao="ativar"]')
+        if (v.mostrado !== 'm3' || !v.ativar || v.ativar.txt !== 'Já é a ativa' || !v.ativar.indisp || v.selo !== 1) problems.push(`${label}: depois de "Tornar ativa": ${JSON.stringify({ mostrado: v.mostrado, ativar: v.ativar, selo: v.selo })}`)
+        if (v.foco !== 'ativar:m3' || v.y !== antesAt.y || Math.abs(bAt1.y - bAt0.y) > 1 || Math.abs(bAt1.h - bAt0.h) > 1) problems.push(`${label}: "Tornar ativa" fez a tela pular ou perdeu o foco (foco ${v.foco}, rolagem ${antesAt.y} -> ${v.y}, botão y ${bAt0.y} -> ${bAt1.y})`)
+        if (JSON.parse(v.save).activeId !== 'm3') problems.push(`${label}: "Tornar ativa" não gravou a ativa nova (${JSON.parse(v.save).activeId})`)
+        if ((await pg.locator('#tela .montaria-linha.montaria--ativa').getAttribute('data-id')) !== 'm3') problems.push(`${label}: a lista não passou o destaque da ativa para a m3`)
+        // tocar no "Já é a ativa" só diz o motivo (force: o Playwright não clica sozinho num botão aria-disabled)
+        await pg.locator('#tela .vit-botoes [data-acao="ativar"]').click({ force: true })
+        v = await vit(pg)
+        if (v.ativo !== 'm3' || !/já é a montaria ativa/.test(v.motivo || '')) problems.push(`${label}: tocar no "Já é a ativa": ativa ${v.ativo}, motivo "${v.motivo}"`)
+        // a frase fica logo abaixo dos botões, dentro do painel, com a margem da vitrine (4 px dos lados, 6 embaixo)
+        const mot = await pg.evaluate(() => {
+          const p = document.querySelector('#tela [data-vit] .motivo'), b = document.querySelector('#tela .vit-botoes'), painel = document.querySelector('#tela [data-vit]')
+          if (!p || !b) return null
+          const cs = getComputedStyle(p), r = p.getBoundingClientRect(), rb = b.getBoundingClientRect(), rp = painel.getBoundingClientRect()
+          return { margem: [cs.marginTop, cs.marginRight, cs.marginBottom, cs.marginLeft].join(' '), abaixo: r.top >= rb.bottom - 0.5, dentro: r.left >= rp.left && r.right <= rp.right && r.bottom <= rp.bottom, pai: p.parentElement.className }
+        })
+        if (!mot || mot.margem !== '0px 4px 6px 4px' || !mot.abaixo || !mot.dentro) problems.push(`${label}: a frase do motivo na vitrine ${JSON.stringify(mot)} (esperado margem 0 4px 6px, abaixo dos botões e dentro do painel)`)
+        await pg.evaluate(() => window.scrollTo(0, 0))
+
+        // a ativa mudou por outro caminho (a ficha): a vitrine acompanha a ativa
+        await pg.locator('#tela .vit-seta--d').click(); await espera(pg, 'm4')
+        await pg.locator('#tela .montaria-linha[data-id="m2"]').click(); await espera(pg, 'm2')
+        await pg.locator('#tela .vit-botoes [data-acao="montaria"]').click(); await pg.waitForSelector('#t-montaria')
+        await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
+        await pg.locator('.montaria-ficha [data-acao="ativar"]').click()
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        v = await vit(pg)
+        if (v.ativo !== 'm2' || v.mostrado !== 'm2') problems.push(`${label}: depois de ativar a m2 pela ficha a vitrine mostra ${v.mostrado} (ativa ${v.ativo})`)
+
+        // o cavalo mostrado sai do estábulo (liberado pela ficha): a vitrine volta para a ativa, e o contador encolhe
+        await pg.locator('#tela .montaria-linha[data-id="m4"]').click(); await espera(pg, 'm4')
+        await pg.locator('#tela .vit-botoes [data-acao="montaria"]').click(); await pg.waitForSelector('#t-montaria')
+        await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
+        await pg.locator('.montaria-ficha [data-acao="liberar"]').click()
+        await pg.locator('.montaria-ficha [data-acao="liberar-sim"]').click()
+        await pg.waitForSelector('#t-estabulo')
+        v = await vit(pg)
+        if (v.n !== 3 || v.mostrado !== 'm2' || v.ativo !== 'm2' || v.uiVit !== null || v.conta !== '2/3' || v.pontos !== 3) problems.push(`${label}: depois de liberar a m4 (a mostrada): ${JSON.stringify({ n: v.n, mostrado: v.mostrado, ativo: v.ativo, uiVit: v.uiVit, conta: v.conta })} (esperado a ativa m2, 2/3)`)
+        // o mesmo com o cavalo sumindo do estado com a vitrine nele (save de outra aba): o próximo desenho mostra a ativa
+        await pg.locator('#tela .vit-seta--d').click(); await espera(pg, 'm3')
+        await pg.evaluate(() => { const st = window.__galope.state; st.mounts = st.mounts.filter((m) => m.uid !== 'm3') })
+        await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        v = await vit(pg)
+        if (v.mostrado !== 'm2' || v.conta !== '2/2') problems.push(`${label}: o cavalo mostrado sumiu do estado e a vitrine ficou em ${v.mostrado} (${v.conta}; esperado a ativa m2, 2/2)`)
+
+        // páreo aberto: "Tornar ativa" recusa, com o motivo de sempre (a troca é na sala de largada, até o Poder da sala),
+        // mesmo com o botão forçado; navegar continua valendo. A sala abre com a m1 (a de menor Poder) ativa, e a recusada é
+        // a m2, acima do Poder que a sala viu
+        await pg.locator('#tela .vit-seta--e').click(); await espera(pg, 'm1')
+        await pg.locator('#tela .vit-botoes [data-acao="ativar"]').click()
+        await pg.waitForFunction(() => window.__galope.state.activeId === 'm1')
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: /^Voltar/ }).click(); await pg.waitForSelector('#t-correr')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        const comPareo = await pg.evaluate(() => { const g = window.__galope; return { pending: !!g.state.pending, poderSala: g.state.pending ? g.state.pending.pr : null } })
+        if (!comPareo.pending) problems.push(`${label}: a sala não ficou aberta para o teste da recusa`)
+        await pg.locator('#tela .vit-seta--d').click(); await espera(pg, 'm2')
+        v = await vit(pg)
+        const poderM2 = S.powerRating(m2)
+        if (!(poderM2 > comPareo.poderSala)) problems.push(`${label}: o teste da recusa quer a m2 (Poder ${poderM2}) acima do Poder da sala (${comPareo.poderSala})`)
+        if (v.ativo !== 'm1' || v.conta !== '2/2') problems.push(`${label}: com páreo aberto o ▶ deu ${JSON.stringify({ ativo: v.ativo, conta: v.conta })} (esperado mostrar a m2, 2/2, com a m1 ativa)`)
+        if (!v.ativar || v.ativar.txt !== 'Tornar ativa' || !v.ativar.indisp || !/^Páreo aberto: troque de cavalo na sala de largada/.test(v.ativar.motivo || '')) problems.push(`${label}: com páreo aberto o "Tornar ativa" da m2 é ${JSON.stringify(v.ativar)} (esperado apagado, com o motivo do páreo aberto)`)
+        const saveP = v.save
+        await pg.locator('#tela .vit-botoes [data-acao="ativar"]').click({ force: true })
+        v = await vit(pg)
+        if (v.ativo !== 'm1' || !/^Páreo aberto/.test(v.motivo || '')) problems.push(`${label}: tocar no "Tornar ativa" com páreo aberto: ativa ${v.ativo}, motivo à vista "${v.motivo}"`)
+        if (!(await pg.evaluate(() => { const p = document.querySelector('#tela .motivo'); return !!p && !!p.closest('[data-vit]') }))) problems.push(`${label}: o motivo da recusa não apareceu dentro da vitrine`)
+        await pg.evaluate(() => { const b = document.querySelector('#tela .vit-botoes [data-acao="ativar"]'); b.removeAttribute('aria-disabled'); b.click() })
+        v = await vit(pg)
+        if (v.ativo !== 'm1' || v.save !== saveP) problems.push(`${label}: com páreo aberto o "Tornar ativa" forçado trocou a ativa ou gravou (ativa ${v.ativo})`)
+        await checkOverflow(pg, label)
+      } catch (e) {
+        problems.push(`${label}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+
+    // ---- 1b. correções da revisão (2026-12-01) ----
+    {
+      const pc = await newPage(browser, { width: 390, height: 844 }, label + '-revisao', comSave(SAVE_VIT))
+      try {
+        await pc.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        // o toque depois de deslizar com o dedo vale: no toque, o deslizar não solta clique nenhum, e o toque seguinte numa
+        // seta (dentro de 400 ms) não pode ser engolido. Pointer events de dedo (sem click) e logo depois o clique na seta
+        await pc.evaluate(() => {
+          const cv = document.querySelector('#tela canvas[data-vitrine]'), r = cv.getBoundingClientRect(), x = r.left + r.width / 2 + 60, y = r.top + r.height / 2
+          const ev = (tipo, dx) => new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x + dx, clientY: y })
+          cv.dispatchEvent(ev('pointerdown', 0)); cv.dispatchEvent(ev('pointerup', -120))
+        })
+        await espera(pc, 'm2')
+        await pc.locator('#tela .vit-seta--d').click()
+        await espera(pc, 'm3').catch(() => {})
+        let v = await vit(pc)
+        if (v.mostrado !== 'm3') problems.push(`${label}: o toque na seta logo depois de deslizar com o dedo foi engolido (a vitrine ficou em ${v.mostrado}; esperado m3)`)
+
+        // o save trocado por outro (outra aba gravou; o mesmo vale para importar um código e zerar o perfil): a vitrine
+        // volta para a ativa, mesmo que o save novo tenha a mesma ativa e um cavalo com o uid que estava na cena
+        await pc.locator('#tela .vit-seta--e').click(); await espera(pc, 'm2')
+        await pc.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.rev += 10; x.gold += 1; const raw = JSON.stringify(x); localStorage.setItem(k, raw); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: raw })) }, SAVE_KEY_VIT)
+        await pc.waitForFunction(() => /atualizado em outra aba/.test((document.querySelector('#tela .aviso') || {}).textContent || ''), null, { timeout: 3000 })
+        if (!(await pc.locator('#t-estabulo').count())) { await pc.locator('[data-acao="aba"][data-id="estabulo"]').click() }
+        await pc.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        v = await vit(pc)
+        if (v.uiVit !== null || v.mostrado !== 'm1' || v.ativo !== 'm1') problems.push(`${label}: depois de o save ser trocado (outra aba) a vitrine mostra ${v.mostrado} (ui.vit ${v.uiVit}, ativa ${v.ativo}; esperado a ativa m1 e nada escolhido)`)
+      } catch (e) {
+        problems.push(`${label} revisão: ${e.message}`)
+      } finally {
+        await pc.context().close()
+      }
+      // janela baixa (780 × 360, deitado): tocar na linha leva o foco ao "Ver ficha", que tem de ficar à vista entre o
+      // cabeçalho e a barra de abas (a cena sozinha já passa da altura da janela)
+      const pb = await newPage(browser, { width: 780, height: 360 }, label + '-baixa', comSave(SAVE_VIT))
+      try {
+        await pb.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await pb.locator('#tela .montaria-linha[data-id="m4"]').scrollIntoViewIfNeeded()
+        await pb.locator('#tela .montaria-linha[data-id="m4"]').click(); await espera(pb, 'm4')
+        const f = await pb.evaluate(() => {
+          const a = document.activeElement, r = a.getBoundingClientRect(), topo = document.querySelector('.app-topo').getBoundingClientRect(), ab = document.querySelector('.app-abas').getBoundingClientRect()
+          const base = ab.top > window.innerHeight / 2 ? ab.top : window.innerHeight
+          return { foco: a.getAttribute('data-acao') + ':' + a.getAttribute('data-id'), caixa: [Math.round(r.top), Math.round(r.bottom)], entre: [Math.round(topo.bottom), Math.round(base)], visivel: r.top >= topo.bottom - 1 && r.bottom <= base + 1 }
+        })
+        if (f.foco !== 'montaria:m4' || !f.visivel) problems.push(`${label} 780×360: depois de tocar na linha, o "Ver ficha" com o foco ficou fora da vista: ${JSON.stringify(f)}`)
+        await checkOverflow(pb, label + ' 780x360')
+      } catch (e) {
+        problems.push(`${label} 780×360: ${e.message}`)
+      } finally {
+        await pb.context().close()
+      }
+    }
+
+    // ---- 2. um cavalo só: sem setas nem contador, e deslizar não faz nada ----
+    {
+      const p1 = await newPage(browser, { width: 360, height: 780 }, label + '-um', comSave(Object.assign({}, SAVE_3A, { mounts: SAVE_3A.mounts.slice(0, 1), nextUid: 2 })))
+      try {
+        await p1.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        let v = await vit(p1)
+        if (v.setas.length || v.conta !== null) problems.push(`${label}: com um cavalo só há setas ou contador (${JSON.stringify([v.setas, v.conta])})`)
+        const c = await caixaDe(p1, '#tela canvas[data-vitrine]')
+        await arrasta(p1, c.x + c.w / 2 + 50, c.y + c.h / 2, -110, 0); await sleep(120)
+        v = await vit(p1)
+        if (v.mostrado !== 'm1' || v.uiVit !== null || !v.ativar || v.ativar.txt !== 'Já é a ativa') problems.push(`${label}: com um cavalo só, deslizar deu ${JSON.stringify({ mostrado: v.mostrado, uiVit: v.uiVit, ativar: v.ativar })}`)
+        await checkOverflow(p1, label + ' um cavalo')
+      } catch (e) {
+        problems.push(`${label} um cavalo: ${e.message}`)
+      } finally {
+        await p1.context().close()
+      }
+    }
+
+    // ---- 3. movimento reduzido: o cavalo troca sem transição ----
+    {
+      const pr = await newPage(browser, { width: 390, height: 844 }, label + '-reduzido', { ...comSave(SAVE_VIT), reducedMotion: 'reduce' })
+      try {
+        await pr.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await pr.locator('#tela .vit-seta--d').click(); await espera(pr, 'm2')
+        const v = await vit(pr)
+        const anim = await pr.evaluate(() => ['.vit-cena', '.vit-placa'].map((s) => getComputedStyle(document.querySelector('#tela ' + s)).animationName))
+        if (v.entra !== false || anim.some((a) => a !== 'none')) problems.push(`${label}: com movimento reduzido a troca veio animada (classe ${v.entra}, animações ${JSON.stringify(anim)})`)
+        // o cavalo novo foi desenhado (o canvas parado mostra a m2: o desenho mudou)
+        if (v.mostrado !== 'm2' || v.conta !== '2/4') problems.push(`${label}: com movimento reduzido o ▶ mostrou ${v.mostrado} (${v.conta})`)
+      } catch (e) {
+        problems.push(`${label} reduzido: ${e.message}`)
+      } finally {
+        await pr.context().close()
+      }
+    }
+
+    // ---- 4. geometria: 360, 390 e 1280 (e as densidades 1, 2 e 3 a 360) ----
+    // sem rolagem lateral; o canvas na grade (escala inteira 3×) dentro do painel; o cavalo inteiro na cena; as setas nos
+    // cantos de baixo, com 44 × 44 px ou mais, ABAIXO da caixa do cavalo (caixa contra caixa, com FOLGA_CAIXA px entre as
+    // duas) e sem cobrir nada do que o cavalo pinta (com a sombra e a palha dos cascos, que passam da caixa) em nenhum
+    // instante de ~30 s de animação (o idle e os gestos: a cauda balançando, a cabeça pastando) — com FOLGA_SETA px de folga
+    // em volta de cada seta; a placa do título e o contador (pendurado embaixo dela) sem se encostar e sem cobrir o cavalo
+    const FOLGA_SETA = 6, FOLGA_CAIXA = 12
+    const TS_VIT = Array.from({ length: 96 }, (_, i) => i * 0.31)   // ~30 s de um animador só da medida (o gancho não mexe no cavalo da tela)
+    for (const [larg, alt, dens] of [[360, 780, 2], [360, 780, 3], [360, 780, 1], [390, 844, 3], [1280, 800, 1]]) {
+      const tag = `${larg}@${dens}`
+      const pgm = await newPage(browser, { width: larg, height: alt }, `${label}-${tag}`, { ...comSave(SAVE_VIT), deviceScaleFactor: dens })
+      try {
+        await pgm.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        const medidas = []
+        for (let i = 0; i < 4; i++) {
+          const uid = 'm' + (i + 1)
+          if (i) { await pgm.locator('#tela .vit-seta--d').click(); await espera(pgm, uid); await sleep(220) }   // a transição (160 ms) acaba antes de medir
+          const g = await pgm.evaluate(({ folga, ts }) => {
+            const q = (s) => document.querySelector('#tela ' + s), cx = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }
+            const cv = q('canvas[data-vitrine]'), c = cx(cv), rel = (b) => [b[0] - c[0], b[1] - c[1], b[2], b[3]]
+            const se = cx(q('.vit-seta--e')), sd = cx(q('.vit-seta--d')), ti = cx(q('.vit-titulo')), co = cx(q('.vit-conta')), palco = cx(q('.vit-palco')), painel = cx(q('[data-vit]'))
+            const gorda = (b) => [b[0] - folga, b[1] - folga, b[2] + 2 * folga, b[3] + 2 * folga]
+            const oc = window.__galope.vitrineOcupa([gorda(rel(se)), gorda(rel(sd)), rel(ti), rel(co)], ts)
+            const arte = (cv.getAttribute('data-arte') || '').match(/^(\d+)x(\d+) z(\d+)$/), k = arte ? cv.width / Number(arte[1]) : 0
+            return { c, se, sd, ti, co, palco, painel, oc, arte: arte ? arte.slice(1).map(Number) : null, k, cw: cv.width, ch: cv.height, dpr: window.devicePixelRatio,
+              cavalo: (cv.getAttribute('data-cavalo') || '').split(',').map(Number), sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth,
+              botoes: [...document.querySelectorAll('#tela .vit-botoes .btn')].map((b) => cx(b)), placa: cx(q('.vit-placa')), placaSw: [q('.vit-placa').scrollWidth, q('.vit-placa').clientWidth] }
+          }, { folga: FOLGA_SETA, ts: TS_VIT })
+          const t = `${label} ${tag} ${uid}`
+          if (g.sw > g.vw) problems.push(`${t}: rolagem horizontal (scrollWidth ${g.sw} > ${g.vw})`)
+          // a grade: Z = 3, k inteiro, o canvas do tamanho da arte × k (sem o CSS ampliar nem encolher); mais alta que a cena
+          // de antes (160): os 202 da prévia mais a faixa de chão onde as setas cabem (212 a 230 nos aparelhos; 244 com 1 px de
+          // CSS por pixel de arte, a janela estreita do computador)
+          if (!g.arte || g.arte[2] !== 3 || !(g.arte[1] >= 202 && g.arte[1] <= (g.k / g.dpr > 1 ? 230 : 244)) || !(g.arte[0] >= 200 && g.arte[0] <= 256) || g.k !== Math.round(g.k) || g.k < 1 || g.ch !== g.arte[1] * g.k ||
+            Math.abs(g.c[2] - g.cw / g.dpr) > 0.5 || Math.abs(g.c[3] - g.ch / g.dpr) > 0.5) problems.push(`${t}: canvas da vitrine fora da grade: ${JSON.stringify({ arte: g.arte, k: g.k, px: [g.cw, g.ch], css: g.c.slice(2), dpr: g.dpr })} (esperado até 256 × 202 a 230 de arte (244 a 1 px por pixel de arte), cavalo em 3×, k inteiro)`)
+          // dentro do painel e da janela
+          const dentro = (a, b, f = 0.5) => a[0] >= b[0] - f && a[1] >= b[1] - f && a[0] + a[2] <= b[0] + b[2] + f && a[1] + a[3] <= b[1] + b[3] + f
+          if (!dentro(g.c, g.painel) || g.painel[0] < 0 || g.painel[0] + g.painel[2] > g.vw + 0.5) problems.push(`${t}: a cena sai do painel ou o painel sai da janela: ${JSON.stringify({ canvas: g.c, painel: g.painel, vw: g.vw })}`)
+          for (const [nome, b] of [['seta ◀', g.se], ['seta ▶', g.sd], ['título', g.ti], ['contador', g.co]]) if (!dentro(b, g.palco)) problems.push(`${t}: ${nome} sai do palco da cena: ${JSON.stringify(b)} em ${JSON.stringify(g.palco)}`)
+          for (const [nome, b] of [['Ver ficha', g.botoes[0]], ['Tornar ativa', g.botoes[1]]]) if (!b || b[2] < 44 || b[3] < 44 || !dentro(b, g.painel)) problems.push(`${t}: botão ${nome} ${JSON.stringify(b)} (esperado 44 × 44 ou mais, dentro do painel)`)
+          if (g.placaSw[0] > g.placaSw[1] + 1) problems.push(`${t}: o conteúdo sai da placa do cavalo (scrollWidth ${g.placaSw[0]} > ${g.placaSw[1]})`)
+          // as setas: 44 × 44 ou mais, nos cantos de baixo (a ◀ na metade esquerda, a ▶ na direita, as duas no terço de baixo)
+          for (const [nome, b, esq] of [['◀', g.se, true], ['▶', g.sd, false]]) {
+            if (b[2] < 44 || b[3] < 44) problems.push(`${t}: seta ${nome} com ${b[2]}×${b[3]} px (alvo mínimo 44 × 44)`)
+            const meio = b[0] + b[2] / 2 - g.c[0]
+            if ((esq ? meio > g.c[2] * 0.25 : meio < g.c[2] * 0.75) || b[1] - g.c[1] < g.c[3] * 0.66) problems.push(`${t}: seta ${nome} fora do canto de baixo da cena: ${JSON.stringify(b)} na cena ${JSON.stringify(g.c)}`)
+          }
+          // o cavalo inteiro na cena (a caixa do molde, Sprites.horseBox, em pixels de arte) e o que ele pinta, longe das setas
+          const [hx, hy, hw, hh] = g.cavalo
+          if (!(hw > 100 && hh > 100) || hx < 0 || hy < 0 || hx + hw > g.arte[0] || hy + hh > g.arte[1]) problems.push(`${t}: o cavalo sai da cena (cortado): caixa ${JSON.stringify(g.cavalo)} numa arte de ${g.arte[0]}×${g.arte[1]}`)
+          // caixa contra caixa (px de CSS a partir do canto do canvas): as setas começam abaixo dos cascos
+          const css = g.k / g.dpr, cavB = (hy + hh) * css
+          for (const [nome, b] of [['◀', g.se], ['▶', g.sd]]) if (b[1] - g.c[1] < cavB + FOLGA_CAIXA) problems.push(`${t}: a seta ${nome} (topo em ${(b[1] - g.c[1]).toFixed(1)} px) não fica ${FOLGA_CAIXA} px abaixo da caixa do cavalo (que acaba em ${cavB.toFixed(1)} px)`)
+          if (!g.oc || !g.oc.caixa) problems.push(`${t}: o gancho não achou o cavalo desenhado na vitrine`)
+          else {
+            if (g.oc.dentro[0] || g.oc.dentro[1]) problems.push(`${t}: o cavalo encosta nas setas (pixels dele a menos de ${FOLGA_SETA} px da ◀: ${g.oc.dentro[0]}, da ▶: ${g.oc.dentro[1]}; em ~30 s de animação)`)
+            if (g.oc.dentro[2] || g.oc.dentro[3]) problems.push(`${t}: a placa do título ou o contador cobrem o cavalo (pixels dele debaixo do título: ${g.oc.dentro[2]}, do contador: ${g.oc.dentro[3]})`)
+            // a folga de verdade entre a cauda (o ponto mais baixo do cavalo na coluna da seta ◀) e o topo da seta: só para as notas
+            medidas.push({ uid, pinta: g.oc.caixa.map((x) => Math.round(x)), setaE: g.se.map((x, j) => Math.round(x - (j < 2 ? g.c[j] : 0))) })
+          }
+          // o contador fica pendurado embaixo da placa do título, no canto de cima (metade de cima da cena), sem encostar nela
+          if (g.co[1] < g.ti[1] + g.ti[3] + 2 || g.co[1] + g.co[3] - g.c[1] > g.c[3] * 0.4 || g.co[0] - g.c[0] > g.c[2] * 0.25) problems.push(`${t}: o contador ${JSON.stringify(g.co)} fora do canto de cima, embaixo da placa do título ${JSON.stringify(g.ti)}`)
+        }
+        notes[`${label} ${tag}`] = { arte: await pgm.locator('#tela canvas[data-vitrine]').getAttribute('data-arte'), altura: await pgm.evaluate(() => document.documentElement.scrollHeight), medidas }
+        // 8 cavalos em 8 vagas (o máximo de um save antigo) com o nome mais comprido: o título não encosta no contador, nada sai da placa
+        if (larg === 360) {
+          await pgm.evaluate((nome) => {
+            const st = window.__galope.state, base = st.mounts
+            while (st.mounts.length < 8) st.mounts.push(Object.assign(JSON.parse(JSON.stringify(base[st.mounts.length % 4])), { uid: 'm' + (st.mounts.length + 1) }))
+            st.stableSlots = 8; st.mounts[0].name = nome
+          }, NOME_LONGO)
+          await pgm.locator('[data-acao="aba"][data-id="correr"]').click(); await pgm.waitForSelector('#t-correr')
+          await pgm.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pgm.waitForSelector('#t-estabulo')
+          await pgm.locator('#tela .montaria-linha[data-id="m1"]').click(); await espera(pgm, 'm1')
+          const g8 = await pgm.evaluate(() => {
+            const q = (s) => document.querySelector('#tela ' + s), cx = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }
+            return { ti: cx(q('.vit-titulo')), co: cx(q('.vit-conta')), conta: q('.vit-conta').textContent.trim(), pontos: document.querySelectorAll('#tela .vit-ponto').length, palco: cx(q('.vit-palco')),
+              placaSw: [q('.vit-placa').scrollWidth, q('.vit-placa').clientWidth], sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth, h1: q('.vit-titulo').textContent.replace(/\s+/g, ' ').trim() }
+          })
+          if (g8.conta !== '1/8' || g8.h1 !== 'Estábulo 8/8 vagas') problems.push(`${label} ${tag} 8 cavalos: contador "${g8.conta}", título "${g8.h1}"`)
+          if (g8.co[1] < g8.ti[1] + g8.ti[3] + 2 || g8.ti[0] + g8.ti[2] > g8.palco[0] + g8.palco[2] + 0.5 || g8.pontos !== 0) problems.push(`${label} ${tag} 8 cavalos: a placa do título ${JSON.stringify(g8.ti)} sai do palco ou encosta no contador ${JSON.stringify(g8.co)} (${g8.pontos} pontinhos; com mais de 6 cavalos, só o número)`)
+          if (g8.sw > g8.vw || g8.placaSw[0] > g8.placaSw[1] + 1) problems.push(`${label} ${tag} 8 cavalos, nome de 24 letras: rolagem lateral ou a placa estoura (${JSON.stringify(g8)})`)
+        }
+      } catch (e) {
+        problems.push(`${label} ${tag}: ${e.message}`)
+      } finally {
+        await pgm.context().close()
+      }
+    }
+  }
+
   // ---------------- o fluxo completo e os contextos antigos: um bloco por contexto (fluxo, fluxo-*) ----------------
   let goldBefore, after, trainGold   // do bloco fluxo, para o resumo do fim
   // ---------------- celular 390x844 ----------------
@@ -13565,7 +13988,7 @@ try {
 
   // tela da Montaria (pela linha do Estábulo), aba Ficha (3b §5): renomear (escapado), a ativa não pode ser liberada; depois
   // expandir o estábulo
-  await page.locator('button[data-acao="montaria"][data-id="m1"]').click()
+  await fichaDe(page, 'm1')
   await page.waitForSelector('#t-montaria')
   await page.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
   // renomear num campo da própria tela (window.prompt não abre no iframe do artefato): Enter confirma, Esc cancela
@@ -13952,9 +14375,9 @@ try {
     await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
     await cz.waitForSelector('#t-estabulo')
     // 3b §4: "Tornar ativa" saiu da lista (só na ficha): a lista não tem o botão, e o da ficha de outra montaria fica indisponível
-    if (await cz.locator('#tela [data-acao="ativar"]').count()) problems.push('cruzamento: "Tornar ativa" na lista do Estábulo')
+    if (await cz.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push('cruzamento: "Tornar ativa" na lista do Estábulo')
     const outraCz = await cz.evaluate(() => { const s = window.__galope.state; const m = s.mounts.find((x) => x.uid !== s.activeId); return m ? m.uid : null })
-    await cz.locator(`button[data-acao="montaria"][data-id="${outraCz}"]`).click()
+    await fichaDe(cz, outraCz)
     await cz.waitForSelector('#t-montaria')
     await cz.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
     if (!(await indisp(cz.locator('.montaria-ficha [data-acao="ativar"]').first()))) problems.push('cruzamento: ativar habilitado com páreo aberto')
@@ -14034,7 +14457,7 @@ try {
       const alvo = est.uids.find((u) => u !== est.active)
       await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await cz.waitForSelector('#t-estabulo')
-      await cz.locator(`button[data-acao="montaria"][data-id="${alvo}"]`).click()
+      await fichaDe(cz, alvo)
       await cz.waitForSelector('#t-montaria')
       await cz.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
       await cz.locator(`[data-acao="liberar"][data-id="${alvo}"]`).click()
@@ -14119,14 +14542,14 @@ try {
       await mn.locator('[data-acao="aba"][data-id="estabulo"]').click()
       const estTxt = await mn.locator('#tela').textContent()
       if (/Preparar corrida|Cavalos selvagens|Recomeçar/.test(estTxt)) problems.push('menu: estábulo ainda tem conteúdo das outras abas')
-      if ((await mn.locator('button[data-acao="montaria"][data-id="m1"]').count()) !== 1) problems.push('menu: o Estábulo sem o botão que abre a ficha (a linha da m1)')
+      if ((await mn.locator('button[data-acao="montaria"][data-id="m1"]').count()) !== 1) problems.push('menu: o Estábulo sem o botão que abre a ficha (o "Ver ficha" da m1, na vitrine)')
       // 7. expedição: os selvagens só como bloco recolhido e desativado, com "em breve" (ajustes 1)
       await mn.locator('[data-acao="aba"][data-id="expedicao"]').click()
       if ((await mn.locator('.selvagem').count()) !== 0 || !/em breve/.test((await mn.locator('#t-selvagens').textContent()) || '')) problems.push('menu: expedição com a vitrine dos selvagens aberta ou sem o "em breve"')
       // 8. tela da Montaria: estado de guarda, captura, as sub-abas (Status, Skills, Ficha e, com o equipamento, Equipamento),
       //    Renomear e Liberar (na aba Ficha)
       await mn.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await mn.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(mn, 'm1')
       await mn.waitForSelector('#t-montaria')
       await guarda('#t-montaria')
       // captura da Montaria na sub-aba Equipamento (com o equipamento suspenso, na Status), do topo (cabeça + sub-abas),
@@ -14242,7 +14665,7 @@ try {
         GR.SLOTS.forEach((sl) => { const it = itemOf(s, s.mounts[0].equip[sl]); if (!it || it.id !== sl + '-sol-lendario' || it.plus !== 7) problems.push('equipamento: dev-set ' + sl + ' = ' + JSON.stringify(it)) })
         if ((await eq.locator('#tela .slots, #tela .set-badge, .app-topo .pedras').count()) !== 0) problems.push('equipamento: o Estábulo mostra peças ou Pedras com o equipamento suspenso')
         // ficha da Montaria: sem a sub-aba Equipamento e sem resumo; o Poder é o do cavalo sem as peças
-        await eq.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(eq, 'm1')
         await eq.waitForSelector('#t-montaria', { timeout: 5000 })
         if (await eq.locator('[data-acao="montaria-aba"][data-id="equip"]').count()) problems.push('equipamento: sub-aba Equipamento com o equipamento suspenso')
         if (await eq.locator('#tela .slots, #tela .set-badge').count()) problems.push('equipamento: resumo das peças na ficha')
@@ -14306,7 +14729,7 @@ try {
         GR.SLOTS.forEach((sl, k) => { if (ids[k] !== sl + '-sol-lendario') problems.push('equipamento: dev-set ' + sl + ' = ' + ids[k]) })
         const L = s.mounts[0].equip.sela
         // 3. tela da Montaria (pelo "Ver" do cartão do Estábulo), sub-aba Equipamento
-        await eq.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(eq, 'm1')
         await eq.waitForSelector('#t-montaria', { timeout: 5000 })
         await eq.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
         if (!/Sol ×5/.test(await txt())) problems.push('equipamento: tela sem "Sol ×5"')
@@ -14397,7 +14820,7 @@ try {
           } else {
             await eq.locator('[data-acao="aba"][data-id="estabulo"]').click()
             await eq.waitForSelector('#t-estabulo')
-            await eq.locator('button[data-acao="montaria"][data-id="m1"]').click()
+            await fichaDe(eq, 'm1')
             await eq.waitForSelector('#t-montaria')
             await eq.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
           }
@@ -14470,7 +14893,7 @@ try {
         await eq.locator('[data-acao="aba"][data-id="loja"]').click()
         await eq.waitForSelector('#t-loja')
         await eq.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await eq.locator('button[data-acao="montaria"][data-id="m1"]').click()
+        await fichaDe(eq, 'm1')
         await eq.waitForSelector('#t-montaria')
         await eq.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
         if ((await eq.locator('[data-acao="vender-desfazer"]').count()) !== 0) problems.push('equipamento: "Desfazer venda" continua depois de trocar de aba')
@@ -14587,7 +15010,7 @@ try {
       const peca = s.items[s.items.length - 1]
       if (!peca || peca.id !== 'armadura-chuva-lendario' || peca.plus !== 7) problems.push('dev: peça dada ' + JSON.stringify(peca))
       await devFechar(dv)
-      await dv.locator(`button[data-acao="montaria"][data-id="${s.activeId}"]`).click()
+      await fichaDe(dv, s.activeId)
       await dv.waitForSelector('#t-montaria')
       if (GEAR_ON) {
         await dv.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
@@ -15269,7 +15692,7 @@ try {
       await checkOverflow(it, 'itens-capturas-mochila')
       await it.screenshot({ path: join(SHOTS, 'final-21-mochila.png') })
       await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await it.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(it, 'm1')
       await it.waitForSelector('#t-montaria')
       const usos = await it.locator('#tela .item-usos [data-acao="item-usar"]').evaluateAll((bs) => bs.map((b) => b.textContent.trim()))
       if (usos.join('|') !== 'Usar Torrão de açúcar|Usar Estrela de treino') problems.push(`itens-capturas: a aba Status mostra os usos ${usos.join('|')}`)
@@ -15509,7 +15932,7 @@ try {
       // 6. equipar a sela comprada e ver o resumo + atalho na largada
       await lj.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await lj.waitForSelector('#t-estabulo')
-      await lj.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(lj, 'm1')
       await lj.waitForSelector('#t-montaria')
       await lj.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
       await lj.locator('[data-acao="equip-slot"][data-id="sela"]').click()
@@ -15733,7 +16156,7 @@ try {
       if (!/★★☆/.test(estTxt)) problems.push('sem-icones: estábulo sem a reserva das estrelas: ' + estTxt.replace(/\s+/g, ' ').slice(0, 200))
       if ((await sem.locator('.montaria-linha .estrelas').first().getAttribute('aria-label')) !== '2 de 3 estrelas') problems.push('sem-icones: estrelas sem o aria-label')
       if (((await sem.locator('.app-perfil').textContent()) || '').trim() !== '👤') problems.push('sem-icones: botão do Perfil sem o emoji')
-      await sem.locator('button[data-acao="montaria"][data-id="m1"]').click()
+      await fichaDe(sem, 'm1')
       await sem.waitForSelector('#t-montaria')
       // a linha do Estábulo leva o aria-label do botão (os filhos não chegam ao leitor de tela): as estrelas com o
       // aria-label são conferidas também na cabeça da ficha

@@ -1717,6 +1717,57 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
+/* ---------- Vitrine do cavalo (V5, 2026-12-01): a cena do Estábulo com um cavalo em 3× ---------- */
+/* o palco é o canvas da cena (o tamanho certo, na grade) com a placa do título no canto de cima, o contador pendurado
+   embaixo dela (do lado da garupa do cavalo, que olha para a direita: longe das orelhas) e as setas
+   nos cantos de baixo (no chão da baia, abaixo dos cascos: 44 × 44 px, a 6 px do fim; o canvas reserva essa faixa, VIT_PISO no game.js); pan-y: deslizar para os
+   lados é do jogo (passa de cavalo), rolar para cima e para baixo continua do navegador */
+.vit-palco { position: relative; line-height: 0; touch-action: pan-y; overflow: hidden; background: var(--noite-2); }
+.vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
+.vit-topo { position: absolute; left: 0; top: 0; z-index: 2; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.5; }
+.vit-titulo.titulo--tela { position: relative; margin: 0; padding: 6px 16px 8px; line-height: 1.5; max-width: 100%;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -4px 0 0 var(--madeira-2); }
+.vit-seta { position: absolute; bottom: 6px; z-index: 3; margin: 0; padding: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+.vit-seta--e { left: 4px; }
+.vit-seta--d { right: 4px; }
+.vit-seta-svg { width: 16px; height: 16px; fill: currentColor; }
+.vit-seta--e .vit-seta-svg { transform: scaleX(-1); }
+.vit-conta { margin-left: 4px; display: inline-flex; align-items: center; gap: calc(var(--px) * 3);
+  padding: 6px 8px; background: var(--noite-2); color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
+.vit-conta b { margin-left: calc(var(--px) * 2); font-weight: 700; }
+.vit-ponto { width: calc(var(--px) * 4); height: calc(var(--px) * 4); background: var(--painel-2); }
+.vit-ponto--on { background: var(--ouro); }
+/* a placa do cavalo e os dois botões, embaixo da cena */
+.vit-placa { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-top: 2px; background: var(--painel);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha-luz), inset 0 -2px 0 0 var(--noite-2); }
+.vit-placa-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; overflow-wrap: anywhere;
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.vit-placa-nome > span:first-child { min-width: 0; }
+.vit-placa-nome small { font-family: var(--fonte-ui); font-size: var(--t-m); color: var(--texto-2); text-shadow: none; margin-left: 6px; white-space: nowrap; }
+.vit-placa-nome .badge-ativa { flex: none; text-shadow: none; margin-right: 2px; }
+.vit-placa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.vit-nv { font-weight: 700; white-space: nowrap; }
+.vit-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 2px 6px; }
+.vit-botoes .btn { margin: var(--px); min-width: 0; }
+.vit-info > .motivo { margin: 0 4px 6px; }   /* a frase do motivo entra depois dos botões, dentro do .vit-info */
+/* a linha do cavalo que está na vitrine: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
+   fora do fluxo — a linha não muda de altura quando a marca passa de uma para outra */
+.montaria-linha .vit-na-cena { position: absolute; z-index: 2; top: -8px; right: 18px; padding: 4px 6px 3px; white-space: nowrap;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--ouro); background: var(--noite-2);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
+.vit-na-cena[hidden] { display: none; }
+/* o cavalo novo entra do lado da seta tocada (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
+@keyframes vit-entra-d { from { transform: translateX(calc(var(--px) * 8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
+@keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
+.vit--entra-d .vit-cena, .vit--entra-d .vit-placa { animation: vit-entra-d 160ms steps(4, end); }
+.vit--entra-e .vit-cena, .vit--entra-e .vit-placa { animation: vit-entra-e 160ms steps(4, end); }
+@media (forced-colors: active) {
+  .vit-conta, .vit-placa, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
+  .vit-ponto { background: GrayText; }
+  .vit-ponto--on { background: Highlight; }
+  .vit-seta-svg { fill: ButtonText; }
+}
 .trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
 .mapa-mundo-palco { display: flex; justify-content: center; margin: 0 0 12px; }
 .mapa-mundo { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }

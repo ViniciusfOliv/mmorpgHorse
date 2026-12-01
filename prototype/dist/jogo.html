@@ -1704,6 +1704,57 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
+/* ---------- Vitrine do cavalo (V5, 2026-12-01): a cena do Estábulo com um cavalo em 3× ---------- */
+/* o palco é o canvas da cena (o tamanho certo, na grade) com a placa do título no canto de cima, o contador pendurado
+   embaixo dela (do lado da garupa do cavalo, que olha para a direita: longe das orelhas) e as setas
+   nos cantos de baixo (no chão da baia, abaixo dos cascos: 44 × 44 px, a 6 px do fim; o canvas reserva essa faixa, VIT_PISO no game.js); pan-y: deslizar para os
+   lados é do jogo (passa de cavalo), rolar para cima e para baixo continua do navegador */
+.vit-palco { position: relative; line-height: 0; touch-action: pan-y; overflow: hidden; background: var(--noite-2); }
+.vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
+.vit-topo { position: absolute; left: 0; top: 0; z-index: 2; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.5; }
+.vit-titulo.titulo--tela { position: relative; margin: 0; padding: 6px 16px 8px; line-height: 1.5; max-width: 100%;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -4px 0 0 var(--madeira-2); }
+.vit-seta { position: absolute; bottom: 6px; z-index: 3; margin: 0; padding: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+.vit-seta--e { left: 4px; }
+.vit-seta--d { right: 4px; }
+.vit-seta-svg { width: 16px; height: 16px; fill: currentColor; }
+.vit-seta--e .vit-seta-svg { transform: scaleX(-1); }
+.vit-conta { margin-left: 4px; display: inline-flex; align-items: center; gap: calc(var(--px) * 3);
+  padding: 6px 8px; background: var(--noite-2); color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
+.vit-conta b { margin-left: calc(var(--px) * 2); font-weight: 700; }
+.vit-ponto { width: calc(var(--px) * 4); height: calc(var(--px) * 4); background: var(--painel-2); }
+.vit-ponto--on { background: var(--ouro); }
+/* a placa do cavalo e os dois botões, embaixo da cena */
+.vit-placa { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-top: 2px; background: var(--painel);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha-luz), inset 0 -2px 0 0 var(--noite-2); }
+.vit-placa-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; overflow-wrap: anywhere;
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.vit-placa-nome > span:first-child { min-width: 0; }
+.vit-placa-nome small { font-family: var(--fonte-ui); font-size: var(--t-m); color: var(--texto-2); text-shadow: none; margin-left: 6px; white-space: nowrap; }
+.vit-placa-nome .badge-ativa { flex: none; text-shadow: none; margin-right: 2px; }
+.vit-placa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.vit-nv { font-weight: 700; white-space: nowrap; }
+.vit-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 2px 6px; }
+.vit-botoes .btn { margin: var(--px); min-width: 0; }
+.vit-info > .motivo { margin: 0 4px 6px; }   /* a frase do motivo entra depois dos botões, dentro do .vit-info */
+/* a linha do cavalo que está na vitrine: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
+   fora do fluxo — a linha não muda de altura quando a marca passa de uma para outra */
+.montaria-linha .vit-na-cena { position: absolute; z-index: 2; top: -8px; right: 18px; padding: 4px 6px 3px; white-space: nowrap;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--ouro); background: var(--noite-2);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
+.vit-na-cena[hidden] { display: none; }
+/* o cavalo novo entra do lado da seta tocada (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
+@keyframes vit-entra-d { from { transform: translateX(calc(var(--px) * 8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
+@keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
+.vit--entra-d .vit-cena, .vit--entra-d .vit-placa { animation: vit-entra-d 160ms steps(4, end); }
+.vit--entra-e .vit-cena, .vit--entra-e .vit-placa { animation: vit-entra-e 160ms steps(4, end); }
+@media (forced-colors: active) {
+  .vit-conta, .vit-placa, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
+  .vit-ponto { background: GrayText; }
+  .vit-ponto--on { background: Highlight; }
+  .vit-seta-svg { fill: ButtonText; }
+}
 .trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
 .mapa-mundo-palco { display: flex; justify-content: center; margin: 0 0 12px; }
 .mapa-mundo { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }
@@ -17704,7 +17755,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.vit-botoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -18108,6 +18159,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var state = null;
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'estabulo',
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
+    // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
+    // ativa). Só interface: nunca entra no save; navegar não grava nada
+    vit: null,
     lojaMsg: null,          // aviso da última compra da Loja de itens: { id, txt } (na linha do item)
     // uso de um item (seção "Usar os itens"): { id, mountUid, skillId, passo: 'cavalo' | 'skill' | 'confirma', origem:
     // 'mochila' | 'ficha' } ou null; itemMsg: o aviso do último uso, em duas formas: { id, uid, origem, txt } (o resultado,
@@ -18172,7 +18226,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // naCarga: chamado no start(), antes do primeiro desenho (o start desenha).
   function bloqueiaSaveNovo(naCarga) {
     saveBloqueado = true;
-    state = null; ui.lobby = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null;
+    state = null; ui.lobby = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null; ui.vit = null;
     if (naCarga) ui.screen = 'bloqueio';
     else go('bloqueio');
   }
@@ -18191,11 +18245,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var s = sanitize(raw);
     if (!s && devHooks) s = devHooks.novoPerfil();   // perfil DEV apagado em outra aba: nasce de novo com a Brasa
     if (!s) {
-      state = null; ui.lobby = null; ui.result = null;
+      state = null; ui.lobby = null; ui.result = null; ui.vit = null;
       go('inicial');
       return;
     }
     state = s;
+    ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
     if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'entreduelos' || ui.screen === 'desafio') return;
@@ -18421,6 +18476,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var w = 0; w < cenas.length; w++) drawGinCena(cenas[w]);
     var abas = root.querySelectorAll('canvas[data-cena-aba]');
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
+    var vits = root.querySelectorAll('canvas[data-vitrine]');
+    for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
     for (var wn = 0; wn < mundos.length; wn++) drawMapaMundo(mundos[wn]);
     var mapas = root.querySelectorAll('canvas[data-mapa]');
@@ -18760,8 +18817,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     syncHistory(screen);
   }
   // "Voltar" (ou o voltar do aparelho) de uma sub-tela (Montaria, Perfil) para a aba de origem. Da ficha para o Estábulo
-  // o foco vai para a linha daquele cavalo, não para o título (3b, Review Focus 2), e a página rola só o que precisar
-  // para a linha aparecer (o scroll-padding desconta o cabeçalho e a barra de abas)
+  // o foco vai para o "Ver ficha" daquele cavalo na vitrine (V5; antes, a linha dele), não para o título (3b, Review
+  // Focus 2), e a página rola só o que precisar para o botão aparecer (o scroll-padding desconta o cabeçalho e a barra de abas)
   function voltaDaSubtela() {
     // dos Créditos, de volta ao Perfil (foco no botão "Créditos")
     if (ui.screen === 'perfil' && ui.perfilVer) { ui.perfilVer = null; ui.licencaAberta = false; go('perfil'); focoNaLinha('perfil-creditos', 'creditos'); return; }
@@ -18789,9 +18846,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return;
     }
     var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null;
+    if (uid && ui.tab === 'estabulo' && state) vitEscolhe(uid);   // a vitrine mostra o cavalo da ficha que fechou
     go(ui.tab);
     if (!uid || ui.screen !== 'estabulo') return;
-    focoNaLinha('montaria', uid);
+    focoNaLinha('montaria', uid);   // o "Ver ficha" dele
   }
   // rola a página na hora (sem animação) só o que precisar para el ficar inteiro entre o cabeçalho fixo (com a faixa DEV
   // acima dele) e a barra de abas. A barra é a de baixo quando o topo dela está na metade de baixo da janela; senão é a
@@ -19149,7 +19207,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var aviso = 'Progresso restaurado.';
     if (novo.avisoV6) { aviso += ' ' + AVISO_V6; novo.avisoV6 = false; }   // código de antes da v6: o mesmo aviso da abertura
     saveCorrompido = false;
-    state = novo; ui.codigo = null; ui.lobby = null; ui.result = null; ui.montaria = null; ui.haras = null;
+    state = novo; ui.codigo = null; ui.lobby = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
     var ok = persist();
     if (state !== novo) return;   // (não acontece: a revisão acima da do disco não deixa adotar outra aba)
@@ -19290,21 +19348,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     '</article>';
   }
 
-  // Linha do Estábulo (3b §4): um botão por cavalo, que abre a ficha. À esquerda o retrato pequeno com o selo do nível e
+  // Linha do Estábulo (3b §4): um botão por cavalo, que leva o cavalo para a vitrine (V5; a ficha abre pelo "Ver ficha" de
+  // lá; nas outras listas, o que o chamador pedir em `o`). À esquerda o retrato pequeno com o selo do nível e
   // o "+N" (escondido do leitor de tela: o nome acessível já diz nome, número, nível e se é a ativa); à direita o nome e o
   // #N, a raridade e as estrelas (e o selo "Ativa" na ativa), o tipo e o Poder (sem equipamento, spec 1b §7), e a seta.
-  // Sexo, cruzas, Corcel e XP ficam na ficha; "Tornar ativa" também.
+  // Sexo, cruzas, Corcel e XP ficam na ficha; "Tornar ativa" fica na vitrine e na ficha.
   var SETA_ROWS = ['..#.....', '..##....', '...##...', '....##..', '...##...', '..##....', '..#.....', '........'];
   // o: a linha na escolha do cavalo de um item: { acao (no lugar de "montaria"), fim (no lugar de "Abrir ficha."), motivo
   // (a linha apagada, no padrão indisponivel) } e, no time do ginásio, também pressed (aria-pressed), meta (html no fim da
-  // linha do elemento e do Poder) e lado (html no lugar da seta)
+  // linha do elemento e do Poder) e lado (html no lugar da seta); no Estábulo (V5), atual: a linha do cavalo que está na
+  // vitrine (aria-current)
   function mountRowHtml(m, isActive, o) {
     var n = uidNum(m.uid);
     var pq = pontosQueCabem(m);
     var rotulo = m.name + ' #' + n + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (isActive ? ', ativa' : '') +
       (pq > 0 ? ', ' + pq + (pq === 1 ? ' ponto' : ' pontos') + ' para distribuir' : '') + '. ' + (o ? o.fim : 'Abrir ficha.');
     return '<button type="button" class="montaria-linha' + (isActive ? ' montaria--ativa' : '') + '" data-acao="' + (o ? o.acao : 'montaria') + '" data-id="' + esc(m.uid) +
-        '" aria-label="' + esc(rotulo) + '"' + (o ? indisponivel(o.motivo) : '') + (o && o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + '>' +
+        '" aria-label="' + esc(rotulo) + '"' + (o ? indisponivel(o.motivo) : '') + (o && o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + (o && o.atual ? ' aria-current="true"' : '') + '>' +
       '<span class="montaria-linha-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', selo: true, pontos: pq }) + '</span>' +
       '<span class="montaria-linha-nome">' + esc(m.name) + sexoIconeHtml(m.sex) + '<small>#' + esc(n) + '</small></span>' +
       '<span class="montaria-linha-meta">' + rarityHtml(m.rarity) + estrelasHtml(m.grau) +
@@ -19321,7 +19381,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var reservaBloqueia = !maxed && state.gold >= preco && !canExpand;
     var motivoExp = canExpand ? '' : maxed ? 'O estábulo já está no máximo de vagas pelo Ouro (' + BR.stableSlotsMax + ').'
       : reservaBloqueia ? reservaTxt() + '.' : 'Falta Ouro para expandir o estábulo.';
-    return '<section class="caixa" aria-label="Suas montarias"><ul class="montarias">' + state.mounts.map(function (m) { return '<li>' + mountRowHtml(m, m.uid === state.activeId) + '</li>'; }).join('') + '</ul>' +
+    return '<section class="caixa" aria-label="Suas montarias"><ul class="montarias">' + state.mounts.map(function (m) { return '<li>' + mountRowHtml(m, m.uid === state.activeId, vitLinhaOpc(m)) + '</li>'; }).join('') + '</ul>' +
       '<div class="acoes"><button type="button" data-acao="expandir" class="btn"' + indisponivel(motivoExp) + '>' +
         (maxed ? 'Estábulo no máximo' : 'Expandir estábulo (' + fmt(preco) + ')') + '</button></div>' +
       (reservaBloqueia ? reservaHtml() : '') + '</section>';
@@ -19388,10 +19448,112 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
-  // Aba Estábulo: o cartão da recompensa diária e a lista de montarias
+  // ---- Vitrine do cavalo (V5, 2026-12-01; versão A da prévia, escolha do Vinicius): a cena do Estábulo mais alta, com um
+  // cavalo em escala inteira 3×; setas nos cantos de baixo (e o dedo deslizando) passam para o cavalo seguinte; a placa do
+  // título fica no canto de cima, com o contador pendurado embaixo dela (do lado da garupa: o cavalo olha para a direita,
+  // e no canto direito o contador cobria as orelhas dos moldes mais altos); embaixo, a placa do cavalo, "Ver ficha" e
+  // "Tornar ativa".
+  // Navegar só MOSTRA: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só muda no "Tornar ativa" (a
+  // ação 'ativar' de sempre, com as mesmas recusas). Sem nada escolhido, a vitrine mostra a ativa; se a ativa mudar por
+  // outro caminho (ficha, sala de largada, Haras) ou o cavalo mostrado sair do estábulo, volta para a ativa. Quando o save
+  // inteiro é trocado (outra aba, código importado, perfil zerado, recomeço), ui.vit é zerado junto com o state.
+  function vitMostrado() {
+    var v = ui.vit, m = v && v.ativo === state.activeId ? mountByUid(v.uid) : null;
+    if (!m) { ui.vit = null; return activeMount(); }
+    return m;
+  }
+  function vitEscolhe(uid) { ui.vit = mountByUid(uid) ? { uid: uid, ativo: state.activeId } : null; }
+  function vitIndice() {
+    var u = vitMostrado().uid;
+    for (var i = 0; i < state.mounts.length; i++) if (state.mounts[i].uid === u) return i;
+    return 0;
+  }
+  // os pontinhos (até VIT_PONTOS cavalos; com mais, só o número: a placa do título fica ao lado) e "2/4"
+  var VIT_PONTOS = 6;
+  function vitContaMiolo(i, n) {
+    var out = '';
+    for (var j = 0; j < n && n <= VIT_PONTOS; j++) out += '<span class="vit-ponto' + (j === i ? ' vit-ponto--on' : '') + '"></span>';
+    return out + '<b>' + (i + 1) + '/' + n + '</b>';
+  }
+  function vitContaRotulo(i, n) { return 'Cavalo ' + (i + 1) + ' de ' + n; }
+  function vitPlacaHtml(m) {
+    return '<div class="vit-placa">' +
+      '<div class="vit-placa-nome"><span>' + esc(m.name) + sexoIconeHtml(m.sex) + '<small>#' + esc(uidNum(m.uid)) + '</small></span>' +
+        (m.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>' : '') + '</div>' +
+      '<div class="vit-placa-meta"><span class="vit-nv">Nv ' + esc(m.level) + '</span>' + rarityHtml(m.rarity) + estrelasHtml(m.grau) + elementHtml(m.element) +
+        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div></div>';
+  }
+  // "Ver ficha" é a ação 'montaria' (a que a linha da lista tinha); "Tornar ativa" é a ação 'ativar' de sempre. Na ativa o
+  // botão continua no lugar, apagado (aria-disabled, com o motivo): a tela não pula e o foco não se perde
+  function vitBotoesHtml(m) {
+    var ativa = m.uid === state.activeId, uid = esc(m.uid);
+    return '<div class="vit-botoes"><button type="button" class="btn btn--pequeno" data-acao="montaria" data-id="' + uid + '">Ver ficha</button>' +
+      '<button type="button" class="btn btn--pequeno' + (ativa ? '' : ' btn--ouro') + '" data-acao="ativar" data-id="' + uid + '"' +
+        indisponivel(ativa ? 'Este cavalo já é a montaria ativa.' : motivoAtivar(state.pending)) + '>' + (ativa ? 'Já é a ativa' : 'Tornar ativa') + '</button></div>';
+  }
+  function vitInfoHtml(m) { return vitPlacaHtml(m) + vitBotoesHtml(m); }
+  // o que o leitor de tela ouve quando o cavalo da vitrine muda
+  function vitAnuncioTxt(m) {
+    return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
+      ', ' + elementOf(m.element).name + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '. ' +
+      vitContaRotulo(vitIndice(), state.mounts.length) + '.';
+  }
+  // a linha da lista no Estábulo: leva o cavalo para a vitrine; a que está lá fica marcada "na cena"
+  function vitLinhaOpc(m) {
+    var na = m.uid === vitMostrado().uid;
+    return { acao: 'vitrine', fim: 'Mostrar na cena.', atual: na, meta: '<span class="vit-na-cena"' + (na ? '' : ' hidden') + '>na cena</span>' };
+  }
+  function vitrineHtml(titulo) {
+    var m = vitMostrado(), n = state.mounts.length, i = vitIndice();
+    return '<div class="caixa cena-painel vit" data-vit><div class="vit-palco" data-vit-palco><div class="vit-topo">' + titulo +
+        (n > 1 ? '<span class="vit-conta" role="img" aria-label="' + vitContaRotulo(i, n) + '">' + vitContaMiolo(i, n) + '</span>' : '') + '</div>' +
+        '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
+        (n > 1 ? '<button type="button" class="btn vit-seta vit-seta--e" data-acao="vitrine-nav" data-id="-1" aria-label="Cavalo anterior">' + pixelSvg(SETA_ROWS, 'vit-seta-svg') + '</button>' +
+          '<button type="button" class="btn vit-seta vit-seta--d" data-acao="vitrine-nav" data-id="1" aria-label="Próximo cavalo">' + pixelSvg(SETA_ROWS, 'vit-seta-svg') + '</button>' : '') +
+      '</div><div class="vit-info" data-vit-info>' + vitInfoHtml(m) + '</div>' +
+      '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
+  }
+  // O cavalo da vitrine mudou (ui.vit): troca só a vitrine — o cavalo do canvas, o contador, a placa e os botões, e a marca
+  // "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão). dir: -1 | 1, o lado de onde o
+  // cavalo novo entra (a transição curta; nenhuma com movimento reduzido)
+  function vitTroca(dir) {
+    var raiz = ui.screen === 'estabulo' ? telaEl.querySelector('[data-vit]') : null;
+    if (!raiz) { rerenderKeepScroll(); return; }
+    var m = vitMostrado(), n = state.mounts.length, i = vitIndice();
+    tiraMotivo();   // a frase do motivo era do cavalo de antes
+    var info = raiz.querySelector('[data-vit-info]'), foco = document.activeElement;
+    var acaoFoco = foco && info.contains(foco) ? foco.getAttribute('data-acao') : null;
+    info.innerHTML = ordFix(vitInfoHtml(m));
+    hydrate(info);
+    if (acaoFoco) focusAction(acaoFoco, m.uid);
+    var conta = raiz.querySelector('.vit-conta');
+    if (conta) { conta.setAttribute('aria-label', vitContaRotulo(i, n)); conta.innerHTML = vitContaMiolo(i, n); }
+    var linhas = telaEl.querySelectorAll('.montarias .montaria-linha');
+    for (var j = 0; j < linhas.length; j++) {
+      var na = linhas[j].getAttribute('data-id') === m.uid, marca = linhas[j].querySelector('.vit-na-cena');
+      if (na) linhas[j].setAttribute('aria-current', 'true'); else linhas[j].removeAttribute('aria-current');
+      if (marca) marca.hidden = !na;
+    }
+    var cv = raiz.querySelector('canvas[data-vitrine]');
+    if (cv && cv.__vit) cv.__vit.troca(m);
+    raiz.classList.remove('vit--entra-e', 'vit--entra-d');
+    if (dir && !reduced()) { void raiz.offsetWidth; raiz.classList.add(dir < 0 ? 'vit--entra-e' : 'vit--entra-d'); }
+    var an = raiz.querySelector('[data-vit-anuncio]');
+    if (an) an.textContent = vitAnuncioTxt(m);
+    acordaLaco();
+  }
+  // as setas e o deslizar: o cavalo anterior ou o próximo, em roda (com um cavalo só, nada)
+  function vitNav(d) {
+    var n = state.mounts.length;
+    if (ui.screen !== 'estabulo' || n < 2) return;
+    vitEscolhe(state.mounts[(vitIndice() + (d < 0 ? n - 1 : 1)) % n].uid);
+    vitTroca(d < 0 ? -1 : 1);
+  }
+
+  // Aba Estábulo: a vitrine do cavalo (com a placa do título), o cartão da recompensa diária e a lista de montarias
   function renderEstabulo() {
-    return '<section class="tela" aria-labelledby="t-estabulo">' + cenaAbaHtml('estabulo',
-      '<h1 class="titulo titulo--tela" id="t-estabulo" tabindex="-1" data-foco>Estábulo <span class="nota">' +
+    return '<section class="tela" aria-labelledby="t-estabulo">' + vitrineHtml(
+      '<h1 class="titulo titulo--tela vit-titulo" id="t-estabulo" tabindex="-1" data-foco>Estábulo <span class="nota">' +
         state.mounts.length + '/' + state.stableSlots + ' vagas</span></h1>') + noticeHtml() +
       diariaCartaoHtml() + montariasHtml() +
       '</section>';
@@ -19935,8 +20097,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // ---------------------------------------------------------------------------------------------
   // Etapa 6 da direção de arte: a cena de cada aba (256×160, window.__TELAS.cenas, com o pontilhado de baixo assado no
-  // build) numa faixa no topo, com a placa do título por cima da borda de baixo; no Estábulo, o cavalo ativo parado na
-  // cena, 1:1. E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
+  // build) numa faixa no topo, com a placa do título por cima da borda de baixo; no Estábulo, a cena é a da vitrine do
+  // cavalo (V5, drawVitrine: a mesma arte ampliada 3×). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
   // (corpo 32×48) por código, de baixo para cima. Numa coluna mais estreita, a arte corta as laterais por igual. Só
   // desenho: nada grava nem muda o state. Sem a arte, nada (a tela fica como antes).
   // ---------------------------------------------------------------------------------------------
@@ -20054,7 +20216,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function drawCenaAba(cv) {
     var aba = cv.getAttribute('data-cena-aba'), L = larguraTela(cv), s = setupCanvasGrade(cv, L.W, CENA_ABA_H), k = s.k, ctx = s.ctx;
     cv.setAttribute('data-arte', L.W + 'x' + CENA_ABA_H);
-    var h = aba === 'estabulo' ? playerHorse() : null, vis = h ? opcoesVisuais(h, null) : null;
     var pasto = aba === 'haras' ? cavalosDoHaras().map(function (m) { return { h: m, vis: opcoesVisuais(m, null) }; }) : [];
     var item = {
       drawn: false,
@@ -20067,10 +20228,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var amb = reduced() ? null : ambienteDe(AMB_ABA[aba], img);
         if (amb) desenhaAmbiente(amb, ctx, t, -L.ox * k, 0, k);
         else ctx.drawImage(img, -L.ox * k, 0, TELA_W * k, CENA_ABA_H * k);
-        // o cavalo ativo no meio da baia, com os cascos acima da placa do título (que cobre as últimas ~40 linhas)
-        // a sombra na cor do chão da cena, lida da imagem sob os cascos (uma vez; guia de integração, Regra 2)
-        if (h) cavaloParado(ctx, k, h, vis, TELA_W / 2 - L.ox, 112, reduced() ? 0.5 : t, SP.corDoChaoEm(img, TELA_W / 2 - 16, TELA_W / 2 + 16, 113, 118));
-        // no pasto do Haras, de frente um para o outro, na luz do dia (sem tinta de cena)
+        // no pasto do Haras, de frente um para o outro, na luz do dia (sem tinta de cena); a sombra na cor do chão da cena,
+        // lida da imagem sob os cascos (uma vez; guia de integração, Regra 2). O cavalo do Estábulo fica na vitrine (drawVitrine)
         pasto.forEach(function (p, i) {
           var cx = (i ? 178 : 78) - L.ox, base = 116;
           cavaloParado(ctx, k, p.h, p.vis, cx, base, (reduced() ? 0.5 : t) + i * 7.3, SP.corDoChaoEm(img, cx + L.ox - 16, cx + L.ox + 16, base + 1, base + 4), null, i === 1, false);
@@ -20078,7 +20237,82 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
     };
     item.draw(0);
-    if (h || pasto.length || AMB_ABA[aba]) vivo(item, cv);   // o cavalo ativo (Estábulo) ou a cena animada (Expedição, Haras)
+    if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
+    telaItems.push(item);
+  }
+  // A cena da vitrine do Estábulo (V5): a mesma arte da cena da aba (e a mesma animação ambiente), ampliada Z vezes
+  // (inteiro: 3; 2 só numa coluna com menos de 200 pixels de arte) em volta da baia, com o cavalo mostrado em Z× na grade
+  // (pixel nítido), animado como antes (idle e gestos). O canvas tem a largura que cabe no palco (até 256 pixels de arte).
+  // A altura sai do que tem de caber, de cima para baixo (a cena de antes tinha 160 pixels de arte, 40 deles atrás da
+  // placa do título; esta fica com 212 a 230 conforme a densidade da tela; a prévia aprovada tinha 202, com o piso raso):
+  //   • o teto: VIT_TETO px de CSS de ar acima das orelhas (a placa do título e o contador ficam do lado da garupa);
+  //   • o cavalo: a altura do mais alto dos 12 moldes parado (vitAlturaMolde: 58 pixels do molde; o mesmo para todos os
+  //     cavalos, para a cena não mudar de tamanho ao passar de um para o outro), em Z×;
+  //   • o piso: a sombra sob os cascos (2 pixels do molde) e uma faixa de chão onde as setas cabem inteiras (VIT_PISO px de
+  //     CSS: 8 de folga + 44 da seta + 6 do fim da cena) — abaixo dos cascos, e não ao lado das patas: a 360 px o cavalo em
+  //     3× ocupa a largura quase toda, e a cauda (de um lado) e a cabeça pastando (do outro) passavam por cima delas.
+  // Sem a arte, a baia dos retratos. O jogo anota o tamanho em data-arte ("LxA zZ", como as outras cenas); só nos builds de
+  // teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo: Sprites.horseBox, em pixels de arte) e o
+  // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
+  var VIT_TETO = 6, VIT_PISO = 58, vitAltura = 0;
+  // a altura (pixels do molde) do mais alto dos moldes no estado em que o cavalo aparece na cena; sem os moldes (ainda
+  // carregando, ou o desenho por código), 56 — quando eles chegam a tela é desenhada de novo
+  function vitAlturaMolde() {
+    if (vitAltura) return vitAltura;
+    if (SP.moldsReady !== true) return 56;
+    var alt = 0;
+    Object.keys(GD.ELEMENTS).forEach(function (el) {
+      GD.PORTES.valores.forEach(function (porte) {
+        alt = Math.max(alt, SP.horseBox(0, 0, { element: el, porte: porte, idle: true, jockey: false, scale: 1, quadro: { topo: -1e6, base: 0, grade: 1, centro: 0 } }).h);
+      });
+    });
+    vitAltura = alt || 56;
+    return vitAltura;
+  }
+  function drawVitrine(cv) {
+    var r = dpr(), kG = gradeS || Math.max(1, Math.round(1.5 * r)), el = cv.parentElement, css = kG / r;   // css: px de CSS por pixel de arte
+    var W = Math.min(TELA_W, Math.max(160, Math.floor((el ? el.clientWidth : 0) / css) || TELA_W));
+    // o centro e a linha dos cascos em múltiplos de Z: o cavalo e o fundo caem na mesma grade ampliada
+    var Z = W >= 200 ? 3 : 2, cx = Z * Math.round(W / 2 / Z), base = Z * (Math.ceil(VIT_TETO / css / Z) + vitAlturaMolde());
+    var H = base + 2 * Z + Math.ceil(VIT_PISO / css);
+    var s = setupCanvasGrade(cv, W, H), k = s.k, ctx = s.ctx, kz = k * Z, comArte = temTela('cenas', 'estabulo');
+    var h, vis, seed;
+    cv.setAttribute('data-arte', W + 'x' + H + ' z' + Z);
+    // só o cavalo (com a sombra e a palha na frente dos cascos), no ctx dado; v: as opções visuais (as dele ou, no ui-test,
+    // as da medida)
+    function cavalo(c2, t, img, v) {
+      var chao = img ? SP.corDoChaoEm(img, TELA_W / 2 - 16, TELA_W / 2 + 16, 113, 118) : C.palha2;
+      cavaloParado(c2, kz, h, v, cx / Z, base / Z, reduced() ? 0.5 : t, chao);
+    }
+    var item = {
+      drawn: false,
+      troca: function (m) {
+        h = clone(m); vis = opcoesVisuais(h, null);
+        seed = (h.name.charCodeAt(0) || 0) + (h.name.length * 3);
+        
+        item.drawn = false;
+        item.draw(item.t || 0);
+      },
+      draw: function (t) {
+        if (item.drawn && reduced()) return;
+        var img = comArte ? telaImg('cenas', 'estabulo') : null;
+        item.drawn = !comArte || !!img; item.t = t;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        if (comArte && !img) return;   // a imagem ainda não chegou: o desenho volta quando ela chegar (telaImg)
+        if (img) {
+          // a cena inteira ampliada, com o chão da baia (linha 112 da arte) na linha dos cascos e o meio dela no meio do canvas
+          var x0 = (cx - (TELA_W / 2) * Z) * k, y0 = (base - 112 * Z) * k;
+          var amb = reduced() ? null : ambienteDe(AMB_ABA.estabulo, img);
+          if (amb) desenhaAmbiente(amb, ctx, t, x0, y0, kz);
+          else ctx.drawImage(img, x0, y0, TELA_W * kz, CENA_ABA_H * kz);
+        } else drawStall(ctx, kz, Math.ceil(W / Z), Math.ceil(H / Z), seed);
+        cavalo(ctx, t, img, vis);
+      }
+    };
+    
+    cv.__vit = item;
+    item.troca(vitMostrado());
+    vivo(item, cv);
     telaItems.push(item);
   }
   function trilhaMapaHtml(id) {
@@ -24420,12 +24654,36 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // equipado, melhorado, vendido nem comprado; peças e Pedras ficam no save como estão)
   var ACOES_EQUIP = { 'loja-tab': 1, comprar: 1, 'comprar-pedra': 1, 'equipar-tela': 1, 'equip-slot': 1, equipar: 1, tirar: 1,
     melhorar: 1, 'melhorar-nao': 1, 'melhorar-sim': 1, vender: 1, 'vender-desfazer': 1 };
+  // Vitrine do Estábulo (V5): deslizar o dedo (ou arrastar o mouse) para os lados na cena passa para o cavalo seguinte
+  // (para a esquerda, o próximo). Pointer events; o palco tem touch-action: pan-y (a rolagem da página para cima e para
+  // baixo continua com o navegador). Um gesto conta com 40 px ou mais para o lado e bem mais deitado que em pé. O clique
+  // que o navegador solta no fim do arrasto (começou e acabou em cima da mesma seta) não vale: vitDeslizou. Esse clique
+  // vem logo depois do pointerup, sem outro pointerdown no meio; no toque o deslizar não solta clique nenhum, então o
+  // pointerdown seguinte desarma (senão o próximo toque numa seta, dentro de 400 ms, era engolido).
+  var VIT_DESLIZE = 40, vitGesto = null, vitDeslizou = 0;
+  telaEl.addEventListener('pointerdown', function (e) {
+    vitDeslizou = 0;
+    var palco = e.isPrimary !== false && !e.button && e.target.closest ? e.target.closest('[data-vit-palco]') : null;
+    vitGesto = palco ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  });
+  telaEl.addEventListener('pointercancel', function () { vitGesto = null; });
+  window.addEventListener('pointerup', function (e) {
+    var g = vitGesto;
+    vitGesto = null;
+    if (!g || g.id !== e.pointerId || saveBloqueado || !state || ui.screen !== 'estabulo') return;
+    var dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.abs(dx) < VIT_DESLIZE || Math.abs(dx) < Math.abs(dy) * 1.5 || state.mounts.length < 2) return;
+    vitDeslizou = Date.now();
+    vitNav(dx < 0 ? 1 : -1);
+  });
   telaEl.addEventListener('click', function (e) {
     if (saveBloqueado) {   // tela de bloqueio: só o Recarregar faz alguma coisa
       var rb = e.target.closest ? e.target.closest('[data-acao="recarregar"]') : null;
       if (rb) window.location.reload();
       return;
     }
+    // o clique que sobra de um deslizar na vitrine (o dedo começou e acabou em cima do mesmo botão): o gesto já valeu
+    if (vitDeslizou && Date.now() - vitDeslizou < 400 && e.detail && e.target.closest && e.target.closest('[data-vit-palco]')) { vitDeslizou = 0; return; }
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -24665,8 +24923,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.loja.msg = 'Comprou ' + pedrasTxt(pn) + ' negra' + (pn === 1 ? '' : 's') + '.';
         rerenderKeepScroll(); break;
       }
-      case 'montaria':                // linha do Estábulo
+      case 'montaria':                // "Ver ficha" da vitrine do Estábulo
         goMontaria(id, 'status'); break;
+      case 'vitrine-nav':             // setas da vitrine: só mostra o cavalo anterior ou o próximo (nada é gravado)
+        vitNav(id === '-1' ? -1 : 1); break;
+      case 'vitrine': {               // linha do Estábulo: aquele cavalo vai para a vitrine, e a tela sobe até ela
+        if (ui.screen !== 'estabulo' || !mountByUid(id)) break;
+        var eraVit = vitIndice();
+        vitEscolhe(id);
+        var novoVit = vitIndice();
+        vitTroca(novoVit === eraVit ? 0 : novoVit < eraVit ? -1 : 1);
+        try { window.scrollTo(0, 0); } catch (eV) { /* ignora */ }
+        focusAction('montaria', id);   // o foco vai junto, para o "Ver ficha" daquele cavalo
+        // numa janela baixa (deitado) a cena sozinha passa da altura: a página desce o que precisar para o botão com o foco
+        // ficar inteiro entre o cabeçalho e a barra de abas
+        mostraInteiro(telaEl.querySelector('.vit-botoes [data-acao="montaria"]'));
+        break;
+      }
       case 'equipar-tela':            // "Equipar" da aba Correr e da largada
         goMontaria(id, 'equip'); break;
       case 'resultado-aba':           // Chegada | Momentos do resultado
@@ -24986,7 +25259,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
       case 'escolher':
         saveCorrompido = false;   // o aviso da tela inicial vale até o jogo recomeçar
-        state = newState(id);
+        state = newState(id); ui.vit = null;
         if (ui.motionKeep) { state.settings.motion = ui.motionKeep; ui.motionKeep = null; }   // "Recomeçar" não apaga a preferência
         if (ui.joqueiKeep) { state.joquei = validJoquei(ui.joqueiKeep); ui.joqueiKeep = null; }   // nem o jóquei
         persist();
@@ -25346,7 +25619,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.confirmReset = false;
         if (!wipeSave()) break;   // save de versão mais nova: tela de bloqueio
         if (devHooks) devHooks.recomecaEscolha();   // perfil de teste: a escolha fica marcada (recarregar não cria a Brasa)
-        state = null; ui.lobby = null; ui.result = null; go('inicial'); break;
+        state = null; ui.lobby = null; ui.result = null; ui.vit = null; go('inicial'); break;
     }
   });
 
