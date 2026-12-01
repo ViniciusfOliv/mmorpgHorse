@@ -13589,6 +13589,12 @@ try {
       for (let i = 1; i <= 4; i++) await p.mouse.move(x0 + dx * i / 4, y0 + dy * i / 4)
       await p.mouse.up()
     }
+    // a transição de entrada da vitrine acabou: nenhuma animação correndo no canvas nem na placa (com 2 quadros de folga,
+    // para a animação recém-pedida já existir)
+    const vitAssenta = (p) => p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const an = [...document.querySelectorAll('#tela .vit-cena, #tela .vit-placa')].flatMap((e) => e.getAnimations())
+      Promise.all(an.map((a) => a.finished.catch(() => {}))).then(() => ok(an.length))
+    }))))
     const caixaDe = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }, sel)
 
     // ---- 1. o comportamento, a 390 × 844 ----
@@ -13874,7 +13880,10 @@ try {
         const medidas = []
         for (let i = 0; i < 4; i++) {
           const uid = 'm' + (i + 1)
-          if (i) { await pgm.locator('#tela .vit-seta--d').click(); await espera(pgm, uid); await sleep(220) }   // a transição (160 ms) acaba antes de medir
+          // a transição de entrada (160 ms, em 4 passos: o canvas entra deslocado 8 pixels de arte) tem de ACABAR antes de
+          // medir. Um tempo fixo não garante: no CI (Linux, 4 blocos juntos) ela ainda estava no 3º passo aos 220 ms e o canvas
+          // foi medido 5,33 px à direita, "fora do painel" (2026-12-02). Espera as animações do canvas e da placa terminarem.
+          if (i) { await pgm.locator('#tela .vit-seta--d').click(); await espera(pgm, uid); await vitAssenta(pgm) }
           const g = await pgm.evaluate(({ folga, ts }) => {
             const q = (s) => document.querySelector('#tela ' + s), cx = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }
             const cv = q('canvas[data-vitrine]'), c = cx(cv), rel = (b) => [b[0] - c[0], b[1] - c[1], b[2], b[3]]
@@ -13920,6 +13929,27 @@ try {
           }
           // o contador fica pendurado embaixo da placa do título, no canto de cima (metade de cima da cena), sem encostar nela
           if (g.co[1] < g.ti[1] + g.ti[3] + 2 || g.co[1] + g.co[3] - g.c[1] > g.c[3] * 0.4 || g.co[0] - g.c[0] > g.c[2] * 0.25) problems.push(`${t}: o contador ${JSON.stringify(g.co)} fora do canto de cima, embaixo da placa do título ${JSON.stringify(g.ti)}`)
+        }
+        // o palco com largura fracionária (no Linux as fontes dão outra largura ao painel: 325,34 px no CI): o canvas nunca
+        // passa do palco, nem por uma fração de pixel. Larguras escolhidas para o arredondamento do clientWidth subir (x,6 e
+        // x,9) e outras em volta; estilo injetado só neste teste, e a tela desenhada de novo a cada largura
+        if (larg === 360) {
+          const css = dens === 1 ? 1 : dens === 2 ? 1.5 : 4 / 3, piores = []
+          for (const x of [250.6, 317.6, 318.6, 318.9, 319.5, 320.6, 322.34, 325.34 - 8, 309.6, 300.9, 255.6, 240.6]) {
+            await pgm.addStyleTag({ content: `#tela .vit-palco { width: ${x}px !important; }` })
+            await pgm.locator('[data-acao="aba"][data-id="correr"]').click(); await pgm.waitForSelector('#t-correr')
+            await pgm.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pgm.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+            const f = await pgm.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine]').getBoundingClientRect(), p = document.querySelector('#tela .vit-palco').getBoundingClientRect(); return { c: [c.left, c.width], p: [p.left, p.width], arte: document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-arte') } })
+            const sobra = Math.max(f.p[0] - f.c[0], f.c[0] + f.c[1] - (f.p[0] + f.p[1]))
+            piores.push(+sobra.toFixed(3))
+            if (sobra > 0.01) problems.push(`${label} ${tag}: com o palco de ${x} px o canvas passa dele ${sobra.toFixed(3)} px (${JSON.stringify(f)})`)
+            // e ocupa o que cabe: não sobra um pixel de arte inteiro de cada lado (até os 256 da arte)
+            if (f.c[1] < Math.min(256 * css, x) - css - 0.01) problems.push(`${label} ${tag}: com o palco de ${x} px o canvas ficou com ${f.c[1]} px (cabia mais um pixel de arte)`)
+          }
+          notes[`${label} ${tag} palco fracionário`] = piores
+          await pgm.addStyleTag({ content: '#tela .vit-palco { width: auto !important; }' })
+          await pgm.locator('[data-acao="aba"][data-id="correr"]').click(); await pgm.waitForSelector('#t-correr')
+          await pgm.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pgm.waitForSelector('#tela canvas[data-vitrine][data-uid]')
         }
         notes[`${label} ${tag}`] = { arte: await pgm.locator('#tela canvas[data-vitrine]').getAttribute('data-arte'), altura: await pgm.evaluate(() => document.documentElement.scrollHeight), medidas }
         // 8 cavalos em 8 vagas (o máximo de um save antigo) com o nome mais comprido: o título não encosta no contador, nada sai da placa
