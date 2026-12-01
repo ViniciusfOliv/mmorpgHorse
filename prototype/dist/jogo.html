@@ -10951,7 +10951,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   // Curvas: RaceFx (fx.js) dá o arco (curveOffset e CURVA); sem ele, a pista fica reta.
   function curvaApi() { var FX = fxApi(); return FX && FX.curveOffsetTela && FX.CURVA ? FX : null; }
-  var CURVA_PLACA_M = 40;   // placas "CURVA" na cerca a cada 40 m dentro da curva
+  // placas "CURVA" na cerca a cada 80 m dentro da curva (V3, versão D, escolha do Vinicius em 2026-11-30: eram 40, e em
+  // 1280 apareciam até 5 juntas)
+  var CURVA_PLACA_M = 80;
+  // as placas de curva do último drawTrack (instrumentação para o ui-test): { tipo: 'cerca'|'inicio'|'fim', m, y }
+  var placasCurva = [];
 
   // Hachura diagonal das subidas: em cada linha de arte r (y = laneTop + r·P) da faixa, retângulos de 3P × P
   // que começam nas colunas s ≡ org + r·P (mód. 10P), para os começos s em [ini, fim). É o mesmo desenho do
@@ -11711,6 +11715,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
+    // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·P e a borda soma 1·P: o topo desenhado é top − 3·P
+    var hudH = o.hudH || 0;
+    function placaLivre(top) { return (top - 3 * P) / P >= hudH; }
+    placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
       if (kb < -40 * P || ka > W + 40 * P) continue;
@@ -11719,16 +11728,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * P) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp);
-        drawBoard(ctx, mpx, laneTop - 12 * P - dyX(mpx), 'CURVA', P, '#8fd3ff', '#2e222f');
+        var mpx = sx(mp), mtop = laneTop - 12 * P - dyX(mpx);
+        if (!placaLivre(mtop)) continue;
+        drawBoard(ctx, mpx, mtop, 'CURVA', P, '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * P) / P });
       }
       if (ka > -40 * P && ka < W + 40 * P) {
-        ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
-        drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
+        if (placaLivre(laneTop - 26 * P)) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
+          drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * P) / P });
+        }
       }
       if (kb > -40 * P && kb < W + 40 * P) {
-        ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
-        drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
+        if (placaLivre(laneTop - 22 * P)) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
+          drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * P) / P });
+        }
       }
     }
     if (sx0 > -40 * P && sx0 < W + 40 * P) {
@@ -11812,6 +11829,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)
     drawTrack: drawTrack,
+    get _placasCurva() { return placasCurva; },
     drawTrackFront: drawTrackFront,
     setRegioes: setRegioes,
     prepararRegiao: prepararRegiao,
@@ -15463,7 +15481,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   RaceFx.drawDice(ctx, x, y, S, roll, estado, isWinner, simT, cor) -> texto desenhado ('' no giro)
  *     (x, y) = canto do retângulo de badgeSize. 'gira'/'regira': cubo de 9×9 girando (4 quadros) e
  *     quicando; 'mostra': plaquinha com o best (precedido de "↻" se houve desempate) e, depois de um
- *     traço, os outros dados em cinza; borda na cor da raia (cor). Vencedor revelado: plaquinha dourada, halo pulsando com o brilho e
+ *     traço, os outros dados menores (fonte 3×5), na cor do texto (V3, versão B); borda na cor da raia (cor). Vencedor revelado: plaquinha dourada, halo pulsando com o brilho e
  *     faíscas em volta (omitidas em reduced).
  *   RaceFx.drawDiceBanner(ctx, item, racers, lay, S, simT, reduced, me, embaixo, caixa) -> caixa (bannerLayout) ou null fora de
  *     [t0, t1). caixa (opcional) = o bannerLayout já calculado pela tela no quadro (com os mesmos argumentos). Faixa grande do Dado (spec 3c §6): contorno --sombra, friso --ouro e bisel de 1 pixel de arte; ícone
@@ -15910,14 +15928,27 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return { marca: roll && roll.rerolls > 0 ? MARCA : '', best: String(best), outros: outros };
   }
 
-  // [borda 1][2][↻ 5 + 1 se desempate][best][2]  e, com outros dados: [traço 1][2][o1][2][o2]…[2]  [borda 1]
+  // [borda 1][2][↻ 5 + 1 se desempate][best][2]  e, com outros dados: [traço 1][2][o1][3][o2]…[2]  [borda 1]
+  // V3, versão B (escolha do Vinicius, 2026-11-30): os outros dados na fonte 3×5 (menores que o melhor), na cor do texto
+  function extraW(s) { var SP = sp(); return SP ? SP.measureText(String(s), 1, null) : String(s).length * 4 - 1; }
   function badgeSize(roll) {
     var L = diceLabels(roll), w = numW(L.best) + 6 + (L.marca ? MARCA_W : 0);
     if (L.outros.length) {
       w += 5;
-      for (var i = 0; i < L.outros.length; i++) w += numW(L.outros[i]) + (i ? 2 : 0);
+      for (var i = 0; i < L.outros.length; i++) w += extraW(L.outros[i]) + (i ? 3 : 0);
     }
     return { w: w, h: PLACA_H + PONTA_H };
+  }
+
+  // V3: a caixa que a plaquinha ocupa de verdade, relativa ao canto dela (dx, dy ≤ 0): a comum é a do badgeSize; a do
+  // vencedor dourado inclui o halo (1 px em volta) e as faíscas, que giram numa elipse de raios w/2 + 3 e PLACA_H/2 + 3
+  // em volta do meio da placa, com a cruz de 3 px (até 4 px para fora de cada lado)
+  function badgeBounds(roll, ouro, reduzido) {
+    var bs = badgeSize(roll);
+    if (!ouro) return { dx: 0, dy: 0, w: bs.w, h: bs.h };
+    if (reduzido) return { dx: -1, dy: -1, w: bs.w + 2, h: bs.h + 1 };   // sem faíscas: só o halo
+    var x0 = -4, y0 = -4, x1 = bs.w + 5, y1 = Math.max(bs.h, PLACA_H + 5);
+    return { dx: x0, dy: y0, w: x1 - x0, h: y1 - y0 };
   }
 
   // o vencedor do Dado já aparece? (movimento reduzido: desde t0; senão, quando os dados param: d >= DADO.regira, a
@@ -15986,7 +16017,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
   }
 
-  function layoutBadges(rects, W, H, fixos) {
+  // prev (opcional, V3): { chave: dy } do quadro anterior (chave = rects[i].j; dy = y final − y desejado, já preso à
+  // tela). Sem isso, quem desvia depende de quem está mais à esquerda, e duas plaquinhas trocavam de lugar quando os
+  // cavalos passavam um pelo outro
+  function layoutBadges(rects, W, H, fixos, prev) {
     var out = [], i, k;
     for (i = 0; i < rects.length; i++) {
       var c = {}, src = rects[i];
@@ -16008,7 +16042,25 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       for (var p = 0; p < postos.length; p++) if (sobrepoe(cand, postos[p])) return false;
       return true;
     }
+    // memória (V3): 1º quem não desviou no quadro anterior (ou não tem memória) fica no lugar desejado, se livre; 2º quem
+    // desviou volta para casa se ela ficou livre, senão repete o mesmo desvio (dy) se ali estiver livre; o resto, o arranjo
+    // de sempre. Assim ninguém troca de lugar com a vizinha, e a plaquinha segue o cavalo (o desvio é relativo)
+    var feitas = {};
+    function temDesvio(r) { return prev && r.j != null && Object.prototype.hasOwnProperty.call(prev, r.j) && prev[r.j]; }
+    for (var o0 = 0; prev && o0 < ordem.length; o0++) {
+      var r0 = out[ordem[o0]];
+      if (temDesvio(r0) || !livre(r0.x, r0.y, r0.w, r0.h)) continue;
+      postos.push(r0); feitas[ordem[o0]] = true;
+    }
+    for (var o1 = 0; prev && o1 < ordem.length; o1++) {
+      var r1 = out[ordem[o1]];
+      if (feitas[ordem[o1]] || !temDesvio(r1)) continue;
+      var y1 = livre(r1.x, r1.y, r1.w, r1.h) ? r1.y : r1.y + prev[r1.j];
+      if (!livre(r1.x, y1, r1.w, r1.h)) continue;
+      r1.y = y1; postos.push(r1); feitas[ordem[o1]] = true;
+    }
     for (var o = 0; o < ordem.length; o++) {
+      if (feitas[ordem[o]]) continue;
       var r = out[ordem[o]], y0 = r.y, x0 = r.x;
       if (!livre(r.x, r.y, r.w, r.h)) {
         // alturas candidatas: logo acima / logo abaixo de cada já colocado, e as bordas
@@ -16257,7 +16309,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var b = ouro ? (estado.brilho != null ? estado.brilho : 1) : 0;
     var borda = ouro ? COR.ouroEscuro : (cor || COR.texto);
     var fundo = ouro ? pal(mix(COR.ouro, COR.ouroClaro, b)) : COR.painel;
-    var tBest = ouro ? COR.tinta : COR.texto, tOutros = ouro ? COR.palha2 : COR.texto3;
+    var tBest = ouro ? COR.tinta : COR.texto, tOutros = ouro ? COR.tinta : COR.texto;   // V3 B: na cor do texto (era cinza)
     if (ouro && b > 0.35) R(-1, -1, w + 2, PLACA_H + 2, COR.ouroClaro);   // halo (aceso na metade de cima do pulso; sem alfa)
     R(0, 0, w, PLACA_H, borda);
     R(1, 1, w - 2, PLACA_H - 2, fundo);
@@ -16272,8 +16324,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       R(sx, 1, 1, PLACA_H - 2, borda);
       var ox = sx + 3;
       for (var i = 0; i < L.outros.length; i++) {
-        texto(ctx, L.outros[i], x + ox * S, y + 2 * S, S, tOutros, true);
-        ox += numW(L.outros[i]) + 2;
+        texto(ctx, L.outros[i], x + ox * S, y + 4 * S, S, tOutros, true, null);   // 3×5, embaixo, alinhada à base do melhor
+        ox += extraW(L.outros[i]) + 3;
       }
     }
     // pontinha para o cavalo
@@ -17198,6 +17250,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     diceState: diceState,
     diceLabels: diceLabels,
     badgeSize: badgeSize,
+    badgeBounds: badgeBounds,
     diceRevealed: diceRevealed,
     bannerLayout: bannerLayout,
     layoutBadges: layoutBadges,
@@ -23079,6 +23132,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // as decisões do lugar das faixas grandes valem para este layout: girar ou redimensionar no meio de um Dado (ou
       // com a faixa do lugar na tela) muda artH e hudH, e o próximo quadro decide de novo
       lugarDado.item = null; lugarFaixa.decidida = false;
+      // as memórias do arranjo (V3) são em pixels de arte do layout antigo
+      baloesPrev = {}; baloesAgora = {}; placasPrev = null;
       var cssW = palco.clientWidth || 360;
       // tela baixa (< 700 px): a faixa de ordem só com a linha dos corredores e a narração com 1 frase em 1 linha
       // (spec 3c §4 e §5: senão, a 360×640, a pista cai no layout compacto)
@@ -23485,7 +23540,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         width: W, height: H, cameraX: cam, pxPerMeter: ppm, camPx: self.camPx, lanes: n, laneTop: laneTop, laneH: laneH,
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
-        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red
+        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudH : 0   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
       });
       // a sombra da cerca de trás sobre a raia de cima (Regra 7)
       SP.drawSombraCerca(ctx, W, laneTop, self.camPx, S, chaoPista);
@@ -23592,9 +23647,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // primeiro plano da região (capim, paralaxe 1,25) por cima dos cavalos, abaixo das etiquetas
       SP.drawTrackFront(ctx);
       // segunda passada: etiquetas por cima de todos os cavalos
+      caixasPista = [];
       badges.forEach(function (b) {
         var t = b.place + 'º', w = tw(t) + 3;   // Galmuri7: 7 da maiúscula, 1 de folga em cima (o º sobe 1) e embaixo
         var bx = Math.round(b.x / S) - Math.round(w / 2), by = Math.round(b.y / S) - 9;
+        caixasPista.push({ x: bx - 1, y: by - 1, w: w + 2, h: 11 });
         box(bx, by, w, 9, L.racers[b.j].silks, C.sombra);
         text(t, bx + 2, by + 1, digitColor(L.racers[b.j].silks));
       });
@@ -23611,7 +23668,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // Um Dado que começa com ela na tela evita a caixa dela; ela, a do Dado que já estava na tela
       var lugarNaTela = !!self.lugar && self.tReal < self.lugar.ate;
       var lCaixa = lugarNaTela && lugarFaixa.decidida ? lugarFaixa.caixa : null;
-      if (dItem) { decideLugarDado(dItem, vis, lCaixa ? [lCaixa] : null); dCaixa = FX.bannerLayout(dItem, L.racers, lay, me, lugarDado.embaixo); }
+      // a faixa do Dado evita a do lugar e (V3) a etiqueta "◀VOCÊ" (em 844×390 ela cobria a etiqueta)
+      var voceObst = null;
+      if (youTag) { var ybv = youTagBox(youTag); voceObst = { x: ybv.x - 1, y: ybv.y - 1, w: ybv.w + 2, h: YOU_H + 2 }; }
+      if (dItem) { decideLugarDado(dItem, vis, lCaixa ? [lCaixa] : null, [voceObst]); dCaixa = FX.bannerLayout(dItem, L.racers, lay, me, lugarDado.embaixo); }
       if (lugarNaTela) { if (!lugarFaixa.decidida) decideLugarFaixa(vis, youTag, dCaixa); lCaixa = lugarFaixa.caixa; }
       // com uma faixa grande em cima (a do Dado ou a do lugar), as etiquetas de quem está fora da tela ficam abaixo dela
       var tagsTopo = null;
@@ -23629,6 +23689,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       drawHud(st, order);
       if (foto) {
         var bt = 'FOTO DE CHEGADA', bw = tw(bt) + 5, bx2 = Math.round(lay.artW / 2 - bw / 2), by2 = lay.hudH + 3;
+        caixasPista.push({ x: bx2 - 1, y: by2 - 1, w: bw + 2, h: 13 });
         box(bx2, by2, bw, 11, C.sombra, C.ouro);
         text(bt, bx2 + 3, by2 + 2, C.ouro);
       } else if (dItem) {
@@ -23662,6 +23723,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         faixasJogador.push({ item: it, a: a0, b: fim });
       });
     })();
+    var baloesPrev = {}, baloesAgora = {};   // desvio de cada balão (V3, histerese): o do quadro anterior e o deste
     function drawSkillsNaPista(vis, youTag, dItem, dCaixa, topoOcupado, lCaixa) {
       var S = self.S, lay = self.lay, t = self.simT, k;
       var faixa = null, fx0 = null;
@@ -23691,10 +23753,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var it = balaoItens[k];
         if (t >= it.t0 && t < it.t0 + FX.BALAO.dur * it.escala) (porCavalo[it.racer] = porCavalo[it.racer] || []).push(it);
       }
+      baloesPrev = baloesAgora; baloesAgora = {};
       var obst = [];
       if (faixa) obst.push(faixa);
       if (lCaixa) obst.push(lCaixa);
-      if (dItem) { obst.push(dCaixa); FX._stats.placas.forEach(function (p) { obst.push(p); }); }
+      if (dItem) obst.push(dCaixa);
+      // as outras caixas da pista neste quadro (V3: a lista do próprio desenho, não a instrumentação _stats): as
+      // plaquinhas do Dado (com o halo do vencedor), a "FOTO DE CHEGADA" e as etiquetas "Nº" de quem já chegou
+      caixasPista.forEach(function (p) { obst.push(p); });
       function bate(a, o) { return a.x < o.x + o.w + 1 && o.x < a.x + a.w + 1 && a.y < o.y + o.h + 1 && o.y < a.y + a.h + 1; }
       if (youTag && !self.voceRect) { var yb2 = youTagBox(youTag); self.voceRect = { x: yb2.x - 1, y: yb2.y - 1, w: yb2.w + 2, h: YOU_H + 2 }; }
       if (self.voceRect) obst.push(self.voceRect);
@@ -23722,6 +23788,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           var cavalos = vis.filter(function (o2) { return o2.j !== v.j; }).map(function (o2) {
             return { x: Math.round(o2.caixa.x / S), y: Math.round(o2.caixa.y / S), w: Math.round(o2.caixa.w / S), h: Math.round(o2.caixa.h / S) };
           });
+          // V3 (histerese): o desvio do quadro anterior vale enquanto ali está livre, na tela e depois do balão anterior do
+          // mesmo cavalo; senão o balão pulava para a frente e para trás quando um obstáculo encostava e desencostava
+          // a chave inclui a posição na pilha (q): o desvio é medido a partir do focinho (q = 0) ou do fim do balão mais novo
+          // (q > 0), e o mesmo balão muda de base quando nasce outro. Só vale enquanto o lugar desejado continua tomado
+          var chaveB = item.racer + ':' + item.t0 + ':' + item.kind + ':' + q, desvio = baloesPrev[chaveB], minX = ant ? ant.x + ant.w + 2 : 0;
+          var todosB = obst.concat(cavalos);
+          if (desvio != null && todosB.some(function (ob) { return bate(r, ob); })) {
+            var tentaP = { x: bx + desvio, y: by, w: sz.w, h: sz.h };
+            if (desvio > 0 && tentaP.x >= minX && tentaP.x + tentaP.w <= lay.artW && !todosB.some(function (ob) { return bate(tentaP, ob); })) {
+              baloesAgora[chaveB] = desvio;
+              if (FX.drawBalloon(ctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
+                FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: tentaP.x, y: tentaP.y, w: tentaP.w, h: tentaP.h, y0: y0, y1: y1 });
+              }
+              bx = tentaP.x + tentaP.w + 2; ant = tentaP;
+              continue;
+            }
+          }
           for (var passo = 0; passo < 3; passo++) {
             var movido = false;
             obst.concat(cavalos).forEach(function (ob) { if (bate(r, ob)) { r.x = ob.x + ob.w + 2; movido = true; } });
@@ -23738,8 +23821,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
             else {
               // com a câmera afastada (o pelotão junto em pouca tela) a frente e o atrás podem estar tomados: o lugar livre
               // da faixa da raia mais perto de onde o balão queria ficar
+              // (V3: nunca antes do balão mais novo do mesmo cavalo, para a pilha não perder a ordem)
               var melhor = null;
-              for (var cxb = 0; cxb <= lay.artW - r.w; cxb += 2) {
+              for (var cxb = minX; cxb <= lay.artW - r.w; cxb += 2) {
                 var tenta = { x: cxb, y: r.y, w: r.w, h: r.h };
                 if (todos.some(function (ob) { return bate(tenta, ob); })) continue;
                 if (melhor == null || Math.abs(cxb - bx) < Math.abs(melhor - bx)) melhor = cxb;
@@ -23749,7 +23833,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           }
           // preso à borda, um balão mais velho pode voltar para cima do anterior do mesmo cavalo (e cobrir o fim do nome
           // no de texto): então ele e os mais velhos ficam de fora
-          if (ant && bate(r, ant)) break;
+          if (ant && (bate(r, ant) || r.x < ant.x)) break;
+          if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
           if (FX.drawBalloon(ctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
             FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
           }
@@ -23778,7 +23863,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // (subida e arco da curva, as mesmas contas do desenho) é medido nos quadros da simulação, com 1 px de folga (a câmera
     // segue o jogador, então o x não muda). Se as duas posições cobrirem algo, fica a que cobre menos (empate: em cima).
     // Devolve { embaixo, cavalo, sobe }, com cavalo e sobe null quando o jogador não está na tela (aí, em cima).
-    function decideLugar(vis, t0, t1, caixaDe, obst) {
+    // segue (opcional, V3): caixas presas ao cavalo do jogador (o "◀VOCÊ"), que sobem e descem com ele na janela, como a
+    // caixa dele
+    function decideLugar(vis, t0, t1, caixaDe, obst, segue) {
       var lay = self.lay, S = self.S, v = null, k;
       for (k = 0; k < vis.length; k++) if (vis[k].j === me) v = vis[k];
       if (!v) return { embaixo: false, cavalo: null, sobe: null };
@@ -23794,9 +23881,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var w = Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x), h = Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y);
         return w > 0 && h > 0 ? w * h : 0;
       }
+      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - (sobeMax - v.sobe), w: o.w, h: o.h + (sobeMax - sobeMin) }; });
       function cobre(b) {
         var a = area(b, c);
         for (var q = 0; obst && q < obst.length; q++) if (obst[q]) a += area(b, obst[q]);
+        for (q = 0; q < presas.length; q++) a += area(b, presas[q]);
         return a;
       }
       var cima = cobre(caixaDe(false));
@@ -23805,9 +23894,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // a faixa do Dado (Ruling 11): uma decisão por Dado, no 1º quadro em que ele fica ativo, na janela dele; não muda de
     // lugar até ele acabar (um layout novo esquece a decisão e o quadro seguinte decide de novo). obst = a faixa do lugar,
     // se estiver na tela
-    function decideLugarDado(item, vis, obst) {
+    function decideLugarDado(item, vis, obst, segue) {
       if (lugarDado.item === item) return;
-      var d = decideLugar(vis, item.t0, item.t1, function (emb) { return FX.bannerLayout(item, L.racers, self.lay, me, emb); }, obst);
+      var d = decideLugar(vis, item.t0, item.t1, function (emb) { return FX.bannerLayout(item, L.racers, self.lay, me, emb); }, obst, segue);
       lugarDado.item = item; lugarDado.embaixo = d.embaixo;
       if (d.cavalo) self.lugarDado = { t0: item.t0, embaixo: d.embaixo, cavalo: d.cavalo, sobe: d.sobe };   // para o teste e o relatório
     }
@@ -23839,20 +23928,32 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var fixos = [];
       if (youTag) { var yb = youTagBox(youTag); fixos.push({ x: yb.x - 1, y: yb.y - 1 - topo, w: yb.w + 2, h: YOU_H + 2 }); }
       self.voceRect = fixos.length ? { x: fixos[0].x, y: fixos[0].y + topo, w: fixos[0].w, h: fixos[0].h } : null;
+      // a caixa que entra no arranjo é a que a plaquinha ocupa de verdade (V3: a do vencedor dourado inclui o halo e as
+      // faíscas, FX.badgeBounds); a placa é desenhada dentro dela
       var rects = vis.map(function (v) {
         var sz = FX.badgeSize(item.rolls[v.j]), k = v.j === item.winner ? maior : 1;
-        sz = { w: sz.w * k, h: sz.h * k };
+        var bb = FX.badgeBounds(item.rolls[v.j], v.j === item.winner && maior > 1, red);
         var cx = v.an.saddle ? Math.round(v.x / S + v.an.saddle[0]) : Math.round((v.caixa.x + v.caixa.w / 2) / S);
-        return { j: v.j, x: cx - Math.floor(sz.w / 2), y: Math.floor(v.caixa.y / S) - 1 - sz.h - topo, w: sz.w, h: sz.h };
+        var px = cx - Math.floor(sz.w * k / 2), py = Math.floor(v.caixa.y / S) - 1 - sz.h * k - topo;
+        return { j: v.j, x: px + bb.dx * k, y: py + bb.dy * k, w: bb.w * k, h: bb.h * k, dx: bb.dx * k, dy: bb.dy * k, pw: sz.w * k, ph: sz.h * k };
       });
-      var arr = FX.layoutBadges(rects, lay.artW, base - topo, fixos);
+      // memória do quadro anterior (V3, histerese): vale durante o mesmo Dado
+      if (!placasPrev || placasPrev.item !== item) placasPrev = { item: item, pos: {} };
+      var arr = FX.layoutBadges(rects, lay.artW, base - topo, fixos, placasPrev.pos);
+      placasPrev.pos = {};
+      arr.forEach(function (r, i) { placasPrev.pos[r.j] = r.y - Math.max(0, Math.min(base - topo - r.h, rects[i].y)); });   // o desvio (dy)
       arr.sort(function (a, b) { return (a.j === item.winner) - (b.j === item.winner); });   // vencedor por cima
       arr.forEach(function (r) {
         var est = FX.diceState(item, self.simT, red, r.j), win = r.j === item.winner;
-        var num = FX.drawDice(ctx, r.x * S, (r.y + topo) * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
-        FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: r.x, y: r.y + topo, w: r.w, h: r.h });
+        var x0 = r.x - r.dx, y0 = r.y - r.dy + topo;
+        var num = FX.drawDice(ctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
+        caixasPista.push({ x: r.x, y: r.y + topo, w: r.w, h: r.h });
+        FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: x0, y: y0, w: r.pw, h: r.ph, caixa: { x: r.x, y: r.y + topo, w: r.w, h: r.h } });
       });
     }
+    var placasPrev = null;
+    // caixas desenhadas na pista neste quadro (etiquetas "Nº", plaquinhas do Dado, "FOTO DE CHEGADA"): os balões desviam delas
+    var caixasPista = [];
 
     // quem está fora da tela vira uma seta de 5 × 9 na borda, na altura da raia, na cor da seda (guia §8), com a distância
     // até o jogador ao lado, do lado de dentro ("+12 m" à frente, "–8 m" atrás, Galmuri7; refino de 2026-11-23, escolha do

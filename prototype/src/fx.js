@@ -159,7 +159,7 @@
  *   RaceFx.drawDice(ctx, x, y, S, roll, estado, isWinner, simT, cor) -> texto desenhado ('' no giro)
  *     (x, y) = canto do retângulo de badgeSize. 'gira'/'regira': cubo de 9×9 girando (4 quadros) e
  *     quicando; 'mostra': plaquinha com o best (precedido de "↻" se houve desempate) e, depois de um
- *     traço, os outros dados em cinza; borda na cor da raia (cor). Vencedor revelado: plaquinha dourada, halo pulsando com o brilho e
+ *     traço, os outros dados menores (fonte 3×5), na cor do texto (V3, versão B); borda na cor da raia (cor). Vencedor revelado: plaquinha dourada, halo pulsando com o brilho e
  *     faíscas em volta (omitidas em reduced).
  *   RaceFx.drawDiceBanner(ctx, item, racers, lay, S, simT, reduced, me, embaixo, caixa) -> caixa (bannerLayout) ou null fora de
  *     [t0, t1). caixa (opcional) = o bannerLayout já calculado pela tela no quadro (com os mesmos argumentos). Faixa grande do Dado (spec 3c §6): contorno --sombra, friso --ouro e bisel de 1 pixel de arte; ícone
@@ -606,14 +606,27 @@
     return { marca: roll && roll.rerolls > 0 ? MARCA : '', best: String(best), outros: outros };
   }
 
-  // [borda 1][2][↻ 5 + 1 se desempate][best][2]  e, com outros dados: [traço 1][2][o1][2][o2]…[2]  [borda 1]
+  // [borda 1][2][↻ 5 + 1 se desempate][best][2]  e, com outros dados: [traço 1][2][o1][3][o2]…[2]  [borda 1]
+  // V3, versão B (escolha do Vinicius, 2026-11-30): os outros dados na fonte 3×5 (menores que o melhor), na cor do texto
+  function extraW(s) { var SP = sp(); return SP ? SP.measureText(String(s), 1, null) : String(s).length * 4 - 1; }
   function badgeSize(roll) {
     var L = diceLabels(roll), w = numW(L.best) + 6 + (L.marca ? MARCA_W : 0);
     if (L.outros.length) {
       w += 5;
-      for (var i = 0; i < L.outros.length; i++) w += numW(L.outros[i]) + (i ? 2 : 0);
+      for (var i = 0; i < L.outros.length; i++) w += extraW(L.outros[i]) + (i ? 3 : 0);
     }
     return { w: w, h: PLACA_H + PONTA_H };
+  }
+
+  // V3: a caixa que a plaquinha ocupa de verdade, relativa ao canto dela (dx, dy ≤ 0): a comum é a do badgeSize; a do
+  // vencedor dourado inclui o halo (1 px em volta) e as faíscas, que giram numa elipse de raios w/2 + 3 e PLACA_H/2 + 3
+  // em volta do meio da placa, com a cruz de 3 px (até 4 px para fora de cada lado)
+  function badgeBounds(roll, ouro, reduzido) {
+    var bs = badgeSize(roll);
+    if (!ouro) return { dx: 0, dy: 0, w: bs.w, h: bs.h };
+    if (reduzido) return { dx: -1, dy: -1, w: bs.w + 2, h: bs.h + 1 };   // sem faíscas: só o halo
+    var x0 = -4, y0 = -4, x1 = bs.w + 5, y1 = Math.max(bs.h, PLACA_H + 5);
+    return { dx: x0, dy: y0, w: x1 - x0, h: y1 - y0 };
   }
 
   // o vencedor do Dado já aparece? (movimento reduzido: desde t0; senão, quando os dados param: d >= DADO.regira, a
@@ -682,7 +695,10 @@
     return a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
   }
 
-  function layoutBadges(rects, W, H, fixos) {
+  // prev (opcional, V3): { chave: dy } do quadro anterior (chave = rects[i].j; dy = y final − y desejado, já preso à
+  // tela). Sem isso, quem desvia depende de quem está mais à esquerda, e duas plaquinhas trocavam de lugar quando os
+  // cavalos passavam um pelo outro
+  function layoutBadges(rects, W, H, fixos, prev) {
     var out = [], i, k;
     for (i = 0; i < rects.length; i++) {
       var c = {}, src = rects[i];
@@ -704,7 +720,25 @@
       for (var p = 0; p < postos.length; p++) if (sobrepoe(cand, postos[p])) return false;
       return true;
     }
+    // memória (V3): 1º quem não desviou no quadro anterior (ou não tem memória) fica no lugar desejado, se livre; 2º quem
+    // desviou volta para casa se ela ficou livre, senão repete o mesmo desvio (dy) se ali estiver livre; o resto, o arranjo
+    // de sempre. Assim ninguém troca de lugar com a vizinha, e a plaquinha segue o cavalo (o desvio é relativo)
+    var feitas = {};
+    function temDesvio(r) { return prev && r.j != null && Object.prototype.hasOwnProperty.call(prev, r.j) && prev[r.j]; }
+    for (var o0 = 0; prev && o0 < ordem.length; o0++) {
+      var r0 = out[ordem[o0]];
+      if (temDesvio(r0) || !livre(r0.x, r0.y, r0.w, r0.h)) continue;
+      postos.push(r0); feitas[ordem[o0]] = true;
+    }
+    for (var o1 = 0; prev && o1 < ordem.length; o1++) {
+      var r1 = out[ordem[o1]];
+      if (feitas[ordem[o1]] || !temDesvio(r1)) continue;
+      var y1 = livre(r1.x, r1.y, r1.w, r1.h) ? r1.y : r1.y + prev[r1.j];
+      if (!livre(r1.x, y1, r1.w, r1.h)) continue;
+      r1.y = y1; postos.push(r1); feitas[ordem[o1]] = true;
+    }
     for (var o = 0; o < ordem.length; o++) {
+      if (feitas[ordem[o]]) continue;
       var r = out[ordem[o]], y0 = r.y, x0 = r.x;
       if (!livre(r.x, r.y, r.w, r.h)) {
         // alturas candidatas: logo acima / logo abaixo de cada já colocado, e as bordas
@@ -953,7 +987,7 @@
     var b = ouro ? (estado.brilho != null ? estado.brilho : 1) : 0;
     var borda = ouro ? COR.ouroEscuro : (cor || COR.texto);
     var fundo = ouro ? pal(mix(COR.ouro, COR.ouroClaro, b)) : COR.painel;
-    var tBest = ouro ? COR.tinta : COR.texto, tOutros = ouro ? COR.palha2 : COR.texto3;
+    var tBest = ouro ? COR.tinta : COR.texto, tOutros = ouro ? COR.tinta : COR.texto;   // V3 B: na cor do texto (era cinza)
     if (ouro && b > 0.35) R(-1, -1, w + 2, PLACA_H + 2, COR.ouroClaro);   // halo (aceso na metade de cima do pulso; sem alfa)
     R(0, 0, w, PLACA_H, borda);
     R(1, 1, w - 2, PLACA_H - 2, fundo);
@@ -968,8 +1002,8 @@
       R(sx, 1, 1, PLACA_H - 2, borda);
       var ox = sx + 3;
       for (var i = 0; i < L.outros.length; i++) {
-        texto(ctx, L.outros[i], x + ox * S, y + 2 * S, S, tOutros, true);
-        ox += numW(L.outros[i]) + 2;
+        texto(ctx, L.outros[i], x + ox * S, y + 4 * S, S, tOutros, true, null);   // 3×5, embaixo, alinhada à base do melhor
+        ox += extraW(L.outros[i]) + 3;
       }
     }
     // pontinha para o cavalo
@@ -1894,6 +1928,7 @@
     diceState: diceState,
     diceLabels: diceLabels,
     badgeSize: badgeSize,
+    badgeBounds: badgeBounds,
     diceRevealed: diceRevealed,
     bannerLayout: bannerLayout,
     layoutBadges: layoutBadges,

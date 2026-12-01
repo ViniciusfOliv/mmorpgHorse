@@ -184,6 +184,84 @@ test('layoutBadges: raias vizinhas (8 cavalos lado a lado), bordas e caso sem co
   for (var k = 0; k < 8; k++) aperto.push({ x: 80, y: 20, w: 17, h: 11 });
   confere(FX.layoutBadges(aperto, 187, 40), 187, 40);
 });
+// V3: histerese. Sem a memória do quadro anterior, quem sobe para desviar depende de quem está mais à esquerda: o
+// cavalo que passa 1 px à frente do outro troca as duas plaquinhas de lugar (pula). A memória (prev, pela chave j) é o
+// desvio do quadro anterior em relação ao lugar desejado (dy): quem não desviou vai primeiro para o lugar dele; quem
+// desviou volta para casa se ela ficou livre, senão repete o desvio se ali estiver livre
+function desvios(rects, out, H) {
+  var d = {};
+  out.forEach(function (r, i) { d[r.j] = r.y - Math.max(0, Math.min(H - r.h, rects[i].y)); });
+  return d;
+}
+test('layoutBadges com a memória do quadro anterior não troca as plaquinhas de lugar (sem pulos)', function () {
+  var q1 = [{ j: 0, x: 60, y: 40, w: 17, h: 11 }, { j: 1, x: 61, y: 40, w: 17, h: 11 }];
+  var a = FX.layoutBadges(q1, 200, 150);
+  confere(a, 200, 150);
+  var prev = desvios(q1, a, 150);
+  // o quadro seguinte: o cavalo 0 anda 2 px e passa à frente do 1
+  var q2 = [{ j: 0, x: 62, y: 40, w: 17, h: 11 }, { j: 1, x: 61, y: 40, w: 17, h: 11 }];
+  var semMem = FX.layoutBadges(q2, 200, 150), comMem = FX.layoutBadges(q2, 200, 150, null, prev);
+  confere(comMem, 200, 150);
+  var y0 = {}, y1 = {}, y2 = {};
+  a.forEach(function (r) { y0[r.j] = r.y; }); semMem.forEach(function (r) { y1[r.j] = r.y; }); comMem.forEach(function (r) { y2[r.j] = r.y; });
+  assert.notDeepStrictEqual(y1, y0, 'o caso precisa pular sem a memória (senão o teste não prova nada)');
+  assert.deepStrictEqual(y2, y0, 'com a memória, cada plaquinha fica na altura do quadro anterior');
+});
+test('layoutBadges com memória: a plaquinha acompanha o cavalo na vertical (subida, arco da curva)', function () {
+  var prev = {}, y = 60;
+  for (var q = 0; q < 30; q++) {
+    var rs = [{ j: 0, x: 60, y: y, w: 17, h: 11 }], out = FX.layoutBadges(rs, 200, 150, null, prev);
+    assert.strictEqual(out[0].y, y, 'quadro ' + q + ': ficou em ' + out[0].y + ', o cavalo pede ' + y);
+    prev = desvios(rs, out, 150); y -= 1;
+  }
+});
+test('layoutBadges com memória: quem desviou volta para casa quando o vizinho sai', function () {
+  var q1 = [{ j: 0, x: 60, y: 40, w: 17, h: 11 }, { j: 1, x: 61, y: 40, w: 17, h: 11 }];
+  var a = FX.layoutBadges(q1, 200, 150), prev = desvios(q1, a, 150);
+  var desviou = a.filter(function (r) { return r.y !== 40; })[0];
+  assert.ok(desviou, 'uma das duas desvia no 1º quadro');
+  // o outro cavalo foi embora (100 px adiante): a que desviou volta para y 40
+  var q2 = q1.map(function (r) { return r.j === desviou.j ? r : { j: r.j, x: 160, y: 40, w: 17, h: 11 }; });
+  var b = FX.layoutBadges(q2, 200, 150, null, prev);
+  b.forEach(function (r) { assert.strictEqual(r.y, 40, 'plaquinha ' + r.j + ' em ' + r.y); });
+});
+test('layoutBadges com memória: o desvio antigo não vale num lugar ocupado', function () {
+  var ocupado = FX.layoutBadges([{ j: 0, x: 60, y: 40, w: 17, h: 11 }, { j: 1, x: 60, y: 40, w: 17, h: 11 }], 200, 150, [{ x: 58, y: 20, w: 20, h: 6 }], { 0: 0, 1: -14 });
+  confere(ocupado.concat([{ x: 58, y: 20, w: 20, h: 6 }]), 200, 150);
+});
+
+// V3: a caixa que entra no arranjo cobre tudo o que o drawDice pinta (o halo e as faíscas do vencedor passavam dela)
+function pintado(roll, ouro, tempo) {
+  var px = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, ctx = {
+    fillRect: function (x, y, w, h) { px.x0 = Math.min(px.x0, x); px.y0 = Math.min(px.y0, y); px.x1 = Math.max(px.x1, x + w); px.y1 = Math.max(px.y1, y + h); },
+    set fillStyle(v) {}, get fillStyle() { return ''; }
+  };
+  FX.drawDice(ctx, 0, 0, 1, roll, { fase: 'revela', tempo: tempo, dourado: ouro, brilho: 1, reduced: false }, ouro, tempo, '#d8353b');
+  return px;
+}
+test('badgeBounds cobre o halo e as faíscas do vencedor (e a plaquinha comum fica igual ao badgeSize)', function () {
+  var rolls = [{ dice: [7], best: 7, rerolls: 0 }, { dice: [42, 87], best: 87, rerolls: 1 }, { dice: [100, 3, 55], best: 100, rerolls: 0 }];
+  rolls.forEach(function (roll) {
+    var bs = FX.badgeSize(roll), comum = FX.badgeBounds(roll, false), ouro = FX.badgeBounds(roll, true);
+    assert.deepStrictEqual(comum, { dx: 0, dy: 0, w: bs.w, h: bs.h }, 'comum: a caixa de sempre');
+    var p0 = pintado(roll, false, 0.5);
+    assert.ok(p0.x0 >= 0 && p0.y0 >= 0 && p0.x1 <= bs.w && p0.y1 <= bs.h, 'a comum já cabia: ' + JSON.stringify(p0));
+    var foraAntes = false;
+    for (var t = 0; t < 3; t += 0.01) {
+      var p = pintado(roll, true, t);
+      if (p.x0 < 0 || p.y0 < 0 || p.x1 > bs.w || p.y1 > bs.h) foraAntes = true;
+      assert.ok(p.x0 >= ouro.dx && p.y0 >= ouro.dy && p.x1 <= ouro.dx + ouro.w && p.y1 <= ouro.dy + ouro.h, 't=' + t.toFixed(2) + ' pintou fora de ' + JSON.stringify(ouro) + ': ' + JSON.stringify(p));
+    }
+    assert.ok(foraAntes, 'o vencedor pintava fora do badgeSize (o caso do bug)');
+    // movimento reduzido: sem faíscas, a caixa só reserva o halo
+    var red = FX.badgeBounds(roll, true, true);
+    assert.ok(red.w < ouro.w && red.h < ouro.h, 'reduzido reserva menos: ' + JSON.stringify(red));
+    var ctxR = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, fake = { fillRect: function (x, y, w, h) { ctxR.x0 = Math.min(ctxR.x0, x); ctxR.y0 = Math.min(ctxR.y0, y); ctxR.x1 = Math.max(ctxR.x1, x + w); ctxR.y1 = Math.max(ctxR.y1, y + h); }, set fillStyle(v) {} };
+    FX.drawDice(fake, 0, 0, 1, roll, { fase: 'revela', tempo: 1, dourado: true, brilho: 1, reduced: true }, true, 1, '#d8353b');
+    assert.ok(ctxR.x0 >= red.dx && ctxR.y0 >= red.dy && ctxR.x1 <= red.dx + red.w && ctxR.y1 <= red.dy + red.h, 'reduzido pintou fora: ' + JSON.stringify([ctxR, red]));
+  });
+});
+
 test('tamanho da plaquinha e números (melhor em destaque, os outros depois)', function () {
   assert.deepStrictEqual(FX.diceLabels({ dice: [42, 87], best: 87, rerolls: 0 }), { marca: '', best: '87', outros: ['42'] });
   assert.deepStrictEqual(FX.diceLabels({ dice: [100], best: 100, rerolls: 0 }), { marca: '', best: '100', outros: [] });
@@ -193,6 +271,14 @@ test('tamanho da plaquinha e números (melhor em destaque, os outros depois)', f
   assert.ok(s1.w >= 9 && s1.h >= 9, JSON.stringify(s1));
   assert.ok(s2.w > s1.w && s2.h === s1.h, 'outros dados alargam a plaquinha');
   assert.strictEqual(FX.badgeSize({ dice: [87], best: 87, rerolls: 2 }).w, s1.w + 6, '↻ (5 px + 1) antes do número');
+});
+// V3, versão B (escolha do Vinicius, 2026-11-30): os dados extras na fonte 3×5 (menores), depois do traço, com 3 px entre
+// eles. Sem o Sprites (Node), a 3×5 mede 4 px por caractere menos 1
+test('plaquinha B: extras na fonte 3×5 depois do traço (traço 1 + 2 de folga de cada lado, 3 entre os extras)', function () {
+  var w3 = function (t) { return String(t).length * 4 - 1; };
+  var s1 = FX.badgeSize({ dice: [87], best: 87 }).w, s30 = FX.badgeSize({ dice: [30], best: 30 }).w;
+  assert.strictEqual(FX.badgeSize({ dice: [42, 87], best: 87 }).w, s1 + 5 + w3('42'));
+  assert.strictEqual(FX.badgeSize({ dice: [30, 30, 7], best: 30 }).w, s30 + 5 + w3('30') + 3 + w3('7'));
 });
 section('skills, Garra e cansaço');
 // corrida com todas as skills do catálogo distribuídas pelos cavalos (toda skill ativa quando o gatilho acontece);

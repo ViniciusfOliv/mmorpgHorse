@@ -2934,7 +2934,11 @@
 
   // Curvas: RaceFx (fx.js) dá o arco (curveOffset e CURVA); sem ele, a pista fica reta.
   function curvaApi() { var FX = fxApi(); return FX && FX.curveOffsetTela && FX.CURVA ? FX : null; }
-  var CURVA_PLACA_M = 40;   // placas "CURVA" na cerca a cada 40 m dentro da curva
+  // placas "CURVA" na cerca a cada 80 m dentro da curva (V3, versão D, escolha do Vinicius em 2026-11-30: eram 40, e em
+  // 1280 apareciam até 5 juntas)
+  var CURVA_PLACA_M = 80;
+  // as placas de curva do último drawTrack (instrumentação para o ui-test): { tipo: 'cerca'|'inicio'|'fim', m, y }
+  var placasCurva = [];
 
   // Hachura diagonal das subidas: em cada linha de arte r (y = laneTop + r·P) da faixa, retângulos de 3P × P
   // que começam nas colunas s ≡ org + r·P (mód. 10P), para os começos s em [ini, fim). É o mesmo desenho do
@@ -3694,6 +3698,11 @@
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
+    // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·P e a borda soma 1·P: o topo desenhado é top − 3·P
+    var hudH = o.hudH || 0;
+    function placaLivre(top) { return (top - 3 * P) / P >= hudH; }
+    placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
       if (kb < -40 * P || ka > W + 40 * P) continue;
@@ -3702,16 +3711,24 @@
       for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * P) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp);
-        drawBoard(ctx, mpx, laneTop - 12 * P - dyX(mpx), 'CURVA', P, '#8fd3ff', '#2e222f');
+        var mpx = sx(mp), mtop = laneTop - 12 * P - dyX(mpx);
+        if (!placaLivre(mtop)) continue;
+        drawBoard(ctx, mpx, mtop, 'CURVA', P, '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * P) / P });
       }
       if (ka > -40 * P && ka < W + 40 * P) {
-        ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
-        drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
+        if (placaLivre(laneTop - 26 * P)) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
+          drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * P) / P });
+        }
       }
       if (kb > -40 * P && kb < W + 40 * P) {
-        ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
-        drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
+        if (placaLivre(laneTop - 22 * P)) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
+          drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * P) / P });
+        }
       }
     }
     if (sx0 > -40 * P && sx0 < W + 40 * P) {
@@ -3795,6 +3812,7 @@
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)
     drawTrack: drawTrack,
+    get _placasCurva() { return placasCurva; },
     drawTrackFront: drawTrackFront,
     setRegioes: setRegioes,
     prepararRegiao: prepararRegiao,

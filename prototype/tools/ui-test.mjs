@@ -44,7 +44,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
-  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho',
+  'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'corrida-dado-voce',
   'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo',
@@ -7252,7 +7252,7 @@ try {
     // nenhuma etiqueta de quem está fora da tela (_stats.caixasEtiquetas) fica embaixo dela
     const vigiaLugarDado = (pg) => pg.evaluate(() => {
       const s = window.__galope.race._state, FX = window.RaceFx, itens = s.fx.filter((x) => x.kind === 'dado')
-      const w = window.__lugarVigia = { porDado: itens.map((d) => ({ t1: d.t1, quadros: 0, ys: [], cruzou: 0, ex: null, comEtiqueta: 0, etiquetaCruzou: 0, exEtiqueta: null })), maxT: 0 }
+      const w = window.__lugarVigia = { porDado: itens.map((d) => ({ t1: d.t1, quadros: 0, ys: [], cruzou: 0, ex: null, comEtiqueta: 0, etiquetaCruzou: 0, exEtiqueta: null, comVoce: 0, voceCruzou: 0, exVoce: null })), maxT: 0 }
       const cruza = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
       const tick = () => {
         if (!window.__galope.race) return
@@ -7268,6 +7268,9 @@ try {
           if (tags.length) P.comEtiqueta++
           const t2 = tags.find((e) => cruza(e, c))
           if (t2) { P.etiquetaCruzou++; if (!P.exEtiqueta) P.exEtiqueta = { t, faixa: c, etiqueta: t2 } }
+          // V3: a etiqueta "◀VOCÊ" (s.voceRect, pixels de arte) também fica fora da faixa
+          const vr = s.voceRect
+          if (vr) { P.comVoce++; if (cruza(c, vr)) { P.voceCruzou++; if (!P.exVoce) P.exVoce = { t, faixa: c, voce: vr } } }
         }
         requestAnimationFrame(tick)
       }
@@ -7285,6 +7288,8 @@ try {
         if (p.ys.length !== 1) problems.push(`[${label}] Ruling 11: a faixa do Dado ${q + 1} mudou de lugar durante o Dado: y ${p.ys}`)
         if (p.cruzou) problems.push(`[${label}] Ruling 11: a faixa do Dado ${q + 1} cruzou o cavalo do jogador em ${p.cruzou} quadros, ex.: ${JSON.stringify(p.ex)}`)
         if (p.etiquetaCruzou) problems.push(`[${label}] a faixa do Dado ${q + 1} cobriu uma etiqueta de quem está fora da tela em ${p.etiquetaCruzou} quadros, ex.: ${JSON.stringify(p.exEtiqueta)}`)
+        if (p.voceCruzou) problems.push(`[${label}] a faixa do Dado ${q + 1} cobriu o "◀VOCÊ" em ${p.voceCruzou} quadros, ex.: ${JSON.stringify(p.exVoce)}`)
+        if (embaixo == null) return   // V3: sem lugar esperado (a paisagem decide pelo cavalo e pelo "◀VOCÊ")
         const y = p.ys[0], esp = embaixo ? 'no pé da pista' : 'logo abaixo do painel'
         if (y !== undefined && (embaixo ? y < r.artH / 2 : y !== r.hudH + 2)) problems.push(`[${label}] Ruling 11: faixa do Dado ${q + 1} em y ${y} (esperado ${esp}; hudH ${r.hudH}, artH ${r.artH})`)
       })
@@ -7977,6 +7982,55 @@ try {
         if (r.vento !== 'icone') problems.push(`[${label}] o vento do HUD devia ser ícone, sem placa (${r.vento})`)
         const wEsperada = Math.min(120, Math.max(64, Math.round(r.artW * 0.3)))
         if (!r.mini || r.mini.w !== wEsperada || r.mini.y !== 26) problems.push(`[${label}] minimapa fora da versão A (${JSON.stringify(r.mini)}; largura esperada ${wEsperada})`)
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
+
+    // V3, versão D das placas CURVA (escolha do Vinicius, 2026-11-30): na cerca, uma a cada 80 m (eram 40, até 5 juntas em
+    // 1280); e nenhuma placa (cerca, poste CURVA ou FIM) com o topo sob o HUD (o hudH que a tela passa ao drawTrack)
+    if (quer('placas-curva')) {
+      const label = 'placas-curva'
+      const pg = await newPage(browser, { width: 1280, height: 800 }, label, { query: '?dev=1' })
+      try {
+        const r = await pg.evaluate(() => {
+          const SP = window.Sprites, out = {}
+          for (const [nome, hudH, laneTop] of [['largo', 0, 300], ['sob-hud', 40, 60]]) {
+            const c = document.createElement('canvas'); c.width = 1200; c.height = 600; const ctx = c.getContext('2d')
+            SP.drawTrack(ctx, { width: 1200, height: 600, cameraX: 1000, pxPerMeter: 4, camPx: 4000, lanes: 6, laneTop, laneH: 30, surface: 'terra',
+              finishM: 3000, hills: [], curves: window.RaceFx.curveRuns([[700, 1600]]), t: 1, weather: 'sol', pixel: 2,
+              highlightLane: 0, hillMaxLift: 20, wind: { intensity: 'calmo', dir: 1 }, curveScale: 1, regiao: null, hudH })
+            out[nome] = (SP._placasCurva || []).slice()
+          }
+          return out
+        })
+        const cerca = r.largo.filter((p) => p.tipo === 'cerca').map((p) => p.m).sort((a, b) => a - b)
+        if (cerca.length < 2) problems.push(`[${label}] só ${cerca.length} placas na cerca (o teste precisa de 2 ou mais)`)
+        for (let i = 1; i < cerca.length; i++) if (cerca[i] - cerca[i - 1] < 80) problems.push(`[${label}] placas CURVA na cerca a ${cerca[i] - cerca[i - 1]} m uma da outra (mínimo 80): ${cerca}`)
+        const sob = r['sob-hud'].filter((p) => p.y < 40)
+        if (sob.length) problems.push(`[${label}] placas desenhadas sob o HUD (topo < hudH): ${JSON.stringify(sob)}`)
+        notes[label] = { cerca, sobHud: r['sob-hud'].length }
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
+
+    // V3: em 844×390 (paisagem, layout compacto) a faixa do Dado cobria o "◀VOCÊ"; agora ela evita a etiqueta, além do
+    // cavalo do jogador, quadro a quadro nos dois Dados, sem mudar de lugar durante cada um
+    if (quer('corrida-dado-voce')) {
+      const label = 'corrida-dado-voce-844x390'
+      const pg = await newPage(browser, { width: 844, height: 390 }, label, { query: '?dev=1' })
+      try {
+        await abreCorrida(pg, label, SEED7)
+        await vigiaLugarDado(pg)
+        await pg.getByRole('button', { name: 'x2' }).click()
+        await confereLugarDado(pg, label, null)
+        const n = await pg.evaluate(() => window.__lugarVigia.porDado.reduce((a, p) => a + p.comVoce, 0))
+        if (!n) problems.push(`[${label}] o "◀VOCÊ" não apareceu durante os Dados (o teste não prova nada)`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {

@@ -6515,6 +6515,8 @@
       // as decisões do lugar das faixas grandes valem para este layout: girar ou redimensionar no meio de um Dado (ou
       // com a faixa do lugar na tela) muda artH e hudH, e o próximo quadro decide de novo
       lugarDado.item = null; lugarFaixa.decidida = false;
+      // as memórias do arranjo (V3) são em pixels de arte do layout antigo
+      baloesPrev = {}; baloesAgora = {}; placasPrev = null;
       var cssW = palco.clientWidth || 360;
       // tela baixa (< 700 px): a faixa de ordem só com a linha dos corredores e a narração com 1 frase em 1 linha
       // (spec 3c §4 e §5: senão, a 360×640, a pista cai no layout compacto)
@@ -6921,7 +6923,7 @@
         width: W, height: H, cameraX: cam, pxPerMeter: ppm, camPx: self.camPx, lanes: n, laneTop: laneTop, laneH: laneH,
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
-        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red
+        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudH : 0   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
       });
       // a sombra da cerca de trás sobre a raia de cima (Regra 7)
       SP.drawSombraCerca(ctx, W, laneTop, self.camPx, S, chaoPista);
@@ -7028,9 +7030,11 @@
       // primeiro plano da região (capim, paralaxe 1,25) por cima dos cavalos, abaixo das etiquetas
       SP.drawTrackFront(ctx);
       // segunda passada: etiquetas por cima de todos os cavalos
+      caixasPista = [];
       badges.forEach(function (b) {
         var t = b.place + 'º', w = tw(t) + 3;   // Galmuri7: 7 da maiúscula, 1 de folga em cima (o º sobe 1) e embaixo
         var bx = Math.round(b.x / S) - Math.round(w / 2), by = Math.round(b.y / S) - 9;
+        caixasPista.push({ x: bx - 1, y: by - 1, w: w + 2, h: 11 });
         box(bx, by, w, 9, L.racers[b.j].silks, C.sombra);
         text(t, bx + 2, by + 1, digitColor(L.racers[b.j].silks));
       });
@@ -7047,7 +7051,10 @@
       // Um Dado que começa com ela na tela evita a caixa dela; ela, a do Dado que já estava na tela
       var lugarNaTela = !!self.lugar && self.tReal < self.lugar.ate;
       var lCaixa = lugarNaTela && lugarFaixa.decidida ? lugarFaixa.caixa : null;
-      if (dItem) { decideLugarDado(dItem, vis, lCaixa ? [lCaixa] : null); dCaixa = FX.bannerLayout(dItem, L.racers, lay, me, lugarDado.embaixo); }
+      // a faixa do Dado evita a do lugar e (V3) a etiqueta "◀VOCÊ" (em 844×390 ela cobria a etiqueta)
+      var voceObst = null;
+      if (youTag) { var ybv = youTagBox(youTag); voceObst = { x: ybv.x - 1, y: ybv.y - 1, w: ybv.w + 2, h: YOU_H + 2 }; }
+      if (dItem) { decideLugarDado(dItem, vis, lCaixa ? [lCaixa] : null, [voceObst]); dCaixa = FX.bannerLayout(dItem, L.racers, lay, me, lugarDado.embaixo); }
       if (lugarNaTela) { if (!lugarFaixa.decidida) decideLugarFaixa(vis, youTag, dCaixa); lCaixa = lugarFaixa.caixa; }
       // com uma faixa grande em cima (a do Dado ou a do lugar), as etiquetas de quem está fora da tela ficam abaixo dela
       var tagsTopo = null;
@@ -7065,6 +7072,7 @@
       drawHud(st, order);
       if (foto) {
         var bt = 'FOTO DE CHEGADA', bw = tw(bt) + 5, bx2 = Math.round(lay.artW / 2 - bw / 2), by2 = lay.hudH + 3;
+        caixasPista.push({ x: bx2 - 1, y: by2 - 1, w: bw + 2, h: 13 });
         box(bx2, by2, bw, 11, C.sombra, C.ouro);
         text(bt, bx2 + 3, by2 + 2, C.ouro);
       } else if (dItem) {
@@ -7098,6 +7106,7 @@
         faixasJogador.push({ item: it, a: a0, b: fim });
       });
     })();
+    var baloesPrev = {}, baloesAgora = {};   // desvio de cada balão (V3, histerese): o do quadro anterior e o deste
     function drawSkillsNaPista(vis, youTag, dItem, dCaixa, topoOcupado, lCaixa) {
       var S = self.S, lay = self.lay, t = self.simT, k;
       var faixa = null, fx0 = null;
@@ -7127,10 +7136,14 @@
         var it = balaoItens[k];
         if (t >= it.t0 && t < it.t0 + FX.BALAO.dur * it.escala) (porCavalo[it.racer] = porCavalo[it.racer] || []).push(it);
       }
+      baloesPrev = baloesAgora; baloesAgora = {};
       var obst = [];
       if (faixa) obst.push(faixa);
       if (lCaixa) obst.push(lCaixa);
-      if (dItem) { obst.push(dCaixa); FX._stats.placas.forEach(function (p) { obst.push(p); }); }
+      if (dItem) obst.push(dCaixa);
+      // as outras caixas da pista neste quadro (V3: a lista do próprio desenho, não a instrumentação _stats): as
+      // plaquinhas do Dado (com o halo do vencedor), a "FOTO DE CHEGADA" e as etiquetas "Nº" de quem já chegou
+      caixasPista.forEach(function (p) { obst.push(p); });
       function bate(a, o) { return a.x < o.x + o.w + 1 && o.x < a.x + a.w + 1 && a.y < o.y + o.h + 1 && o.y < a.y + a.h + 1; }
       if (youTag && !self.voceRect) { var yb2 = youTagBox(youTag); self.voceRect = { x: yb2.x - 1, y: yb2.y - 1, w: yb2.w + 2, h: YOU_H + 2 }; }
       if (self.voceRect) obst.push(self.voceRect);
@@ -7158,6 +7171,23 @@
           var cavalos = vis.filter(function (o2) { return o2.j !== v.j; }).map(function (o2) {
             return { x: Math.round(o2.caixa.x / S), y: Math.round(o2.caixa.y / S), w: Math.round(o2.caixa.w / S), h: Math.round(o2.caixa.h / S) };
           });
+          // V3 (histerese): o desvio do quadro anterior vale enquanto ali está livre, na tela e depois do balão anterior do
+          // mesmo cavalo; senão o balão pulava para a frente e para trás quando um obstáculo encostava e desencostava
+          // a chave inclui a posição na pilha (q): o desvio é medido a partir do focinho (q = 0) ou do fim do balão mais novo
+          // (q > 0), e o mesmo balão muda de base quando nasce outro. Só vale enquanto o lugar desejado continua tomado
+          var chaveB = item.racer + ':' + item.t0 + ':' + item.kind + ':' + q, desvio = baloesPrev[chaveB], minX = ant ? ant.x + ant.w + 2 : 0;
+          var todosB = obst.concat(cavalos);
+          if (desvio != null && todosB.some(function (ob) { return bate(r, ob); })) {
+            var tentaP = { x: bx + desvio, y: by, w: sz.w, h: sz.h };
+            if (desvio > 0 && tentaP.x >= minX && tentaP.x + tentaP.w <= lay.artW && !todosB.some(function (ob) { return bate(tentaP, ob); })) {
+              baloesAgora[chaveB] = desvio;
+              if (FX.drawBalloon(ctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
+                FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: tentaP.x, y: tentaP.y, w: tentaP.w, h: tentaP.h, y0: y0, y1: y1 });
+              }
+              bx = tentaP.x + tentaP.w + 2; ant = tentaP;
+              continue;
+            }
+          }
           for (var passo = 0; passo < 3; passo++) {
             var movido = false;
             obst.concat(cavalos).forEach(function (ob) { if (bate(r, ob)) { r.x = ob.x + ob.w + 2; movido = true; } });
@@ -7174,8 +7204,9 @@
             else {
               // com a câmera afastada (o pelotão junto em pouca tela) a frente e o atrás podem estar tomados: o lugar livre
               // da faixa da raia mais perto de onde o balão queria ficar
+              // (V3: nunca antes do balão mais novo do mesmo cavalo, para a pilha não perder a ordem)
               var melhor = null;
-              for (var cxb = 0; cxb <= lay.artW - r.w; cxb += 2) {
+              for (var cxb = minX; cxb <= lay.artW - r.w; cxb += 2) {
                 var tenta = { x: cxb, y: r.y, w: r.w, h: r.h };
                 if (todos.some(function (ob) { return bate(tenta, ob); })) continue;
                 if (melhor == null || Math.abs(cxb - bx) < Math.abs(melhor - bx)) melhor = cxb;
@@ -7185,7 +7216,8 @@
           }
           // preso à borda, um balão mais velho pode voltar para cima do anterior do mesmo cavalo (e cobrir o fim do nome
           // no de texto): então ele e os mais velhos ficam de fora
-          if (ant && bate(r, ant)) break;
+          if (ant && (bate(r, ant) || r.x < ant.x)) break;
+          if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
           if (FX.drawBalloon(ctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
             FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
           }
@@ -7214,7 +7246,9 @@
     // (subida e arco da curva, as mesmas contas do desenho) é medido nos quadros da simulação, com 1 px de folga (a câmera
     // segue o jogador, então o x não muda). Se as duas posições cobrirem algo, fica a que cobre menos (empate: em cima).
     // Devolve { embaixo, cavalo, sobe }, com cavalo e sobe null quando o jogador não está na tela (aí, em cima).
-    function decideLugar(vis, t0, t1, caixaDe, obst) {
+    // segue (opcional, V3): caixas presas ao cavalo do jogador (o "◀VOCÊ"), que sobem e descem com ele na janela, como a
+    // caixa dele
+    function decideLugar(vis, t0, t1, caixaDe, obst, segue) {
       var lay = self.lay, S = self.S, v = null, k;
       for (k = 0; k < vis.length; k++) if (vis[k].j === me) v = vis[k];
       if (!v) return { embaixo: false, cavalo: null, sobe: null };
@@ -7230,9 +7264,11 @@
         var w = Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x), h = Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y);
         return w > 0 && h > 0 ? w * h : 0;
       }
+      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - (sobeMax - v.sobe), w: o.w, h: o.h + (sobeMax - sobeMin) }; });
       function cobre(b) {
         var a = area(b, c);
         for (var q = 0; obst && q < obst.length; q++) if (obst[q]) a += area(b, obst[q]);
+        for (q = 0; q < presas.length; q++) a += area(b, presas[q]);
         return a;
       }
       var cima = cobre(caixaDe(false));
@@ -7241,9 +7277,9 @@
     // a faixa do Dado (Ruling 11): uma decisão por Dado, no 1º quadro em que ele fica ativo, na janela dele; não muda de
     // lugar até ele acabar (um layout novo esquece a decisão e o quadro seguinte decide de novo). obst = a faixa do lugar,
     // se estiver na tela
-    function decideLugarDado(item, vis, obst) {
+    function decideLugarDado(item, vis, obst, segue) {
       if (lugarDado.item === item) return;
-      var d = decideLugar(vis, item.t0, item.t1, function (emb) { return FX.bannerLayout(item, L.racers, self.lay, me, emb); }, obst);
+      var d = decideLugar(vis, item.t0, item.t1, function (emb) { return FX.bannerLayout(item, L.racers, self.lay, me, emb); }, obst, segue);
       lugarDado.item = item; lugarDado.embaixo = d.embaixo;
       if (d.cavalo) self.lugarDado = { t0: item.t0, embaixo: d.embaixo, cavalo: d.cavalo, sobe: d.sobe };   // para o teste e o relatório
     }
@@ -7275,20 +7311,32 @@
       var fixos = [];
       if (youTag) { var yb = youTagBox(youTag); fixos.push({ x: yb.x - 1, y: yb.y - 1 - topo, w: yb.w + 2, h: YOU_H + 2 }); }
       self.voceRect = fixos.length ? { x: fixos[0].x, y: fixos[0].y + topo, w: fixos[0].w, h: fixos[0].h } : null;
+      // a caixa que entra no arranjo é a que a plaquinha ocupa de verdade (V3: a do vencedor dourado inclui o halo e as
+      // faíscas, FX.badgeBounds); a placa é desenhada dentro dela
       var rects = vis.map(function (v) {
         var sz = FX.badgeSize(item.rolls[v.j]), k = v.j === item.winner ? maior : 1;
-        sz = { w: sz.w * k, h: sz.h * k };
+        var bb = FX.badgeBounds(item.rolls[v.j], v.j === item.winner && maior > 1, red);
         var cx = v.an.saddle ? Math.round(v.x / S + v.an.saddle[0]) : Math.round((v.caixa.x + v.caixa.w / 2) / S);
-        return { j: v.j, x: cx - Math.floor(sz.w / 2), y: Math.floor(v.caixa.y / S) - 1 - sz.h - topo, w: sz.w, h: sz.h };
+        var px = cx - Math.floor(sz.w * k / 2), py = Math.floor(v.caixa.y / S) - 1 - sz.h * k - topo;
+        return { j: v.j, x: px + bb.dx * k, y: py + bb.dy * k, w: bb.w * k, h: bb.h * k, dx: bb.dx * k, dy: bb.dy * k, pw: sz.w * k, ph: sz.h * k };
       });
-      var arr = FX.layoutBadges(rects, lay.artW, base - topo, fixos);
+      // memória do quadro anterior (V3, histerese): vale durante o mesmo Dado
+      if (!placasPrev || placasPrev.item !== item) placasPrev = { item: item, pos: {} };
+      var arr = FX.layoutBadges(rects, lay.artW, base - topo, fixos, placasPrev.pos);
+      placasPrev.pos = {};
+      arr.forEach(function (r, i) { placasPrev.pos[r.j] = r.y - Math.max(0, Math.min(base - topo - r.h, rects[i].y)); });   // o desvio (dy)
       arr.sort(function (a, b) { return (a.j === item.winner) - (b.j === item.winner); });   // vencedor por cima
       arr.forEach(function (r) {
         var est = FX.diceState(item, self.simT, red, r.j), win = r.j === item.winner;
-        var num = FX.drawDice(ctx, r.x * S, (r.y + topo) * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
-        FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: r.x, y: r.y + topo, w: r.w, h: r.h });
+        var x0 = r.x - r.dx, y0 = r.y - r.dy + topo;
+        var num = FX.drawDice(ctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
+        caixasPista.push({ x: r.x, y: r.y + topo, w: r.w, h: r.h });
+        FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: x0, y: y0, w: r.pw, h: r.ph, caixa: { x: r.x, y: r.y + topo, w: r.w, h: r.h } });
       });
     }
+    var placasPrev = null;
+    // caixas desenhadas na pista neste quadro (etiquetas "Nº", plaquinhas do Dado, "FOTO DE CHEGADA"): os balões desviam delas
+    var caixasPista = [];
 
     // quem está fora da tela vira uma seta de 5 × 9 na borda, na altura da raia, na cor da seda (guia §8), com a distância
     // até o jogador ao lado, do lado de dentro ("+12 m" à frente, "–8 m" atrás, Galmuri7; refino de 2026-11-23, escolha do
