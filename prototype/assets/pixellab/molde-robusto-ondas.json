@@ -41,33 +41,33 @@
     "retrato": 3606,
     "parado": 3406,
     "montado": 3406,
-    "galope": 3506
+    "galope": 3606
   },
   "gerado": "2026-11-13",
   "contagens": {
     "retrato": {"aproximados":0,"remapeados":1,"contornados":0},
-    "parado": {"aproximados":51,"remapeados":1,"contornados":0},
+    "parado": {"aproximados":3,"remapeados":1,"contornados":0},
     "galope-0": {"aproximados":3,"remapeados":11,"contornados":40},
-    "galope-1": {"aproximados":0,"remapeados":11,"contornados":29},
-    "galope-2": {"aproximados":0,"remapeados":14,"contornados":33},
-    "galope-3": {"aproximados":0,"remapeados":12,"contornados":32},
-    "galope-4": {"aproximados":0,"remapeados":12,"contornados":39},
-    "galope-5": {"aproximados":0,"remapeados":11,"contornados":32},
-    "galope-6": {"aproximados":0,"remapeados":12,"contornados":37},
-    "galope-7": {"aproximados":0,"remapeados":12,"contornados":31},
-    "galope-8": {"aproximados":0,"remapeados":12,"contornados":30}
+    "galope-1": {"aproximados":2,"remapeados":9,"contornados":33},
+    "galope-2": {"aproximados":2,"remapeados":9,"contornados":33},
+    "galope-3": {"aproximados":2,"remapeados":9,"contornados":31},
+    "galope-4": {"aproximados":2,"remapeados":9,"contornados":34},
+    "galope-5": {"aproximados":2,"remapeados":9,"contornados":33},
+    "galope-6": {"aproximados":2,"remapeados":10,"contornados":36},
+    "galope-7": {"aproximados":2,"remapeados":9,"contornados":32},
+    "galope-8": {"aproximados":2,"remapeados":9,"contornados":29}
   },
   "ancoras": {
     "retrato": {"footY":61,"nose":[61,19],"rear":[4,33],"saddle":null,"bbox":{"x":2,"y":4,"w":60,"h":58},"olho":[49,16,50,17,49,17]},
     "parado": {"footY":57,"nose":[58,21],"rear":[7,31],"saddle":[38,26],"bbox":{"x":4,"y":6,"w":55,"h":52},"olho":[49,14,49,15]},
-    "galope-0": {"footY":53,"nose":[61,22],"rear":[10,29],"saddle":[34,21],"bbox":{"x":4,"y":9,"w":58,"h":45}},
-    "galope-1": {"footY":53,"nose":[59,20],"rear":[10,28],"saddle":[35,20],"bbox":{"x":7,"y":8,"w":53,"h":46}},
-    "galope-2": {"footY":53,"nose":[59,20],"rear":[7,31],"saddle":[34,21],"bbox":{"x":6,"y":8,"w":54,"h":46}},
-    "galope-3": {"footY":53,"nose":[60,22],"rear":[7,31],"saddle":[34,22],"bbox":{"x":4,"y":9,"w":57,"h":45}},
-    "galope-4": {"footY":54,"nose":[60,23],"rear":[7,32],"saddle":[34,22],"bbox":{"x":3,"y":10,"w":58,"h":45}},
-    "galope-5": {"footY":54,"nose":[60,21],"rear":[10,30],"saddle":[34,21],"bbox":{"x":4,"y":9,"w":57,"h":46}},
-    "galope-6": {"footY":53,"nose":[60,20],"rear":[10,28],"saddle":[34,20],"bbox":{"x":7,"y":8,"w":54,"h":46}},
-    "galope-7": {"footY":53,"nose":[59,21],"rear":[8,30],"saddle":[34,21],"bbox":{"x":6,"y":9,"w":54,"h":45}},
-    "galope-8": {"footY":53,"nose":[60,22],"rear":[6,32],"saddle":[34,22],"bbox":{"x":5,"y":10,"w":56,"h":44}}
+    "galope-0": {"footY":53,"nose":[61,22],"rear":[10,29],"saddle":[33,22],"bbox":{"x":4,"y":9,"w":58,"h":45}},
+    "galope-1": {"footY":52,"nose":[60,20],"rear":[10,29],"saddle":[33,21],"bbox":{"x":6,"y":8,"w":55,"h":45}},
+    "galope-2": {"footY":52,"nose":[60,21],"rear":[8,31],"saddle":[33,22],"bbox":{"x":5,"y":9,"w":56,"h":44}},
+    "galope-3": {"footY":53,"nose":[60,22],"rear":[6,32],"saddle":[33,23],"bbox":{"x":2,"y":10,"w":59,"h":44}},
+    "galope-4": {"footY":53,"nose":[60,23],"rear":[9,32],"saddle":[33,23],"bbox":{"x":3,"y":10,"w":58,"h":44}},
+    "galope-5": {"footY":53,"nose":[60,21],"rear":[10,30],"saddle":[33,22],"bbox":{"x":4,"y":9,"w":57,"h":45}},
+    "galope-6": {"footY":52,"nose":[60,20],"rear":[10,28],"saddle":[33,21],"bbox":{"x":6,"y":8,"w":55,"h":45}},
+    "galope-7": {"footY":51,"nose":[60,21],"rear":[8,30],"saddle":[33,22],"bbox":{"x":5,"y":9,"w":56,"h":43}},
+    "galope-8": {"footY":52,"nose":[60,22],"rear":[7,31],"saddle":[33,23],"bbox":{"x":2,"y":10,"w":59,"h":43}}
   }
 }

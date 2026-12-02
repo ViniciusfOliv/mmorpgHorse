@@ -12,7 +12,7 @@ import { ICONES_NOVOS, FAMILIAS, RESERVADOS, ANTIGOS } from './icones-catalogo.m
 import { htmlFolhaIcones } from './folha-icones.mjs';
 import { MAPA_MUNDO, lerMoldes as lerMoldesVistas } from './arte-embutida.mjs';
 import { RESURRECT64 as R64_MAPA } from './arte-paleta.mjs';
-import { PAPEIS, paletaPng, normalizar, validar, ancoras, paraCinza, deCinza, sombrearRegioes, limparJoquei, limiarOtsu, classificarFamilias, limiaresDeTons, posProcessar, contornar, passada, sombraMagenta, sedaNaPelagem, crinaEscura, corrigirGrupo, modoNatural, soltarCrina, CRINA_SOLTA } from './moldes-lib.mjs';
+import { PAPEIS, paletaPng, normalizar, validar, ancoras, paraCinza, deCinza, sombrearRegioes, limparJoquei, limiarOtsu, classificarFamilias, limiaresDeTons, posProcessar, contornar, passada, sombraMagenta, sedaNaPelagem, crinaEscura, corrigirGrupo, modoNatural, soltarCrina, CRINA_SOLTA, peleDoRosto, peleNoVaoDoRosto, fecharFrestas, PELE_ROSTO, FRESTAS } from './moldes-lib.mjs';
 
 let fails = 0, count = 0;
 function section(t) { console.log('\n## ' + t); }
@@ -227,14 +227,17 @@ test('limiarOtsu separa dois grupos e devolve -1 sem contraste', () => {
   assert.ok(t >= 12 && t < 200, 't = ' + t);
   assert.strictEqual(limiarOtsu([90, 90, 90]), -1);
 });
-test('classificarFamilias: famílias de cor ⇒ papéis; matiz sem família conta como aproximado', () => {
-  // … roxo/magenta = sombra da seda (7); ciano = crina (4); laranja fica entre famílias ⇒ aproximado (amarelo)
+test('classificarFamilias: famílias de cor ⇒ papéis; o laranja vai para a família mais próxima e fica marcado', () => {
+  // … roxo/magenta = sombra da seda (7); ciano = crina (4); laranja fica entre famílias ⇒ a mais próxima (amarelo) e a
+  // marca `laranja`: quem decide se ele conta como aproximado é o posProcessar (V6, 2026-12-01), como no magenta
   const cores = ['#101010', '#ff2020', '#801010', '#20e020', '#107010', '#2030ff', '#ffe020', '#ffc0cb', '#808080', '#af0785', '#00e0e0', '#ff8000'];
   const rgba = new Uint8Array(cores.length * 4);
   cores.forEach((c, i) => { rgba.set(hex(c), i * 4); rgba[i * 4 + 3] = 255; });
   const q = classificarFamilias(rgba, cores.length, 1);
   assert.deepStrictEqual(Array.from(q.idx), [1, 2, 2, 4, 4, 6, 7, 8, 9, 7, 4, 7]);
-  assert.strictEqual(q.aproximados, 1); assert.strictEqual(q.opacos, 12);
+  assert.strictEqual(q.aproximados, 0); assert.strictEqual(q.opacos, 12);
+  assert.deepStrictEqual(Array.from(q.laranja), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 'só o laranja fica marcado');
+  assert.deepStrictEqual(Array.from(q.magenta), [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
 });
 test('limiaresDeTons usa todos os quadros juntos; lado < 10% ⇒ procedural', () => {
   const f = (vals, papel) => ({ idx: Uint8Array.from(vals.map(() => papel)), lum: Float32Array.from(vals) });
@@ -288,6 +291,136 @@ test('magenta que a limpeza tira do jóquei conta como aproximado', () => {
   assert.strictEqual(fam.aproximados, 0); assert.strictEqual(fam.magenta[4], 1);
   const q = posProcessar(fam, limiaresDeTons([fam]), { comJoquei: false });
   assert.strictEqual(q.aproximados, 1); assert.notStrictEqual(q.idx[4], 7);
+});
+// V6 (2026-12-01): o laranja (25–38°) do cru é a seda e o capacete do jóquei, que o PixelLab às vezes pinta alaranjados.
+// O que termina no jóquei conta como seda; o que a limpeza tira do jóquei, ou que caiu na pelagem, conta como aproximado.
+test('laranja: o que fica no jóquei conta como seda; fora do jóquei conta como aproximado', () => {
+  const de = (cores, w, h) => { const rgba = new Uint8Array(cores.length * 4); cores.forEach((c, i) => { rgba.set(hex(c), i * 4); rgba[i * 4 + 3] = 255; }); return classificarFamilias(rgba, w, h); };
+  // seda amarela com um pixel laranja-amarelado (#ff8000, 30°: mais perto do amarelo) no meio: fica 7 e não conta
+  const seda = de(['#ff2020', '#ffe020', '#ffe020', '#ff2020', '#ff8000', '#ffe020', '#ff2020', '#ffe020', '#ffe020'], 3, 3);
+  assert.strictEqual(seda.aproximados, 0); assert.strictEqual(seda.laranja[4], 1); assert.strictEqual(seda.idx[4], 7);
+  const q = posProcessar(seda, limiaresDeTons([seda]), { comJoquei: true, crinaSolta: false });
+  assert.strictEqual(q.idx[4], 7); assert.strictEqual(q.aproximados, 0, 'laranja no jóquei = seda');
+  // o mesmo quadro sem jóquei (retrato): a limpeza tira a seda toda, e o laranja passa a contar
+  const r = posProcessar(seda, limiaresDeTons([seda]), { comJoquei: false, crinaSolta: false });
+  assert.notStrictEqual(r.idx[4], 7); assert.strictEqual(r.aproximados, 1, 'laranja tirado do jóquei = aproximado');
+  // laranja-avermelhado (#ff7000, 26°: mais perto do vermelho) cai na pelagem: conta, mesmo ao lado do jóquei
+  const pel = de(['#ff2020', '#ffe020', '#ffe020', '#ff2020', '#ff7000', '#ffe020', '#ff2020', '#ffe020', '#ffe020'], 3, 3);
+  assert.strictEqual(pel.idx[4], 2); assert.strictEqual(pel.laranja[4], 1);
+  assert.strictEqual(posProcessar(pel, limiaresDeTons([pel]), { comJoquei: true, crinaSolta: false }).aproximados, 1, 'laranja na pelagem = aproximado');
+});
+// V6: o PixelLab às vezes desenha o rosto do jóquei preto e cinza. Num quadro com jóquei e sem nenhum pixel de pele, os
+// grupos pequenos de cinza que ficam inteiros na metade de cima da caixa da roupa (a cabeça, sob o capacete) viram pele.
+test('peleDoRosto: sem pele no quadro, o cinza pequeno da cabeça do jóquei vira pele; a sela e a calça ficam', () => {
+  const w = 8, h = 10, mapa = [
+    '..7777..',
+    '.777777.',
+    '.7719...',   // rosto: contorno e 1 cinza
+    '.7799...',   // rosto: 2 cinzas (grupo de 3 com o de cima)
+    '..777...',
+    '.77777..',
+    '.77777..',
+    '.99999..',   // calça/sela: cinza na metade de baixo
+    '.99999..',
+    '.77.77..',
+  ];
+  const idx = Uint8Array.from(mapa.join('').split('').map(c => (c === '.' ? 0 : Number(c))));
+  const a = Uint8Array.from(idx), n = peleDoRosto(a, w, h);
+  assert.strictEqual(n, 3, 'os 3 cinzas do rosto');
+  assert.deepStrictEqual([a[2 * w + 4], a[3 * w + 3], a[3 * w + 4]], [8, 8, 8]);
+  assert.strictEqual(a.filter(v => v === 9).length, 10, 'a calça e a sela ficam cinza');
+  // já tem pele: nada muda
+  const b = Uint8Array.from(idx); b[2 * w + 3] = 8;
+  assert.strictEqual(peleDoRosto(b, w, h), 0); assert.strictEqual(b[2 * w + 4], 9);
+  // grupo de cinza grande demais na cabeça (viseira, mais de PELE_ROSTO.maximo): não é rosto
+  const c = new Uint8Array(20 * 12).fill(0);
+  for (let y = 0; y < 12; y++) for (let x = 2; x < 18; x++) c[y * 20 + x] = 7;
+  for (let x = 3; x < 3 + PELE_ROSTO.maximo + 1; x++) c[2 * 20 + x] = 9;
+  assert.strictEqual(peleDoRosto(c, 20, 12), 0);
+  // sem roupa (retrato): nada
+  assert.strictEqual(peleDoRosto(Uint8Array.from([2, 9, 2, 2]), 2, 2), 0);
+});
+// V6, gesto com jóquei: nos quadros que o PixelLab anima a partir de um parado de rosto cinza, o rosto volta
+// transparente. O vão fechado dos dois lados, na cabeça, vira pele (quem chama só usa no quadro que veio sem pele).
+test('peleNoVaoDoRosto: na cabeça, o trecho transparente de até 4 px fechado dos dois lados por jóquei ou contorno vira pele; o aberto, o de baixo e o fechado pelo cavalo ficam', () => {
+  const w = 10, mapa = [
+    '..77777...',
+    '.7777777..',
+    '.777111...',   // à direita do contorno: aberto, fica
+    '.771.1..7.',   // dois vãos fechados (1 px e 2 px): pele
+    '..111...1.',   // vão de 3 px fechado: pele
+    '...111....',
+    '..77777...',
+    '..77777...',
+    '..7.7777..',   // metade de baixo: o vão fica
+    '..77777...',
+    '..77777...',
+    '..77.77...',
+  ];
+  const h = mapa.length, idx = Uint8Array.from(mapa.join('').split('').map(c => (c === '.' ? 0 : Number(c))));
+  const n = peleNoVaoDoRosto(idx, w, h);
+  assert.strictEqual(n, 6);
+  assert.deepStrictEqual([idx[3 * w + 4], idx[3 * w + 6], idx[3 * w + 7], idx[4 * w + 5], idx[4 * w + 6], idx[4 * w + 7]], [8, 8, 8, 8, 8, 8]);
+  assert.deepStrictEqual([idx[2 * w + 7], idx[8 * w + 3], idx[11 * w + 4]], [0, 0, 0], 'aberto à direita, e os vãos da metade de baixo');
+  // vão largo demais (mais de PELE_ROSTO.vao) não é rosto
+  const largo = Uint8Array.from('7777777777' + '71.....177' + '7777777777' + '7777777777' + '7777777777' + '7777777777'.split('').join(''), c => (c === '.' ? 0 : Number(c)));
+  assert.strictEqual(peleNoVaoDoRosto(largo, 10, 6), 0); assert.strictEqual(PELE_ROSTO.vao, 4);
+  // vão fechado pela crina do cavalo (entre o braço do jóquei e o pescoço): não é rosto
+  const braco = Uint8Array.from(('7777777777' + '771..47777' + '7777777777' + '7777777777').split(''), c => (c === '.' ? 0 : Number(c)));
+  assert.strictEqual(peleNoVaoDoRosto(braco, 10, 4), 0);
+  // sem roupa: nada
+  assert.strictEqual(peleNoVaoDoRosto(Uint8Array.from([1, 0, 1, 2]), 4, 1), 0);
+});
+test('posProcessar: a pele do rosto só entra com jóquei, e o quadro passa a ter o papel 8', () => {
+  const w = 8, h = 11, mapa = ['..7777..', '.777777.', '.7719...', '.7799...', '..777...', '.77777..', '.77777..', '.99999..', '.99999..', '.77.77..', '.22222..'];
+  const idx = Uint8Array.from(mapa.join('').split('').map(c => (c === '.' ? 0 : Number(c))));
+  const fam = { idx, lum: new Float32Array(w * h).fill(200), aproximados: 0, opacos: idx.filter(v => v).length, w, h };
+  const tons = { pelagem: { limiar: 100, procedural: false }, crina: { limiar: 100, procedural: false } };
+  const q = posProcessar(fam, tons, { comJoquei: true, crinaSolta: false });
+  assert.ok(q.papeis.has(8)); assert.strictEqual(q.peleRosto, 3);
+  const r = posProcessar(fam, tons, { comJoquei: false, crinaSolta: false });
+  assert.ok(!r.papeis.has(8)); assert.strictEqual(r.peleRosto, 0);
+});
+// V6: os buracos do validar (transparência presa que encosta na pelagem) num quadro que passa do limite de 4: o parado
+// do robusto-ondas tem 5, na borda do vão entre a cauda e a anca. Cada buraco é pintado com o papel mais comum entre os
+// 4 vizinhos, e a pintura só vale se não sobrar nenhum: num vão aberto de verdade, pintar a borda só empurra o buraco
+// para dentro, o quadro fica como veio e a forma continua reprovando.
+test('fecharFrestas: com mais de 4 buracos, pinta cada um com o papel dos vizinhos, se não sobrar nenhum; com 4 ou menos, nada muda', () => {
+  // bloco 13×7 de pelagem com contorno
+  const w = 15, h = 9, base = () => { const idx = new Uint8Array(w * h); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) idx[y * w + x] = (y === 1 || y === h - 2 || x === 1 || x === w - 2) ? 1 : 2; return idx; };
+  const furar = (idx, xs, y = 4) => { xs.forEach(x => { idx[y * w + x] = 0; }); return idx; };
+  const quatro = furar(base(), [3, 5, 7, 9]), r4 = fecharFrestas(quatro, w, h);
+  assert.strictEqual(r4.fechados, 0); assert.deepStrictEqual(Array.from(r4.idx), Array.from(quatro), '4 buracos: dentro do limite, fica como está');
+  const cinco = furar(base(), [3, 5, 7, 9, 11]), r5 = fecharFrestas(cinco, w, h);
+  assert.strictEqual(r5.fechados, 5); assert.deepStrictEqual(Array.from(r5.idx), Array.from(base()), '5 frestas de 1 px: todas pintadas de pelagem');
+  assert.deepStrictEqual(Array.from(cinco), Array.from(furar(base(), [3, 5, 7, 9, 11])), 'a entrada não muda');
+  // o papel vem dos vizinhos: buraco entre a crina (esquerda, em cima e embaixo) e a pelagem vira crina
+  const cr = furar(base(), [3, 5, 7, 9, 11]); cr[4 * w + 2] = 4; cr[3 * w + 3] = 4; cr[5 * w + 3] = 4;
+  assert.strictEqual(fecharFrestas(cr, w, h).idx[4 * w + 3], 4);
+  // o caso do robusto-ondas: um vão contornado de 2 × 5 com 5 pontos da borda sem contorno (pelagem encostada na
+  // transparência). Só esses 5 são pintados (de contorno, a maioria dos vizinhos); o vão continua aberto e sem buraco
+  const g = 12, vao = new Uint8Array(g * g).fill(2);
+  for (let i = 0; i < g; i++) vao[i] = vao[(g - 1) * g + i] = vao[i * g] = vao[i * g + g - 1] = 1;
+  for (let y = 2; y <= 8; y++) for (let x = 3; x <= 8; x++) vao[y * g + x] = (y === 2 || y === 8 || x === 3 || x === 8) ? 1 : 0;
+  const semBorda = [[4, 2], [6, 2], [8, 4], [8, 6], [5, 8]];
+  for (const [x, y] of semBorda) { vao[y * g + x] = 0; vao[(y + (y === 2 ? -1 : y === 8 ? 1 : 0)) * g + x + (x === 8 ? 1 : 0)] = 2; }
+  assert.match(validar({ idx: vao, w: g, h: g, papeis: new Set([1, 2, 3, 4]), aproximados: 0 }).motivo, /silhueta aberta: 5 buracos/);
+  const rv = fecharFrestas(vao, g, g);
+  assert.strictEqual(rv.fechados, 5);
+  for (const [x, y] of semBorda) assert.strictEqual(rv.idx[y * g + x], 1, `(${x}, ${y}) vira contorno`);
+  assert.strictEqual(rv.idx.filter(v => !v).length, 5 * 4, 'o miolo do vão (5 × 4) continua transparente');
+  assert.strictEqual(validar({ idx: rv.idx, w: g, h: g, papeis: new Set([1, 2, 3, 4]), aproximados: 0 }).ok, true);
+  // vão aberto de verdade: 2 buracos de 3×3 na pelagem (16 pontos de borda). Pintar a borda deixaria os 2 miolos como
+  // buracos novos: a pintura não vale, o quadro fica como veio e a forma segue reprovando
+  const aberto = base(); for (const x0 of [3, 8]) for (let y = 3; y <= 5; y++) for (let x = x0; x < x0 + 3; x++) aberto[y * w + x] = 0;
+  const ra = fecharFrestas(aberto, w, h);
+  assert.strictEqual(ra.fechados, 0); assert.deepStrictEqual(Array.from(ra.idx), Array.from(aberto));
+  assert.match(validar({ idx: ra.idx, w, h, papeis: new Set([1, 2, 3, 4]), aproximados: 0 }).motivo, /silhueta aberta: 16 buracos/);
+  assert.strictEqual(FRESTAS.acima, 4);
+  // no validar: o quadro de 5 frestas reprovava por silhueta aberta e, fechado, passa
+  const papeis = new Set([1, 2, 3, 4]);
+  assert.match(validar({ idx: cinco, w, h, papeis, aproximados: 0 }).motivo, /silhueta aberta: 5 buracos/);
+  assert.strictEqual(validar({ idx: r5.idx, w, h, papeis, aproximados: 0 }).ok, true);
 });
 
 section('correções de grupo (tarefa 6a: seda no corpo, crina escura e jóquei no cru de cores naturais)');
@@ -450,8 +583,8 @@ else {
     assert.ok(papeis.every((q, k) => q.filter((v, i) => v === 7 && (fams[k].cor[i] === 0xcf1a79 || fams[k].cor[i] === 0xfbe48d) && i < 14 * 64).length >= 12));
   });
   test('crus do robusto (parado das 4 versões): crina achada e a forma passa; no folhas, o jóquei de seda e pele', () => {
-    for (const [base, falta] of [['portes-robusto-lisa-parado-g35padrao3102-s5103', /faltam papéis: 4/], ['portes-robusto-chamas-parado-g100m5103-s3503', /fora da paleta/],
-      ['portes-robusto-ondas-parado-g100m5103-s3406', /fora da paleta/], ['portes-robusto-folhas-parado-g100m5103-s3609', /faltam papéis: 4 \(crina\), 8/]]) {
+    for (const [base, falta] of [['portes-robusto-lisa-parado-g35padrao3102-s5103', /faltam papéis: 4/], ['portes-robusto-chamas-parado-g100m5103-s3503', /faltam papéis: 4/],
+      ['portes-robusto-ondas-parado-g100m5103-s3406', /faltam papéis: 4/], ['portes-robusto-folhas-parado-g100m5103-s3609', /faltam papéis: 4 \(crina\), 8/]]) {
       const fams = grupoCru(base), t0 = limiaresDeTons(fams), q0 = posProcessar(fams[0], t0, { comJoquei: true });
       assert.ok(!q0.papeis.has(4) && !q0.papeis.has(5), base + ': antes, sem crina (a crina preta saía como contorno)');
       assert.match(validar(q0, { exigeJoquei: true }).motivo, falta);
@@ -568,12 +701,17 @@ const FOLHA_FINAL = 'folha final: aceito como está';
 // revisão final da 2b (2026-11-13): o que só apareceu depois da folha final e o Vinicius aceitou
 const VINICIUS_FINAL = 'aceito pelo Vinicius em 2026-11-13';
 const aceito = (molde, etapa, criterio, valor, motivo, defeito) => Object.assign({ molde, etapa, criterio, valor, data: HOJE_FOLHA, motivo }, defeito ? { defeito } : {});
+// V6 (2026-12-01, decisão do Vinicius pela folha de antes e depois): 11 itens saíram desta lista, corrigidos sem geração
+// nova. Por código (moldes-lib): o laranja do jóquei conta como seda (6 itens: robusto-lisa corrida e galope,
+// robusto-chamas parado, padrao-ondas corrida e galope, robusto-ondas parado), o rosto cinza do jóquei vira pele (3:
+// esguio-folhas parado, robusto-ondas corrida e galope) e as 5 frestas do robusto-ondas parado são pintadas (1). Por
+// escolha de uma tentativa já paga: o galope do robusto-ondas passou da seed 3506 para a 3606 (1: o comprimento do
+// corpo, que variava 9 px). Nenhum item da lista tem mais `defeito` de forma nem `sob`; o formaComAceitos fica para o
+// próximo aceite desse tipo.
 const ACEITOS_NA_FOLHA = [
   aceito('esguio-lisa', 'parado', 'pernas no parado', 2, 'folha dos mestres: escolha do Vinicius (seed 3101), desenho melhor com 2 pernas visíveis'),
   aceito('robusto-lisa', 'retrato', 'portes: altura/comprimento do robusto ÷ a do padrão', 1.056, MESTRE_ROBUSTO),
   aceito('robusto-lisa', 'retrato', 'portes: espessura/comprimento do robusto ÷ a do padrão', 0.817, MESTRE_ROBUSTO),
-  aceito('robusto-lisa', 'corrida', 'forma (corrida)', 1, MESTRE_ROBUSTO + '; laranja fora da paleta no cru (3,4 %)', 'fora da paleta'),
-  aceito('robusto-lisa', 'galope', 'forma (galope)', 9, MESTRE_ROBUSTO + '; laranja fora da paleta no cru, nos 9 quadros', 'fora da paleta'),
   aceito('esguio-chamas', 'retrato', 'mesmo corpo no retrato: nose.y', 10, ESGUIO_SEM_GUIA),
   aceito('esguio-chamas', 'retrato', 'mesmo corpo no retrato: altura', -3, ESGUIO_SEM_GUIA),
   aceito('esguio-chamas', 'retrato', 'mesmo corpo no retrato: comprimento', 4, ESGUIO_SEM_GUIA),
@@ -581,25 +719,15 @@ const ACEITOS_NA_FOLHA = [
   aceito('esguio-chamas', 'parado', 'mesmo corpo no parado: altura', -4, ESGUIO_SEM_GUIA),
   aceito('esguio-chamas', 'galope', 'galope: comprimento do corpo', 5, ESGUIO_SEM_GUIA),
   aceito('robusto-chamas', 'retrato', 'pernas no retrato', 3, FOLHA_FINAL),
-  aceito('robusto-chamas', 'parado', 'forma (parado)', 1, FOLHA_FINAL + '; laranja fora da paleta no cru (2,4 %)', 'fora da paleta'),
   aceito('esguio-ondas', 'retrato', 'mesmo corpo no retrato: nose.y', 13, ESGUIO_SEM_GUIA),
   aceito('esguio-ondas', 'parado', 'pernas no parado', 2, ESGUIO_SEM_GUIA),
   aceito('esguio-ondas', 'parado', 'mesmo corpo no parado: nose.y', -3, ESGUIO_SEM_GUIA),
   aceito('esguio-folhas', 'retrato', 'mesmo corpo no retrato: nose.x', 4, ESGUIO_SEM_GUIA),
   aceito('esguio-folhas', 'retrato', 'mesmo corpo no retrato: nose.y', 12, ESGUIO_SEM_GUIA),
   aceito('esguio-folhas', 'retrato', 'mesmo corpo no retrato: comprimento', 7, ESGUIO_SEM_GUIA),
-  aceito('esguio-folhas', 'parado', 'forma (parado)', 1, ESGUIO_SEM_GUIA + '; o jóquei sai sem pele', 'faltam papéis: 8 (jóquei-pele)'),
   aceito('esguio-folhas', 'parado', 'mesmo corpo no parado: nose.x', 5, ESGUIO_SEM_GUIA),
   aceito('esguio-folhas', 'parado', 'mesmo corpo no parado: comprimento', 5, ESGUIO_SEM_GUIA),
-  aceito('padrao-ondas', 'corrida', 'forma (corrida)', 1, FOLHA_FINAL + '; laranja fora da paleta no cru (2,7 %)', 'fora da paleta'),
-  aceito('padrao-ondas', 'galope', 'forma (galope)', 9, FOLHA_FINAL + '; laranja fora da paleta no cru, nos 9 quadros', 'fora da paleta'),
   aceito('padrao-folhas', 'parado', 'pernas no parado', 3, FOLHA_FINAL),
-  aceito('robusto-ondas', 'parado', 'forma (parado)', 1, FOLHA_FINAL + '; laranja fora da paleta no cru (3,6 %)', 'fora da paleta'),
-  // escondido pelo "fora da paleta" de cima: 5 frestas de 1 px (máx. 4), medidas na revisão final da 2b
-  Object.assign(aceito('robusto-ondas', 'parado', 'forma (parado): buracos na silhueta', 5, VINICIUS_FINAL + ': 5 frestas de 1 px entre a cauda e a anca, em (12,38), (13,42), (12,43), (12,44) e (16,48)', 'silhueta aberta'), { sob: 'forma (parado)' }),
-  aceito('robusto-ondas', 'corrida', 'forma (corrida)', 1, FOLHA_FINAL + '; o jóquei sai sem pele', 'faltam papéis: 8 (jóquei-pele)'),
-  aceito('robusto-ondas', 'galope', 'forma (galope)', 9, FOLHA_FINAL + '; o jóquei sai sem pele nos 9 quadros', 'faltam papéis: 8 (jóquei-pele)'),
-  aceito('robusto-ondas', 'galope', 'galope: comprimento do corpo', 9, FOLHA_FINAL),
   // T7, rodada de correção 1: a canela voltou da crina para a pelagem-sombra (47 px, soltarCrina); as pernas ficaram
   // inteiras e a dianteira de longe encosta na de perto (antes, as 4 "pernas" eram pedaços partidos pela canela de
   // crina). O desenho da folha final é o mesmo, fora a cor da canela
@@ -646,9 +774,12 @@ const formaComAceitos = (molde, etapa, quadro, opts) => {
 const PENDENTES_2A = {
   // a zona da cara (raio preso ao focinho) muda de área entre os 9 quadros do galope mais que 20 % (regra: ≤ 20 %)
   caraPresa: ['esguio-chamas: área 19–26 (37 %)', 'esguio-folhas: área 18–38 (111 %)', 'esguio-ondas: área 26–35 (35 %)',
-    'padrao-chamas: área 33–59 (79 %)', 'padrao-ondas: área 30–37 (23 %)'],
+    'padrao-chamas: área 33–59 (79 %)', 'padrao-ondas: área 30–37 (23 %)',
+    // V6 (2026-12-01): entrou com o galope da seed 3606 do robusto-ondas (o da 3506 ficava dentro dos 20 %)
+    'robusto-ondas: área 43–52 (21 %)'],
   // estrela de 1 px (regra: 2 a 3) e listra com menos de 3 px ou longe do focinho (regra: ≥ 3 px e a até 3 px do nose)
-  estrela: ['robusto-ondas galope-4: 1 px', 'robusto-ondas galope-5: 1 px', 'robusto-ondas galope-6: 1 px'],
+  // (V6, 2026-12-01: os 3 quadros do robusto-ondas com estrela de 1 px saíram com o galope da seed 3606)
+  estrela: [],
   listra: ['esguio-ondas parado: 2 px', 'padrao-folhas retrato: longe do focinho', 'robusto-chamas galope-5: 2 px', 'robusto-ondas galope-0: longe do focinho'],
   // 1 meia em 2 manchas: o contorno do casco corta a meia (a ponta de baixo da perna fica separada)
   umaMeia: ['padrao-ondas parado: 2 manchas', 'robusto-chamas galope-6: 2 manchas', 'robusto-folhas galope-0: 2 manchas'],
@@ -1297,8 +1428,8 @@ const Pc = () => { if (portesCrit.erro) throw portesCrit.erro; return portesCrit
 // y 12–21 e orelha x 44 × y 10–11; crina x 36–39 × y 14–19 ('grande': x 32–39 × y 4–19); cauda x 4–9 × y 20–30;
 // pernas de pelagem x 12–13, 17–18 (coladas: 14–15), 31–32 e 36–37, de y 32 até y 41, casco (6) em y 42.
 // joquei: sela x 22–27 × y 20–21, seda x 23–26 × y 12–19, rosto x 24–25 × y 10–11, capacete x 23–26 × y 8–9.
-// dx/dy deslocam tudo; furos abre 6 buracos isolados no tronco (reprova na forma, "silhueta aberta", sem mudar o
-// corpo medido); sem = as pernas que não saem (0 e 1 as de trás, 2 e 3 as da frente: sem [1, 3] ⇒ 2 pernas). Medidas esperadas (corpo = pelagem + contorno encostado nela): topo 9 (contorno da orelha),
+// dx/dy deslocam tudo; furos abre 6 vãos isolados de 3×3 no tronco (reprova na forma, "silhueta aberta", sem mudar o
+// corpo medido; de 3×3 porque buraco que some pintando a borda o lote fecha sozinho desde a V6, fecharFrestas); sem = as pernas que não saem (0 e 1 as de trás, 2 e 3 as da frente: sem [1, 3] ⇒ 2 pernas). Medidas esperadas (corpo = pelagem + contorno encostado nela): topo 9 (contorno da orelha),
 // footY 43 (contorno do casco) ⇒ altura 35; corpo de x 9 a x 46 ⇒ comprimento 38; nose [46, 12]; espessura 14 na
 // coluna 28 (meio do corpo: contorno do lombo em y 19 até o da barriga em y 32).
 function sintPorte({ esp = 12, perna = 10, comp = 30, coladas = false, joquei = false, crina = 'normal', dx = 0, dy = 0, top = 20, furos = false, sem = [] } = {}) {
@@ -1321,7 +1452,7 @@ function sintPorte({ esp = 12, perna = 10, comp = 30, coladas = false, joquei = 
     if (base[y * w + x]) continue;
     if ((x > 0 && base[y * w + x - 1]) || (x < w - 1 && base[y * w + x + 1]) || (y > 0 && base[(y - 1) * w + x]) || (y < h - 1 && base[(y + 1) * w + x])) idx[y * w + x] = 1;
   }
-  if (furos) for (const [x, y] of [[14, 3], [18, 5], [22, 3], [26, 6], [30, 4], [34, 7]]) idx[(top + y + dy) * w + x + dx] = 0;
+  if (furos) for (const [x, y] of [[13, 3], [17, 6], [21, 3], [30, 6], [34, 3], [38, 6]]) for (let k = 0; k < 9; k++) idx[(top + y + dy + ((k / 3) | 0)) * w + x + dx + (k % 3)] = 0;
   return idx;
 }
 // molde no formato dos critérios: retrato sem jóquei, parado com jóquei e 9 quadros de galope (parado deslocado)
@@ -1619,6 +1750,24 @@ test('meias por molde: no retrato e no parado, N meias = N manchas brancas (min(
   confereLista(desvios, PENDENTES_2A.meias, 'meias por molde');
 }));
 
+// V6 (2026-12-01): o gesto "cavar com jóquei" (idle/<molde>-parado-cavar-s<seed>-0..8.png, a seed de escolhas-joquei.json)
+// parte do parado do molde. O do esguio-folhas foi gerado do parado sem pele e saía sem pele nos 9 quadros: o rosto do
+// jóquei ficava cinza enquanto o gesto tocava. O reprocessamento do idle passa a peleDoRosto nos quadros com jóquei.
+test('gesto com jóquei (idle, cavar no parado): nos 12 moldes, todo quadro tem a pele do jóquei, como o parado do molde', comReais(() => {
+  const dirIdle = path.join(DIR, 'idle'), esc = JSON.parse(fs.readFileSync(path.join(dirIdle, 'escolhas-joquei.json'), 'utf8'));
+  assert.deepStrictEqual(Object.keys(esc).sort(), CHAVES_REAIS.slice().sort(), 'os 12 moldes têm o gesto');
+  const semPele = [];
+  for (const ch of CHAVES_REAIS) {
+    assert.ok(REAIS[ch].parado.some(v => v === 8), ch + ': o parado do molde tem pele');
+    for (let i = 0; i < 9; i++) {
+      const arq = `${ch}-parado-cavar-s${esc[ch].cavar.seed}-${i}.png`, d = decodePng(fs.readFileSync(path.join(dirIdle, arq)));
+      let pele = 0;
+      for (let k = 0; k < 64 * 64; k++) if (Math.round(d.rgba[k * 4] / 25) === 8) pele++;
+      if (!pele) semPele.push(arq);
+    }
+  }
+  assert.deepStrictEqual(semPele, [], 'quadros do gesto sem pele do jóquei');
+}));
 // Pele acima do capacete (pendência da 2a; marcas.js, camadaJoquei: a linha do capacete é cortada no fundo do 1º grupo
 // de pele). Se houvesse pele acima do capacete, o corte subiria e o capacete encolheria ou sumiria. Em cada quadro com
 // jóquei (parado e galope) dos 12: o capacete existe, começa na 1ª linha da roupa (papel 7) e nenhum pixel de pele

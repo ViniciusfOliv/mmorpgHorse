@@ -14,11 +14,16 @@
 //       node prototype/tools/arte-animacao-piloto.mjs --reprocessar    (refaz os PNGs finais a partir de raw/, sem rede)
 // Crus em prototype/assets/pixellab/raw/idle-*.json|png; finais em prototype/assets/pixellab/idle/.
 // Custo: 1 geração por chamada (cota da assinatura; o saldo é conferido antes por GET /balance, que não gasta).
+// V6 (2026-12-01): nos quadros com jóquei (estado parado), o quadro sem nenhum pixel de pele ganha a pele do rosto
+// (peleDoRosto, a regra dos moldes, e peleNoVaoDoRosto, para o rosto que o PixelLab devolve transparente nos quadros
+// seguintes): o gesto do esguio-folhas foi gerado do parado antigo, sem pele. E o --reprocessar
+// reconhece o cru pelo pedido SEM o 1º quadro: o molde de partida pode ter sido corrigido por código depois da geração
+// (o parado do esguio-folhas e do robusto-ondas na V6), e o cru pago continua sendo o daquele gesto.
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng, encodeGray } from './png.mjs';
-import { normalizar, paraCinza, PAPEIS } from './moldes-lib.mjs';
-import { DIR_MOLDES, DIR_MOLDES_RAW, ANIMA, estado, chamar, executarReal, quadrosDoJob, geracoesDe, gravarCru, lerCru, bufDe, imagem } from './pixellab-comum.mjs';
+import { normalizar, paraCinza, PAPEIS, peleDoRosto, peleNoVaoDoRosto } from './moldes-lib.mjs';
+import { DIR_MOLDES, DIR_MOLDES_RAW, ANIMA, estado, chamar, executarReal, quadrosDoJob, geracoesDe, gravarCru, lerCru, bufDe, imagem, semBase64, canonico } from './pixellab-comum.mjs';
 
 // estado do molde: 'retrato' (sem jóquei: Estábulo, Haras, cenas) ou 'parado' (com jóquei: antes da largada)
 const JOQUEI_PARADO = ', the small jockey stays seated still in the saddle, holding the reins';
@@ -96,11 +101,26 @@ function finalizar(molde, acao, seed, pngs, est = 'retrato') {
     const im = decodePng(buf);
     if (im.width !== 64 || im.height !== 64) throw new Error(`${baseDe(molde, acao, seed, est)}-${i}: ${im.width}×${im.height}, esperado 64×64`);
     const n = normalizar(im.rgba, 64, 64);
+    // com jóquei, o quadro que veio sem pele nenhuma ganha a pele do rosto: o cinza da cabeça (como nos moldes) e o vão
+    // que o PixelLab deixa onde apagou esse cinza (quadros 1–8 do gesto do esguio-folhas)
+    if (est === 'parado' && !n.idx.includes(8)) { peleDoRosto(n.idx, 64, 64); peleNoVaoDoRosto(n.idx, 64, 64); }
     if (i > 0) { const f = soltos(n.idx, true); removidos += f <= LIMPA_MAX ? f : 0; pior = Math.max(pior, soltos(n.idx)); }
     fs.writeFileSync(path.join(DIR_FINAL, `${molde}-${est}-${acao}-s${seed}-${i}.png`), encodeGray({ width: 64, height: 64, data: paraCinza(n.idx) }));
   });
   finalizar.removidos = removidos;
   return pior;   // o maior número de pixels soltos que sobrou num quadro (depois da limpeza)
+}
+// o cru daquele pedido; no --reprocessar, também o que só difere no 1º quadro (o molde corrigido depois da geração)
+const semPrimeiro = p => { const { first_frame, ...resto } = p; return resto; };
+function cruDoPedido(base, pedido) {
+  const reg = lerCru(DIR_MOLDES_RAW, base, pedido);
+  if (reg || !reprocessar) return reg;
+  const arq = path.join(DIR_MOLDES_RAW, base + '.json');
+  if (!fs.existsSync(arq)) return null;
+  let antigo; try { antigo = JSON.parse(fs.readFileSync(arq, 'utf8')); } catch { return null; }
+  if (!antigo.pedido || canonico(semPrimeiro(antigo.pedido)) !== canonico(semPrimeiro(semBase64(pedido)))) return null;
+  console.log(`    ${base}: o molde de partida mudou desde a geração; reprocessando o cru que já existe`);
+  return antigo;
 }
 const crusDe = base => { const p = []; for (let i = 0; fs.existsSync(path.join(DIR_MOLDES_RAW, `${base}-${i}.png`)); i++) p.push(fs.readFileSync(path.join(DIR_MOLDES_RAW, `${base}-${i}.png`))); return p; };
 
@@ -125,7 +145,7 @@ let gastas = 0, parou = false;
 async function tenta(m, a, seed, est = 'retrato') {
   const base = baseDe(m, a, seed, est), pedido = pedidoDe(m, a, seed, est);
   let pngs;
-  if (lerCru(DIR_MOLDES_RAW, base, pedido)) pngs = crusDe(base);
+  if (cruDoPedido(base, pedido)) pngs = crusDe(base);
   else if (reprocessar) return null;
   else {
     if (gastas >= teto) { parou = true; return null; }

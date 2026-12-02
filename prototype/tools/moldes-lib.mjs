@@ -374,14 +374,18 @@ export function limiarOtsu(valores) {
  * cinza (S < 0.3) ⇒ 9; vermelho (≥ 330° ou < 25°) ⇒ 2 (pelagem); amarelo (38–72°) ⇒ 7; verde a ciano
  * (72–190°) ⇒ 4 (crina); azul (190–265°) ⇒ 6; magenta/roxo (265–330°) ⇒ 7 (o modelo sombreia a seda amarela
  * puxando para o magenta; longe do jóquei, limparJoquei remapeia). Laranja (25–38°) vai para a família de
- * centro mais próximo (0°, 55°, 120°, 225°) e conta em `aproximados`. Alfa < 128 ⇒ 0. `lum` é a luminância
+ * centro mais próximo (0°, 55°, 120°, 225°) e fica marcado em `laranja`: é quase sempre a seda e o capacete do jóquei,
+ * que o PixelLab às vezes pinta alaranjados, então quem decide se ele conta como aproximado é o posProcessar() (V6,
+ * 2026-12-01): o que termina no jóquei é seda; o que a limpeza tira do jóquei ou caiu na pelagem conta. Alfa < 128 ⇒ 0. `lum` é a luminância
  * (0,299 R + 0,587 G + 0,114 B) de cada pixel. `magenta` marca os pixels que viraram seda pela faixa magenta:
  * os que a limpeza tirar do jóquei contam como aproximados em posProcessar(). `cor` é o RGB de cada pixel opaco
- * (0xRRGGBB), para as correções que decidem por cor no grupo de quadros (corrigirGrupo).
- * @returns {{ idx: Uint8Array, lum: Float32Array, magenta: Uint8Array, cor: Uint32Array, aproximados: number, opacos: number, w: number, h: number }}
+ * (0xRRGGBB), para as correções que decidem por cor no grupo de quadros (corrigirGrupo). `aproximados` sai 0 daqui:
+ * as duas faixas sem família própria (magenta e laranja) só contam no posProcessar().
+ * @returns {{ idx: Uint8Array, lum: Float32Array, magenta: Uint8Array, laranja: Uint8Array, cor: Uint32Array, aproximados: number, opacos: number, w: number, h: number }}
  */
 export function classificarFamilias(rgba, w, h) {
   const idx = new Uint8Array(w * h), lum = new Float32Array(w * h), magenta = new Uint8Array(w * h), cor = new Uint32Array(w * h);
+  const laranja = new Uint8Array(w * h);
   const CENTROS = [[0, 2], [55, 7], [120, 4], [225, 6]];
   const distMatiz = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
   let aproximados = 0, opacos = 0;
@@ -404,12 +408,12 @@ export function classificarFamilias(rgba, w, h) {
     else if (hue >= 190 && hue < 265) p = 6;
     else if (hue >= 265 && hue < 330) { p = 7; magenta[i] = 1; } // sombra da seda amarela (hue shift do pixel art)
     else {
-      aproximados++;
+      laranja[i] = 1;
       p = CENTROS.reduce((m, cc) => (distMatiz(hue, cc[0]) < distMatiz(hue, m[0]) ? cc : m))[1];
     }
     idx[i] = p;
   }
-  return { idx, lum, magenta, cor, aproximados, opacos, w, h };
+  return { idx, lum, magenta, laranja, cor, aproximados, opacos, w, h };
 }
 
 // Candidata a sombra da pelagem em sombraMagenta(): magenta escura (maior canal < 128), muito saturada (S ≥ 0,75) e do
@@ -761,6 +765,108 @@ export function soltarCrina(idx, w, h) {
   return { idx: out, alterados, pedacos };
 }
 
+// ---------------------------------------------------------------- V6 (2026-12-01): pele do rosto e frestas
+// Correções dos defeitos aceitos na folha de 2026-11-13 que saem sem geração nova (decisão do Vinicius, pela folha de
+// antes e depois). As duas só agem no quadro que tem o defeito: nos outros, o molde sai igual, byte a byte.
+export const PELE_ROSTO = Object.freeze({ maximo: 12, metade: 0.5, vao: 4 });
+export const FRESTAS = Object.freeze({ acima: 4 });
+
+/**
+ * Pele do rosto do jóquei. O PixelLab às vezes desenha o rosto preto e cinza, sem cor de pele (esguio-folhas parado,
+ * robusto-ondas na corrida e no galope), e o quadro ficava sem o papel 8. Num quadro SEM nenhum pixel de pele, os grupos
+ * 8-conexos de cinza (papel 9) com até PELE_ROSTO.maximo px que ficam inteiros na metade de cima da caixa da roupa
+ * (papel 7; a cabeça fica sob o capacete, e a calça e a sela ficam embaixo), de 1 px antes a 2 px depois dela na
+ * horizontal (o rosto olha para a frente), viram pele. Quadro com pele, ou sem roupa, fica como está. Muda `idx` no
+ * lugar (depois do limparJoquei, que já tirou o cinza que não é do jóquei) e devolve quantos pixels mudaram.
+ * @param {Uint8Array} idx
+ */
+export function peleDoRosto(idx, w, h) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let i = 0; i < w * h; i++) {
+    if (idx[i] === 8) return 0;
+    if (idx[i] !== 7) continue;
+    const x = i % w, y = (i / w) | 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (y1 < 0) return 0;
+  const meio = y0 + Math.floor((y1 - y0 + 1) * PELE_ROSTO.metade);
+  const naCabeca = j => { const x = j % w, y = (j / w) | 0; return y >= y0 && y < meio && x >= x0 - 1 && x <= x1 + 2; };
+  let n = 0;
+  for (const m of componentes8(w * h, w, h, i => idx[i] === 9)) {
+    if (m.length > PELE_ROSTO.maximo || !m.every(naCabeca)) continue;
+    for (const j of m) { idx[j] = 8; n++; }
+  }
+  return n;
+}
+
+/**
+ * O vão do rosto, para os quadros de GESTO com jóquei (idle, arte-animacao-piloto.mjs): ao animar a partir de um molde
+ * com o rosto cinza, o PixelLab devolve os quadros seguintes com o rosto TRANSPARENTE (o cinza some com o fundo), e aí
+ * não há cinza para o peleDoRosto trocar. Na cabeça (a mesma faixa do peleDoRosto: a metade de cima da caixa da roupa,
+ * de 1 px antes a 2 px depois dela), cada trecho transparente de até PELE_ROSTO.vao px numa linha, fechado dos dois
+ * lados, dentro da faixa, por pixel do jóquei ou de contorno (papéis 1, 7 e 9; o vão entre o braço e a crina do cavalo
+ * não é rosto), vira pele. Quem chama decide quando (só no quadro que veio sem pele): aqui
+ * não há essa trava. Muda `idx` no lugar e devolve quantos pixels mudaram.
+ * @param {Uint8Array} idx
+ */
+export function peleNoVaoDoRosto(idx, w, h) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let i = 0; i < w * h; i++) {
+    if (idx[i] !== 7) continue;
+    const x = i % w, y = (i / w) | 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (y1 < 0) return 0;
+  const meio = y0 + Math.floor((y1 - y0 + 1) * PELE_ROSTO.metade), xa = Math.max(0, x0 - 1), xb = Math.min(w - 1, x1 + 2);
+  const fecha = v => v === 1 || v === 7 || v === 9;
+  let n = 0;
+  for (let y = y0; y < meio; y++) {
+    for (let x = xa; x <= xb; x++) {
+      if (idx[y * w + x] || x === xa || !idx[y * w + x - 1]) continue;
+      let f = x; while (f <= xb && !idx[y * w + f]) f++;
+      if (f <= xb && f - x <= PELE_ROSTO.vao && fecha(idx[y * w + x - 1]) && fecha(idx[y * w + f])) for (let k = x; k < f; k++) { idx[y * w + k] = 8; n++; }
+      x = f;
+    }
+  }
+  return n;
+}
+
+/**
+ * Frestas na pelagem. "Buraco" é o do validar(): pixel transparente que não se alcança das bordas e encosta na pelagem
+ * (2/3); o validar aceita até FRESTAS.acima (4). Um vão fechado e bem contornado não tem buraco nenhum (a transparência
+ * dele só encosta em contorno): o buraco é o ponto em que a borda do vão ficou sem contorno, ou uma fresta fina.
+ * Só no quadro que passa do limite (o parado do robusto-ondas, com 5 na borda do vão entre a cauda e a anca), cada
+ * buraco é pintado com o papel mais comum entre os 4 vizinhos (empate: o de menor índice), todos de uma vez, a partir
+ * do quadro de entrada. A pintura só vale se não sobrar NENHUM buraco: num vão aberto de verdade (3 px ou mais de
+ * espessura na pelagem), pintar a borda só empurra o buraco para dentro, e aí o quadro fica como veio e a forma segue
+ * reprovando. Quadro com até 4 buracos fica igual: fechar toda fresta mexeria em outros 9 quadros de 7 moldes já
+ * aprovados. Pura.
+ * @param {Uint8Array} idx
+ * @returns {{ idx: Uint8Array, fechados: number }}
+ */
+export function fecharFrestas(idx, w, h) {
+  const n = w * h;
+  const viz4 = i => { const x = i % w, y = (i / w) | 0, r = []; if (x > 0) r.push(i - 1); if (x < w - 1) r.push(i + 1); if (y > 0) r.push(i - w); if (y < h - 1) r.push(i + w); return r; };
+  const buracosDe = q => {
+    const alc = new Uint8Array(n), pilha = [], out = [];
+    const semear = i => { if (!q[i] && !alc[i]) { alc[i] = 1; pilha.push(i); } };
+    for (let x = 0; x < w; x++) { semear(x); semear((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { semear(y * w); semear(y * w + w - 1); }
+    while (pilha.length) for (const k of viz4(pilha.pop())) semear(k);
+    for (let i = 0; i < n; i++) if (!q[i] && !alc[i] && viz4(i).some(k => q[k] === 2 || q[k] === 3)) out.push(i);
+    return out;
+  };
+  const buracos = buracosDe(idx);
+  if (buracos.length <= FRESTAS.acima) return { idx, fechados: 0 };
+  const out = Uint8Array.from(idx);
+  for (const j of buracos) {
+    const cont = new Array(10).fill(0);
+    for (const k of viz4(j)) if (idx[k]) cont[idx[k]]++;
+    out[j] = cont.indexOf(Math.max(...cont));
+  }
+  return buracosDe(out).length ? { idx, fechados: 0 } : { idx: out, fechados: buracos.length };
+}
+
 /**
  * Quadro classificado → papéis finais: separa claro/sombra com os limiares do grupo, limpa os papéis do
  * jóquei (limparJoquei), sombreia por procedimento as famílias marcadas como `procedural` e, só com
@@ -768,9 +874,11 @@ export function soltarCrina(idx, w, h) {
  * retrato e no parado o contorno fica como veio, para o validar() continuar pegando silhueta aberta. Por último,
  * tira da crina os pedaços de canela e de focinho (soltarCrina; `crinaSolta: false` pula essa etapa, só para os
  * testes compararem o antes e o depois).
- * `aproximados` = os da classificação + magenta que a limpeza tirou do jóquei (virou papel de cavalo).
+ * `aproximados` = os da classificação + o magenta e o laranja que não terminam no jóquei (a limpeza tirou, ou o
+ * laranja caiu na pelagem): o que fica no jóquei é a seda dele.
+ * Com jóquei, o quadro sem nenhum pixel de pele ganha a pele do rosto (peleDoRosto). No fim, as frestas (fecharFrestas).
  * Devolve o formato de normalizar() (serve para validar()) e as contagens das etapas.
- * @param {{ idx: Uint8Array, lum: Float32Array, magenta?: Uint8Array, aproximados: number, opacos: number, w: number, h: number }} fam
+ * @param {{ idx: Uint8Array, lum: Float32Array, magenta?: Uint8Array, laranja?: Uint8Array, aproximados: number, opacos: number, w: number, h: number }} fam
  * @param {ReturnType<typeof limiaresDeTons>} tons
  * @param {{ comJoquei?: boolean, contorno?: boolean, crinaSolta?: boolean }} opts
  */
@@ -781,13 +889,16 @@ export function posProcessar(fam, tons, { comJoquei = false, contorno = false, c
     for (let i = 0; i < idx.length; i++) if (idx[i] === claro && !t.procedural && Math.round(fam.lum[i]) <= t.limiar) idx[i] = claro + 1;
   }
   const lj = limparJoquei(idx, w, h, { comJoquei });
+  const peleRosto = comJoquei ? peleDoRosto(lj.idx, w, h) : 0;
   const regioes = Object.entries(FAMILIAS).filter(([nome]) => tons[nome].procedural).map(([, claro]) => claro);
   const s = regioes.length ? sombrearRegioes(lj.idx, w, h, { regioes }) : { idx: lj.idx, alterados: 0 };
   const c = contorno ? contornar(s.idx, w, h) : { idx: s.idx, adicionados: 0 };
   const sc = crinaSolta ? soltarCrina(c.idx, w, h) : { idx: c.idx, alterados: 0 };
+  const fr = fecharFrestas(sc.idx, w, h);
   let aproximados = fam.aproximados;
   if (fam.magenta) for (let i = 0; i < idx.length; i++) if (fam.magenta[i] && !JOQUEI(lj.idx[i])) aproximados++;
+  if (fam.laranja) for (let i = 0; i < idx.length; i++) if (fam.laranja[i] && !JOQUEI(lj.idx[i])) aproximados++;
   const papeis = new Set();
-  for (const v of sc.idx) if (v) papeis.add(v);
-  return { idx: sc.idx, papeis, aproximados, opacos: fam.opacos, w, h, remapeados: lj.remapeados, sombreados: s.alterados, contornados: c.adicionados, crinaSolta: sc.alterados };
+  for (const v of fr.idx) if (v) papeis.add(v);
+  return { idx: fr.idx, papeis, aproximados, opacos: fam.opacos, w, h, remapeados: lj.remapeados, sombreados: s.alterados, contornados: c.adicionados, crinaSolta: sc.alterados, peleRosto, frestas: fr.fechados };
 }

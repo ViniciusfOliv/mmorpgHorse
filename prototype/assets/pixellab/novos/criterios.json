@@ -15,7 +15,7 @@
         "ok": true,
         "seed": 3401
       },
-      "atualizado": "2026-11-13T13:27:37.400Z"
+      "atualizado": "2026-12-02T00:00:08.332Z"
     },
     "padrao": {
       "chave": "padrao-chamas",
@@ -28,7 +28,7 @@
         "ok": true,
         "seed": 3402
       },
-      "atualizado": "2026-11-13T17:00:56.074Z"
+      "atualizado": "2026-12-02T00:00:08.332Z"
     },
     "robusto": {
       "chave": "robusto-chamas",
@@ -41,7 +41,7 @@
         "ok": true,
         "seed": 3503
       },
-      "atualizado": "2026-11-13T17:00:56.542Z"
+      "atualizado": "2026-12-02T00:00:08.332Z"
     }
   },
   "portes": {
@@ -1425,9 +1425,7 @@
       "falhas": [],
       "aceitos": [
         "retrato: portes: altura/comprimento do robusto ÷ a do padrão = 1,056 (≤ 0,92)",
-        "retrato: portes: espessura/comprimento do robusto ÷ a do padrão = 0,817 (≥ 1,15)",
-        "corrida: forma (corrida) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))",
-        "galope: forma (galope) = 9 (paleta, papéis obrigatórios e silhueta fechada (validar))"
+        "retrato: portes: espessura/comprimento do robusto ÷ a do padrão = 0,817 (≥ 1,15)"
       ],
       "etapas": {
         "retrato": {
@@ -1682,7 +1680,7 @@
         },
         "corrida": {
           "escolhida": 5103,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 2,
           "tentativas": [
@@ -1701,11 +1699,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 38 de 1108 pixels (3.4%) acima de 2%",
-                  "aceito": true
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -1714,9 +1710,8 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false,
-              "manual": true,
-              "aceita": true
+              "ok": true,
+              "manual": true
             },
             {
               "seed": 5203,
@@ -1755,14 +1750,12 @@
             "refacao": 2,
             "origem": "refação 2, a atual",
             "arquivo": "raw/portes-robusto-lisa-corrida-g35padrao4102-s5103.png",
-            "aceitos": [
-              "forma (corrida)"
-            ]
+            "aceitos": []
           }
         },
         "galope": {
           "escolhida": 5103,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 2,
           "tentativas": [
@@ -1778,11 +1771,9 @@
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: fora da paleta: 38 de 1108 pixels (3.4%) acima de 2%; galope-1: fora da paleta: 36 de 1099 pixels (3.3%) acima de 2%; galope-2: fora da paleta: 40 de 1093 pixels (3.7%) acima de 2%; galope-3: fora da paleta: 39 de 1044 pixels (3.7%) acima de 2%; galope-4: fora da paleta: 37 de 1079 pixels (3.4%) acima de 2%; galope-5: fora da paleta: 37 de 1073 pixels (3.4%) acima de 2%; galope-6: fora da paleta: 38 de 1096 pixels (3.5%) acima de 2%; galope-7: fora da paleta: 38 de 1108 pixels (3.4%) acima de 2%; galope-8: fora da paleta: 39 de 1071 pixels (3.6%) acima de 2%",
-                  "aceito": true
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -1859,9 +1850,8 @@
                   ]
                 }
               ],
-              "ok": false,
-              "manual": true,
-              "aceita": true
+              "ok": true,
+              "manual": true
             },
             {
               "seed": 5203,
@@ -2060,9 +2050,7 @@
             "refacao": 2,
             "origem": "refação 2, a atual",
             "arquivo": "raw/portes-robusto-lisa-galope-c5103g35padrao4102-s5103-0..8.png",
-            "aceitos": [
-              "forma (galope)"
-            ]
+            "aceitos": []
           }
         }
       },
@@ -4555,6 +4543,2768 @@
               ]
             }
           }
+        },
+        {
+          "fase": "versoes",
+          "porte": "esguio",
+          "estilo": "chamas",
+          "mestre": "esguio-lisa",
+          "variante": "sem init_image",
+          "guia": null,
+          "guiaGalope": null,
+          "seedBase": 3701,
+          "refacoes": {
+            "retrato": 0,
+            "parado": 0,
+            "corrida": 0,
+            "galope": 0
+          },
+          "completo": true,
+          "final": true,
+          "ok": false,
+          "falhas": [
+            "retrato: mesmo corpo no retrato: nose.y = 10 (|Δ| ≤ 2 px)",
+            "retrato: mesmo corpo no retrato: altura = -3 (|Δ| ≤ 2 px)",
+            "retrato: mesmo corpo no retrato: comprimento = 4 (|Δ| ≤ 2 px)",
+            "parado: mesmo corpo no parado: nose.y = -3 (|Δ| ≤ 2 px)",
+            "parado: mesmo corpo no parado: altura = -4 (|Δ| ≤ 2 px)",
+            "galope: comprimento do corpo = 5 (varia ≤ 4 px)"
+          ],
+          "etapas": {
+            "retrato": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:05.294Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": -2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 4,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3801.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:19.632Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": false,
+                      "valor": -4,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 14,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": -7,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3901.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:33.125Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
+                      "motivo": "silhueta aberta: 11 buracos de transparência dentro da pelagem (máx. 4)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 4,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "parado": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:47.460Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": -2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -4,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3801.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:57.959Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
+                      "motivo": "fora da paleta: 67 de 1032 pixels (6.5%) acima de 2%"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3901.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:38:16.648Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": false,
+                      "valor": -6,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "corrida": {
+              "escolhida": 3701,
+              "ok": true,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-corrida-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:38:34.715Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (corrida)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2"
+                    }
+                  ],
+                  "ok": true
+                }
+              ]
+            },
+            "galope": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3701-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:56:52.099Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        3,
+                        3,
+                        4,
+                        4,
+                        4,
+                        3,
+                        4,
+                        4
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        21,
+                        22,
+                        22,
+                        21,
+                        21,
+                        21,
+                        22,
+                        22
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        58,
+                        57,
+                        56,
+                        56,
+                        57,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        51,
+                        49,
+                        49,
+                        47,
+                        49,
+                        51,
+                        52,
+                        49
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3801-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:58:05.214Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        2,
+                        3,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        3
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        22,
+                        23,
+                        22,
+                        20,
+                        20,
+                        22,
+                        23,
+                        23
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        57,
+                        57,
+                        56,
+                        56,
+                        56,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 6,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        44,
+                        50,
+                        47,
+                        48,
+                        48,
+                        50,
+                        45,
+                        45
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3901-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:59:23.665Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        3,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        22,
+                        22,
+                        21,
+                        20,
+                        20,
+                        23,
+                        22,
+                        22
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        58,
+                        58,
+                        57,
+                        56,
+                        56,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        49,
+                        42,
+                        50,
+                        47,
+                        46,
+                        47,
+                        49,
+                        40
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                }
+              ]
+            }
+          }
+        },
+        {
+          "fase": "piloto",
+          "porte": "esguio",
+          "estilo": "chamas",
+          "mestre": "esguio-lisa",
+          "variante": "init_image do mestre",
+          "guia": {
+            "init_image_strength": 100
+          },
+          "guiaGalope": null,
+          "seedBase": 3401,
+          "refacoes": {
+            "retrato": 0,
+            "parado": 0,
+            "corrida": 0,
+            "galope": 0
+          },
+          "completo": true,
+          "final": true,
+          "ok": false,
+          "falhas": [
+            "retrato: pernas no retrato = 3 (= 4)",
+            "retrato: mesmo corpo no retrato: nose.y = 10 (|Δ| ≤ 2 px)",
+            "parado: pernas no parado = 2 (= 4)",
+            "galope: lombo na coluna da sela = 8 (varia ≤ 3 px)"
+          ],
+          "etapas": {
+            "retrato": {
+              "escolhida": 3501,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:07:51.625Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3501.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:02.302Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3601.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:24.278Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 13,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "parado": {
+              "escolhida": 3401,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:43.109Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3501.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "ok": false,
+                  "motivo": "erro registrado em rodada anterior: POST /create-image-pixflux → HTTP 502: upstream request failed"
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3601.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:09:33.595Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "corrida": {
+              "escolhida": 3401,
+              "ok": true,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-corrida-g100m3201-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3201",
+                  "init_image": "raw/portes-esguio-lisa-corrida-s3201.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:09:53.201Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (corrida)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2"
+                    }
+                  ],
+                  "ok": true
+                }
+              ]
+            },
+            "galope": {
+              "escolhida": 3501,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3401-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:15:16.780Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        1,
+                        1,
+                        1,
+                        2,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 8,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        26,
+                        31,
+                        31,
+                        25,
+                        26,
+                        33,
+                        31,
+                        31
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        58,
+                        58,
+                        59,
+                        59,
+                        58,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        41,
+                        40,
+                        40,
+                        40,
+                        41,
+                        41,
+                        41,
+                        42
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3501-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:16:24.845Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        3,
+                        2,
+                        2,
+                        2,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 8,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        27,
+                        26,
+                        32,
+                        32,
+                        33,
+                        34,
+                        28,
+                        32
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        57,
+                        58,
+                        59,
+                        59,
+                        58,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        41,
+                        40,
+                        39,
+                        40,
+                        41,
+                        41,
+                        40,
+                        39
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3601-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:17:43.795Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        2,
+                        1,
+                        2,
+                        3,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 13,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        34,
+                        32,
+                        32,
+                        23,
+                        26,
+                        34,
+                        22,
+                        21
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        58,
+                        58,
+                        59,
+                        59,
+                        59,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        42,
+                        40,
+                        40,
+                        40,
+                        41,
+                        41,
+                        41,
+                        41
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                }
+              ]
+            }
+          }
+        },
+        {
+          "fase": "versoes",
+          "porte": "esguio",
+          "estilo": "chamas",
+          "mestre": "esguio-lisa",
+          "variante": "sem init_image",
+          "guia": null,
+          "guiaGalope": null,
+          "seedBase": 3701,
+          "refacoes": {
+            "retrato": 0,
+            "parado": 0,
+            "corrida": 0,
+            "galope": 0
+          },
+          "completo": true,
+          "final": true,
+          "ok": false,
+          "falhas": [
+            "retrato: mesmo corpo no retrato: nose.y = 10 (|Δ| ≤ 2 px)",
+            "retrato: mesmo corpo no retrato: altura = -3 (|Δ| ≤ 2 px)",
+            "retrato: mesmo corpo no retrato: comprimento = 4 (|Δ| ≤ 2 px)",
+            "parado: mesmo corpo no parado: nose.y = -3 (|Δ| ≤ 2 px)",
+            "parado: mesmo corpo no parado: altura = -4 (|Δ| ≤ 2 px)",
+            "galope: comprimento do corpo = 5 (varia ≤ 4 px)"
+          ],
+          "etapas": {
+            "retrato": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:05.294Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": -2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 4,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3801.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:19.632Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": false,
+                      "valor": -4,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 14,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": -7,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-s3901.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:33.125Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
+                      "motivo": "silhueta aberta: 11 buracos de transparência dentro da pelagem (máx. 4)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 4,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "parado": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:47.460Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": -2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -4,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3801.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:37:57.959Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
+                      "motivo": "fora da paleta: 67 de 1032 pixels (6.5%) acima de 2%"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-s3901.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:38:16.648Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": true,
+                      "valor": 4,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": false,
+                      "valor": -6,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "corrida": {
+              "escolhida": 3701,
+              "ok": true,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-corrida-s3701.png",
+                  "geracoes": 1,
+                  "marca": "",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:38:34.715Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (corrida)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2"
+                    }
+                  ],
+                  "ok": true
+                }
+              ]
+            },
+            "galope": {
+              "escolhida": 3701,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3701,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3701-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:56:52.099Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        3,
+                        3,
+                        4,
+                        4,
+                        4,
+                        3,
+                        4,
+                        4
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        21,
+                        22,
+                        22,
+                        21,
+                        21,
+                        21,
+                        22,
+                        22
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        58,
+                        57,
+                        56,
+                        56,
+                        57,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 5,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        51,
+                        49,
+                        49,
+                        47,
+                        49,
+                        51,
+                        52,
+                        49
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3801,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3801-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:58:05.214Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        2,
+                        3,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        3
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        22,
+                        23,
+                        22,
+                        20,
+                        20,
+                        22,
+                        23,
+                        23
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        57,
+                        57,
+                        56,
+                        56,
+                        56,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 6,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        44,
+                        50,
+                        47,
+                        48,
+                        48,
+                        50,
+                        45,
+                        45
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3901,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3701",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3701-s3901-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:59:23.665Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        3,
+                        3,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4,
+                        4
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": true,
+                      "valor": 3,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        21,
+                        22,
+                        22,
+                        21,
+                        20,
+                        20,
+                        23,
+                        22,
+                        22
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        57,
+                        57,
+                        58,
+                        58,
+                        58,
+                        57,
+                        56,
+                        56,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        48,
+                        49,
+                        42,
+                        50,
+                        47,
+                        46,
+                        47,
+                        49,
+                        40
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                }
+              ]
+            }
+          }
+        },
+        {
+          "fase": "piloto",
+          "porte": "esguio",
+          "estilo": "chamas",
+          "mestre": "esguio-lisa",
+          "variante": "init_image do mestre",
+          "guia": {
+            "init_image_strength": 100
+          },
+          "guiaGalope": null,
+          "seedBase": 3401,
+          "refacoes": {
+            "retrato": 0,
+            "parado": 0,
+            "corrida": 0,
+            "galope": 0
+          },
+          "completo": true,
+          "final": true,
+          "ok": false,
+          "falhas": [
+            "retrato: pernas no retrato = 3 (= 4)",
+            "retrato: mesmo corpo no retrato: nose.y = 10 (|Δ| ≤ 2 px)",
+            "parado: pernas no parado = 2 (= 4)",
+            "galope: lombo na coluna da sela = 8 (varia ≤ 3 px)"
+          ],
+          "etapas": {
+            "retrato": {
+              "escolhida": 3501,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:07:51.625Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": -1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3501.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:02.302Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 10,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-retrato-g100m3101-s3601.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-retrato-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:24.278Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (retrato)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no retrato",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: footY",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.x",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: nose.y",
+                      "ok": false,
+                      "valor": 13,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: altura",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no retrato: comprimento",
+                      "ok": false,
+                      "valor": 3,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "parado": {
+              "escolhida": 3401,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:08:43.109Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3501.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "ok": false,
+                  "motivo": "erro registrado em rodada anterior: POST /create-image-pixflux → HTTP 502: upstream request failed"
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, horse standing still, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, with a small jockey riding, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-parado-g100m3101-s3601.png",
+                  "geracoes": 1,
+                  "marca": "g100m3101",
+                  "init_image": "raw/portes-esguio-lisa-parado-s3101.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:09:33.595Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (parado)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no parado",
+                      "ok": false,
+                      "valor": 2,
+                      "limite": "= 4"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: footY",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.x",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: nose.y",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: altura",
+                      "ok": false,
+                      "valor": -3,
+                      "limite": "|Δ| ≤ 2 px"
+                    },
+                    {
+                      "criterio": "mesmo corpo no parado: comprimento",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "|Δ| ≤ 2 px"
+                    }
+                  ],
+                  "ok": false
+                }
+              ]
+            },
+            "corrida": {
+              "escolhida": 3401,
+              "ok": true,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/create-image-pixflux",
+                  "prompt": "side view, facing right, mane and tail shaped like flickering flames, tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse, racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and saddle pad and reins, mane and tail shaped like flickering flames clearly visible and distinct, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+                  "versaoTexto": 1,
+                  "arquivo": "raw/portes-esguio-chamas-corrida-g100m3201-s3401.png",
+                  "geracoes": 1,
+                  "marca": "g100m3201",
+                  "init_image": "raw/portes-esguio-lisa-corrida-s3201.png",
+                  "init_image_strength": 100,
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:09:53.201Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (corrida)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2"
+                    }
+                  ],
+                  "ok": true
+                }
+              ]
+            },
+            "galope": {
+              "escolhida": 3501,
+              "ok": false,
+              "terminada": true,
+              "refacao": 0,
+              "tentativas": [
+                {
+                  "seed": 3401,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3401-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:15:16.780Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        1,
+                        1,
+                        1,
+                        2,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 8,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        26,
+                        31,
+                        31,
+                        25,
+                        26,
+                        33,
+                        31,
+                        31
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        58,
+                        58,
+                        59,
+                        59,
+                        58,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        41,
+                        40,
+                        40,
+                        40,
+                        41,
+                        41,
+                        41,
+                        42
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3501,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3501-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:16:24.845Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        3,
+                        2,
+                        2,
+                        2,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 8,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        27,
+                        26,
+                        32,
+                        32,
+                        33,
+                        34,
+                        28,
+                        32
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        57,
+                        58,
+                        59,
+                        59,
+                        58,
+                        57
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        41,
+                        40,
+                        39,
+                        40,
+                        41,
+                        41,
+                        40,
+                        39
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                },
+                {
+                  "seed": 3601,
+                  "endpoint": "/animate-with-text-v3",
+                  "prompt": "full speed racing gallop, long extended stride, moment of suspension with all four hooves off the ground, seamless loop, mane and tail streaming back, the same horse with the same body proportions in every frame",
+                  "first_frame": "esguio-chamas/corrida seed 3401",
+                  "geracoes": 1,
+                  "arquivo": "raw/portes-esguio-chamas-galope-c3401g100m3201-s3601-0..8.png",
+                  "reaproveitada": true,
+                  "data": "2026-11-13T13:17:43.795Z",
+                  "criterios": [
+                    {
+                      "criterio": "forma (galope)",
+                      "ok": true,
+                      "valor": 0,
+                      "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
+                    },
+                    {
+                      "criterio": "pernas no galope (todo quadro)",
+                      "ok": false,
+                      "valor": 1,
+                      "limite": "≥ 2",
+                      "quadros": [
+                        2,
+                        2,
+                        2,
+                        1,
+                        2,
+                        3,
+                        2,
+                        2,
+                        2
+                      ]
+                    },
+                    {
+                      "criterio": "galope: 9 quadros",
+                      "ok": true,
+                      "valor": 9,
+                      "limite": "= 9"
+                    },
+                    {
+                      "criterio": "galope: lombo na coluna da sela",
+                      "ok": false,
+                      "valor": 13,
+                      "limite": "varia ≤ 3 px",
+                      "quadros": [
+                        26,
+                        34,
+                        32,
+                        32,
+                        23,
+                        26,
+                        34,
+                        22,
+                        21
+                      ]
+                    },
+                    {
+                      "criterio": "galope: nose.x contra a pose de corrida",
+                      "ok": true,
+                      "valor": 1,
+                      "limite": "±6 px",
+                      "quadros": [
+                        59,
+                        59,
+                        58,
+                        58,
+                        58,
+                        59,
+                        59,
+                        59,
+                        58
+                      ]
+                    },
+                    {
+                      "criterio": "galope: comprimento do corpo",
+                      "ok": true,
+                      "valor": 2,
+                      "limite": "varia ≤ 4 px",
+                      "quadros": [
+                        41,
+                        42,
+                        40,
+                        40,
+                        40,
+                        41,
+                        41,
+                        41,
+                        41
+                      ]
+                    }
+                  ],
+                  "ok": false,
+                  "quadros": 9
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -4667,10 +7417,9 @@
               "criterios": [
                 {
                   "criterio": "forma (parado)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 54 de 1207 pixels (4.5%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -4792,10 +7541,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 29 de 913 pixels (3.2%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -4804,7 +7552,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3502,
@@ -5150,8 +7898,7 @@
       "final": true,
       "ok": false,
       "falhas": [
-        "retrato: pernas no retrato = 3 (= 4)",
-        "parado: forma (parado) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))"
+        "retrato: pernas no retrato = 3 (= 4)"
       ],
       "etapas": {
         "retrato": {
@@ -5339,7 +8086,7 @@
         },
         "parado": {
           "escolhida": 3503,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -5361,7 +8108,7 @@
                   "ok": false,
                   "valor": 1,
                   "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 80 de 1363 pixels (5.9%) acima de 2%"
+                  "motivo": "fora da paleta: 29 de 1363 pixels (2.1%) acima de 2%"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -5417,10 +8164,9 @@
               "criterios": [
                 {
                   "criterio": "forma (parado)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 33 de 1375 pixels (2.4%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -5459,7 +8205,7 @@
                   "limite": "|Δ| ≤ 2 px"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3603,
@@ -5521,7 +8267,7 @@
             }
           ],
           "mantida": {
-            "seria": 3603,
+            "seria": 3503,
             "seriaOk": true,
             "data": "2026-11-13T15:41:28.422Z"
           }
@@ -5575,10 +8321,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 35 de 1142 pixels (3.1%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -5587,7 +8332,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3603,
@@ -6649,7 +9394,6 @@
         "retrato: mesmo corpo no retrato: nose.x = 4 (|Δ| ≤ 2 px)",
         "retrato: mesmo corpo no retrato: nose.y = 12 (|Δ| ≤ 2 px)",
         "retrato: mesmo corpo no retrato: comprimento = 7 (|Δ| ≤ 2 px)",
-        "parado: forma (parado) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))",
         "parado: mesmo corpo no parado: nose.x = 5 (|Δ| ≤ 2 px)",
         "parado: mesmo corpo no parado: comprimento = 5 (|Δ| ≤ 2 px)"
       ],
@@ -6916,10 +9660,9 @@
               "criterios": [
                 {
                   "criterio": "forma (parado)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -6962,7 +9705,7 @@
             }
           ],
           "mantida": {
-            "seria": 3707,
+            "seria": 3907,
             "seriaOk": false,
             "data": "2026-11-13T15:41:28.775Z"
           }
@@ -7313,11 +10056,8 @@
       },
       "completo": true,
       "final": true,
-      "ok": false,
-      "falhas": [
-        "corrida: forma (corrida) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))",
-        "galope: forma (galope) = 9 (paleta, papéis obrigatórios e silhueta fechada (validar))"
-      ],
+      "ok": true,
+      "falhas": [],
       "etapas": {
         "retrato": {
           "escolhida": 3405,
@@ -7511,7 +10251,7 @@
         },
         "corrida": {
           "escolhida": 3505,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -7543,10 +10283,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 24 de 891 pixels (2.7%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -7555,7 +10294,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3605,
@@ -7572,10 +10311,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -7584,13 +10322,13 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             }
           ]
         },
         "galope": {
           "escolhida": 3405,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -7606,10 +10344,9 @@
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: fora da paleta: 24 de 891 pixels (2.7%) acima de 2%; galope-1: fora da paleta: 27 de 915 pixels (3.0%) acima de 2%; galope-2: fora da paleta: 27 de 936 pixels (2.9%) acima de 2%; galope-3: fora da paleta: 27 de 966 pixels (2.8%) acima de 2%; galope-4: fora da paleta: 29 de 912 pixels (3.2%) acima de 2%; galope-5: fora da paleta: 31 de 887 pixels (3.5%) acima de 2%; galope-6: fora da paleta: 29 de 910 pixels (3.2%) acima de 2%; galope-7: fora da paleta: 27 de 941 pixels (2.9%) acima de 2%; galope-8: fora da paleta: 28 de 972 pixels (2.9%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -7686,7 +10423,7 @@
                   ]
                 }
               ],
-              "ok": false,
+              "ok": true,
               "quadros": 9
             },
             {
@@ -7701,10 +10438,9 @@
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: fora da paleta: 24 de 891 pixels (2.7%) acima de 2%; galope-1: fora da paleta: 27 de 907 pixels (3.0%) acima de 2%; galope-2: fora da paleta: 27 de 902 pixels (3.0%) acima de 2%; galope-3: fora da paleta: 22 de 908 pixels (2.4%) acima de 2%; galope-4: fora da paleta: 22 de 924 pixels (2.4%) acima de 2%; galope-5: fora da paleta: 29 de 896 pixels (3.2%) acima de 2%; galope-6: fora da paleta: 29 de 914 pixels (3.2%) acima de 2%; galope-7: fora da paleta: 33 de 921 pixels (3.6%) acima de 2%; galope-8: fora da paleta: 25 de 943 pixels (2.7%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -7781,7 +10517,7 @@
                   ]
                 }
               ],
-              "ok": false,
+              "ok": true,
               "quadros": 9
             },
             {
@@ -7796,10 +10532,9 @@
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: fora da paleta: 24 de 891 pixels (2.7%) acima de 2%; galope-1: fora da paleta: 23 de 866 pixels (2.7%) acima de 2%; galope-2: fora da paleta: 23 de 870 pixels (2.6%) acima de 2%; galope-3: fora da paleta: 30 de 934 pixels (3.2%) acima de 2%; galope-4: fora da paleta: 25 de 943 pixels (2.7%) acima de 2%; galope-5: fora da paleta: 27 de 905 pixels (3.0%) acima de 2%; galope-6: fora da paleta: 28 de 849 pixels (3.3%) acima de 2%; galope-7: fora da paleta: 26 de 875 pixels (3.0%) acima de 2%; galope-8: fora da paleta: 26 de 919 pixels (2.8%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -7876,7 +10611,7 @@
                   ]
                 }
               ],
-              "ok": false,
+              "ok": true,
               "quadros": 9
             }
           ]
@@ -8317,13 +11052,8 @@
       },
       "completo": true,
       "final": true,
-      "ok": false,
-      "falhas": [
-        "parado: forma (parado) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))",
-        "corrida: forma (corrida) = 1 (paleta, papéis obrigatórios e silhueta fechada (validar))",
-        "galope: forma (galope) = 9 (paleta, papéis obrigatórios e silhueta fechada (validar))",
-        "galope: comprimento do corpo = 9 (varia ≤ 4 px)"
-      ],
+      "ok": true,
+      "falhas": [],
       "etapas": {
         "retrato": {
           "escolhida": 3606,
@@ -8509,7 +11239,7 @@
         },
         "parado": {
           "escolhida": 3406,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -8528,10 +11258,9 @@
               "criterios": [
                 {
                   "criterio": "forma (parado)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 51 de 1398 pixels (3.6%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -8570,7 +11299,7 @@
                   "limite": "|Δ| ≤ 2 px"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3506,
@@ -8690,14 +11419,14 @@
             }
           ],
           "mantida": {
-            "seria": 3506,
+            "seria": 3406,
             "seriaOk": true,
             "data": "2026-11-13T15:41:28.775Z"
           }
         },
         "corrida": {
           "escolhida": 3406,
-          "ok": false,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -8716,10 +11445,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -8728,7 +11456,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3506,
@@ -8745,10 +11473,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 46 de 1158 pixels (4.0%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -8757,7 +11484,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             },
             {
               "seed": 3606,
@@ -8774,10 +11501,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -8786,13 +11512,13 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             }
           ]
         },
         "galope": {
-          "escolhida": 3506,
-          "ok": false,
+          "escolhida": 3606,
+          "ok": true,
           "terminada": true,
           "refacao": 0,
           "tentativas": [
@@ -8809,9 +11535,9 @@
                 {
                   "criterio": "forma (galope)",
                   "ok": false,
-                  "valor": 9,
+                  "valor": 1,
                   "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: faltam papéis: 8 (jóquei-pele); galope-1: faltam papéis: 8 (jóquei-pele); galope-2: faltam papéis: 8 (jóquei-pele); galope-3: faltam papéis: 8 (jóquei-pele); galope-4: faltam papéis: 8 (jóquei-pele); galope-5: faltam papéis: 8 (jóquei-pele); galope-6: faltam papéis: 8 (jóquei-pele); galope-7: faltam papéis: 8 (jóquei-pele); galope-8: faltam papéis: 8 (jóquei-pele)"
+                  "motivo": "galope-4: faltam papéis: 8 (jóquei-pele)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -8903,10 +11629,9 @@
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: faltam papéis: 8 (jóquei-pele); galope-1: faltam papéis: 8 (jóquei-pele); galope-2: faltam papéis: 8 (jóquei-pele); galope-3: faltam papéis: 8 (jóquei-pele); galope-4: faltam papéis: 8 (jóquei-pele); galope-5: faltam papéis: 8 (jóquei-pele); galope-6: faltam papéis: 8 (jóquei-pele); galope-7: faltam papéis: 8 (jóquei-pele); galope-8: faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -8993,15 +11718,14 @@
               "first_frame": "robusto-ondas/corrida seed 3406",
               "geracoes": 1,
               "arquivo": "raw/portes-robusto-ondas-galope-c3406g100m5103-s3606-0..8.png",
-              "reaproveitada": true,
               "data": "2026-11-13T14:23:53.632Z",
+              "quadros": 9,
               "criterios": [
                 {
                   "criterio": "forma (galope)",
-                  "ok": false,
-                  "valor": 9,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "galope-0: faltam papéis: 8 (jóquei-pele); galope-1: faltam papéis: 8 (jóquei-pele); galope-2: faltam papéis: 8 (jóquei-pele); galope-3: faltam papéis: 8 (jóquei-pele); galope-4: faltam papéis: 8 (jóquei-pele); galope-5: faltam papéis: 8 (jóquei-pele); galope-6: faltam papéis: 8 (jóquei-pele); galope-7: faltam papéis: 8 (jóquei-pele); galope-8: faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no galope (todo quadro)",
@@ -9078,18 +11802,38 @@
                   ]
                 }
               ],
-              "ok": false,
-              "quadros": 9
+              "ok": true,
+              "manual": true
             }
           ],
-          "mantida": {
-            "seria": 3406,
-            "seriaOk": false,
-            "data": "2026-11-13T15:41:28.775Z"
+          "escolha": {
+            "manual": true,
+            "seed": 3606,
+            "data": "2026-12-01T23:57:46.960Z",
+            "motivo": "decisão do Vinicius em 2026-12-01 (V6): galope da seed 3606, já paga; o da 3506 variava 9 px no comprimento do corpo",
+            "refacao": 0,
+            "origem": "refação 0, a atual",
+            "arquivo": "raw/portes-robusto-ondas-galope-c3406g100m5103-s3606-0..8.png",
+            "aceitos": []
           }
         }
       },
-      "historico": []
+      "historico": [
+        {
+          "escolher": [
+            "galope"
+          ],
+          "data": "2026-12-01T23:57:46.960Z",
+          "motivo": "decisão do Vinicius em 2026-12-01 (V6): galope da seed 3606, já paga; o da 3506 variava 9 px no comprimento do corpo",
+          "antes": {
+            "galope": {
+              "escolhida": 3506,
+              "ok": false,
+              "refacao": 0
+            }
+          }
+        }
+      ]
     },
     "robusto-folhas": {
       "fase": "versoes",
@@ -9332,10 +12076,9 @@
               "criterios": [
                 {
                   "criterio": "forma (parado)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "fora da paleta: 42 de 1407 pixels (3.0%) acima de 2%"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas no parado",
@@ -9514,10 +12257,9 @@
               "criterios": [
                 {
                   "criterio": "forma (corrida)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)",
-                  "motivo": "faltam papéis: 8 (jóquei-pele)"
+                  "ok": true,
+                  "valor": 0,
+                  "limite": "paleta, papéis obrigatórios e silhueta fechada (validar)"
                 },
                 {
                   "criterio": "pernas na pose de corrida (o quadro 0 do galope)",
@@ -9526,7 +12268,7 @@
                   "limite": "≥ 2"
                 }
               ],
-              "ok": false
+              "ok": true
             }
           ]
         },
@@ -9836,5 +12578,5 @@
     "nose": 6,
     "comprimento": 4
   },
-  "atualizado": "2026-11-13T17:00:57.328Z"
+  "atualizado": "2026-12-02T00:00:09.184Z"
 }
