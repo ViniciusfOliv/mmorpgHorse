@@ -3151,8 +3151,64 @@ console.log('\n## Pelagem e crina em 4 tons (sombreado por código) e marcas sem
     for (let i = 0; i < 4096; i++) idx[i] = d.rgba[i * 4 + 3] < 128 ? 0 : Math.round(d.rgba[i * 4] / 25);
     return idx;
   };
-  const DE = { 16: 2, 17: 3, 18: 4, 19: 5 };
+  // (3: 2 — desde a arte mais rica, 2026-12-01, o plano de sombra leva a pelagem-base para a sombra que o molde já usa)
+  const DE = { 16: 2, 17: 3, 18: 4, 19: 5, 3: 2 };
   test('os 12 moldes', () => assert.strictEqual(CH.length, 12));
+  // Arte mais rica (2026-12-01): o corpo em 3 tons. Em todo quadro de todo molde (e nas vistas de frente e de costas):
+  //   • somados os quadros do molde, o plano de luz e o de sombra existem e têm corpo (15 px ou mais cada; antes a
+  //     luz era só o fio da borda e a sombra só a do molde);
+  //   • em cada quadro a base continua mandando: mais da metade da pelagem-base do molde fica na base, e os dois planos
+  //     juntos mudam menos pixels do que os que ficam (as partes finas — patas, focinho, cauda — ficam só com o fio);
+  //   • cada pixel do plano de luz tem, na coluna, só pelagem-base até a borda de cima (≤ 3 px) e uma coluna de 5 ou
+  //     mais; cada um do plano de sombra, só pelagem-base (e a sombra do molde) até a borda de baixo (≤ 2 px): nada de
+  //     luz sob a crina, a sela ou o jóquei;
+  //   • o contorno (1), a sela, a pele, a seda e o vazio não mudam: a silhueta é a mesma.
+  for (const c of CH) test(`${c}: planos de luz e de sombra na pelagem (3 tons no corpo), presos à borda, só nas massas, sem mexer no contorno`, () => {
+    let quadros = 0, pelT = 0, luzT = 0, sombT = 0;
+    for (const est of EST) {
+      const idx = ler(c, est); if (!idx) continue;
+      quadros++;
+      const o = SP.sombreiaPelagem(idx, 64, 64), corpo = (x, y) => x >= 0 && y >= 0 && x < 64 && y < 64 && idx[y * 64 + x] > 1;
+      let base0 = 0, fica = 0, planoLuz = 0, planoSomb = 0;
+      for (let i = 0; i < 4096; i++) {
+        const x = i & 63, y = i >> 6;
+        if (idx[i] < 2 || idx[i] > 5) { assert.strictEqual(o[i], idx[i], `${est}: o papel ${idx[i]} mudou em (${x}, ${y})`); continue; }
+        if (idx[i] === 2 || idx[i] === 3) pelT++;
+        if (idx[i] !== 2) continue;
+        base0++;
+        if (o[i] === 2) { fica++; continue; }
+        let ci = 0, ba = 0;
+        while (ci < 8 && y - ci - 1 >= 0 && idx[(y - ci - 1) * 64 + x] === 2) ci++;
+        while (ba < 8 && y + ba + 1 < 64 && idx[(y + ba + 1) * 64 + x] === 2) ba++;
+        // a altura da pelagem-BASE seguida na coluna (revisão de 2026-12-02: a base não some da coluna)
+        let alt = 1; const pelo = (q) => q >= 0 && q < 64 && idx[q * 64 + x] === 2;
+        for (let q = y - 1; pelo(q); q--) alt++;
+        for (let q = y + 1; pelo(q); q++) alt++;
+        // a borda é a da silhueta: da pelagem para fora, só contorno e depois o vazio (um contorno de dentro, com corpo
+        // do outro lado, não conta: antes a luz acendia sob a linha da coxa e da espádua)
+        const deFora = (yy, dy) => { while (yy >= 0 && yy < 64 && idx[yy * 64 + x] === 1) yy += dy; return yy < 0 || yy >= 64 || idx[yy * 64 + x] === 0; };
+        if (o[i] === 16) {
+          const fio = !corpo(x, y - 1) || (!corpo(x - 1, y) && !corpo(x - 1, y - 1));
+          if (fio) continue;
+          assert.ok(ci < 3 && deFora(y - ci - 1, -1), `${est}: plano de luz sob um contorno de dentro ou longe da borda de cima em (${x}, ${y})`);
+          assert.ok(alt >= 5, `${est}: plano de luz numa coluna com ${alt} px de base em (${x}, ${y})`);
+          planoLuz++;
+        } else {
+          assert.strictEqual(o[i], 3, `${est}: a pelagem-base virou ${o[i]} em (${x}, ${y})`);
+          let e = ba + 1; while (e <= ba + 4 && y + e < 64 && idx[(y + e) * 64 + x] === 3) e++;
+          assert.ok(ba < 2 && deFora(y + e, 1), `${est}: plano de sombra sobre um contorno de dentro ou longe da borda de baixo em (${x}, ${y})`);
+          assert.ok(alt >= 5, `${est}: plano de sombra numa coluna com ${alt} px de base em (${x}, ${y})`);
+          planoSomb++;
+        }
+      }
+      luzT += planoLuz; sombT += planoSomb;
+      assert.ok(fica > base0 * 0.5 && fica > planoLuz + planoSomb, `${est}: da pelagem-base (${base0}), ${fica} ficam, ${planoLuz} viram plano de luz e ${planoSomb} de sombra`);
+    }
+    assert.ok(quadros >= 11, `quadros conferidos: ${quadros}`);
+    // (com o jóquei, a sela e a crina por cima, sobra pouco dorso à vista: o plano é pequeno — de 15 px para cima somados os quadros)
+    assert.ok(luzT >= 15, `plano de luz: ${luzT} px de ${pelT} de pelagem nos ${quadros} quadros`);
+    assert.ok(sombT >= 15, `plano de sombra: ${sombT} px de ${pelT} de pelagem nos ${quadros} quadros`);
+  });
   for (const c of CH) test(`${c}: 4 tons de pelo e 4 de crina no molde; por quadro, ≥ 3 de pelo e ≥ 2 de crina; só papéis 2–5 mudam, em massas`, () => {
     const pelo = new Set(), crina = new Set();
     for (const est of EST) {

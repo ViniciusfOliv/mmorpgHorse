@@ -476,6 +476,12 @@
           "a2a947",
           "b2ba90"
         ]
+      },
+      "retoque": {
+        "_sobre": "Arte mais rica (2026-12-01): tools/retoque-estabulo.js. chao = 1ª linha do chão de palha; luzes = o centro da chama de cada lampião; fora = caixas [x0, y0, x1, y1) dos objetos que NÃO são tábua nem palha solta, onde nada muda: os pendurados nos 5 postes (arreio e balde; placa e argola de arreio; placa e saco de ração; a trepadeira com a poeira dourada; arreio e sela) e os fardos de feno.",
+        "chao": 112,
+        "luzes": [[5, 44], [64, 44], [124, 44], [186, 44], [246, 44]],
+        "fora": [[0, 52, 12, 112], [54, 52, 74, 112], [116, 52, 135, 112], [174, 44, 197, 112], [238, 52, 256, 112], [0, 84, 48, 132]]
       }
     },
     "telas/loja": {

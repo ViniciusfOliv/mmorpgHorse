@@ -90,6 +90,54 @@ f04f78 f68181 fca790 fdcbb0
   véu de chuva) é feita por **troca de paleta** das camadas, pré-desenhadas por clima no início da corrida, ou por
   pontilhado em xadrez de 50%. O clarão do relâmpago é a única camada de tela inteira com alfa, por no máximo 0,3 s.
 
+## 3a. Riqueza dentro da grade (só código)
+
+_Caminho 1 da "arte mais rica", aprovado pelo Vinicius em 2026-12-01 pela folha antes|depois do jogo real. Nenhuma
+imagem gerada: mais tons e mais textura na mesma grade, com as cores que a paleta já tem._
+
+Técnicas aceitas, e o limite de cada uma:
+
+- **Tons vizinhos da mesma rampa.** O detalhe usa o degrau de cima e o de baixo do material (a rampa do `luz.js`),
+  nunca uma cor de outra família. No piso da corrida os tons saem do chão que o clima escolheu (V4), andando na rampa
+  dele: a ordem de valor vale em todo clima. São de 3 a 5 tons conforme o piso e o clima (o chão no topo da rampa, como
+  a areia no sol, não tem tom mais claro para usar).
+- **Pontilhado ordenado (Bayer 4 × 4) só na borda das massas.** A mancha tem miolo e uma borda que some em
+  pontilhado; nada de pontilhado cobrindo uma área inteira. Numa cena ampliada (a vitrine do Estábulo mostra a cena
+  em 3×) o pontilhado fica graúdo: lá ele se limita à borda da luz e da sombra.
+- **Textura com sentido de material**: sulcos e pedrinhas na terra, folhas e listras de corte na grama, ondas de
+  vento na areia, veio no sentido da tábua, fios de palha na diagonal. Sempre com a luz de cima e da esquerda (§4).
+- **Leitura do cavalo primeiro (integração, Regra 14).** No piso **não há mancha escura**: as manchas são só claras, e o
+  escuro fica em detalhes de 1 px (riscos, grãos), que só entram quando o chão não tem 2 tons mais claros para usar.
+  Com o chão claro do V4 (L* ≥ 67), a pior janela do tamanho do corpo do cavalo também fica clara; nenhum tom chega a
+  menos de 20 de L* do contorno `2e222f`; os tons mais escuros que o chão não passam de 12% de nenhuma janela. O
+  detalhe escuro fica 2 degraus abaixo do chão, nunca 1: 1 degrau é a cor da **sombra projetada** do cavalo, que assim
+  não se confunde com nenhum tom do piso. A divisória das raias também não é nenhum tom do piso. O `fx-test` e o
+  `arte-check` conferem tudo isso em todo piso e clima.
+- **Desenhar uma vez.** O piso é um ladrilho de 256 px (as manchas não se repetem à vista no celular) cujo desenho é
+  calculado uma vez por piso, em fatias (no aquecimento geral das telas e na tela "Largar!"); cada clima só troca as
+  cores. A cerquinha com o varal é
+  uma camada pré-desenhada por região e clima (§9: mais 1 camada, 1 ou 2 cópias por quadro). O retoque do Estábulo é
+  feito no build. Nada disso roda a cada quadro.
+- **Máscara por material no retoque de imagem pronta.** O retoque por código de uma cena (Estábulo: veio, palha, luz
+  dos lampiões) escolhe o pixel pela cor do material **e** fica fora das caixas do manifesto (`animacao.json`,
+  `retoque.fora`: sela, balde, arreio, placas, fardos). Onde a animação ambiente cicla cores (os lampiões), só entra a
+  luz e o conjunto dos pixels que tremulam fica o mesmo. A sombra na palha é rala (1 pixel em 4, no máximo) e só a meio
+  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build
+  (`prototype/tools/retoque-estabulo.js`), fora do jogo.
+- **Camada de código com a paleta da região.** A cerquinha e o varal usam só cores da lista de 32 da região
+  (`arte-paleta.mjs`); o `arte-check` confere as duas coisas (a lista com até 32, e a camada dentro dela). Objeto do
+  plano da pista: sem contorno `2e222f`, borda no tom escuro da madeira (§5).
+- **Cavalo em 3 tons no corpo.** Além do fio de luz e da sombra do molde, a pelagem ganha um plano de luz no dorso
+  (2 px cheios e 1 em xadrez) e um plano de sombra na barriga (1 px cheio e 1 em xadrez), só nas massas (coluna com 5
+  px ou mais de pelagem-base seguida: a base nunca some da coluna) e só a partir da borda da silhueta (um contorno de
+  dentro, como a linha da coxa, não conta como borda). Patas, focinho e cauda ficam com o fio; com jóquei, sela e crina
+  por cima sobra pouco dorso à vista e o plano é pequeno. O contorno e a silhueta não mudam.
+- **Ícone com mais tons**: até 6 tons do material mais o contorno `2e222f` fechado, desenhado no mapa de código
+  (`icones16-mapas.mjs`). Feito no do Ouro; os outros, um a um, quando valer.
+
+Fica fora deste caminho: o céu. O pontilhado entre as faixas existe, mas a camada de nuvens de cada região é uma imagem
+opaca que cobre o céu; céu mais rico depende dessa imagem.
+
 ## 4. Perspectiva e luz
 
 - **Vista lateral**, cavalos correndo da esquerda para a direita. O chão da pista é visto de leve de cima (as raias se

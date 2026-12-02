@@ -3998,6 +3998,15 @@
     GD.GYM_ORDER.forEach(function (id) {
       passos.push(function () { return !MP || !MP.cena || !window.__ARENAS || !hasOwn(window.__ARENAS, id) || !!cenaObj(id); });
     });
+    // 5b. o desenho do piso rico dos 3 pisos (arte mais rica): não depende do clima nem da sala, então fica pronto para
+    // qualquer corrida — as que não passam pela tela "Largar!" (ginásio, treino AFK, largada com o jogo em 2º plano)
+    // também. 32 linhas do ladrilho por passo; a pintura do clima (uma troca de 5 cores) fica para a corrida.
+    if (SP.passosPiso && window.__REGIOES) ['terra', 'grama', 'areia'].forEach(function (piso) {
+      var fat = SP.passosPiso(piso, []);
+      for (var q = 0; q < fat.length; q += 4) (function (q0) {
+        passos.push(function () { for (var z = q0; z < q0 + 4 && z < fat.length; z++) fat[z](); return true; });
+      }(q));
+    });
     // 6. os cavalos do pasto do Haras: os estados do idle dos próximos segundos (o cavalo ativo do Estábulo já passou por
     // isso na carga). Um cavalo por passo.
     [0, 1].forEach(function (i) {
@@ -6509,13 +6518,20 @@
     var regiao = regiaoDaPista(L), fila = [];
     fila.push(function () { SP.prepararRegiao(regiao, ['nublado', 'chuva', 'nevoa']); });
     if (!reduced() && SP.prepararRegiaoViva) fila.push(function () { SP.prepararRegiaoViva(regiao, [L.cond.weather]); });
+    // o piso da corrida (arte mais rica; só com a região pronta, que é quando o piso rico é usado): primeiro o que o 1º
+    // quadro precisa — o desenho do ladrilho em fatias, a pintura dele no clima inicial, e a cerquinha com o varal
+    var temPiso = !!(SP.passosPiso && SP.regiaoPronta(regiao));
+    if (temPiso) fila = fila.concat(SP.passosPiso(L.cond.surface, [L.cond.weather]));
+    if (temPiso && SP.prepararVaral) fila.push(function () { SP.prepararVaral(regiao, [L.cond.weather]); });
     // o jogador primeiro (o cavalo que a câmera segue); o clima inicial primeiro e depois os outros climas que mudam a cor
     // do cavalo: as viradas saem da simulação, que ainda não existe, então vão todos (o toque usa os que a corrida tiver)
     var ordem = L.racers.map(function (r, q) { return q; });
     ordem.sort(function (a, b) { return (b === L.playerIdx) - (a === L.playerIdx); });
     var climas = [L.cond.weather].concat(['sol', 'nublado', 'chuva', 'nevoa'].filter(function (c) { return c !== L.cond.weather; }));
-    climas.forEach(function (cl) {
+    climas.forEach(function (cl, k) {
       ordem.forEach(function (q) { fila = fila.concat(SP.passosCavalo(opcoesCavaloCorrida(L, q, visuaisDaCorrida(L, q), cl))); });
+      // depois dos cavalos no clima inicial, o ladrilho dos outros climas (uma virada no meio da corrida acha o dela pronto)
+      if (k === 0 && temPiso) fila = fila.concat(SP.passosPiso(L.cond.surface, climas.slice(1)));
     });
     var A = aqueceLarg = { chave: chave, fila: fila, stats: { chave: chave, passos: fila.length, feitos: 0, pronto: !fila.length, maiorFatiaMs: 0 } };
     FX._stats.aquecimento = A.stats;
@@ -6680,6 +6696,14 @@
     var climasDaCorrida = [L.cond.weather];
     climaEvs.reduce(function (de, e) { climasDaCorrida = climasDaCorrida.concat(caminhoClima(de, e.weather)); return e.weather; }, L.cond.weather);
     climasDaCorrida = climasDaCorrida.filter(function (c, i, a) { return a.indexOf(c) === i; });
+    // o piso e a cerquinha com o varal em cada clima que a corrida mostra (a tela "Largar!" já deixou prontos: aqui só
+    // o que faltar), para o 1º quadro e as viradas de clima não pagarem a pintura
+    var tPiso = window.performance.now();
+    if (SP.prepararPiso && SP.regiaoPronta(regiaoDaPista(L))) {
+      SP.prepararPiso(L.cond.surface, climasDaCorrida);
+      if (SP.prepararVaral) SP.prepararVaral(regiaoDaPista(L), climasDaCorrida);
+    }
+    FX._stats.pisoMs = window.performance.now() - tPiso;
     // a região viva (animação ambiente) em cada clima que a corrida mostra; em movimento reduzido, as camadas paradas
     if (!reduced() && SP.prepararRegiaoViva) {
       var tViva = window.performance.now();
@@ -7142,6 +7166,8 @@
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
         curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudH : 0   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
       });
+      // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
+      if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
       // a sombra da cerca de trás sobre a raia de cima (Regra 7)
       SP.drawSombraCerca(ctx, W, laneTop, self.camPx, S, chaoPista);
       // natureza, camada de trás (calor, respingos, névoa do fundo): antes dos cavalos. lift acompanha o

@@ -883,7 +883,9 @@
     ctx.drawImage(horseBase(opts).canvas, x, y, HORSE_W * s, HORSE_H * s);
   }
   // moldesPorClima: quantos quadros de molde já foram recoloridos em cada clima (o teste da largada aquecida, V1)
-  function cacheStats() { return { baseBytes: baseCache.bytes, baseCount: baseCache.map.size, moldesPorClima: Object.assign({}, moldPorClima) }; }
+  // (ladrilhos: quantos ladrilhos do piso rico foram pintados até agora — o ui-test confere que o toque no "Largar!" não pinta)
+  function cacheStats() { return { baseBytes: baseCache.bytes, baseCount: baseCache.map.size, moldesPorClima: Object.assign({}, moldPorClima), ladrilhos: ladrilhosPintados }; }
+  var ladrilhosPintados = 0;
 
   // ===================================================================
   // MOLDES DO PIXELLAB — recolor por paleta em tempo de execução
@@ -1194,20 +1196,53 @@
   //     direita);
   //   em massas: o pixel só muda se tiver um vizinho 4-conexo do mesmo papel com a mesma marca (nada de pixel solto).
   // "Corpo" é todo papel > 1 (o contorno e o vazio não contam). Puro: devolve um novo Uint8Array de índices.
-  var TOM_LUZ = { 2: 16, 4: 18 }, TOM_FUNDO = { 3: 17, 5: 19 };
+  // Arte mais rica (2026-12-01): o corpo em 3 tons de verdade. Além do fio de 1 px, a pelagem-base (2) ganha dois PLANOS:
+  //   plano de luz (16): os PLANO_LUZ pixels abaixo da borda de cima da silhueta (dorso, garupa, pescoço), os primeiros
+  //     cheios e o último em xadrez (a passagem para a base);
+  //   plano de sombra (3, a sombra da pelagem que o molde já usa): os PLANO_SOMBRA pixels acima da borda de baixo (a
+  //     barriga, o peito), o último em xadrez.
+  // Só na coluna de pelagem-base contínua até a borda (o que está sob a crina, a sela ou o jóquei não ganha luz) e só
+  // onde a coluna tem PLANO_MIN pixels ou mais: nas partes finas (patas, focinho, cauda) os planos comeriam a base.
+  var TOM_LUZ = { 2: 16, 4: 18 }, TOM_FUNDO = { 3: 17, 5: 19 }, PLANO_LUZ = 3, PLANO_SOMBRA = 2, PLANO_MIN = 5;
   function sombreiaPelagem(idx, w, h) {
     var n = w * h, out = new Uint8Array(n), marca = new Uint8Array(n), x, y, i, p;
     function corpo(xx, yy) { return xx >= 0 && yy >= 0 && xx < w && yy < h && idx[yy * w + xx] > 1; }
+    // a partir de (xx, yy), andando dy na coluna: só contorno (0 ou mais pixels) e depois o vazio ou a beira da imagem
+    function bordaDeFora(xx, yy, dy) {
+      while (yy >= 0 && yy < h && idx[yy * w + xx] === 1) yy += dy;
+      return yy < 0 || yy >= h || idx[yy * w + xx] === 0;
+    }
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       i = y * w + x; p = idx[i]; out[i] = p;
-      if (TOM_LUZ[p]) { if (!corpo(x, y - 1) || (!corpo(x - 1, y) && !corpo(x - 1, y - 1))) marca[i] = 1; }
+      if (TOM_LUZ[p]) {
+        if (!corpo(x, y - 1) || (!corpo(x - 1, y) && !corpo(x - 1, y - 1))) marca[i] = 1;
+        else if (p === 2) {
+          // os planos (arte mais rica): ci e ba = a pelagem-base seguida acima e abaixo deste pixel, na coluna
+          // (alt = a altura da pelagem-BASE seguida na coluna: a base nunca some dela, sobra o miolo entre os planos)
+          var ci = 0, ba = 0, alt = 1, q;
+          while (ci < PLANO_LUZ && y - ci - 1 >= 0 && idx[(y - ci - 1) * w + x] === 2) ci++;
+          while (ba < PLANO_SOMBRA && y + ba + 1 < h && idx[(y + ba + 1) * w + x] === 2) ba++;
+          for (q = y - 1; alt < PLANO_MIN && q >= 0 && idx[q * w + x] === 2; q--) alt++;
+          for (q = y + 1; alt < PLANO_MIN && q < h && idx[q * w + x] === 2; q++) alt++;
+          if (alt >= PLANO_MIN) {   // só nas massas (tronco, pescoço, garupa): pata e focinho ficam com o fio
+            // a borda é a da SILHUETA: acima da pelagem só o contorno e, depois dele, o vazio. Um contorno de dentro (a
+            // linha da coxa, da espádua, do queixo) tem corpo do outro lado e não acende nada (revisão de 2026-12-02)
+            if (ci < PLANO_LUZ && bordaDeFora(x, y - ci - 1, -1) && (ci < PLANO_LUZ - 1 || ((x + y) & 1) === 0)) marca[i] = 1;
+            else if (ba < PLANO_SOMBRA) {
+              // (por baixo o molde costuma trazer 1 ou 2 px da sua sombra antes do contorno: contam como borda)
+              var e = ba + 1; while (e <= ba + 3 && y + e < h && idx[(y + e) * w + x] === 3) e++;
+              if (bordaDeFora(x, y + e, 1) && (ba < PLANO_SOMBRA - 1 || ((x + y) & 1) === 0)) marca[i] = 3;
+            }
+          }
+        }
+      }
       else if (TOM_FUNDO[p]) { if (!corpo(x, y + 1) || !corpo(x + 1, y)) marca[i] = 2; }
     }
     function igual(i0, xx, yy) { if (xx < 0 || yy < 0 || xx >= w || yy >= h) return false; var j = yy * w + xx; return marca[j] === marca[i0] && idx[j] === idx[i0]; }
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       i = y * w + x;
       if (!marca[i] || !(igual(i, x - 1, y) || igual(i, x + 1, y) || igual(i, x, y - 1) || igual(i, x, y + 1))) continue;
-      out[i] = marca[i] === 1 ? TOM_LUZ[idx[i]] : TOM_FUNDO[idx[i]];
+      out[i] = marca[i] === 1 ? TOM_LUZ[idx[i]] : marca[i] === 3 ? 3 : TOM_FUNDO[idx[i]];
     }
     return out;
   }
@@ -2729,7 +2764,145 @@
     var r = rampa && luzApi().RAMPAS[rampa], i = r ? r.indexOf(c) : -1;
     return i < 0 ? c : r[Math.max(0, Math.min(r.length - 1, i + n))];
   }
+  // ---- Piso rico (arte mais rica, 2026-12-01; guia de arte §3a): com a região, o piso das raias é um ladrilho de
+  // PISO_TW × PISO_TH pixels de arte (as manchas não se repetem à vista no celular) em tons vizinhos da rampa do chão (de
+  // 3 a 5 conforme o piso e o clima). O DESENHO (o papel de tom de cada pixel) só depende do piso: manchas claras com a
+  // borda em pontilhado ordenado (Bayer 4 × 4), sulcos, pedrinhas, folhas, ondas de areia. É calculado uma vez por piso
+  // (tonsDoPiso; em fatias pelo passosPiso, no aquecimento geral e na tela "Largar!") e cada clima só troca as cores
+  // (rampaDoPiso: mestra → LUT do clima → degrau de leitura do V4), então a virada de clima custa uma pintura de paleta.
+  // Leitura (Regra 14): sem mancha escura; o fx-test e o arte-check conferem, em todo piso e clima, o pior pixel, a pior
+  // janela do tamanho do corpo do cavalo, a fração de tons escuros e que a sombra projetada não é um tom do piso.
+  // (PISO_FATIA: linhas do desenho por passo do aquecimento; 8 linhas ≈ 5 ms com a CPU 4× mais lenta, dentro da fatia de 6 ms)
+  var PISO_TW = 256, PISO_TH = 256, PISO_FATIA = 8;
+  var BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function bayer(x, y) { return (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }
+  // ruído de valor suave, periódico em x a cada PISO_TW (o ladrilho emenda): cel = tamanho da célula (divisor de PISO_TW)
+  function ruidoPiso(x, y, cel, sem) {
+    var n = PISO_TW / cel, gx = x / cel, gy = y / cel, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash2(mod(x0, n) + sem * 131, y0 + sem * 17), b = hash2(mod(x0 + 1, n) + sem * 131, y0 + sem * 17);
+    var c = hash2(mod(x0, n) + sem * 131, y0 + 1 + sem * 17), d = hash2(mod(x0 + 1, n) + sem * 131, y0 + 1 + sem * 17);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+  }
+  // as 5 cores de cada piso na mestra, do escuro ao claro (o índice 2 é a base, SURF[piso].a)
+  var PISO_RAMPA = {
+    terra: ['#6e2727', '#9e4539', '#cd683d', '#e6904e', '#fbb954'],
+    grama: ['#165a4c', '#165a4c', '#239063', '#1ebc73', '#91db69'],
+    areia: ['#cd683d', '#e6904e', '#fbb954', '#fdcbb0', '#fdcbb0']
+  };
+  // O desenho, em 5 PAPÉIS de tom: 2 a base (o chão), 3 e 4 os claros, 1 o detalhe escuro (linhas e pixels soltos) e 0 o
+  // grão escuro raro. NÃO HÁ MANCHA ESCURA (revisão de 2026-12-02): área escura sob o cavalo desfazia o chão claro do V4 e
+  // escondia a sombra projetada; as manchas são só claras, e o escuro fica em detalhes de 1 px (que o rampaDoPiso só
+  // pinta quando o chão não tem 2 tons mais claros para usar).
+  function tomDoPiso(surface, x, y) {
+    var h = hash2(x, y), by = bayer(x, y), t = 2;
+    var v = 0.6 * ruidoPiso(x, y, 16, 1) + 0.4 * ruidoPiso(x, y, 8, 2);
+    if (surface === 'terra') {
+      // manchas claras de borda pontilhada; onde o ruído é baixo, um pontilhado ralo do mesmo tom (terra revolvida)
+      if ((v - 0.63) / 0.1 > by) t = 3; else if (Math.min(0.2, (0.4 - v) / 0.12) > by) t = 3;
+      // sulcos do rastelo a cada 5 linhas, em trechos: o risco (detalhe escuro) e a borda de baixo acesa (a luz vem de cima)
+      var tre = hash2(Math.floor(x / 8), Math.floor(y / 5) + 300), risco = tre > 0.55 && ((x + Math.floor(y / 5)) & 1) === 0 && hash2(x, 99 + Math.floor(y / 5)) > 0.5;   // pontilhado: nunca uma linha cheia
+      if (y % 5 === 3 && risco) t = 1;
+      else if (y % 5 === 4 && risco) t = 3;
+      // pedrinhas de 2 px: luz em cima e à esquerda, sombra embaixo e à direita
+      var cx = x & ~3, cy = y & ~3;
+      if (hash2(cx, cy + 700) < 0.05) { var ox = x - cx, oy = y - cy; if (ox === 1 && oy === 1) t = 4; else if (ox === 2 && oy === 1) t = 3; else if (oy === 2 && ox === 2) t = 1; }
+      else if (h > 0.985) t = h > 0.995 ? 4 : 3; else if (h < 0.004) t = 0;
+    } else if (surface === 'grama') {
+      // listras de corte (32 px): a clara ganha um pontilhado ralo do tom claro; manchas claras por cima
+      if ((x & 63) >= 32 && by < 0.13) t = 3;
+      if ((v - 0.7) / 0.1 > by) t = 3; else if (Math.min(0.2, (0.38 - v) / 0.12) > by) t = 3;
+      // folhas: 2 px em pé, ponta clara e pé escuro (detalhe)
+      var f = hash2(x, (y & ~1) + 900);
+      if (f < 0.07) t = (y & 1) ? (f < 0.035 ? 1 : 2) : (f < 0.025 ? 4 : 3);
+    } else {
+      // areia: ondas de vento (a crista clara e o risco de sombra logo abaixo), quebradas pelo ruído; grãos soltos
+      var onda = mod(y + Math.round(2 * Math.sin(x * Math.PI / 16) + 1.5 * Math.sin(x * Math.PI / 32 + 1)), 7);
+      if ((v - 0.68) / 0.1 > by) t = 3;
+      if (onda === 0 && v > 0.38) t = 3; else if (onda === 1 && v > 0.3 && by < 0.32) t = 1;
+      if (h > 0.985) t = 4; else if (h < 0.006) t = 0;
+    }
+    return t;
+  }
+  var pisoTons = {};   // piso -> { k, t: Uint8Array dos tons, y: linhas prontas }
+  function pisoDe(surface) { var k = SURF[surface] ? surface : 'grama'; return pisoTons[k] || (pisoTons[k] = { k: k, t: new Uint8Array(PISO_TW * PISO_TH), y: 0 }); }
+  function fatiaPiso(E) {
+    var y1 = Math.min(PISO_TH, E.y + PISO_FATIA);
+    for (var y = E.y; y < y1; y++) for (var x = 0; x < PISO_TW; x++) E.t[y * PISO_TW + x] = tomDoPiso(E.k, x, y);
+    E.y = y1;
+  }
+  function tonsDoPiso(surface) { var E = pisoDe(surface); while (E.y < PISO_TH) fatiaPiso(E); return E.t; }
+  // as cores dos 5 papéis de tom num clima, [grão, detalhe, base, claro, mais claro]. A base é o chão das raias como o V4 o
+  // escolhe (a base na mestra → LUT do clima → degrau de leitura); os outros são vizinhos dele NA MESMA RAMPA (a do
+  // chão-base), então a ordem de valor vale em todo clima (levar cada tom pela LUT trocava a ordem na grama com chuva) e
+  // nenhuma cor de outra rampa aparece. Regras de leitura (revisão de 2026-12-02):
+  //   • os claros são 1 e 2 degraus acima do chão (na ponta da rampa repetem o de baixo);
+  //   • o escuro só entra para o piso ter pelo menos 3 tons: com 2 claros diferentes do chão, NENHUM tom escuro (detalhe e
+  //     grão viram a base); com 1 claro, só o detalhe; com nenhum (o chão já é a ponta clara, como a areia no sol), o
+  //     detalhe e o grão;
+  //   • o detalhe é 2 degraus abaixo do chão e o grão 3: nunca 1 degrau, que é a cor da sombra projetada do cavalo
+  //     (Luz.sombraDoChao), para a sombra nunca se confundir com um tom do piso;
+  //   • um escuro com L* abaixo de PISO_ESCURO_MIN (o contorno 2e222f + 20) não é usado (vira o tom acima).
+  // O número de tons diferentes vai de 3 a 5 conforme o piso e o clima (fx-test). Sem o luz.js, a tabela.
+  var PISO_ESCURO_MIN = 35;
+  function rampaDoPiso(surface, weather, passoForcado) {
+    var k = SURF[surface] ? surface : 'grama', lutT = lutClima(weather), Lz = luzApi();
+    if (!Lz) return PISO_RAMPA[k].map(function (c) { return corClima(lutT, naMestra(c)); });
+    var base = corClima(lutT, naMestra(SURF[k].a)), rb = Lz.rampaDe(base), sh = passoForcado != null ? passoForcado : passoLeitura(k, weather);
+    var chao = sh ? degrauNaRampa(base, sh, rb) : base;
+    var c1 = degrauNaRampa(chao, 1, rb), c2 = degrauNaRampa(chao, 2, rb), claros = (c1 !== chao) + (c2 !== c1);
+    var det = chao, grao = chao;
+    if (claros < 2) {
+      var d2 = degrauNaRampa(chao, -2, rb), d3 = degrauNaRampa(chao, -3, rb), proj = degrauNaRampa(chao, -1, rb);
+      if (d2 !== proj && d2 !== chao && Lz.claridade(d2) >= PISO_ESCURO_MIN) det = d2;
+      grao = det;
+      if (!claros && det !== chao && d3 !== d2 && Lz.claridade(d3) >= PISO_ESCURO_MIN) grao = d3;
+    }
+    return [grao, det, chao, c1, c2];
+  }
+  // A cor das divisórias das raias e das marcas de distância sobre o piso rico (com a região e o luz.js). A do V4 (o tom
+  // claro do piso, com o degrau de leitura) é a cor das manchas claras: o tracejado sumia em cima delas. Fica a 1ª candidata
+  // que não é nenhum dos tons do piso nesse clima e está a 10 ou mais de L* do chão: a do V4; 2 e 3 degraus abaixo do
+  // chão; o branco; por último 1 degrau abaixo (a cor da sombra projetada).
+  function corDaDivisoria(surface, weather) {
+    var k = SURF[surface] ? surface : 'grama', Lz = luzApi(), tons = rampaDoPiso(k, weather), ch = tons[2], rb = Lz.rampaDe(ch);
+    var v4 = corClima(lutClima(weather), naMestra(SURF[k].lite)), pd = passoLeitura(k, weather);
+    if (pd) v4 = Lz.degrau(v4, pd);
+    var cand = [v4, degrauNaRampa(ch, -2, rb), degrauNaRampa(ch, -3, rb), '#ffffff', degrauNaRampa(ch, -1, rb)];
+    for (var i = 0; i < cand.length; i++) if (tons.indexOf(cand[i]) < 0 && Math.abs(Lz.claridade(cand[i]) - Lz.claridade(ch)) >= 10) return cand[i];
+    return cand[1];
+  }
+  // o ladrilho do piso da região num clima (PISO_TW × PISO_TH; o drawTrack recorta a altura da pista). Num mapa só dele
+  // (são no máximo 3 pisos × 4 climas: nunca é esvaziado no meio de uma corrida, como o tileCache das outras peças)
+  var pisoLadrilhos = new Map();
+  function ladrilhoPiso(surface, weather) {
+    var k = SURF[surface] ? surface : 'grama', key = k + '|' + weather, c = pisoLadrilhos.get(key);
+    if (c) return c;
+    var t = tonsDoPiso(k), rgb = rampaDoPiso(k, weather).map(hexToRgb);
+    ladrilhosPintados++;
+    c = makeCanvas(PISO_TW, PISO_TH);
+    var g = c.getContext('2d'), img = g.createImageData(PISO_TW, PISO_TH), d = img.data;
+    for (var i = 0; i < t.length; i++) { var v = rgb[t[i]]; d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; d[i * 4 + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    pisoLadrilhos.set(key, c);
+    return c;
+  }
+  // Aquecimento (tela "Largar!"): os passos que deixam o piso da corrida pronto, cada um curto (PISO_FATIA linhas do
+  // desenho, depois um ladrilho por clima); prepararPiso faz tudo de uma vez (a largada chama: com o cache quente, nada)
+  function passosPiso(surface, climas) {
+    var E = pisoDe(surface), out = [], n = Math.ceil((PISO_TH - E.y) / PISO_FATIA);
+    for (var i = 0; i < n; i++) out.push(function () { if (E.y < PISO_TH) fatiaPiso(E); });
+    (climas || []).forEach(function (cl) { out.push(function () { if (typeof document !== 'undefined') ladrilhoPiso(surface, cl); }); });
+    return out;
+  }
+  function prepararPiso(surface, climas) { passosPiso(surface, climas).forEach(function (f) { f(); }); }
+
   function coresDoTile(surface, weather, artH, regiao, passoForcado) {   // passoForcado: só para teste
+    if (regiao) {   // o piso rico: PISO_TW × artH (as linhas repetem depois de PISO_TH)
+      var tons = tonsDoPiso(surface), ramp = rampaDoPiso(surface, weather, passoForcado), saida = new Array(PISO_TW * artH);
+      for (var yy = 0; yy < artH; yy++) for (var xx = 0; xx < PISO_TW; xx++) saida[yy * PISO_TW + xx] = ramp[tons[(yy % PISO_TH) * PISO_TW + xx]];
+      return saida;
+    }
     var TW = 64, S = SURF[surface] || SURF.grama;
     var cols = new Array(TW * artH);
     var wet = weather === 'chuva' && !regiao, lutT = regiao ? lutClima(weather) : null, Lz = luzApi(), sh = regiao ? (passoForcado != null ? passoForcado : passoLeitura(surface, weather)) : 0;
@@ -2769,6 +2942,7 @@
     return cols;
   }
   function surfaceTile(surface, weather, artH, regiao) {
+    if (regiao) return ladrilhoPiso(surface, weather);
     var key = surface + '|' + weather + '|' + artH + (regiao ? '|r' : '');
     var c = tileCache.get(key);
     if (c) return c;
@@ -3191,6 +3365,71 @@
     out.grama = remapeia(faixaGrama(), lut);
     return (RG.porClima[clima] = out);
   }
+  // ---- Cerquinha e varal (arte mais rica, 2026-12-01): uma camada a mais, presa à pista (paralaxe 1), entre a faixa de
+  // grama e a cerca de trás: cerquinha de ripas de madeira em 3 tons (a luz vem da esquerda) e, em postes a cada 64 px,
+  // um varal de bandeirolas. 384 × VARAL_H pixels de arte, emenda nas pontas, 2 quadros (as pontas das bandeirolas batem);
+  // desenhada uma vez por região e clima (cache na região), 1 ou 2 drawImage por quadro. Objeto do plano da pista (guia
+  // §5): sem contorno 2e222f, só a borda no tom escuro da madeira. Cores SÓ da paleta da região (guia §3, até 32 cores;
+  // o arte-check confere cada cor de coresVaral contra arte-paleta.mjs): a madeira e a corda são comuns às 5 regiões, e as
+  // bandeirolas [cor, sombra] saem da lista de cada uma.
+  var VARAL_W = 384, VARAL_H = 30, VARAL_PE = 7;   // VARAL_PE: quanto o pé da cerquinha fica acima da linha da pista
+  var VARAL_MADEIRA = { luz: '#fdcbb0', clara: '#e6904e', meio: '#cd683d', escura: '#9e4539', funda: '#4c3e24', corda: '#966c6c' };
+  var VARAL_BANDEIRAS = {
+    cerrado: [['#e83b3b', '#b33831'], ['#f9c22b', '#f79617'], ['#4d9be6', '#4d65b4'], ['#ffffff', '#c7dcd0'], ['#1ebc73', '#239063']],
+    varzea: [['#e83b3b', '#9e4539'], ['#f9c22b', '#e6904e'], ['#4d9be6', '#4d65b4'], ['#ffffff', '#c7dcd0'], ['#30e1b9', '#0eaf9b']],
+    planalto: [['#e83b3b', '#b33831'], ['#f9c22b', '#e6904e'], ['#4d9be6', '#4d65b4'], ['#ffffff', '#c7dcd0'], ['#cddf6c', '#a2a947']],
+    sertao: [['#e83b3b', '#9e4539'], ['#f9c22b', '#f79617'], ['#8fd3ff', '#4d9be6'], ['#ffffff', '#c7dcd0'], ['#d5e04b', '#a2a947']],
+    litoral: [['#e83b3b', '#9e4539'], ['#f9c22b', '#e6904e'], ['#4d9be6', '#4d65b4'], ['#ffffff', '#c7dcd0'], ['#f04f78', '#9e4539'], ['#30e1b9', '#0eaf9b']]
+  };
+  // as cores da camada (VARAL_W × VARAL_H, null = transparente), sem canvas: quadro 0 ou 1
+  function coresVaral(regiao, quadro) {
+    var W = VARAL_W, H = VARAL_H, M = VARAL_MADEIRA, B = VARAL_BANDEIRAS[regiao] || VARAL_BANDEIRAS.cerrado, cols = new Array(W * H).fill(null);
+    function px(x, y, w, h, cor) { for (var j = y; j < y + h; j++) for (var i = x; i < x + w; i++) if (j >= 0 && j < H) cols[j * W + mod(i, W)] = cor; }
+    var x, p;
+    // cerquinha: ripas de 3 px a cada 6, 8 de altura (uma ou outra mais baixa), com a ponta clara e um veio; a travessa
+    for (x = 0; x < W; x += 6) {
+      var alt = 8 - (hash2(x, 41) < 0.2 ? 1 : 0), y0 = H - alt;
+      px(x, y0, 1, alt, M.clara); px(x + 1, y0, 1, alt, M.meio); px(x + 2, y0, 1, alt, M.escura);
+      px(x, y0, 2, 1, M.luz);
+      if (hash2(x, 43) < 0.3) px(x + 1, y0 + 2 + Math.floor(hash2(x, 44) * 3), 1, 2, M.escura);
+    }
+    px(0, H - 6, W, 1, M.clara); px(0, H - 5, W, 1, M.escura);
+    for (x = 0; x < W; x += 6) { px(x, H - 6, 1, 1, M.luz); px(x + 2, H - 5, 1, 1, M.funda); }
+    // postes a cada 64 px (3 de largura, da ponta ao chão) e o varal entre eles (barriga de 5 px), com 7 bandeirolas
+    var LARG = [5, 5, 3, 3, 1, 1];
+    for (p = 0; p < W / 64; p++) {
+      var xp = 30 + p * 64;
+      for (var u = 3; u < 64; u++) px(xp + u, 2 + Math.round(20 * (u / 64) * (1 - u / 64)), 1, 1, M.corda);
+      for (var b = 0; b < 7; b++) {
+        var ub = 8 + b * 8, yb = 3 + Math.round(20 * (ub / 64) * (1 - ub / 64)), cor = B[(p * 7 + b) % B.length];
+        for (var r = 0; r < 6; r++) {
+          // no quadro 1 a metade de baixo vai 1 px com o vento (e a ponta, 1 a mais nas bandeirolas ímpares)
+          var w = LARG[r], dx = (5 - w) / 2 + (quadro === 1 && r >= 2 ? 1 : 0) + (quadro === 1 && r >= 4 && (b & 1) ? 1 : 0);
+          px(xp + ub - 2 + dx, yb + r, w, 1, cor[0]);
+          if (w > 1 || r === 5) px(xp + ub - 2 + dx + w - 1, yb + r, 1, 1, cor[1]);   // a sombra à direita
+        }
+      }
+      px(xp, 1, 1, H - 1, M.clara); px(xp + 1, 1, 1, H - 1, M.meio); px(xp + 2, 1, 1, H - 1, M.funda);
+      px(xp, 0, 3, 1, M.luz);
+      for (var yv = 6; yv < H - 8; yv += 5) if (hash2(xp, yv) < 0.6) px(xp + 1, yv, 1, 2, M.escura);
+    }
+    return cols;
+  }
+  // os 2 quadros da camada na região e no clima (cache na região; fora do sol, pela LUT do clima, como as outras camadas)
+  function varalDe(RG, clima) {
+    var k = clima === 'sol' || !CLIMA_PALETA[clima] ? 'sol' : clima;
+    RG.varal = RG.varal || {};
+    if (RG.varal[k]) return RG.varal[k];
+    if (!RG.varal.sol) RG.varal.sol = [0, 1].map(function (q) { return gridToCanvas(coresVaral(RG.id, q), VARAL_W, VARAL_H); });
+    if (k !== 'sol') { var lut = lutClima(k); RG.varal[k] = RG.varal.sol.map(function (c) { return remapeia(c, lut); }); }
+    return RG.varal[k];
+  }
+  function prepararVaral(id, climas) {
+    var RG = regiaoPronta(id);
+    if (!RG || typeof document === 'undefined') return false;
+    (climas || []).forEach(function (c) { varalDe(RG, c); });
+    return true;
+  }
   // pré-desenha os climas da corrida (o game.js chama na largada, para a virada de clima não custar um quadro)
   function prepararRegiao(id, climas) {
     var RG = regiaoPronta(id);
@@ -3336,6 +3575,7 @@
     var divisoria = null;
     function corDivisoria() {
       if (divisoria) return divisoria;
+      if (RG && luzApi()) return (divisoria = corDaDivisoria(surface, clima));
       var SCd = SURF[surface] || SURF.grama, Lzd = luzApi(), pd = RG ? passoLeitura(surface, clima) : 0, d = K(SCd.lite);
       if (!Lzd || !RG) return (divisoria = d);
       if (pd) d = Lzd.degrau(d, pd);
@@ -3516,6 +3756,9 @@
     }
     if (RG) {
       camadaNoArco(camadasNoClima(RG, clima).grama || faixaGrama(), 1, laneTop - 16 * P);
+      // a cerquinha e o varal de bandeirolas, na frente da grama e atrás da placa, da biruta e da cerca de trás; as
+      // bandeirolas batem a 4 quadros por segundo (paradas em movimento reduzido)
+      camadaNoArco(varalDe(RG, clima)[o.vivo ? Math.floor(t * 4) & 1 : 0], 1, laneTop - (VARAL_H + VARAL_PE) * P);
       // placa pendurada e biruta atrás da cerca de trás (vivas), subindo com o arco no x de cada uma
       if (viv) viv.desenha('cerca', ctx, P, -Math.floor(camArt), Math.round(laneTop / P), Math.ceil(W / P), camArt, function (xa) { return arcoEm(cam + (xa * P + P / 2) / ppm, 1); });
       frenteQuadro = { RG: RG, clima: clima, trA: trA, camArt: camArt, P: P, W: W, H: Hh, y: trackBottom - 3 * P, viv: viv };
@@ -3528,7 +3771,11 @@
     var tw = tile.width * P;
     var tOff = mod(camPx, tw);
     function piso(xa, xb, dy) {
-      for (var tx = -tOff; tx < W; tx += tw) if (tx + tw > xa && tx < xb) ctx.drawImage(tile, Math.round(tx), laneTop - dy, tw, artH * P);
+      // (o ladrilho da região é mais alto que a pista: só as linhas da pista; se um dia a pista passar dele, repete)
+      for (var ty = 0; ty < artH; ty += tile.height) {
+        var th = Math.min(tile.height, artH - ty);
+        for (var tx = -tOff; tx < W; tx += tw) if (tx + tw > xa && tx < xb) ctx.drawImage(tile, 0, 0, tile.width, th, Math.round(tx), laneTop - dy + ty * P, tw, th * P);
+      }
     }
     if (!trA) piso(0, W, 0);
     else {
@@ -3838,11 +4085,11 @@
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)
     drawTrack: drawTrack,
-    coresDoTile: coresDoTile,
+    coresDoTile: coresDoTile, corDaDivisoria: corDaDivisoria, COATS: COATS, tonsDoPiso: tonsDoPiso, rampaDoPiso: rampaDoPiso, passosPiso: passosPiso, prepararPiso: prepararPiso, PISO: { TW: PISO_TW, TH: PISO_TH, RAMPA: PISO_RAMPA },
     get _placasCurva() { return placasCurva; },
     drawTrackFront: drawTrackFront,
     setRegioes: setRegioes,
-    prepararRegiao: prepararRegiao,
+    prepararRegiao: prepararRegiao, prepararVaral: prepararVaral, coresVaral: coresVaral, VARAL: { W: VARAL_W, H: VARAL_H, PE: VARAL_PE, BANDEIRAS: VARAL_BANDEIRAS, MADEIRA: VARAL_MADEIRA },
     setAmbiente: setAmbiente, prepararRegiaoViva: prepararRegiaoViva, statsViva: function () { return statsViva; }, regiaoViva: function (id, clima) { return regiaoViva(regiaoPronta(id), clima || 'sol', true); },
     regiaoPronta: regiaoPronta,
     cloudCanvas: cloudCanvas,

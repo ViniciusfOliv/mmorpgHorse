@@ -2280,7 +2280,9 @@ test('com moldes (sintéticos): sem as opções novas, o mesmo desenho de hoje (
     // da animação ambiente (2026-11-24) a sombra translúcida saiu (a opaca é outra imagem, em c.sombras: 801eda5); desde a
     // etapa 0.3 a pelagem e a crina têm 4 tons (sombreiaPelagem, moldes-test: c5f16e2e); desde a 0.2 a rampa oliva tem o
     // #313638 entre o contorno e o #4c3e24 (a sombra do castanho da Grama deixa de ser a cor do contorno), o resto igual
-    assert.strictEqual(fnvTexto(sig), '2a826e10');
+    // (2a826e10); desde a arte mais rica (2026-12-01) a pelagem tem os planos de luz e de sombra (sombreiaPelagem; o
+    // moldes-test confere os planos nos 12 moldes)
+    assert.strictEqual(fnvTexto(sig), 'e242ede4');
   });
 });
 
@@ -3200,6 +3202,219 @@ test('V4 C: clarear o piso não cria cores de outra rampa (cada pixel fica na co
       assert.deepStrictEqual(Object.keys(estranhas), [], piso + '/' + cl + ': cores fora da LUT e da rampa do chão ' + JSON.stringify(estranhas));
     });
   });
+});
+
+// ---- Arte mais rica (caminho 1, aprovado pelo Vinicius em 2026-12-01): o piso em 5 tons, com manchas ----
+section('Arte rica: piso');
+var PISOS_R = ['grama', 'terra', 'areia'], CLIMAS_R = ['sol', 'nublado', 'chuva', 'nevoa'], ALT_R = 208;
+// o ladrilho de um piso e clima: cores, contagem e a média de L* da pior janela do tamanho do corpo do cavalo (24 × 16)
+function pisoRico(piso, cl) {
+  var cols = SP4.coresDoTile(piso, cl, ALT_R, 'cerrado'), TW = cols.length / ALT_R, cont = {}, L = {};
+  cols.forEach(function (c) { cont[c] = (cont[c] || 0) + 1; });
+  Object.keys(cont).forEach(function (c) { L[c] = LZ4.claridade(c); });
+  var I = new Float64Array((TW + 1) * (ALT_R + 1)), x, y, pior = Infinity;
+  for (y = 0; y < ALT_R; y++) for (x = 0; x < TW; x++) I[(y + 1) * (TW + 1) + x + 1] = L[cols[y * TW + x]] + I[y * (TW + 1) + x + 1] + I[(y + 1) * (TW + 1) + x] - I[y * (TW + 1) + x];
+  for (y = 0; y + 16 <= ALT_R; y++) for (x = 0; x + 24 <= TW; x++) pior = Math.min(pior, (I[(y + 16) * (TW + 1) + x + 24] - I[y * (TW + 1) + x + 24] - I[(y + 16) * (TW + 1) + x] + I[y * (TW + 1) + x]) / 384);
+  return { cols: cols, TW: TW, cont: cont, L: L, janela: pior, n: cols.length };
+}
+// a maior fração de pixels que passam em `ok(cor)` numa janela de lw × lh do ladrilho
+function maiorFracao(p, lw, lh, ok) {
+  var TW = p.TW, I = new Float64Array((TW + 1) * (ALT_R + 1)), x, y, m = 0, memo = {};
+  for (y = 0; y < ALT_R; y++) for (x = 0; x < TW; x++) {
+    var c = p.cols[y * TW + x], v = memo[c]; if (v === undefined) v = memo[c] = ok(c) ? 1 : 0;
+    I[(y + 1) * (TW + 1) + x + 1] = v + I[y * (TW + 1) + x + 1] + I[(y + 1) * (TW + 1) + x] - I[y * (TW + 1) + x];
+  }
+  for (y = 0; y + lh <= ALT_R; y++) for (x = 0; x + lw <= TW; x++) m = Math.max(m, (I[(y + lh) * (TW + 1) + x + lw] - I[y * (TW + 1) + x + lw] - I[(y + lh) * (TW + 1) + x] + I[y * (TW + 1) + x]) / (lw * lh));
+  return m;
+}
+function pelagensNoClima(cl) {
+  var fig = LZ4.lutFigura(cl), o = {};
+  Object.keys(SP4.PALETTES).map(function (n) { return SP4.PALETTES[n]; }).concat(SP4.COATS).forEach(function (p) {
+    [p.coat, p.coatShade].forEach(function (c) { if (c) { c = SP4.naMestra(c.toLowerCase()); o[fig[c] || c] = true; } });
+  });
+  return o;
+}
+test('piso rico: ladrilho de 256 px; em TODO clima o piso tem 3 tons ou mais (5 só onde a rampa do chão dá), e a base fica com 60% a 97% dele', function () {
+  assert.ok(SP4.PISO && SP4.PISO.TW === 256, 'Sprites.PISO.TW');
+  var max = 0;
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var p = pisoRico(piso, cl), chao = SP4.rampaDoPiso(piso, cl)[2], n = Object.keys(p.cont).length, base = p.cont[chao] / p.n;
+      assert.strictEqual(p.TW, 256, piso + ': largura do ladrilho');
+      assert.ok(n >= 3 && n <= 5, piso + '/' + cl + ': ' + n + ' tons ' + JSON.stringify(p.cont));
+      assert.ok(base >= 0.6 && base <= 0.97, piso + '/' + cl + ': a base ' + chao + ' cobre ' + (100 * base).toFixed(1) + '%');
+      max = Math.max(max, n);
+    });
+  });
+  assert.ok(max >= 3, 'tons no piso mais rico: ' + max);
+});
+test('piso rico: em todo clima as 5 cores são da mestra, da rampa do chão-base e em ordem de valor [grão, detalhe, base, claro, mais claro]', function () {
+  var mestra = {}; Object.keys(LZ4.RAMPAS).forEach(function (r) { LZ4.RAMPAS[r].forEach(function (c) { mestra[c] = true; }); });
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var r = SP4.rampaDoPiso(piso, cl), base = LZ4.lutCondicao(cl)[SP4.naMestra({ grama: '#239063', terra: '#cd683d', areia: '#fbb954' }[piso])], rb = LZ4.RAMPAS[LZ4.rampaDe(base)];
+      assert.strictEqual(r.length, 5);
+      r.forEach(function (c, i) {
+        assert.ok(mestra[c], piso + '/' + cl + ': ' + c + ' fora da mestra');
+        assert.ok(rb.indexOf(c) >= 0, piso + '/' + cl + ': ' + c + ' fora da rampa do chão ' + rb.join(' '));
+        if (i) assert.ok(LZ4.claridade(c) >= LZ4.claridade(r[i - 1]) - 1e-9, piso + '/' + cl + ': a rampa ' + r.join(' ') + ' não está em ordem de valor');
+      });
+    });
+  });
+});
+// Revisão de 2026-12-02. Antes o teste aceitava a pior janela "a menos de 6 de L* do chão", o que as manchas escuras
+// cumpriam por construção mesmo desfazendo o chão claro do V4 (janela em 63 com o chão em 68; 50 na chuva).
+test('piso rico, leitura (Regra 14): com o chão claro (L* ≥ LEITURA_CLARO) a pior janela do tamanho do corpo do cavalo também fica clara; com o chão abaixo disso (chuva), ela não escurece mais que 0,5; o pior pixel fica a 20 do contorno', function () {
+  var contorno = LZ4.claridade('#2e222f');
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var p = pisoRico(piso, cl), chao = LZ4.claridade(SP4.rampaDoPiso(piso, cl)[2]), min = Infinity;
+      Object.keys(p.L).forEach(function (c) { min = Math.min(min, p.L[c]); });
+      assert.ok(min >= contorno + 20, piso + '/' + cl + ': pior pixel em L* ' + min.toFixed(1) + ' (contorno ' + contorno.toFixed(1) + ') ' + JSON.stringify(p.cont));
+      if (chao >= LZ4.LEITURA_CLARO) assert.ok(p.janela >= LZ4.LEITURA_CLARO, piso + '/' + cl + ': chão claro (L* ' + chao.toFixed(1) + ') mas a pior janela 24 × 16 fica em ' + p.janela.toFixed(1));
+      else assert.ok(p.janela >= chao - 0.5, piso + '/' + cl + ': pior janela 24 × 16 em L* ' + p.janela.toFixed(1) + ' com o chão em ' + chao.toFixed(1));
+    });
+  });
+});
+test('piso rico: não há área escura sob o cavalo — os tons mais escuros que o chão são detalhe (até 12% de qualquer janela 24 × 16) e, onde o tom é uma cor de pelagem, até 8%', function () {
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var p = pisoRico(piso, cl), chao = LZ4.claridade(SP4.rampaDoPiso(piso, cl)[2]), pel = pelagensNoClima(cl);
+      var esc = maiorFracao(p, 24, 16, function (c) { return LZ4.claridade(c) < chao - 0.5; });
+      assert.ok(esc <= 0.12, piso + '/' + cl + ': ' + (100 * esc).toFixed(1) + '% de uma janela 24 × 16 em tons mais escuros que o chão');
+      var escPel = maiorFracao(p, 24, 16, function (c) { return LZ4.claridade(c) < chao - 0.5 && pel[c]; });
+      assert.ok(escPel <= 0.08, piso + '/' + cl + ': ' + (100 * escPel).toFixed(1) + '% de uma janela em tom escuro igual a uma pelagem');
+    });
+  });
+});
+test('piso rico: a sombra projetada do cavalo (1 degrau abaixo do chão, Luz.sombraDoChao) não é nenhum dos tons do piso, em nenhum piso e clima', function () {
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var r = SP4.rampaDoPiso(piso, cl), s = LZ4.sombraDoChao(r[2]), p = pisoRico(piso, cl);
+      assert.ok(r.indexOf(s.projetada) < 0, piso + '/' + cl + ': a sombra projetada ' + s.projetada + ' é um tom do piso ' + r.join(' '));
+      assert.ok(!p.cont[s.projetada], piso + '/' + cl + ': o ladrilho tem ' + p.cont[s.projetada] + ' pixels na cor da sombra projetada');
+      // e a elipse (22 × 2) nunca fica com mais de 1/4 sobre pixels tão ou mais escuros que ela
+      var ls = LZ4.claridade(s.projetada), m = maiorFracao(p, 22, 2, function (c) { return LZ4.claridade(c) <= ls + 0.5; });
+      assert.ok(m <= 0.25, piso + '/' + cl + ': ' + (100 * m).toFixed(0) + '% de uma faixa 22 × 2 tão escura quanto a sombra');
+    });
+  });
+});
+test('piso rico: a divisória das raias não é nenhum dos tons do piso e fica a 10 ou mais de L* do chão, em todo piso e clima', function () {
+  PISOS_R.forEach(function (piso) {
+    CLIMAS_R.forEach(function (cl) {
+      var r = SP4.rampaDoPiso(piso, cl), d = SP4.corDaDivisoria(piso, cl);
+      assert.ok(r.indexOf(d) < 0, piso + '/' + cl + ': a divisória ' + d + ' é um tom do piso ' + r.join(' '));
+      assert.ok(Math.abs(LZ4.claridade(d) - LZ4.claridade(r[2])) >= 10, piso + '/' + cl + ': divisória ' + d + ' perto demais do chão ' + r[2]);
+    });
+  });
+});
+test('piso rico: o desenho em fatias (o aquecimento) dá os mesmos pixels do desenho de uma vez; não usa Math.random; emenda em x', function () {
+  var mr = Math.random; Math.random = function () { throw new Error('Math.random no piso'); };
+  try {
+    // dois módulos novos (o cache do desenho é do módulo): num, de uma vez; no outro, passo a passo
+    var cam = require.resolve('../src/sprites.js');
+    function novo() { delete require.cache[cam]; var m = require('../src/sprites.js'); delete require.cache[cam]; return m; }
+    PISOS_R.forEach(function (piso) {
+      var A = novo(), B = novo(), inteiro = A.tonsDoPiso(piso), passos = B.passosPiso(piso, []);
+      assert.ok(passos.length >= 16, piso + ': o desenho em ' + passos.length + ' passos');
+      // no meio do caminho o desenho ainda não está pronto (os passos fazem mesmo o trabalho)
+      passos.slice(0, passos.length - 1).forEach(function (f) { f(); });
+      assert.strictEqual(B.passosPiso(piso, []).length, 1, piso + ': falta 1 passo');
+      passos[passos.length - 1]();
+      assert.strictEqual(B.passosPiso(piso, []).length, 0, piso + ': pronto, sem passos');
+      assert.deepStrictEqual(Array.from(B.tonsDoPiso(piso)), Array.from(inteiro), piso + ': em fatias ≠ de uma vez');
+    });
+    var t = SP4.tonsDoPiso('terra'), TW = SP4.PISO.TW, TH = SP4.PISO.TH, y, salto = 0, viz = 0;
+    assert.strictEqual(t.length, TW * TH);
+    // emenda: a troca de tom entre a última e a primeira coluna não é mais comum que entre duas colunas vizinhas do meio
+    for (y = 0; y < TH; y++) { if (t[y * TW] !== t[y * TW + TW - 1]) salto++; if (t[y * TW + 100] !== t[y * TW + 101]) viz++; }
+    assert.ok(salto <= viz * 1.5 + 8, 'emenda: ' + salto + ' trocas contra ' + viz + ' no meio');
+  } finally { Math.random = mr; }
+});
+section('Arte rica: cerquinha e varal');
+test('cerquinha e varal: 384 × 30, 2 quadros, só cores da mestra, sem o contorno 2e222f, e a cerquinha emenda nas pontas', function () {
+  var mestra = {}; Object.keys(LZ4.RAMPAS).forEach(function (r) { LZ4.RAMPAS[r].forEach(function (c) { mestra[c] = true; }); });
+  var V = SP4.VARAL;
+  assert.ok(V && V.W === 384 && V.H === 30, 'Sprites.VARAL');
+  Object.keys(V.BANDEIRAS).forEach(function (reg) {
+    var a = SP4.coresVaral(reg, 0), b = SP4.coresVaral(reg, 1), dif = 0, i, x, y;
+    assert.strictEqual(a.length, V.W * V.H); assert.strictEqual(b.length, V.W * V.H);
+    for (i = 0; i < a.length; i++) {
+      [a[i], b[i]].forEach(function (c) { if (c) { assert.ok(mestra[c], reg + ': ' + c + ' fora da mestra'); assert.notStrictEqual(c, '#2e222f', reg + ': contorno de figura no cenário'); } });
+      if (a[i] !== b[i]) { dif++; assert.ok(Math.floor(i / V.W) < V.H - 9, reg + ': o quadro 2 mexeu na cerquinha (linha ' + Math.floor(i / V.W) + ')'); }
+    }
+    assert.ok(dif > 50, reg + ': as bandeirolas não batem (' + dif + ' pixels mudam)');
+    // a cerquinha (as 8 linhas de baixo) repete a cada 6 px: a coluna 0 continua a 383 como a 6 continua a 5
+    for (y = V.H - 5; y < V.H; y++) for (x = 0; x < 6; x++) assert.strictEqual(a[y * V.W + x] === null, a[y * V.W + x + 378] === null, reg + ': emenda da cerquinha');
+    // 3 tons de madeira, pelo menos, nas ripas
+    var tons = {}; for (i = (V.H - 4) * V.W; i < (V.H - 3) * V.W; i++) if (a[i]) tons[a[i]] = true;
+    assert.ok(Object.keys(tons).length >= 3, reg + ': ripas com ' + Object.keys(tons).length + ' tons');
+  });
+  // uma região que não está na tabela usa as bandeirolas do Cerrado (nunca fica sem a camada)
+  assert.deepStrictEqual(SP4.coresVaral('nao-existe', 0), SP4.coresVaral('cerrado', 0));
+});
+
+section('Arte rica: retoque do Estábulo');
+test('retoque do Estábulo: máscara por material (nada muda nas caixas dos objetos nem na poeira dourada; no lampião só a luz entra e ninguém passa a tremular; só madeira e palha mudam), cores da mestra, determinístico', function () {
+  var AMBr = require('./retoque-estabulo.js'), W = 256, H = 160;
+  var TREME = ['fbb954', 'fbff86', 'ffffff'];   // a rampa do lampião do índice 2 para cima: o que o ciclo de cor faz tremular
+  var M = { lampioes: { rampa: ['cd683d', 'e6904e'].concat(TREME), caixas: [[58, 34, 70, 54]] }, brilho: { caixa: [176, 46, 194, 112] }, retoque: { chao: 112, luzes: [[64, 44], [186, 44]], fora: [[54, 56, 74, 100], [0, 84, 48, 132]] } };
+  function cena() {
+    var px = new Uint8ClampedArray(W * H * 4);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      // madeira em cima, palha embaixo; uma faixa de "ferro" (374e4a) que não é nenhum dos dois, fora de qualquer caixa
+      var h = y >= 112 ? 'fbb954' : (x >= 100 && x < 110 ? '374e4a' : (x % 9 === 0 ? '6e2727' : '9e4539')), i = (y * W + x) * 4;
+      if (x >= 62 && x < 67 && y >= 40 && y < 49) h = 'fbb954';   // a chama, dentro da caixa do lampião
+      if (x === 60 && y >= 36 && y < 52) h = 'cd683d';              // madeira clara dentro da caixa (índice 0 da rampa: não tremula)
+      px[i] = parseInt(h.slice(0, 2), 16); px[i + 1] = parseInt(h.slice(2, 4), 16); px[i + 2] = parseInt(h.slice(4, 6), 16); px[i + 3] = 255;
+    }
+    return px;
+  }
+  var mestra = {}; Object.keys(LZ4.RAMPAS).forEach(function (r) { LZ4.RAMPAS[r].forEach(function (c) { mestra[c] = true; }); });
+  var a = cena(), b = cena(), n = AMBr.retocaEstabulo(b, W, H, M), c2 = cena();
+  assert.ok(n > 1000, 'pixels mudados: ' + n);
+  assert.strictEqual(AMBr.retocaEstabulo(c2, W, H, M), n, 'determinístico');
+  assert.deepStrictEqual(Array.from(c2), Array.from(b));
+  var caixas = M.retoque.fora.concat([[175, 45, 195, 113]]), LAMP = [57, 33, 71, 55], mud = 0, madeira = 0, palha = 0, luzNaCaixa = 0;
+  function hexDe(px, i) { return [px[i], px[i + 1], px[i + 2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var i = (y * W + x) * 4, igual = a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
+    var hex = '#' + hexDe(b, i), naLamp = x >= LAMP[0] && y >= LAMP[1] && x < LAMP[2] && y < LAMP[3];
+    assert.ok(mestra[hex], hex + ' fora da mestra');
+    assert.strictEqual(b[i + 3], 255);
+    // na caixa do lampião, o conjunto dos pixels que tremulam é o mesmo: quem tremula não muda e ninguém vira um deles
+    if (naLamp) assert.strictEqual(TREME.indexOf(hexDe(a, i)) >= 0, TREME.indexOf(hexDe(b, i)) >= 0, 'o conjunto que tremula mudou em ' + x + ',' + y);
+    if (igual) continue;
+    mud++;
+    caixas.forEach(function (k) { assert.ok(!(x >= k[0] && y >= k[1] && x < k[2] && y < k[3]), 'mudou dentro da máscara em ' + x + ',' + y); });
+    if (naLamp) {   // ali só a luz entra (1 degrau mais claro), sem veio: o halo não tem buraco em volta da chama
+      assert.ok(LZ4.claridade('#' + hexDe(b, i)) > LZ4.claridade('#' + hexDe(a, i)), 'na caixa do lampião um pixel escureceu em ' + x + ',' + y);
+      luzNaCaixa++;
+    }
+    assert.ok(!(x >= 100 && x < 110 && y < 112), 'mudou o que não é madeira nem palha em ' + x + ',' + y);
+    if (y < 112) madeira++; else palha++;
+  }
+  assert.strictEqual(mud, n);
+  assert.ok(madeira > 300 && palha > 300, 'madeira ' + madeira + ', palha ' + palha);
+  assert.ok(luzNaCaixa > 100, 'o halo tem um buraco na caixa do lampião: só ' + luzNaCaixa + ' pixels acesos nela');
+  // a sombra na palha é rala e fica a meio caminho entre dois lampiões: a palha não escurece em mais de 15% do chão, e
+  // nada escurece na coluna de um lampião (aqui, x de 44 a 84)
+  var esc = 0, chaoN = 0, sobLamp = 0;
+  for (y = 112; y < H; y++) for (x = 0; x < W; x++) {
+    var j = (y * W + x) * 4; chaoN++;
+    if (LZ4.claridade('#' + hexDe(b, j)) < LZ4.claridade('#' + hexDe(a, j)) - 6) { esc++; if (x >= 44 && x < 84) sobLamp++; }
+  }
+  assert.ok(esc <= chaoN * 0.15, 'a palha escureceu em ' + (100 * esc / chaoN).toFixed(1) + '% do chão');
+  assert.ok(sobLamp <= 40 * 48 * 0.06, 'palha escurecida sob o lampião: ' + sobLamp + ' pixels');
+  // a luz do lampião: perto dele (fora da caixa) a tábua clareia 1 degrau; longe, não
+  function cor(px, x, y) { var i = (y * W + x) * 4; return [px[i], px[i + 1], px[i + 2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  var perto = 0, longe = 0;
+  for (y = 36; y < 52; y++) for (x = 46; x < 54; x++) { if (cor(b, x, y) === 'cd683d') perto++; }
+  for (y = 36; y < 52; y++) for (x = 140; x < 148; x++) { if (cor(b, x, y) === 'cd683d') longe++; }
+  assert.ok(perto > 40 && perto > longe * 4, 'tábuas claras perto do lampião ' + perto + ', longe ' + longe);
+  // sem a entrada de retoque ou com outro tamanho: nada muda
+  assert.strictEqual(AMBr.retocaEstabulo(cena(), W, H, { lampioes: M.lampioes }), 0);
+  assert.strictEqual(AMBr.retocaEstabulo(new Uint8ClampedArray(16), 2, 2, M), 0);
 });
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');

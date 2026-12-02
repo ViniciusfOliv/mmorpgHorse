@@ -24,21 +24,24 @@ export const CORES = {
 };
 
 export const MAPAS = {
+  // arte mais rica (2026-12-01, aprovada pelo Vinicius): 6 tons do ouro (W o y Y O R) em vez de 3 — reflexo em cima e à
+  // esquerda, o quadrado do meio em baixo-relevo (sombra em cima e à esquerda, luz embaixo e à direita) e a borda de
+  // baixo e da direita na sombra funda
   'moeda-ouro': [
     '................',
     '.....KKKKKK.....',
-    '...KKyyyyyyKK...',
-    '..KyyyyYYYYYOK..',
-    '.KyyYYYYYYYYYOK.',
-    '.KyYYYOOOOYYYOK.',
-    '.KyYYOyYYYOYYOK.',
-    '.KYYYOYYYYOYYOK.',
-    '.KYYYOYYYYOYOOK.',
-    '.KYYYOYYYYOYOOK.',
-    '.KYYYYOOOOYYOOK.',
-    '.KYYYYYYYYYOOOK.',
-    '..KOYYYYYYOOOK..',
-    '...KKOOOOOOKK...',
+    '...KKooyyYYKK...',
+    '..KooWyyYYYYOK..',
+    '..KoWyyYYYYYOK..',
+    '.KyyYOOOOOOYYOK.',
+    '.KyyYOYYYYyYYOK.',
+    '.KyYYOYYYYyYYOK.',
+    '.KyYYOYYYYyYOOK.',
+    '.KyYYOYYYYyYOOK.',
+    '.KYYYOyyyyyYORK.',
+    '..KYYYYYYOOORK..',
+    '..KYYYOOOOORRK..',
+    '...KKOOORRRKK...',
     '.....KKKKKK.....',
     '................',
   ],

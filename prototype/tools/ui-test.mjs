@@ -588,14 +588,36 @@ try {
         if (!(a.passos > 0) || a.feitos !== a.passos) problems.push(`${label}: aquecimento incompleto ${JSON.stringify(a)}`)
         const clima = await pg.evaluate(() => window.__galope.ui.lobby.cond.weather)
         const antes = await recoloridos(pg)
+        // arte mais rica (2026-12-01): o piso rico (ladrilho de 256 px) também fica pronto na tela Largar — o desenho e a
+        // pintura nos 4 climas —, e o toque não pinta nenhum ladrilho (era +110 a +140 ms no 1º quadro com a CPU 4× mais lenta)
+        const ladrilhos = (pp) => pp.evaluate(() => window.Sprites.cacheStats().ladrilhos)
+        const lad0 = await ladrilhos(pg)
+        if (!(lad0 >= 4)) problems.push(`${label}: o aquecimento não pintou o piso nos 4 climas (${lad0} ladrilhos)`)
         await pg.getByRole('button', { name: /^Largar/ }).click()
         await pg.waitForSelector('#pista')
         const depois = await recoloridos(pg)
         if (depois !== antes) problems.push(`${label}: o toque recoloriu ${depois - antes} quadros (clima inicial ${clima})`)
-        notes[label] = { aquecimento: a, clima, antes, depois }
+        await pg.waitForFunction(() => window.RaceFx._stats.quadros >= 3, null, { timeout: 10000 })
+        const lad1 = await ladrilhos(pg), pisoMs = await pg.evaluate(() => window.RaceFx._stats.pisoMs)
+        if (lad1 !== lad0) problems.push(`${label}: o toque pintou ${lad1 - lad0} ladrilhos do piso (clima inicial ${clima})`)
+        notes[label] = { aquecimento: a, clima, antes, depois, ladrilhos: lad1, pisoMs }
       }
     } catch (e) { problems.push(`${label}: ${e.message}`) }
     await pg.context().close()
+
+    // 0. o aquecimento geral (o das telas, com o jogo parado no Estábulo) deixa pronto o desenho do piso rico dos 3 pisos:
+    //    as corridas que não passam pela tela "Largar!" (ginásio, treino AFK, largada em 2º plano) também o acham feito
+    const pgq = await newPage(browser, { width: 390, height: 844 }, label + ' geral')
+    try {
+      await pgq.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await pgq.waitForSelector('#t-estabulo')
+      const falta0 = await pgq.evaluate(() => ['terra', 'grama', 'areia'].map((p) => window.Sprites.passosPiso(p, []).length))
+      await pgq.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 60000, polling: 250 })
+      const falta = await pgq.evaluate(() => ['terra', 'grama', 'areia'].map((p) => window.Sprites.passosPiso(p, []).length))
+      if (falta.some((n) => n !== 0)) problems.push(`${label}: depois do aquecimento geral ainda falta desenhar o piso (passos que faltam: terra, grama, areia = ${falta.join(', ')})`)
+      notes[label + ' geral'] = { faltavaNoInicio: falta0, faltaDepois: falta }
+    } catch (e) { problems.push(`${label} geral: ${e.message}`) }
+    await pgq.context().close()
 
     // a sala com o gêmeo (para a troca na preparação) e a Brasa; devolve a página na tela "Largar!"
     const abreSala = async (pp, gemeo) => {
@@ -626,6 +648,9 @@ try {
       await pn.waitForSelector('#pista')
       const depois = await recoloridos(pn)
       if (!(depois > antes)) problems.push(`${label}: sem o aquecimento, o toque devia recolorir ${JSON.stringify({ clima, antes, depois })}`)
+      // (e é o toque que pinta o piso: a conta dos ladrilhos mede de verdade)
+      const lad = await pn.evaluate(() => window.Sprites.cacheStats().ladrilhos)
+      if (!(lad >= 1)) problems.push(`${label}: sem o aquecimento, o toque devia pintar o piso (${lad} ladrilhos)`)
     } catch (e) { problems.push(`${label} sem: ${e.message}`) }
     await pn.context().close()
 
@@ -8059,6 +8084,36 @@ try {
         })))
         const iN = r.camadas.indexOf('natureza-frente'), iE = r.camadas.indexOf('etiquetas')
         if (iN < 0 || iE < 0 || iN > iE) problems.push(`[${label}] a camada da frente da natureza veio depois das etiquetas: ${r.camadas.join(' → ')}`)
+        // arte mais rica (2026-12-01): a cerquinha com o varal é do cenário — uma vez por quadro, antes da natureza da
+        // frente e das etiquetas —, na chuva (a LUT do clima) como no sol
+        const iV = r.camadas.indexOf('varal')
+        if (iV < 0 || iV > iN || r.camadas.filter((c) => c === 'varal').length !== 1) problems.push(`[${label}] a cerquinha e o varal fora de ordem (ou mais de uma vez no quadro): ${r.camadas.join(' → ')}`)
+        // nas 4 condições de clima, com curva e com subida: a camada está no quadro e não tem cor fora da mestra (na
+        // faixa dela, logo acima da cerca de trás, fora dos cavalos e das placas: só as colunas sem nada na frente contam)
+        const R64 = new Set(Object.values(await pg.evaluate(() => window.Luz.RAMPAS)).flat())
+        for (const [clima, tracado] of [['sol', 'curvas'], ['nublado', 'subidas'], ['chuva', 'curvas'], ['nevoa', 'subidas']]) {
+          await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
+          await pg.waitForSelector('#t-resultado')
+          await pg.locator('[data-acao="voltar"]').click()
+          await pg.waitForSelector('#t-correr')
+          await devArmar(pg, { seed: 4242, clima, piso: 'grama', tracado })
+          await abrirSala(pg)
+          await pg.getByRole('button', { name: /^Largar/ }).click()
+          await pg.waitForSelector('#pista')
+          await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida' && window.__galope.race._state.simT > 1.5, null, { timeout: 30000 })
+          const v = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => {
+            const cv = document.getElementById('pista'), s = window.__galope.race._state, L = s.lay, k = cv.width / L.artW
+            // a faixa do varal na reta (sem o arco): das bandeirolas ao pé da cerquinha
+            const V = window.Sprites.VARAL, y0 = L.laneTopArt - V.H - V.PE, d = cv.getContext('2d').getImageData(0, Math.round(y0 * k), cv.width, Math.round(V.H * k)).data, cores = {}
+            for (let i = 0; i < d.length; i += 4) { const h = '#' + ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1); cores[h] = (cores[h] || 0) + 1 }
+            ok({ camadas: window.RaceFx._stats.camadas.slice(), cores, clima: window.RaceFx._stats.climaCor })
+          })))
+          const total = Object.values(v.cores).reduce((a, b) => a + b, 0), fora = Object.entries(v.cores).filter(([c]) => !R64.has(c)).reduce((a, [, n]) => a + n, 0)
+          if (v.camadas.filter((c) => c === 'varal').length !== 1) problems.push(`[${label}] ${clima}/${tracado}: a cerquinha e o varal não saíram uma vez no quadro: ${v.camadas.join(' → ')}`)
+          // (os efeitos translúcidos que a pista já tem — rastro, balão — podem passar pela faixa: até 3% dos pixels)
+          if (fora > total * 0.03) problems.push(`[${label}] ${clima}/${tracado}: ${(100 * fora / total).toFixed(1)}% da faixa da cerquinha e do varal fora da mestra`)
+          r['varal-' + clima] = { tracado, foraPct: +(100 * fora / total).toFixed(2), cores: Object.keys(v.cores).length }
+        }
         notes[label] = r
       } catch (e) {
         problems.push(`[${label}] ` + e.message)

@@ -19,7 +19,8 @@
 // root = a pasta prototype/. Arquivo de arte ausente nunca falha: a parte correspondente fica vazia
 // (o molde inválido vira um aviso em `avisos`) e quem usa cai no desenho por código / no texto.
 import { readFile, readdir } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { decodePng, encodePng } from './png.mjs'
 import { REGIOES as PALETAS, quantizar, rgbDe } from './arte-paleta.mjs'
@@ -231,11 +232,24 @@ export function cenaComPontilhado(img, linhas = 24) {
   }
   return { width: W, height: H, rgba: out }
 }
+// Arte mais rica (2026-12-01): a cena do Estábulo embutida passa pelo retoque por código (veio na madeira, palha em mais
+// tons, luz dos lampiões; tools/retoque-estabulo.js, com a máscara por material do manifesto animacao.json). É feito aqui,
+// no build, e não no jogo: custo zero em tempo de jogo, e a animação ambiente, a vitrine e a cor do chão sob os cascos leem
+// todos a mesma imagem. O PNG final em assets/ fica como veio (o retoque é reprodutível e pode ser desligado tirando a
+// entrada "retoque" do manifesto). Devolve a imagem (a mesma, se não houver retoque).
+export function cenaRetocada(root, aba, img) {
+  if (aba !== 'estabulo') return img
+  const { retocaEstabulo } = createRequire(import.meta.url)('./retoque-estabulo.js')
+  const man = JSON.parse(readFileSync(join(root, 'assets', 'arte', 'animacao.json'), 'utf8'))
+  const rgba = new Uint8Array(img.rgba)
+  retocaEstabulo(rgba, img.width, img.height, man.imagens['telas/estabulo'])
+  return { width: img.width, height: img.height, rgba }
+}
 export async function lerTelas(root) {
   const dir = 'assets/arte/telas/finais', out = { cenas: {}, mapas: {} }
   for (const aba of ['estabulo', 'haras', 'loja', 'expedicao']) {
     const arq = join(root, dir, `cena-${aba}.png`)
-    if (existsSync(arq)) out.cenas[aba] = 'data:image/png;base64,' + encodePng(cenaComPontilhado(decodePng(await readFile(arq)))).toString('base64')
+    if (existsSync(arq)) out.cenas[aba] = 'data:image/png;base64,' + encodePng(cenaComPontilhado(cenaRetocada(root, aba, decodePng(await readFile(arq))))).toString('base64')
   }
   for (const g of ['fogo', 'agua', 'grama']) {
     const png = join(dir, `mapa-${g}.png`)
