@@ -83,7 +83,7 @@ duas vezes. A revisão final da frente foi feita em 2026-11-18; o defeito que el
 
 ## Desempenho
 - A primeira cópia do relevo das subidas obriga o navegador a rasterizar o quadro no meio do desenho: é o maior custo que sobra com subida na tela — `prototype/src/sprites.js` (`deslocaFaixa`).
-- Em densidade 2 o canvas segue grande quando a escala dos moldes não deixa reduzir (2240×1248 em 1280×800) — `prototype/src/game.js`.
+- Em densidade 2 o canvas da corrida segue grande no desktop (2240×1080 em 1280×800): fica assim por decisão do Vinicius (2026-12-03, V7). Medido: a cópia ampliada custa 0,6 ms por quadro (5 ms com CPU 4×, contra 3,5–4,5 ms nos celulares de 360 e 412 px); a troca (canvas do tamanho da arte e `image-rendering: pixelated`) tiraria a cópia e ~10 MB, mas mexe em ~8 testes que leem os pixels da pista. A `reducaoEscala` (com `CANVAS_MAX_PX`) não é mais chamada — `prototype/src/game.js`.
 - O teste de interface leva ~6 min; há contextos que reabrem a mesma página (candidatos: `curvas-paisagem`, `skills390-reduzido` e o trio em 1280×800) — `prototype/tools/ui-test.mjs`.
 
 ## Arquivos e configuração
