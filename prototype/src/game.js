@@ -115,7 +115,7 @@
 
   // Movimento: opção "Animações" do Perfil (state.settings.motion). 'sistema' (padrão) segue o
   // prefers-reduced-motion do aparelho; 'completas' e 'reduzidas' mandam. Toda checagem de movimento do
-  // jogo passa por reduced() — também o CSS, pela classe html.mov-reduzido (syncMotionClass).
+  // jogo passa por reduced() — também o CSS, pelas classes html.mov-reduzido e html.mov-completo (syncMotionClass).
   var MOTIONS = SV.MOTIONS;   // ['sistema', 'completas', 'reduzidas'] (save.js: o sanitize lê a mesma lista)
   var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function systemReduced() { return !!(motionQuery && motionQuery.matches); }
@@ -131,7 +131,8 @@
     if (reducedQuadro !== null) return reducedQuadro;
     var m = motionPref(); return m === 'reduzidas' || (m === 'sistema' && systemReduced());
   }
-  function syncMotionClass() { document.documentElement.classList.toggle('mov-reduzido', reduced()); }
+  // V7: as duas classes ficam sempre opostas depois do 1º render; antes dele, sem nenhuma, o CSS segue o aparelho
+  function syncMotionClass() { var r = reduced(), h = document.documentElement.classList; h.toggle('mov-reduzido', r); h.toggle('mov-completo', !r); }
   function dpr() { return Math.max(1, window.devicePixelRatio || 1); }
   // Grade de pixel da interface (guia de arte §2): 1 pixel de arte = s pixels do aparelho, com s inteiro tal que a
   // coluna do app (até 520 px de CSS) tenha pelo menos 240 pixels de arte (com o arredondamento puro, a densidade 3

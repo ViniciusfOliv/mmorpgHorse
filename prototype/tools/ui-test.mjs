@@ -47,7 +47,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine',
+  'crescimento-jogo', 'estabulo-vitrine', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -11540,7 +11540,8 @@ try {
             ['4.4', '.btn.apertado-demo', '.btn:not(.apertado-demo):not(.foco-demo):not(:disabled)'],
             ['4.5', '.btn--ouro.apertado-demo', '.btn--ouro:not(.apertado-demo):not(.foco-demo):not(:disabled)'],
             ['4.7', '.opcao[aria-pressed="false"].apertado-demo', '.opcao[aria-pressed="false"]:not(.apertado-demo):not(.foco-demo):not(:disabled)'],
-            ['4.7', '.opcao[aria-pressed="true"].apertado-demo', '.opcao[aria-pressed="true"]:not(.apertado-demo)']
+            ['4.7', '.opcao[aria-pressed="true"].apertado-demo', '.opcao[aria-pressed="true"]:not(.apertado-demo)'],
+            ['4.8', '.app-aba.apertado-demo', '.app-aba:not(.app-aba--ativa):not(.apertado-demo):not(.foco-demo)']
           ]
           const ap = await pg.evaluate((lista) => lista.map(([c, sa, sn]) => {
             const a = document.querySelector(`[data-componente="${c}"] .col--estreita ${sa}`), n = document.querySelector(`[data-componente="${c}"] .col--estreita ${sn}`)
@@ -14037,6 +14038,85 @@ try {
   // ---------------- o fluxo completo e os contextos antigos: um bloco por contexto (fluxo, fluxo-*) ----------------
   let goldBefore, after, trainGold   // do bloco fluxo, para o resumo do fim
   // ---------------- celular 390x844 ----------------
+  // V7 (pendências do celular, 2026-12-03): a barra de abas de baixo. O ícone fica na casa de 24 pixels de arte e o rótulo
+  // na altura de linha da legenda; com o --px de 1,5 ou mais (360x640 em densidade 2, 412 px em 2,625, tablet) os 56 px
+  // fixos não cabiam: a casa do ícone encolhia e o rótulo caía no bisel de baixo, cortado (o "ç" de Expedição, o "j" de
+  // Loja, o Estábulo inteiro no tablet). Confere em cada tamanho: a casa do ícone inteira, o rótulo entre a casa e o bisel
+  // de baixo (4 px), o conteúdo da página acima da barra; e, com mouse, o fundo da aba muda por cima (a atual não)
+  if (quer('abas-barra')) {
+    const label = 'abas-barra'
+    for (const [w, h, d] of [[360, 780, 3], [360, 640, 2], [390, 844, 3], [412, 915, 2.625], [768, 1024, 2]]) {
+      const tam = `${w}x${h}@${d}`
+      const pg = await newPage(browser, { width: w, height: h }, `${label} ${tam}`, { deviceScaleFactor: d, hasTouch: true })
+      try {
+        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await pg.waitForSelector('#t-estabulo')
+        const m = await pg.evaluate(() => {
+          const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px'))
+          const barra = document.querySelector('.app-abas').getBoundingClientRect()
+          const cont = parseFloat(getComputedStyle(document.querySelector('.app-conteudo')).paddingBottom)
+          return { px, barra: barra.height, cont, abas: [...document.querySelectorAll('.app-aba')].map((a) => {
+            const r = a.getBoundingClientRect(), ic = a.querySelector('.app-aba-icone').getBoundingClientRect(), rot = a.querySelector('.app-aba-rotulo')
+            const rr = rot.getBoundingClientRect()
+            return { id: a.getAttribute('data-id'), aba: [r.top, r.bottom], ic: [ic.top, ic.bottom], rot: [rr.top, rr.bottom], larga: rot.scrollWidth > rot.clientWidth }
+          }) }
+        })
+        for (const a of m.abas) {
+          if (a.ic[1] - a.ic[0] < m.px * 24 - 0.5) problems.push(`${label} ${tam}: a casa do ícone de ${a.id} encolheu (${(a.ic[1] - a.ic[0]).toFixed(1)} px, esperado ${(m.px * 24).toFixed(1)})`)
+          if (a.rot[0] < a.ic[1] - 0.5 || a.rot[1] > a.aba[1] - 4 + 0.5) problems.push(`${label} ${tam}: o rótulo de ${a.id} sai do lugar (rótulo ${a.rot.map((x) => x.toFixed(1))}, ícone até ${a.ic[1].toFixed(1)}, bisel de baixo em ${(a.aba[1] - 4).toFixed(1)})`)
+          if (a.rot[1] - a.rot[0] < m.px * 10 - 0.5) problems.push(`${label} ${tam}: o rótulo de ${a.id} mais baixo que a linha da legenda (${(a.rot[1] - a.rot[0]).toFixed(1)} px)`)
+          if (a.larga) problems.push(`${label} ${tam}: o rótulo de ${a.id} cortado na largura`)
+        }
+        if (m.barra < 56 - 0.5) problems.push(`${label} ${tam}: a barra de abas com ${m.barra} px (mínimo 56)`)
+        if (m.cont < m.barra + 16 - 0.5) problems.push(`${label} ${tam}: o fim da página (${m.cont} px) fica atrás da barra de abas (${m.barra} px)`)
+      } finally { await pg.context().close() }
+    }
+    // por cima com mouse: só a aba que não é a atual muda de fundo
+    const pg = await newPage(browser, { width: 390, height: 844 }, `${label} mouse`)
+    try {
+      await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+      await pg.waitForSelector('#t-estabulo')
+      const fundo = (id) => pg.locator(`.app-aba[data-id="${id}"]`).evaluate((a) => getComputedStyle(a).backgroundColor)
+      const antes = await fundo('correr'), antesAtiva = await fundo('estabulo')
+      await pg.locator('.app-aba[data-id="correr"]').hover()
+      if ((await fundo('correr')) === antes) problems.push(`${label}: a aba Correr não muda com o mouse por cima`)
+      await pg.locator('.app-aba[data-id="estabulo"]').hover()
+      if ((await fundo('estabulo')) !== antesAtiva) problems.push(`${label}: a aba atual muda com o mouse por cima`)
+    } finally { await pg.context().close() }
+  }
+
+  // V7: o movimento reduzido no CSS não depende do JavaScript. Antes do 1º render (nenhuma classe no <html>) vale o
+  // prefers-reduced-motion do aparelho; "Completas" (classe mov-completo) liga a animação mesmo com o aparelho pedindo
+  // menos; "Reduzidas" (mov-reduzido) desliga sempre. A sonda é a animação de entrada da vitrine (a única do CSS)
+  if (quer('movimento-css')) {
+    const label = 'movimento-css'
+    const anim = (pg, classes) => pg.evaluate((cl) => {
+      const h = document.documentElement, antes = h.className
+      h.classList.remove('mov-reduzido', 'mov-completo'); for (const c of cl) h.classList.add(c)
+      const d = document.createElement('div'); d.className = 'vit--entra-d'; d.innerHTML = '<div class="vit-cena"></div>'; document.body.appendChild(d)
+      const nome = getComputedStyle(d.firstChild).animationName
+      d.remove(); h.className = antes
+      return nome
+    }, classes)
+    for (const [mov, casos] of [['reduce', [[[], 'none'], [['mov-completo'], 'vit-entra-d'], [['mov-reduzido'], 'none']]],
+      ['no-preference', [[[], 'vit-entra-d'], [['mov-completo'], 'vit-entra-d'], [['mov-reduzido'], 'none']]]]) {
+      const pg = await newPage(browser, { width: 390, height: 844 }, `${label} ${mov}`, { reducedMotion: mov })
+      try {
+        for (const [cl, esperado] of casos) {
+          const n = await anim(pg, cl)
+          if (n !== esperado) problems.push(`${label}: aparelho ${mov}, classes [${cl.join(',') || 'nenhuma'}]: animação ${n} (esperado ${esperado})`)
+        }
+        // depois do render, o jogo põe a classe da escolha: "Seguir o sistema" no aparelho que pede menos fica mov-reduzido;
+        // senão, mov-completo
+        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await pg.waitForSelector('#t-estabulo')
+        const cls = await pg.evaluate(() => [document.documentElement.classList.contains('mov-reduzido'), document.documentElement.classList.contains('mov-completo')])
+        const esp = mov === 'reduce' ? [true, false] : [false, true]
+        if (cls[0] !== esp[0] || cls[1] !== esp[1]) problems.push(`${label}: aparelho ${mov}, depois do render: mov-reduzido ${cls[0]}, mov-completo ${cls[1]} (esperado ${esp})`)
+      } finally { await pg.context().close() }
+    }
+  }
+
   if (quer('fluxo')) {
   // newPage já espera Sprites.moldsReady === true (moldes do PixelLab embutidos pelo build e decodificados)
   const page = await newPage(browser, { width: 390, height: 844 }, 'mobile')

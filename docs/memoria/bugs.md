@@ -76,7 +76,8 @@ duas vezes. A revisão final da frente foi feita em 2026-11-18; o defeito que el
 
 ## Natureza, curvas e HUD
 - Na chuva, grama e terra ficam abaixo da meta de leitura do V4 (ΔL* 20 e 22, meta 25): com o degrau +3 fecharia (28), a decidir junto com o tom da terra — `prototype/src/luz.js` (`LEITURA_PASSOS`).
-- O CSS de movimento reduzido depende do JavaScript até o 1º render — `prototype/src/game.css` e `prototype/src/game.js`.
+- **Corrigido em 2026-12-03 (V7):** o CSS de movimento reduzido já não depende do JavaScript até o 1º render: sem classe no `<html>` vale o `prefers-reduced-motion` do aparelho, e o jogo põe `mov-reduzido` ou `mov-completo` ("Completas" liga a animação mesmo com o aparelho pedindo menos); bloco `movimento-css` — `prototype/src/game.css` e `prototype/src/game.js` (`syncMotionClass`).
+- **Corrigido em 2026-12-03 (V7):** a barra de abas de baixo cortava o rótulo com o `--px` de 1,5 ou mais (360 px em densidade 2, 412 px em 2,625, tablet): a casa do ícone (24 pixels de arte) mais o rótulo não cabiam nos 56 px fixos; o "ç" de Expedição e o "j" de Loja caíam no bisel e, no tablet, o rótulo do Estábulo sumia. A barra agora tem `--abas-alt` = max(56px, 34 pixels de arte + 12px), a casa do ícone não encolhe e o rótulo tem a altura de linha da legenda; as abas ganharam o hover (só com mouse) e o apertado dos botões; blocos `abas-barra` e `acabamento` (aba apertada na folha) — `prototype/src/game.css`.
 - O HUD mais alto (minimapa) encolhe as raias em telas de altura média (360×740: raia 22 → 20): decisão de layout a rever com o Vinicius — `prototype/src/game.js`.
 - Quando a subida começa dentro da tela, a hachura anda ao dobro da velocidade da câmera — `prototype/src/sprites.js`.
 

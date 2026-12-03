@@ -4,6 +4,10 @@
    Grade de pixel (guia de arte §2): molduras e sombras em múltiplos de --px (1 pixel de arte); o texto em Nunito
    (refino de 2026-11-23), nos tamanhos --t-*, também em múltiplos de --px. */
 :root {
+  /* V7: altura da barra de abas de baixo. A aba precisa do ícone na casa de 24 pixels de arte e do rótulo de 10 (34 em
+     --px), mais 12px de bisel, sombra e margens; 56px é o mínimo (densidade 2 e 3 da grade). Na densidade 2,625 (412 px) e
+     no tablet o --px cresce e a barra cresce junto, sem cortar o rótulo */
+  --abas-alt: max(56px, calc(var(--px) * 34 + 12px));
   /* cores (guia de arte §3, etapa 1b): toda cor é da Resurrect 64, pelos papéis fixos do guia; os véus translúcidos
      (--escuro-*, --veu, --brilho-*, --holofote) são da interface, não de sprite */
   color-scheme: dark;
@@ -715,7 +719,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
    --sombra e o friso --linha de 2 px (as peças da 3a), sem deixar a lista aparecer por baixo. O pedido de confirmação, o
    motivo do Confirmar travado e o .motivo do toque entram nela */
 .barra-acao--pontos {
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; padding: 14px 0 8px;
+  bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; padding: 14px 0 8px;
   display: flex; flex-direction: column; gap: 8px;
   background: linear-gradient(to bottom, var(--sombra) 0 2px, var(--linha) 2px 4px, var(--painel) 4px);
 }
@@ -732,7 +736,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .barra-botoes .btn { margin: 2px; padding-left: 8px; padding-right: 8px; }   /* "Poder A → B", Desfazer e Confirmar numa linha a 360 px com a Galmuri */
 /* o foco por teclado para acima da barra presa: a altura medida dela (--barra-pontos-alt, game.js) mais o que fica
    embaixo (a barra de abas do app e a área segura) e 8 px de folga */
-html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(64px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
+html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt) + 8px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) {
   .barra-acao--pontos { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
   html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(8px + var(--barra-pontos-alt, 80px)); }
@@ -1464,6 +1468,11 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(64px + var(--ba
 /* movimento reduzido: a classe vem do game.js (opção "Animações" do Perfil; "Seguir o sistema" usa
    prefers-reduced-motion), então "Completas" vale mesmo com o aparelho pedindo menos movimento */
 html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+/* V7: antes do 1º render (nenhuma das duas classes) vale o aparelho; depois, o jogo põe mov-reduzido ou mov-completo, e
+   mov-completo ("Completas", ou "Seguir o sistema" num aparelho sem pedido) desliga esta regra */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.mov-completo) *, html:not(.mov-completo) *::before, html:not(.mov-completo) *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
 /* o botão apertado continua descendo 2px com movimento reduzido: é retorno do toque, não animação (acabamento §7) */
 
 /* ---------- casca: cabeçalho fixo e barra de abas (abas e sub-telas) ---------- */
@@ -1477,17 +1486,17 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 .app-topo .logo-mini { flex: 1 1 auto; }
 .app-topo .saldo { padding: 6px 14px; }
 .app-perfil { flex: none; min-width: 40px; }
-.app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 /* barra de abas (§4.8): friso --linha e contorno --sombra do painel por fora (só a borda de dentro da tela aparece), sem
    rebites; uma coluna por aba (4 ou 5, com a Loja) */
 .app-abas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  height: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px;
   background: var(--painel);
   box-shadow: 0 -2px 0 0 var(--linha), 0 -4px 0 0 var(--sombra);
 }
-/* aba = botão (contorno, bisel em 3 tons e sombra de 4px) nos 56px da barra: 2px em cima para o contorno, 4px embaixo
+/* aba = botão (contorno, bisel em 3 tons e sombra de 4px) na altura da barra (--abas-alt): 2px em cima para o contorno, 4px embaixo
    para a sombra; dentro, o ícone de 32px e o rótulo de 12px entre os biséis */
 .app-aba {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
@@ -1499,8 +1508,10 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
     inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
     inset 0 2px 0 0 var(--linha-luz), inset 2px 0 0 0 var(--linha-luz);
 }
-.app-aba-icone { position: relative; font-size: 20px; line-height: 1; }
-.app-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* V7: o ícone é uma caixa flex do tamanho da imagem (sem a folga da linha de texto, que empurrava o rótulo para o bisel
+   de baixo e cortava o "ç" e o "j"); o rótulo tem a altura de linha da legenda, para as pernas das letras caberem */
+.app-aba-icone { position: relative; flex: none; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
+.app-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-7); }
 /* aba atual: encaixa (sem a sombra de baixo), com a marca de ouro de 2px no topo no lugar do bisel claro */
 .app-aba--ativa {
   color: var(--ouro); background: var(--painel-3);
@@ -1509,12 +1520,22 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
     inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
     inset 0 2px 0 0 var(--ouro), inset 2px 0 0 0 var(--linha-luz);
 }
+/* V7: retorno do toque das abas, como o .btn: por cima (só onde há mouse; no toque o hover ficaria preso) o fundo
+   --painel-3; apertada desce 2px e a sombra de baixo some. A aba atual não muda (tocar nela não leva a outro lugar) */
+@media (hover: hover) { .app-aba:not(.app-aba--ativa):hover { background: var(--painel-3); } }
+.app-aba:not(.app-aba--ativa):active, .app-aba.apertado-demo {
+  transform: translateY(2px);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
+    inset 0 2px 0 0 var(--linha-luz), inset 2px 0 0 0 var(--linha-luz);
+}
 .app-aba--ponto .app-aba-icone::after {
   content: ''; position: absolute; top: 2px; right: -6px; width: 8px; height: 8px; background: var(--ouro);
 }
 .app-aba:focus-visible, .app-aba.foco-demo { outline-offset: -3px; }
 /* o foco por teclado nunca fica atrás do cabeçalho fixo nem da barra de abas */
-html.app-com-abas { scroll-padding: calc(56px + var(--sat)) 0 calc(72px + env(safe-area-inset-bottom, 0px)); }
+html.app-com-abas { scroll-padding: calc(56px + var(--sat)) 0 calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) {
   /* barra lateral: o friso e o contorno à direita; cada aba é um botão de 48px na linha de 56px */
   .app-abas {
@@ -1559,7 +1580,7 @@ html.dev-ativo.app-com-abas { scroll-padding-top: calc(80px + var(--sat)); }
 }
 .dev-botao:hover:not(:disabled) { background: var(--perda); filter: brightness(1.1); }
 .dev-botao--armado { box-shadow: 0 0 0 2px var(--sombra), 0 0 0 4px var(--ouro); }
-html.app-com-abas .dev-botao { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+html.app-com-abas .dev-botao { bottom: calc(var(--abas-alt) + 12px + env(safe-area-inset-bottom, 0px)); }
 .dev-espaco { height: 72px; }
 /* telas cheias (largada): a barra de ação fixa sobe acima do botão DEV em vez de ficar coberta por ele */
 html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
@@ -1590,8 +1611,8 @@ html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-are
 .dev-armado { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-3); }
 .dev-armado--on { color: var(--ouro-claro); }
 /* a barra presa dos pontos (aba Status) sobe acima do botão DEV, que fica sobre a barra de abas */
-html.dev-ativo .barra-acao--pontos { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
-html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(128px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
+html.dev-ativo .barra-acao--pontos { bottom: calc(var(--abas-alt) + 64px + env(safe-area-inset-bottom, 0px)); }
+html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt) + 72px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) {
   html.dev-ativo .app-abas { top: calc(24px + var(--sat)); padding-top: 0; }
   html.app-com-abas .dev-botao { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
