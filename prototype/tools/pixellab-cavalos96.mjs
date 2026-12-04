@@ -16,7 +16,12 @@
 //                             (galope-esqueleto.mjs): 12 quadros cada, nas MESMAS fases de pata.
 // Cada etapa tenta até 3 seeds (base, +100, +200) e para na 1ª que passa nos critérios automáticos; reprovadas as 3,
 // fica a de menos reprovações, marcada (quem decide é o Vinicius, na folha). O esqueleto não tem seed: 1 tentativa.
-// Seeds: mestres 6101 + p; versões 6401 + 3e + p (p = esguio 0, padrao 1, robusto 2; e = chamas 0, ondas 1, folhas 2).
+// Seeds e detalhe (receita 3, 2026-12-04; p = esguio 0, padrao 1, robusto 2; e = chamas 0, ondas 1, folhas 2):
+//   mestres: retrato e parado 6101 + p em detalhe alto (os crus da receita 1), corrida 6601 + p em detalhe médio (os da
+//   receita 2, que acertam mais as cores pedidas), ciclos 7101 + p (galope novo, sem chão nem sombra);
+//   versões: 6701 + 3e + p em todas as etapas.
+// Escolha manual: novos96/escolha.json ({ "<chave>": { "<etapa>": "<nome do cru sem extensão>" } }) fixa o cru de uma
+// etapa (de qualquer receita), sem chamar a API; o Vinicius escolhe na folha.
 //
 // Critérios (por tentativa): forma (validar), pernas (4 no retrato e no parado; ≥ 2 em todo quadro do galope), mesmo
 // corpo contra o mestre (versões; |Δ| ≤ 3 px), e nos ciclos: suspensão (algum quadro com os cascos acima do chão do
@@ -64,6 +69,7 @@ const TEXTO_PORTE = {
   padrao: 'balanced medium build horse inspired by the Campolina breed, average proportions, slightly convex head profile, medium length neck and legs, well proportioned body',
   robusto: 'very short stocky heavy draft-type horse inspired by the Crioulo breed, massive barrel-shaped body that is very wide and very deep, very short thick sturdy legs that are shorter than the depth of the body, short very thick muscular neck, broad wide chest, low heavy stance close to the ground, large heavy head, full thick mane, clearly much lower, wider and heavier than an average horse',
 };
+export const DETALHE = { retrato: 'highly detailed', parado: 'highly detailed', corrida: 'medium detail' };
 export const POSES96 = {
   retrato: `standing still horse, ${PERNAS_SEPARADAS}, no rider, no saddle, no bridle`,
   parado: `horse standing still, ${PERNAS_SEPARADAS}, with a small jockey riding, ${JOQUEI96}`,
@@ -71,7 +77,8 @@ export const POSES96 = {
 };
 const REFORCO_MESTRE = 'bright green (#00ff00) long straight mane and tail clearly visible';
 // a aparência para o esqueleto (o movimento vem dos esqueletos, não do texto)
-const APARENCIA = item => `racehorse, red coat with dark red shading, green ${CRINAS[item.estilo].replace(/^mane and tail /, 'mane and tail ')}, small jockey in yellow silks and yellow helmet with pink skin, grey saddle`;
+// receita 3: sem chão e sem sombra (a receita 2 saiu com a sombra do chão desenhada sob as patas)
+const APARENCIA = item => `racehorse, red coat with dark red shading, green ${CRINAS[item.estilo].replace(/^mane and tail /, 'mane and tail ')}, small jockey in yellow silks and yellow helmet with pink skin, grey saddle, no ground, no shadow, no cast shadow, transparent background`;
 
 export function pedidoPixflux(item, etapa, seed, guiaBuf) {
   const crina = CRINAS[item.estilo], pose = POSES96[etapa], porte = TEXTO_PORTE[item.porte];
@@ -80,7 +87,7 @@ export function pedidoPixflux(item, etapa, seed, guiaBuf) {
     : `side view, facing right, ${crina}, ${porte}, ${pose}, ${crina} clearly visible and distinct, ${COR}`;
   const corpo = {
     description, image_size: { width: LADO, height: LADO }, view: 'side', direction: 'east',
-    outline: 'single color black outline', shading: 'basic shading', detail: 'medium detail', no_background: true, seed,
+    outline: 'single color black outline', shading: 'basic shading', detail: item.mestre ? DETALHE[etapa] : 'medium detail', no_background: true, seed,
   };
   if (guiaBuf) { corpo.init_image = imagem(guiaBuf); corpo.init_image_strength = FORCA_GUIA; }
   return corpo;
@@ -105,14 +112,16 @@ export function itensDaFase(fase, only = null) {
     : PORTES.flatMap(p => ESTILOS.map(e => [p, e]));
   const itens = pares.map(([porte, estilo]) => {
     const p = PORTES.indexOf(porte), mestre = estilo === 'lisa';
-    // receita 2 (detalhe médio, 2026-12-04): seeds novas (a receita 1 usou 6101–6303 nos mestres)
-    return { chave: `${porte}-${estilo}`, porte, estilo, mestre, seedBase: mestre ? 6601 + p : 6701 + 3 * ESTILOS.indexOf(estilo) + p, chaveMestre: mestre ? null : `${porte}-lisa` };
+    const v = 6701 + 3 * ESTILOS.indexOf(estilo) + p;
+    const seeds = mestre ? { retrato: 6101 + p, parado: 6101 + p, corrida: 6601 + p, ciclo: 7101 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
+    return { chave: `${porte}-${estilo}`, porte, estilo, mestre, seedBase: seeds.retrato, seeds, chaveMestre: mestre ? null : `${porte}-lisa` };
   });
   return only ? itens.filter(it => it.porte === only || it.chave === only) : itens;
 }
 // a pose de corrida varia muito de cor entre seeds e é dela que saem as cores dos 24 quadros: 5 tentativas
-export const TENTATIVAS_CORRIDA = 5;
-export const seedsDe = (item, etapa) => Array.from({ length: etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seedBase + PASSO_SEED * k);
+// (receita 3: 8; o robusto reprovou as 5 da receita 2)
+export const TENTATIVAS_CORRIDA = 8;
+export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
 
 // ---------------------------------------------------------------- papéis
 export function decodificar(buf, onde) {
@@ -121,8 +130,12 @@ export function decodificar(buf, onde) {
   return d;
 }
 /** Classifica um grupo de imagens (uma geração) em papéis: { quadros, tons, ruins }. */
-export function classificar(bufs, comJoquei, onde, contorno) {
-  const { fams } = corrigirGrupo(bufs.map((b, i) => classificarFamilias(decodificar(b, `${onde} ${i}`).rgba, LADO, LADO)), { comJoquei });
+export function classificar(bufs, comJoquei, onde, contorno, { semChao = false } = {}) {
+  const { fams } = corrigirGrupo(bufs.map((b, i) => {
+    const { rgba } = decodificar(b, `${onde} ${i}`);
+    if (semChao) tirarSombra(rgba, LADO, LADO);
+    return classificarFamilias(rgba, LADO, LADO);
+  }), { comJoquei });
   const tons = limiaresDeTons(fams);
   const quadros = fams.map(f => posProcessar(f, tons, { comJoquei, contorno }));
   const ruins = [];
@@ -207,6 +220,51 @@ export function melhor(tentativas) {
 }
 
 // ---------------------------------------------------------------- limpeza dos ciclos
+/**
+ * Tira a sombra de chão que o animador desenha sob as patas (receita 2, 2026-12-04): nas 4 linhas de baixo da figura,
+ * um trecho opaco com 7 px ou mais de largura é sombra, menos os pixels logo abaixo de uma pata (o casco que pisa na
+ * sombra), que descem no máximo 2 linhas. Trabalha no RGBA cru, antes da classificação. Devolve quantos px tirou.
+ */
+export function tirarSombra(rgba, w, h, { largura = 7, faixa = 4, desce = 2 } = {}) {
+  const op = (x, y) => rgba[(y * w + x) * 4 + 3] >= 128;
+  let fundo = -1;
+  for (let y = h - 1; y >= 0 && fundo < 0; y--) for (let x = 0; x < w; x++) if (op(x, y)) { fundo = y; break; }
+  if (fundo < 0) return 0;
+  const desceu = new Uint8Array(w);
+  let n = 0;
+  for (let y = Math.max(1, fundo - faixa + 1); y <= fundo; y++) {
+    for (let x = 0; x < w;) {
+      if (!op(x, y)) { x++; continue; }
+      let f = x;
+      while (f < w && op(f, y)) f++;
+      if (f - x >= largura) for (let k = x; k < f; k++) {
+        if (op(k, y - 1) && desceu[k] < desce) { desceu[k]++; continue; }   // casco pisando na sombra
+        rgba[(y * w + k) * 4 + 3] = 0; n++;
+      }
+      x = f;
+    }
+  }
+  // depois, os pedaços soltos perto do chão (sem ligação com a figura acima da faixa): restos de sombra
+  const zona = fundo - faixa - 1, visto = new Uint8Array(w * h);
+  for (let y0 = Math.max(0, zona); y0 <= fundo; y0++) for (let x0 = 0; x0 < w; x0++) {
+    if (!op(x0, y0) || visto[y0 * w + x0]) continue;
+    const pilha = [y0 * w + x0], comp = [];
+    let preso = false;
+    visto[y0 * w + x0] = 1;
+    while (pilha.length) {
+      const i = pilha.pop(), x = i % w, y = (i - x) / w;
+      comp.push(i);
+      if (y < zona) preso = true;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || visto[ny * w + nx] || !op(nx, ny)) continue;
+        visto[ny * w + nx] = 1; pilha.push(ny * w + nx);
+      }
+    }
+    if (!preso && comp.length <= 60) for (const i of comp) { rgba[i * 4 + 3] = 0; n++; }
+  }
+  return n;
+}
 /** Registra os quadros na horizontal pela coluna da sela (a mediana do ciclo). Devolve quantos px cada um andou. */
 export function registrar(qs) {
   const xs = qs.map(idx => { const a = ancoras(idx, LADO, LADO); return a.saddle ? a.saddle[0] : null; });
@@ -300,6 +358,7 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
   const gasto = lerJson(gastoArq, { geracoes: 0, chamadas: 0, rodadas: [] });
   if (typeof gasto.geracoes !== 'number' || !(gasto.geracoes >= 0)) throw new Error(`${rel(gastoArq)} ilegível: não sigo`);
   const registro = lerJson(critArq, { itens: {} });
+  const escolha = lerJson(path.join(DIR_NOVOS, 'escolha.json'), {});
   const rodada = { inicio: new Date().toISOString(), fase, only, geracoes: 0, chamadas: 0 };
   const orc = criarOrcamento(teto, {
     gasto: gasto.geracoes, log,
@@ -321,7 +380,7 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
       if (varios) for (let i = 0; fs.existsSync(path.join(DIR_RAW, `${base}-${i}.png`)); i++) bufs.push(fs.readFileSync(path.join(DIR_RAW, `${base}-${i}.png`)));
       else if (fs.existsSync(path.join(DIR_RAW, base + '.png'))) bufs.push(fs.readFileSync(path.join(DIR_RAW, base + '.png')));
       log(`    ${rotulo}: reaproveitado de ${rel(arq)}`);
-      return { json: reg.resposta, bufs, cru: true };
+      return { json: reg.resposta, bufs, cru: true, pedido: reg.pedido };
     }
     if (plano) { planejado += CUSTO[ep]; log(`    ${rotulo}: ${ep} (~${CUSTO[ep]} geração(ões))`); return null; }
     const it = { rotulo, geracoes: 0 };
@@ -347,7 +406,16 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
     fs.writeFileSync(arq, JSON.stringify({ endpoint: ep, data: new Date().toISOString(), pedido: semBase64(corpo), resposta }, null, 2) + '\n');
     if (varios) bufs.forEach((b, i) => fs.writeFileSync(path.join(DIR_RAW, `${base}-${i}.png`), b));
     else if (bufs[0]) fs.writeFileSync(path.join(DIR_RAW, base + '.png'), bufs[0]);
-    return { json: resposta, bufs };
+    return { json: resposta, bufs, pedido: semBase64(corpo) };
+  }
+  // o cru escolhido à mão na folha (novos96/escolha.json): de qualquer receita, sem conferir o pedido nem chamar a API
+  function cruFixo(base, varios) {
+    const arq = path.join(DIR_RAW, base + '.json');
+    if (!fs.existsSync(arq)) throw new ErroApi(`escolha.json aponta ${base}, que não existe em raw96/`, { fatal: true });
+    const reg = JSON.parse(fs.readFileSync(arq, 'utf8')), bufs = [];
+    if (varios) for (let i = 0; fs.existsSync(path.join(DIR_RAW, `${base}-${i}.png`)); i++) bufs.push(fs.readFileSync(path.join(DIR_RAW, `${base}-${i}.png`)));
+    else bufs.push(fs.readFileSync(path.join(DIR_RAW, base + '.png')));
+    return { json: reg.resposta, bufs, pedido: reg.pedido, seed: reg.pedido && reg.pedido.seed };
   }
 
   const res = { ok: 0, reprovados: 0, incompletos: 0, parada: null };
@@ -368,10 +436,11 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
       for (const etapa of ['retrato', 'parado', 'corrida']) {
         const guia = item.mestre ? null : mestreCru(etapa);
         const mestreQ = guia && etapa !== 'corrida' ? classificar([guia], etapa !== 'retrato', `${item.chaveMestre}/${etapa}`, false).quadros[0].idx : null;
-        const tentativas = [];
-        for (const seed of seedsDe(item, etapa)) {
-          const base = `${item.chave}-${etapa}-s${seed}`, corpo = pedidoPixflux(item, etapa, seed, guia);
-          const r = await chamarOuCru(PIXFLUX, base, corpo, `${item.chave}/${etapa} seed ${seed}`, false);
+        const tentativas = [], fixo = escolha[item.chave] && escolha[item.chave][etapa];
+        for (let seed of fixo ? [null] : seedsDe(item, etapa)) {
+          const base = fixo || `${item.chave}-${etapa}-s${seed}`;
+          const r = fixo ? cruFixo(fixo, false) : await chamarOuCru(PIXFLUX, base, pedidoPixflux(item, etapa, seed, guia), `${item.chave}/${etapa} seed ${seed}`, false);
+          if (fixo) { seed = r.seed; log(`    ${item.chave}/${etapa}: escolhida à mão (${fixo})`); }
           if (!r) { tentativas.push({ seed, base, planejada: true }); break; }
           if (r.erro || !r.bufs.length) { tentativas.push({ seed, base, ok: false, motivo: r.erro || 'sem imagem' }); continue; }
           const q = classificar(r.bufs, etapa !== 'retrato', `${item.chave}/${etapa}`, etapa === 'corrida');
@@ -381,7 +450,7 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
           if (t.ok) break;
         }
         const m = melhor(tentativas);
-        reg.etapas[etapa] = { tentativas: tentativas.map(({ _buf, _q, ...t }) => t), escolhida: m ? { seed: m.seed, base: m.base, ok: !!m.ok } : null };
+        reg.etapas[etapa] = { tentativas: tentativas.map(({ _buf, _q, ...t }) => t), escolhida: m ? { seed: m.seed, base: m.base, ok: !!m.ok, ...(fixo ? { manual: true } : {}) } : null };
         if (!m) { if (plano) continue; incompleto = true; break; }
         esc[etapa] = m;
       }
@@ -406,32 +475,36 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
       reg.etapas.esqueleto = { ok: true, base: baseRig, juntas: rig.rig.length };
       // os dois ciclos
       for (const modo of ['cruzeiro', 'esforco']) {
-        const tentativas = [];
-        for (const seed of seedsDe(item)) {
-          const s = seed + (modo === 'esforco' ? 50 : 0), base = `${item.chave}-${modo}-c${esc.corrida.seed}-s${s}`;
-          const r = await chamarOuCru(ESQUELETO, base, pedidoCiclo(item, esc.corrida._buf, rig, modo, s), `${item.chave}/${modo} seed ${s}`, true);
+        const tentativas = [], fixo = escolha[item.chave] && escolha[item.chave][modo];
+        for (const seed of fixo ? [null] : seedsDe(item)) {
+          let s = seed + (modo === 'esforco' ? 50 : 0);
+          const base = fixo || `${item.chave}-${modo}-c${esc.corrida.seed}-s${s}`;
+          const r = fixo ? cruFixo(fixo, true) : await chamarOuCru(ESQUELETO, base, pedidoCiclo(item, esc.corrida._buf, rig, modo, s), `${item.chave}/${modo} seed ${s}`, true);
+          if (fixo) { s = r.seed; log(`    ${item.chave}/${modo}: escolhido à mão (${fixo})`); }
           if (!r) { tentativas.push({ seed: s, base, planejada: true }); break; }
           if (r.erro || !r.bufs.length) { tentativas.push({ seed: s, base, ok: false, motivo: r.erro || 'sem quadros' }); continue; }
-          const q = classificar(r.bufs, true, `${item.chave}/${modo}`, true);
-          const t = { seed: s, base, criterios: criteriosCiclo(modo, q), _bufs: r.bufs };
+          const q = classificar(r.bufs, true, `${item.chave}/${modo}`, true, { semChao: true });
+          // as juntas de cada quadro, do próprio pedido (vale para um cru de outra receita, com outro movimento)
+          const kp = (r.pedido && r.pedido.keypoints || []).map(f => Object.fromEntries(f.map(j => [j.label, [j.x * LADO, j.y * LADO]])));
+          const t = { seed: s, base, criterios: criteriosCiclo(modo, q), _bufs: r.bufs, _kp: kp };
           t.ok = t.criterios.every(c => c.ok); tentativas.push(t);
           log(`    ${item.chave}/${modo} seed ${s}: ${t.ok ? 'OK' : 'reprovado: ' + falhas(t).map(c => `${c.criterio} (${c.valor})`).join('; ')}`);
           if (t.ok) break;
         }
         const m = melhor(tentativas);
-        reg.etapas[modo] = { tentativas: tentativas.map(({ _bufs, ...t }) => t), escolhida: m ? { seed: m.seed, base: m.base, ok: !!m.ok } : null };
+        reg.etapas[modo] = { tentativas: tentativas.map(({ _bufs, _kp, ...t }) => t), escolhida: m ? { seed: m.seed, base: m.base, ok: !!m.ok, ...(fixo ? { manual: true } : {}) } : null };
         if (m) esc[modo] = m;
       }
       if (!esc.cruzeiro || !esc.esforco) { reg.incompleto = 'ciclo sem tentativa'; res.incompletos++; continue; }
       // finais: os papéis de cada geração; os dois ciclos juntos num grupo só (mesma 1ª imagem: os mesmos tons)
       const retrato = classificar([esc.retrato._buf], false, `${item.chave}/retrato`, false);
       const parado = classificar([esc.parado._buf], true, `${item.chave}/parado`, false);
-      const ciclos = classificar([...esc.cruzeiro._bufs, ...esc.esforco._bufs], true, `${item.chave}/ciclos`, true);
+      const ciclos = classificar([...esc.cruzeiro._bufs, ...esc.esforco._bufs], true, `${item.chave}/ciclos`, true, { semChao: true });
       const nc = esc.cruzeiro._bufs.length, cr = ciclos.quadros.slice(0, nc).map(q => q.idx), ef = ciclos.quadros.slice(nc).map(q => q.idx);
       const limpeza = { registro: [], longe: 0, soltos: 0 };
       for (const [modo, qs] of [['cruzeiro', cr], ['esforco', ef]]) {
         limpeza.registro.push(...registrar(qs));
-        const { px } = cicloGalope(rig.frames[0], modo, qs.length, LADO);
+        const px = esc[modo]._kp.length === qs.length ? esc[modo]._kp : cicloGalope(rig.frames[0], modo, qs.length, LADO).px;
         const chao = Math.max(...qs.map(idx => ancoras(idx, LADO, LADO).footY));
         qs.forEach((idx, i) => { limpeza.longe += sombrearLonge(idx, px[i], chao); limpeza.soltos += limparSoltos(idx); });
       }

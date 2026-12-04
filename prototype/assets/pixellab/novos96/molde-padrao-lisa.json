@@ -2,30 +2,30 @@
   "estilo": "padrao-lisa",
   "w": 96,
   "h": 96,
-  "footY": 86,
+  "footY": 83,
   "frames": 12,
   "esforco": 12,
-  "larguraUtil": 86,
+  "larguraUtil": 80,
   "metodo": "esqueleto",
   "limiares": {
     "retrato": {
       "pelagem": {
-        "limiar": 35,
+        "limiar": 37,
         "procedural": false
       },
       "crina": {
-        "limiar": 41,
+        "limiar": 67,
         "procedural": false
       }
     },
     "parado": {
       "pelagem": {
-        "limiar": 29,
-        "procedural": false
+        "limiar": 27,
+        "procedural": true
       },
       "crina": {
-        "limiar": 85,
-        "procedural": false
+        "limiar": 139,
+        "procedural": true
       }
     },
     "ciclos": {
@@ -40,39 +40,39 @@
     }
   },
   "seeds": {
-    "retrato": 6602,
-    "parado": 6802,
+    "retrato": 6102,
+    "parado": 6102,
     "corrida": 6602,
-    "cruzeiro": 6602,
-    "esforco": 6652
+    "cruzeiro": 7202,
+    "esforco": 7152
   },
   "gerado": "2026-12-04",
   "ancoras": {
-    "retrato": {"footY":86,"nose":[90,27],"rear":[7,42],"saddle":null,"bbox":{"x":5,"y":7,"w":86,"h":80},"olho":[86,21]},
-    "parado": {"footY":69,"nose":[72,46],"rear":[23,40],"saddle":[50,43],"bbox":{"x":23,"y":26,"w":50,"h":44},"olho":[62,43,63,44,64,45,63,45]},
-    "galope-0": {"footY":77,"nose":[89,34],"rear":[6,45],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":62}},
-    "galope-1": {"footY":78,"nose":[88,34],"rear":[5,46],"saddle":[47,38],"bbox":{"x":5,"y":16,"w":84,"h":63}},
-    "galope-2": {"footY":78,"nose":[88,35],"rear":[5,47],"saddle":[46,39],"bbox":{"x":5,"y":17,"w":84,"h":62}},
-    "galope-3": {"footY":78,"nose":[88,36],"rear":[5,46],"saddle":[47,39],"bbox":{"x":5,"y":17,"w":84,"h":62}},
-    "galope-4": {"footY":78,"nose":[89,39],"rear":[6,47],"saddle":[47,40],"bbox":{"x":6,"y":17,"w":84,"h":62}},
-    "galope-5": {"footY":77,"nose":[89,41],"rear":[6,47],"saddle":[47,40],"bbox":{"x":6,"y":17,"w":84,"h":61}},
-    "galope-6": {"footY":77,"nose":[89,42],"rear":[6,47],"saddle":[47,39],"bbox":{"x":6,"y":17,"w":84,"h":61}},
-    "galope-7": {"footY":77,"nose":[89,42],"rear":[6,47],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":62}},
-    "galope-8": {"footY":78,"nose":[89,41],"rear":[5,47],"saddle":[47,38],"bbox":{"x":5,"y":16,"w":85,"h":63}},
-    "galope-9": {"footY":77,"nose":[88,39],"rear":[5,45],"saddle":[46,37],"bbox":{"x":4,"y":15,"w":85,"h":63}},
-    "galope-10": {"footY":77,"nose":[88,37],"rear":[5,44],"saddle":[46,37],"bbox":{"x":4,"y":15,"w":85,"h":63}},
-    "galope-11": {"footY":77,"nose":[89,38],"rear":[6,42],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":62}},
-    "esforco-0": {"footY":78,"nose":[89,38],"rear":[9,48],"saddle":[47,38],"bbox":{"x":6,"y":18,"w":84,"h":61}},
-    "esforco-1": {"footY":78,"nose":[89,38],"rear":[12,48],"saddle":[47,39],"bbox":{"x":7,"y":18,"w":83,"h":61}},
-    "esforco-2": {"footY":79,"nose":[88,38],"rear":[13,49],"saddle":[48,40],"bbox":{"x":7,"y":19,"w":82,"h":61}},
-    "esforco-3": {"footY":79,"nose":[88,40],"rear":[15,49],"saddle":[48,41],"bbox":{"x":7,"y":19,"w":82,"h":61}},
-    "esforco-4": {"footY":79,"nose":[89,43],"rear":[15,50],"saddle":[48,41],"bbox":{"x":7,"y":20,"w":83,"h":60}},
-    "esforco-5": {"footY":79,"nose":[88,45],"rear":[14,49],"saddle":[47,41],"bbox":{"x":6,"y":19,"w":83,"h":61}},
-    "esforco-6": {"footY":79,"nose":[89,46],"rear":[13,48],"saddle":[48,40],"bbox":{"x":7,"y":19,"w":83,"h":61}},
-    "esforco-7": {"footY":78,"nose":[89,46],"rear":[11,47],"saddle":[48,39],"bbox":{"x":7,"y":18,"w":83,"h":61}},
-    "esforco-8": {"footY":78,"nose":[88,45],"rear":[8,48],"saddle":[47,39],"bbox":{"x":6,"y":18,"w":83,"h":61}},
-    "esforco-9": {"footY":77,"nose":[90,45],"rear":[8,48],"saddle":[48,38],"bbox":{"x":7,"y":18,"w":84,"h":60}},
-    "esforco-10": {"footY":77,"nose":[90,42],"rear":[8,48],"saddle":[48,38],"bbox":{"x":7,"y":18,"w":84,"h":60}},
-    "esforco-11": {"footY":78,"nose":[90,38],"rear":[9,48],"saddle":[48,38],"bbox":{"x":7,"y":17,"w":84,"h":62}}
+    "retrato": {"footY":83,"nose":[89,37],"rear":[10,47],"saddle":null,"bbox":{"x":10,"y":17,"w":80,"h":67},"olho":[79,27,80,28,81,28,81,27,80,27]},
+    "parado": {"footY":83,"nose":[85,37],"rear":[12,48],"saddle":[49,40],"bbox":{"x":10,"y":12,"w":76,"h":72},"olho":[77,29,78,30,79,31,78,31,77,31,78,29]},
+    "galope-0": {"footY":76,"nose":[89,35],"rear":[6,42],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":61}},
+    "galope-1": {"footY":77,"nose":[89,35],"rear":[6,44],"saddle":[47,39],"bbox":{"x":6,"y":17,"w":84,"h":61}},
+    "galope-2": {"footY":77,"nose":[88,36],"rear":[5,46],"saddle":[46,40],"bbox":{"x":5,"y":17,"w":84,"h":61}},
+    "galope-3": {"footY":77,"nose":[89,38],"rear":[6,47],"saddle":[47,41],"bbox":{"x":6,"y":18,"w":84,"h":60}},
+    "galope-4": {"footY":77,"nose":[89,40],"rear":[6,47],"saddle":[47,41],"bbox":{"x":6,"y":18,"w":84,"h":60}},
+    "galope-5": {"footY":77,"nose":[89,41],"rear":[6,47],"saddle":[47,40],"bbox":{"x":6,"y":18,"w":84,"h":60}},
+    "galope-6": {"footY":77,"nose":[89,42],"rear":[7,47],"saddle":[47,40],"bbox":{"x":6,"y":17,"w":84,"h":61}},
+    "galope-7": {"footY":76,"nose":[89,42],"rear":[9,47],"saddle":[47,39],"bbox":{"x":5,"y":17,"w":85,"h":60}},
+    "galope-8": {"footY":76,"nose":[89,41],"rear":[9,45],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":61}},
+    "galope-9": {"footY":76,"nose":[89,40],"rear":[7,46],"saddle":[47,38],"bbox":{"x":5,"y":16,"w":85,"h":61}},
+    "galope-10": {"footY":69,"nose":[89,37],"rear":[9,43],"saddle":[47,38],"bbox":{"x":6,"y":16,"w":84,"h":54}},
+    "galope-11": {"footY":75,"nose":[88,36],"rear":[5,46],"saddle":[46,38],"bbox":{"x":5,"y":16,"w":84,"h":60}},
+    "esforco-0": {"footY":76,"nose":[88,38],"rear":[6,47],"saddle":[46,37],"bbox":{"x":5,"y":17,"w":84,"h":60}},
+    "esforco-1": {"footY":76,"nose":[89,38],"rear":[9,47],"saddle":[47,39],"bbox":{"x":6,"y":17,"w":84,"h":60}},
+    "esforco-2": {"footY":77,"nose":[89,40],"rear":[13,48],"saddle":[47,40],"bbox":{"x":6,"y":18,"w":84,"h":60}},
+    "esforco-3": {"footY":76,"nose":[89,41],"rear":[16,47],"saddle":[47,40],"bbox":{"x":6,"y":18,"w":84,"h":59}},
+    "esforco-4": {"footY":76,"nose":[89,44],"rear":[15,48],"saddle":[47,41],"bbox":{"x":6,"y":19,"w":84,"h":58}},
+    "esforco-5": {"footY":75,"nose":[89,46],"rear":[15,47],"saddle":[47,41],"bbox":{"x":6,"y":18,"w":84,"h":58}},
+    "esforco-6": {"footY":76,"nose":[89,47],"rear":[12,47],"saddle":[47,40],"bbox":{"x":6,"y":18,"w":84,"h":59}},
+    "esforco-7": {"footY":76,"nose":[89,47],"rear":[10,46],"saddle":[47,39],"bbox":{"x":5,"y":17,"w":85,"h":60}},
+    "esforco-8": {"footY":77,"nose":[89,47],"rear":[9,46],"saddle":[47,38],"bbox":{"x":5,"y":17,"w":85,"h":61}},
+    "esforco-9": {"footY":75,"nose":[89,45],"rear":[7,46],"saddle":[47,37],"bbox":{"x":5,"y":16,"w":85,"h":60}},
+    "esforco-10": {"footY":70,"nose":[89,42],"rear":[9,43],"saddle":[47,36],"bbox":{"x":5,"y":16,"w":85,"h":55}},
+    "esforco-11": {"footY":72,"nose":[88,39],"rear":[8,44],"saddle":[46,35],"bbox":{"x":5,"y":16,"w":84,"h":57}}
   }
 }

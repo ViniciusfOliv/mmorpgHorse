@@ -6,8 +6,8 @@
         "retrato": {
           "tentativas": [
             {
-              "seed": 6602,
-              "base": "padrao-lisa-retrato-s6602",
+              "seed": 6102,
+              "base": "padrao-lisa-retrato-s6102",
               "criterios": [
                 {
                   "criterio": "forma no retrato",
@@ -18,13 +18,13 @@
                 {
                   "criterio": "pernas no retrato",
                   "ok": true,
-                  "valor": 4,
+                  "valor": 3,
                   "limite": "≥ 3 (as de longe encostam a 96 px)"
                 },
                 {
                   "criterio": "virado para a direita no retrato",
                   "ok": true,
-                  "valor": 90,
+                  "valor": 89,
                   "limite": "focinho na metade direita"
                 }
               ],
@@ -32,16 +32,16 @@
             }
           ],
           "escolhida": {
-            "seed": 6602,
-            "base": "padrao-lisa-retrato-s6602",
+            "seed": 6102,
+            "base": "padrao-lisa-retrato-s6102",
             "ok": true
           }
         },
         "parado": {
           "tentativas": [
             {
-              "seed": 6602,
-              "base": "padrao-lisa-parado-s6602",
+              "seed": 6102,
+              "base": "padrao-lisa-parado-s6102",
               "criterios": [
                 {
                   "criterio": "forma no parado",
@@ -51,33 +51,8 @@
                 },
                 {
                   "criterio": "pernas no parado",
-                  "ok": false,
-                  "valor": 2,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no parado",
                   "ok": true,
-                  "valor": 88,
-                  "limite": "focinho na metade direita"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6702,
-              "base": "padrao-lisa-parado-s6702",
-              "criterios": [
-                {
-                  "criterio": "forma no parado",
-                  "ok": false,
-                  "valor": "faltam papéis: 4 (crina)",
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no parado",
-                  "ok": false,
-                  "valor": 2,
+                  "valor": 3,
                   "limite": "≥ 3 (as de longe encostam a 96 px)"
                 },
                 {
@@ -87,37 +62,12 @@
                   "limite": "focinho na metade direita"
                 }
               ],
-              "ok": false
-            },
-            {
-              "seed": 6802,
-              "base": "padrao-lisa-parado-s6802",
-              "criterios": [
-                {
-                  "criterio": "forma no parado",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no parado",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no parado",
-                  "ok": true,
-                  "valor": 72,
-                  "limite": "focinho na metade direita"
-                }
-              ],
               "ok": true
             }
           ],
           "escolhida": {
-            "seed": 6802,
-            "base": "padrao-lisa-parado-s6802",
+            "seed": 6102,
+            "base": "padrao-lisa-parado-s6102",
             "ok": true
           }
         },
@@ -175,8 +125,8 @@
         "cruzeiro": {
           "tentativas": [
             {
-              "seed": 6602,
-              "base": "padrao-lisa-cruzeiro-c6602-s6602",
+              "seed": 7102,
+              "base": "padrao-lisa-cruzeiro-c6602-s7102",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -198,14 +148,14 @@
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 6,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.604,
+                  "valor": 0.615,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
@@ -216,16 +166,65 @@
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": true,
-                  "valor": 11,
+                  "ok": false,
+                  "valor": 13,
                   "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
             },
             {
-              "seed": 6702,
-              "base": "padrao-lisa-cruzeiro-c6602-s6702",
+              "seed": 7202,
+              "base": "padrao-lisa-cruzeiro-c6602-s7202",
+              "criterios": [
+                {
+                  "criterio": "cruzeiro: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "cruzeiro: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "cruzeiro: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "cruzeiro: suspensão",
+                  "ok": true,
+                  "valor": 8,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "cruzeiro: metades diferentes",
+                  "ok": true,
+                  "valor": 0.594,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "cruzeiro: lombo",
+                  "ok": true,
+                  "valor": 2,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "cruzeiro: comprimento do corpo",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7302,
+              "base": "padrao-lisa-cruzeiro-c6602-s7302",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -247,75 +246,26 @@
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 9,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.587,
+                  "valor": 0.614,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "cruzeiro: lombo",
                   "ok": true,
-                  "valor": 3,
+                  "valor": 1,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": true,
-                  "valor": 10,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6802,
-              "base": "padrao-lisa-cruzeiro-c6602-s6802",
-              "criterios": [
-                {
-                  "criterio": "cruzeiro: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "cruzeiro: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "cruzeiro: pernas (todo quadro)",
                   "ok": false,
-                  "valor": 1,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "cruzeiro: suspensão",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "cruzeiro: metades diferentes",
-                  "ok": true,
-                  "valor": 0.557,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "cruzeiro: lombo",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
+                  "valor": 13,
                   "limite": "varia ≤ 12 px"
                 }
               ],
@@ -323,16 +273,16 @@
             }
           ],
           "escolhida": {
-            "seed": 6602,
-            "base": "padrao-lisa-cruzeiro-c6602-s6602",
+            "seed": 7202,
+            "base": "padrao-lisa-cruzeiro-c6602-s7202",
             "ok": false
           }
         },
         "esforco": {
           "tentativas": [
             {
-              "seed": 6652,
-              "base": "padrao-lisa-esforco-c6602-s6652",
+              "seed": 7152,
+              "base": "padrao-lisa-esforco-c6602-s7152",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -354,63 +304,14 @@
                 },
                 {
                   "criterio": "esforco: suspensão",
-                  "ok": true,
-                  "valor": 2,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "esforco: metades diferentes",
-                  "ok": true,
-                  "valor": 0.61,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "esforco: lombo",
                   "ok": true,
                   "valor": 7,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "esforco: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6752,
-              "base": "padrao-lisa-esforco-c6602-s6752",
-              "criterios": [
-                {
-                  "criterio": "esforco: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "esforco: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "esforco: pernas (todo quadro)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "esforco: suspensão",
-                  "ok": true,
-                  "valor": 2,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.639,
+                  "valor": 0.655,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
@@ -421,16 +322,65 @@
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
-                  "ok": true,
-                  "valor": 10,
+                  "ok": false,
+                  "valor": 16,
                   "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
             },
             {
-              "seed": 6852,
-              "base": "padrao-lisa-esforco-c6602-s6852",
+              "seed": 7252,
+              "base": "padrao-lisa-esforco-c6602-s7252",
+              "criterios": [
+                {
+                  "criterio": "esforco: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "esforco: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "esforco: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "esforco: suspensão",
+                  "ok": true,
+                  "valor": 8,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "esforco: metades diferentes",
+                  "ok": true,
+                  "valor": 0.643,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "esforco: lombo",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "esforco: comprimento do corpo",
+                  "ok": false,
+                  "valor": 14,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7352,
+              "base": "padrao-lisa-esforco-c6602-s7352",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -452,26 +402,26 @@
                 },
                 {
                   "criterio": "esforco: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 7,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.642,
+                  "valor": 0.629,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
                   "ok": true,
-                  "valor": 4,
+                  "valor": 2,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
+                  "ok": false,
+                  "valor": 16,
                   "limite": "varia ≤ 12 px"
                 }
               ],
@@ -479,43 +429,43 @@
             }
           ],
           "escolhida": {
-            "seed": 6652,
-            "base": "padrao-lisa-esforco-c6602-s6652",
+            "seed": 7152,
+            "base": "padrao-lisa-esforco-c6602-s7152",
             "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T13:27:19.567Z",
+      "atualizado": "2026-12-04T16:15:20.390Z",
       "final": true,
       "limpeza": {
         "registro": [
           0,
-          -1,
-          -1,
-          -1,
-          0,
-          0,
-          0,
-          0,
           0,
           -1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
           -1,
           0,
           0,
           0,
           0,
           0,
-          1,
           0,
-          1,
-          1,
           0,
-          1,
-          1,
-          1
+          0,
+          0,
+          0,
+          -1
         ],
-        "longe": 1000,
-        "soltos": 428
+        "longe": 964,
+        "soltos": 456
       },
       "ok": false
     },
@@ -525,134 +475,50 @@
         "retrato": {
           "tentativas": [
             {
-              "seed": 6601,
-              "base": "esguio-lisa-retrato-s6601",
+              "seed": 6101,
+              "base": "esguio-lisa-retrato-s6101",
               "criterios": [
                 {
                   "criterio": "forma no retrato",
                   "ok": false,
-                  "valor": "silhueta aberta: 49 buracos de transparência dentro da pelagem (máx. 9)",
+                  "valor": "silhueta aberta: 16 buracos de transparência dentro da pelagem (máx. 9)",
                   "limite": "sem falha"
                 },
                 {
                   "criterio": "pernas no retrato",
                   "ok": true,
-                  "valor": 4,
+                  "valor": 3,
                   "limite": "≥ 3 (as de longe encostam a 96 px)"
                 },
                 {
                   "criterio": "virado para a direita no retrato",
-                  "ok": true,
-                  "valor": 87,
-                  "limite": "focinho na metade direita"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6701,
-              "base": "esguio-lisa-retrato-s6701",
-              "criterios": [
-                {
-                  "criterio": "forma no retrato",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no retrato",
-                  "ok": false,
-                  "valor": 2,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no retrato",
-                  "ok": true,
-                  "valor": 85,
-                  "limite": "focinho na metade direita"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6801,
-              "base": "esguio-lisa-retrato-s6801",
-              "criterios": [
-                {
-                  "criterio": "forma no retrato",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no retrato",
-                  "ok": false,
-                  "valor": 0,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no retrato",
-                  "ok": true,
-                  "valor": 90,
-                  "limite": "focinho na metade direita"
-                }
-              ],
-              "ok": false
-            }
-          ],
-          "escolhida": {
-            "seed": 6701,
-            "base": "esguio-lisa-retrato-s6701",
-            "ok": false
-          }
-        },
-        "parado": {
-          "tentativas": [
-            {
-              "seed": 6601,
-              "base": "esguio-lisa-parado-s6601",
-              "criterios": [
-                {
-                  "criterio": "forma no parado",
-                  "ok": false,
-                  "valor": "silhueta aberta: 27 buracos de transparência dentro da pelagem (máx. 9)",
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no parado",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no parado",
-                  "ok": true,
-                  "valor": 87,
-                  "limite": "focinho na metade direita"
-                }
-              ],
-              "ok": false
-            },
-            {
-              "seed": 6701,
-              "base": "esguio-lisa-parado-s6701",
-              "criterios": [
-                {
-                  "criterio": "forma no parado",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas no parado",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 3 (as de longe encostam a 96 px)"
-                },
-                {
-                  "criterio": "virado para a direita no parado",
                   "ok": true,
                   "valor": 84,
+                  "limite": "focinho na metade direita"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 6201,
+              "base": "esguio-lisa-retrato-s6201",
+              "criterios": [
+                {
+                  "criterio": "forma no retrato",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas no retrato",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 3 (as de longe encostam a 96 px)"
+                },
+                {
+                  "criterio": "virado para a direita no retrato",
+                  "ok": true,
+                  "valor": 88,
                   "limite": "focinho na metade direita"
                 }
               ],
@@ -660,9 +526,93 @@
             }
           ],
           "escolhida": {
-            "seed": 6701,
-            "base": "esguio-lisa-parado-s6701",
+            "seed": 6201,
+            "base": "esguio-lisa-retrato-s6201",
             "ok": true
+          }
+        },
+        "parado": {
+          "tentativas": [
+            {
+              "seed": 6101,
+              "base": "esguio-lisa-parado-s6101",
+              "criterios": [
+                {
+                  "criterio": "forma no parado",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas no parado",
+                  "ok": false,
+                  "valor": 2,
+                  "limite": "≥ 3 (as de longe encostam a 96 px)"
+                },
+                {
+                  "criterio": "virado para a direita no parado",
+                  "ok": true,
+                  "valor": 83,
+                  "limite": "focinho na metade direita"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 6201,
+              "base": "esguio-lisa-parado-s6201",
+              "criterios": [
+                {
+                  "criterio": "forma no parado",
+                  "ok": false,
+                  "valor": "silhueta aberta: 16 buracos de transparência dentro da pelagem (máx. 9)",
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas no parado",
+                  "ok": false,
+                  "valor": 2,
+                  "limite": "≥ 3 (as de longe encostam a 96 px)"
+                },
+                {
+                  "criterio": "virado para a direita no parado",
+                  "ok": true,
+                  "valor": 87,
+                  "limite": "focinho na metade direita"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 6301,
+              "base": "esguio-lisa-parado-s6301",
+              "criterios": [
+                {
+                  "criterio": "forma no parado",
+                  "ok": false,
+                  "valor": "faltam papéis: 7 (jóquei-roupa)",
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas no parado",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 3 (as de longe encostam a 96 px)"
+                },
+                {
+                  "criterio": "virado para a direita no parado",
+                  "ok": true,
+                  "valor": 89,
+                  "limite": "focinho na metade direita"
+                }
+              ],
+              "ok": false
+            }
+          ],
+          "escolhida": {
+            "seed": 6101,
+            "base": "esguio-lisa-parado-s6101",
+            "ok": false
           }
         },
         "corrida": {
@@ -830,8 +780,8 @@
         "cruzeiro": {
           "tentativas": [
             {
-              "seed": 6601,
-              "base": "esguio-lisa-cruzeiro-c6901-s6601",
+              "seed": 7101,
+              "base": "esguio-lisa-cruzeiro-c6901-s7101",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -853,14 +803,14 @@
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 6,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.561,
+                  "valor": 0.585,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
@@ -879,8 +829,8 @@
               "ok": false
             },
             {
-              "seed": 6701,
-              "base": "esguio-lisa-cruzeiro-c6901-s6701",
+              "seed": 7201,
+              "base": "esguio-lisa-cruzeiro-c6901-s7201",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -902,34 +852,34 @@
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 7,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.542,
+                  "valor": 0.588,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "cruzeiro: lombo",
                   "ok": false,
-                  "valor": 16,
+                  "valor": 14,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
+                  "ok": false,
+                  "valor": 14,
                   "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
             },
             {
-              "seed": 6801,
-              "base": "esguio-lisa-cruzeiro-c6901-s6801",
+              "seed": 7301,
+              "base": "esguio-lisa-cruzeiro-c6901-s7301",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -952,13 +902,13 @@
                 {
                   "criterio": "cruzeiro: suspensão",
                   "ok": true,
-                  "valor": 4,
+                  "valor": 6,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.598,
+                  "valor": 0.641,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
@@ -969,74 +919,25 @@
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
-              "ok": false
-            }
-          ],
-          "escolhida": {
-            "seed": 6801,
-            "base": "esguio-lisa-cruzeiro-c6901-s6801",
-            "ok": false
-          }
-        },
-        "esforco": {
-          "tentativas": [
-            {
-              "seed": 6651,
-              "base": "esguio-lisa-esforco-c6901-s6651",
-              "criterios": [
-                {
-                  "criterio": "esforco: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "esforco: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "esforco: pernas (todo quadro)",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "esforco: suspensão",
-                  "ok": false,
-                  "valor": 1,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "esforco: metades diferentes",
-                  "ok": true,
-                  "valor": 0.599,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "esforco: lombo",
-                  "ok": false,
-                  "valor": 22,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "esforco: comprimento do corpo",
                   "ok": false,
                   "valor": 13,
                   "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
-            },
+            }
+          ],
+          "escolhida": {
+            "seed": 7101,
+            "base": "esguio-lisa-cruzeiro-c6901-s7101",
+            "ok": false
+          }
+        },
+        "esforco": {
+          "tentativas": [
             {
-              "seed": 6751,
-              "base": "esguio-lisa-esforco-c6901-s6751",
+              "seed": 7151,
+              "base": "esguio-lisa-esforco-c6901-s7151",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -1059,33 +960,33 @@
                 {
                   "criterio": "esforco: suspensão",
                   "ok": true,
-                  "valor": 2,
+                  "valor": 5,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.552,
+                  "valor": 0.654,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
                   "ok": false,
-                  "valor": 16,
+                  "valor": 17,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
-                  "ok": true,
-                  "valor": 11,
+                  "ok": false,
+                  "valor": 16,
                   "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
             },
             {
-              "seed": 6851,
-              "base": "esguio-lisa-esforco-c6901-s6851",
+              "seed": 7251,
+              "base": "esguio-lisa-esforco-c6901-s7251",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -1107,26 +1008,75 @@
                 },
                 {
                   "criterio": "esforco: suspensão",
-                  "ok": false,
-                  "valor": 1,
+                  "ok": true,
+                  "valor": 6,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.611,
+                  "valor": 0.657,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
                   "ok": false,
-                  "valor": 16,
+                  "valor": 20,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
+                  "ok": false,
+                  "valor": 18,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7351,
+              "base": "esguio-lisa-esforco-c6901-s7351",
+              "criterios": [
+                {
+                  "criterio": "esforco: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "esforco: 12 quadros",
                   "ok": true,
                   "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "esforco: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 1,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "esforco: suspensão",
+                  "ok": true,
+                  "valor": 3,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "esforco: metades diferentes",
+                  "ok": true,
+                  "valor": 0.651,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "esforco: lombo",
+                  "ok": false,
+                  "valor": 19,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "esforco: comprimento do corpo",
+                  "ok": false,
+                  "valor": 17,
                   "limite": "varia ≤ 12 px"
                 }
               ],
@@ -1134,43 +1084,43 @@
             }
           ],
           "escolhida": {
-            "seed": 6751,
-            "base": "esguio-lisa-esforco-c6901-s6751",
+            "seed": 7151,
+            "base": "esguio-lisa-esforco-c6901-s7151",
             "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T13:44:53.026Z",
+      "atualizado": "2026-12-04T16:15:20.952Z",
       "final": true,
       "limpeza": {
         "registro": [
-          -2,
+          1,
+          1,
+          2,
+          1,
+          1,
           0,
           0,
           -1,
-          -1,
-          3,
-          2,
           -2,
-          2,
-          3,
-          -2,
-          3,
-          0,
           0,
           0,
           0,
           1,
-          -1,
-          -1,
+          -3,
+          1,
+          1,
+          1,
           0,
-          -1,
-          -1,
-          -1,
+          0,
+          0,
+          0,
+          0,
+          0,
           0
         ],
-        "longe": 280,
-        "soltos": 1349
+        "longe": 282,
+        "soltos": 1414
       },
       "ok": false
     },
@@ -1180,8 +1130,8 @@
         "retrato": {
           "tentativas": [
             {
-              "seed": 6603,
-              "base": "robusto-lisa-retrato-s6603",
+              "seed": 6103,
+              "base": "robusto-lisa-retrato-s6103",
               "criterios": [
                 {
                   "criterio": "forma no retrato",
@@ -1198,7 +1148,7 @@
                 {
                   "criterio": "virado para a direita no retrato",
                   "ok": true,
-                  "valor": 91,
+                  "valor": 86,
                   "limite": "focinho na metade direita"
                 }
               ],
@@ -1206,16 +1156,16 @@
             }
           ],
           "escolhida": {
-            "seed": 6603,
-            "base": "robusto-lisa-retrato-s6603",
+            "seed": 6103,
+            "base": "robusto-lisa-retrato-s6103",
             "ok": true
           }
         },
         "parado": {
           "tentativas": [
             {
-              "seed": 6603,
-              "base": "robusto-lisa-parado-s6603",
+              "seed": 6103,
+              "base": "robusto-lisa-parado-s6103",
               "criterios": [
                 {
                   "criterio": "forma no parado",
@@ -1232,7 +1182,7 @@
                 {
                   "criterio": "virado para a direita no parado",
                   "ok": true,
-                  "valor": 90,
+                  "valor": 87,
                   "limite": "focinho na metade direita"
                 }
               ],
@@ -1240,8 +1190,8 @@
             }
           ],
           "escolhida": {
-            "seed": 6603,
-            "base": "robusto-lisa-parado-s6603",
+            "seed": 6103,
+            "base": "robusto-lisa-parado-s6103",
             "ok": true
           }
         },
@@ -1431,24 +1381,61 @@
                 }
               ],
               "ok": false
+            },
+            {
+              "seed": 7103,
+              "base": "robusto-lisa-corrida-s7103",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 3,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 92,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 5.6,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 5.5,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": true
             }
           ],
           "escolhida": {
-            "seed": 6703,
-            "base": "robusto-lisa-corrida-s6703",
-            "ok": false
+            "seed": 7103,
+            "base": "robusto-lisa-corrida-s7103",
+            "ok": true
           }
         },
         "esqueleto": {
           "ok": true,
-          "base": "robusto-lisa-esqueleto-fixo-c6703",
+          "base": "robusto-lisa-esqueleto-fixo-c7103",
           "juntas": 34
         },
         "cruzeiro": {
           "tentativas": [
             {
-              "seed": 6603,
-              "base": "robusto-lisa-cruzeiro-c6703-s6603",
+              "seed": 7103,
+              "base": "robusto-lisa-cruzeiro-c7103-s7103",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -1464,49 +1451,245 @@
                 },
                 {
                   "criterio": "cruzeiro: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 2,
+                  "ok": false,
+                  "valor": 1,
                   "limite": "≥ 2"
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
                   "ok": true,
-                  "valor": 4,
+                  "valor": 9,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.549,
+                  "valor": 0.593,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "cruzeiro: lombo",
-                  "ok": true,
-                  "valor": 2,
+                  "ok": false,
+                  "valor": 10,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
                   "ok": true,
-                  "valor": 11,
+                  "valor": 12,
                   "limite": "varia ≤ 12 px"
                 }
               ],
-              "ok": true
+              "ok": false
+            },
+            {
+              "seed": 7203,
+              "base": "robusto-lisa-cruzeiro-c7103-s7203",
+              "criterios": [
+                {
+                  "criterio": "cruzeiro: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "cruzeiro: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "cruzeiro: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "cruzeiro: suspensão",
+                  "ok": true,
+                  "valor": 9,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "cruzeiro: metades diferentes",
+                  "ok": true,
+                  "valor": 0.62,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "cruzeiro: lombo",
+                  "ok": false,
+                  "valor": 10,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "cruzeiro: comprimento do corpo",
+                  "ok": true,
+                  "valor": 10,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7303,
+              "base": "robusto-lisa-cruzeiro-c7103-s7303",
+              "criterios": [
+                {
+                  "criterio": "cruzeiro: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "cruzeiro: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "cruzeiro: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "cruzeiro: suspensão",
+                  "ok": true,
+                  "valor": 11,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "cruzeiro: metades diferentes",
+                  "ok": true,
+                  "valor": 0.607,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "cruzeiro: lombo",
+                  "ok": false,
+                  "valor": 10,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "cruzeiro: comprimento do corpo",
+                  "ok": true,
+                  "valor": 9,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
             }
           ],
           "escolhida": {
-            "seed": 6603,
-            "base": "robusto-lisa-cruzeiro-c6703-s6603",
-            "ok": true
+            "seed": 7103,
+            "base": "robusto-lisa-cruzeiro-c7103-s7103",
+            "ok": false
           }
         },
         "esforco": {
           "tentativas": [
             {
-              "seed": 6653,
-              "base": "robusto-lisa-esforco-c6703-s6653",
+              "seed": 7153,
+              "base": "robusto-lisa-esforco-c7103-s7153",
+              "criterios": [
+                {
+                  "criterio": "esforco: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "esforco: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "esforco: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "esforco: suspensão",
+                  "ok": true,
+                  "valor": 9,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "esforco: metades diferentes",
+                  "ok": true,
+                  "valor": 0.618,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "esforco: lombo",
+                  "ok": false,
+                  "valor": 12,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "esforco: comprimento do corpo",
+                  "ok": false,
+                  "valor": 13,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7253,
+              "base": "robusto-lisa-esforco-c7103-s7253",
+              "criterios": [
+                {
+                  "criterio": "esforco: forma",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "esforco: 12 quadros",
+                  "ok": true,
+                  "valor": 12,
+                  "limite": "= 12"
+                },
+                {
+                  "criterio": "esforco: pernas (todo quadro)",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "esforco: suspensão",
+                  "ok": true,
+                  "valor": 9,
+                  "limite": "algum quadro ≥ 2 px acima do chão"
+                },
+                {
+                  "criterio": "esforco: metades diferentes",
+                  "ok": true,
+                  "valor": 0.624,
+                  "limite": "diferença ≥ 4% em todo par i, i+6"
+                },
+                {
+                  "criterio": "esforco: lombo",
+                  "ok": false,
+                  "valor": 12,
+                  "limite": "varia ≤ 9 px"
+                },
+                {
+                  "criterio": "esforco: comprimento do corpo",
+                  "ok": false,
+                  "valor": 13,
+                  "limite": "varia ≤ 12 px"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 7353,
+              "base": "robusto-lisa-esforco-c7103-s7353",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -1523,75 +1706,75 @@
                 {
                   "criterio": "esforco: pernas (todo quadro)",
                   "ok": true,
-                  "valor": 3,
+                  "valor": 2,
                   "limite": "≥ 2"
                 },
                 {
                   "criterio": "esforco: suspensão",
                   "ok": true,
-                  "valor": 5,
+                  "valor": 9,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.594,
+                  "valor": 0.642,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
-                  "ok": true,
-                  "valor": 5,
+                  "ok": false,
+                  "valor": 12,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
-                  "ok": true,
-                  "valor": 12,
+                  "ok": false,
+                  "valor": 17,
                   "limite": "varia ≤ 12 px"
                 }
               ],
-              "ok": true
+              "ok": false
             }
           ],
           "escolhida": {
-            "seed": 6653,
-            "base": "robusto-lisa-esforco-c6703-s6653",
-            "ok": true
+            "seed": 7353,
+            "base": "robusto-lisa-esforco-c7103-s7353",
+            "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T14:08:53.985Z",
+      "atualizado": "2026-12-04T16:15:21.514Z",
       "final": true,
       "limpeza": {
         "registro": [
+          1,
+          1,
+          0,
+          1,
+          1,
           0,
           0,
           0,
           0,
           0,
           0,
+          -1,
           0,
           0,
-          0,
+          1,
+          1,
           0,
           0,
           0,
           1,
           1,
           1,
-          0,
-          0,
-          0,
           -1,
-          -1,
-          -1,
-          -1,
-          0,
           -1
         ],
-        "longe": 1558,
-        "soltos": 597
+        "longe": 1166,
+        "soltos": 1432
       },
       "ok": false
     }
@@ -1600,19 +1783,19 @@
     {
       "criterio": "portes: altura/comprimento do esguio ÷ a do padrão",
       "ok": true,
-      "valor": 1.185,
+      "valor": 1.251,
       "limite": "≥ 1,10"
     },
     {
       "criterio": "portes: altura/comprimento do robusto ÷ a do padrão",
       "ok": false,
-      "valor": 1.017,
+      "valor": 1.107,
       "limite": "≤ 0,92"
     },
     {
       "criterio": "portes: espessura/comprimento do robusto ÷ a do padrão",
-      "ok": false,
-      "valor": 1.085,
+      "ok": true,
+      "valor": 1.168,
       "limite": "≥ 1,15"
     }
   ]

@@ -6,7 +6,7 @@
 // por quadro, no mesmo formato, para o campo `keypoints`.
 //
 // Galope transverso de quatro tempos (Muybridge): traseira de longe (fase 0), traseira de perto (0,09), dianteira de
-// longe (0,30), dianteira de perto (0,41); cada pata apoia ~28 % do ciclo e o resto é balanço. Depois que a dianteira
+// longe (0,36), dianteira de perto (0,47); cada pata apoia ~28 % do ciclo e o resto é balanço. Depois que a dianteira
 // de perto sai do chão vem a suspensão, com as quatro patas RECOLHIDAS sob a barriga (não esticadas). O corpo sobe na
 // suspensão e desce no apoio; o nariz sobe no empurrão das traseiras e desce no apoio das dianteiras; o pescoço e a
 // cabeça acompanham a passada; o jóquei balança menos que o cavalo.
@@ -15,19 +15,19 @@
 // robusto mais baixo). Os dois modos (cruzeiro e esforço) têm as MESMAS fases de pata: o quadro i de um casa com o
 // quadro i do outro, e a troca de modo na corrida não pula.
 export const MODOS = Object.freeze({
-  // reach: alcance da pata (frente, trás) — a dianteira pousa pouco à frente do ombro e a traseira empurra até pouco
-  // atrás da garupa (Muybridge); alcances maiores davam a pose de cavalete (as 4 abertas) no esguio e no robusto (2026-12-04);
-  // em frações da distância entre garupa e cernelha; lift: altura do balanço em
+  // reach: alcance da pata (frente, trás) em frações da distância entre garupa e cernelha. Receita 3 (2026-12-04): volta o
+  // alcance longo da receita 1 (o melhor galope do padrão); a pose de cavalete (as 4 abertas) vinha do apoio duplo
+  // traseira-dianteira, e não do alcance: agora as dianteiras pousam depois que a traseira de perto sai (PATAS); lift: altura do balanço em
   // frações da altura da raiz ao chão; bob: sobe e desce do corpo (idem); pitch: arfar em graus; pescoco: graus de
   // abaixamento fixo + amplitude; joquei: o quanto o jóquei deita para a frente e abaixa (px a 96)
-  cruzeiro: { duty: 0.29, reachTras: [0.30, -0.48], reachFrente: [0.42, -0.36], liftTras: 0.43, liftFrente: 0.64, bob: 0.065, pitch: 3.5, pescoco: [0, 6], cauda: 0, joquei: [0, 0] },
-  esforco: { duty: 0.26, reachTras: [0.38, -0.58], reachFrente: [0.54, -0.44], liftTras: 0.45, liftFrente: 0.66, bob: 0.08, pitch: 5, pescoco: [16, 7], cauda: 14, joquei: [-3, 3] },
+  cruzeiro: { duty: 0.29, reachTras: [0.34, -0.60], reachFrente: [0.64, -0.30], liftTras: 0.43, liftFrente: 0.64, bob: 0.065, pitch: 3.5, pescoco: [0, 6], cauda: 0, joquei: [0, 0] },
+  esforco: { duty: 0.26, reachTras: [0.46, -0.80], reachFrente: [0.86, -0.42], liftTras: 0.45, liftFrente: 0.66, bob: 0.08, pitch: 5, pescoco: [16, 7], cauda: 14, joquei: [-3, 3] },
 });
 const PATAS = [
   { lado: 'far', tipo: 'hind', toque: 0.00 },
   { lado: 'near', tipo: 'hind', toque: 0.09 },
-  { lado: 'far', tipo: 'front', toque: 0.30 },
-  { lado: 'near', tipo: 'front', toque: 0.41 },
+  { lado: 'far', tipo: 'front', toque: 0.36 },   // receita 3: era 0,30/0,41 (apoio duplo = cavalete no esguio e no robusto)
+  { lado: 'near', tipo: 'front', toque: 0.47 },
 ];
 const JUNTAS_PATA = { hind: ['hip', 'knee', 'ankle', 'hoof'], front: ['shoulder', 'elbow', 'wrist', 'hoof'] };
 // proporção dos 3 ossos de cada perna em relação à altura da raiz ao chão (medidas num cavalo de corrida de perfil)
@@ -114,7 +114,9 @@ export function cicloGalope(quadroRepouso, modo, n, lado, { agacharJoquei = 0 } 
         canela = rad(90 + 8 - 16 * s);
       } else {                                           // balanço: sobe recolhida sob a barriga e estica para a frente
         const s = (u - M.duty) / (1 - M.duty), dobra = Math.sin(Math.PI * Math.min(1, s * 1.25));
-        casco = [r0[0] + xb + (xf - xb) * (0.5 - 0.5 * Math.cos(Math.PI * s)), chao - lift[pata.tipo] * Math.sin(Math.PI * Math.min(1, s * 1.15)) ** 1.2];
+        // receita 3: a pata chega à frente antes (x) e só desce no fim do balanço (y); antes ela descia cedo e raspava o chão
+        // esticada enquanto a traseira ainda empurrava (cavalete)
+        casco = [r0[0] + xb + (xf - xb) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, s * 1.15))), chao - lift[pata.tipo] * Math.sin(Math.PI * s) ** 0.8];
         canela = rad(90 + (pata.tipo === 'front' ? 80 : -55) * dobra);
       }
       const cv = [Math.cos(canela) * c, Math.sin(canela) * c];
