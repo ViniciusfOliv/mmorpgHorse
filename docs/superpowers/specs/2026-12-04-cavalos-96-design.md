@@ -113,6 +113,54 @@ O Vinicius escolheu adotar 96 px.
 4. Jogo lendo os moldes de 96 px e os dois ciclos, com os encaixes. Publicado para teste.
 5. Gestos de ócio em 96 px, testes e `check.sh`, depois o push (com o seu "Sim, envie").
 
+## Revisão depois das opiniões externas (2026-12-04)
+
+Opiniões ouvidas: Gemini (web), uma revisão de arte e animação por outro modelo Claude, uma revisão de interface e risco
+técnico e uma pesquisa na documentação do PixelLab.
+
+### Pontos em comum
+
+- **O galope por texto (animate-with-text-v3) ainda lê como trote:**
+  - não tem suspensão clara;
+  - o corpo, a cabeça e a cauda mudam de forma a cada quadro;
+  - cada um dos 12 moldes sairia com um galope diferente.
+- **Patas de perto e de longe no mesmo tom** viram borrão no celular.
+- **A troca 97/94 pode piscar** e o esforço difere pouco do cruzeiro.
+- **Com 1,5×, os cavalos se sobrepõem nas raias.**
+
+### Teste do animador por esqueleto (10 gerações)
+
+O `animate-with-skeleton-v3` do PixelLab anima a partir de um esqueleto por quadro. Desenhei por código um galope de
+corrida de quatro tempos (Muybridge: suspensão com as patas recolhidas, extensão longa, sobe e desce do corpo, cabeça que
+acompanha a passada). O resultado tem suspensão de verdade e o corpo firme, sem tremer. Está na folha
+`https://claude.ai/artifact/BUmYWCSPmHVX66C9Ds5HEZ`, na seção "Comparação de métodos".
+
+### Mudanças propostas
+
+1. **Galope pelo esqueleto desenhado, não por texto.**
+   - O mesmo movimento serve para os 12 moldes.
+   - O esqueleto de cada molde é estimado a partir da pose dele (1 geração), e as pernas se ajustam ao porte.
+   - Custo: cerca de 4 gerações por ciclo de 12 quadros.
+2. **Cruzeiro e esforço com 12 quadros cada, na mesma fase.**
+   - A troca não pula de quadro.
+   - O esforço fica mais marcado: pescoço bem mais baixo, passada mais longa, jóquei deitado.
+   - Cadência mais rápida no esforço.
+3. **Troca mais estável (só visual):**
+   - continua a regra 97/94;
+   - mais um tempo mínimo de cerca de 0,7 s em cada modo.
+4. **Limpeza depois da classificação:**
+   - estabilizar os quadros pela sela;
+   - patas do lado de longe no papel "sombra do pelo";
+   - tirar pixels soltos, a rédea fina e o número da manta.
+5. **Critério automático de movimento:**
+   - pelo menos um quadro de suspensão por ciclo;
+   - a metade do ciclo não pode repetir a outra.
+6. **Raias:** o desenho continua de trás para a frente, e o anel do jogador fica mais forte. Isso é conferido na entrega 4
+   com os moldes novos.
+
+**Custo previsto por molde:** retrato, parado e pose (3), esqueleto (1), cruzeiro (4) e esforço (4), cerca de 12. No total,
+de 150 a 200 com as repetições. Os gestos de ócio entram no fim, se sobrar saldo.
+
 ## Deixado para quem implementa
 
 - Nomes internos.
