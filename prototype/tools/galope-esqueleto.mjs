@@ -15,11 +15,13 @@
 // robusto mais baixo). Os dois modos (cruzeiro e esforço) têm as MESMAS fases de pata: o quadro i de um casa com o
 // quadro i do outro, e a troca de modo na corrida não pula.
 export const MODOS = Object.freeze({
-  // reach: alcance da pata (frente, trás) em frações da distância entre garupa e cernelha; lift: altura do balanço em
+  // reach: alcance da pata (frente, trás) — a dianteira pousa pouco à frente do ombro e a traseira empurra até pouco
+  // atrás da garupa (Muybridge); alcances maiores davam a pose de cavalete (as 4 abertas) no esguio e no robusto (2026-12-04);
+  // em frações da distância entre garupa e cernelha; lift: altura do balanço em
   // frações da altura da raiz ao chão; bob: sobe e desce do corpo (idem); pitch: arfar em graus; pescoco: graus de
   // abaixamento fixo + amplitude; joquei: o quanto o jóquei deita para a frente e abaixa (px a 96)
-  cruzeiro: { duty: 0.29, reachTras: [0.34, -0.60], reachFrente: [0.64, -0.30], liftTras: 0.43, liftFrente: 0.64, bob: 0.065, pitch: 3.5, pescoco: [0, 6], cauda: 0, joquei: [0, 0] },
-  esforco: { duty: 0.26, reachTras: [0.46, -0.80], reachFrente: [0.86, -0.42], liftTras: 0.45, liftFrente: 0.66, bob: 0.08, pitch: 5, pescoco: [16, 7], cauda: 14, joquei: [-3, 3] },
+  cruzeiro: { duty: 0.29, reachTras: [0.30, -0.48], reachFrente: [0.42, -0.36], liftTras: 0.43, liftFrente: 0.64, bob: 0.065, pitch: 3.5, pescoco: [0, 6], cauda: 0, joquei: [0, 0] },
+  esforco: { duty: 0.26, reachTras: [0.38, -0.58], reachFrente: [0.54, -0.44], liftTras: 0.45, liftFrente: 0.66, bob: 0.08, pitch: 5, pescoco: [16, 7], cauda: 14, joquei: [-3, 3] },
 });
 const PATAS = [
   { lado: 'far', tipo: 'hind', toque: 0.00 },
@@ -61,10 +63,15 @@ export function repouso(quadro, lado) {
  * @param {number} lado - lado da imagem em px (96)
  * @returns {{ keypoints: Array, px: Array }} keypoints (frações) e as mesmas juntas em px (para a prévia e os testes)
  */
-export function cicloGalope(quadroRepouso, modo, n, lado) {
+export function cicloGalope(quadroRepouso, modo, n, lado, { agacharJoquei = 0 } = {}) {
   const M = MODOS[modo];
   if (!M) throw new Error(`modo de galope desconhecido: ${modo}`);
   const { P, Z } = repouso(quadroRepouso, lado);
+  // repouso de pé (o parado): o jóquei sentado ereto é agachado para a frente em volta do quadril
+  if (agacharJoquei && P.jockey_hip) {
+    const ang = agacharJoquei * Math.PI / 180;
+    for (const k of ['jockey_chest', 'jockey_head', 'jockey_shoulder', 'jockey_elbow', 'jockey_hand']) if (P[k]) P[k] = rot(P[k], P.jockey_hip, ang);
+  }
   const faltam = ['hips', 'chest', 'neck_base', 'near_hind_hip', 'far_hind_hip', 'near_front_shoulder', 'far_front_shoulder'].filter(k => !P[k]);
   if (faltam.length) throw new Error(`esqueleto sem as juntas ${faltam.join(', ')} (o rig não é de quadrúpede?)`);
   const chao = Math.max(...['near_hind_hoof', 'far_hind_hoof', 'near_front_hoof', 'far_front_hoof'].filter(k => P[k]).map(k => P[k][1]));

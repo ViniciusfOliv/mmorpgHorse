@@ -1,0 +1,2996 @@
+{
+  "endpoint": "/animate-with-skeleton-v3",
+  "data": "2026-12-04T12:44:54.426Z",
+  "pedido": {
+    "description": "racehorse, red coat with dark red shading, green long straight flowing mane and tail, small jockey in yellow silks and yellow helmet with pink skin, grey saddle",
+    "action": "gallop",
+    "view": "side",
+    "direction": "east",
+    "first_frame": {
+      "type": "base64",
+      "base64": "<base64 omitido: 2143 bytes, sha256 bb6c215b809320ac>",
+      "format": "png"
+    },
+    "first_frame_keypoints": [
+      {
+        "x": 0.4062,
+        "y": 0.5208,
+        "label": "hips",
+        "z_index": 1
+      },
+      {
+        "x": 0.6303,
+        "y": 0.3509,
+        "label": "chest",
+        "z_index": 1
+      },
+      {
+        "x": 0.6771,
+        "y": 0.375,
+        "label": "neck_base",
+        "z_index": 1
+      },
+      {
+        "x": 0.75,
+        "y": 0.3438,
+        "label": "neck_mid",
+        "z_index": 1
+      },
+      {
+        "x": 0.8333,
+        "y": 0.3646,
+        "label": "head",
+        "z_index": 1
+      },
+      {
+        "x": 0.6362,
+        "y": 0.286,
+        "label": "muzzle",
+        "z_index": 1
+      },
+      {
+        "x": 0.2604,
+        "y": 0.4479,
+        "label": "tail_1",
+        "z_index": 1
+      },
+      {
+        "x": 0.1771,
+        "y": 0.4688,
+        "label": "tail_2",
+        "z_index": 1
+      },
+      {
+        "x": 0.1042,
+        "y": 0.5,
+        "label": "tail_3",
+        "z_index": 1
+      },
+      {
+        "x": 0.0521,
+        "y": 0.5208,
+        "label": "tail_4",
+        "z_index": 1
+      },
+      {
+        "x": 0.3559,
+        "y": 0.5014,
+        "label": "near_hind_hip",
+        "z_index": 2
+      },
+      {
+        "x": 0.2586,
+        "y": 0.6342,
+        "label": "near_hind_knee",
+        "z_index": 2
+      },
+      {
+        "x": 0.2881,
+        "y": 0.7669,
+        "label": "near_hind_ankle",
+        "z_index": 2
+      },
+      {
+        "x": 0.2812,
+        "y": 0.8125,
+        "label": "near_hind_hoof",
+        "z_index": 2
+      },
+      {
+        "x": 0.6214,
+        "y": 0.522,
+        "label": "far_hind_hip",
+        "z_index": 0
+      },
+      {
+        "x": 0.7247,
+        "y": 0.6282,
+        "label": "far_hind_knee",
+        "z_index": 0
+      },
+      {
+        "x": 0.7571,
+        "y": 0.761,
+        "label": "far_hind_ankle",
+        "z_index": 0
+      },
+      {
+        "x": 0.8021,
+        "y": 0.8125,
+        "label": "far_hind_hoof",
+        "z_index": 0
+      },
+      {
+        "x": 0.5507,
+        "y": 0.3539,
+        "label": "near_front_shoulder",
+        "z_index": 2
+      },
+      {
+        "x": 0.5035,
+        "y": 0.4158,
+        "label": "near_front_elbow",
+        "z_index": 2
+      },
+      {
+        "x": 0.7424,
+        "y": 0.4748,
+        "label": "near_front_wrist",
+        "z_index": 2
+      },
+      {
+        "x": 0.7083,
+        "y": 0.8125,
+        "label": "near_front_hoof",
+        "z_index": 2
+      },
+      {
+        "x": 0.71,
+        "y": 0.348,
+        "label": "far_front_shoulder",
+        "z_index": 0
+      },
+      {
+        "x": 0.8073,
+        "y": 0.3656,
+        "label": "far_front_elbow",
+        "z_index": 0
+      },
+      {
+        "x": 0.8515,
+        "y": 0.3864,
+        "label": "far_front_wrist",
+        "z_index": 0
+      },
+      {
+        "x": 0.7708,
+        "y": 0.8125,
+        "label": "far_front_hoof",
+        "z_index": 0
+      },
+      {
+        "x": 0.5208,
+        "y": 0.4792,
+        "label": "jockey_hip",
+        "z_index": 1
+      },
+      {
+        "x": 0.5833,
+        "y": 0.3646,
+        "label": "jockey_chest",
+        "z_index": 1
+      },
+      {
+        "x": 0.6354,
+        "y": 0.2812,
+        "label": "jockey_head",
+        "z_index": 1
+      },
+      {
+        "x": 0.5729,
+        "y": 0.3646,
+        "label": "jockey_shoulder",
+        "z_index": 2
+      },
+      {
+        "x": 0.5417,
+        "y": 0.4167,
+        "label": "jockey_elbow",
+        "z_index": 2
+      },
+      {
+        "x": 0.5,
+        "y": 0.4167,
+        "label": "jockey_hand",
+        "z_index": 2
+      },
+      {
+        "x": 0.5521,
+        "y": 0.5208,
+        "label": "jockey_knee",
+        "z_index": 2
+      },
+      {
+        "x": 0.5938,
+        "y": 0.5938,
+        "label": "jockey_foot",
+        "z_index": 2
+      }
+    ],
+    "rig": [
+      {
+        "name": "hips",
+        "side": "mid",
+        "parent": null,
+        "estimate": null
+      },
+      {
+        "name": "chest",
+        "side": "mid",
+        "parent": "hips",
+        "estimate": "NECK"
+      },
+      {
+        "name": "neck_base",
+        "side": "mid",
+        "parent": "chest",
+        "estimate": null
+      },
+      {
+        "name": "neck_mid",
+        "side": "mid",
+        "parent": "neck_base",
+        "estimate": null
+      },
+      {
+        "name": "head",
+        "side": "mid",
+        "parent": "neck_mid",
+        "estimate": null
+      },
+      {
+        "name": "muzzle",
+        "side": "mid",
+        "parent": "head",
+        "estimate": "NOSE"
+      },
+      {
+        "name": "tail_1",
+        "side": "mid",
+        "parent": "hips",
+        "estimate": null
+      },
+      {
+        "name": "tail_2",
+        "side": "mid",
+        "parent": "tail_1",
+        "estimate": null
+      },
+      {
+        "name": "tail_3",
+        "side": "mid",
+        "parent": "tail_2",
+        "estimate": null
+      },
+      {
+        "name": "tail_4",
+        "side": "mid",
+        "parent": "tail_3",
+        "estimate": null
+      },
+      {
+        "name": "near_hind_hip",
+        "side": "near",
+        "parent": "hips",
+        "estimate": "RIGHT HIP"
+      },
+      {
+        "name": "near_hind_knee",
+        "side": "near",
+        "parent": "near_hind_hip",
+        "estimate": "RIGHT KNEE"
+      },
+      {
+        "name": "near_hind_ankle",
+        "side": "near",
+        "parent": "near_hind_knee",
+        "estimate": "RIGHT LEG"
+      },
+      {
+        "name": "near_hind_hoof",
+        "side": "near",
+        "parent": "near_hind_ankle",
+        "estimate": null
+      },
+      {
+        "name": "far_hind_hip",
+        "side": "far",
+        "parent": "hips",
+        "estimate": "LEFT HIP"
+      },
+      {
+        "name": "far_hind_knee",
+        "side": "far",
+        "parent": "far_hind_hip",
+        "estimate": "LEFT KNEE"
+      },
+      {
+        "name": "far_hind_ankle",
+        "side": "far",
+        "parent": "far_hind_knee",
+        "estimate": "LEFT LEG"
+      },
+      {
+        "name": "far_hind_hoof",
+        "side": "far",
+        "parent": "far_hind_ankle",
+        "estimate": null
+      },
+      {
+        "name": "near_front_shoulder",
+        "side": "near",
+        "parent": "chest",
+        "estimate": "RIGHT SHOULDER"
+      },
+      {
+        "name": "near_front_elbow",
+        "side": "near",
+        "parent": "near_front_shoulder",
+        "estimate": "RIGHT ELBOW"
+      },
+      {
+        "name": "near_front_wrist",
+        "side": "near",
+        "parent": "near_front_elbow",
+        "estimate": "RIGHT ARM"
+      },
+      {
+        "name": "near_front_hoof",
+        "side": "near",
+        "parent": "near_front_wrist",
+        "estimate": null
+      },
+      {
+        "name": "far_front_shoulder",
+        "side": "far",
+        "parent": "chest",
+        "estimate": "LEFT SHOULDER"
+      },
+      {
+        "name": "far_front_elbow",
+        "side": "far",
+        "parent": "far_front_shoulder",
+        "estimate": "LEFT ELBOW"
+      },
+      {
+        "name": "far_front_wrist",
+        "side": "far",
+        "parent": "far_front_elbow",
+        "estimate": "LEFT ARM"
+      },
+      {
+        "name": "far_front_hoof",
+        "side": "far",
+        "parent": "far_front_wrist",
+        "estimate": null
+      },
+      {
+        "name": "jockey_hip",
+        "side": "mid",
+        "parent": "hips",
+        "estimate": null
+      },
+      {
+        "name": "jockey_chest",
+        "side": "mid",
+        "parent": "jockey_hip",
+        "estimate": null
+      },
+      {
+        "name": "jockey_head",
+        "side": "mid",
+        "parent": "jockey_chest",
+        "estimate": null
+      },
+      {
+        "name": "jockey_shoulder",
+        "side": "near",
+        "parent": "jockey_chest",
+        "estimate": null
+      },
+      {
+        "name": "jockey_elbow",
+        "side": "near",
+        "parent": "jockey_shoulder",
+        "estimate": null
+      },
+      {
+        "name": "jockey_hand",
+        "side": "near",
+        "parent": "jockey_elbow",
+        "estimate": null
+      },
+      {
+        "name": "jockey_knee",
+        "side": "near",
+        "parent": "jockey_hip",
+        "estimate": null
+      },
+      {
+        "name": "jockey_foot",
+        "side": "near",
+        "parent": "jockey_knee",
+        "estimate": null
+      }
+    ],
+    "template_id": "dog",
+    "keypoints": [
+      [
+        {
+          "x": 0.4087,
+          "y": 0.5108,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6281,
+          "y": 0.3349,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6755,
+          "y": 0.3577,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.752,
+          "y": 0.3367,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8317,
+          "y": 0.3686,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6471,
+          "y": 0.264,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.257,
+          "y": 0.451,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1744,
+          "y": 0.4877,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.109,
+          "y": 0.5392,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0675,
+          "y": 0.5963,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3579,
+          "y": 0.4927,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.444,
+          "y": 0.5814,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5324,
+          "y": 0.6826,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.5324,
+          "y": 0.7953,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6238,
+          "y": 0.5062,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.6755,
+          "y": 0.6185,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.5695,
+          "y": 0.7009,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.5538,
+          "y": 0.8125,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5486,
+          "y": 0.34,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.6137,
+          "y": 0.4928,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.8378,
+          "y": 0.4699,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.6462,
+          "y": 0.5082,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7077,
+          "y": 0.3298,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.6285,
+          "y": 0.4759,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.8533,
+          "y": 0.4619,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.6881,
+          "y": 0.5661,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4735,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3902,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3068,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3902,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4423,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4423,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5151,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5881,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4123,
+          "y": 0.528,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6249,
+          "y": 0.344,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6732,
+          "y": 0.365,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7487,
+          "y": 0.3408,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8297,
+          "y": 0.3694,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6409,
+          "y": 0.2725,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2585,
+          "y": 0.474,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1775,
+          "y": 0.5169,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1145,
+          "y": 0.5681,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.075,
+          "y": 0.6178,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3609,
+          "y": 0.5119,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.452,
+          "y": 0.5956,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5458,
+          "y": 0.6917,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.5458,
+          "y": 0.8043,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6271,
+          "y": 0.5153,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.6218,
+          "y": 0.6388,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.5023,
+          "y": 0.7,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4966,
+          "y": 0.8125,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5457,
+          "y": 0.3521,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.6324,
+          "y": 0.4938,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.8552,
+          "y": 0.4608,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.6781,
+          "y": 0.5435,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7043,
+          "y": 0.3359,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5876,
+          "y": 0.4541,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.8097,
+          "y": 0.491,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.7165,
+          "y": 0.6627,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4782,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3948,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3114,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3948,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4469,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4469,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5198,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5928,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4144,
+          "y": 0.5433,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6232,
+          "y": 0.3549,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6719,
+          "y": 0.375,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7476,
+          "y": 0.3514,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8283,
+          "y": 0.3807,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6403,
+          "y": 0.2822,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2595,
+          "y": 0.4925,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1795,
+          "y": 0.5407,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1177,
+          "y": 0.5935,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0794,
+          "y": 0.6362,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3626,
+          "y": 0.5283,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4795,
+          "y": 0.5687,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5076,
+          "y": 0.7,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.5012,
+          "y": 0.8125,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6289,
+          "y": 0.5262,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.5393,
+          "y": 0.6114,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.4369,
+          "y": 0.6983,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4413,
+          "y": 0.8109,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5441,
+          "y": 0.3647,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.6089,
+          "y": 0.5177,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.8303,
+          "y": 0.4762,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.708,
+          "y": 0.6285,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7023,
+          "y": 0.3453,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5634,
+          "y": 0.4363,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.7381,
+          "y": 0.5785,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.7381,
+          "y": 0.7739,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4831,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3998,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3164,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3998,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4519,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4519,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5247,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5977,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4141,
+          "y": 0.5527,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6234,
+          "y": 0.3648,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.672,
+          "y": 0.3849,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7489,
+          "y": 0.3656,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8279,
+          "y": 0.3993,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6457,
+          "y": 0.2906,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2594,
+          "y": 0.5015,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1793,
+          "y": 0.553,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1173,
+          "y": 0.6088,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0788,
+          "y": 0.6467,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3624,
+          "y": 0.5375,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4812,
+          "y": 0.5719,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.4403,
+          "y": 0.6999,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.444,
+          "y": 0.8125,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6287,
+          "y": 0.536,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.5261,
+          "y": 0.6051,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.4111,
+          "y": 0.6745,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4256,
+          "y": 0.7863,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5443,
+          "y": 0.3744,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5242,
+          "y": 0.5393,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.7494,
+          "y": 0.5446,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.7321,
+          "y": 0.7392,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7026,
+          "y": 0.3553,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.581,
+          "y": 0.4684,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.7502,
+          "y": 0.6171,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.7502,
+          "y": 0.8125,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.487,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.4036,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3202,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.4036,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4557,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4557,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5286,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.6016,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4117,
+          "y": 0.5535,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6255,
+          "y": 0.3708,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6736,
+          "y": 0.3922,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7519,
+          "y": 0.3797,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8276,
+          "y": 0.4202,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6556,
+          "y": 0.2959,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2582,
+          "y": 0.4985,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.177,
+          "y": 0.5503,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1135,
+          "y": 0.6098,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0737,
+          "y": 0.6466,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3603,
+          "y": 0.5371,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4651,
+          "y": 0.6028,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3731,
+          "y": 0.7007,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.3867,
+          "y": 0.8125,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6266,
+          "y": 0.5422,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.515,
+          "y": 0.5954,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.391,
+          "y": 0.6472,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4312,
+          "y": 0.7525,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5462,
+          "y": 0.3785,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5344,
+          "y": 0.5442,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.7475,
+          "y": 0.6171,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.7475,
+          "y": 0.8125,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7049,
+          "y": 0.3633,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5786,
+          "y": 0.4712,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.7492,
+          "y": 0.6182,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.729,
+          "y": 0.8125,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4888,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.4054,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.322,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.4054,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4575,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4575,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5304,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.6034,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4078,
+          "y": 0.5456,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6288,
+          "y": 0.3716,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6761,
+          "y": 0.3949,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7552,
+          "y": 0.39,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8267,
+          "y": 0.4376,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6675,
+          "y": 0.2973,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2567,
+          "y": 0.4844,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1737,
+          "y": 0.5333,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1078,
+          "y": 0.5962,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0659,
+          "y": 0.6356,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3572,
+          "y": 0.5271,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4563,
+          "y": 0.601,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3421,
+          "y": 0.6716,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.3788,
+          "y": 0.778,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.623,
+          "y": 0.5428,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.5065,
+          "y": 0.5842,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.3778,
+          "y": 0.6228,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4512,
+          "y": 0.7083,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5493,
+          "y": 0.3761,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5617,
+          "y": 0.5417,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.7734,
+          "y": 0.6188,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.7476,
+          "y": 0.8125,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7085,
+          "y": 0.3673,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5533,
+          "y": 0.4267,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.6736,
+          "y": 0.6171,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.6708,
+          "y": 0.8125,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.488,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.4046,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3212,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.4046,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4567,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4567,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5296,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.6026,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4038,
+          "y": 0.5308,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6324,
+          "y": 0.367,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6786,
+          "y": 0.3923,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7579,
+          "y": 0.3938,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8253,
+          "y": 0.4469,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6778,
+          "y": 0.2944,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2556,
+          "y": 0.4629,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1708,
+          "y": 0.5065,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1023,
+          "y": 0.5714,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0581,
+          "y": 0.6165,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3541,
+          "y": 0.51,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4463,
+          "y": 0.5924,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3214,
+          "y": 0.6418,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.3928,
+          "y": 0.729,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6189,
+          "y": 0.5378,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.5011,
+          "y": 0.5755,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.3713,
+          "y": 0.6099,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4608,
+          "y": 0.6784,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5528,
+          "y": 0.3678,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.4933,
+          "y": 0.5229,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.6978,
+          "y": 0.6173,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.6894,
+          "y": 0.8125,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7122,
+          "y": 0.3662,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5491,
+          "y": 0.3978,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.598,
+          "y": 0.6177,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.6127,
+          "y": 0.8125,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4849,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.4015,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3181,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.4015,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4536,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4536,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5265,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5995,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4007,
+          "y": 0.5132,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6354,
+          "y": 0.3582,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6805,
+          "y": 0.3853,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7597,
+          "y": 0.3899,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8249,
+          "y": 0.4458,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6837,
+          "y": 0.2874,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2552,
+          "y": 0.4397,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.169,
+          "y": 0.4771,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.0984,
+          "y": 0.5422,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0523,
+          "y": 0.5944,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3518,
+          "y": 0.4906,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4491,
+          "y": 0.5669,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3269,
+          "y": 0.6225,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.4156,
+          "y": 0.6919,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6154,
+          "y": 0.5283,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.4988,
+          "y": 0.5695,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.3699,
+          "y": 0.6073,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4615,
+          "y": 0.6729,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5557,
+          "y": 0.356,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.4443,
+          "y": 0.4792,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.6222,
+          "y": 0.6173,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.6313,
+          "y": 0.8125,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7151,
+          "y": 0.3604,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.55,
+          "y": 0.3791,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.6048,
+          "y": 0.5976,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.5713,
+          "y": 0.7901,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4802,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3969,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3135,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3969,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.449,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.449,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5218,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5948,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.3991,
+          "y": 0.4976,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6369,
+          "y": 0.3474,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6815,
+          "y": 0.3754,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7607,
+          "y": 0.3795,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8263,
+          "y": 0.4348,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6839,
+          "y": 0.2775,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2551,
+          "y": 0.4212,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1683,
+          "y": 0.453,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.0965,
+          "y": 0.5164,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0495,
+          "y": 0.5755,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3507,
+          "y": 0.474,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4601,
+          "y": 0.5315,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3526,
+          "y": 0.612,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.4445,
+          "y": 0.6772,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6134,
+          "y": 0.5172,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.532,
+          "y": 0.6102,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.3977,
+          "y": 0.6122,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.4784,
+          "y": 0.6908,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5573,
+          "y": 0.3436,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.418,
+          "y": 0.4341,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.5467,
+          "y": 0.6189,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.5732,
+          "y": 0.8125,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7166,
+          "y": 0.3513,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5528,
+          "y": 0.3792,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.713,
+          "y": 0.5376,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.58,
+          "y": 0.6807,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4753,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3919,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3085,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3919,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.444,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.444,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5169,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5899,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.3993,
+          "y": 0.4883,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6367,
+          "y": 0.3376,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6814,
+          "y": 0.3655,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7607,
+          "y": 0.3651,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8293,
+          "y": 0.4167,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6784,
+          "y": 0.2676,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2551,
+          "y": 0.4122,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1683,
+          "y": 0.4408,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.0967,
+          "y": 0.5012,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0498,
+          "y": 0.565,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3508,
+          "y": 0.4648,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4692,
+          "y": 0.5006,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.3937,
+          "y": 0.6117,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.4759,
+          "y": 0.6888,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6137,
+          "y": 0.5074,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.5889,
+          "y": 0.6285,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.4546,
+          "y": 0.628,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.5081,
+          "y": 0.7271,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5571,
+          "y": 0.334,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.4707,
+          "y": 0.4758,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.6823,
+          "y": 0.5529,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.576,
+          "y": 0.7169,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7164,
+          "y": 0.3413,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5706,
+          "y": 0.4209,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.7795,
+          "y": 0.5051,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.5988,
+          "y": 0.5794,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4714,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3881,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3047,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3881,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4402,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4402,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.513,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.586,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4012,
+          "y": 0.4878,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6349,
+          "y": 0.3312,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6802,
+          "y": 0.358,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.7591,
+          "y": 0.3507,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.832,
+          "y": 0.3961,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6686,
+          "y": 0.2608,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2552,
+          "y": 0.4153,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1693,
+          "y": 0.4437,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.099,
+          "y": 0.5005,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0532,
+          "y": 0.5657,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3522,
+          "y": 0.4655,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4726,
+          "y": 0.4937,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.4496,
+          "y": 0.626,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.5059,
+          "y": 0.7236,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.616,
+          "y": 0.5015,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.6489,
+          "y": 0.6207,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.5217,
+          "y": 0.6638,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.5324,
+          "y": 0.776,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5552,
+          "y": 0.3296,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5382,
+          "y": 0.4948,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.7626,
+          "y": 0.5138,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.5918,
+          "y": 0.6086,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7146,
+          "y": 0.333,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.5948,
+          "y": 0.448,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.8174,
+          "y": 0.4821,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.6253,
+          "y": 0.518,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4696,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3863,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3029,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3863,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4384,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4384,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.5112,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.5842,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ],
+      [
+        {
+          "x": 0.4046,
+          "y": 0.496,
+          "label": "hips",
+          "z_index": 1
+        },
+        {
+          "x": 0.6317,
+          "y": 0.3302,
+          "label": "chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6781,
+          "y": 0.3552,
+          "label": "neck_base",
+          "z_index": 1
+        },
+        {
+          "x": 0.756,
+          "y": 0.3403,
+          "label": "neck_mid",
+          "z_index": 1
+        },
+        {
+          "x": 0.8329,
+          "y": 0.3784,
+          "label": "head",
+          "z_index": 1
+        },
+        {
+          "x": 0.6572,
+          "y": 0.2595,
+          "label": "muzzle",
+          "z_index": 1
+        },
+        {
+          "x": 0.2558,
+          "y": 0.4294,
+          "label": "tail_1",
+          "z_index": 1
+        },
+        {
+          "x": 0.1713,
+          "y": 0.4609,
+          "label": "tail_2",
+          "z_index": 1
+        },
+        {
+          "x": 0.1033,
+          "y": 0.5145,
+          "label": "tail_3",
+          "z_index": 1
+        },
+        {
+          "x": 0.0595,
+          "y": 0.5772,
+          "label": "tail_4",
+          "z_index": 1
+        },
+        {
+          "x": 0.3547,
+          "y": 0.4757,
+          "label": "near_hind_hip",
+          "z_index": 2
+        },
+        {
+          "x": 0.4618,
+          "y": 0.5374,
+          "label": "near_hind_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5163,
+          "y": 0.6602,
+          "label": "near_hind_ankle",
+          "z_index": 2
+        },
+        {
+          "x": 0.5307,
+          "y": 0.7719,
+          "label": "near_hind_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.6197,
+          "y": 0.5011,
+          "label": "far_hind_hip",
+          "z_index": 0
+        },
+        {
+          "x": 0.6559,
+          "y": 0.6194,
+          "label": "far_hind_knee",
+          "z_index": 0
+        },
+        {
+          "x": 0.5483,
+          "y": 0.6998,
+          "label": "far_hind_ankle",
+          "z_index": 0
+        },
+        {
+          "x": 0.5483,
+          "y": 0.8125,
+          "label": "far_hind_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3318,
+          "label": "near_front_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5816,
+          "y": 0.4952,
+          "label": "near_front_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.8068,
+          "y": 0.4889,
+          "label": "near_front_wrist",
+          "z_index": 2
+        },
+        {
+          "x": 0.6162,
+          "y": 0.532,
+          "label": "near_front_hoof",
+          "z_index": 2
+        },
+        {
+          "x": 0.7115,
+          "y": 0.3288,
+          "label": "far_front_shoulder",
+          "z_index": 0
+        },
+        {
+          "x": 0.6207,
+          "y": 0.4678,
+          "label": "far_front_elbow",
+          "z_index": 0
+        },
+        {
+          "x": 0.8459,
+          "y": 0.4655,
+          "label": "far_front_wrist",
+          "z_index": 0
+        },
+        {
+          "x": 0.6564,
+          "y": 0.5132,
+          "label": "far_front_hoof",
+          "z_index": 0
+        },
+        {
+          "x": 0.5208,
+          "y": 0.4704,
+          "label": "jockey_hip",
+          "z_index": 1
+        },
+        {
+          "x": 0.5521,
+          "y": 0.3871,
+          "label": "jockey_chest",
+          "z_index": 1
+        },
+        {
+          "x": 0.6042,
+          "y": 0.3037,
+          "label": "jockey_head",
+          "z_index": 1
+        },
+        {
+          "x": 0.5417,
+          "y": 0.3871,
+          "label": "jockey_shoulder",
+          "z_index": 2
+        },
+        {
+          "x": 0.5105,
+          "y": 0.4392,
+          "label": "jockey_elbow",
+          "z_index": 2
+        },
+        {
+          "x": 0.4688,
+          "y": 0.4392,
+          "label": "jockey_hand",
+          "z_index": 2
+        },
+        {
+          "x": 0.5521,
+          "y": 0.512,
+          "label": "jockey_knee",
+          "z_index": 2
+        },
+        {
+          "x": 0.5938,
+          "y": 0.585,
+          "label": "jockey_foot",
+          "z_index": 2
+        }
+      ]
+    ],
+    "seed": 6152,
+    "no_background": true
+  },
+  "resposta": {
+    "seed": 6152,
+    "type": "done",
+    "action": "smoothing frames",
+    "images": [
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 1908 bytes, sha256 c68ef54bfa085564>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2024 bytes, sha256 b145aa519bbdd2ca>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2014 bytes, sha256 52ebcd43b0c8d29e>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 1933 bytes, sha256 2b6dcd8b4e1f77c6>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2036 bytes, sha256 b0b12d686ae16a1b>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 1964 bytes, sha256 653a4313710e19f2>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2001 bytes, sha256 9da5d1978b2ca723>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2096 bytes, sha256 24a638cab43807e2>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2061 bytes, sha256 cbf373ed21f12acc>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 2040 bytes, sha256 b1af524dcc954be2>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 1958 bytes, sha256 3efb2b9df461912b>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 1909 bytes, sha256 da95c9d19ce56015>",
+        "height": 96
+      }
+    ],
+    "status": "initializing",
+    "progress": 0.982,
+    "flow_kind": "animation",
+    "billing_usage": {
+      "usd": 0,
+      "type": "generations",
+      "generations": 3
+    },
+    "generation_id": "7e58e943-5a60-4cd5-b82e-d1d634fb28f1",
+    "queue_position": 0,
+    "billing_charged": true,
+    "generation_started_at": "2026-12-04T12:43:14.031482+00:00",
+    "estimated_wait_seconds": 0
+  }
+}

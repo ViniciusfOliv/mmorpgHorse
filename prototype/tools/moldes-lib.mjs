@@ -49,7 +49,7 @@ export function normalizar(rgba, w, h) {
  * @param {{ exigeJoquei?: boolean }} opts retrato: false (papéis 1–4); demais quadros: true (+ 7 e 8).
  * @returns {{ ok: true } | { ok: false, motivo: string }}
  */
-export function validar(quadro, { exigeJoquei = false } = {}) {
+export function validar(quadro, { exigeJoquei = false, maxBuracos = 4 } = {}) {
   const { idx, papeis, aproximados, w, h } = quadro;
   const opacos = quadro.opacos != null ? quadro.opacos : idx.reduce((n, v) => n + (v ? 1 : 0), 0);
   if (opacos === 0) return { ok: false, motivo: 'quadro vazio: faltam papéis (nenhum pixel opaco)' };
@@ -79,7 +79,7 @@ export function validar(quadro, { exigeJoquei = false } = {}) {
     const x = i % w, y = (i / w) | 0;
     if ((x > 0 && pele(i - 1)) || (x < w - 1 && pele(i + 1)) || (y > 0 && pele(i - w)) || (y < h - 1 && pele(i + w))) buracos++;
   }
-  if (buracos > 4) return { ok: false, motivo: 'silhueta aberta: ' + buracos + ' buracos de transparência dentro da pelagem (máx. 4)' };
+  if (buracos > maxBuracos) return { ok: false, motivo: 'silhueta aberta: ' + buracos + ' buracos de transparência dentro da pelagem (máx. ' + maxBuracos + ')' };
   return { ok: true };
 }
 
