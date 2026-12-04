@@ -1,0 +1,99 @@
+{
+  "endpoint": "/generate-with-style-v2",
+  "data": "2026-12-04T20:23:23.980Z",
+  "pedido": {
+    "style_images": [
+      {
+        "image": {
+          "type": "base64",
+          "base64": "<base64 omitido: 3502 bytes, sha256 a274ae45c2ac9634>",
+          "format": "png"
+        },
+        "width": 96,
+        "height": 96
+      },
+      {
+        "image": {
+          "type": "base64",
+          "base64": "<base64 omitido: 2849 bytes, sha256 249c310e4cc457f1>",
+          "format": "png"
+        },
+        "width": 96,
+        "height": 96
+      }
+    ],
+    "description": "side view, facing right, very short stocky heavy draft-type horse inspired by the Crioulo breed, massive barrel-shaped body that is very wide and very deep, very short thick sturdy legs that are shorter than the depth of the body, short very thick muscular neck, broad wide chest, low heavy stance close to the ground, large heavy head, full thick mane, clearly much lower, wider and heavier than an average horse, standing still horse, all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs, no rider, no saddle, no bridle, long straight flowing mane and tail, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+    "style_description": "same pixel art style as the reference images: crisp single color black outline, saturated colors, muscles drawn with two-tone shading, same level of detail, side view facing right",
+    "no_background": true,
+    "seed": 7603
+  },
+  "resposta": {
+    "seed": 7603,
+    "type": "done",
+    "action": "Touching up pixels",
+    "images": [
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5291 bytes, sha256 c00fa713163c6aa2>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5480 bytes, sha256 b12118d2fb1f6453>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 4839 bytes, sha256 d5fc8daca0713ab3>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5194 bytes, sha256 04c337a96ad8bfd5>",
+        "height": 96
+      }
+    ],
+    "progress": 0.85,
+    "billing_usage": {
+      "usd": 0,
+      "type": "generations",
+      "generations": 10
+    },
+    "generation_id": "84788e37-f6ed-4d2c-9335-5e72ccf74373",
+    "usage_cost_usd": 0.0803753157456716,
+    "billing_charged": true,
+    "quantized_images": [
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5291 bytes, sha256 c00fa713163c6aa2>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5480 bytes, sha256 b12118d2fb1f6453>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 4839 bytes, sha256 d5fc8daca0713ab3>",
+        "height": 96
+      },
+      {
+        "type": "base64",
+        "width": 96,
+        "base64": "<base64 omitido: 5194 bytes, sha256 04c337a96ad8bfd5>",
+        "height": 96
+      }
+    ],
+    "generation_started_at": "2026-12-04T20:22:30.753445+00:00",
+    "original_image_n_colors": 7011,
+    "quantized_image_n_colors": 120
+  }
+}

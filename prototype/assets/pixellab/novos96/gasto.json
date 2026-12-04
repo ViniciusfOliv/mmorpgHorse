@@ -1,6 +1,6 @@
 {
-  "geracoes": 193,
-  "chamadas": 95,
+  "geracoes": 281,
+  "chamadas": 110,
   "rodadas": [
     {
       "inicio": "2026-12-04T12:40:20.189Z",
@@ -28,6 +28,24 @@
       "chamadas": 20,
       "fim": "2026-12-04T16:14:16.607Z",
       "parada": null
+    },
+    {
+      "inicio": "2026-12-04T20:10:08.305Z",
+      "fase": "mestres",
+      "only": "padrao",
+      "geracoes": 20,
+      "chamadas": 2,
+      "fim": "2026-12-04T20:12:44.122Z",
+      "parada": "TETO: parou antes de padrao-lisa/corrida estilo seed 7602 (/generate-with-style-v2, ~10): gasto 213 + 10 passaria do teto de 215"
+    },
+    {
+      "inicio": "2026-12-04T20:13:24.697Z",
+      "fase": "mestres",
+      "only": null,
+      "geracoes": 68,
+      "chamadas": 13,
+      "fim": "2026-12-04T20:26:58.738Z",
+      "parada": "TETO: parou antes de robusto-lisa/esforco seed 7953 (/animate-with-skeleton-v3, ~4): gasto 281 + 4 passaria do teto de 283"
     }
   ]
 }

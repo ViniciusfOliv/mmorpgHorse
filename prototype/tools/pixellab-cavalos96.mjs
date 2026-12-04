@@ -50,7 +50,7 @@ export const LADO = 96, QUADROS = 12;
 export const PORTES = ['esguio', 'padrao', 'robusto'];
 export const ESTILOS = ['chamas', 'ondas', 'folhas'];
 export const ETAPAS = ['retrato', 'parado', 'corrida', 'esqueleto', 'cruzeiro', 'esforco'];
-export const ESTIMA = '/estimate-custom-skeleton', ESQUELETO = '/animate-with-skeleton-v3';
+export const ESTIMA = '/estimate-custom-skeleton', ESQUELETO = '/animate-with-skeleton-v3', ESTILO = '/generate-with-style-v2';
 export const DIR_NOVOS = path.join(DIR_MOLDES, 'novos96'), DIR_RAW = path.join(DIR_MOLDES, 'raw96');
 export const TETO_PADRAO = 260, TENTATIVAS = 3, PASSO_SEED = 100, FORCA_GUIA = 100;
 const ESCALA = LADO / 64;
@@ -58,7 +58,7 @@ export const LIMITES = Object.freeze({
   mesmoCorpo: 3, buracos: 9, pernasParada: 3, lombo: 9, comprimento: 12, verde: 0.03, amarelo: 0.02, suspensao: 2, metade: 0.04, galopeMin: 2,
 });
 // custo esperado (gerações) de cada endpoint, só para o dry-run e a reserva do teto
-const CUSTO = { [PIXFLUX]: 1, [ESTIMA]: 1, [ESQUELETO]: 4 };
+const CUSTO = { [PIXFLUX]: 1, [ESTIMA]: 1, [ESQUELETO]: 4, [ESTILO]: 10 };
 
 // ---------------------------------------------------------------- textos
 // jóquei sem rédea e manta lisa (a rédea fina pisca e o número da manta suja os papéis: revisão de 2026-12-04)
@@ -92,6 +92,19 @@ export function pedidoPixflux(item, etapa, seed, guiaBuf) {
   if (guiaBuf) { corpo.init_image = imagem(guiaBuf); corpo.init_image_strength = FORCA_GUIA; }
   return corpo;
 }
+// Estilo único (pedido do Vinicius, 2026-12-04: "todos os tipos devem ter o mesmo estilo de desenho"): os mestres saem do
+// /generate-with-style-v2 com o retrato e o parado do esguio da receita 1 (seed 6201) como referência: contorno preto,
+// pelagem saturada e músculos em dois tons. Cada chamada em 96 px devolve 4 opções.
+export const REF_ESTILO = ['esguio-lisa-retrato-s6201', 'esguio-lisa-parado-s6201'];
+const DESC_ESTILO = 'same pixel art style as the reference images: crisp single color black outline, saturated colors, muscles drawn with two-tone shading, same level of detail, side view facing right';
+export function pedidoEstilo(item, etapa, seed) {
+  const pose = POSES96[etapa], porte = TEXTO_PORTE[item.porte], crina = CRINAS[item.estilo];
+  return {
+    style_images: REF_ESTILO.map(b => ({ image: imagem(fs.readFileSync(path.join(DIR_RAW, b + '.png'))), width: LADO, height: LADO })),
+    description: `side view, facing right, ${porte}, ${pose}, ${crina}${etapa !== 'retrato' ? `, ${REFORCO_MESTRE}` : ''}, ${COR}`,
+    style_description: DESC_ESTILO, no_background: true, seed,
+  };
+}
 // O rig é sempre o mesmo (assets/pixellab/esqueleto/rig.json, 34 juntas com as 4 pernas): um rig novo por pose vinha
 // com outros nomes e às vezes sem uma perna (padrao-lisa, 2026-12-04). O estimate só o põe na pose, a partir da referência.
 export const DIR_ESQUELETO = path.join(DIR_MOLDES, 'esqueleto');
@@ -113,7 +126,7 @@ export function itensDaFase(fase, only = null) {
   const itens = pares.map(([porte, estilo]) => {
     const p = PORTES.indexOf(porte), mestre = estilo === 'lisa';
     const v = 6701 + 3 * ESTILOS.indexOf(estilo) + p;
-    const seeds = mestre ? { retrato: 6101 + p, parado: 6101 + p, corrida: 6601 + p, ciclo: 7101 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
+    const seeds = mestre ? { retrato: 7601 + p, parado: 7601 + p, corrida: 7601 + p, ciclo: 7901 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
     return { chave: `${porte}-${estilo}`, porte, estilo, mestre, seedBase: seeds.retrato, seeds, chaveMestre: mestre ? null : `${porte}-lisa` };
   });
   return only ? itens.filter(it => it.porte === only || it.chave === only) : itens;
@@ -121,7 +134,10 @@ export function itensDaFase(fase, only = null) {
 // a pose de corrida varia muito de cor entre seeds e é dela que saem as cores dos 24 quadros: 5 tentativas
 // (receita 3: 8; o robusto reprovou as 5 da receita 2)
 export const TENTATIVAS_CORRIDA = 8;
-export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
+// mestres por estilo: cada chamada traz 4 opções, então 2 chamadas (8 opções) por etapa parada
+export const TENTATIVAS_ESTILO = 2;
+export const ajuste = { tentativasCiclo: TENTATIVAS };   // --tentativas-ciclo N (o estilo custa 10 por chamada: 2026-12-04 foi 1)
+export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? TENTATIVAS_ESTILO : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
 
 // ---------------------------------------------------------------- papéis
 export function decodificar(buf, onde) {
@@ -348,7 +364,7 @@ function lerJson(arq, padrao) {
 const gravarJson = (arq, v) => { fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, JSON.stringify(v, null, 2) + '\n'); };
 const rel = p => path.relative(process.cwd(), p).replace(/\\/g, '/');
 
-export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = false, reprocessar = false, log = console.log }) {
+export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = false, reprocessar = false, soParadas = false, log = console.log }) {
   if (!['mestres', 'versoes'].includes(fase)) throw new Error('--fase mestres|versoes');
   const itens = itensDaFase(fase, only);
   if (!itens.length) throw new Error(`nenhum item para --only ${only}`);
@@ -410,8 +426,10 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
   }
   // o cru escolhido à mão na folha (novos96/escolha.json): de qualquer receita, sem conferir o pedido nem chamar a API
   function cruFixo(base, varios) {
-    const arq = path.join(DIR_RAW, base + '.json');
-    if (!fs.existsSync(arq)) throw new ErroApi(`escolha.json aponta ${base}, que não existe em raw96/`, { fatal: true });
+    // uma opção de uma chamada com várias imagens (estilo: <base>-<k>) tem o JSON da chamada em <base>.json
+    const pai = !varios && !fs.existsSync(path.join(DIR_RAW, base + '.json')) && /-\d+$/.test(base) ? base.replace(/-\d+$/, '') : base;
+    const arq = path.join(DIR_RAW, pai + '.json');
+    if (!fs.existsSync(arq) || !fs.existsSync(path.join(DIR_RAW, base + (varios ? '-0' : '') + '.png'))) throw new ErroApi(`escolha.json aponta ${base}, que não existe em raw96/`, { fatal: true });
     const reg = JSON.parse(fs.readFileSync(arq, 'utf8')), bufs = [];
     if (varios) for (let i = 0; fs.existsSync(path.join(DIR_RAW, `${base}-${i}.png`)); i++) bufs.push(fs.readFileSync(path.join(DIR_RAW, `${base}-${i}.png`)));
     else bufs.push(fs.readFileSync(path.join(DIR_RAW, base + '.png')));
@@ -438,16 +456,28 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
         const mestreQ = guia && etapa !== 'corrida' ? classificar([guia], etapa !== 'retrato', `${item.chaveMestre}/${etapa}`, false).quadros[0].idx : null;
         const tentativas = [], fixo = escolha[item.chave] && escolha[item.chave][etapa];
         for (let seed of fixo ? [null] : seedsDe(item, etapa)) {
-          const base = fixo || `${item.chave}-${etapa}-s${seed}`;
-          const r = fixo ? cruFixo(fixo, false) : await chamarOuCru(PIXFLUX, base, pedidoPixflux(item, etapa, seed, guia), `${item.chave}/${etapa} seed ${seed}`, false);
+          const porEstilo = !fixo && item.mestre;
+          const base = fixo || `${item.chave}-${etapa}-${porEstilo ? 'estilo-' : ''}s${seed}`;
+          const r = fixo ? cruFixo(fixo, false)
+            : porEstilo ? await chamarOuCru(ESTILO, base, pedidoEstilo(item, etapa, seed), `${item.chave}/${etapa} estilo seed ${seed}`, true)
+            : await chamarOuCru(PIXFLUX, base, pedidoPixflux(item, etapa, seed, guia), `${item.chave}/${etapa} seed ${seed}`, false);
           if (fixo) { seed = r.seed; log(`    ${item.chave}/${etapa}: escolhida à mão (${fixo})`); }
           if (!r) { tentativas.push({ seed, base, planejada: true }); break; }
           if (r.erro || !r.bufs.length) { tentativas.push({ seed, base, ok: false, motivo: r.erro || 'sem imagem' }); continue; }
-          const q = classificar(r.bufs, etapa !== 'retrato', `${item.chave}/${etapa}`, etapa === 'corrida');
-          const t = { seed, base, criterios: criteriosParada(etapa, q, mestreQ, r.bufs[0]), _buf: r.bufs[0], _q: q };
-          t.ok = t.criterios.every(c => c.ok); tentativas.push(t);
-          log(`    ${item.chave}/${etapa} seed ${seed}: ${t.ok ? 'OK' : 'reprovada: ' + falhas(t).map(c => `${c.criterio} (${c.valor})`).join('; ')}`);
-          if (t.ok) break;
+          let achou = false;
+          for (let k = 0; k < r.bufs.length; k++) {
+            const b = porEstilo ? `${base}-${k}` : base, rot = porEstilo ? `${seed}#${k}` : `${seed}`;
+            let q;
+            try { q = classificar([r.bufs[k]], etapa !== 'retrato', `${item.chave}/${etapa}`, etapa === 'corrida'); } catch (e) {
+              if (!(e instanceof ErroApi)) throw e;
+              tentativas.push({ seed, base: b, ok: false, motivo: e.message }); log(`    ${item.chave}/${etapa} ${rot}: ${e.message}`); continue;
+            }
+            const t = { seed, base: b, criterios: criteriosParada(etapa, q, mestreQ, r.bufs[k]), _buf: r.bufs[k], _q: q };
+            t.ok = t.criterios.every(c => c.ok); tentativas.push(t);
+            log(`    ${item.chave}/${etapa} ${rot}: ${t.ok ? 'OK' : 'reprovada: ' + falhas(t).map(c => `${c.criterio} (${c.valor})`).join('; ')}`);
+            if (t.ok) achou = true;
+          }
+          if (achou) break;
         }
         const m = melhor(tentativas);
         reg.etapas[etapa] = { tentativas: tentativas.map(({ _buf, _q, ...t }) => t), escolhida: m ? { seed: m.seed, base: m.base, ok: !!m.ok, ...(fixo ? { manual: true } : {}) } : null };
@@ -462,8 +492,9 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
         } else { reg.incompleto = 'imagem parada sem tentativa'; res.incompletos++; }
         continue;
       }
+      if (soParadas) { gravarJson(critArq, registro); continue; }   // --so-paradas: para conferir o estilo antes dos ciclos
       // esqueleto da pose de corrida
-      const baseRig = `${item.chave}-esqueleto-fixo-c${esc.corrida.seed}`;
+      const baseRig = /-estilo-/.test(esc.corrida.base) ? `${item.chave}-esqueleto-fixo-${esc.corrida.base.slice(item.chave.length + 1)}` : `${item.chave}-esqueleto-fixo-c${esc.corrida.seed}`;
       const rr = await chamarOuCru(ESTIMA, baseRig, pedidoEstima(esc.corrida._buf), `${item.chave}/esqueleto`, false);
       if (!rr) { planejado += 2 * CUSTO[ESQUELETO]; log(`    ${item.chave}/cruzeiro e esforco: ${ESQUELETO}, ${QUADROS} quadros cada (~${2 * CUSTO[ESQUELETO]})`); continue; }
       const nomes = new Set(RIG.rig.map(j => j.name)), q0 = rr && rr.json && Array.isArray(rr.json.frames) && rr.json.frames[0];
@@ -478,7 +509,8 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
         const tentativas = [], fixo = escolha[item.chave] && escolha[item.chave][modo];
         for (const seed of fixo ? [null] : seedsDe(item)) {
           let s = seed + (modo === 'esforco' ? 50 : 0);
-          const base = fixo || `${item.chave}-${modo}-c${esc.corrida.seed}-s${s}`;
+          const pose = /-estilo-/.test(esc.corrida.base) ? `e${esc.corrida.base.split('-s').pop()}` : `c${esc.corrida.seed}`;
+          const base = fixo || `${item.chave}-${modo}-${pose}-s${s}`;
           const r = fixo ? cruFixo(fixo, true) : await chamarOuCru(ESQUELETO, base, pedidoCiclo(item, esc.corrida._buf, rig, modo, s), `${item.chave}/${modo} seed ${s}`, true);
           if (fixo) { s = r.seed; log(`    ${item.chave}/${modo}: escolhido à mão (${fixo})`); }
           if (!r) { tentativas.push({ seed: s, base, planejada: true }); break; }
@@ -542,7 +574,8 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
 const ehPrincipal = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (ehPrincipal) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  rodar({ fase: val('--fase'), only: val('--only'), teto: Number(val('--teto') || TETO_PADRAO), gerar: a.includes('--gerar'), reprocessar: a.includes('--reprocessar') })
+  if (val('--tentativas-ciclo')) ajuste.tentativasCiclo = Number(val('--tentativas-ciclo'));
+  rodar({ fase: val('--fase'), only: val('--only'), teto: Number(val('--teto') || TETO_PADRAO), gerar: a.includes('--gerar'), reprocessar: a.includes('--reprocessar'), soParadas: a.includes('--so-paradas') })
     .then(r => { process.exitCode = r.parada || r.incompletos ? 1 : 0; })
     .catch(e => { console.error(e.stack || e.message); process.exitCode = 2; });
 }
