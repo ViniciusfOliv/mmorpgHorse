@@ -55,7 +55,7 @@ export const DIR_NOVOS = path.join(DIR_MOLDES, 'novos96'), DIR_RAW = path.join(D
 export const TETO_PADRAO = 260, TENTATIVAS = 3, PASSO_SEED = 100, FORCA_GUIA = 100;
 const ESCALA = LADO / 64;
 export const LIMITES = Object.freeze({
-  mesmoCorpo: 3, buracos: 9, pernasParada: 3, lombo: 9, comprimento: 12, verde: 0.03, amarelo: 0.02, suspensao: 2, metade: 0.04, galopeMin: 2,
+  mesmoCorpo: 3, buracos: 9, pernasParada: 3, lombo: 9, comprimento: 12, verde: 0.03, amarelo: 0.02, suspensao: 2, metade: 0.04, galopeMin: 2, margem: 3,
 });
 // custo esperado (gerações) de cada endpoint, só para o dry-run e a reserva do teto
 const CUSTO = { [PIXFLUX]: 1, [ESTIMA]: 1, [ESQUELETO]: 4, [ESTILO]: 10 };
@@ -66,14 +66,15 @@ export const JOQUEI96 = 'jockey in yellow (#ffff00) silks and yellow helmet with
 const PERNAS_SEPARADAS = 'all four legs clearly visible and separated, the far legs offset from the near legs with a gap between every leg, no overlapping legs';
 const TEXTO_PORTE = {
   esguio: 'tall slender lean horse inspired by the Mangalarga breed, very long thin legs, long slim neck held high, small refined head, tail set and carried high, narrow light body, clearly taller and thinner than an average horse',
-  padrao: 'balanced medium build horse inspired by the Campolina breed, average proportions, slightly convex head profile, medium length neck and legs, well proportioned body',
+  padrao: 'balanced medium build horse inspired by the Campolina breed, average proportions, slightly convex head profile, medium length neck and legs, well proportioned body, deeper body and shorter legs than a slender thoroughbred',
   robusto: 'very short stocky heavy draft-type horse inspired by the Crioulo breed, massive barrel-shaped body that is very wide and very deep, very short thick sturdy legs that are shorter than the depth of the body, short very thick muscular neck, broad wide chest, low heavy stance close to the ground, large heavy head, full thick mane, clearly much lower, wider and heavier than an average horse',
 };
 export const DETALHE = { retrato: 'highly detailed', parado: 'highly detailed', corrida: 'medium detail' };
 export const POSES96 = {
   retrato: `standing still horse, ${PERNAS_SEPARADAS}, no rider, no saddle, no bridle`,
   parado: `horse standing still, ${PERNAS_SEPARADAS}, with a small jockey riding, ${JOQUEI96}`,
-  corrida: `racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, ${JOQUEI96}`,
+  // a cauda saía cortada na borda (estilo, 2026-12-05): o cavalo inteiro, com margem vazia dos dois lados
+  corrida: `racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, the entire horse fully visible from nose to the tip of the tail, small in frame with empty space on the left and right sides, ${JOQUEI96}`,
 };
 const REFORCO_MESTRE = 'bright green (#00ff00) long straight mane and tail clearly visible';
 // a aparência para o esqueleto (o movimento vem dos esqueletos, não do texto)
@@ -126,7 +127,7 @@ export function itensDaFase(fase, only = null) {
   const itens = pares.map(([porte, estilo]) => {
     const p = PORTES.indexOf(porte), mestre = estilo === 'lisa';
     const v = 6701 + 3 * ESTILOS.indexOf(estilo) + p;
-    const seeds = mestre ? { retrato: 7601 + p, parado: 7601 + p, corrida: 7601 + p, ciclo: 7901 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
+    const seeds = mestre ? { retrato: 7601 + p, parado: 7601 + p, corrida: 8101 + p, ciclo: 8401 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
     return { chave: `${porte}-${estilo}`, porte, estilo, mestre, seedBase: seeds.retrato, seeds, chaveMestre: mestre ? null : `${porte}-lisa` };
   });
   return only ? itens.filter(it => it.porte === only || it.chave === only) : itens;
@@ -136,8 +137,8 @@ export function itensDaFase(fase, only = null) {
 export const TENTATIVAS_CORRIDA = 8;
 // mestres por estilo: cada chamada traz 4 opções, então 2 chamadas (8 opções) por etapa parada
 export const TENTATIVAS_ESTILO = 2;
-export const ajuste = { tentativasCiclo: TENTATIVAS };   // --tentativas-ciclo N (o estilo custa 10 por chamada: 2026-12-04 foi 1)
-export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? TENTATIVAS_ESTILO : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
+export const ajuste = { tentativasCiclo: TENTATIVAS, tentativasEstilo: TENTATIVAS_ESTILO };   // --tentativas-ciclo N / --tentativas-estilo N   // --tentativas-ciclo N (o estilo custa 10 por chamada: 2026-12-04 foi 1)
+export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? ajuste.tentativasEstilo : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
 
 // ---------------------------------------------------------------- papéis
 export function decodificar(buf, onde) {
@@ -177,6 +178,12 @@ export function coresPedidas(buf) {
   }
   return { verde: n ? verde / n : 0, amarelo: n ? amarelo / n : 0 };
 }
+/** Colunas vazias à esquerda e à direita da figura (papéis). */
+export function margens(idx) {
+  let esq = LADO, dir = -1;
+  for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) if (idx[y * LADO + x]) { if (x < esq) esq = x; if (x > dir) dir = x; }
+  return dir < 0 ? { esq: LADO, dir: LADO } : { esq, dir: LADO - 1 - dir };
+}
 export function criteriosParada(etapa, q, mestreQ, buf = null) {
   const out = [crit(`forma no ${etapa}`, q.ruins.length === 0, q.ruins.join('; ') || null, 'sem falha')];
   const idx = q.quadros[0].idx, a = ancoras(idx, LADO, LADO), n = pernas(idx, LADO, LADO, a);
@@ -185,6 +192,8 @@ export function criteriosParada(etapa, q, mestreQ, buf = null) {
   out.push(crit(`virado para a direita no ${etapa}`, !!a.nose && a.nose[0] > a.bbox.x + a.bbox.w / 2, a.nose && a.nose[0], 'focinho na metade direita'));
   // a pose de corrida é o 1º quadro dos dois ciclos: as cores dela viram as dos 24 quadros (o jóquei saiu escuro com uma
   // corrida sem o amarelo e o verde pedidos, padrao-lisa 2026-12-04)
+  // a corrida é o 1º quadro dos ciclos: encostada na borda, a cauda sai cortada em todo o galope
+  if (etapa === 'corrida') { const m = margens(idx); out.push(crit('margem da corrida', Math.min(m.esq, m.dir) >= LIMITES.margem, `${m.esq}/${m.dir}`, `≥ ${LIMITES.margem} px dos dois lados`)); }
   if (etapa === 'corrida' && buf) {
     const c = coresPedidas(buf), pct = v => Math.round(v * 1000) / 10;
     out.push(crit('cores da corrida: crina verde', c.verde >= LIMITES.verde, pct(c.verde), `≥ ${LIMITES.verde * 100}%`));
@@ -575,6 +584,7 @@ const ehPrincipal = process.argv[1] && path.resolve(process.argv[1]) === fileURL
 if (ehPrincipal) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (val('--tentativas-ciclo')) ajuste.tentativasCiclo = Number(val('--tentativas-ciclo'));
+  if (val('--tentativas-estilo')) ajuste.tentativasEstilo = Number(val('--tentativas-estilo'));
   rodar({ fase: val('--fase'), only: val('--only'), teto: Number(val('--teto') || TETO_PADRAO), gerar: a.includes('--gerar'), reprocessar: a.includes('--reprocessar'), soParadas: a.includes('--so-paradas') })
     .then(r => { process.exitCode = r.parada || r.incompletos ? 1 : 0; })
     .catch(e => { console.error(e.stack || e.message); process.exitCode = 2; });

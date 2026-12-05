@@ -76,8 +76,51 @@
         "corrida": {
           "tentativas": [
             {
-              "seed": 7602,
-              "base": "padrao-lisa-corrida-estilo-s7602-0",
+              "seed": 8102,
+              "base": "padrao-lisa-corrida-estilo-s8102-0",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": false,
+                  "valor": "faltam papéis: 7 (jóquei-roupa)",
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 3,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 94,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/0",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 8.7,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8102,
+              "base": "padrao-lisa-corrida-estilo-s8102-1",
               "criterios": [
                 {
                   "criterio": "forma no corrida",
@@ -94,106 +137,38 @@
                 {
                   "criterio": "virado para a direita no corrida",
                   "ok": true,
-                  "valor": 95,
+                  "valor": 92,
                   "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/3",
+                  "limite": "≥ 3 px dos dois lados"
                 },
                 {
                   "criterio": "cores da corrida: crina verde",
                   "ok": true,
-                  "valor": 10,
+                  "valor": 6.2,
                   "limite": "≥ 3%"
                 },
                 {
                   "criterio": "cores da corrida: seda amarela",
                   "ok": true,
-                  "valor": 7.5,
+                  "valor": 8.2,
                   "limite": "≥ 2%"
                 }
               ],
-              "ok": true
+              "ok": false
             },
             {
-              "seed": 7602,
-              "base": "padrao-lisa-corrida-estilo-s7602-1",
+              "seed": 8102,
+              "base": "padrao-lisa-corrida-estilo-s8102-2",
               "criterios": [
                 {
                   "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 90,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 8.9,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 7.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7602,
-              "base": "padrao-lisa-corrida-estilo-s7602-2",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 91,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 9.7,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 7.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7602,
-              "base": "padrao-lisa-corrida-estilo-s7602-3",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
+                  "ok": false,
+                  "valor": "faltam papéis: 7 (jóquei-roupa)",
                   "limite": "sem falha"
                 },
                 {
@@ -209,182 +184,78 @@
                   "limite": "focinho na metade direita"
                 },
                 {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/2",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
                   "criterio": "cores da corrida: crina verde",
                   "ok": true,
-                  "valor": 9.1,
+                  "valor": 7.6,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": false,
+                  "valor": 0,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8102,
+              "base": "padrao-lisa-corrida-estilo-s8102-3",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 94,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/1",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 6.7,
                   "limite": "≥ 3%"
                 },
                 {
                   "criterio": "cores da corrida: seda amarela",
                   "ok": true,
-                  "valor": 8.3,
+                  "valor": 9.2,
                   "limite": "≥ 2%"
                 }
               ],
-              "ok": true
-            }
-          ],
-          "escolhida": {
-            "seed": 7602,
-            "base": "padrao-lisa-corrida-estilo-s7602-0",
-            "ok": true
-          }
-        },
-        "esqueleto": {
-          "ok": true,
-          "base": "padrao-lisa-esqueleto-fixo-corrida-estilo-s7602-0",
-          "juntas": 34
-        },
-        "cruzeiro": {
-          "tentativas": [
-            {
-              "seed": 7902,
-              "base": "padrao-lisa-cruzeiro-e7602-0-s7902",
-              "criterios": [
-                {
-                  "criterio": "cruzeiro: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "cruzeiro: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "cruzeiro: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 2,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "cruzeiro: suspensão",
-                  "ok": true,
-                  "valor": 9,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "cruzeiro: metades diferentes",
-                  "ok": true,
-                  "valor": 0.66,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "cruzeiro: lombo",
-                  "ok": false,
-                  "valor": 12,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": false,
-                  "valor": 20,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 7902,
-            "base": "padrao-lisa-cruzeiro-e7602-0-s7902",
-            "ok": false
-          }
-        },
-        "esforco": {
-          "tentativas": [
-            {
-              "seed": 7952,
-              "base": "padrao-lisa-esforco-e7602-0-s7952",
-              "criterios": [
-                {
-                  "criterio": "esforco: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "esforco: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "esforco: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 2,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "esforco: suspensão",
-                  "ok": true,
-                  "valor": 9,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "esforco: metades diferentes",
-                  "ok": true,
-                  "valor": 0.716,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "esforco: lombo",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "esforco: comprimento do corpo",
-                  "ok": false,
-                  "valor": 25,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
-              "ok": false
-            }
-          ],
-          "escolhida": {
-            "seed": 7952,
-            "base": "padrao-lisa-esforco-e7602-0-s7952",
+            "seed": 8102,
+            "base": "padrao-lisa-corrida-estilo-s8102-1",
             "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T20:27:35.193Z",
-      "final": true,
-      "limpeza": {
-        "registro": [
-          0,
-          0,
-          -1,
-          0,
-          2,
-          -1,
-          0,
-          -1,
-          0,
-          -2,
-          -2,
-          1,
-          -1,
-          2,
-          -1,
-          -1,
-          0,
-          2,
-          0,
-          0,
-          2,
-          0,
-          0,
-          1
-        ],
-        "longe": 1212,
-        "soltos": 1941
-      },
-      "ok": false
+      "atualizado": "2026-12-05T13:41:55.298Z"
     },
     "esguio-lisa": {
       "chave": "esguio-lisa",
@@ -462,45 +333,8 @@
         "corrida": {
           "tentativas": [
             {
-              "seed": 7601,
-              "base": "esguio-lisa-corrida-estilo-s7601-0",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 94,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 5.7,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 7.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7601,
-              "base": "esguio-lisa-corrida-estilo-s7601-1",
+              "seed": 8101,
+              "base": "esguio-lisa-corrida-estilo-s8101-0",
               "criterios": [
                 {
                   "criterio": "forma no corrida",
@@ -521,23 +355,29 @@
                   "limite": "focinho na metade direita"
                 },
                 {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/5",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
                   "criterio": "cores da corrida: crina verde",
                   "ok": true,
-                  "valor": 5.7,
+                  "valor": 5.2,
                   "limite": "≥ 3%"
                 },
                 {
                   "criterio": "cores da corrida: seda amarela",
                   "ok": true,
-                  "valor": 7.7,
+                  "valor": 7.6,
                   "limite": "≥ 2%"
                 }
               ],
-              "ok": true
+              "ok": false
             },
             {
-              "seed": 7601,
-              "base": "esguio-lisa-corrida-estilo-s7601-2",
+              "seed": 8101,
+              "base": "esguio-lisa-corrida-estilo-s8101-1",
               "criterios": [
                 {
                   "criterio": "forma no corrida",
@@ -556,6 +396,98 @@
                   "ok": true,
                   "valor": 89,
                   "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/6",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 5.9,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 7.3,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8101,
+              "base": "esguio-lisa-corrida-estilo-s8101-2",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 88,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/7",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 5,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 8.4,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8101,
+              "base": "esguio-lisa-corrida-estilo-s8101-3",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 94,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/1",
+                  "limite": "≥ 3 px dos dois lados"
                 },
                 {
                   "criterio": "cores da corrida: crina verde",
@@ -566,211 +498,21 @@
                 {
                   "criterio": "cores da corrida: seda amarela",
                   "ok": true,
-                  "valor": 8,
+                  "valor": 8.1,
                   "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7601,
-              "base": "esguio-lisa-corrida-estilo-s7601-3",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 89,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 4.4,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 7.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            }
-          ],
-          "escolhida": {
-            "seed": 7601,
-            "base": "esguio-lisa-corrida-estilo-s7601-0",
-            "ok": true
-          }
-        },
-        "esqueleto": {
-          "ok": true,
-          "base": "esguio-lisa-esqueleto-fixo-corrida-estilo-s7601-0",
-          "juntas": 34
-        },
-        "cruzeiro": {
-          "tentativas": [
-            {
-              "seed": 7901,
-              "base": "esguio-lisa-cruzeiro-e7601-0-s7901",
-              "criterios": [
-                {
-                  "criterio": "cruzeiro: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "cruzeiro: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "cruzeiro: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 2,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "cruzeiro: suspensão",
-                  "ok": true,
-                  "valor": 9,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "cruzeiro: metades diferentes",
-                  "ok": true,
-                  "valor": 0.648,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "cruzeiro: lombo",
-                  "ok": false,
-                  "valor": 11,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": false,
-                  "valor": 27,
-                  "limite": "varia ≤ 12 px"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 7901,
-            "base": "esguio-lisa-cruzeiro-e7601-0-s7901",
-            "ok": false
-          }
-        },
-        "esforco": {
-          "tentativas": [
-            {
-              "seed": 7951,
-              "base": "esguio-lisa-esforco-e7601-0-s7951",
-              "criterios": [
-                {
-                  "criterio": "esforco: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "esforco: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "esforco: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 2,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "esforco: suspensão",
-                  "ok": true,
-                  "valor": 9,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "esforco: metades diferentes",
-                  "ok": true,
-                  "valor": 0.753,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "esforco: lombo",
-                  "ok": true,
-                  "valor": 3,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "esforco: comprimento do corpo",
-                  "ok": false,
-                  "valor": 24,
-                  "limite": "varia ≤ 12 px"
-                }
-              ],
-              "ok": false
-            }
-          ],
-          "escolhida": {
-            "seed": 7951,
-            "base": "esguio-lisa-esforco-e7601-0-s7951",
+            "seed": 8101,
+            "base": "esguio-lisa-corrida-estilo-s8101-0",
             "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T20:27:35.559Z",
-      "final": true,
-      "limpeza": {
-        "registro": [
-          -1,
-          0,
-          0,
-          2,
-          0,
-          2,
-          1,
-          1,
-          2,
-          2,
-          0,
-          0,
-          1,
-          -1,
-          1,
-          1,
-          1,
-          0,
-          0,
-          -1,
-          0,
-          -1,
-          0,
-          -1
-        ],
-        "longe": 416,
-        "soltos": 1872
-      },
-      "ok": false
+      "atualizado": "2026-12-05T13:43:13.089Z"
     },
     "robusto-lisa": {
       "chave": "robusto-lisa",
@@ -848,8 +590,51 @@
         "corrida": {
           "tentativas": [
             {
-              "seed": 7603,
-              "base": "robusto-lisa-corrida-estilo-s7603-0",
+              "seed": 8103,
+              "base": "robusto-lisa-corrida-estilo-s8103-0",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 93,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/2",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 4.5,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 6.9,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8103,
+              "base": "robusto-lisa-corrida-estilo-s8103-1",
               "criterios": [
                 {
                   "criterio": "forma no corrida",
@@ -870,203 +655,121 @@
                   "limite": "focinho na metade direita"
                 },
                 {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 5.9,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 6.2,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7603,
-              "base": "robusto-lisa-corrida-estilo-s7603-1",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 92,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 6,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 6.6,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7603,
-              "base": "robusto-lisa-corrida-estilo-s7603-2",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 92,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 5.7,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 6.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            },
-            {
-              "seed": 7603,
-              "base": "robusto-lisa-corrida-estilo-s7603-3",
-              "criterios": [
-                {
-                  "criterio": "forma no corrida",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "pernas na corrida",
-                  "ok": true,
-                  "valor": 4,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "virado para a direita no corrida",
-                  "ok": true,
-                  "valor": 90,
-                  "limite": "focinho na metade direita"
-                },
-                {
-                  "criterio": "cores da corrida: crina verde",
-                  "ok": true,
-                  "valor": 5.8,
-                  "limite": "≥ 3%"
-                },
-                {
-                  "criterio": "cores da corrida: seda amarela",
-                  "ok": true,
-                  "valor": 6.9,
-                  "limite": "≥ 2%"
-                }
-              ],
-              "ok": true
-            }
-          ],
-          "escolhida": {
-            "seed": 7603,
-            "base": "robusto-lisa-corrida-estilo-s7603-0",
-            "ok": true
-          }
-        },
-        "esqueleto": {
-          "ok": true,
-          "base": "robusto-lisa-esqueleto-fixo-corrida-estilo-s7603-0",
-          "juntas": 34
-        },
-        "cruzeiro": {
-          "tentativas": [
-            {
-              "seed": 7903,
-              "base": "robusto-lisa-cruzeiro-e7603-0-s7903",
-              "criterios": [
-                {
-                  "criterio": "cruzeiro: forma",
-                  "ok": true,
-                  "valor": null,
-                  "limite": "sem falha"
-                },
-                {
-                  "criterio": "cruzeiro: 12 quadros",
-                  "ok": true,
-                  "valor": 12,
-                  "limite": "= 12"
-                },
-                {
-                  "criterio": "cruzeiro: pernas (todo quadro)",
-                  "ok": true,
-                  "valor": 3,
-                  "limite": "≥ 2"
-                },
-                {
-                  "criterio": "cruzeiro: suspensão",
-                  "ok": true,
-                  "valor": 7,
-                  "limite": "algum quadro ≥ 2 px acima do chão"
-                },
-                {
-                  "criterio": "cruzeiro: metades diferentes",
-                  "ok": true,
-                  "valor": 0.601,
-                  "limite": "diferença ≥ 4% em todo par i, i+6"
-                },
-                {
-                  "criterio": "cruzeiro: lombo",
-                  "ok": true,
-                  "valor": 5,
-                  "limite": "varia ≤ 9 px"
-                },
-                {
-                  "criterio": "cruzeiro: comprimento do corpo",
+                  "criterio": "margem da corrida",
                   "ok": false,
-                  "valor": 21,
-                  "limite": "varia ≤ 12 px"
+                  "valor": "0/1",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 4.4,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 6.9,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8103,
+              "base": "robusto-lisa-corrida-estilo-s8103-2",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 92,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/3",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 5.5,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 6.8,
+                  "limite": "≥ 2%"
+                }
+              ],
+              "ok": false
+            },
+            {
+              "seed": 8103,
+              "base": "robusto-lisa-corrida-estilo-s8103-3",
+              "criterios": [
+                {
+                  "criterio": "forma no corrida",
+                  "ok": true,
+                  "valor": null,
+                  "limite": "sem falha"
+                },
+                {
+                  "criterio": "pernas na corrida",
+                  "ok": true,
+                  "valor": 4,
+                  "limite": "≥ 2"
+                },
+                {
+                  "criterio": "virado para a direita no corrida",
+                  "ok": true,
+                  "valor": 95,
+                  "limite": "focinho na metade direita"
+                },
+                {
+                  "criterio": "margem da corrida",
+                  "ok": false,
+                  "valor": "0/0",
+                  "limite": "≥ 3 px dos dois lados"
+                },
+                {
+                  "criterio": "cores da corrida: crina verde",
+                  "ok": true,
+                  "valor": 4.2,
+                  "limite": "≥ 3%"
+                },
+                {
+                  "criterio": "cores da corrida: seda amarela",
+                  "ok": true,
+                  "valor": 7.4,
+                  "limite": "≥ 2%"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 7903,
-            "base": "robusto-lisa-cruzeiro-e7603-0-s7903",
+            "seed": 8103,
+            "base": "robusto-lisa-corrida-estilo-s8103-0",
             "ok": false
           }
         }
       },
-      "atualizado": "2026-12-04T20:27:35.753Z"
+      "atualizado": "2026-12-05T13:44:24.615Z"
     }
   },
   "portes": [

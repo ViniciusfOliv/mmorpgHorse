@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cicloGalope } from './galope-esqueleto.mjs';
-import { tirarSombra, RIG } from './pixellab-cavalos96.mjs';
+import { tirarSombra, margens, RIG } from './pixellab-cavalos96.mjs';
 
 let fails = 0, count = 0;
 function test(name, fn) {
@@ -68,6 +68,11 @@ test('sombra de chão: pedaço solto perto do chão (sem ligação com a pata) s
   for (let x = 13; x <= 17; x++) pinta(x, 9);                                   // traço de sombra de 5 px, solto
   assert.strictEqual(tirarSombra(rgba, w, h), 5);
   assert.strictEqual(rgba[(5 * w + 9) * 4 + 3], 255);
+});
+test('margem: figura encostada na borda reprova, com folga passa', () => {
+  const faz = (x0, x1) => { const idx = new Uint8Array(96 * 96); for (let y = 30; y < 80; y++) for (let x = x0; x <= x1; x++) idx[y * 96 + x] = 2; return idx; };
+  assert.deepStrictEqual(margens(faz(0, 90)), { esq: 0, dir: 5 });
+  assert.deepStrictEqual(margens(faz(4, 91)), { esq: 4, dir: 4 });
 });
 
 console.log(`\n${count - fails}/${count} ok`);

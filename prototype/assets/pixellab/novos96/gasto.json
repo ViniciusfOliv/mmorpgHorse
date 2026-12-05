@@ -1,6 +1,6 @@
 {
-  "geracoes": 281,
-  "chamadas": 110,
+  "geracoes": 311,
+  "chamadas": 113,
   "rodadas": [
     {
       "inicio": "2026-12-04T12:40:20.189Z",
@@ -46,6 +46,15 @@
       "chamadas": 13,
       "fim": "2026-12-04T20:26:58.738Z",
       "parada": "TETO: parou antes de robusto-lisa/esforco seed 7953 (/animate-with-skeleton-v3, ~4): gasto 281 + 4 passaria do teto de 283"
+    },
+    {
+      "inicio": "2026-12-05T13:41:54.313Z",
+      "fase": "mestres",
+      "only": null,
+      "geracoes": 30,
+      "chamadas": 3,
+      "fim": "2026-12-05T13:45:41.948Z",
+      "parada": null
     }
   ]
 }
