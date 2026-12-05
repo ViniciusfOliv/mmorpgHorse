@@ -61,9 +61,10 @@ export function repouso(quadro, lado) {
  * @param {'cruzeiro'|'esforco'} modo
  * @param {number} n - quadros do ciclo (3–15)
  * @param {number} lado - lado da imagem em px (96)
+ * px96: px da imagem por px de um cavalo desenhado a 96 (na tela larga de 128 o cavalo tem o mesmo tamanho: 1)
  * @returns {{ keypoints: Array, px: Array }} keypoints (frações) e as mesmas juntas em px (para a prévia e os testes)
  */
-export function cicloGalope(quadroRepouso, modo, n, lado, { agacharJoquei = 0 } = {}) {
+export function cicloGalope(quadroRepouso, modo, n, lado, { agacharJoquei = 0, px96 = lado / 96 } = {}) {
   const M = MODOS[modo];
   if (!M) throw new Error(`modo de galope desconhecido: ${modo}`);
   const { P, Z } = repouso(quadroRepouso, lado);
@@ -96,12 +97,12 @@ export function cicloGalope(quadroRepouso, modo, n, lado, { agacharJoquei = 0 } 
     ['tail_1', 'tail_2', 'tail_3', 'tail_4'].forEach((k, j) => {
       if (!P[k]) return;
       const q = rot(T(P[k]), o.hips, -rad(M.cauda) * (j + 1) / 4);
-      o[k] = [q[0], q[1] + j * 0.7 * (lado / 96) * Math.sin(w * t - j * 0.9)];
+      o[k] = [q[0], q[1] + j * 0.7 * px96 * Math.sin(w * t - j * 0.9)];
     });
     for (const k of JOQUEI) {
       if (!P[k]) continue;
       const deita = JOQUEI_DEITA.has(k);
-      o[k] = [P[k][0] + (deita ? M.joquei[0] : 0) * (lado / 96), P[k][1] - bob * 0.4 + (deita ? M.joquei[1] : 0) * (lado / 96)];
+      o[k] = [P[k][0] + (deita ? M.joquei[0] : 0) * px96, P[k][1] - bob * 0.4 + (deita ? M.joquei[1] : 0) * px96];
     }
     for (const pata of PATAS) {
       const nomes = JUNTAS_PATA[pata.tipo].map(j => `${pata.lado}_${pata.tipo}_${j}`);

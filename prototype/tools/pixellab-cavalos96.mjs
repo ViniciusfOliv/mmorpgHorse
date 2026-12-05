@@ -35,7 +35,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodePng, encodeGray } from './png.mjs';
+import { decodePng, encodeGray, encodePng } from './png.mjs';
 import {
   validar, ancoras, olhoMolde, paraCinza, classificarFamilias, corrigirGrupo, limiaresDeTons, posProcessar,
 } from './moldes-lib.mjs';
@@ -46,14 +46,18 @@ import {
 import { pernas, medidas, criterioPortes } from './portes-criterios.mjs';
 import { cicloGalope } from './galope-esqueleto.mjs';
 
-export const LADO = 96, QUADROS = 12;
+// Tela larga (aprovada em 2026-12-05): galopando, o cavalo no tamanho do modelo passa de 96 px de comprimento e a cauda
+// saía cortada. Tudo é gerado em 128×128 com o cavalo do MESMO tamanho (as imagens de 96 entram no meio, em x0/y0) e o
+// molde final é cortado nas linhas para 128×96.
+export const LADO = 128, QUADROS = 12;
+export const TELA = Object.freeze({ w: 128, h: 96, x0: 16, y0: 16 });
 export const PORTES = ['esguio', 'padrao', 'robusto'];
 export const ESTILOS = ['chamas', 'ondas', 'folhas'];
 export const ETAPAS = ['retrato', 'parado', 'corrida', 'esqueleto', 'cruzeiro', 'esforco'];
 export const ESTIMA = '/estimate-custom-skeleton', ESQUELETO = '/animate-with-skeleton-v3', ESTILO = '/generate-with-style-v2';
 export const DIR_NOVOS = path.join(DIR_MOLDES, 'novos96'), DIR_RAW = path.join(DIR_MOLDES, 'raw96');
 export const TETO_PADRAO = 260, TENTATIVAS = 3, PASSO_SEED = 100, FORCA_GUIA = 100;
-const ESCALA = LADO / 64;
+const ESCALA = 96 / 64;   // o cavalo continua desenhado na escala de 96
 export const LIMITES = Object.freeze({
   mesmoCorpo: 3, buracos: 9, pernasParada: 3, lombo: 9, comprimento: 12, verde: 0.03, amarelo: 0.02, suspensao: 2, metade: 0.04, galopeMin: 2, margem: 3,
 });
@@ -98,10 +102,12 @@ export function pedidoPixflux(item, etapa, seed, guiaBuf) {
 // pelagem saturada e músculos em dois tons. Cada chamada em 96 px devolve 4 opções.
 export const REF_ESTILO = ['esguio-lisa-retrato-s6201', 'esguio-lisa-parado-s6201'];
 const DESC_ESTILO = 'same pixel art style as the reference images: crisp single color black outline, saturated colors, muscles drawn with two-tone shading, same level of detail, side view facing right';
+// a referência de 96 no meio da tela de 128 (o endpoint copia o enquadramento: assim sobra lugar para a cauda)
+const refLarga = b => encodePng(encaixar(decodePng(fs.readFileSync(path.join(DIR_RAW, b + '.png')))));
 export function pedidoEstilo(item, etapa, seed) {
   const pose = POSES96[etapa], porte = TEXTO_PORTE[item.porte], crina = CRINAS[item.estilo];
   return {
-    style_images: REF_ESTILO.map(b => ({ image: imagem(fs.readFileSync(path.join(DIR_RAW, b + '.png'))), width: LADO, height: LADO })),
+    style_images: REF_ESTILO.map(b => ({ image: imagem(refLarga(b)), width: LADO, height: LADO })),
     description: `side view, facing right, ${porte}, ${pose}, ${crina}${etapa !== 'retrato' ? `, ${REFORCO_MESTRE}` : ''}, ${COR}`,
     style_description: DESC_ESTILO, no_background: true, seed,
   };
@@ -113,7 +119,7 @@ export const RIG = JSON.parse(fs.readFileSync(path.join(DIR_ESQUELETO, 'rig.json
 const REF = fs.readFileSync(path.join(DIR_ESQUELETO, 'referencia.png'));
 export const pedidoEstima = corrida => ({ images: [imagem(corrida)], rig: RIG.rig, reference: { image: imagem(REF), keypoints: RIG.keypoints }, description: 'racehorse with a jockey riding', action: 'gallop', view: 'side', direction: 'east' });
 export function pedidoCiclo(item, corrida, rig, modo, seed) {
-  const { keypoints } = cicloGalope(rig.frames[0], modo, QUADROS, LADO);
+  const { keypoints } = cicloGalope(rig.frames[0], modo, QUADROS, LADO, { px96: 1 });
   return {
     description: APARENCIA(item), action: 'gallop', view: 'side', direction: 'east', first_frame: imagem(corrida),
     first_frame_keypoints: rig.frames[0], rig: rig.rig, template_id: 'dog', keypoints, seed, no_background: true,
@@ -127,7 +133,7 @@ export function itensDaFase(fase, only = null) {
   const itens = pares.map(([porte, estilo]) => {
     const p = PORTES.indexOf(porte), mestre = estilo === 'lisa';
     const v = 6701 + 3 * ESTILOS.indexOf(estilo) + p;
-    const seeds = mestre ? { retrato: 7601 + p, parado: 7601 + p, corrida: 8101 + p, ciclo: 8401 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
+    const seeds = mestre ? { retrato: 7601 + p, parado: 7601 + p, corrida: 8701 + p, ciclo: 8401 + p } : { retrato: v, parado: v, corrida: v, ciclo: v };
     return { chave: `${porte}-${estilo}`, porte, estilo, mestre, seedBase: seeds.retrato, seeds, chaveMestre: mestre ? null : `${porte}-lisa` };
   });
   return only ? itens.filter(it => it.porte === only || it.chave === only) : itens;
@@ -141,8 +147,26 @@ export const ajuste = { tentativasCiclo: TENTATIVAS, tentativasEstilo: TENTATIVA
 export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? ajuste.tentativasEstilo : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
 
 // ---------------------------------------------------------------- papéis
+/** Imagem de 96×96 no meio da tela de 128×128 (x0, y0); a de 128 passa como está. */
+export function encaixar(d) {
+  if (d.width === LADO && d.height === LADO) return d;
+  if (d.width !== 96 || d.height !== 96) return d;
+  const rgba = new Uint8Array(LADO * LADO * 4);
+  for (let y = 0; y < 96; y++) rgba.set(d.rgba.subarray(y * 96 * 4, (y + 1) * 96 * 4), ((y + TELA.y0) * LADO + TELA.x0) * 4);
+  return { width: LADO, height: LADO, rgba };
+}
+/** Papéis de 128×128 cortados nas linhas da tela final (128×96). */
+export function recortar(idx) {
+  return Uint8Array.from(idx.subarray(TELA.y0 * LADO, (TELA.y0 + TELA.h) * LADO));
+}
+/** Pixels da figura fora das linhas da tela final (somem no corte). */
+export function foraDaTela(idx) {
+  let n = 0;
+  for (let i = 0; i < idx.length; i++) if (idx[i] && (i < TELA.y0 * LADO || i >= (TELA.y0 + TELA.h) * LADO)) n++;
+  return n;
+}
 export function decodificar(buf, onde) {
-  const d = decodePng(buf);
+  const d = encaixar(decodePng(buf));
   if (d.width !== LADO || d.height !== LADO) throw new ErroApi(`${onde}: imagem ${d.width}×${d.height}, esperado ${LADO}×${LADO}`, { fatal: true });
   return d;
 }
@@ -193,6 +217,7 @@ export function criteriosParada(etapa, q, mestreQ, buf = null) {
   // a pose de corrida é o 1º quadro dos dois ciclos: as cores dela viram as dos 24 quadros (o jóquei saiu escuro com uma
   // corrida sem o amarelo e o verde pedidos, padrao-lisa 2026-12-04)
   // a corrida é o 1º quadro dos ciclos: encostada na borda, a cauda sai cortada em todo o galope
+  if (etapa === 'corrida') out.push(crit('corrida cabe na tela 128×96', foraDaTela(idx) === 0, foraDaTela(idx), '0 px cortados em cima/embaixo'));
   if (etapa === 'corrida') { const m = margens(idx); out.push(crit('margem da corrida', Math.min(m.esq, m.dir) >= LIMITES.margem, `${m.esq}/${m.dir}`, `≥ ${LIMITES.margem} px dos dois lados`)); }
   if (etapa === 'corrida' && buf) {
     const c = coresPedidas(buf), pct = v => Math.round(v * 1000) / 10;
@@ -213,6 +238,8 @@ export function criteriosCiclo(modo, q) {
   const out = [crit(`${modo}: forma`, q.ruins.length === 0, q.ruins.slice(0, 3).join('; ') || null, 'sem falha')];
   const qs = q.quadros.map(x => x.idx), as = qs.map(idx => ancoras(idx, LADO, LADO));
   out.push(crit(`${modo}: ${QUADROS} quadros`, qs.length === QUADROS, qs.length, `= ${QUADROS}`));
+  const fora = Math.max(...qs.map(foraDaTela));
+  out.push(crit(`${modo}: cabe na tela 128×96`, fora <= 2, fora, '≤ 2 px cortados por quadro'));
   const ns = qs.map((idx, i) => pernas(idx, LADO, LADO, as[i]));
   out.push(crit(`${modo}: pernas (todo quadro)`, Math.min(...ns) >= LIMITES.galopeMin, Math.min(...ns), `≥ ${LIMITES.galopeMin}`));
   // suspensão: o casco mais baixo de algum quadro fica ≥ 2 px acima do chão do ciclo (o maior footY)
@@ -351,14 +378,14 @@ export function gravarMolde96(dir, chave, est, { seeds, gerado }) {
   const idxDe = n => (n === 'retrato' || n === 'parado' ? est[n] : n.startsWith('galope-') ? est.cruzeiro[+n.slice(7)] : est.esforco[+n.slice(8)]);
   const anc = {};
   for (const n of nomes) {
-    const idx = idxDe(n);
-    fs.writeFileSync(path.join(dir, `molde-${chave}-${n}.png`), encodeGray({ width: LADO, height: LADO, data: paraCinza(idx) }));
-    anc[n] = ancoras(idx, LADO, LADO);
-    if (n === 'retrato' || n === 'parado') anc[n].olho = olhoMolde(idx, LADO, LADO, anc[n].nose, `${chave}:${n}:96`);
+    const idx = recortar(idxDe(n)), { w, h } = TELA;
+    fs.writeFileSync(path.join(dir, `molde-${chave}-${n}.png`), encodeGray({ width: w, height: h, data: paraCinza(idx) }));
+    anc[n] = ancoras(idx, w, h);
+    if (n === 'retrato' || n === 'parado') anc[n].olho = olhoMolde(idx, w, h, anc[n].nose, `${chave}:${n}:96`);
   }
   const linhas = nomes.map(n => `    "${n}": ${JSON.stringify(anc[n])}`).join(',\n');
   const json = {
-    estilo: chave, w: LADO, h: LADO, footY: anc.retrato.footY, frames: est.cruzeiro.length, esforco: est.esforco.length,
+    estilo: chave, w: TELA.w, h: TELA.h, footY: anc.retrato.footY, frames: est.cruzeiro.length, esforco: est.esforco.length,
     larguraUtil: anc.retrato.bbox.w, metodo: 'esqueleto', limiares: est.tons, seeds, gerado,
   };
   fs.writeFileSync(path.join(dir, `molde-${chave}.json`), JSON.stringify(json, null, 2).replace(/\n}$/, `,\n  "ancoras": {\n${linhas}\n  }\n}\n`));
@@ -545,7 +572,7 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
       const limpeza = { registro: [], longe: 0, soltos: 0 };
       for (const [modo, qs] of [['cruzeiro', cr], ['esforco', ef]]) {
         limpeza.registro.push(...registrar(qs));
-        const px = esc[modo]._kp.length === qs.length ? esc[modo]._kp : cicloGalope(rig.frames[0], modo, qs.length, LADO).px;
+        const px = esc[modo]._kp.length === qs.length ? esc[modo]._kp : cicloGalope(rig.frames[0], modo, qs.length, LADO, { px96: 1 }).px;
         const chao = Math.max(...qs.map(idx => ancoras(idx, LADO, LADO).footY));
         qs.forEach((idx, i) => { limpeza.longe += sombrearLonge(idx, px[i], chao); limpeza.soltos += limparSoltos(idx); });
       }

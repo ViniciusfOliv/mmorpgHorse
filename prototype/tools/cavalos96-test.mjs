@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cicloGalope } from './galope-esqueleto.mjs';
-import { tirarSombra, margens, RIG } from './pixellab-cavalos96.mjs';
+import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela } from './pixellab-cavalos96.mjs';
 
 let fails = 0, count = 0;
 function test(name, fn) {
@@ -70,9 +70,33 @@ test('sombra de chão: pedaço solto perto do chão (sem ligação com a pata) s
   assert.strictEqual(rgba[(5 * w + 9) * 4 + 3], 255);
 });
 test('margem: figura encostada na borda reprova, com folga passa', () => {
-  const faz = (x0, x1) => { const idx = new Uint8Array(96 * 96); for (let y = 30; y < 80; y++) for (let x = x0; x <= x1; x++) idx[y * 96 + x] = 2; return idx; };
-  assert.deepStrictEqual(margens(faz(0, 90)), { esq: 0, dir: 5 });
-  assert.deepStrictEqual(margens(faz(4, 91)), { esq: 4, dir: 4 });
+  const faz = (x0, x1) => { const idx = new Uint8Array(LADO * LADO); for (let y = 30; y < 80; y++) for (let x = x0; x <= x1; x++) idx[y * LADO + x] = 2; return idx; };
+  assert.deepStrictEqual(margens(faz(0, LADO - 6)), { esq: 0, dir: 5 });
+  assert.deepStrictEqual(margens(faz(4, LADO - 5)), { esq: 4, dir: 4 });
+});
+
+// tela larga (2026-12-05): gera em 128×128 com o cavalo do mesmo tamanho e corta as linhas para 128×96
+test('tela larga: imagem 96×96 entra no meio de 128×128 sem mudar de tamanho', () => {
+  const r = new Uint8Array(96 * 96 * 4);
+  r[(10 * 96 + 5) * 4 + 3] = 255; r[(10 * 96 + 5) * 4] = 77;
+  const { rgba, width, height } = encaixar({ width: 96, height: 96, rgba: r });
+  assert.strictEqual(width, LADO); assert.strictEqual(height, LADO);
+  const i = ((10 + TELA.y0) * LADO + 5 + TELA.x0) * 4;
+  assert.strictEqual(rgba[i + 3], 255); assert.strictEqual(rgba[i], 77);
+});
+test('tela larga: o corte tira as linhas de cima e de baixo e conta o que ficou fora', () => {
+  const idx = new Uint8Array(LADO * LADO);
+  idx[(TELA.y0) * LADO + 7] = 2; idx[(TELA.y0 + TELA.h - 1) * LADO + 9] = 3;  // dentro
+  idx[(TELA.y0 - 1) * LADO + 7] = 2;                                            // fora, em cima
+  assert.strictEqual(foraDaTela(idx), 1);
+  const c = recortar(idx);
+  assert.strictEqual(c.length, TELA.w * TELA.h);
+  assert.strictEqual(c[7], 2); assert.strictEqual(c[(TELA.h - 1) * TELA.w + 9], 3);
+});
+test('tela larga: o galope em 128 mexe as mesmas distâncias em px que em 96', () => {
+  const q0 = quadrosRepouso()[0];
+  const a = cicloGalope(q0, 'esforco', 12, 96).px, b = cicloGalope(q0.map(j => ({ ...j, x: j.x * 96 / 128, y: j.y * 96 / 128 })), 'esforco', 12, 128, { px96: 1 }).px;
+  for (const k of ['jockey_head', 'tail_4', 'near_front_hoof']) if (a[3][k]) assert.ok(Math.abs(a[3][k][0] - b[3][k][0]) < 0.01 && Math.abs(a[3][k][1] - b[3][k][1]) < 0.01, k);
 });
 
 console.log(`\n${count - fails}/${count} ok`);

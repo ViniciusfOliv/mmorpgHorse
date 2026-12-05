@@ -1,0 +1,99 @@
+{
+  "endpoint": "/generate-with-style-v2",
+  "data": "2026-12-05T15:34:19.191Z",
+  "pedido": {
+    "style_images": [
+      {
+        "image": {
+          "type": "base64",
+          "base64": "<base64 omitido: 2403 bytes, sha256 a26e0900e57ca0d4>",
+          "format": "png"
+        },
+        "width": 128,
+        "height": 128
+      },
+      {
+        "image": {
+          "type": "base64",
+          "base64": "<base64 omitido: 2147 bytes, sha256 64e3b6617aa2b31e>",
+          "format": "png"
+        },
+        "width": 128,
+        "height": 128
+      }
+    ],
+    "description": "side view, facing right, balanced medium build horse inspired by the Campolina breed, average proportions, slightly convex head profile, medium length neck and legs, well proportioned body, deeper body and shorter legs than a slender thoroughbred, racing horse at full gallop, body stretched low, front legs reaching far forward and hind legs pushing far back, jockey crouched low, the entire horse fully visible from nose to the tip of the tail, small in frame with empty space on the left and right sides, jockey in yellow (#ffff00) silks and yellow helmet with pink (#ffc0cb) skin, grey (#808080) saddle and plain saddle pad without numbers or letters, no reins, no bridle, long straight flowing mane and tail, bright green (#00ff00) long straight mane and tail clearly visible, pure red (#ff0000) coat with dark red (#800000) shading, bright green (#00ff00) mane and tail with dark green (#008000) shading, blue (#0000ff) hooves and muzzle, black outline, flat colors, no gradients, no anti-aliasing",
+    "style_description": "same pixel art style as the reference images: crisp single color black outline, saturated colors, muscles drawn with two-tone shading, same level of detail, side view facing right",
+    "no_background": true,
+    "seed": 8702
+  },
+  "resposta": {
+    "seed": 8702,
+    "type": "done",
+    "action": "Touching up pixels",
+    "images": [
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 4902 bytes, sha256 0b0651d4768cdae8>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 4844 bytes, sha256 a38faa0931bd7971>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 5121 bytes, sha256 560b75df27d05cd2>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 5018 bytes, sha256 88bc76166b3976da>",
+        "height": 128
+      }
+    ],
+    "progress": 0.85,
+    "billing_usage": {
+      "usd": 0,
+      "type": "generations",
+      "generations": 10
+    },
+    "generation_id": "7d8ba493-a16b-4d0d-811c-cdcf72d7d57b",
+    "usage_cost_usd": 0.08203434575928582,
+    "billing_charged": true,
+    "quantized_images": [
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 4902 bytes, sha256 0b0651d4768cdae8>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 4844 bytes, sha256 a38faa0931bd7971>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 5121 bytes, sha256 560b75df27d05cd2>",
+        "height": 128
+      },
+      {
+        "type": "base64",
+        "width": 128,
+        "base64": "<base64 omitido: 5018 bytes, sha256 88bc76166b3976da>",
+        "height": 128
+      }
+    ],
+    "generation_started_at": "2026-12-05T15:33:00.63688+00:00",
+    "original_image_n_colors": 5848,
+    "quantized_image_n_colors": 145
+  }
+}
