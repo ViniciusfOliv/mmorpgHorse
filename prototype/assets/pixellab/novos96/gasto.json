@@ -1,6 +1,6 @@
 {
-  "geracoes": 341,
-  "chamadas": 116,
+  "geracoes": 362,
+  "chamadas": 125,
   "rodadas": [
     {
       "inicio": "2026-12-04T12:40:20.189Z",
@@ -63,6 +63,15 @@
       "geracoes": 30,
       "chamadas": 3,
       "fim": "2026-12-05T15:36:59.972Z",
+      "parada": null
+    },
+    {
+      "inicio": "2026-12-06T13:17:14.903Z",
+      "fase": "mestres",
+      "only": null,
+      "geracoes": 14,
+      "chamadas": 6,
+      "fim": "2026-12-06T13:23:55.189Z",
       "parada": null
     }
   ]

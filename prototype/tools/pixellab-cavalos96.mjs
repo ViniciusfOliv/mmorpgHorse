@@ -116,8 +116,10 @@ export function pedidoEstilo(item, etapa, seed) {
 // com outros nomes e às vezes sem uma perna (padrao-lisa, 2026-12-04). O estimate só o põe na pose, a partir da referência.
 export const DIR_ESQUELETO = path.join(DIR_MOLDES, 'esqueleto');
 export const RIG = JSON.parse(fs.readFileSync(path.join(DIR_ESQUELETO, 'rig.json'), 'utf8'));
-const REF = fs.readFileSync(path.join(DIR_ESQUELETO, 'referencia.png'));
-export const pedidoEstima = corrida => ({ images: [imagem(corrida)], rig: RIG.rig, reference: { image: imagem(REF), keypoints: RIG.keypoints }, description: 'racehorse with a jockey riding', action: 'gallop', view: 'side', direction: 'east' });
+// a referência é de 96: entra no meio da tela de 128 e as juntas (frações) vão junto (o endpoint exige o mesmo tamanho)
+export const juntasLargas = kps => kps.map(j => ({ ...j, x: (j.x * 96 + TELA.x0) / LADO, y: (j.y * 96 + TELA.y0) / LADO }));
+const REF = encodePng(encaixar(decodePng(fs.readFileSync(path.join(DIR_ESQUELETO, 'referencia.png')))));
+export const pedidoEstima = corrida => ({ images: [imagem(corrida)], rig: RIG.rig, reference: { image: imagem(REF), keypoints: juntasLargas(RIG.keypoints) }, description: 'racehorse with a jockey riding', action: 'gallop', view: 'side', direction: 'east' });
 export function pedidoCiclo(item, corrida, rig, modo, seed) {
   const { keypoints } = cicloGalope(rig.frames[0], modo, QUADROS, LADO, { px96: 1 });
   return {

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cicloGalope } from './galope-esqueleto.mjs';
-import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela } from './pixellab-cavalos96.mjs';
+import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas } from './pixellab-cavalos96.mjs';
 
 let fails = 0, count = 0;
 function test(name, fn) {
@@ -97,6 +97,10 @@ test('tela larga: o galope em 128 mexe as mesmas distâncias em px que em 96', (
   const q0 = quadrosRepouso()[0];
   const a = cicloGalope(q0, 'esforco', 12, 96).px, b = cicloGalope(q0.map(j => ({ ...j, x: j.x * 96 / 128, y: j.y * 96 / 128 })), 'esforco', 12, 128, { px96: 1 }).px;
   for (const k of ['jockey_head', 'tail_4', 'near_front_hoof']) if (a[3][k]) assert.ok(Math.abs(a[3][k][0] - b[3][k][0]) < 0.01 && Math.abs(a[3][k][1] - b[3][k][1]) < 0.01, k);
+});
+test('tela larga: as juntas da referência de 96 vão para o mesmo ponto na tela de 128', () => {
+  const [j] = juntasLargas([{ x: 0.5, y: 0.25, label: 'hips', z_index: 1 }]);
+  assert.strictEqual(j.x, (48 + TELA.x0) / LADO); assert.strictEqual(j.y, (24 + TELA.y0) / LADO); assert.strictEqual(j.label, 'hips');
 });
 
 console.log(`\n${count - fails}/${count} ok`);
