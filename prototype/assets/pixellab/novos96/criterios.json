@@ -140,8 +140,8 @@
         "cruzeiro": {
           "tentativas": [
             {
-              "seed": 8402,
-              "base": "padrao-lisa-cruzeiro-e8702-0-s8402",
+              "seed": 9402,
+              "base": "padrao-lisa-cruzeiro-e8702-0-s9402",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -176,36 +176,49 @@
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.665,
+                  "valor": 0.583,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "cruzeiro: lombo",
                   "ok": true,
-                  "valor": 3,
+                  "valor": 6,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
                   "ok": false,
-                  "valor": 32,
+                  "valor": 16,
                   "limite": "varia ≤ 12 px"
+                },
+                {
+                  "criterio": "cruzeiro: cascos no lugar pedido",
+                  "ok": true,
+                  "valor": "6.4 px no quadro 0",
+                  "limite": "todo casco desenhado a ≤ 10 px de um casco do esqueleto"
+                },
+                {
+                  "criterio": "cruzeiro: suspensão recolhida",
+                  "ok": true,
+                  "valor": "38 % no quadro 9",
+                  "limite": "cascos espalhados por ≤ 45 % do corpo nos quadros sem apoio"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 8402,
-            "base": "padrao-lisa-cruzeiro-e8702-0-s8402",
-            "ok": false
+            "seed": 9402,
+            "base": "padrao-lisa-cruzeiro-e8702-0-s9402",
+            "ok": false,
+            "manual": true
           }
         },
         "esforco": {
           "tentativas": [
             {
-              "seed": 8452,
-              "base": "padrao-lisa-esforco-e8702-0-s8452",
+              "seed": 9452,
+              "base": "padrao-lisa-esforco-e8702-0-s9452",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -234,77 +247,82 @@
                 {
                   "criterio": "esforco: suspensão",
                   "ok": true,
-                  "valor": 10,
+                  "valor": 5,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.75,
+                  "valor": 0.605,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
                   "ok": true,
-                  "valor": 7,
+                  "valor": 4,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
                   "ok": false,
-                  "valor": 27,
+                  "valor": 13,
                   "limite": "varia ≤ 12 px"
+                },
+                {
+                  "criterio": "esforco: cascos no lugar pedido",
+                  "ok": true,
+                  "valor": "9 px no quadro 11",
+                  "limite": "todo casco desenhado a ≤ 10 px de um casco do esqueleto"
+                },
+                {
+                  "criterio": "esforco: suspensão recolhida",
+                  "ok": false,
+                  "valor": "45 % no quadro 11",
+                  "limite": "cascos espalhados por ≤ 45 % do corpo nos quadros sem apoio"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 8452,
-            "base": "padrao-lisa-esforco-e8702-0-s8452",
-            "ok": false
+            "seed": 9452,
+            "base": "padrao-lisa-esforco-e8702-0-s9452",
+            "ok": false,
+            "manual": true
           }
         }
       },
-      "atualizado": "2026-12-06T15:17:01.731Z",
+      "atualizado": "2026-12-06T17:09:04.174Z",
       "final": true,
       "limpeza": {
         "registro": [
           -1,
           -1,
-          -1,
+          0,
           -2,
+          2,
+          3,
+          0,
+          3,
+          3,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          1,
+          1,
+          -2,
+          0,
           -3,
-          2,
-          0,
-          0,
-          1,
-          1,
-          1,
-          0,
-          2,
-          0,
-          1,
-          0,
-          0,
-          -1,
-          2,
-          -1,
-          0,
-          2,
-          1,
-          -1
+          -2
         ],
-        "longe": 1221,
-        "soltos": 1804,
-        "repete": {
-          "cruzeiro": [
-            {
-              "quadro": 11,
-              "de": 10
-            }
-          ]
-        }
+        "longe": 1128,
+        "soltos": 1483
       },
       "ok": false
     },

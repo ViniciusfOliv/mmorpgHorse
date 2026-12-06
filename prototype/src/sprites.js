@@ -1113,7 +1113,7 @@
         // os dois ciclos com a MESMA referência (focinho, chão, caixa): na troca o cavalo não pula
         var refCiclo = refDe('galope', lista.concat(listaE));
         var M = novos[nome] = {
-          w: J.w, h: J.h, frames: frames, larguraUtil: J.larguraUtil, retrato: null, parado: null, galope: [], esforco: comEsf ? [] : null,
+          w: J.w, h: J.h, frames: frames, larguraUtil: J.larguraUtil, passadaProjeto: J.passada || null, retrato: null, parado: null, galope: [], esforco: comEsf ? [] : null,
           estados: { retrato: refDe('retrato', [A.retrato]), parado: refDe('parado', [A.parado]), galope: refCiclo }
         };
         if (comEsf) M.estados.esforco = refCiclo;
@@ -2267,7 +2267,7 @@
   // cada quadro (grupos de pixels do molde nas 2 linhas de baixo, footY e footY − 1, com o x do meio), e o casco que
   // recua de um quadro para o seguinte (2 a 14 px para trás) é o de apoio. passada = a mediana desses recuos, em pixels
   // de arte por quadro; pousa[q] = o quadro q tem um casco que acabou de pousar (no chão, sem vir de um casco de apoio do
-  // quadro anterior) — é nele que a poeira nasce.
+  // quadro anterior) — é nele que a poeira nasce. Molde com passada de projeto (M.passadaProjeto[ciclo]) usa essa.
   function cascosNoChao(idx, w, h, foot) {
     var g = [], x, ini = -1;
     for (x = 0; x <= w; x++) {
@@ -2306,7 +2306,11 @@
     if (memo[c]) return memo[c];
     var quadros = [];
     for (var q = 0; q < M.frames; q++) quadros.push(cascosNoChao(M[c][q], M.w, M.h, M.ancoras[c][q].footY));
-    return (memo[c] = passadaDe(quadros));
+    var P = passadaDe(quadros), projeto = M.passadaProjeto && M.passadaProjeto[c];
+    // a passada de projeto do ciclo (o que o casco de apoio recua no esqueleto que desenhou o galope; JSON do molde,
+    // lote 96) vale mais que a medida nos pixels, que erra quando um casco some atrás de outro; os pousos continuam medidos
+    if (projeto > 0) P.passada = projeto;
+    return (memo[c] = P);
   }
   // a passada e os quadros de pouso do galope (null sem moldes) e, com x/y/opts do drawHorse (corrida, sem quadro), os
   // x de tela dos cascos no chão do quadro de agora

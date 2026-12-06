@@ -3,17 +3,22 @@
     "retrato": "esguio-lisa-retrato-s6201",
     "parado": "esguio-lisa-parado-s6201",
     "corrida": "esguio-lisa-corrida-estilo-s8701-1",
+    "cruzeiro": "esguio-lisa-cruzeiro-e8701-1-s8401",
+    "esforco": "esguio-lisa-esforco-e8701-1-s8451",
     "repete": { "cruzeiro": { "11": 10 } }
   },
   "padrao-lisa": {
     "retrato": "padrao-lisa-retrato-estilo-s7602-2",
     "parado": "padrao-lisa-parado-estilo-s7602-2",
     "corrida": "padrao-lisa-corrida-estilo-s8702-0",
-    "repete": { "cruzeiro": { "11": 10 } }
+    "cruzeiro": "padrao-lisa-cruzeiro-e8702-0-s9402",
+    "esforco": "padrao-lisa-esforco-e8702-0-s9452"
   },
   "robusto-lisa": {
     "retrato": "robusto-lisa-retrato-estilo-s7603-2",
     "parado": "robusto-lisa-parado-estilo-s7603-0",
-    "corrida": "robusto-lisa-corrida-estilo-s8703-2"
+    "corrida": "robusto-lisa-corrida-estilo-s8703-2",
+    "cruzeiro": "robusto-lisa-cruzeiro-e8703-2-s8403",
+    "esforco": "robusto-lisa-esforco-e8703-2-s8453"
   }
 }

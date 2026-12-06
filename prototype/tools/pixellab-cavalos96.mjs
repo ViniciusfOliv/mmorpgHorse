@@ -6,6 +6,9 @@
 //   Sem --gerar é SEMPRE dry-run: lista as chamadas planejadas e o custo estimado, sem tocar na rede.
 //   --gerar gasta a cota do PixelLab: só com confirmação do dono do projeto (CLAUDE.md §7).
 //   --teto N: máximo de gerações SOMADAS entre rodadas (novos96/gasto.json; padrão 260).
+//   --tentativas-ciclo N: quantas seeds cada ciclo tenta (padrão 3). --seed-ciclo S (só com --only <porte>-<estilo>): a
+//   seed base dos ciclos do item nesta rodada (cruzeiro S, esforço S + 50), para regerar um galope sem mexer nas seeds
+//   do lote; o ciclo escolhido fica depois fixo no escolha.json ("cruzeiro"/"esforco": o nome do cru).
 //
 // Receita de cada molde (6 etapas):
 //   retrato, parado, corrida  /create-image-pixflux 96×96, cores de papel pedidas por texto (COR e JOQUEI96) e
@@ -26,11 +29,12 @@
 // chave do escolha.json troca um quadro do ciclo pronto (depois da limpeza) pela cópia de outro do mesmo ciclo, mantendo
 // os 12 quadros (o quadro i do cruzeiro continua na fase do i do esforço). Usado onde a geração fugiu do esqueleto: o
 // quadro 11 do cruzeiro do padrão e do esguio saiu esticado ("galope voador") no meio da suspensão recolhida, e segura
-// o quadro 10 até a regeneração. Sem rede: --fase mestres --tentativas-ciclo 1 --reprocessar refaz os finais.
+// o quadro 10 até a regeneração (o padrão já foi regerado na receita 4 do esqueleto e não repete mais). Sem rede: --fase mestres --tentativas-ciclo 1 --reprocessar refaz os finais.
 //
 // Critérios (por tentativa): forma (validar), pernas (4 no retrato e no parado; ≥ 2 em todo quadro do galope), mesmo
 // corpo contra o mestre (versões; |Δ| ≤ 3 px), e nos ciclos: suspensão (algum quadro com os cascos acima do chão do
-// ciclo), meio ciclo diferente do outro meio, lombo e comprimento estáveis.
+// ciclo), meio ciclo diferente do outro meio, lombo e comprimento estáveis, e a fidelidade ao esqueleto (cascos no
+// lugar pedido e suspensão recolhida: ver criteriosCiclo).
 // Limpeza dos finais (depois da classificação de papéis de sempre): o galope é registrado na horizontal pela sela; as
 // patas do lado de longe (pelo esqueleto do quadro) vão para a sombra do pelo; pixel isolado vira o papel da vizinhança.
 //
@@ -49,7 +53,7 @@ import {
   estado, criarOrcamento, pago, saldo, ErroApi, TetoAtingido, recuperavel, fmt,
 } from './pixellab-comum.mjs';
 import { pernas, medidas, criterioPortes } from './portes-criterios.mjs';
-import { cicloGalope } from './galope-esqueleto.mjs';
+import { cicloGalope, passadaDosQuadros } from './galope-esqueleto.mjs';
 
 // Tela larga (aprovada em 2026-12-05): galopando, o cavalo no tamanho do modelo passa de 96 px de comprimento e a cauda
 // saía cortada. Tudo é gerado em 128×128 com o cavalo do MESMO tamanho (as imagens de 96 entram no meio, em x0/y0) e o
@@ -65,6 +69,7 @@ export const TETO_PADRAO = 260, TENTATIVAS = 3, PASSO_SEED = 100, FORCA_GUIA = 1
 const ESCALA = 96 / 64;   // o cavalo continua desenhado na escala de 96
 export const LIMITES = Object.freeze({
   mesmoCorpo: 3, buracos: 9, pernasParada: 3, lombo: 9, comprimento: 12, verde: 0.03, amarelo: 0.02, suspensao: 2, metade: 0.04, galopeMin: 2, margem: 3,
+  casco: 10, recolhida: 0.45,
 });
 // custo esperado (gerações) de cada endpoint, só para o dry-run e a reserva do teto
 const CUSTO = { [PIXFLUX]: 1, [ESTIMA]: 1, [ESQUELETO]: 4, [ESTILO]: 10 };
@@ -150,8 +155,8 @@ export function itensDaFase(fase, only = null) {
 export const TENTATIVAS_CORRIDA = 8;
 // mestres por estilo: cada chamada traz 4 opções, então 2 chamadas (8 opções) por etapa parada
 export const TENTATIVAS_ESTILO = 2;
-export const ajuste = { tentativasCiclo: TENTATIVAS, tentativasEstilo: TENTATIVAS_ESTILO };   // --tentativas-ciclo N / --tentativas-estilo N   // --tentativas-ciclo N (o estilo custa 10 por chamada: 2026-12-04 foi 1)
-export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? ajuste.tentativasEstilo : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => item.seeds[etapa] + PASSO_SEED * k);
+export const ajuste = { tentativasCiclo: TENTATIVAS, tentativasEstilo: TENTATIVAS_ESTILO, seedCiclo: null };   // --tentativas-ciclo N / --tentativas-estilo N   // --tentativas-ciclo N (o estilo custa 10 por chamada: 2026-12-04 foi 1)
+export const seedsDe = (item, etapa = 'ciclo') => Array.from({ length: etapa === 'ciclo' ? ajuste.tentativasCiclo : item.mestre ? ajuste.tentativasEstilo : etapa === 'corrida' ? TENTATIVAS_CORRIDA : TENTATIVAS }, (_, k) => (etapa === 'ciclo' && ajuste.seedCiclo != null ? ajuste.seedCiclo : item.seeds[etapa]) + PASSO_SEED * k);
 
 // ---------------------------------------------------------------- papéis
 /** Imagem de 96×96 no meio da tela de 128×128 (x0, y0); a de 128 passa como está. */
@@ -240,8 +245,43 @@ export function criteriosParada(etapa, q, mestreQ, buf = null) {
   }
   return out;
 }
-/** Critérios de um ciclo (quadros em papéis). */
-export function criteriosCiclo(modo, q) {
+/**
+ * Os cascos desenhados num quadro: grupos (8-vizinhança, 3 px ou mais) do papel 6 (extra: casco e focinho) abaixo do
+ * lombo pedido e longe do focinho pedido. Devolve [{ n, x, y }]: o tamanho, o x do meio e a linha de baixo de cada um.
+ */
+export function cascosGerados(idx, juntas) {
+  const visto = new Uint8Array(LADO * LADO), grupos = [];
+  const lombo = Math.max(juntas.hips ? juntas.hips[1] : 0, juntas.chest ? juntas.chest[1] : 0), yMin = Math.max(0, Math.round(lombo + 6));
+  for (let p = yMin * LADO; p < LADO * LADO; p++) {
+    if (idx[p] !== 6 || visto[p]) continue;
+    const pilha = [p];
+    let n = 0, sx = 0, base = 0;
+    visto[p] = 1;
+    while (pilha.length) {
+      const c = pilha.pop(), cx = c % LADO, cy = (c - cx) / LADO;
+      n++; sx += cx; if (cy > base) base = cy;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = cx + dx, ny = cy + dy, v = ny * LADO + nx;
+        if (nx < 0 || ny < yMin || nx >= LADO || ny >= LADO || visto[v] || idx[v] !== 6) continue;
+        visto[v] = 1; pilha.push(v);
+      }
+    }
+    const g = { n, x: sx / n, y: base };
+    if (n >= 3 && !(juntas.muzzle && Math.hypot(g.x - juntas.muzzle[0], g.y - juntas.muzzle[1]) < 12)) grupos.push(g);
+  }
+  return grupos;
+}
+const CASCOS = ['far_hind_hoof', 'near_hind_hoof', 'far_front_hoof', 'near_front_hoof'];
+/**
+ * Critérios de um ciclo (quadros em papéis). kp: as juntas pedidas de cada quadro, em px ({ nome: [x, y] }); com elas
+ * entram os dois critérios de fidelidade ao esqueleto (revisão do galope, 2026-12-06: o quadro 11 do cruzeiro do padrão
+ * e do esguio saiu num "galope voador", com as patas esticadas longe de onde o esqueleto as pedia recolhidas):
+ *   cascos no lugar pedido   todo casco desenhado fica a no máximo LIMITES.casco px de algum casco pedido;
+ *   suspensão recolhida      nos quadros que o esqueleto pede sem apoio, os cascos desenhados se espalham por no máximo
+ *                            LIMITES.recolhida do comprimento do corpo (a mediana do ciclo).
+ * A calibragem (os 6 ciclos de 2026-12-05/06) está no cavalos96-test.mjs.
+ */
+export function criteriosCiclo(modo, q, kp = null) {
   const out = [crit(`${modo}: forma`, q.ruins.length === 0, q.ruins.slice(0, 3).join('; ') || null, 'sem falha')];
   const qs = q.quadros.map(x => x.idx), as = qs.map(idx => ancoras(idx, LADO, LADO));
   out.push(crit(`${modo}: ${QUADROS} quadros`, qs.length === QUADROS, qs.length, `= ${QUADROS}`));
@@ -266,6 +306,25 @@ export function criteriosCiclo(modo, q) {
   const vl = faixa(ms.map(m => m.lombo)), vc = faixa(ms.map(m => m.comprimento));
   out.push(crit(`${modo}: lombo`, vl != null && vl <= LIMITES.lombo, vl, `varia ≤ ${LIMITES.lombo} px`));
   out.push(crit(`${modo}: comprimento do corpo`, vc != null && vc <= LIMITES.comprimento, vc, `varia ≤ ${LIMITES.comprimento} px`));
+  if (kp && kp.length === qs.length && CASCOS.every(k => kp[0][k])) {
+    const chaoPedido = Math.max(...kp.flatMap(o => CASCOS.map(k => o[k][1])));
+    const compr = ms.map(m => m.comprimento).filter(v => v > 0).sort((a, b) => a - b), corpo = compr[compr.length >> 1] || 1;
+    let longe = 0, quadroLonge = -1, aberto = 0, quadroAberto = -1;
+    qs.forEach((idx, i) => {
+      const gs = cascosGerados(idx, kp[i]);
+      for (const g of gs) {
+        const d = Math.min(...CASCOS.map(k => Math.hypot(g.x - kp[i][k][0], g.y - kp[i][k][1])));
+        if (d > longe) { longe = d; quadroLonge = i; }
+      }
+      if (gs.length > 1 && CASCOS.every(k => chaoPedido - kp[i][k][1] >= 1.5)) {
+        const xs = gs.map(g => g.x), a = (Math.max(...xs) - Math.min(...xs)) / corpo;
+        if (a > aberto) { aberto = a; quadroAberto = i; }
+      }
+    });
+    const r1 = v => Math.round(v * 10) / 10;
+    out.push(crit(`${modo}: cascos no lugar pedido`, longe <= LIMITES.casco, quadroLonge < 0 ? 0 : `${r1(longe)} px no quadro ${quadroLonge}`, `todo casco desenhado a ≤ ${LIMITES.casco} px de um casco do esqueleto`));
+    out.push(crit(`${modo}: suspensão recolhida`, aberto <= LIMITES.recolhida, quadroAberto < 0 ? 0 : `${Math.round(aberto * 100)} % no quadro ${quadroAberto}`, `cascos espalhados por ≤ ${LIMITES.recolhida * 100} % do corpo nos quadros sem apoio`));
+  }
   return out;
 }
 const falhas = t => (t.criterios || []).filter(c => !c.ok);
@@ -394,7 +453,7 @@ export function aplicarRepete(qs, mapa) {
 
 // ---------------------------------------------------------------- finais
 /** Grava o molde em `dir`: PNGs em cinza (papel × 25) e o JSON que o build vai ler. */
-export function gravarMolde96(dir, chave, est, { seeds, gerado }) {
+export function gravarMolde96(dir, chave, est, { seeds, gerado, passada = null }) {
   fs.mkdirSync(dir, { recursive: true });
   for (const f of fs.readdirSync(dir)) if (new RegExp(`^molde-${chave}-(galope|esforco)-\\d+\\.png$`).test(f)) fs.unlinkSync(path.join(dir, f));
   const nomes = ['retrato', 'parado', ...est.cruzeiro.map((_, i) => 'galope-' + i), ...est.esforco.map((_, i) => 'esforco-' + i)];
@@ -409,7 +468,11 @@ export function gravarMolde96(dir, chave, est, { seeds, gerado }) {
   const linhas = nomes.map(n => `    "${n}": ${JSON.stringify(anc[n])}`).join(',\n');
   const json = {
     estilo: chave, w: TELA.w, h: TELA.h, footY: anc.retrato.footY, frames: est.cruzeiro.length, esforco: est.esforco.length,
-    larguraUtil: anc.retrato.bbox.w, metodo: 'esqueleto', limiares: est.tons, seeds, gerado,
+    larguraUtil: anc.retrato.bbox.w, metodo: 'esqueleto',
+    // passada de projeto (px de arte por quadro): o que o casco de apoio recua no esqueleto pedido de cada ciclo; o jogo
+    // a prefere à medida nos pixels (sprites.js, passadaMolde). Só entra o ciclo cujo desenho seguiu o esqueleto
+    ...(passada && Object.keys(passada).length ? { passada } : {}),
+    limiares: est.tons, seeds, gerado,
   };
   fs.writeFileSync(path.join(dir, `molde-${chave}.json`), JSON.stringify(json, null, 2).replace(/\n}$/, `,\n  "ancoras": {\n${linhas}\n  }\n}\n`));
   return { nomes, anc };
@@ -577,7 +640,7 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
           const q = classificar(r.bufs, true, `${item.chave}/${modo}`, true, { semChao: true });
           // as juntas de cada quadro, do próprio pedido (vale para um cru de outra receita, com outro movimento)
           const kp = (r.pedido && r.pedido.keypoints || []).map(f => Object.fromEntries(f.map(j => [j.label, [j.x * LADO, j.y * LADO]])));
-          const t = { seed: s, base, criterios: criteriosCiclo(modo, q), _bufs: r.bufs, _kp: kp };
+          const t = { seed: s, base, criterios: criteriosCiclo(modo, q, kp), _bufs: r.bufs, _kp: kp };
           t.ok = t.criterios.every(c => c.ok); tentativas.push(t);
           log(`    ${item.chave}/${modo} seed ${s}: ${t.ok ? 'OK' : 'reprovado: ' + falhas(t).map(c => `${c.criterio} (${c.valor})`).join('; ')}`);
           if (t.ok) break;
@@ -609,6 +672,11 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
       }
       const g = gravarMolde96(DIR_NOVOS, item.chave, { retrato: retrato.quadros[0].idx, parado: parado.quadros[0].idx, cruzeiro: cr, esforco: ef, tons: { retrato: retrato.tons, parado: parado.tons, ciclos: ciclos.tons } }, {
         seeds: { retrato: esc.retrato.seed, parado: esc.parado.seed, corrida: esc.corrida.seed, cruzeiro: esc.cruzeiro.seed, esforco: esc.esforco.seed }, gerado: HOJE,
+        // a passada de projeto sai dos esqueletos do próprio pedido (vale para um cru de qualquer receita), e só do
+        // ciclo que passou em "cascos no lugar pedido": num desenho que fugiu do esqueleto ela não vale
+        passada: Object.fromEntries([['galope', esc.cruzeiro], ['esforco', esc.esforco]]
+          .filter(([, m]) => m._kp.length && m.criterios.some(c => /cascos no lugar pedido/.test(c.criterio) && c.ok))
+          .map(([n, m]) => [n, passadaDosQuadros(m._kp)]).filter(([, v]) => v > 0)),
       });
       reg.final = true; reg.limpeza = limpeza;
       reg.ok = ETAPAS.every(e => e === 'esqueleto' ? reg.etapas.esqueleto.ok : reg.etapas[e].escolhida && reg.etapas[e].escolhida.ok);
@@ -643,6 +711,11 @@ if (ehPrincipal) {
   const a = process.argv.slice(2), val = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (val('--tentativas-ciclo')) ajuste.tentativasCiclo = Number(val('--tentativas-ciclo'));
   if (val('--tentativas-estilo')) ajuste.tentativasEstilo = Number(val('--tentativas-estilo'));
+  if (val('--seed-ciclo')) {
+    ajuste.seedCiclo = Number(val('--seed-ciclo'));
+    if (!Number.isInteger(ajuste.seedCiclo) || ajuste.seedCiclo < 1) throw new Error('--seed-ciclo N (inteiro)');
+    if (!val('--only') || !/-/.test(val('--only'))) throw new Error('--seed-ciclo só com --only <porte>-<estilo> (uma seed por item)');
+  }
   rodar({ fase: val('--fase'), only: val('--only'), teto: Number(val('--teto') || TETO_PADRAO), gerar: a.includes('--gerar'), reprocessar: a.includes('--reprocessar'), soParadas: a.includes('--so-paradas') })
     .then(r => { process.exitCode = r.parada || r.incompletos ? 1 : 0; })
     .catch(e => { console.error(e.stack || e.message); process.exitCode = 2; });

@@ -64,8 +64,11 @@ export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
       for (let i = 0; i < frames; i++) galope.push(await dataUrl(root, png('galope-' + i)))
       const esforco = []
       for (let i = 0; i < nEsf; i++) esforco.push(await dataUrl(root, png('esforco-' + i)))
+      // passada de projeto de cada ciclo (px de arte por quadro; lote 96, receita 4): só números positivos
+      const pp = Object.entries(J.passada || {}).filter(([c, v]) => (c === 'galope' || c === 'esforco') && typeof v === 'number' && v > 0)
+      const passada = pp.length ? Object.fromEntries(pp) : null
       estilos[chave] = {
-        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ancoras: Object.assign({}, J.ancoras) },
+        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ...(passada ? { passada } : {}), ancoras: Object.assign({}, J.ancoras) },
         retrato: await dataUrl(root, png('retrato')),
         parado: await dataUrl(root, png('parado')),
         galope,

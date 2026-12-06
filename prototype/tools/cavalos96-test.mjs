@@ -4,8 +4,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cicloGalope } from './galope-esqueleto.mjs';
-import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas, aplicarRepete } from './pixellab-cavalos96.mjs';
+import { cicloGalope, angulo, noChao, passadaDosQuadros, MODOS, PATAS } from './galope-esqueleto.mjs';
+import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas, aplicarRepete, classificar, criteriosCiclo, cascosGerados, LIMITES } from './pixellab-cavalos96.mjs';
 import { decodePng } from './png.mjs';
 
 let fails = 0, count = 0;
@@ -39,6 +39,129 @@ test('galope: pelo menos 2 quadros de suspensão (as 4 patas no ar) por ciclo', 
     const susp = px.filter(o => ['near_hind_hoof', 'far_hind_hoof', 'near_front_hoof', 'far_front_hoof'].every(k => chao - o[k][1] >= 1.5)).length;
     assert.ok(susp >= 2, `${modo}: ${susp} quadros de suspensão`);
   }
+});
+
+// ---- receita 4 (revisão de biomecânica, 2026-12-06): limites de junta e apoios, nos esqueletos de corrida que estão em
+// uso (os 3 mestres, tela de 128) e nos dois modos
+const emUso = () => {
+  const arqs = fs.existsSync(RAW) ? fs.readdirSync(RAW).filter(f => /^(esguio|padrao|robusto)-lisa-esqueleto-fixo-corrida-estilo-s870\d-\d\.json$/.test(f)) : [];
+  return arqs.map(f => [f.split('-')[0], JSON.parse(fs.readFileSync(path.join(RAW, f), 'utf8')).resposta.frames[0]]);
+};
+const ciclos = () => emUso().flatMap(([porte, q0]) => ['cruzeiro', 'esforco'].map(modo => ({ porte, modo, q0, ...cicloGalope(q0, modo, 12, 128, { px96: 1 }) })));
+const perna = (o, lado, tipo) => (tipo === 'front' ? ['shoulder', 'elbow', 'wrist', 'hoof'] : ['hip', 'knee', 'ankle', 'hoof']).map(j => o[`${lado}_${tipo}_${j}`]);
+test('esqueletos em uso: os 3 mestres têm o esqueleto da pose de corrida em raw96/', () => {
+  assert.deepStrictEqual(emUso().map(e => e[0]).sort(), ['esguio', 'padrao', 'robusto']);
+});
+test('dianteira: carpo travado (≥ 165°) com o casco no chão, e fechado (< 70°) em no máximo 2 quadros por perna', () => {
+  for (const { porte, modo, px, chao } of ciclos()) for (const lado of ['far', 'near']) {
+    let fechado = 0;
+    px.forEach((o, i) => {
+      const [, cot, pul, casco] = perna(o, lado, 'front'), carpo = angulo(cot, pul, casco);
+      if (chao - casco[1] < 1.5) assert.ok(carpo >= 165, `${porte} ${modo} quadro ${i} ${lado}: carpo de ${carpo.toFixed(0)}° no apoio`);
+      if (carpo < 70) fechado++;
+    });
+    assert.ok(fechado <= 2, `${porte} ${modo} ${lado}: carpo fechado em ${fechado} quadros`);
+  }
+});
+test('traseira: jarrete ≥ 70° e soldra ≥ 55° em todo quadro', () => {
+  for (const { porte, modo, px } of ciclos()) for (const lado of ['far', 'near']) px.forEach((o, i) => {
+    const [q, joe, jar, casco] = perna(o, lado, 'hind'), jarrete = angulo(joe, jar, casco), soldra = angulo(q, joe, jar);
+    assert.ok(jarrete >= 69.5, `${porte} ${modo} quadro ${i} ${lado}: jarrete de ${jarrete.toFixed(0)}°`);
+    assert.ok(soldra >= 54.5, `${porte} ${modo} quadro ${i} ${lado}: soldra de ${soldra.toFixed(0)}°`);
+  });
+});
+test('traseira: no apoio a canela pousa com o casco à frente do jarrete e sai com o casco atrás', () => {
+  const { px, chao } = ciclos().find(c => c.porte === 'padrao' && c.modo === 'cruzeiro');
+  const canela = i => { const [, , jar, casco] = perna(px[i], 'far', 'hind'); assert.ok(chao - casco[1] < 1.5, `quadro ${i} sem apoio`); return casco[0] - jar[0]; };
+  assert.ok(canela(0) > 2, 'pouso (quadro 0): casco à frente do jarrete');
+  assert.ok(canela(2) < -1, 'fim do apoio (quadro 2): casco atrás do jarrete');
+});
+test('tela de 128: nenhuma junta passa de x = 125 nem sai da tela', () => {
+  for (const { porte, modo, px } of ciclos()) px.forEach((o, i) => {
+    for (const [k, p] of Object.entries(o)) assert.ok(p[0] >= 2 && p[0] <= 125 && p[1] >= 16 && p[1] <= 112, `${porte} ${modo} quadro ${i}: ${k} em ${p.map(v => v.toFixed(0))}`);
+  });
+});
+test('apoios: quadros 0 a 8 com casco no chão (o 4 e o 5 também), 9 a 11 em suspensão com as patas recolhidas', () => {
+  for (const { porte, modo, px, chao, q0 } of ciclos()) {
+    const corpo = (q0.find(j => j.label === 'near_front_shoulder').x - q0.find(j => j.label === 'near_hind_hip').x) * 128;
+    px.forEach((o, i) => {
+      const n = noChao(o, chao).length;
+      if (i <= 8) assert.ok(n >= 1, `${porte} ${modo} quadro ${i}: sem apoio`);
+      else {
+        assert.strictEqual(n, 0, `${porte} ${modo} quadro ${i}: casco no chão na suspensão`);
+        const xs = ['far_hind_hoof', 'near_hind_hoof', 'far_front_hoof', 'near_front_hoof'].map(k => o[k][0]);
+        const aberto = Math.max(...xs) - Math.min(...xs);
+        assert.ok(aberto <= corpo, `${porte} ${modo} quadro ${i}: cascos abertos ${aberto.toFixed(0)} px (corpo ${corpo.toFixed(0)})`);
+        // recolhidas: nenhum casco de trás fica atrás da garupa nem um da frente passa do peito
+        assert.ok(Math.min(...xs) >= o.hips[0] - 0.45 * corpo && Math.max(...xs) <= o.chest[0] + 0.15 * corpo, `${porte} ${modo} quadro ${i}: pata esticada na suspensão`);
+      }
+    });
+  }
+});
+test('esforço: o cavalo inclinado para a frente e mais baixo, e o jóquei deitado para a frente junto do lombo', () => {
+  for (const [porte, q0] of emUso()) {
+    const c = cicloGalope(q0, 'cruzeiro', 12, 128, { px96: 1 }).px, e = cicloGalope(q0, 'esforco', 12, 128, { px96: 1 }).px;
+    const med = (px, f) => px.reduce((s, o) => s + f(o), 0) / px.length;
+    const queda = px => med(px, o => (o.chest[1] - o.hips[1]) / (o.chest[0] - o.hips[0]));
+    assert.ok(queda(e) - queda(c) >= Math.tan((MODOS.esforco.inclina - 0.5) * Math.PI / 180), `${porte}: a linha do lombo não inclinou`);
+    assert.ok(med(e, o => o.chest[1]) - med(c, o => o.chest[1]) >= 3, `${porte}: o peito não desceu`);
+    assert.ok(med(e, o => o.muzzle[1]) - med(c, o => o.muzzle[1]) >= 8, `${porte}: o focinho não desceu`);
+    assert.ok(med(e, o => o.jockey_head[0]) - med(c, o => o.jockey_head[0]) >= 4, `${porte}: o jóquei não foi para a frente`);
+    assert.ok(med(e, o => o.jockey_head[1]) - med(c, o => o.jockey_head[1]) >= 5, `${porte}: o jóquei não abaixou`);
+    // o quadril do jóquei acompanha o lombo: a distância dele à linha garupa–peito não muda mais que 1,5 px
+    const folga = o => { const vx = o.chest[0] - o.hips[0], vy = o.chest[1] - o.hips[1]; return ((o.jockey_hip[0] - o.hips[0]) * vy - (o.jockey_hip[1] - o.hips[1]) * vx) / Math.hypot(vx, vy); };
+    for (let i = 0; i < 12; i++) assert.ok(Math.abs(folga(e[i]) - folga(c[i])) <= 1.5, `${porte} quadro ${i}: o jóquei flutua ${(folga(e[i]) - folga(c[i])).toFixed(1)} px sobre o lombo`);
+  }
+});
+test('passada de projeto: alcance ÷ quadros de apoio, maior no esforço', () => {
+  for (const [porte, q0] of emUso()) {
+    const c = cicloGalope(q0, 'cruzeiro', 12, 128, { px96: 1 }), e = cicloGalope(q0, 'esforco', 12, 128, { px96: 1 });
+    assert.ok(c.passada > 6 && c.passada < 16, `${porte}: cruzeiro ${c.passada}`);
+    assert.ok(e.passada > c.passada, `${porte}: esforço ${e.passada} ≤ cruzeiro ${c.passada}`);
+    // o casco de apoio recua mesmo isso de um quadro para o seguinte (a traseira de longe, quadros 0 → 1)
+    const recuo = c.px[0].far_hind_hoof[0] - c.px[1].far_hind_hoof[0];
+    assert.ok(Math.abs(recuo - c.passada) <= 1.5, `${porte}: recuo ${recuo.toFixed(1)} × passada ${c.passada}`);
+  }
+  assert.strictEqual(PATAS.length, 4);
+});
+
+// ---- fidelidade ao esqueleto (critérios novos do gerador), calibrada nos 6 ciclos de 2026-12-05/06 que estão em raw96/:
+// o cruzeiro do padrão e o do esguio saíram com o quadro 11 num "galope voador" (patas esticadas no meio da suspensão
+// recolhida) e têm de reprovar; os outros 4 ciclos, sem quadro ruim, têm de passar
+const cruDoCiclo = base => {
+  const reg = JSON.parse(fs.readFileSync(path.join(RAW, base + '.json'), 'utf8')), bufs = [];
+  for (let i = 0; fs.existsSync(path.join(RAW, `${base}-${i}.png`)); i++) bufs.push(fs.readFileSync(path.join(RAW, `${base}-${i}.png`)));
+  const kp = reg.pedido.keypoints.map(f => Object.fromEntries(f.map(j => [j.label, [j.x * LADO, j.y * LADO]])));
+  return { q: classificar(bufs, true, base, true, { semChao: true }), kp };
+};
+const fidelidade = base => {
+  const { q, kp } = cruDoCiclo(base), cs = criteriosCiclo(/cruzeiro/.test(base) ? 'cruzeiro' : 'esforco', q, kp);
+  return { casco: cs.find(c => /cascos no lugar pedido/.test(c.criterio)), recolhida: cs.find(c => /suspensão recolhida/.test(c.criterio)) };
+};
+test('critérios do ciclo: o quadro 11 esticado do cruzeiro do padrão e do esguio reprova nos dois critérios novos', () => {
+  for (const base of ['padrao-lisa-cruzeiro-e8702-0-s8402', 'esguio-lisa-cruzeiro-e8701-1-s8401']) {
+    const f = fidelidade(base);
+    assert.ok(f.casco && !f.casco.ok && / no quadro 11$/.test(f.casco.valor), `${base}: cascos ${f.casco && f.casco.valor}`);
+    assert.ok(f.recolhida && !f.recolhida.ok && / no quadro 11$/.test(f.recolhida.valor), `${base}: suspensão ${f.recolhida && f.recolhida.valor}`);
+  }
+});
+test('critérios do ciclo: os 4 ciclos sem quadro ruim passam nos dois critérios novos', () => {
+  for (const base of ['padrao-lisa-esforco-e8702-0-s8452', 'esguio-lisa-esforco-e8701-1-s8451', 'robusto-lisa-cruzeiro-e8703-2-s8403', 'robusto-lisa-esforco-e8703-2-s8453']) {
+    const f = fidelidade(base);
+    assert.ok(f.casco && f.casco.ok, `${base}: cascos ${f.casco && f.casco.valor}`);
+    assert.ok(f.recolhida && f.recolhida.ok, `${base}: suspensão ${f.recolhida && f.recolhida.valor}`);
+  }
+});
+test('critérios do ciclo: sem as juntas pedidas os dois critérios novos ficam de fora; casco desenhado longe do pedido reprova', () => {
+  const { q, kp } = cruDoCiclo('padrao-lisa-esforco-e8702-0-s8452');
+  assert.ok(!criteriosCiclo('esforco', q).some(c => /cascos no lugar|recolhida/.test(c.criterio)));
+  // o mesmo ciclo com os cascos pedidos 30 px para a frente: todo casco desenhado fica longe
+  const longe = kp.map(o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, /_hoof$/.test(k) ? [p[0] + 30, p[1]] : p])));
+  const c = criteriosCiclo('esforco', q, longe).find(x => /cascos no lugar pedido/.test(x.criterio));
+  assert.ok(!c.ok && parseFloat(c.valor) > LIMITES.casco, c.valor);
+  // os cascos achados num quadro de apoio: de 2 a 4 grupos, todos abaixo do lombo
+  const gs = cascosGerados(q.quadros[4].idx, kp[4]);
+  assert.ok(gs.length >= 2 && gs.length <= 4 && gs.every(g => g.y > kp[4].hips[1] + 6), JSON.stringify(gs));
 });
 
 // imagem 20×12: um casco escuro (colunas 8–10, linhas 4–9) e uma faixa de sombra cinza nas linhas 9–10 (colunas 2–17)
@@ -124,11 +247,12 @@ test('repete: quadro fora do ciclo, cópia de si mesmo ou cadeia é erro (nada �
     qs.forEach((q, i) => assert.strictEqual(q[0], i));
   }
 });
-// os moldes do jogo: no cruzeiro do padrão e do esguio o quadro 11 é o 10 (a geração saiu esticada no meio da suspensão)
-// e, no fim do ciclo, nenhum casco de baixo pula mais de 20 px de um quadro para o seguinte (eram 45)
-test('moldes do jogo: cruzeiro do padrão e do esguio com o quadro 11 igual ao 10 e sem salto de casco no fim do ciclo', () => {
-  const NOVOS = path.join(AQUI, '..', 'assets', 'pixellab', 'novos96');
-  for (const porte of ['padrao', 'esguio']) {
+// os moldes do jogo: no cruzeiro do esguio o quadro 11 é o 10 (a geração saiu esticada no meio da suspensão) e, no fim
+// do ciclo, nenhum casco de baixo pula mais de 20 px de um quadro para o seguinte (eram 45). O padrão já foi regerado
+// na receita 4 (teste seguinte) e não repete quadro
+const NOVOS = path.join(AQUI, '..', 'assets', 'pixellab', 'novos96');
+test('moldes do jogo: cruzeiro do esguio com o quadro 11 igual ao 10 e sem salto de casco no fim do ciclo', () => {
+  for (const porte of ['esguio']) {
     const le = i => decodePng(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa-galope-${i}.png`)));
     const J = JSON.parse(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa.json`), 'utf8'));
     assert.ok(Buffer.from(le(11).rgba).equals(Buffer.from(le(10).rgba)), `${porte}: galope-11 difere do galope-10`);
@@ -154,6 +278,28 @@ test('moldes do jogo: cruzeiro do padrão e do esguio com o quadro 11 igual ao 1
       assert.ok(salto <= 20, `${porte}: do quadro ${a} para o ${b} um casco pula ${salto} px`);
     }
   }
+});
+// o galope do padrão regerado (2026-12-06, receita 4): os dois ciclos presos no escolha.json, sem quadro repetido, com
+// os cascos desenhados onde o esqueleto pediu, a suspensão do cruzeiro recolhida e a passada de projeto no JSON do molde
+test('moldes do jogo: galope do padrão regerado, sem quadro repetido, fiel ao esqueleto e com a passada de projeto', () => {
+  const E = JSON.parse(fs.readFileSync(path.join(NOVOS, 'escolha.json'), 'utf8'))['padrao-lisa'];
+  const J = JSON.parse(fs.readFileSync(path.join(NOVOS, 'molde-padrao-lisa.json'), 'utf8'));
+  assert.ok(E.cruzeiro && E.esforco && !E.repete, JSON.stringify(E));
+  assert.strictEqual(J.frames, 12); assert.strictEqual(J.esforco, 12);
+  const le = (c, i) => decodePng(fs.readFileSync(path.join(NOVOS, `molde-padrao-lisa-${c}-${i}.png`)));
+  for (const c of ['galope', 'esforco']) for (let i = 0; i < 12; i++) {
+    assert.ok(!Buffer.from(le(c, i).rgba).equals(Buffer.from(le(c, (i + 1) % 12).rgba)), `${c}-${i} igual ao seguinte`);
+  }
+  for (const [etapa, ciclo] of [['cruzeiro', 'galope'], ['esforco', 'esforco']]) {
+    assert.strictEqual(J.seeds[etapa], Number(E[etapa].match(/-s([0-9]+)$/)[1]), `seed do ${etapa}`);
+    const f = fidelidade(E[etapa]);
+    assert.ok(f.casco && f.casco.ok, `${E[etapa]}: cascos ${f.casco && f.casco.valor}`);
+    // a passada do JSON é a do esqueleto que desenhou o ciclo, e o esforço anda mais por quadro
+    assert.strictEqual(J.passada[ciclo], passadaDosQuadros(cruDoCiclo(E[etapa]).kp), `passada do ${ciclo}`);
+  }
+  const fc = fidelidade(E.cruzeiro);
+  assert.ok(fc.recolhida && fc.recolhida.ok, `cruzeiro: suspensão ${fc.recolhida && fc.recolhida.valor}`);
+  assert.ok(J.passada.galope > 8 && J.passada.esforco > J.passada.galope * 1.2, JSON.stringify(J.passada));
 });
 
 console.log(`\n${count - fails}/${count} ok`);
