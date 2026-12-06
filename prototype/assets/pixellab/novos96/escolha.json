@@ -3,9 +3,8 @@
     "retrato": "esguio-lisa-retrato-s6201",
     "parado": "esguio-lisa-parado-s6201",
     "corrida": "esguio-lisa-corrida-estilo-s8701-1",
-    "cruzeiro": "esguio-lisa-cruzeiro-e8701-1-s8401",
-    "esforco": "esguio-lisa-esforco-e8701-1-s8451",
-    "repete": { "cruzeiro": { "11": 10 } }
+    "cruzeiro": "esguio-lisa-cruzeiro-e8701-1-s9401",
+    "esforco": "esguio-lisa-esforco-e8701-1-s9451"
   },
   "padrao-lisa": {
     "retrato": "padrao-lisa-retrato-estilo-s7602-2",

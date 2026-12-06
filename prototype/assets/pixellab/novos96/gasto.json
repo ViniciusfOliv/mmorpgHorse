@@ -1,6 +1,6 @@
 {
-  "geracoes": 371,
-  "chamadas": 128,
+  "geracoes": 377,
+  "chamadas": 130,
   "rodadas": [
     {
       "inicio": "2026-12-04T12:40:20.189Z",
@@ -90,6 +90,15 @@
       "geracoes": 3,
       "chamadas": 1,
       "fim": "2026-12-06T17:07:58.690Z",
+      "parada": null
+    },
+    {
+      "inicio": "2026-12-06T17:26:53.915Z",
+      "fase": "mestres",
+      "only": "esguio-lisa",
+      "geracoes": 6,
+      "chamadas": 2,
+      "fim": "2026-12-06T17:30:14.228Z",
       "parada": null
     }
   ]

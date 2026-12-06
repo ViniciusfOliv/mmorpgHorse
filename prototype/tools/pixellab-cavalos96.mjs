@@ -29,7 +29,8 @@
 // chave do escolha.json troca um quadro do ciclo pronto (depois da limpeza) pela cópia de outro do mesmo ciclo, mantendo
 // os 12 quadros (o quadro i do cruzeiro continua na fase do i do esforço). Usado onde a geração fugiu do esqueleto: o
 // quadro 11 do cruzeiro do padrão e do esguio saiu esticado ("galope voador") no meio da suspensão recolhida, e segura
-// o quadro 10 até a regeneração (o padrão já foi regerado na receita 4 do esqueleto e não repete mais). Sem rede: --fase mestres --tentativas-ciclo 1 --reprocessar refaz os finais.
+// o quadro 10 até a regeneração (o padrão e o esguio já foram regerados na receita 4 do esqueleto e não repetem mais;
+// hoje nenhum item usa "repete"). Sem rede: --fase mestres --tentativas-ciclo 1 --reprocessar refaz os finais.
 //
 // Critérios (por tentativa): forma (validar), pernas (4 no retrato e no parado; ≥ 2 em todo quadro do galope), mesmo
 // corpo contra o mestre (versões; |Δ| ≤ 3 px), e nos ciclos: suspensão (algum quadro com os cascos acima do chão do

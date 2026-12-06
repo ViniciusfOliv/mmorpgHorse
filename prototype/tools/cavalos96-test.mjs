@@ -247,46 +247,16 @@ test('repete: quadro fora do ciclo, cópia de si mesmo ou cadeia é erro (nada �
     qs.forEach((q, i) => assert.strictEqual(q[0], i));
   }
 });
-// os moldes do jogo: no cruzeiro do esguio o quadro 11 é o 10 (a geração saiu esticada no meio da suspensão) e, no fim
-// do ciclo, nenhum casco de baixo pula mais de 20 px de um quadro para o seguinte (eram 45). O padrão já foi regerado
-// na receita 4 (teste seguinte) e não repete quadro
 const NOVOS = path.join(AQUI, '..', 'assets', 'pixellab', 'novos96');
-test('moldes do jogo: cruzeiro do esguio com o quadro 11 igual ao 10 e sem salto de casco no fim do ciclo', () => {
-  for (const porte of ['esguio']) {
-    const le = i => decodePng(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa-galope-${i}.png`)));
-    const J = JSON.parse(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa.json`), 'utf8'));
-    assert.ok(Buffer.from(le(11).rgba).equals(Buffer.from(le(10).rgba)), `${porte}: galope-11 difere do galope-10`);
-    assert.deepStrictEqual(J.ancoras['galope-11'], J.ancoras['galope-10'], `${porte}: âncora do galope-11`);
-    assert.strictEqual(J.frames, 12);
-    // os grupos de pixels das 6 linhas de baixo da figura (os cascos mais baixos) de cada quadro
-    const cascos = i => {
-      const d = le(i), w = d.width, h = d.height, xs = [];
-      let base = -1;
-      for (let y = h - 1; y >= 0 && base < 0; y--) for (let x = 0; x < w; x++) if (d.rgba[(y * w + x) * 4] > 12) { base = y; break; }
-      let ini = -1;
-      for (let x = 0; x <= w; x++) {
-        let tem = false;
-        if (x < w) for (let y = base; y > base - 6; y--) if (d.rgba[(y * w + x) * 4] > 12) tem = true;
-        if (tem && ini < 0) ini = x;
-        if (!tem && ini >= 0) { xs.push((ini + x - 1) / 2); ini = -1; }
-      }
-      return xs;
-    };
-    for (const [a, b] of [[9, 10], [10, 11], [11, 0]]) {
-      const ca = cascos(a), cb = cascos(b);
-      const salto = Math.max(...cb.map(x => Math.min(...ca.map(xa => Math.abs(xa - x)))));
-      assert.ok(salto <= 20, `${porte}: do quadro ${a} para o ${b} um casco pula ${salto} px`);
-    }
-  }
-});
-// o galope do padrão regerado (2026-12-06, receita 4): os dois ciclos presos no escolha.json, sem quadro repetido, com
-// os cascos desenhados onde o esqueleto pediu, a suspensão do cruzeiro recolhida e a passada de projeto no JSON do molde
-test('moldes do jogo: galope do padrão regerado, sem quadro repetido, fiel ao esqueleto e com a passada de projeto', () => {
-  const E = JSON.parse(fs.readFileSync(path.join(NOVOS, 'escolha.json'), 'utf8'))['padrao-lisa'];
-  const J = JSON.parse(fs.readFileSync(path.join(NOVOS, 'molde-padrao-lisa.json'), 'utf8'));
+// o galope do padrão e o do esguio regerados (2026-12-06, receita 4): os dois ciclos presos no escolha.json, sem quadro
+// repetido (o "repete" do quadro 11 saiu dos dois), com os cascos desenhados onde o esqueleto pediu, a suspensão do
+// cruzeiro recolhida e a passada de projeto no JSON do molde
+for (const porte of ['padrao', 'esguio']) test(`moldes do jogo: galope do ${porte} regerado, sem quadro repetido, fiel ao esqueleto e com a passada de projeto`, () => {
+  const E = JSON.parse(fs.readFileSync(path.join(NOVOS, 'escolha.json'), 'utf8'))[`${porte}-lisa`];
+  const J = JSON.parse(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa.json`), 'utf8'));
   assert.ok(E.cruzeiro && E.esforco && !E.repete, JSON.stringify(E));
   assert.strictEqual(J.frames, 12); assert.strictEqual(J.esforco, 12);
-  const le = (c, i) => decodePng(fs.readFileSync(path.join(NOVOS, `molde-padrao-lisa-${c}-${i}.png`)));
+  const le = (c, i) => decodePng(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa-${c}-${i}.png`)));
   for (const c of ['galope', 'esforco']) for (let i = 0; i < 12; i++) {
     assert.ok(!Buffer.from(le(c, i).rgba).equals(Buffer.from(le(c, (i + 1) % 12).rgba)), `${c}-${i} igual ao seguinte`);
   }
