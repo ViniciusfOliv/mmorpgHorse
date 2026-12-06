@@ -1862,7 +1862,7 @@ await testA('lerMoldes: só molde-<porte>-<estilo>.json; nome antigo, nome estra
     molde('padrao-chamas'); molde('chamas'); molde('grande-chamas'); molde('robusto-ondas', J, ['retrato']);
     molde('esguio-lisa', Object.assign({}, J, { frames: 0 }));
     fs.writeFileSync(path.join(dir, 'raw', 'molde-esguio-folhas.json'), JSON.stringify(J));
-    const avisos = [], { estilos } = await lerMoldes(raiz, avisos);
+    const avisos = [], { estilos } = await lerMoldes(raiz, avisos, 'assets/pixellab');
     assert.deepStrictEqual(Object.keys(estilos), ['padrao-chamas']);
     assert.deepStrictEqual(estilos['padrao-chamas'].json, { estilo: 'padrao-chamas', w: 64, h: 64, footY: 40, frames: 2, larguraUtil: 30, ancoras: { retrato: {} } }, 'só os campos que o jogo lê');
     assert.ok(estilos['padrao-chamas'].retrato.startsWith('data:image/png;base64,') && estilos['padrao-chamas'].galope.length === 2);
@@ -1876,10 +1876,20 @@ await testA('lerMoldes: só molde-<porte>-<estilo>.json; nome antigo, nome estra
     const av2 = [];
     assert.deepStrictEqual((await lerMoldes(path.join(raiz, 'nada'), av2)).estilos, {}); assert.deepStrictEqual(av2, []);
   } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
-  // os moldes do jogo: as 12 chaves, sem aviso
-  const av = [], jogo = await lerMoldes(path.join(DIR, '..', '..'), av);
+  // os moldes de 64 (assets/pixellab): as 12 chaves, sem aviso
+  const av = [], jogo = await lerMoldes(path.join(DIR, '..', '..'), av, 'assets/pixellab');
   assert.deepStrictEqual(av, []);
   assert.deepStrictEqual(Object.keys(jogo.estilos).sort(), CHAVES_REAIS.slice().sort());
+  // os do jogo (lote 96, novos96/, a pasta padrão): por ora os 3 lisos, 128×96, com os dois ciclos de 12 quadros
+  const av3 = [], j96 = await lerMoldes(path.join(DIR, '..', '..'), av3);
+  assert.deepStrictEqual(av3, []);
+  assert.deepStrictEqual(Object.keys(j96.estilos).sort(), ['esguio-lisa', 'padrao-lisa', 'robusto-lisa']);
+  for (const e of Object.values(j96.estilos)) {
+    assert.strictEqual(e.json.w, 128); assert.strictEqual(e.json.h, 96);
+    assert.strictEqual(e.json.frames, 12); assert.strictEqual(e.json.esforco, 12);
+    assert.strictEqual(e.galope.length, 12); assert.strictEqual(e.esforco.length, 12);
+    assert.ok(e.json.ancoras['esforco-11'], 'âncoras do esforço');
+  }
 });
 
 
@@ -3404,7 +3414,7 @@ test('as âncoras das vistas: dentro da caixa do cavalo, com as peças do idle c
 });
 await testA('o lerMoldes junta as vistas nos 12 estilos, e com uma faltando não junta nenhuma (com aviso)', async () => {
   const PROTO = path.join(DIR, '..', '..'), av = [];
-  const T = await lerMoldesVistas(PROTO, av);
+  const T = await lerMoldesVistas(PROTO, av, 'assets/pixellab');   // os 12 de 64 (a regra das vistas vale para qualquer pasta)
   for (const ch of CH12) {
     const e = T.estilos[ch];
     assert.ok(/^data:image\/png/.test(e.frente) && /^data:image\/png/.test(e.costas) && e.json.ancoras.frente && e.json.ancoras.costas, ch);
@@ -3416,7 +3426,7 @@ await testA('o lerMoldes junta as vistas nos 12 estilos, e com uma faltando não
     fs.cpSync(DIR, path.join(tmp, 'assets', 'pixellab'), { recursive: true, filter: (f) => !/[\\/](raw|novos)([\\/]|$)/.test(f) });
     fs.cpSync(DV, path.join(tmp, 'assets', 'arte', 'desafio', 'vistas'), { recursive: true });
     fs.unlinkSync(path.join(tmp, 'assets', 'arte', 'desafio', 'vistas', 'vista-robusto-lisa-costas.png'));
-    const av2 = [], T2 = await lerMoldesVistas(tmp, av2);
+    const av2 = [], T2 = await lerMoldesVistas(tmp, av2, 'assets/pixellab');
     for (const ch of CH12) assert.ok(!T2.estilos[ch].frente && !T2.estilos[ch].json.ancoras.frente, ch + ' ficou com vista');
     assert.ok(av2.some((a) => /vistas de frente e de costas ignoradas.*robusto-lisa/.test(a)), JSON.stringify(av2));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

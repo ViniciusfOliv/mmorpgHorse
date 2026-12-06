@@ -2638,13 +2638,14 @@ function semMoldesCom(tabela, rotulo) {
 
 // Sem o caminho 'legado' (saiu na T7 da 2b): faltou uma das 12 chaves, o jogo fica sem moldes, com ou sem os 4 nomes
 // antigos na tabela, e com um aviso só, que diz quantas há e qual falta.
-test('portes: conjunto incompleto (RF2) ⇒ sem moldes, com ou sem os nomes antigos', function () {
-  SINT.PORTES.forEach(function (falta) {
+// lote 96 (2026-12-06): a carga exige só os 3 lisos; um estilo sem molde usa o liso do porte
+test('portes: faltando um liso ⇒ sem moldes, com ou sem os nomes antigos', function () {
+  SINT.PORTES.filter(function (ch) { return /-lisa$/.test(ch); }).forEach(function (falta) {
     var onze = SINT.PORTES.filter(function (ch) { return ch !== falta; });
     [['11 novas + as 4 antigas', onze.concat(SINT.LEGADO)], ['11 novas', onze]].forEach(function (caso) {
       var rotulo = 'sem ' + falta + ' (' + caso[0] + ')', av = semMoldesCom(SINT.tabelaDe(caso[1]), rotulo);
       assert.strictEqual(av.length, 1, rotulo + ': um aviso só (' + av.join(' / ') + ')');
-      assert.ok(/incompleto/.test(av[0]) && av[0].indexOf('11 de 12') >= 0 && av[0].indexOf(falta) >= 0 && /desenho por código/.test(av[0]), av[0]);
+      assert.ok(/incompleto/.test(av[0]) && av[0].indexOf(falta) >= 0 && /desenho por código/.test(av[0]), av[0]);
       assert.ok(!/antigos/.test(av[0]), rotulo + ': nada de voltar aos moldes antigos (' + av[0] + ')');
     });
   });
@@ -2653,7 +2654,7 @@ test('portes: conjunto incompleto (RF2) ⇒ sem moldes, com ou sem os nomes anti
 test('portes: só os 4 moldes antigos ⇒ sem moldes (o caminho legado saiu)', function () {
   var av = semMoldesCom(SINT.tabelaDe(SINT.LEGADO), 'só os 4 antigos');
   assert.strictEqual(av.length, 1, av.join(' / '));
-  assert.ok(av[0].indexOf('0 de 12') >= 0 && /incompleto/.test(av[0]), av[0]);
+  assert.ok(/faltam os lisos esguio-lisa, padrao-lisa, robusto-lisa/.test(av[0]) && /incompleto/.test(av[0]), av[0]);
   // e o desenho é o do código, igual ao de sem tabela nenhuma
   comCanvas(function () {
     var sem = assinatura(desenhaCav(CAVM, 17, 23));
@@ -3415,6 +3416,28 @@ test('retoque do Estábulo: máscara por material (nada muda nas caixas dos obje
   // sem a entrada de retoque ou com outro tamanho: nada muda
   assert.strictEqual(AMBr.retocaEstabulo(cena(), W, H, { lampioes: M.lampioes }), 0);
   assert.strictEqual(AMBr.retocaEstabulo(new Uint8ClampedArray(16), 2, 2, M), 0);
+});
+
+// troca de galope (lote 96, spec 2026-12-04-cavalos-96 §3): esforço a partir de 97% da maior velocidade da raia e acima
+// de 12 m/s, volta abaixo de 94%, e fica pelo menos 0,7 s em cada modo (só visual)
+test('troca de galope: entra no esforço a 97% e acima de 12 m/s', function () {
+  var M = FX.modoGalope;
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 16.4, 17, 0.1).modo, 'galope');    // 96,5%
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 16.5, 17, 0.1).modo, 'esforco');   // 97,1%
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 11.9, 12, 0.1).modo, 'galope');    // 99%, mas abaixo de 12 m/s
+});
+test('troca de galope: histerese (fica no esforço entre 94% e 97%, sai abaixo de 94%)', function () {
+  var M = FX.modoGalope;
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 16.1, 17, 0.1).modo, 'esforco');  // 94,7%
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 15.9, 17, 0.1).modo, 'galope');   // 93,5%
+});
+test('troca de galope: pelo menos 0,7 s em cada modo, e o relógio zera na troca', function () {
+  var M = FX.modoGalope, e = { modo: 'galope', t: 0 };
+  e = M(e, 17, 17, 0.1); assert.strictEqual(e.modo, 'galope');                      // 0,1 s desde a largada: ainda não
+  e = M(e, 17, 17, 0.7); assert.strictEqual(e.modo, 'esforco'); assert.ok(e.t < 1e-9);
+  e = M(e, 10, 17, 0.5); assert.strictEqual(e.modo, 'esforco');                     // 0,5 s: ainda não
+  e = M(e, 10, 17, 0.25); assert.strictEqual(e.modo, 'galope');                     // 0,75 s: sai
+  e = M(e, 17, 17, 0.3); assert.strictEqual(e.modo, 'galope');                      // 0,3 s no galope: não volta
 });
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');

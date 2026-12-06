@@ -938,9 +938,10 @@
   var alturaMaxEstado = {}; // estado -> maior altura de bbox entre os 12 moldes: o passo da escala num quadro fixo
   var moldesGeracao = 0;   // descarta um carregamento antigo se loadMolds for chamado de novo
   var CORTE_MAX = 0.1;     // fração da altura do bbox que pode ser cortada no topo de um quadro de altura fixa
-  // 64×64×4 = 16 KB por entrada; o teto em bytes é só uma rede de segurança (go() limpa ao trocar de tela)
-  var moldCache = new LruCanvasCache(8 * 1024 * 1024), moldPorClima = {};
-  var sombraCache = new LruCanvasCache(2 * 1024 * 1024);   // sombras dos moldes por quadro, chão e vista (sombraMolde)
+  // 128×96×4 = 48 KB por entrada (lote 96; eram 16 KB a 64×64); o teto em bytes é só uma rede de segurança (go() limpa ao
+  // trocar de tela): uma corrida de 8 cavalos com o parado e os dois ciclos de 12 é ~9,6 MB por clima, até 4 climas
+  var moldCache = new LruCanvasCache(40 * 1024 * 1024), moldPorClima = {};
+  var sombraCache = new LruCanvasCache(12 * 1024 * 1024);   // sombras dos moldes por quadro, chão e vista (sombraMolde)
   LruCanvasCache.prototype.clear = function () { this.map.clear(); this.bytes = 0; };
   // máscaras da crina para o brilho da raridade (recortadas na crina: poucos KB cada); fora do moldCache, que o
   // ui-test conta por corrida e no pódio
@@ -954,7 +955,13 @@
   // porte das opções do desenho: fora da lista (ou ausente), o padrão
   function porteDe(p) { return typeof p === 'string' && portesMolde().indexOf(p) >= 0 ? p : PORTE_PADRAO; }
   // chave do molde de um cavalo: '<porte>-<estilo>'
-  function chaveMolde(element, porte) { return porteDe(porte) + '-' + estiloDe(element); }
+  // Lote 96 (2026-12-06): por ora só existem os 3 lisos; um estilo sem molde usa o liso do porte (o elemento fica nas cores)
+  function chaveMolde(element, porte) {
+    var p = porteDe(porte), ch = p + '-' + estiloDe(element);
+    return moldes && !moldes[ch] ? p + '-lisa' : ch;
+  }
+  // os dois ciclos do galope (cruzeiro = 'galope', 'esforco'): N quadros na mesma fase
+  function ciclico(estado) { return estado === 'galope' || estado === 'esforco'; }
   // as 12 chaves dos moldes (porte × estilo)
   function chavesPortes() {
     var out = [];
@@ -984,6 +991,19 @@
     return c;
   }
 
+  // âncora de um quadro deslocada (dx, dy) px: os pontos, a caixa e a linha dos cascos
+  function desloca(a, dx, dy) {
+    var c = {};
+    for (var k in a) {
+      if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
+      var v = a[k];
+      if (k === 'footY') c[k] = v + dy;
+      else if (k === 'bbox' && v) c[k] = { x: v.x + dx, y: v.y + dy, w: v.w, h: v.h };
+      else if (Array.isArray(v) && v.length === 2 && isFinite(v[0]) && isFinite(v[1])) c[k] = [v[0] + dx, v[1] + dy];
+      else c[k] = v;
+    }
+    return c;
+  }
   // Referência de um estado a partir das âncoras dos seus quadros (calculada uma vez, ao carregar).
   function refEstado(lista) {
     var foot = -1, topo = Infinity, esq = Infinity, dir = -Infinity, nx = [], ny = [], rx = [], ry = [], sx = [], sy = [], cx = [];
@@ -1014,6 +1034,7 @@
     var img = new Image();
     img.onload = function () {
       var lido = null, motivo = '';
+      if (w == null) { w = img.width; h = img.height; }   // sem tamanho pedido: o da própria imagem (as vistas)
       try {
         if (img.width !== w || img.height !== h) throw new Error('tamanho ' + img.width + '×' + img.height + ', esperado ' + w + '×' + h);
         var c = makeCanvas(w, h), g = c.getContext('2d');
@@ -1027,7 +1048,7 @@
         }
         lido = idx;
       } catch (e) { motivo = e.message; }
-      if (lido) ok(lido); else falha(motivo);
+      if (lido) ok(lido, w, h); else falha(motivo);
     };
     img.onerror = function () { falha('a imagem não decodificou'); };
     img.src = url;
@@ -1045,16 +1066,17 @@
     if (typeof Image === 'undefined' || typeof document === 'undefined') return;   // Node: sem canvas
     var est = tabela && tabela.estilos;
     if (!est) { aviso('a tabela de moldes não tem estilos'); return; }
-    var chaves = chavesPortes(), faltam = chaves.filter(function (ch) { return !(Object.prototype.hasOwnProperty.call(est, ch) && est[ch]); });
+    var tem = function (ch) { return Object.prototype.hasOwnProperty.call(est, ch) && !!est[ch]; };
+    var lisos = portesMolde().map(function (p) { return p + '-lisa'; }), chaves = chavesPortes().filter(tem), faltam = lisos.filter(function (ch) { return !tem(ch); });
     if (faltam.length) {
-      avisa('conjunto dos portes incompleto (' + (chaves.length - faltam.length) + ' de ' + chaves.length + ' moldes; faltam ' +
-        faltam.join(', ') + '): moldes desligados; os cavalos usam o desenho por código.');
+      avisa('conjunto dos portes incompleto (faltam os lisos ' + faltam.join(', ') + '): moldes desligados; os cavalos usam o desenho por código.');
       return;
     }
     var novos = {}, pendentes = 1, motivo = null;   // 1 = o próprio laço abaixo (fecha no fim)
     // as vistas de frente e de costas (cena de desafio, spec 2026-11-24-mapa-ginasios §4): tudo ou nada nos 12 moldes; sem
     // elas os moldes ligam do mesmo jeito e estadoMolde cai na vista de lado
     var comVistas = chaves.every(function (ch) { var e2 = est[ch], A2 = e2 && e2.json && e2.json.ancoras; return !!(e2 && e2.frente && e2.costas && A2 && A2.frente && A2.costas); });
+    var vistaRuim = null;
     function falha(m) { if (!motivo) motivo = m || 'falha'; }
     function fim() {
       pendentes--;
@@ -1062,7 +1084,9 @@
       if (motivo) { aviso(motivo); return; }
       // escala única: o maior larguraUtil entre os 4 moldes do padrão
       moldesLref = 0;
-      ESTILOS_MOLDE.forEach(function (e) { moldesLref = Math.max(moldesLref, novos[PORTE_PADRAO + '-' + e].larguraUtil); });
+      ESTILOS_MOLDE.forEach(function (e) { var m = novos[PORTE_PADRAO + '-' + e]; if (m) moldesLref = Math.max(moldesLref, m.larguraUtil); });
+      // vista de frente/costas que não decodificou (tamanho diferente do molde): tira as vistas de todos, sem desligar os moldes
+      if (comVistas && vistaRuim) { avisa('vistas de frente e de costas desligadas (' + vistaRuim + '); a cena usa o molde de lado.'); comVistas = false; }
       // num quadro de altura fixa, o passo da escala sai do mais alto dos 12 moldes em cada estado (ver layoutMolde)
       alturaMaxEstado = {};
       Object.keys(novos).forEach(function (ch) {
@@ -1081,15 +1105,22 @@
         }
         var frames = J.frames | 0, A = J.ancoras || {};
         if (!(frames > 0) || e.galope.length !== frames || !(J.w > 0) || !(J.h > 0) || !(J.larguraUtil > 0)) throw new Error('molde inválido: ' + nome);
-        var lista = [];
+        var lista = [], listaE = [];
         for (var f = 0; f < frames; f++) lista.push(A['galope-' + f]);
+        // 2º ciclo (esforço): só com o mesmo número de quadros (a troca segue a mesma fase)
+        var comEsf = (J.esforco | 0) === frames && Array.isArray(e.esforco) && e.esforco.length === frames;
+        if (comEsf) for (f = 0; f < frames; f++) listaE.push(A['esforco-' + f]);
+        // os dois ciclos com a MESMA referência (focinho, chão, caixa): na troca o cavalo não pula
+        var refCiclo = refDe('galope', lista.concat(listaE));
         var M = novos[nome] = {
-          w: J.w, h: J.h, frames: frames, larguraUtil: J.larguraUtil, retrato: null, parado: null, galope: [],
-          estados: { retrato: refDe('retrato', [A.retrato]), parado: refDe('parado', [A.parado]), galope: refDe('galope', lista) }
+          w: J.w, h: J.h, frames: frames, larguraUtil: J.larguraUtil, retrato: null, parado: null, galope: [], esforco: comEsf ? [] : null,
+          estados: { retrato: refDe('retrato', [A.retrato]), parado: refDe('parado', [A.parado]), galope: refCiclo }
         };
+        if (comEsf) M.estados.esforco = refCiclo;
         // âncoras por quadro (as do JSON, já validadas acima) + larguraUtil, para as zonas do marcas.js
         M.ancoras = { retrato: ancoraComL(A.retrato, J.larguraUtil), parado: ancoraComL(A.parado, J.larguraUtil), galope: [] };
         for (f = 0; f < frames; f++) M.ancoras.galope.push(ancoraComL(lista[f], J.larguraUtil));
+        if (comEsf) { M.ancoras.esforco = []; for (f = 0; f < frames; f++) M.ancoras.esforco.push(ancoraComL(listaE[f], J.larguraUtil)); }
         function carrega(url, rotulo, guarda) {
           pendentes++;
           decodificaMolde(url, M.w, M.h, function (idx) { guarda(idx); fim(); },
@@ -1097,11 +1128,23 @@
         }
         carrega(e.retrato, 'retrato', function (idx) { M.retrato = idx; });
         carrega(e.parado, 'parado', function (idx) { M.parado = idx; });
+        // as vistas de frente e de costas têm o tamanho delas (64×64, Meshy): entram no quadro do molde centradas na
+        // horizontal e com os cascos embaixo, e as âncoras vão junto (lote 96: o molde de lado passou a 128×96)
         if (comVistas) ['frente', 'costas'].forEach(function (vq) {
-          M.estados[vq] = refDe(vq, [A[vq]]); M.ancoras[vq] = ancoraComL(A[vq], J.larguraUtil);
-          carrega(e[vq], vq, function (idx) { M[vq] = idx; });
+          pendentes++;
+          decodificaMolde(e[vq], null, null, function (idx, w0, h0) {
+            try {
+              if (w0 > M.w || h0 > M.h) throw new Error('vista ' + w0 + '×' + h0 + ' maior que o molde');
+              var dx = (M.w - w0) >> 1, dy = M.h - h0, a = desloca(A[vq], dx, dy), novo = new Array(M.w * M.h);
+              for (var i = 0; i < novo.length; i++) novo[i] = 0;
+              for (var y = 0; y < h0; y++) for (var x = 0; x < w0; x++) novo[(y + dy) * M.w + x + dx] = idx[y * w0 + x];
+              M.estados[vq] = refDe(vq, [a]); M.ancoras[vq] = ancoraComL(a, J.larguraUtil); M[vq] = novo;
+            } catch (x2) { if (!vistaRuim) vistaRuim = nome + '/' + vq + ': ' + x2.message; }
+            fim();
+          }, function (m) { if (!vistaRuim) vistaRuim = nome + '/' + vq + ': ' + m; fim(); });
         });
         e.galope.forEach(function (url, q) { carrega(url, 'galope-' + q, function (idx) { M.galope[q] = idx; }); });
+        if (comEsf) e.esforco.forEach(function (url, q) { carrega(url, 'esforco-' + q, function (idx) { M.esforco[q] = idx; }); });
         // gestos do idle (PixelLab): opcionais; um quadro que falhe tira só o gesto dele
         M.gestos = {};
         Object.keys(e.gestos || {}).forEach(function (g) {
@@ -1125,7 +1168,9 @@
     if ((o.vista === 'frente' || o.vista === 'costas') && vistasOk) return o.vista;   // de frente ou de costas (cena de desafio)
     if (o.retrato) return 'retrato';
     if (o.jockey === false) return o.idle ? 'retrato' : null;
-    return o.idle ? 'parado' : 'galope';
+    if (o.idle) return 'parado';
+    // o.ciclo === 'esforco' (corrida, regra 97/94 do game.js): o 2º ciclo, se o molde tiver
+    return o.ciclo === 'esforco' && moldes && moldes[chaveMolde(o.element, o.porte)].esforco ? 'esforco' : 'galope';
   }
 
   // Paleta-mestra (guia de arte §3, etapa 1b): toda cor de cavalo pintada sai da Resurrect 64. O dado do cavalo (o hex do
@@ -1270,8 +1315,8 @@
     g.putImageData(img, 0, 0);
     return c;
   }
-  function indicesMolde(M, estado, quadro) { return estado === 'galope' ? M.galope[quadro] : M[estado]; }
-  function ancoraMolde(M, estado, quadro) { return estado === 'galope' ? M.ancoras.galope[quadro] : M.ancoras[estado]; }
+  function indicesMolde(M, estado, quadro) { return ciclico(estado) ? M[estado][quadro] : M[estado]; }
+  function ancoraMolde(M, estado, quadro) { return ciclico(estado) ? M.ancoras[estado][quadro] : M.ancoras[estado]; }
 
   // Marcas e jóquei (spec 2026-11-12-cavalos-marcas §3–§4) das opções do drawHorse, normalizados pelas listas do
   // GameData (fora da lista: sem marca, padrão liso; capacete que não é '#rgb'/'#rrggbb': sem capacete — o
@@ -1417,11 +1462,11 @@
     opts = opts || {};
     if (!moldsOk) return [];
     var nome = chaveMolde(opts.element, opts.porte), M = moldes[nome], passos = [], feitos = {};
-    [true, false].forEach(function (idle) {
-      var estado = estadoMolde({ idle: idle, jockey: opts.jockey, retrato: opts.retrato });
+    [[true], [false], [false, 'esforco']].forEach(function (c) {
+      var estado = estadoMolde({ idle: c[0], ciclo: c[1], jockey: opts.jockey, retrato: opts.retrato, element: opts.element, porte: opts.porte });
       if (!estado || feitos[estado]) return;
       feitos[estado] = true;
-      var quadros = estado === 'galope' ? M.frames : 1;
+      var quadros = ciclico(estado) ? M.frames : 1;
       for (var q = 0; q < quadros; q++) passos.push(moldeRecolorido.bind(null, nome, estado, q, opts));
     });
     return passos;
@@ -1902,7 +1947,7 @@
   function drawHorseMolde(ctx, x, y, o, estado) {
     var k = Math.max(1, Math.round(o.scale || 1));
     var nome = chaveMolde(o.element, o.porte), M = moldes[nome];
-    var quadro = estado === 'galope' ? quadroGalope(M, o.frame) : 0;
+    var quadro = ciclico(estado) ? quadroGalope(M, o.frame) : 0;
     x = Math.round(x); y = Math.round(y);
     var L = layoutMolde(nome, estado, x, y, k, o.quadro);
     crisp(ctx);
@@ -1944,14 +1989,14 @@
   // (e a pose parada). Desenha 4 cópias deslocadas 1 px de arte (= k px) para cima/baixo/esquerda/direita;
   // chamar ANTES de drawHorse para o contorno ficar atrás. Cache LRU com teto em bytes (8 MB), limpo junto
   // com o dos moldes (limparCacheMoldes, ao trocar de tela).
-  var silCache = new LruCanvasCache(8 * 1024 * 1024);
+  var silCache = new LruCanvasCache(16 * 1024 * 1024);   // lote 96: 3× maior por entrada
   function drawHorseSilhouette(ctx, x, y, opts, cor, alpha) {
     opts = opts || {};
     var k = Math.max(1, Math.round(opts.scale || 1));
     var estado = moldsOk ? estadoMolde(opts) : null, key;
     if (estado) {
       var nome = chaveMolde(opts.element, opts.porte);
-      key = 'm|' + nome + '|' + estado + '|' + (estado === 'galope' ? quadroGalope(moldes[nome], opts.frame) : 0);
+      key = 'm|' + nome + '|' + estado + '|' + (ciclico(estado) ? quadroGalope(moldes[nome], opts.frame) : 0);
     } else {
       key = 'c|' + opts.element + '|' + mod(Math.floor(opts.frame || 0), GALLOP.length) + '|' + (opts.idle ? 1 : 0);
     }
@@ -2071,8 +2116,8 @@
     var S = Math.max(1, Math.round(caixa.w / (ref.dir - ref.esq)));
     var ox = caixa.x - ref.esq * S, oy = caixa.y + caixa.h - (ref.footY + 1) * S;
     return {
-      u: S, galope: estado === 'galope', rear: [ox + ref.rear[0] * S, oy + ref.rear[1] * S],
-      molde: { nome: nome, estado: estado, quadro: estado === 'galope' ? quadroGalope(M, o.frame) : 0, ox: ox, oy: oy, S: S }
+      u: S, galope: ciclico(estado), rear: [ox + ref.rear[0] * S, oy + ref.rear[1] * S],
+      molde: { nome: nome, estado: estado, quadro: ciclico(estado) ? quadroGalope(M, o.frame) : 0, ox: ox, oy: oy, S: S }
     };
   }
 
@@ -2191,10 +2236,27 @@
   // ('galope' por padrão, 'parado' ou 'retrato'), na pista (sem quadro). Com a escala, a conversão é exata
   // para aquele tamanho; sem ela, usa a proporção ideal 40 / Lref. Sem moldes: ANCHORS. O focinho é sempre NOSE.
   // porte (opcional, como o opts.porte do drawHorse): o molde do porte; fora da lista, o padrão.
+  // Medidas do cavalo na pista (escala 1), o maior entre os moldes nos dois ciclos: altura (do topo à linha dos cascos),
+  // nariz (da sela ao focinho: o meio do corpo) e cauda (do focinho à ponta da cauda). Sem moldes, as do sprite por código.
+  // A câmera, o arco da curva e o encaixe das raias leem daqui (lote 96: o cavalo passou de ~60 px para ~115 com a cauda).
+  function medidasPista() {
+    var m = { altura: FOOT_Y + 1, nariz: ANCHORS.nose[0] - ANCHORS.saddle[0], cauda: ANCHORS.nose[0] };
+    if (!moldsOk) return m;
+    Object.keys(moldes).forEach(function (ch) {
+      ['galope', 'esforco'].forEach(function (e) {
+        var R = moldes[ch].estados[e];
+        if (!R) return;
+        m.altura = Math.max(m.altura, R.altura);
+        if (R.saddle) m.nariz = Math.max(m.nariz, R.nose[0] - R.saddle[0]);
+        m.cauda = Math.max(m.cauda, R.nose[0] - R.esq);
+      });
+    });
+    return m;
+  }
   function anchorsFor(element, scale, estado, porte) {
     if (!moldsOk) return ANCHORS;
     var M = moldes[chaveMolde(element, porte)];
-    var ref = M.estados[estado === 'parado' || estado === 'retrato' ? estado : 'galope'];
+    var ref = M.estados[estado === 'parado' || estado === 'retrato' || (estado === 'esforco' && M.esforco) ? estado : 'galope'];
     var k = scale > 0 ? Math.max(1, Math.round(scale)) : 0;
     var r = k ? moldScale(k) / k : 40 / moldesLref;
     function conv(p) { return p ? [ANCHORS.nose[0] + (p[0] - ref.nose[0]) * r, FOOT_Y + 1 - (ref.footY + 1 - p[1]) * r] : null; }
@@ -2239,20 +2301,22 @@
     recuos.sort(function (x, y) { return x - y; });
     return { passada: recuos.length ? recuos[recuos.length >> 1] : 0, pousa: pousa, pousos: pousos, cascos: quadros };
   }
-  function passadaMolde(M) {
-    if (M._passada) return M._passada;
+  function passadaMolde(M, ciclo) {
+    var c = ciclo === 'esforco' && M.esforco ? 'esforco' : 'galope', memo = M._passada || (M._passada = {});
+    if (memo[c]) return memo[c];
     var quadros = [];
-    for (var q = 0; q < M.frames; q++) quadros.push(cascosNoChao(M.galope[q], M.w, M.h, M.ancoras.galope[q].footY));
-    return (M._passada = passadaDe(quadros));
+    for (var q = 0; q < M.frames; q++) quadros.push(cascosNoChao(M[c][q], M.w, M.h, M.ancoras[c][q].footY));
+    return (memo[c] = passadaDe(quadros));
   }
   // a passada e os quadros de pouso do galope (null sem moldes) e, com x/y/opts do drawHorse (corrida, sem quadro), os
   // x de tela dos cascos no chão do quadro de agora
-  function contatoGalope(element, porte) { return moldsOk ? passadaMolde(moldes[chaveMolde(element, porte)]) : null; }
+  function contatoGalope(element, porte, ciclo) { return moldsOk ? passadaMolde(moldes[chaveMolde(element, porte)], ciclo) : null; }
   function cascosNaTela(x, y, opts) {
     if (!moldsOk) return null;
     var k = Math.max(1, Math.round(opts.scale || 1)), nome = chaveMolde(opts.element, opts.porte), M = moldes[nome];
-    var q = quadroGalope(M, opts.frame), L = layoutMolde(nome, 'galope', Math.round(x), Math.round(y), k, opts.quadro);
-    var P = passadaMolde(M), tela = function (cx) { return L.ox + Math.round(cx) * L.S; };
+    var ciclo = opts.ciclo === 'esforco' && M.esforco ? 'esforco' : 'galope';
+    var q = quadroGalope(M, opts.frame), L = layoutMolde(nome, ciclo, Math.round(x), Math.round(y), k, opts.quadro);
+    var P = passadaMolde(M, ciclo), tela = function (cx) { return L.ox + Math.round(cx) * L.S; };
     return { quadro: q, S: L.S, pe: L.pe, xs: P.cascos[q].map(tela), pousos: P.pousos[q].map(tela), passada: P.passada, quadros: M.frames };
   }
 
@@ -2325,7 +2389,7 @@
   function moldeCanvas(chave, estado, quadro, cores) {
     var M = moldsOk && moldes[chave];
     if (!M) return null;
-    var idx = indicesMolde(M, estado, estado === 'galope' ? mod(quadro | 0, M.frames) : 0);
+    var idx = indicesMolde(M, estado, ciclico(estado) ? mod(quadro | 0, M.frames) : 0);
     return idx ? pintaIndices(idx, M.w, M.h, cores) : null;
   }
 
@@ -4052,7 +4116,7 @@
 
   var api = {
     HORSE_W: HORSE_W, HORSE_H: HORSE_H, GALLOP_FRAMES: GALLOP.length, FOOT_Y: FOOT_Y, MOLDE_CORES_FIXAS: MOLDE_CORES_FIXAS,
-    pixelsSombra: pixelsSombra, IdleMolde: IdleMolde, passoLeitura: passoLeitura, passadaDe: passadaDe, cascosNoChao: cascosNoChao, contatoGalope: contatoGalope, cascosNaTela: cascosNaTela, drawContatoRaia: drawContatoRaia, drawSombraCerca: drawSombraCerca, contatoEm: contatoEm, imagemNaCena: imagemNaCena, sombreiaPelagem: sombreiaPelagem, coresTons: coresTons, chaoDaImagem: chaoDaImagem, corDoPiso: corDoPiso, corDoChaoEm: corDoChaoEm, drawSombraPes: drawSombraPes, drawTufosFrente: drawTufosFrente,
+    pixelsSombra: pixelsSombra, IdleMolde: IdleMolde, passoLeitura: passoLeitura, passadaDe: passadaDe, cascosNoChao: cascosNoChao, contatoGalope: contatoGalope, medidasPista: medidasPista, cascosNaTela: cascosNaTela, drawContatoRaia: drawContatoRaia, drawSombraCerca: drawSombraCerca, contatoEm: contatoEm, imagemNaCena: imagemNaCena, sombreiaPelagem: sombreiaPelagem, coresTons: coresTons, chaoDaImagem: chaoDaImagem, corDoPiso: corDoPiso, corDoChaoEm: corDoChaoEm, drawSombraPes: drawSombraPes, drawTufosFrente: drawTufosFrente,
     // pontos úteis em pixels nativos (multiplique pela escala): traseira p/ rastro, focinho, sela.
     // Com moldes, use anchorsFor(element, scale, estado): mesmas unidades, já convertidas.
     ANCHORS: ANCHORS,

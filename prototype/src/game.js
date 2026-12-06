@@ -918,8 +918,9 @@
   }
   // Na grade de pixel (etapa 1b da direção de arte, guia §2 e §7): o retrato tem um tamanho em pixels de arte e sai na
   // escala da grade (gradeS); o cavalo aparece 1:1 (1 pixel do molde = 1 pixel de arte) em todos os tamanhos — o grande
-  // mostra mais baia, não um cavalo maior. O cavalo parado tem ~52 px até as orelhas: a baia tem pelo menos 56 de altura.
-  var RETRATO_ARTE = { normal: [96, 72], pequeno: [64, 56], grande: [160, 96] };
+  // mostra mais baia, não um cavalo maior. Lote 96 (2026-12-06): o cavalo parado tem ~86 px de altura e ~85 de largura (era
+  // ~52 até as orelhas): a baia tem pelo menos 92 de altura (eram 56, 72 e 96).
+  var RETRATO_ARTE = { normal: [112, 96], pequeno: [96, 92], grande: [160, 104] };
   function setupCanvasGrade(cv, artW, artH) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r));
     cv.width = artW * k; cv.height = artH * k;
@@ -3554,7 +3555,8 @@
     // quantos pixels de arte inteiros cabem no palco (a largura com a fração: larguraMiolo), nunca um a mais
     var W = Math.min(TELA_W, Math.max(160, Math.floor(larguraMiolo(el) / css + 1e-6) || TELA_W));
     // o centro e a linha dos cascos em múltiplos de Z: o cavalo e o fundo caem na mesma grade ampliada
-    var Z = W >= 200 ? 3 : 2, cx = Z * Math.round(W / 2 / Z), base = Z * (Math.ceil(VIT_TETO / css / Z) + vitAlturaMolde());
+    // lote 96 (2026-12-06): o cavalo tem ~85 × 86 de arte (era ~52): 2× na tela larga (antes 3×), 1× na estreita (antes 2×)
+    var Z = W >= 200 ? 2 : 1, cx = Z * Math.round(W / 2 / Z), base = Z * (Math.ceil(VIT_TETO / css / Z) + vitAlturaMolde());
     var H = base + 2 * Z + Math.ceil(VIT_PISO / css);
     var s = setupCanvasGrade(cv, W, H), k = s.k, ctx = s.ctx, kz = k * Z, comArte = temTela('cenas', 'estabulo');
     var h, vis, seed;
@@ -6627,6 +6629,9 @@
       ffIdx[i] = ff;
       vFin[i] = Math.max(8, frames[Math.max(0, ff - 1)].speed[i]);
     }
+    // a maior velocidade de cada raia na corrida: a referência da troca para o galope de esforço (RaceFx.modoGalope)
+    var vMaxRaia = new Array(n);
+    for (i = 0; i < n; i++) { vMaxRaia[i] = 0; for (var f1 = 0; f1 < F; f1++) vMaxRaia[i] = Math.max(vMaxRaia[i], frames[f1].speed[i]); }
     var DEC = 1.1, CANTER = 0.62;
     function afterDist(j, ta) {
       var vf = vFin[j], tk = (1 - CANTER) * vf / DEC;
@@ -6692,6 +6697,10 @@
       wind: ventoDaSala(L)   // só visual (RaceFx.wind da seed, ou o forçado no DEV)
     };
     for (i = 0; i < n; i++) self.gallop[i] = i * 1.7;
+    var medCav = SP.medidasPista ? SP.medidasPista() : { altura: SP.FOOT_Y + 1, nariz: 20, cauda: 38 };
+    FX.ajustaCamera(medCav);
+    self.modoG = [];   // o ciclo de cada raia (galope de cruzeiro ou de esforço), só visual
+    for (i = 0; i < n; i++) self.modoG.push({ modo: 'galope', t: 0 });
     // as camadas da região nos climas que trocam a paleta, pré-desenhadas na largada (uma virada de clima não custa um quadro)
     SP.prepararRegiao(regiaoDaPista(L), ['nublado', 'chuva', 'nevoa']);
     var climasDaCorrida = [L.cond.weather];
@@ -6717,8 +6726,8 @@
     // simulada.
     // a passada e os pousos do galope de cada corredor (Sprites.contatoGalope; null sem moldes) e a poeira de pouso viva
     var passadas = L.racers.map(function (r) {
-      var v = opcoesVisuais(r.horse, null), c = SP.contatoGalope(r.horse.element, v.porte);
-      return c ? { passada: c.passada, quadros: c.cascos.length } : null;
+      var v = opcoesVisuais(r.horse, null), c = SP.contatoGalope(r.horse.element, v.porte), e = SP.contatoGalope(r.horse.element, v.porte, 'esforco');
+      return c ? { galope: { passada: c.passada, quadros: c.cascos.length }, esforco: { passada: e.passada, quadros: e.cascos.length } } : null;
     });
     var poeiras = L.racers.map(function () { return { q: -1, lista: [] }; });
     var visuais = L.racers.map(function (r, q) {
@@ -6787,7 +6796,7 @@
         maxLift: clamp(top - hudH - 12, 4, 24),   // a subida não invade o HUD
         // arco da curva: o cavalo da raia 1 (pés em top + lane − 3, sprite de FOOT_Y + 1 de altura) não sai
         // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte
-        arcoK: clamp(top + lane - 3 - (SP.FOOT_Y + 1), 0, FX.CURVA.tela) / FX.CURVA.tela
+        arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, FX.CURVA.tela) / FX.CURVA.tela
       };
       self.S = 1; self.sTela = sTela; self.lay = pick; pick.reducao = 1;
       // nome da skill dos balões em duas linhas só quando o balão alto (BALAO.h2) cabe na raia com a folga de cima (2)
@@ -7186,8 +7195,11 @@
         var r = L.racers[j];
         var standing = self.phase === 'contagem' || st.speed[j] < 0.4;
         // âncoras do sprite por código ou do molde (convertidas): o focinho é sempre o mesmo NOSE
-        var an = SP.anchorsFor(r.horse.element, S, standing ? 'parado' : 'galope', visuais[j].porte);
-        var hoofM = st.pos[j] - (an.nose[0] - 20) / self.ppmArt;
+        var ciclo = self.modoG[j].modo;
+        var an = SP.anchorsFor(r.horse.element, S, standing ? 'parado' : ciclo, visuais[j].porte);
+        // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
+        var meioX = an.saddle ? an.saddle[0] : 20;
+        var hoofM = st.pos[j] - (an.nose[0] - meioX) / self.ppmArt;
         var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift) * S : 0;
         // na curva a raia sobe com a cerca (RaceFx.curveOffset no meio do cavalo, como as colunas da pista)
         var arcoJ = arcoArt(hoofM);
@@ -7196,7 +7208,7 @@
         var x = Math.round(((st.pos[j] - cam) * ppm - an.nose[0] * S) / S) * S;
         var cavalo = comVisuais({
           // fase contínua do galope: o código usa o quadro inteiro; o molde mapeia o ciclo (mesma duração)
-          palette: r.horse.palette, element: r.horse.element, frame: self.gallop[j],
+          palette: r.horse.palette, element: r.horse.element, frame: self.gallop[j], ciclo: ciclo,
           scale: S, silks: r.silks, t: tr, idle: standing,
           chao: chaoPista,   // sombra opaca na cor do piso no clima (guia de integração, Regra 2)
           clima: climaCor,   // o cavalo na LUT do clima mostrado, como o fundo (Regra 8)
@@ -7209,20 +7221,21 @@
         if (j === me) self.playerRect = { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, W: W, H: H };
         // fora da tela: a seta (layoutTags) com o meio na altura do corpo do cavalo
         var dmJ = j === me ? null : st.pos[j] - p;   // a distância até o jogador (a seta dele mesmo, na foto de chegada, vai sem)
-        if (caixaCav.x > W - 2 * S) { tagsR.push({ j: j, y: feetY - 20 * S, dm: dmJ }); continue; }
-        if (caixaCav.x + caixaCav.w < 2 * S) { tagsL.push({ j: j, y: feetY - 20 * S, dm: dmJ }); continue; }
+        if (caixaCav.x > W - 2 * S) { tagsR.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
+        if (caixaCav.x + caixaCav.w < 2 * S) { tagsL.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
         // aura da skill de tipo enquanto o cavalo está no terço dela (antes do anel e do cavalo: não cobre nada);
         // relógio = segundos de apresentação (simT / ts), deslocado por raia
         if (self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null &&
-            FX.drawTypeAura(ctx, tipoTerco[j].el, x, y, S, self.simT / ts + j * 0.37, red)) {
+            FX.drawTypeAura(ctx, tipoTerco[j].el, x + Math.round(meioX - 20) * S, y, S, self.simT / ts + j * 0.37, red)) {
           FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el });
         }
         if (j === me) {
           // anel dourado no chão sob os cascos do jogador
-          var ry = feetY - 2 * S;
+          // centrado na sela, com a largura proporcional ao corpo (no sprite por código: x + 8 a x + 32, como antes)
+          var ry = feetY - 2 * S, hw = Math.max(9, Math.round((an.nose[0] - an.rear[0]) * 0.3)), ax = x + Math.round(meioX + 2) * S;
           ctx.fillStyle = C.ouro;
-          ctx.fillRect(x + 11 * S, ry - S, 18 * S, S); ctx.fillRect(x + 11 * S, ry + 2 * S, 18 * S, S);
-          ctx.fillRect(x + 8 * S, ry, 3 * S, 2 * S); ctx.fillRect(x + 29 * S, ry, 3 * S, 2 * S);
+          ctx.fillRect(ax - hw * S, ry - S, 2 * hw * S, S); ctx.fillRect(ax - hw * S, ry + 2 * S, 2 * hw * S, S);
+          ctx.fillRect(ax - (hw + 3) * S, ry, 3 * S, 2 * S); ctx.fillRect(ax + hw * S, ry, 3 * S, 2 * S);
         }
         var inten = standing ? 0 : boostIntensity(j, self.simT);
         if (inten > 0.02) SP.drawTrail(ctx, x + an.rear[0] * S, y + an.rear[1] * S, r.horse.element, tr + j * 0.31, inten, S);
@@ -7243,8 +7256,9 @@
           // poeira levantada na subida
           var dp = Math.floor(tr * 10 + j) % 3;
           ctx.fillStyle = poeiraDoChao(chaoPista).cor;
-          ctx.fillRect(x + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
-          ctx.fillRect(x + (1 + dp) * S, feetY - 4 * S, S, S);
+          var px0 = x + Math.round(an.rear[0]) * S;
+          ctx.fillRect(px0 + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
+          ctx.fillRect(px0 + (1 + dp) * S, feetY - 4 * S, S, S);
         }
         // contorno da silhueta (skill / Garra) atrás do cavalo: o de brilho mais forte, na cor do elemento
         var gl = null;
@@ -7268,8 +7282,9 @@
         }
         vis.push({ j: j, x: x, y: y, caixa: caixaCav, an: an, sobe: Math.round(lift / S) + arcoJ });
         var finished = fTime[j] <= self.simT;
-        if (j === me) youTag = { x: x + (an.nose[0] + 3) * S, y: y + 3 * S, place: finished ? rankOf[j] + 1 : 0 };
-        else if (finished) badges.push({ x: x + 22 * S, y: y - 2 * S, j: j, place: rankOf[j] + 1 });
+        // na altura da cabeça (o focinho − 5; no sprite por código, y + 3 como antes) e o "Nº" sobre o meio do corpo
+        if (j === me) youTag = { x: x + (an.nose[0] + 3) * S, y: y + Math.round(an.nose[1] - 5) * S, place: finished ? rankOf[j] + 1 : 0 };
+        else if (finished) badges.push({ x: x + Math.round(meioX + 4) * S, y: Math.min(y, caixaCav.y) - 2 * S, j: j, place: rankOf[j] + 1 });
       }
       // primeiro plano da região (capim, paralaxe 1,25) por cima dos cavalos, abaixo das etiquetas
       SP.drawTrackFront(ctx);
@@ -7654,7 +7669,8 @@
       // das duas (~1,3× a natural; o casco patina bem menos sem as pernas virarem um borrão). A gaveta DEV compara as 3.
       var cad = DEV_MODE ? ui.dev.cadencia : 'meio';
       for (var j = 0; j < n; j++) {
-        var pj = passadas[j], nat = GALOPE_QPS * (st.speed[j] / 17) * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
+        self.modoG[j] = FX.modoGalope(self.modoG[j], st.speed[j], vMaxRaia[j], dtReal);
+        var pj = passadas[j] && passadas[j][self.modoG[j].modo], nat = GALOPE_QPS * (st.speed[j] / 17) * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
         var cas = pj && pj.passada > 0 ? (st.speed[j] * ts * self.mult * slowK * self.ppmArt / pj.passada) * (SP.GALLOP_FRAMES / pj.quadros) : null;
         self.gallop[j] += dtReal * (cas === null || cad === 'natural' ? nat : cad === 'casada' ? cas : Math.sqrt(nat * cas));
       }
@@ -7774,7 +7790,8 @@
           });
         }
         R(0, H - 4, PODIUM_W, 4, C.sombra);
-        slots.forEach(function (sl) {
+        // o 3º, o 2º e o 1º por último: com os cavalos de 96 (lote 2026-12-06) as caixas se encostam, e o vencedor fica na frente
+        slots.slice().reverse().forEach(function (sl) {
           if (!sl) return;
           var bw = PODIO_BLOCO[sl.place], bx = sl.cx - bw / 2;
           R(bx - 1, sl.top - 1, bw + 2, H - sl.top, C.sombra);

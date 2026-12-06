@@ -38,7 +38,11 @@ export const jsonJs = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
 // cavalos sai do maior larguraUtil entre os 4 moldes do padrão. Outro molde-*.json é ignorado com aviso, inclusive
 // o nome antigo molde-<estilo>.json (o lote de 2026-11-08, que saiu na 2b).
 // Do JSON vão só os campos que o jogo lê (o resto — seeds, limiares, contagens — fica no arquivo).
-export async function lerMoldes(root, avisos = [], dir = 'assets/pixellab') {
+// Lote 96 (2026-12-06, spec 2026-12-04-cavalos-96): a pasta padrão passa a ser novos96/ (128×96, com o 2º ciclo
+// -esforco-0..N-1 quando o JSON tem "esforco": N). Por ora só há os 3 lisos; o sprites.js usa o liso do porte para os
+// estilos que faltarem. Os gestos de ócio (novos96/idle) ainda não existem: ficam de fora.
+export const DIR_MOLDES = 'assets/pixellab/novos96'
+export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
   const estilos = {}
   for (const nome of await listar(root, dir)) {
     if (!/^molde-.*\.json$/.test(nome)) continue
@@ -52,15 +56,20 @@ export async function lerMoldes(root, avisos = [], dir = 'assets/pixellab') {
       const png = (q) => join(dir, `molde-${chave}-${q}.png`)
       const quadros = ['retrato', 'parado']
       for (let i = 0; i < frames; i++) quadros.push('galope-' + i)
+      const nEsf = J.esforco | 0
+      for (let i = 0; i < nEsf; i++) quadros.push('esforco-' + i)
       const faltam = quadros.filter((q) => !existsSync(join(root, png(q))))
       if (faltam.length) throw new Error('faltam ' + faltam.map((q) => `molde-${chave}-${q}.png`).join(', '))
       const galope = []
       for (let i = 0; i < frames; i++) galope.push(await dataUrl(root, png('galope-' + i)))
+      const esforco = []
+      for (let i = 0; i < nEsf; i++) esforco.push(await dataUrl(root, png('esforco-' + i)))
       estilos[chave] = {
-        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, larguraUtil: J.larguraUtil, ancoras: Object.assign({}, J.ancoras) },
+        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ancoras: Object.assign({}, J.ancoras) },
         retrato: await dataUrl(root, png('retrato')),
         parado: await dataUrl(root, png('parado')),
         galope,
+        ...(nEsf ? { esforco } : {}),
         gestos: await lerGestos(root, chave, dir)
       }
     } catch (e) {

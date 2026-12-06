@@ -1900,6 +1900,13 @@
   // cauda: o rabo do molde mais comprido (robusto) fica 62 px atrás do focinho; vMin: a escala anda pelo menos vMin (em log)
   // por segundo, para chegar ao alvo em tempo finito (a exponencial sozinha deixaria o rival 1–2 px fora por muito tempo)
   var CAMERA = { max: 12, piso: 2, limite: 30, nariz: 20, frente: 16, cauda: 62, borda: 2, kAfasta: 3, kAproxima: 1.2, vMin: 0.25 };
+  // o tamanho do cavalo na pista (Sprites.medidasPista, lote 96): nariz e cauda crescem com o molde, nunca abaixo dos de antes
+  var CAMERA_BASE = { nariz: CAMERA.nariz, cauda: CAMERA.cauda };
+  function ajustaCamera(m) {
+    CAMERA.nariz = Math.max(CAMERA_BASE.nariz, m && m.nariz | 0);
+    CAMERA.cauda = Math.max(CAMERA_BASE.cauda, (m && m.cauda | 0) + 2);
+    return CAMERA;
+  }
   function camEsquerda(p, ppm, Wa) { return p - (Wa / 2 + CAMERA.nariz) / ppm; }
   function camZoomAlvo(pos, me, Wa) {
     var p = pos[me], frente = 0, atras = 0;
@@ -1922,7 +1929,23 @@
     return passo >= ad ? alvo : Math.exp(Math.log(atual) + (d > 0 ? passo : -passo));
   }
 
+  // ---- troca de galope (lote 96): o modo visual de cada raia, só desenho (a corrida já foi simulada) ----
+  // estado = { modo: 'galope'|'esforco', t: segundos no modo }; v = velocidade agora, vMax = a maior da raia na corrida,
+  // dt = segundos reais. Esforço a partir de 97% de vMax e acima de 12 m/s; volta abaixo de 94% (histerese); e fica pelo
+  // menos 0,7 s em cada modo, para não piscar. Devolve um estado novo.
+  var GALOPE_TROCA = { entra: 0.97, sai: 0.94, vMin: 12, minS: 0.7 };
+  function modoGalope(estado, v, vMax, dt) {
+    var modo = estado && estado.modo === 'esforco' ? 'esforco' : 'galope', t = (estado && estado.t || 0) + Math.max(0, dt || 0);
+    if (t >= GALOPE_TROCA.minS && vMax > 0) {
+      var q = v / vMax;
+      if (modo === 'galope' && q >= GALOPE_TROCA.entra && v > GALOPE_TROCA.vMin) return { modo: 'esforco', t: 0 };
+      if (modo === 'esforco' && (q < GALOPE_TROCA.sai || v <= GALOPE_TROCA.vMin)) return { modo: 'galope', t: 0 };
+    }
+    return { modo: modo, t: t };
+  }
+
   var RaceFx = {
+    modoGalope: modoGalope, GALOPE_TROCA: GALOPE_TROCA, ajustaCamera: ajustaCamera,
     DADO: DADO,
     CAMERA: CAMERA,
     camZoomAlvo: camZoomAlvo,

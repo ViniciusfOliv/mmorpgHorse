@@ -608,7 +608,9 @@
 
     // ---- o cavalo ativo (o molde do jogo, o mesmo desenho parado ou andando; o trote é o passo de 1 px), com poeira
     var cav = { s: 0, alvo: 0, olhaEsq: false, fase: 0, poeira: 0 };
-    var cavC = tela(80, 70), cavG = cavC.getContext('2d'), somC = tela(80, 70), somG = somC.getContext('2d');
+    // o quadro do cavalo: 128 × 100 com os cascos em y 96 e o meio em x 64 (lote 96: o molde passou de 64×64 a 128×96)
+    var QW = 128, QH = 100, QB = 96, QC = 64;
+    var cavC = tela(QW, QH), cavG = cavC.getContext('2d'), somC = tela(QW, QH), somG = somC.getContext('2d');
     cavG.imageSmoothingEnabled = false;
     var NPO = 24, poX = new Float32Array(NPO), poY = new Float32Array(NPO), poV = new Float32Array(NPO);
     function poeira(x, y, vida) { for (var j = 0; j < NPO; j++) if (poV[j] <= 0) { poX[j] = x; poY[j] = y; poV[j] = vida; return; } }
@@ -624,14 +626,14 @@
       if (!anda && p0[2] !== null) cav.olhaEsq = p0[2]; else if (Math.abs(p1[0] - p0[0]) > 0.6) cav.olhaEsq = p1[0] < p0[0];
       var cx = Math.round(p0[0]), b0 = Math.round(p0[1]) + 2, b = b0;
       if (anda && !reduzido && (Math.floor(cav.fase * 0.9) & 1)) b -= 1;
-      var hx = cx - 40, hy = b - 60;
+      var hx = cx - QC, hy = b - QB;
       if (SP && opcoes.cavalo) {
         var o = {}; for (var kk in opcoes.cavalo) o[kk] = opcoes.cavalo[kk];
         o.scale = 1; o.idle = true; o.t = reduzido ? 0.5 : t; o.reduzido = reduzido;
-        o.quadro = { topo: -1e6, base: 60, grade: 1, centro: 40 };   // num quadro próprio: cascos em y 60, centro em x 40
-        cavG.setTransform(1, 0, 0, 1, 0, 0); cavG.clearRect(0, 0, 80, 70);
-        if (cav.olhaEsq) { cavG.translate(80, 0); cavG.scale(-1, 1); }
-        SP.drawHorse(cavG, 20, 24, o);
+        o.quadro = { topo: -1e6, base: QB, grade: 1, centro: QC };   // num quadro próprio: cascos em y QB, centro em x QC
+        cavG.setTransform(1, 0, 0, 1, 0, 0); cavG.clearRect(0, 0, QW, QH);
+        if (cav.olhaEsq) { cavG.translate(QW, 0); cavG.scale(-1, 1); }
+        SP.drawHorse(cavG, QC - 20, QB - 36, o);
         cavG.setTransform(1, 0, 0, 1, 0, 0);
         // a sombra: a silhueta deslocada (+3, +2) no chão escurecido, e o contato embaixo dos cascos
         somG.globalCompositeOperation = 'copy'; somG.drawImage(cavC, 0, 0);
@@ -639,7 +641,7 @@
         somG.globalCompositeOperation = 'source-over';
         g.drawImage(somC, hx + 3, hy + 2);
         var chao = base.d[lim(b0, 0, H - 1) * W + lim(cx, 0, W - 1)], cc = hexC(escurecer(escurecer((chao | 0xff000000) >>> 0)));
-        R(cx - 13, b0, 26, 1, cc); R(cx - 10, b0 + 1, 20, 1, cc);
+        R(cx - 20, b0, 40, 1, cc); R(cx - 15, b0 + 1, 30, 1, cc);
         g.drawImage(cavC, hx, hy);
       }
     }
@@ -824,7 +826,7 @@
       var o = { pe: pe, cx: (x0 + x1) / 2, sombra: sb.poe().c, h: h };
       info.set(im, o); return o;
     }
-    var somC = tela(96, 40), somG = somC.getContext('2d');
+    var somC = tela(160, 48), somG = somC.getContext('2d');   // a sombra deitada do quadro de 128 (+24)
     function pisa(im, px, py, bob) {
       var o = sobre(im), sx = Math.round(px - o.cx), sy = py - o.h;
       somG.globalCompositeOperation = 'copy'; somG.drawImage(o.sombra, 0, 0);
@@ -834,7 +836,7 @@
       g.drawImage(im, Math.round(px - o.cx), py - o.pe + (bob || 0));
     }
     // os cavalos (as vistas de frente e de costas dos moldes; sem elas, o molde de lado, espelhado no oponente), desenhados
-    // uma vez por cavalo num quadro de 64 × 64 com os cascos em y 60
+    // uma vez por cavalo num quadro de 128 × 100 com os cascos em y 96 (as vistas de 64 entram no meio dele)
     var cavalos = new Map();
     // vivo (t): o idle da frente 1 (respiração, piscar, orelhas, crina, cauda; Sprites.IdleMolde), redesenhado só quando o
     // quadro do idle muda (o drawHorse guarda o mapa montado); sem t (movimento reduzido), o quadro parado de sempre
@@ -844,13 +846,13 @@
       // o idle muda no máximo ~6 vezes por segundo e a piscada fechada dura 0,11 s: consultar a 10 q/s não perde nada
       var qt = vivo ? Math.floor(t * 10) : null;
       if (c && vivo && c.__vivo && c.__qt === qt) return c;
-      if (!c) { c = tela(64, 64); cavalos.set(chave, c); }
+      if (!c) { c = tela(128, 100); cavalos.set(chave, c); }
       var q2 = c.getContext('2d'); q2.imageSmoothingEnabled = false;
       // as opções do drawHorse montadas uma vez por cavalo e modo (o Sprites guarda o que depende só delas); só o t muda
       var o = vivo ? c.__oVivo : c.__oParado;
       if (!o) {
         o = {}; for (var kk in op) if (kk !== 'chave') o[kk] = op[kk];
-        o.scale = 1; o.idle = true; o.shadow = false; o.vista = vista; o.quadro = { topo: -1e6, base: 60, grade: 1, centro: 32 };
+        o.scale = 1; o.idle = true; o.shadow = false; o.vista = vista; o.quadro = { topo: -1e6, base: 96, grade: 1, centro: 64 };
         if (vivo) { o.anima = 'cena'; c.__oVivo = o; } else c.__oParado = o;
       }
       o.t = vivo ? t : 0.5;
@@ -861,9 +863,9 @@
         c.__quadro = qi;
       }
       var lado = !(SP && SP.moldesVistas);
-      q2.setTransform(1, 0, 0, 1, 0, 0); q2.clearRect(0, 0, 64, 64);
-      if (lado && vista === 'frente') { q2.translate(64, 0); q2.scale(-1, 1); }   // sem as vistas: o molde de lado, virado para nós
-      if (SP) SP.drawHorse(q2, 12, 24, o);
+      q2.setTransform(1, 0, 0, 1, 0, 0); q2.clearRect(0, 0, 128, 100);
+      if (lado && vista === 'frente') { q2.translate(128, 0); q2.scale(-1, 1); }   // sem as vistas: o molde de lado, virado para nós
+      if (SP) SP.drawHorse(q2, 44, 60, o);
       q2.setTransform(1, 0, 0, 1, 0, 0);
       return c;
     }

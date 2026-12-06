@@ -102,6 +102,12 @@
   // roupa. É o 3º quartil da altura do capacete nos 110 quadros com pele dos 12 moldes dos portes (mediana 3; 75 % até 4)
   var CAPACETE_SEM_PELE = 4;
   var MAX_FAISCAS = 16;
+  // Lote 96 (2026-12-06, spec 2026-12-04-cavalos-96 §3): no cavalo de 96 (larguraUtil de 79 a 86; os de 64 ficam até ~62)
+  // os tamanhos absolutos em pixels sobem ×1,5, arredondados para cima, para as marcas não ficarem finas. Os padrões
+  // (pintado, ruão, jóquei) leem a coordenada dividida pelo fator: o desenho do padrão fica 1,5× maior.
+  var MARCAS_96 = { largura: 70, fator: 1.5 };
+  function fatorMarcas(a) { var L = a && (a.larguraUtil > 0 ? a.larguraUtil : a.bbox && a.bbox.w); return L > MARCAS_96.largura ? MARCAS_96.fator : 1; }
+  function emPx(v, f) { return Math.ceil(v * f - 1e-9); }
   var LIMITES = { caraRaio: CARA_RAIO, caraBaixo: CARA_BAIXO, barriga: BARRIGA, linhasCascos: LINHAS_CASCOS, capaceteSemPele: CAPACETE_SEM_PELE };
   if (Object.freeze) Object.freeze(LIMITES);
 
@@ -128,13 +134,13 @@
     var n = w * h, Z = vazias(n), zona = Z.zona, perna = Z.perna;
     if (!ancoraValida(ancora)) return Z;
     var bb = ancora.bbox, nose = ancora.nose;
-    var L = ancora.larguraUtil > 0 ? ancora.larguraUtil : bb.w, raio2 = Math.pow(CARA_RAIO * L, 2);
+    var L = ancora.larguraUtil > 0 ? ancora.larguraUtil : bb.w, raio2 = Math.pow(CARA_RAIO * L, 2), caraBaixo = emPx(CARA_BAIXO, fatorMarcas(ancora));
     var barriga = (typeof ancora.footY === 'number' && ancora.footY >= 0) ? ancora.footY - BARRIGA * bb.h : Infinity;
     var x, y, i;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       i = y * w + x;
       if (!pelagem(idx[i])) continue;
-      if (nose && y <= nose[1] + CARA_BAIXO && (x - nose[0]) * (x - nose[0]) + (y - nose[1]) * (y - nose[1]) <= raio2) zona[i] = 1;
+      if (nose && y <= nose[1] + caraBaixo && (x - nose[0]) * (x - nose[0]) + (y - nose[1]) * (y - nose[1]) <= raio2) zona[i] = 1;
       else if (y > barriga) zona[i] = 2;
       else zona[i] = 3;
     }
@@ -162,10 +168,11 @@
 
   // Parte uma componente nos vãos entre cascos das suas LINHAS_CASCOS linhas de baixo: os cascos são os pedaços
   // 4-conexos da componente dentro dessas linhas; pedaços com colunas que se cruzam contam como um casco só.
-  function partirCascos(px, w) {
+  function partirCascos(px, w, linhas) {
+    linhas = linhas || LINHAS_CASCOS;
     var fundo = -1, k, x, y, dentro = {}, visto = {};
     for (k = 0; k < px.length; k++) { y = (px[k] / w) | 0; if (y > fundo) fundo = y; }
-    for (k = 0; k < px.length; k++) if (((px[k] / w) | 0) > fundo - LINHAS_CASCOS) dentro[px[k]] = 1;
+    for (k = 0; k < px.length; k++) if (((px[k] / w) | 0) > fundo - linhas) dentro[px[k]] = 1;
     var cascos = [];
     for (k = 0; k < px.length; k++) {
       if (!dentro[px[k]] || visto[px[k]]) continue;
@@ -208,7 +215,7 @@
   function marcarPernas(zona, perna, w, h, ancora) {
     var comps = componentesPatas(zona, w, h), pernas = [], k, j;
     for (k = 0; k < comps.length; k++) {
-      var partes = partirCascos(comps[k], w);
+      var partes = partirCascos(comps[k], w, emPx(LINHAS_CASCOS, fatorMarcas(ancora)));
       for (j = 0; j < partes.length; j++) pernas.push(resumo(partes[j], w));
     }
     var refX = referencia(ancora)[0], tras = [], frente = [];
@@ -266,14 +273,15 @@
   // ruído de 0 a 1 preso a (u, v)
   function ruido(semente, u, v) { return (S.hash2(S.hash2(semente ^ 0x52554944, u), v) & 255) / 255; }
 
-  function manchasMalhado(semente) {
+  function manchasMalhado(semente, f) {
+    f = f || 1;
     var rng = S.mulberry32(S.hash2(semente, 0x4D414C48)), n = 2 + Math.floor(3 * rng()), L = 34 / n, out = [];
     for (var k = 0; k < n; k++) {
       out.push({
-        cx: -20 + L * (k + 0.5) + (rng() - 0.5) * L / 2,
-        cy: 2 + 6 * rng(),
-        rx: 3.5 + 3 * rng(),
-        ry: 2.5 + 2.5 * rng()
+        cx: f * (-20 + L * (k + 0.5) + (rng() - 0.5) * L / 2),
+        cy: f * (2 + 6 * rng()),
+        rx: f * (3.5 + 3 * rng()),
+        ry: f * (2.5 + 2.5 * rng())
       });
     }
     return out;
@@ -287,7 +295,7 @@
     var patas = emLista(M.patas, marcas.patas) ? marcas.patas : 0;
     var corpo = emLista(M.corpo, marcas.corpo) ? marcas.corpo : 'liso';
     semente = semente >>> 0;
-    var Z = zonas(idx, w, h, ancora), zona = Z.zona, perna = Z.perna, i, x, y, k;
+    var Z = zonas(idx, w, h, ancora), zona = Z.zona, perna = Z.perna, i, x, y, k, fm = fatorMarcas(ancora);
     function branco(j) { out[j] = idx[j] === 2 ? 1 : 2; }
 
     // cara
@@ -300,14 +308,14 @@
         if (cara === 'estrela') {
           branco(s);
           var viz = [[1, 0], [0, 1], [-1, 0], [0, -1]], postos = 0;
-          for (k = 0; k < viz.length && postos < 2; k++) {
+          for (k = 0; k < viz.length && postos < emPx(2, fm); k++) {
             x = sx + viz[k][0]; y = sy + viz[k][1];
             if (x >= 0 && y >= 0 && x < w && y < h && zona[y * w + x] === 1) { branco(y * w + x); postos++; }
           }
         } else {
           var f = maisPerto(zona, w, h, ancora.nose[0], ancora.nose[1]), fx = f % w, fy = (f / w) | 0;
           for (i = 0; i < n; i++) {
-            if (zona[i] === 1 && distSegmento2(i % w, (i / w) | 0, sx, sy, fx, fy) <= 0.5625) branco(i);
+            if (zona[i] === 1 && distSegmento2(i % w, (i / w) | 0, sx, sy, fx, fy) <= 0.5625 * fm * fm) branco(i);
           }
         }
       }
@@ -318,16 +326,17 @@
       var fundo = [-1, -1, -1, -1], comMeia = [false, false, false, false], postas = 0;
       for (i = 0; i < n; i++) if (perna[i] >= 0 && ((i / w) | 0) > fundo[perna[i]]) fundo[perna[i]] = (i / w) | 0;
       for (k = 0; k < 4 && postas < patas; k++) if (fundo[k] >= 0) { comMeia[k] = true; postas++; }
-      for (i = 0; i < n; i++) if (perna[i] >= 0 && comMeia[perna[i]] && ((i / w) | 0) >= fundo[perna[i]] - 2) branco(i);
+      for (i = 0; i < n; i++) if (perna[i] >= 0 && comMeia[perna[i]] && ((i / w) | 0) >= fundo[perna[i]] - (emPx(3, fm) - 1)) branco(i);
     }
 
     // corpo, preso à referência
     if (corpo !== 'liso') {
-      var ref = referencia(ancora), manchas = corpo === 'malhado' ? manchasMalhado(semente) : null;
+      var ref = referencia(ancora), manchas = corpo === 'malhado' ? manchasMalhado(semente, fm) : null;
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
         i = y * w + x;
         if (zona[i] !== 3) continue;
         var u = x - ref[0], v = y - ref[1], hh;
+        if (corpo !== 'malhado') { u = Math.floor(u / fm); v = Math.floor(v / fm); }   // pintado e ruão: o padrão ampliado
         if (corpo === 'malhado') {
           var borda = 1 + 0.4 * (ruido(semente, u, v) - 0.5);
           for (k = 0; k < manchas.length; k++) {
@@ -396,13 +405,13 @@
     var linha = cima.y1, pele = grupos(idx, w, h, 8, true), topo = h;
     for (i = 0; i < cima.px.length; i++) topo = Math.min(topo, (cima.px[i] / w) | 0);
     if (pele.length && pele[0].y1 < linha) linha = pele[0].y1;
-    else if (!pele.length) linha = Math.min(linha, topo + CAPACETE_SEM_PELE - 1);
+    else if (!pele.length) linha = Math.min(linha, topo + emPx(CAPACETE_SEM_PELE, fatorMarcas(ancora)) - 1);
     for (i = 0; i < cima.px.length; i++) if (((cima.px[i] / w) | 0) <= linha) out[cima.px[i]] = 2;
     var f = Object.prototype.hasOwnProperty.call(PADROES, padrao) && emLista(G.JOQUEI.padroes, padrao) ? PADROES[padrao] : PADROES.liso;
-    var ref = referencia(ancora);
+    var ref = referencia(ancora), fm = fatorMarcas(ancora);
     for (i = 0; i < n; i++) {
       var y = (i / w) | 0;
-      if (idx[i] === 7 && out[i] !== 2 && y > linha && f(i % w - ref[0], y - ref[1])) out[i] = 1;
+      if (idx[i] === 7 && out[i] !== 2 && y > linha && f(Math.floor((i % w - ref[0]) / fm), Math.floor((y - ref[1]) / fm))) out[i] = 1;
     }
     return out;
   }
