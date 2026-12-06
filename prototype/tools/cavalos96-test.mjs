@@ -248,10 +248,10 @@ test('repete: quadro fora do ciclo, cópia de si mesmo ou cadeia é erro (nada �
   }
 });
 const NOVOS = path.join(AQUI, '..', 'assets', 'pixellab', 'novos96');
-// o galope do padrão e o do esguio regerados (2026-12-06, receita 4): os dois ciclos presos no escolha.json, sem quadro
+// o galope dos 3 portes regerado (2026-12-06, receita 4): os dois ciclos presos no escolha.json, sem quadro
 // repetido (o "repete" do quadro 11 saiu dos dois), com os cascos desenhados onde o esqueleto pediu, a suspensão do
 // cruzeiro recolhida e a passada de projeto no JSON do molde
-for (const porte of ['padrao', 'esguio']) test(`moldes do jogo: galope do ${porte} regerado, sem quadro repetido, fiel ao esqueleto e com a passada de projeto`, () => {
+for (const porte of ['padrao', 'esguio', 'robusto']) test(`moldes do jogo: galope do ${porte} regerado, sem quadro repetido, fiel ao esqueleto e com a passada de projeto`, () => {
   const E = JSON.parse(fs.readFileSync(path.join(NOVOS, 'escolha.json'), 'utf8'))[`${porte}-lisa`];
   const J = JSON.parse(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa.json`), 'utf8'));
   assert.ok(E.cruzeiro && E.esforco && !E.repete, JSON.stringify(E));

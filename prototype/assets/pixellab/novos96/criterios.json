@@ -792,8 +792,8 @@
         "cruzeiro": {
           "tentativas": [
             {
-              "seed": 8403,
-              "base": "robusto-lisa-cruzeiro-e8703-2-s8403",
+              "seed": 9403,
+              "base": "robusto-lisa-cruzeiro-e8703-2-s9403",
               "criterios": [
                 {
                   "criterio": "cruzeiro: forma",
@@ -816,48 +816,61 @@
                 {
                   "criterio": "cruzeiro: pernas (todo quadro)",
                   "ok": true,
-                  "valor": 3,
+                  "valor": 2,
                   "limite": "≥ 2"
                 },
                 {
                   "criterio": "cruzeiro: suspensão",
                   "ok": true,
-                  "valor": 8,
+                  "valor": 4,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "cruzeiro: metades diferentes",
                   "ok": true,
-                  "valor": 0.629,
+                  "valor": 0.597,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "cruzeiro: lombo",
                   "ok": false,
-                  "valor": 11,
+                  "valor": 13,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "cruzeiro: comprimento do corpo",
-                  "ok": false,
-                  "valor": 26,
+                  "ok": true,
+                  "valor": 9,
                   "limite": "varia ≤ 12 px"
+                },
+                {
+                  "criterio": "cruzeiro: cascos no lugar pedido",
+                  "ok": true,
+                  "valor": "6.2 px no quadro 9",
+                  "limite": "todo casco desenhado a ≤ 10 px de um casco do esqueleto"
+                },
+                {
+                  "criterio": "cruzeiro: suspensão recolhida",
+                  "ok": true,
+                  "valor": "34 % no quadro 9",
+                  "limite": "cascos espalhados por ≤ 45 % do corpo nos quadros sem apoio"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 8403,
-            "base": "robusto-lisa-cruzeiro-e8703-2-s8403",
-            "ok": false
+            "seed": 9403,
+            "base": "robusto-lisa-cruzeiro-e8703-2-s9403",
+            "ok": false,
+            "manual": true
           }
         },
         "esforco": {
           "tentativas": [
             {
-              "seed": 8453,
-              "base": "robusto-lisa-esforco-e8703-2-s8453",
+              "seed": 9553,
+              "base": "robusto-lisa-esforco-e8703-2-s9553",
               "criterios": [
                 {
                   "criterio": "esforco: forma",
@@ -886,69 +899,82 @@
                 {
                   "criterio": "esforco: suspensão",
                   "ok": true,
-                  "valor": 7,
+                  "valor": 5,
                   "limite": "algum quadro ≥ 2 px acima do chão"
                 },
                 {
                   "criterio": "esforco: metades diferentes",
                   "ok": true,
-                  "valor": 0.666,
+                  "valor": 0.584,
                   "limite": "diferença ≥ 4% em todo par i, i+6"
                 },
                 {
                   "criterio": "esforco: lombo",
                   "ok": false,
-                  "valor": 13,
+                  "valor": 10,
                   "limite": "varia ≤ 9 px"
                 },
                 {
                   "criterio": "esforco: comprimento do corpo",
                   "ok": false,
-                  "valor": 23,
+                  "valor": 25,
                   "limite": "varia ≤ 12 px"
+                },
+                {
+                  "criterio": "esforco: cascos no lugar pedido",
+                  "ok": true,
+                  "valor": "4.8 px no quadro 9",
+                  "limite": "todo casco desenhado a ≤ 10 px de um casco do esqueleto"
+                },
+                {
+                  "criterio": "esforco: suspensão recolhida",
+                  "ok": true,
+                  "valor": "27 % no quadro 9",
+                  "limite": "cascos espalhados por ≤ 45 % do corpo nos quadros sem apoio"
                 }
               ],
               "ok": false
             }
           ],
           "escolhida": {
-            "seed": 8453,
-            "base": "robusto-lisa-esforco-e8703-2-s8453",
-            "ok": false
+            "seed": 9553,
+            "base": "robusto-lisa-esforco-e8703-2-s9553",
+            "ok": false,
+            "manual": true
           }
         }
       },
-      "atualizado": "2026-12-06T15:17:02.257Z",
+      "atualizado": "2026-12-06T18:18:03.927Z",
       "final": true,
       "limpeza": {
         "registro": [
-          -1,
-          -1,
-          -1,
-          -1,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          -1,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -1,
           0,
           -1,
           -1,
           -2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          0,
+          0,
+          -2,
           -1
         ],
-        "longe": 2580,
-        "soltos": 2377
+        "longe": 3178,
+        "soltos": 2104
       },
       "ok": false
     }

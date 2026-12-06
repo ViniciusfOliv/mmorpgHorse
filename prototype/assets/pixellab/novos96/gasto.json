@@ -1,6 +1,6 @@
 {
-  "geracoes": 377,
-  "chamadas": 130,
+  "geracoes": 386,
+  "chamadas": 133,
   "rodadas": [
     {
       "inicio": "2026-12-04T12:40:20.189Z",
@@ -99,6 +99,24 @@
       "geracoes": 6,
       "chamadas": 2,
       "fim": "2026-12-06T17:30:14.228Z",
+      "parada": null
+    },
+    {
+      "inicio": "2026-12-06T18:11:48.515Z",
+      "fase": "mestres",
+      "only": "robusto-lisa",
+      "geracoes": 6,
+      "chamadas": 2,
+      "fim": "2026-12-06T18:14:57.136Z",
+      "parada": null
+    },
+    {
+      "inicio": "2026-12-06T18:15:53.678Z",
+      "fase": "mestres",
+      "only": "robusto-lisa",
+      "geracoes": 3,
+      "chamadas": 1,
+      "fim": "2026-12-06T18:17:31.770Z",
       "parada": null
     }
   ]
