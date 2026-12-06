@@ -1933,19 +1933,37 @@
   // estado = { modo: 'galope'|'esforco', t: segundos no modo }; v = velocidade agora, vMax = a maior da raia na corrida,
   // dt = segundos reais. Esforço a partir de 97% de vMax e acima de 12 m/s; volta abaixo de 94% (histerese); e fica pelo
   // menos 0,7 s em cada modo, para não piscar. Devolve um estado novo.
+  // garra (revisão do galope, 2026-12-06): a Garra do corredor está ativa agora (o item 'garra' da linha do tempo, do
+  // balão "GARRA!" à chegada). Com ela e acima de 12 m/s o esforço entra e fica mesmo abaixo dos 97% / 94%: o cavalo
+  // se estica na reta final junto do balão, e não só quando a velocidade chega ao pico. Sem ela, a regra de antes.
   var GALOPE_TROCA = { entra: 0.97, sai: 0.94, vMin: 12, minS: 0.7 };
-  function modoGalope(estado, v, vMax, dt) {
+  function modoGalope(estado, v, vMax, dt, garra) {
     var modo = estado && estado.modo === 'esforco' ? 'esforco' : 'galope', t = (estado && estado.t || 0) + Math.max(0, dt || 0);
-    if (t >= GALOPE_TROCA.minS && vMax > 0) {
-      var q = v / vMax;
-      if (modo === 'galope' && q >= GALOPE_TROCA.entra && v > GALOPE_TROCA.vMin) return { modo: 'esforco', t: 0 };
-      if (modo === 'esforco' && (q < GALOPE_TROCA.sai || v <= GALOPE_TROCA.vMin)) return { modo: 'galope', t: 0 };
+    if (t >= GALOPE_TROCA.minS && (vMax > 0 || garra)) {
+      var q = vMax > 0 ? v / vMax : 0, rapido = v > GALOPE_TROCA.vMin;
+      if (modo === 'galope' && rapido && (q >= GALOPE_TROCA.entra || garra)) return { modo: 'esforco', t: 0 };
+      if (modo === 'esforco' && !(rapido && (q >= GALOPE_TROCA.sai || garra))) return { modo: 'galope', t: 0 };
     }
     return { modo: modo, t: t };
   }
 
+  // ---- cadência "real" do galope (revisão do galope, 2026-12-06; em avaliação: o jogo ainda usa a "meio") ----
+  // Passadas (ciclos completos do galope) por segundo de tela, como um cavalo de corrida de verdade: 2,25 a 14 m/s,
+  // +0,035 por m/s, presa entre 2,0 e 2,6; 5% a mais no ciclo de esforço. Um cavalo real ganha velocidade alongando a
+  // passada, não batendo as pernas mais depressa: por isso a faixa é estreita e NÃO depende do zoom da câmera nem da
+  // passada medida no molde (o casco patina mais no chão; é o custo desta opção). Abaixo de 6 m/s (a saída da largada,
+  // devagar na simulação) o ritmo desce junto com a velocidade, até 40%, para o cavalo não galopar no lugar.
+  // v = m/s da simulação; esforco = o ciclo de esforço está na tela. Pura.
+  var CADENCIA_REAL = { base: 2.25, porMs: 0.035, vRef: 14, min: 2.0, max: 2.6, esforco: 1.05, vCheia: 6, lento: 0.4 };
+  function passadasReais(v, esforco) {
+    var C = CADENCIA_REAL, x = Number(v) || 0;
+    var p = Math.max(C.min, Math.min(C.max, C.base + C.porMs * (x - C.vRef))) * (esforco ? C.esforco : 1);
+    return p * Math.max(C.lento, Math.min(1, x / C.vCheia));
+  }
+
   var RaceFx = {
     modoGalope: modoGalope, GALOPE_TROCA: GALOPE_TROCA, ajustaCamera: ajustaCamera,
+    passadasReais: passadasReais, CADENCIA_REAL: CADENCIA_REAL,
     DADO: DADO,
     CAMERA: CAMERA,
     camZoomAlvo: camZoomAlvo,

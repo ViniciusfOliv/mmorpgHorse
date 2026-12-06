@@ -786,8 +786,9 @@
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
     // modo DEV (só com DEV_MODE): gaveta, confirmação do "Zerar" e valores armados para a próxima corrida
-    // (ver a seção "Modo DEV")
-    dev: { aberto: false, ouroInf: true, cadencia: 'meio', regiao: '', msg: '', f: null, confirmZerar: false }, devNext: null };
+    // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (0 = a do jogo); solo: a corrida
+    // solo de avaliação do galope que está na tela (null fora dela) e soloPref: as escolhas dela para a próxima
+    dev: { aberto: false, ouroInf: true, cadencia: 'meio', grade: 0, regiao: '', msg: '', f: null, confirmZerar: false, solo: null, soloPref: null }, devNext: null };
   var live = [];          // canvases animados da tela atual
   var raceView = null;
   var portraitQueue = [];
@@ -1393,6 +1394,9 @@
     if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'estabulo'; }
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
+    /*@dev:inicio*/
+    if (DEV_MODE && screen !== 'corrida') ui.dev.solo = null;   // a corrida solo de avaliação do galope só vive na tela de corrida
+    /*@dev:fim*/
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
@@ -1512,6 +1516,10 @@
   //   acontece); no lugar, a aba Cavalo escolhe o rank (I a V) de cada skill.
   // - A gaveta mora em #dev (fora de #tela): re-renderizar a tela não perde a rolagem dela; os campos
   //   ficam em ui.dev.f (lidos do DOM a cada mudança e antes de cada ação).
+  // - Revisão do galope (2026-12-06): a "Corrida solo (avaliar galope)" (ver "Corrida solo de avaliação do galope",
+  //   mais abaixo; também por ?dev=1&solo=1), a 4ª cadência "real" (RaceFx.passadasReais) e a grade da pista mais fina
+  //   (ui.dev.grade, devGradeCorrida). O jogo de produção não tem nenhuma das três: continua na cadência "meio" e na
+  //   grade da interface.
   // As funções puras (cavalo, peça, condições, vento, seed, Ouro) estão em dev.js.
   // ===========================================================================
   var DEV_SKILL_VAGAS = 5;   // selects de skill na gaveta (o máximo de vagas, Mítico)
@@ -1861,7 +1869,12 @@
       // a cadência do galope (guia de integração, Regra 12), para comparar as 3 opções; o jogo usa a do meio (Vinicius,
       // 2026-11-24)
       '<div class="dev-campos dev-campos--1">' + devSelect('cadencia', 'Cadência do galope', [['meio', 'Meio-termo (padrão do jogo)'],
-        ['natural', 'Natural (casco patina)'], ['casada', 'Casada com o chão (casco não patina; pernas bem mais rápidas)']], ui.dev.cadencia) + '</div>' +
+        ['natural', 'Natural (casco patina)'], ['casada', 'Casada com o chão (casco não patina; pernas bem mais rápidas)'],
+        ['real', 'Real (2,0 a 2,6 passadas por segundo, como um cavalo de verdade; casco patina mais)']], ui.dev.cadencia) + '</div>' +
+      // a grade da pista (revisão do galope, 2026-12-06): um ou dois degraus mais fina que a da interface, para o cavalo
+      // ficar menor na tela sem perder nitidez; nunca abaixo de 2 pixels do aparelho por pixel de arte. Fica até mudar
+      '<div class="dev-campos dev-campos--1">' + devSelect('grade', 'Grade da pista (tamanho do cavalo na tela)', [['0', 'Normal (padrão do jogo)'],
+        ['1', '−1 (um degrau mais fina: cavalo menor)'], ['2', '−2 (dois degraus: menor ainda)']], String(ui.dev.grade)) + '</div>' +
       // o cenário das corridas (só desenho; a animação ambiente de cada região): fica até mudar de novo
       '<div class="dev-campos dev-campos--1">' + devSelect('regiao', 'Cenário das corridas', [['', 'O da pista (padrão do jogo)']].concat(
         Object.keys(window.__REGIOES || {}).map(function (r) { return [r, (window.__REGIOES[r] && window.__REGIOES[r].nome) || r]; })), ui.dev.regiao) + '</div>' +
@@ -1886,10 +1899,15 @@
       (acoes.length ? '<div class="dev-acoes">' + acoes.join('') + '</div>' : '') +
       (DEV_BUILD ? '<p class="nota dev-real-aviso">Este é o build de teste; abra o jogo normal.</p>' : ''));
 
+    // Corrida solo de avaliação do galope (revisão do galope, 2026-12-06): o primeiro grupo da gaveta
+    var soloG = devGrupo('solo', 'Avaliar o galope',
+      '<p class="nota">Uma corrida só com ' + esc(activeMount().name) + ' (a ativa), numa reta de terra com sol, para olhar o galope: porte, ciclo, câmera lenta, pausa e quadro a quadro. Só desenho: não gasta nem ganha nada e não grava o save.</p>' +
+      '<div class="dev-acoes">' + devBotao('dev-solo', 'Corrida solo (avaliar galope)', 'btn--ouro') + '</div>');
+
     return '<div class="dev-gaveta" id="dev-gaveta" role="region" aria-labelledby="dev-titulo">' +
       '<div class="dev-cabeca"><h2 class="titulo" id="dev-titulo" tabindex="-1">Modo DEV</h2>' + devBotao('dev-fechar', 'Fechar') + '</div>' +
       '<p class="' + (ui.dev.msg ? 'aviso' : 'sr') + '" role="status" id="dev-msg">' + esc(ui.dev.msg) + '</p>' +
-      moedas + itensDia + ginasios + afkDev + cavalo + itens + corrida + perfil +
+      soloG + moedas + itensDia + ginasios + afkDev + cavalo + itens + corrida + perfil +
     '</div>';
   }
 
@@ -1935,6 +1953,8 @@
   function devAcao(acao) {
     var f = devLerCampos(), a = activeMount(), m, tpl;
     switch (acao) {
+      case 'dev-solo':
+        devSoloAbre(); break;
       case 'dev-ouro':
         state.gold += 1000;
         devGrava('+' + fmt(1000) + ' Ouro.'); break;
@@ -2097,6 +2117,137 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Grade da pista (revisão do galope, 2026-12-06; só no modo DEV, até o dono do jogo decidir)
+  // ---------------------------------------------------------------------------
+  // O cavalo do lote 96 tem ~116 px de arte de largura e é sempre desenhado 1:1 na grade de arte: afastar a câmera não o
+  // diminui. O que diminui sem perder nitidez é a grade da pista mais fina: sTela (pixels do aparelho por pixel de arte,
+  // a grade da interface) menos 1 ou 2 degraus, sempre inteira e nunca abaixo de 2 (em tela que já está em 2, não muda).
+  // O texto desenhado no canvas (placas, balões, nomes) encolhe junto: por isso ainda não é o padrão do jogo.
+  var DEV_GRADE_NOME = ['Normal', '−1', '−2'];
+  function devGradeCorrida(sTela, menos) {
+    var m = inteiroOu(Number(menos), 0, 0, 2);
+    return sTela <= 2 ? sTela : Math.max(2, sTela - m);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Corrida solo de avaliação do galope (revisão do galope, 2026-12-06; só no modo DEV)
+  // ---------------------------------------------------------------------------
+  // Uma corrida de UM cavalo, só para olhar o galope: a montaria ativa clonada no porte escolhido, numa reta de terra com
+  // sol e vento calmo, seed e distância fixas. Só desenho: a simulação roda à parte (como o duelo assistido do ginásio),
+  // nada é pago, liquidado nem gravado (sem Ouro, XP, contador de páreos ou save), e a sala aberta (ui.lobby), se houver,
+  // não é tocada. Os Dados da Sorte saem da linha do tempo desta corrida (a câmera lenta e as faixas deles atrapalham a
+  // avaliação; a velocidade continua a da simulação). Por ora só existem os moldes lisos: o elemento fica nas cores.
+  // Abre pelo botão da gaveta ou por ?dev=1&solo=1. Controles (o painel embaixo da pista, devSoloPainelHtml): ciclo
+  // (automático pela regra do jogo, só cruzeiro, só esforço), velocidade de reprodução (×0,25, ×0,5, ×1), pausa e passo de
+  // 1 quadro do molde para trás e para a frente (teclado: P ou espaço, ← e →), porte, cadência e grade da pista. O
+  // mostrador (createRaceView, soloMostra) diz o quadro e o ciclo que estão na tela.
+  // ui.dev.solo = { L, ciclo, vel, pausa, passo, porte, cadencia, grade } enquanto a corrida solo está na tela (go() tira
+  // ao sair); as escolhas ficam em ui.dev.soloPref para a próxima. Padrões: porte padrão, ciclo automático, ×1, e — só
+  // aqui, para o dono comparar — a cadência "real" e a grade −1 (o jogo continua em "meio" e na grade normal).
+  var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'] };
+  var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
+    extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
+  var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
+  function devSoloPref() {
+    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: 1 };
+    return ui.dev.soloPref;
+  }
+  function devSoloMonta(p) {
+    var h = playerHorse(), D = DEV_SOLO.distancia, seed = DEV_SOLO.seed;
+    h.porte = p.porte;
+    var cond = RS.normalizeConditions(DV.conditions({ weather: 'sol', surface: 'terra', distance: D, tracado: ['reta'] }, null), seed);
+    var sim = RS.simulate({ seed: seed, conditions: cond, recordFrames: true, racers: [{ horse: h, gear: null, name: PLAYER_NAME, isPlayer: true }] });
+    sim.events = sim.events.filter(function (ev) { return ev.type !== 'dado' && ev.type !== 'clima'; });
+    var cab = clone(DEV_SOLO_CAB);
+    cab.aria = 'Corrida solo de avaliação do galope: ' + h.name + ', porte ' + p.porte;
+    return {
+      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, pausa: false, passo: 0, cab: cab,
+      L: {
+        counter: 0, seed: sim.seed, training: true, fee: 0, n: 1, cond: withRanges(sim.conditions), trackName: 'Pista de avaliação', regiao: null,
+        racers: [{ isPlayer: true, name: PLAYER_NAME, horse: h, gear: null, silks: PLAYER_SILKS, silkIdx: -1 }],
+        playerIdx: 0, sim: sim, dev: { wind: { intensity: 'calmo', dir: 1 } }
+      }
+    };
+  }
+  function devSoloAbre() {
+    if (!state || saveBloqueado) return;
+    ui.dev.aberto = false; ui.dev.msg = ''; ui.dev.confirmZerar = false;
+    ui.dev.solo = devSoloMonta(devSoloPref());
+    go('corrida');
+  }
+  // a corrida solo acabou, foi pulada ("Sair") ou o voltar do aparelho: de volta ao estábulo, sem acerto nenhum
+  function devSoloSai() {
+    ui.dev.solo = null;
+    if (state) go('estabulo');
+  }
+  function devSoloPainelHtml(S) {
+    function seg(rotulo, botoes) {
+      return '<div class="controles dev-solo-seg" role="group" aria-label="' + esc(rotulo) + '"><span class="rotulo">' + esc(rotulo) + '</span><div class="vel">' + botoes + '</div></div>';
+    }
+    function bt(acao, id, texto, apertado, nome) {
+      return '<button type="button" class="btn btn--pequeno" data-acao="' + acao + '" data-id="' + esc(id) + '"' + (apertado == null ? '' : ' aria-pressed="' + !!apertado + '"') +
+        (nome ? ' aria-label="' + esc(nome) + '" title="' + esc(nome) + '"' : '') + '>' + esc(texto) + '</button>';
+    }
+    function sel(campo, rotulo, lista, atual) {
+      return '<label class="dev-campo"><span class="rotulo">' + esc(rotulo) + '</span><select data-solo="' + campo + '">' + devOpcoes(lista, atual) + '</select></label>';
+    }
+    var portes = GD.PORTES.valores.map(function (p) { return [p, p === GD.PORTES.padrao ? 'Padrão' : p.charAt(0).toUpperCase() + p.slice(1)]; });
+    return '<section class="dev-solo" aria-label="Avaliação do galope (modo DEV)">' +
+      '<p class="dev-solo-mostrador"><b id="solo-quadro">&nbsp;</b><span id="solo-dados">&nbsp;</span></p>' +
+      seg('Ciclo', bt('solo-ciclo', 'auto', 'Automático', S.ciclo === 'auto') + bt('solo-ciclo', 'galope', 'Cruzeiro', S.ciclo === 'galope') + bt('solo-ciclo', 'esforco', 'Esforço', S.ciclo === 'esforco')) +
+      seg('Reprodução', DEV_SOLO.vels.map(function (v) { return bt('solo-vel', String(v), '×' + String(v).replace('.', ','), S.vel === v); }).join('')) +
+      seg('Quadro a quadro', bt('solo-pausa', '', S.pausa ? 'Continuar' : 'Pausar', S.pausa) + bt('solo-passo', '-1', '◀', null, 'Voltar 1 quadro') + bt('solo-passo', '1', '▶', null, 'Avançar 1 quadro')) +
+      '<div class="dev-campos">' +
+        sel('porte', 'Porte', portes, S.porte) +
+        sel('cadencia', 'Cadência', DEV_SOLO.cadencias.map(function (c) { return [c, DEV_CADENCIA_NOME[c]]; }), S.cadencia) +
+        sel('grade', 'Grade', DEV_GRADE_NOME.map(function (g, i) { return [String(i), g]; }), String(S.grade)) +
+      '</div>' +
+      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina (cavalo menor).</p>' +
+    '</section>';
+  }
+  var DEV_CADENCIA_NOME = { real: 'Real (2,0–2,6 passadas/s)', meio: 'Meio-termo (a do jogo)', natural: 'Natural', casada: 'Casada com o chão' };
+  // os botões do painel mostram a escolha de agora (sem redesenhar a tela: a corrida continua)
+  function devSoloSincroniza() {
+    var S = ui.dev.solo, el = telaEl.querySelector('.dev-solo');
+    if (!S || !el) return;
+    Array.prototype.forEach.call(el.querySelectorAll('[data-acao="solo-ciclo"]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-id') === S.ciclo)); });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-acao="solo-vel"]'), function (x) { x.setAttribute('aria-pressed', String(Number(x.getAttribute('data-id')) === S.vel)); });
+    var pb = el.querySelector('[data-acao="solo-pausa"]');
+    if (pb) { pb.textContent = S.pausa ? 'Continuar' : 'Pausar'; pb.setAttribute('aria-pressed', String(S.pausa)); }
+  }
+  // os botões do painel (o clique chega pela tela) e as teclas
+  function devSoloAcao(acao, id) {
+    var S = ui.dev.solo, p = devSoloPref();
+    if (!S || ui.screen !== 'corrida') return;
+    switch (acao) {
+      case 'solo-ciclo': if (DEV_SOLO.ciclos.indexOf(id) >= 0) S.ciclo = p.ciclo = id; break;
+      case 'solo-vel': if (DEV_SOLO.vels.indexOf(Number(id)) >= 0) S.vel = p.vel = Number(id); break;
+      case 'solo-pausa': S.pausa = !S.pausa; S.passo = 0; break;
+      case 'solo-passo': S.pausa = true; S.passo = id === '-1' ? -1 : 1; break;   // o passo pausa (se ainda não estava) e anda 1 quadro
+      case 'solo-recomecar': devSoloAbre(); return;
+    }
+    devSoloSincroniza();
+  }
+  // os seletores do painel: o porte recomeça a corrida (o cavalo é montado na largada); a cadência vale no quadro
+  // seguinte; a grade refaz o layout da pista
+  telaEl.addEventListener('change', function (e) {
+    var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-solo') : null, S = ui.dev.solo, p;
+    if (!k || !S || ui.screen !== 'corrida') return;
+    p = devSoloPref();
+    if (k === 'porte' && GD.PORTES.valores.indexOf(e.target.value) >= 0) { p.porte = e.target.value; devSoloAbre(); }
+    else if (k === 'cadencia' && DEV_SOLO.cadencias.indexOf(e.target.value) >= 0) S.cadencia = p.cadencia = e.target.value;
+    else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), 0, 0, 2); if (raceView) raceView.relayout(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var tg = e.target && e.target.tagName;
+    if (tg === 'SELECT' || tg === 'INPUT' || tg === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); devSoloAcao('solo-passo', '1'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); devSoloAcao('solo-passo', '-1'); }
+    else if (e.key === 'p' || e.key === 'P' || ((e.key === ' ' || e.key === 'Spacebar') && tg !== 'BUTTON')) { e.preventDefault(); devSoloAcao('solo-pausa', ''); }
+  });
+
   if (devEl) {
     devEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-acao]') : null;
@@ -2121,8 +2272,14 @@
         return;
       }
       if (k === 'cadencia') {
-        ui.dev.cadencia = ['natural', 'meio', 'casada'].indexOf(e.target.value) >= 0 ? e.target.value : 'meio';
-        ui.dev.msg = 'Cadência do galope: ' + { natural: 'natural', meio: 'meio-termo', casada: 'casada com o chão' }[ui.dev.cadencia] + '.';
+        ui.dev.cadencia = ['natural', 'meio', 'casada', 'real'].indexOf(e.target.value) >= 0 ? e.target.value : 'meio';
+        ui.dev.msg = 'Cadência do galope: ' + { natural: 'natural', meio: 'meio-termo', casada: 'casada com o chão', real: 'real' }[ui.dev.cadencia] + '.';
+        renderDev();
+        return;
+      }
+      if (k === 'grade') {
+        ui.dev.grade = inteiroOu(Number(e.target.value), 0, 0, 2);
+        ui.dev.msg = 'Grade da pista: ' + DEV_GRADE_NOME[ui.dev.grade] + (ui.dev.grade ? ' (vale nas próximas corridas deste modo DEV; em tela que já usa 2 pixels do aparelho por pixel de arte, não muda).' : ' (a do jogo).');
         renderDev();
         return;
       }
@@ -2148,7 +2305,9 @@
   }
   // o que o resto do jogo chama do modo DEV (no jogo de produção, devHooks fica null)
   if (DEV_MODE) devHooks = { templateId: devTemplateId, novoPerfil: devNovoPerfil, zerarPerfil: devZerarPerfil, condicoes: devCondicoes, render: renderDev,
-    escolha: devEscolha, recomecaEscolha: devRecomecaEscolha };
+    escolha: devEscolha, recomecaEscolha: devRecomecaEscolha, soloAcao: devSoloAcao,
+    // ?dev=1&solo=1: a corrida solo abre uma vez, quando os moldes chegam (ou logo, sem moldes)
+    soloNaCarga: function () { if (devSoloNaCarga && state && !saveBloqueado && ui.screen !== 'corrida') { devSoloNaCarga = false; devSoloAbre(); } } };
   /*@dev:fim*/
 
   // A barra presa dos pontos (aba Status, 3b §6) aparece no 1º +N do rascunho e pode surgir por cima do botão que acabou
@@ -6446,6 +6605,10 @@
   // (voltar). cab: { titulo, aria (o começo do nome do canvas), placa (HTML do canto do topo), linha (texto abaixo do topo
   // ou null), pular e pularFim (o texto do botão Pular durante e depois da chegada), extra (HTML de botões a mais) }.
   function corridaAtual() {
+    /*@dev:inicio*/
+    // modo DEV: a corrida solo de avaliação do galope (só desenho; ao acabar ou sair, volta ao estábulo sem acerto)
+    if (DEV_MODE && ui.dev.solo) return { L: ui.dev.solo.L, cab: ui.dev.solo.cab, fim: devSoloSai, voltar: devSoloSai };
+    /*@dev:fim*/
     var v = ui.gym && ui.gym.ver;
     if (v && v.tela === 'duelo') return { L: v.L, cab: v.cab, fim: ginDueloAcabou, voltar: ginPulaTudo };
     var av = ui.afk && ui.afk.ver;   // a corrida assistida do treino AFK
@@ -6466,7 +6629,11 @@
     // o trecho do clima fica num span próprio: pushFeed troca o texto quando o Dado vira o clima
     var climaTxt = 'Clima: ' + GD.WEATHERS[L.cond.weather].name;
     var condTxt = D + ' m · ' + GD.SURFACES[L.cond.surface].name + ' · ' + climaTxt + ' · Vento (só cenário): ' + ventoFala(ventoDaSala(L)) + ' · ' + tracado;
-    return '<section class="tela tela--larga tela--corrida" aria-labelledby="t-corrida">' +
+    var classeDev = '', painelDev = '';   // só a corrida solo do modo DEV põe algo aqui
+    /*@dev:inicio*/
+    if (DEV_MODE && ui.dev.solo && ui.dev.solo.L === L) { classeDev = ' tela--solo'; painelDev = devSoloPainelHtml(ui.dev.solo); }
+    /*@dev:fim*/
+    return '<section class="tela tela--larga tela--corrida' + classeDev + '" aria-labelledby="t-corrida">' +
       '<header class="corrida-topo"><div class="corrida-titulo">' +
         '<h1 class="corrida-nome" id="t-corrida" tabindex="-1" data-foco>' + esc(cab.titulo) + '</h1>' +
         '<span class="rotulo">' + esc(D + ' m · ' + GD.SURFACES[L.cond.surface].name + ' · ') +
@@ -6485,7 +6652,7 @@
           '<button type="button" class="btn btn--pequeno" data-acao="vel" data-id="2" aria-pressed="false">x2</button></div>' +
           '<button type="button" class="btn btn--pequeno pular" data-acao="pular" id="btn-pular">' + esc(cab.pular) + '</button>' + cab.extra +
         '</div>' +
-      '</div>' +
+      '</div>' + painelDev +
       '<p class="sr" aria-live="polite" id="anuncio"></p>' +
       '</section>';
   }
@@ -6632,6 +6799,11 @@
     // a maior velocidade de cada raia na corrida: a referência da troca para o galope de esforço (RaceFx.modoGalope)
     var vMaxRaia = new Array(n);
     for (i = 0; i < n; i++) { vMaxRaia[i] = 0; for (var f1 = 0; f1 < F; f1++) vMaxRaia[i] = Math.max(vMaxRaia[i], frames[f1].speed[i]); }
+    // os controles da corrida solo de avaliação do galope (modo DEV); null em qualquer outra corrida e no jogo de produção
+    var solo = null;
+    /*@dev:inicio*/
+    if (DEV_MODE && ui.dev.solo && ui.dev.solo.L === L) solo = ui.dev.solo;
+    /*@dev:fim*/
     var DEC = 1.1, CANTER = 0.62;
     function afterDist(j, ta) {
       var vf = vFin[j], tk = (1 - CANTER) * vf / DEC;
@@ -6679,6 +6851,10 @@
     // A skill de tipo só entra nos balões (e na faixa do jogador): o efeito dela é a aura do terço inteiro
     // (RaceFx.drawTypeAura, pela posição em racerInfo[j].typeSkill)
     var efeitoItens = fxTl.filter(function (it) { return (it.kind === 'skill' && !it.typeSkill) || it.kind === 'garra'; });
+    // a Garra de cada raia (do balão "GARRA!" à chegada): com ela ativa o galope de esforço entra (RaceFx.modoGalope;
+    // revisão do galope, 2026-12-06). Só desenho: a linha do tempo sai da corrida já simulada
+    var garraDe = new Array(n);
+    fxTl.forEach(function (it) { if (it.kind === 'garra' && !garraDe[it.racer]) garraDe[it.racer] = it; });
     // skill de tipo de cada corredor ({ el, from, to, ... }), resolvida como no balão (RaceFx.typeSkillOf): o
     // elemento da aura é o mesmo do balão
     var tipoTerco = L.racers.map(function (r, q) { return FX.typeSkillOf(sim, q, r.horse); });
@@ -6780,7 +6956,15 @@
       var cssH = Math.max(150, (window.innerHeight || 700) - padY - other);
       // a grade da corrida: s pixels do aparelho por pixel de arte, a mesma regra da interface (aplicaGrade: pelo menos
       // 240 de largura e 300 de altura da janela em pixels de arte), e a cena com a largura e a altura que sobram
-      var sTela = Math.max(1, Math.min(Math.floor(cssW * r / 240), Math.floor((window.innerHeight || 700) * r / 300)));
+      var sInterface = Math.max(1, Math.min(Math.floor(cssW * r / 240), Math.floor((window.innerHeight || 700) * r / 300)));
+      // sTela = a grade da pista. No jogo é a da interface; o modo DEV pode deixá-la 1 ou 2 degraus mais fina (cavalo
+      // menor na tela, ainda 1:1 e nítido), e então a raia cresce na mesma proporção (26 px de arte na grade da
+      // interface): o chão repete o ladrilho e cobre a altura
+      var sTela = sInterface;
+      /*@dev:inicio*/
+      if (DEV_MODE) sTela = devGradeCorrida(sInterface, solo ? solo.grade : ui.dev.grade);
+      /*@dev:fim*/
+      var raiaMax = Math.round(26 * sInterface / sTela);
       var artW = Math.floor(cssW * r / sTela), artH = Math.floor(cssH * r / sTela);
       var compact = artH < 190;
       var mini = compact ? null : miniCaixa(artW);
@@ -6789,7 +6973,7 @@
       // cena fica a mesma quando o topo está no teto)
       var bottom = compact ? 8 : 22;
       var minTop = hudH + (compact ? 12 : 30);
-      var lane = clamp(Math.floor((artH - bottom - minTop) / n), compact ? 12 : 13, 26);
+      var lane = clamp(Math.floor((artH - bottom - minTop) / n), compact ? 12 : 13, raiaMax);
       var top = Math.max(minTop, Math.min(artH - bottom - n * lane, minTop + 62));
       var pick = {
         k: sTela, S: sTela, artW: artW, artH: top + n * lane + bottom, laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
@@ -7628,9 +7812,43 @@
       });
     }
 
+    /*@dev:inicio*/
+    // ---- corrida solo de avaliação do galope (modo DEV): o mostrador e o passo de 1 quadro
+    var soloQuadroEl = solo ? root.querySelector('#solo-quadro') : null, soloDadosEl = solo ? root.querySelector('#solo-dados') : null, soloTxt = ['', ''];
+    // quantos quadros tem o ciclo do molde que está na tela (sem moldes, os do desenho por código)
+    function soloQuadros() { var pq = passadas[me] && passadas[me][self.modoG[me].modo]; return pq ? pq.quadros : SP.GALLOP_FRAMES; }
+    // o quadro do molde na tela (o mesmo arredondamento do Sprites: floor(fase × quadros ÷ GALLOP_FRAMES))
+    function soloQuadro() { var GF = SP.GALLOP_FRAMES, f = ((self.gallop[me] % GF) + GF) % GF; return Math.min(soloQuadros() - 1, Math.floor(f * soloQuadros() / GF)); }
+    function soloMostra(st) {
+      if (!soloQuadroEl || !soloDadosEl) return;
+      var modo = self.modoG[me].modo, parado = self.phase === 'contagem' || st.speed[me] < 0.4, v = st.speed[me], gj = garraDe[me];
+      var nome = modo === 'esforco' ? 'ESFORÇO' : 'CRUZEIRO', arq = (modo === 'esforco' ? 'esforco-' : 'galope-') + soloQuadro();
+      var a = parado ? 'Parado (largada)' : 'Quadro ' + soloQuadro() + ' · ' + nome + (solo.ciclo === 'auto' ? ' (automático)' : ' (fixo)') + ' · ' + arq;
+      var b = v.toFixed(1).replace('.', ',') + ' m/s (' + (vMaxRaia[me] > 0 ? Math.round(100 * v / vMaxRaia[me]) : 0) + '% da máxima) · ' +
+        (parado ? '0' : ((self.taxaG || 0) / SP.GALLOP_FRAMES).toFixed(2).replace('.', ',')) + ' passadas/s · ' + Math.round(100 * clamp(st.pos[me] / D, 0, 1)) + '% da pista' +
+        (gj && self.simT >= gj.t0 && self.simT <= gj.t1 ? ' · Garra ativa' : '') + (solo.pausa ? ' · PAUSADO' : solo.vel < 1 ? ' · ×' + String(solo.vel).replace('.', ',') : '');
+      if (a !== soloTxt[0]) { soloTxt[0] = a; soloQuadroEl.textContent = a; }
+      if (b !== soloTxt[1]) { soloTxt[1] = b; soloDadosEl.textContent = b; }
+    }
+    /*@dev:fim*/
+
     function frame(now) {
       var dtReal = self.last ? Math.min(0.1, (now - self.last) / 1000) : 0;
       self.last = now;
+      /*@dev:inicio*/
+      // corrida solo: a velocidade de reprodução vale para tudo (corrida, pernas, cenário); em pausa o tempo para, e um
+      // passo anda o que dura 1 quadro do galope de agora (para a frente) ou volta o relógio da corrida esse tanto (para
+      // trás); a fase das pernas é acertada no meio do quadro vizinho depois do laço do galope (soloPasso)
+      var soloPasso = 0, soloG0 = self.gallop[me];
+      if (solo) {
+        if (solo.pausa) {
+          soloPasso = solo.passo; solo.passo = 0;
+          var durQ = self.taxaG > 0.01 ? (SP.GALLOP_FRAMES / soloQuadros()) / self.taxaG : 1 / 30;
+          dtReal = soloPasso > 0 ? Math.min(0.1, durQ) : 0;
+          if (soloPasso < 0 && self.phase === 'corrida') self.simT = Math.max(0, self.simT - Math.min(0.1, durQ) * ts * self.mult * self.slowK);
+        } else dtReal *= solo.vel;
+      }
+      /*@dev:fim*/
       self.tReal += dtReal;
       var slowK = 1;
       if (self.phase === 'contagem') {
@@ -7667,13 +7885,37 @@
       // real) × px de arte por metro ÷ passada do molde (px por quadro), no ciclo do código (GALLOP_FRAMES quadros = os
       // quadros do molde). "Natural": a de antes (21 quadros do molde por segundo a 17 m/s). "Meio": a média geométrica
       // das duas (~1,3× a natural; o casco patina bem menos sem as pernas virarem um borrão). A gaveta DEV compara as 3.
+      // "Real" (revisão do galope, 2026-12-06; só no modo DEV, em avaliação): RaceFx.passadasReais passadas por segundo de
+      // tela (2,0 a 2,6; +5% no esforço), com o ×1,3 do avanço rápido e o fator de câmera lenta da "natural"; não usa a
+      // câmera nem a passada do molde, então as pernas não freiam quando a câmera abre.
       var cad = DEV_MODE ? ui.dev.cadencia : 'meio';
+      /*@dev:inicio*/
+      if (solo) cad = solo.cadencia;   // a corrida solo tem a própria escolha (padrão: real)
+      /*@dev:fim*/
       for (var j = 0; j < n; j++) {
-        self.modoG[j] = FX.modoGalope(self.modoG[j], st.speed[j], vMaxRaia[j], dtReal);
+        // o galope de esforço: a regra de velocidade (97% / 94% da máxima da raia) ou a Garra ativa (só desenho)
+        var gj = garraDe[j];
+        self.modoG[j] = FX.modoGalope(self.modoG[j], st.speed[j], vMaxRaia[j], dtReal, !!gj && self.simT >= gj.t0 && self.simT <= gj.t1);
+        /*@dev:inicio*/
+        if (solo && solo.ciclo !== 'auto') self.modoG[j] = { modo: solo.ciclo, t: self.modoG[j].t };   // corrida solo: ciclo fixo
+        /*@dev:fim*/
         var pj = passadas[j] && passadas[j][self.modoG[j].modo], nat = GALOPE_QPS * (st.speed[j] / 17) * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
         var cas = pj && pj.passada > 0 ? (st.speed[j] * ts * self.mult * slowK * self.ppmArt / pj.passada) * (SP.GALLOP_FRAMES / pj.quadros) : null;
-        self.gallop[j] += dtReal * (cas === null || cad === 'natural' ? nat : cad === 'casada' ? cas : Math.sqrt(nat * cas));
+        var taxa = cas === null || cad === 'natural' ? nat : cad === 'casada' ? cas : Math.sqrt(nat * cas);
+        /*@dev:inicio*/
+        if (cad === 'real') taxa = FX.passadasReais(st.speed[j], self.modoG[j].modo === 'esforco') * SP.GALLOP_FRAMES * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
+        if (j === me) self.taxaG = taxa;   // quadros do ciclo por segundo do cavalo do jogador (o mostrador e o passo da corrida solo)
+        /*@dev:fim*/
+        self.gallop[j] += dtReal * taxa;
       }
+      /*@dev:inicio*/
+      // corrida solo, passo de 1 quadro: a fase das pernas vai para o meio do quadro vizinho (exatamente 1 quadro do molde)
+      if (solo && soloPasso) {
+        var qsS = soloQuadros(), GFs = SP.GALLOP_FRAMES;
+        self.gallop[me] = (Math.floor(soloG0 * qsS / GFs + 1e-9) + soloPasso + 0.5) * GFs / qsS;
+        if (self.gallop[me] < 0) self.gallop[me] += GFs * 1000;
+      }
+      /*@dev:fim*/
       // narração
       while (self.phase !== 'contagem' && feedPtr < feedEvents.length && feedEvents[feedPtr].t <= self.simT && !esperaRevelacao(feedEvents[feedPtr])) pushFeed(feedEvents[feedPtr++]);
       var order = ranking(st, self.simT);
@@ -7686,6 +7928,9 @@
       draw(st, order);
       vctx.drawImage(buf, 0, 0, cv.width, cv.height);   // a única cópia do quadro para a tela, ampliada s vezes
       FX.endFrame(window.performance.now() - tDes, now);
+      /*@dev:inicio*/
+      if (solo) soloMostra(st);
+      /*@dev:fim*/
     }
 
     // primeiro quadro estático
@@ -8035,6 +8280,9 @@
     if (b.getAttribute('aria-disabled') === 'true') { mostraMotivo(b); return; }   // indisponível: só diz o porquê, sem ação
     var id = b.getAttribute('data-id');
     var acaoClicada = b.getAttribute('data-acao');
+    /*@dev:inicio*/
+    if (devHooks && acaoClicada.indexOf('solo-') === 0) { devHooks.soloAcao(acaoClicada, id || ''); return; }   // o painel da corrida solo (modo DEV)
+    /*@dev:fim*/
     if (!GEAR_ON && hasOwn(ACOES_EQUIP, acaoClicada)) return;
     switch (acaoClicada) {
       case 'aba':
@@ -9149,7 +9397,12 @@
     // a corrida, que redesenha sozinha a cada quadro (re-renderizar recriaria a corrida).
     if (!/[?&]semmoldes=1(&|$)/.test(window.location.search) && window.__MOLDES) {
       // (na corrida, refaz só o layout: a escala de trabalho do canvas depende da escala dos moldes)
-      SP.loadMolds(window.__MOLDES, function () { if (ui.screen !== 'corrida') redesenhoPassivo(); else if (raceView) raceView.relayout(); aqueceTelas(); });
+      SP.loadMolds(window.__MOLDES, function () {
+        if (ui.screen !== 'corrida') redesenhoPassivo(); else if (raceView) raceView.relayout(); aqueceTelas();
+        /*@dev:inicio*/
+        if (devHooks) devHooks.soloNaCarga();   // ?dev=1&solo=1: a corrida solo abre com os moldes prontos
+        /*@dev:fim*/
+      });
     } else aqueceTelas();
     try {
       var hot = window.claude && window.claude.hot;
@@ -9158,6 +9411,9 @@
     aplicaGrade();
     render();   // liga o laço de animação se a tela tiver o que animar
     if (state && !saveBloqueado) prepTick();   // o relógio zerou com o jogo fechado: o páreo larga agora e o aviso aparece
+    /*@dev:inicio*/
+    if (devHooks && (SP.moldsReady || !window.__MOLDES || /[?&]semmoldes=1(&|$)/.test(window.location.search))) devHooks.soloNaCarga();   // sem moldes a esperar
+    /*@dev:fim*/
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular
     // mudando a altura não reconstrói a tela no meio da rolagem

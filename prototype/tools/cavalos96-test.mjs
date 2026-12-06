@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cicloGalope } from './galope-esqueleto.mjs';
-import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas } from './pixellab-cavalos96.mjs';
+import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas, aplicarRepete } from './pixellab-cavalos96.mjs';
+import { decodePng } from './png.mjs';
 
 let fails = 0, count = 0;
 function test(name, fn) {
@@ -101,6 +102,58 @@ test('tela larga: o galope em 128 mexe as mesmas distâncias em px que em 96', (
 test('tela larga: as juntas da referência de 96 vão para o mesmo ponto na tela de 128', () => {
   const [j] = juntasLargas([{ x: 0.5, y: 0.25, label: 'hips', z_index: 1 }]);
   assert.strictEqual(j.x, (48 + TELA.x0) / LADO); assert.strictEqual(j.y, (24 + TELA.y0) / LADO); assert.strictEqual(j.label, 'hips');
+});
+
+// quadro repetido (revisão do galope, 2026-12-06): o escolha.json pode trocar um quadro do ciclo pela cópia de outro
+test('repete: o quadro pedido vira cópia do de origem, os outros não mudam e o ciclo continua com 12', () => {
+  const qs = Array.from({ length: 12 }, (_, i) => Uint8Array.from([i, i + 1, i + 2]));
+  const feitos = aplicarRepete(qs, { 11: 10 });
+  assert.deepStrictEqual(feitos, [{ quadro: 11, de: 10 }]);
+  assert.strictEqual(qs.length, 12);
+  assert.deepStrictEqual(Array.from(qs[11]), [10, 11, 12]);
+  assert.notStrictEqual(qs[11], qs[10], 'é cópia, não o mesmo vetor');
+  for (let i = 0; i < 11; i++) assert.deepStrictEqual(Array.from(qs[i]), [i, i + 1, i + 2]);
+  assert.deepStrictEqual(aplicarRepete(qs, null), []);
+  assert.deepStrictEqual(aplicarRepete(qs, {}), []);
+});
+test('repete: quadro fora do ciclo, cópia de si mesmo ou cadeia é erro (nada é trocado)', () => {
+  const novo = () => Array.from({ length: 12 }, (_, i) => Uint8Array.from([i]));
+  for (const mapa of [{ 12: 3 }, { 3: 12 }, { 5: 5 }, { 11: 10, 10: 9 }, { 1.5: 2 }]) {
+    const qs = novo();
+    assert.throws(() => aplicarRepete(qs, mapa), /repete/, JSON.stringify(mapa));
+    qs.forEach((q, i) => assert.strictEqual(q[0], i));
+  }
+});
+// os moldes do jogo: no cruzeiro do padrão e do esguio o quadro 11 é o 10 (a geração saiu esticada no meio da suspensão)
+// e, no fim do ciclo, nenhum casco de baixo pula mais de 20 px de um quadro para o seguinte (eram 45)
+test('moldes do jogo: cruzeiro do padrão e do esguio com o quadro 11 igual ao 10 e sem salto de casco no fim do ciclo', () => {
+  const NOVOS = path.join(AQUI, '..', 'assets', 'pixellab', 'novos96');
+  for (const porte of ['padrao', 'esguio']) {
+    const le = i => decodePng(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa-galope-${i}.png`)));
+    const J = JSON.parse(fs.readFileSync(path.join(NOVOS, `molde-${porte}-lisa.json`), 'utf8'));
+    assert.ok(Buffer.from(le(11).rgba).equals(Buffer.from(le(10).rgba)), `${porte}: galope-11 difere do galope-10`);
+    assert.deepStrictEqual(J.ancoras['galope-11'], J.ancoras['galope-10'], `${porte}: âncora do galope-11`);
+    assert.strictEqual(J.frames, 12);
+    // os grupos de pixels das 6 linhas de baixo da figura (os cascos mais baixos) de cada quadro
+    const cascos = i => {
+      const d = le(i), w = d.width, h = d.height, xs = [];
+      let base = -1;
+      for (let y = h - 1; y >= 0 && base < 0; y--) for (let x = 0; x < w; x++) if (d.rgba[(y * w + x) * 4] > 12) { base = y; break; }
+      let ini = -1;
+      for (let x = 0; x <= w; x++) {
+        let tem = false;
+        if (x < w) for (let y = base; y > base - 6; y--) if (d.rgba[(y * w + x) * 4] > 12) tem = true;
+        if (tem && ini < 0) ini = x;
+        if (!tem && ini >= 0) { xs.push((ini + x - 1) / 2); ini = -1; }
+      }
+      return xs;
+    };
+    for (const [a, b] of [[9, 10], [10, 11], [11, 0]]) {
+      const ca = cascos(a), cb = cascos(b);
+      const salto = Math.max(...cb.map(x => Math.min(...ca.map(xa => Math.abs(xa - x)))));
+      assert.ok(salto <= 20, `${porte}: do quadro ${a} para o ${b} um casco pula ${salto} px`);
+    }
+  }
 });
 
 console.log(`\n${count - fails}/${count} ok`);

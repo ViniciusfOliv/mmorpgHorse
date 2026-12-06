@@ -22,6 +22,11 @@
 //   versões: 6701 + 3e + p em todas as etapas.
 // Escolha manual: novos96/escolha.json ({ "<chave>": { "<etapa>": "<nome do cru sem extensão>" } }) fixa o cru de uma
 // etapa (de qualquer receita), sem chamar a API; o Vinicius escolhe na folha.
+// Quadro repetido (revisão do galope, 2026-12-06): "repete": { "<ciclo>": { "<quadro>": <quadro de origem> } } na mesma
+// chave do escolha.json troca um quadro do ciclo pronto (depois da limpeza) pela cópia de outro do mesmo ciclo, mantendo
+// os 12 quadros (o quadro i do cruzeiro continua na fase do i do esforço). Usado onde a geração fugiu do esqueleto: o
+// quadro 11 do cruzeiro do padrão e do esguio saiu esticado ("galope voador") no meio da suspensão recolhida, e segura
+// o quadro 10 até a regeneração. Sem rede: --fase mestres --tentativas-ciclo 1 --reprocessar refaz os finais.
 //
 // Critérios (por tentativa): forma (validar), pernas (4 no retrato e no parado; ≥ 2 em todo quadro do galope), mesmo
 // corpo contra o mestre (versões; |Δ| ≤ 3 px), e nos ciclos: suspensão (algum quadro com os cascos acima do chão do
@@ -371,6 +376,22 @@ export function limparSoltos(idx) {
   return n;
 }
 
+/**
+ * Quadros repetidos de um ciclo (escolha.json, "repete"): mapa { "<quadro>": <origem> } troca o quadro pela CÓPIA do
+ * quadro de origem do mesmo ciclo (como ele está agora, já limpo). Só índices inteiros dentro do ciclo, sem cadeia (a
+ * origem não pode ser um quadro que também é trocado); qualquer outra coisa é erro. Devolve os pares aplicados.
+ */
+export function aplicarRepete(qs, mapa) {
+  const pares = Object.entries(mapa || {}).map(([k, v]) => [Number(k), Number(v)]);
+  const dentro = i => Number.isInteger(i) && i >= 0 && i < qs.length;
+  for (const [para, de] of pares) {
+    if (!dentro(para) || !dentro(de) || para === de) throw new Error(`repete: quadro ${para} ← ${de} fora do ciclo de ${qs.length} quadros`);
+    if (pares.some(([p]) => p === de)) throw new Error(`repete: o quadro de origem ${de} também é trocado (sem cadeia)`);
+  }
+  for (const [para, de] of pares) qs[para] = Uint8Array.from(qs[de]);
+  return pares.map(([para, de]) => ({ quadro: para, de }));
+}
+
 // ---------------------------------------------------------------- finais
 /** Grava o molde em `dir`: PNGs em cinza (papel × 25) e o JSON que o build vai ler. */
 export function gravarMolde96(dir, chave, est, { seeds, gerado }) {
@@ -577,6 +598,14 @@ export async function rodar({ fase, only = null, teto = TETO_PADRAO, gerar = fal
         const px = esc[modo]._kp.length === qs.length ? esc[modo]._kp : cicloGalope(rig.frames[0], modo, qs.length, LADO, { px96: 1 }).px;
         const chao = Math.max(...qs.map(idx => ancoras(idx, LADO, LADO).footY));
         qs.forEach((idx, i) => { limpeza.longe += sombrearLonge(idx, px[i], chao); limpeza.soltos += limparSoltos(idx); });
+      }
+      // quadros repetidos pedidos no escolha.json (depois da limpeza: a cópia é do quadro pronto)
+      const rep = escolha[item.chave] && escolha[item.chave].repete;
+      for (const [modo, qs] of [['cruzeiro', cr], ['esforco', ef]]) {
+        const feitos = aplicarRepete(qs, rep && rep[modo]);
+        if (!feitos.length) continue;
+        (limpeza.repete = limpeza.repete || {})[modo] = feitos;
+        log(`    ${item.chave}/${modo}: ${feitos.map(f => `quadro ${f.quadro} = cópia do ${f.de}`).join(', ')} (escolha.json, repete)`);
       }
       const g = gravarMolde96(DIR_NOVOS, item.chave, { retrato: retrato.quadros[0].idx, parado: parado.quadros[0].idx, cruzeiro: cr, esforco: ef, tons: { retrato: retrato.tons, parado: parado.tons, ciclos: ciclos.tons } }, {
         seeds: { retrato: esc.retrato.seed, parado: esc.parado.seed, corrida: esc.corrida.seed, cruzeiro: esc.cruzeiro.seed, esforco: esc.esforco.seed }, gerado: HOJE,

@@ -1619,6 +1619,46 @@ html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(-
   html.dev-ativo .barra-acao--pontos { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
   html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(72px + var(--barra-pontos-alt, 80px)); }
 }
+/* corrida solo de avaliação do galope (modo DEV; revisão do galope, 2026-12-06): o painel de controles fica embaixo da
+   pista, no fluxo da tela (a pista usa a altura que sobrar); a faixa de ordem e a narração saem (um cavalo só) */
+.tela--solo .ordem, .tela--solo .feed { display: none; }
+.dev-solo {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding: 8px;
+  background: var(--noite); box-shadow: 0 0 0 2px var(--perda);
+}
+/* o mostrador: 2 linhas de altura fixa (o texto muda a cada quadro e não pode mexer na altura da pista) */
+.dev-solo-mostrador {
+  flex: 1 1 100%; margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.3; color: var(--texto); font-variant-numeric: tabular-nums;
+}
+.dev-solo-mostrador b, .dev-solo-mostrador span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-solo-mostrador b { color: var(--ouro-claro); font-weight: 700; }
+.dev-solo-seg { flex: 0 1 auto; flex-direction: column; align-items: flex-start; gap: 4px; }
+.dev-solo-seg .vel { gap: 6px; }
+.dev-solo-seg .vel .btn { min-width: 0; min-height: 40px; padding: 4px 10px; font-family: var(--fonte-9); font-size: var(--t-s); }
+.dev-solo .dev-campos { flex: 1 1 300px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dev-solo .dev-campo select { min-height: 40px; }
+.dev-solo .nota { flex: 1 1 100%; }
+/* celular e telas baixas: sem os rótulos dos grupos de botões nem a nota, botões mais baixos (a pista fica com a altura) */
+@media (max-width: 520px), (max-height: 700px) {
+  .dev-solo { gap: 6px 10px; padding: 6px; }
+  .dev-solo .nota, .dev-solo-seg .rotulo { display: none; }
+  .dev-solo-seg .vel { gap: 4px; }
+  .dev-solo-seg .vel .btn { min-height: 36px; padding: 2px 7px; }
+}
+/* celular em pé: a 2ª linha do mostrador quebra em até 2 linhas (altura reservada) */
+@media (max-width: 520px) {
+  .dev-solo-mostrador span { white-space: normal; height: 2.6em; }
+}
+/* paisagem / telas muito baixas: sem o topo da tela, o mostrador numa linha e os seletores sem rótulo */
+@media (max-height: 500px) {
+  .tela--solo .corrida-topo { display: none; }
+  .dev-solo-mostrador { flex-direction: row; gap: 12px; }
+  .dev-solo-mostrador b { flex: none; max-width: 60%; }
+  .dev-solo-mostrador span { flex: 1 1 0; }
+  .dev-solo .dev-campo .rotulo { display: none; }
+  .dev-solo .dev-campos { flex: 1 1 240px; }
+}
 /*@dev:fim*/
 
 /* ---------- ícones do PixelLab e logotipo do Canva ---------- */

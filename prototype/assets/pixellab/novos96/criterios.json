@@ -266,7 +266,7 @@
           }
         }
       },
-      "atualizado": "2026-12-06T13:17:15.980Z",
+      "atualizado": "2026-12-06T15:17:01.731Z",
       "final": true,
       "limpeza": {
         "registro": [
@@ -296,7 +296,15 @@
           -1
         ],
         "longe": 1221,
-        "soltos": 1804
+        "soltos": 1804,
+        "repete": {
+          "cruzeiro": [
+            {
+              "quadro": 11,
+              "de": 10
+            }
+          ]
+        }
       },
       "ok": false
     },
@@ -566,7 +574,7 @@
           }
         }
       },
-      "atualizado": "2026-12-06T13:17:16.689Z",
+      "atualizado": "2026-12-06T15:17:02.036Z",
       "final": true,
       "limpeza": {
         "registro": [
@@ -596,7 +604,15 @@
           0
         ],
         "longe": 2207,
-        "soltos": 1682
+        "soltos": 1682,
+        "repete": {
+          "cruzeiro": [
+            {
+              "quadro": 11,
+              "de": 10
+            }
+          ]
+        }
       },
       "ok": false
     },
@@ -866,7 +882,7 @@
           }
         }
       },
-      "atualizado": "2026-12-06T13:20:22.944Z",
+      "atualizado": "2026-12-06T15:17:02.257Z",
       "final": true,
       "limpeza": {
         "registro": [

@@ -3439,6 +3439,51 @@ test('troca de galope: pelo menos 0,7 s em cada modo, e o relógio zera na troca
   e = M(e, 10, 17, 0.25); assert.strictEqual(e.modo, 'galope');                     // 0,75 s: sai
   e = M(e, 17, 17, 0.3); assert.strictEqual(e.modo, 'galope');                      // 0,3 s no galope: não volta
 });
+// revisão do galope (2026-12-06): o esforço entra também com a Garra ativa (o 5º dado), sempre acima de 12 m/s; só visual
+test('troca de galope: a Garra ativa entra no esforço mesmo abaixo de 97%, mas só acima de 12 m/s', function () {
+  var M = FX.modoGalope;
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 15, 17, 0.1, true).modo, 'esforco');    // 88% com Garra
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 15, 17, 0.1, false).modo, 'galope');    // 88% sem Garra: a regra de antes
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 15, 17, 0.1).modo, 'galope');           // sem o 5º dado: a regra de antes
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 11.9, 17, 0.1, true).modo, 'galope');   // Garra, mas abaixo de 12 m/s
+  assert.strictEqual(M({ modo: 'galope', t: 1 }, 12, 17, 0.1, true).modo, 'galope');     // 12 m/s exatos: ainda não
+});
+test('troca de galope: com a Garra ativa o esforço fica abaixo de 94%; sem ela (ou a 12 m/s) sai', function () {
+  var M = FX.modoGalope;
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 14, 17, 0.1, true).modo, 'esforco');   // 82% com Garra: fica
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 14, 17, 0.1, false).modo, 'galope');   // a Garra acabou: sai pela regra dos 94%
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 16.1, 17, 0.1, false).modo, 'esforco'); // 94,7% sem Garra: a histerese de antes
+  assert.strictEqual(M({ modo: 'esforco', t: 1 }, 12, 17, 0.1, true).modo, 'galope');    // Garra, mas a 12 m/s: sai
+});
+test('troca de galope: a Garra também respeita os 0,7 s mínimos em cada modo', function () {
+  var M = FX.modoGalope, e = { modo: 'galope', t: 0 };
+  e = M(e, 15, 17, 0.3, true); assert.strictEqual(e.modo, 'galope');                      // 0,3 s: ainda não
+  e = M(e, 15, 17, 0.4, true); assert.strictEqual(e.modo, 'esforco'); assert.ok(e.t < 1e-9);
+  e = M(e, 15, 17, 0.5, false); assert.strictEqual(e.modo, 'esforco');                    // 0,5 s no esforço: ainda não
+  e = M(e, 15, 17, 0.3, false); assert.strictEqual(e.modo, 'galope');                     // 0,8 s e sem Garra: sai
+});
+// cadência "real" (revisão do galope, 2026-12-06): passadas por segundo como um cavalo de verdade, sem depender da câmera
+test('cadência real: ~2,3 passadas/s no cruzeiro (15 a 17 m/s) e no máximo 2,75 no esforço', function () {
+  var P = FX.passadasReais;
+  [15, 16, 17].forEach(function (v) { assert.ok(P(v, false) >= 2.25 && P(v, false) <= 2.4, v + ' m/s: ' + P(v, false)); });
+  assert.ok(Math.abs(P(14, false) - 2.25) < 1e-9);
+  for (var v = 0; v <= 40; v += 0.5) {
+    assert.ok(P(v, false) <= 2.6 + 1e-9, 'cruzeiro a ' + v);
+    assert.ok(P(v, true) <= 2.75, 'esforço a ' + v + ': ' + P(v, true));
+    assert.ok(P(v, true) >= P(v, false), 'o esforço nunca é mais lento');
+  }
+  assert.ok(Math.abs(P(30, true) - 2.6 * 1.05) < 1e-9);       // o teto, com os 5% do esforço
+  assert.ok(Math.abs(P(8, false) - 2.04) < 1e-9);             // 2,25 − 0,035 × 6
+  assert.ok(Math.abs(P(6, false) - 2.0) < 1e-9);              // o piso
+});
+test('cadência real: só cresce com a velocidade e desce abaixo de 6 m/s (não galopa no lugar)', function () {
+  var P = FX.passadasReais, ant = 0;
+  for (var v = 0; v <= 30; v += 0.25) { assert.ok(P(v, false) >= ant - 1e-9, 'desceu em ' + v); ant = P(v, false); }
+  assert.ok(Math.abs(P(3, false) - 1.0) < 1e-9);              // metade de 6 m/s: metade do piso
+  assert.ok(Math.abs(P(0.5, false) - 0.8) < 1e-9);            // nunca abaixo de 40% do piso
+  assert.ok(Math.abs(P(0, false) - 0.8) < 1e-9);
+  assert.strictEqual(P(NaN, false), P(0, false));
+});
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');
 process.exit(fails ? 1 : 0);
