@@ -298,7 +298,7 @@ async function checkRaceFits(page, label) {
 async function pickShotTime(page) {
   return page.evaluate(() => {
     const L = window.__galope.ui.lobby, sim = L.sim, me = L.playerIdx, st = window.__galope.race._state
-    const visM = st.lay.artW / st.ppmArt, myFin = sim.finishTimes[me], n = L.n
+    const visM = (st.lay.pistaW || st.lay.artW) / st.ppmArt, myFin = sim.finishTimes[me], n = L.n
     const boosts = []
     sim.events.forEach((e) => {
       if (e.type === 'garra') boosts.push({ i: e.racer, from: e.t + 0.3, to: sim.finishTimes[e.racer] })
@@ -6676,7 +6676,8 @@ try {
 
   // ---------------- grade da corrida (etapa 2.1 da direção de arte): DPR 3 em 390x844 ----------------
   // a cena é desenhada num canvas na resolução de arte (S = 1) e copiada ampliada sTela vezes, com
-  // sTela = min(floor(largura × DPR / 240), floor(altura × DPR / 300)) = 4; o canvas visível tem W·sTela × H·sTela, o
+  // sTela = a grade da interface, min(floor(largura × DPR / 240), floor(altura × DPR / 300)) = 4, menos 2 (Grade 2,
+  // 2026-12-06; piso 2) = 2, e o HUD na da interface (sHud = 4); o canvas visível tem W·sTela × H·sTela, o
   // CSS mostra 1 pixel do canvas por pixel do aparelho, cabe na tela, o cavalo é 1:1 e nada de erro de console
   if (quer('escala')) {
     const label = 'escala-390x844@3'
@@ -6693,14 +6694,17 @@ try {
         const s = window.__galope.race._state, dpr = window.devicePixelRatio, cv = document.getElementById('pista')
         const L = window.__galope.ui.lobby, h = L.racers[L.playerIdx].horse, SP = window.Sprites
         const cav = SP.horseBox(0, 0, { scale: 1, element: h.element, palette: h.palette, frame: 2 })
-        return { S: s.S, sTela: s.sTela, W: s.W, H: s.H, dpr, cavalo: [cav.w, cav.h],
+        return { S: s.S, sTela: s.sTela, sHud: s.sHud, W: s.W, H: s.H, dpr, cavalo: [cav.w, cav.h],
           esperado: Math.max(1, Math.min(Math.floor(cv.parentElement.clientWidth * dpr / 240), Math.floor(window.innerHeight * dpr / 300))),
           canvas: [cv.width, cv.height], css: [cv.getBoundingClientRect().width, cv.getBoundingClientRect().height],
           render: getComputedStyle(cv).imageRendering, sh: document.documentElement.scrollHeight, vh: window.innerHeight }
       })
       notes[label] = { ...f, ...r }
       if (r.S !== 1) problems.push(`[${label}] a cena não é desenhada na resolução de arte (S = ${r.S})`)
-      if (r.sTela !== r.esperado || r.sTela !== 4) problems.push(`[${label}] grade da corrida ${r.sTela}, esperado ${r.esperado} (4)`)
+      // Grade 2 (2026-12-06): a pista fica 2 degraus mais fina que a interface (piso 2); o HUD e os textos, na da interface
+      const pistaEsp = r.esperado <= 2 ? r.esperado : Math.max(2, r.esperado - 2)
+      if (r.esperado !== 4 || r.sTela !== pistaEsp || r.sTela !== 2) problems.push(`[${label}] grade da pista ${r.sTela}, esperado ${pistaEsp} (2: a da interface, ${r.esperado} (4), menos 2)`)
+      if (r.sHud !== r.esperado) problems.push(`[${label}] grade do HUD ${r.sHud}, esperado a da interface (${r.esperado})`)
       if (r.sh > r.vh + 1) problems.push(`[${label}] a corrida não cabe na altura da janela: scrollHeight ${r.sh} > ${r.vh}`)
       if (r.canvas[0] !== r.W * r.sTela || r.canvas[1] !== r.H * r.sTela) problems.push(`[${label}] canvas ${r.canvas} não é a cena ${r.W}×${r.H} ampliada ${r.sTela} vezes`)
       if (Math.abs(r.css[0] - r.canvas[0] / r.dpr) > 0.5 || Math.abs(r.css[1] - r.canvas[1] / r.dpr) > 0.5) problems.push(`[${label}] o CSS não mostra 1 pixel do canvas por pixel do aparelho: ${r.canvas} → ${r.css}`)
@@ -7308,7 +7312,7 @@ try {
         w.maxT = t
         const c = FX._stats.faixaDadoCaixa, p = s.playerRect
         if (q >= 0 && c && p && !s.finishCam) {
-          const P = w.porDado[q], S = s.S, eu = { x: p.x / S, y: p.y / S, w: p.w / S, h: p.h / S }
+          const P = w.porDado[q], S = s.S * (s.kHud || 1), eu = { x: p.x / S, y: p.y / S, w: p.w / S, h: p.h / S }   // (pista → HUD)
           P.quadros++
           if (!P.ys.includes(c.y)) P.ys.push(c.y)
           if (cruza(c, eu)) { P.cruzou++; if (!P.ex) P.ex = { t, faixa: c, cavalo: eu } }
@@ -7385,7 +7389,7 @@ try {
             if (w.t0 === null) w.t0 = s.tReal
             if (!w.textos.includes(txt)) w.textos.push(txt)
             if (!w.caixas.includes(JSON.stringify(c))) w.caixas.push(JSON.stringify(c))
-            const p = s.playerRect, S = s.S, lay = s.lay, fw = SP.measureText('FOTO DE CHEGADA', 1) + 6
+            const p = s.playerRect, S = s.S * (s.kHud || 1), lay = s.lay, fw = SP.measureText('FOTO DE CHEGADA', 1) + 6   // (pista → HUD)
             const eu = p && { x: p.x / S, y: p.y / S, w: p.w / S, h: p.h / S }, foto = { x: Math.round(lay.artW / 2 - fw / 2) - 1, y: lay.hudH + 2, w: fw + 2, h: 11 }
             if (eu && cruza(c, eu)) { w.cruzouCavalo++; w.ex = w.ex || { t: s.simT, faixa: c, cavalo: eu } }
             if (cruza(c, foto)) w.cobriuFoto++
@@ -7753,7 +7757,7 @@ try {
             if (!window.__galope.race || s.simT >= a.t1) { w.fim = true; return }
             const c = FX._stats.faixaDadoCaixa, p = s.playerRect
             if (s.lay.artH !== a.artH && c && p && !s.finishCam) {
-              const S = s.S, eu = { x: p.x / S, y: p.y / S, w: p.w / S, h: p.h / S }
+              const S = s.S * (s.kHud || 1), eu = { x: p.x / S, y: p.y / S, w: p.w / S, h: p.h / S }   // (pista → HUD)
               w.quadros++; w.embaixo = s.lugarDado.embaixo
               if (c.x < eu.x + eu.w && eu.x < c.x + c.w && c.y < eu.y + eu.h && eu.y < c.y + c.h) { w.cruzou++; if (!w.ex) w.ex = { t: s.simT, faixa: c, cavalo: eu } }
             }
@@ -7840,7 +7844,9 @@ try {
           if (r.quadros < 700 || Object.values(F).some((f) => f.quadros < 60)) ruim('poucos quadros desenhados')
           if (F.junto.ppmFim < 11.5) ruim('com o grupo junto a câmera não ficou perto (12 px/m)')
           for (const k of ['frente', 'atras']) {
-            if (!(F[k].alvo < 11 && Math.abs(F[k].ppmFim - F[k].alvo) < 0.01)) ruim(`rival ${k === 'frente' ? '20 m à frente' : '18 m atrás'}: a câmera não afastou até o alvo`)
+            // (Grade 2: com a pista mais fina a 1280 cabem 56 m na tela: o rival a 20 m cabe a 12 px/m e o alvo não afasta;
+            // a 360 o alvo continua abaixo de 11)
+            if (!((F[k].alvo < 11 || vp.width >= 1280) && Math.abs(F[k].ppmFim - F[k].alvo) < 0.01)) ruim(`rival ${k === 'frente' ? '20 m à frente' : '18 m atrás'}: a câmera não afastou até o alvo`)
             if (!F[k].quadros || F[k].visivel !== F[k].quadros) ruim(`rival ${k}: fora da tela em parte dos quadros (${F[k].visivel} de ${F[k].quadros})`)
             if (F[k].seta) ruim(`rival ${k}: com seta de fora da tela estando a menos do limite`)
           }
@@ -8102,7 +8108,7 @@ try {
           await pg.waitForSelector('#pista')
           await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida' && window.__galope.race._state.simT > 1.5, null, { timeout: 30000 })
           const v = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => {
-            const cv = document.getElementById('pista'), s = window.__galope.race._state, L = s.lay, k = cv.width / L.artW
+            const cv = document.getElementById('pista'), s = window.__galope.race._state, L = s.lay, k = cv.width / s.W   // (a grade da pista)
             // a faixa do varal na reta (sem o arco): das bandeirolas ao pé da cerquinha
             const V = window.Sprites.VARAL, y0 = L.laneTopArt - V.H - V.PE, d = cv.getContext('2d').getImageData(0, Math.round(y0 * k), cv.width, Math.round(V.H * k)).data, cores = {}
             for (let i = 0; i < d.length; i += 4) { const h = '#' + ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1); cores[h] = (cores[h] || 0) + 1 }
@@ -9105,7 +9111,7 @@ try {
             return { racer: it.racer, el: it.element, curto: FX.nomeEmLinhas(it.nome, FX.BALAO.textoMax, s.linhasBalao, it.nomeCurto).join(' '), visivel: q.vis.includes(it.racer), balao: q.baloes.find((b) => b.racer === it.racer && b.tipo) || null }
           })
           // minimapa: pixels exatos das três cores dos elementos dentro da caixa (no canvas visível: a cena ampliada sTela vezes)
-          const cv = document.getElementById('pista'), mc = s.lay.mini, S = s.sTela
+          const cv = document.getElementById('pista'), mc = s.lay.mini, S = s.sHud || s.sTela   // (o HUD fica na grade da interface)
           const img = cv.getContext('2d').getImageData(mc.x * S, mc.y * S, mc.w * S, mc.h * S).data
           const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
           const mini = {}
@@ -9226,7 +9232,9 @@ try {
           }
           // o balão mais novo fica na faixa vertical da própria raia e não cruza a caixa de nenhum OUTRO cavalo
           if (b.y < b.y0 || b.y + b.h > b.y1) g.forasDaRaia++
-          const o = st.caixasCavalos.find((c) => c.racer !== b.racer && cruza(b, c))
+          // (Grade 2: os balões são do HUD e as caixas dos cavalos, da pista; kHud pixels da pista = 1 do HUD)
+          const kH = r._state.kHud || 1
+          const o = st.caixasCavalos.map((c) => ({ racer: c.racer, x: c.x / kH, y: c.y / kH, w: c.w / kH, h: c.h / kH, arco: c.arco })).find((c) => c.racer !== b.racer && cruza(b, c))
           if (o) { g.cruzaOutro++; g.exemplo = g.exemplo || { balao: b, cavalo: o, simT: r._state.simT } }
         })
         requestAnimationFrame(tick)
@@ -15779,7 +15787,7 @@ try {
           let cerca = null, votos = 0
           conta.forEach((v, y) => { if (v > votos) { votos = v; cerca = y } })
           const caixas = st.caixasCavalos.map((c) => ({ racer: c.racer, y: c.y, arco: c.arco, eMeio: esperado((c.x + c.w / 2) * S) }))
-          return { p: +p.toFixed(1), y: cv.y, h: cv.h, voce: s.voceRect.y, mini: !!st.minimapa, compact: s.lay.compact, arcoK, ms: +st.msQuadro.toFixed(2),
+          return { p: +p.toFixed(1), y: cv.y, h: cv.h, voce: s.voceRect.y, kHud: s.kHud || 1, mini: !!st.minimapa, compact: s.lay.compact, arcoK, ms: +st.msQuadro.toFixed(2),
             arcoVoce: cv.arco, borda: Math.round(FXr.CURVA.tela * arcoK), caixas, S, cerca, votos, colunas, porColuna }
         }, faixa, { timeout: 60000, polling: 'raf' }).then((h) => h.jsonValue())
         const reta = await medir({ reta: true })
@@ -15788,7 +15796,8 @@ try {
         if (shotCorrida) await pg.screenshot({ path: join(SHOTS, shotCorrida) })
         const sobe = { cavalo: reta.y - curva.y, voce: reta.voce - curva.voce }
         // o cavalo do jogador e o ◀VOCÊ sobem o arco do lugar dele (perto do meio da tela: pouco ou nada)
-        if (sobe.cavalo !== curva.arcoVoce || sobe.voce !== curva.arcoVoce) problems.push(`[${label}] curva: o cavalo do jogador / ◀VOCÊ subiram ${JSON.stringify(sobe)} px de arte (o arco no lugar dele é ${curva.arcoVoce}) ${JSON.stringify({ reta, curva })}`)
+        // (Grade 2: o ◀VOCÊ é do HUD, kHud pixels da pista por pixel dele: sobe o arco ÷ kHud, ±1 do arredondamento)
+        if (sobe.cavalo !== curva.arcoVoce || Math.abs(sobe.voce - curva.arcoVoce / curva.kHud) > (curva.kHud === 1 ? 0 : 1)) problems.push(`[${label}] curva: o cavalo do jogador / ◀VOCÊ subiram ${JSON.stringify(sobe)} px de arte (o arco no lugar dele é ${curva.arcoVoce}) ${JSON.stringify({ reta, curva })}`)
         // a cerca desenhada: na reta, a linha mais comum; na curva, coluna por coluna, sobe o arco esperado (±1 px de arte:
         // o arredondamento da coluna), com as pontas bem acima do meio (sem o fx.js — curvaApi() nulo — fica em 0)
         const votosOk = (m) => m.votos >= Math.max(5, 0.3 * m.colunas)

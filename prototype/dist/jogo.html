@@ -12128,88 +12128,93 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
     pf('interno');
     // --- placas (depois do campo interno; nenhuma passa da cerca para baixo), acompanhando a cerca no arco
+    // o.placaK (inteiro, padrão 1; Grade 2, 2026-12-06): quando a pista é desenhada numa grade mais fina que a da
+    // interface, as placas do mundo (poste, tábua, letras e o poste de chegada) saem ampliadas placaK vezes, cada pixel
+    // delas um quadrado de placaK × placaK pixels da pista: ficam legíveis e continuam atrás dos cavalos. PB = o pixel
+    // da placa; as posições (o pé no topo da pista, o arco da curva) continuam na grade da pista
+    var PB = P * Math.max(1, Math.round(o.placaK || 1));
     // placas de distância sobre a cerca externa
     for (var m2 = mStart; m2 <= mEnd; m2 += ev) {
       if (m2 >= finishM) break;
       var bx = sx(m2), bdy = dyX(bx);
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * P - bdy, P, 18 * P);
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * PB - bdy, PB, 18 * PB);
       ctx.fillStyle = '#b33831';
-      for (var sy2 = laneTop - 18 * P; sy2 < laneTop - 6 * P; sy2 += 4 * P) ctx.fillRect(bx, sy2 - bdy, P, 2 * P);
-      drawBoard(ctx, bx, laneTop - 28 * P - bdy, m2 + 'm', P, '#c7dcd0', '#2e222f');
+      for (var sy2 = laneTop - 18 * PB; sy2 < laneTop - 6 * PB; sy2 += 4 * PB) ctx.fillRect(bx, sy2 - bdy, PB, 2 * PB);
+      drawBoard(ctx, bx, laneTop - 28 * PB - bdy, m2 + 'm', PB, '#c7dcd0', '#2e222f');
     }
     // placas de subida
     for (var h2 = 0; h2 < hills.length; h2++) {
       var ha = sx(hills[h2][0]), hb = sx(hills[h2][1]);
-      if (ha > -40 * P && ha < W + 40 * P) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * P, P, 16 * P);
-        var bd = drawBoard(ctx, ha, laneTop - 26 * P, 'SUBIDA', P, '#f9c22b', '#2e222f');
+      if (ha > -40 * PB && ha < W + 40 * PB) {
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * PB, PB, 16 * PB);
+        var bd = drawBoard(ctx, ha, laneTop - 26 * PB, 'SUBIDA', PB, '#f9c22b', '#2e222f');
         // rampinha
         ctx.fillStyle = '#2e222f';
-        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * P + q * P, laneTop - 19 * P - q * P, P, (q + 1) * P);
+        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * PB + q * PB, laneTop - 19 * PB - q * PB, PB, (q + 1) * PB);
       }
-      if (hb > -40 * P && hb < W + 40 * P) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * P, P, 12 * P);
-        drawBoard(ctx, hb, laneTop - 22 * P, 'FIM', P, '#f9c22b', '#2e222f');
+      if (hb > -40 * PB && hb < W + 40 * PB) {
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * PB, PB, 12 * PB);
+        drawBoard(ctx, hb, laneTop - 22 * PB, 'FIM', PB, '#f9c22b', '#2e222f');
       }
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
     // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
-    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·P e a borda soma 1·P: o topo desenhado é top − 3·P
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·PB e a borda soma 1·PB: o topo desenhado é top − 3·PB
     var hudH = o.hudH || 0;
-    function placaLivre(top) { return (top - 3 * P) / P >= hudH; }
+    function placaLivre(top) { return (top - 3 * PB) / P >= hudH; }
     placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
-      if (kb < -40 * P || ka > W + 40 * P) continue;
+      if (kb < -40 * PB || ka > W + 40 * PB) continue;
       var c2a = curves[c2][0], c2b = curves[c2][1];
-      var mp0 = Math.ceil(Math.max(c2a + 15, cam - 30 * P / ppm) / CURVA_PLACA_M) * CURVA_PLACA_M;
-      for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * P) / ppm; mp += CURVA_PLACA_M) {
+      var mp0 = Math.ceil(Math.max(c2a + 15, cam - 30 * PB / ppm) / CURVA_PLACA_M) * CURVA_PLACA_M;
+      for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * PB) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp), mtop = laneTop - 12 * P - dyX(mpx);
+        var mpx = sx(mp), mtop = laneTop - 12 * PB - dyX(mpx);
         if (!placaLivre(mtop)) continue;
-        drawBoard(ctx, mpx, mtop, 'CURVA', P, '#8fd3ff', '#2e222f');
-        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * P) / P });
+        drawBoard(ctx, mpx, mtop, 'CURVA', PB, '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * PB) / P });
       }
-      if (ka > -40 * P && ka < W + 40 * P) {
-        if (placaLivre(laneTop - 26 * P)) {   // sem placa, sem o poste (não fica um poste pelado)
-          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
-          drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * P) / P });
+      if (ka > -40 * PB && ka < W + 40 * PB) {
+        if (placaLivre(laneTop - 26 * PB)) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * PB, PB, 16 * PB);
+          drawBoard(ctx, ka, laneTop - 26 * PB, 'CURVA', PB, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * PB) / P });
         }
       }
-      if (kb > -40 * P && kb < W + 40 * P) {
-        if (placaLivre(laneTop - 22 * P)) {
-          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
-          drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * P) / P });
+      if (kb > -40 * PB && kb < W + 40 * PB) {
+        if (placaLivre(laneTop - 22 * PB)) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * PB, PB, 12 * PB);
+          drawBoard(ctx, kb, laneTop - 22 * PB, 'FIM', PB, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * PB) / P });
         }
       }
     }
-    if (sx0 > -40 * P && sx0 < W + 40 * P) {
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * P, P, 14 * P);
-      drawBoard(ctx, sx0, laneTop - 24 * P, 'LARGADA', P, '#4d65b4', '#ffffff');
+    if (sx0 > -40 * PB && sx0 < W + 40 * PB) {
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * PB, PB, 14 * PB);
+      drawBoard(ctx, sx0, laneTop - 24 * PB, 'LARGADA', PB, '#4d65b4', '#ffffff');
     }
     // poste de chegada + faixa quadriculada
-    if (fx > -60 * P && fx < W + 60 * P) {
-      var postTop = Math.max(22 * P, laneTop - 40 * P);
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - P, postTop - P, 4 * P, laneTop - postTop + P);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * P, laneTop - postTop);
+    if (fx > -60 * PB && fx < W + 60 * PB) {
+      var postTop = Math.max(22 * PB, laneTop - 40 * PB);
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - PB, postTop - PB, 4 * PB, laneTop - postTop + PB);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * PB, laneTop - postTop);
       // disco vermelho no topo
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * P, postTop - 7 * P, 8 * P, 7 * P);
-      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * P, postTop - 6 * P, 6 * P, 5 * P);
-      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - P, postTop - 5 * P, 2 * P, P);
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * PB, postTop - 7 * PB, 8 * PB, 7 * PB);
+      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * PB, postTop - 6 * PB, 6 * PB, 5 * PB);
+      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - PB, postTop - 5 * PB, 2 * PB, PB);
       // bandeira quadriculada ondulando
       var fw = 14, fh = 8;
       for (var bxi = 0; bxi < fw; bxi++) {
         var wave = Math.round(Math.sin(t * 6 - bxi * 0.6) * 1.2);
         for (var byi = 0; byi < fh; byi++) {
           ctx.fillStyle = ((bxi >> 1) + (byi >> 1)) % 2 ? '#2e222f' : '#ffffff';
-          ctx.fillRect(fx + 2 * P + bxi * P, postTop + 2 * P + (byi + wave) * P, P, P);
+          ctx.fillRect(fx + 2 * PB + bxi * PB, postTop + 2 * PB + (byi + wave) * PB, PB, PB);
         }
       }
-      drawBoard(ctx, fx + P, postTop - 19 * P, 'CHEGADA', P, '#2e222f', '#ffffff');
+      drawBoard(ctx, fx + PB, postTop - 19 * PB, 'CHEGADA', PB, '#2e222f', '#ffffff');
     }
 
     pf('placas');
@@ -17890,6 +17895,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // palco de 324); a 360x780 a linha de abas da ficha ainda fica inteira acima da barra de abas do app (folga de 97 px)
   var PORTRAIT_SCALE_GRANDE = 6;
   var CANVAS_MAX_PX = 1500000;   // teto (pixels) do canvas da corrida antes de desenhar numa escala menor
+  // Grade da pista ("Grade 2", decisão do Vinicius em 2026-12-06, depois de testar no DEV): a pista (cavalos, cenário e
+  // efeitos do mundo) é desenhada GRADE_PISTA degraus mais fina que a grade da interface, sempre inteira e nunca abaixo
+  // de 2 pixels do aparelho por pixel de arte (tela que já está em 2 ou menos não muda). O cavalo do lote 96 (~116 px de
+  // arte de largura) é sempre desenhado 1:1 na grade de arte: afastar a câmera não o diminui; a grade mais fina sim, sem
+  // perder nitidez. O HUD e os textos da pista continuam na grade da interface (createRaceView, layout): é a exceção
+  // escrita do guia de arte §2. sInterface = pixels do aparelho por pixel de arte da interface; menos = quantos degraus
+  // (0 a 2; fora disso, o padrão do jogo). Vale em toda corrida do createRaceView (normal, treino AFK, ginásio, solo).
+  var GRADE_PISTA = 2, GRADE_PISTA_PISO = 2;
+  function gradeDaPista(sInterface, menos) {
+    var m = inteiroOu(Number(menos), GRADE_PISTA, 0, 2);
+    return sInterface <= GRADE_PISTA_PISO ? sInterface : Math.max(GRADE_PISTA_PISO, sInterface - m);
+  }
 
   // Movimento: opção "Animações" do Perfil (state.settings.motion). 'sistema' (padrão) segue o
   // prefers-reduced-motion do aparelho; 'completas' e 'reduzidas' mandam. Toda checagem de movimento do
@@ -18562,9 +18579,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
     // modo DEV (só com DEV_MODE): gaveta, confirmação do "Zerar" e valores armados para a próxima corrida
-    // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (0 = a do jogo); solo: a corrida
+    // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (2 = a do jogo; 0 = a antiga, a
+    // da interface); solo: a corrida
     // solo de avaliação do galope que está na tela (null fora dela) e soloPref: as escolhas dela para a próxima
-    dev: { aberto: false, ouroInf: true, cadencia: 'meio', grade: 0, regiao: '', msg: '', f: null, confirmZerar: false, solo: null, soloPref: null }, devNext: null };
+    dev: { aberto: false, ouroInf: true, cadencia: 'meio', grade: GRADE_PISTA, regiao: '', msg: '', f: null, confirmZerar: false, solo: null, soloPref: null }, devNext: null };
   var live = [];          // canvases animados da tela atual
   var raceView = null;
   var portraitQueue = [];
@@ -23713,8 +23731,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var tela = root.querySelector('.tela--corrida');
     // a corrida desenha num canvas do tamanho da arte (etapa 2.1 da direção de arte, guia §2 e §9): 1 pixel de arte = 1
     // pixel do buffer (self.S = 1, o molde do cavalo 1:1), e cada quadro é copiado para o canvas da tela com um drawImage
-    // só, ampliado s vezes (s inteiro, a grade da interface), sem suavização
+    // só, ampliado sTela vezes (inteiro: a grade da pista, gradeDaPista), sem suavização.
+    // Grade 2 (2026-12-06): a pista é mais fina que a interface, e o HUD e os textos da pista (placar, fôlego, minimapa,
+    // relógio, "◀VOCÊ", "Nº", setas, balões, faixas, Dado, contagem) continuam na grade da INTERFACE, para ficarem do
+    // tamanho de sempre na tela. Com as grades diferentes (hudDireto), o quadro da pista é copiado para a tela ANTES do
+    // HUD, e o HUD é desenhado direto no canvas da tela (hctx = vctx) com a transformação inteira sHud: 1 unidade = 1
+    // pixel de arte da interface = sHud pixels do aparelho, em coordenadas inteiras e sem suavização (nítido como a cópia,
+    // e sem um 2º buffer nem uma 2ª cópia do canvas inteiro por quadro). Com as duas grades iguais (tela que já está em
+    // 2 pixels do aparelho por pixel de arte) hctx é o próprio ctx, e o quadro sai como sempre saiu.
     var vctx = cv.getContext('2d'), buf = document.createElement('canvas'), ctx = buf.getContext('2d');
+    var hctx = ctx, hudDireto = false;
     var hud = {
       feed: root.querySelector('#feed'), pular: root.querySelector('#btn-pular'), anuncio: root.querySelector('#anuncio'),
       clima: root.querySelector('#clima-atual'),
@@ -23890,39 +23916,63 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var cs = appEl ? getComputedStyle(appEl) : null;
       var padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 16;
       var cssH = Math.max(150, (window.innerHeight || 700) - padY - other);
-      // a grade da corrida: s pixels do aparelho por pixel de arte, a mesma regra da interface (aplicaGrade: pelo menos
-      // 240 de largura e 300 de altura da janela em pixels de arte), e a cena com a largura e a altura que sobram
+      // a grade da interface: sInterface pixels do aparelho por pixel de arte (a regra do aplicaGrade: pelo menos 240 de
+      // largura e 300 de altura da janela em pixels de arte). É a grade do HUD e dos textos da pista (sHud)
       var sInterface = Math.max(1, Math.min(Math.floor(cssW * r / 240), Math.floor((window.innerHeight || 700) * r / 300)));
-      // sTela = a grade da pista. No jogo é a da interface; o modo DEV pode deixá-la 1 ou 2 degraus mais fina (cavalo
-      // menor na tela, ainda 1:1 e nítido), e então a raia cresce na mesma proporção (26 px de arte na grade da
-      // interface): o chão repete o ladrilho e cobre a altura
-      var sTela = sInterface;
+      // sTela = a grade da pista (gradeDaPista): no jogo, 2 degraus mais fina que a da interface (cavalo menor na tela,
+      // ainda 1:1 e nítido), nunca abaixo de 2; o modo DEV pode escolher a −1 ou a antiga para comparar
+      var menos = GRADE_PISTA;
       
-      var raiaMax = Math.round(26 * sInterface / sTela);
-      var artW = Math.floor(cssW * r / sTela), artH = Math.floor(cssH * r / sTela);
-      var compact = artH < 190;
-      var mini = compact ? null : miniCaixa(artW);
+      var sTela = gradeDaPista(sInterface, menos);
+      // kH = pixels da pista por pixel do HUD (1, 1,5, 2...): tudo o que é medido "na tela" (a altura do HUD, o teto e o
+      // piso da raia, o teto da cena) é multiplicado por ele; o que é arte do mundo (a faixa de cenário colada na pista, o
+      // capim do primeiro plano, os cavalos) fica em pixels da pista, sem esticar
+      var kH = sInterface / sTela;
+      var artW = Math.floor(cssW * r / sTela), artH = Math.floor(cssH * r / sTela);   // a pista que cabe, em pixels dela
+      var hudW = Math.floor(artW * sTela / sInterface), hudAlt = Math.floor(artH * sTela / sInterface);   // e em pixels do HUD
+      var compact = hudAlt < 190;
+      var mini = compact ? null : miniCaixa(hudW);
       var hudH = compact ? 15 : Math.max(20 + n, mini.y + mini.h + 2);
+      var hudHP = Math.ceil(hudH * kH);   // a altura do HUD em pixels da pista
       // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 de cima do teto do topo (a altura da
       // cena fica a mesma quando o topo está no teto)
       var bottom = compact ? 8 : 22;
-      var minTop = hudH + (compact ? 12 : 30);
-      var lane = clamp(Math.floor((artH - bottom - minTop) / n), compact ? 12 : 13, raiaMax);
-      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, minTop + 62));
+      var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
+      var minTop = hudHP + faixaCena;
+      // a raia tem na tela a altura de sempre (13 a 26 pixels da interface; 12 no compacto): em pixels da pista, kH vezes
+      // (o chão repete o ladrilho e cobre a altura)
+      var raiaMin = Math.round((compact ? 12 : 13) * kH), raiaMax = Math.round(26 * kH);
+      var lane = clamp(Math.floor((artH - bottom - minTop) / n), raiaMin, raiaMax);
+      // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário +
+      // 62 + capim, vezes kH). O cenário não estica: as camadas ficam presas ao topo da pista e o que sobra em cima é céu
+      // (Sprites.ceuRegiao enche até o topo com a 1ª faixa). Com kH = 1 é o minTop + 62 de sempre
+      var topMax = Math.round((hudH + faixaCena + 62 + bottom) * kH) - bottom;
+      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, topMax));
+      var H = top + n * lane + bottom;
+      // lay mistura as duas grades, e cada campo diz a sua: artW, artH, hudH e mini são do HUD (pixels de arte da
+      // interface; é neles que o HUD, as faixas, os balões e as etiquetas são arranjados); laneArt, laneTopArt, maxLift,
+      // arcoK, pistaW, pistaH e hudHPista são da pista (pixels de arte dela). kHud = pixels da pista por pixel do HUD
       var pick = {
-        k: sTela, S: sTela, artW: artW, artH: top + n * lane + bottom, laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
-        maxLift: clamp(top - hudH - 12, 4, 24),   // a subida não invade o HUD
+        k: sTela, S: sTela, artW: Math.floor(artW * sTela / sInterface), artH: Math.floor(H * sTela / sInterface), laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
+        kHud: kH, pistaW: artW, pistaH: H, hudHPista: hudHP, laneHud: Math.floor(lane / kH),
+        maxLift: clamp(top - hudHP - 12, 4, 24),   // a subida não invade o HUD
         // arco da curva: o cavalo da raia 1 (pés em top + lane − 3, sprite de FOOT_Y + 1 de altura) não sai
         // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte
         arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, FX.CURVA.tela) / FX.CURVA.tela
       };
-      self.S = 1; self.sTela = sTela; self.lay = pick; pick.reducao = 1;
+      self.S = 1; self.sTela = sTela; self.sHud = sInterface; self.kHud = kH; self.lay = pick; pick.reducao = 1;
       // nome da skill dos balões em duas linhas só quando o balão alto (BALAO.h2) cabe na raia com a folga de cima (2)
-      // e de baixo (1); senão o nome curto numa linha (spec 3c §5)
-      self.linhasBalao = pick.laneArt >= FX.BALAO.h2 + 3 ? 2 : 1;
-      self.W = pick.artW; self.H = pick.artH;
+      // e de baixo (1); senão o nome curto numa linha (spec 3c §5). O balão é do HUD: a raia conta em pixels dele
+      self.linhasBalao = pick.laneHud >= FX.BALAO.h2 + 3 ? 2 : 1;
+      self.W = pick.pistaW; self.H = pick.pistaH;
       buf.width = self.W; buf.height = self.H;
       ctx.imageSmoothingEnabled = false;
+      // o HUD e os textos direto no canvas da tela só quando as grades diferem
+      hudDireto = kH !== 1; hctx = hudDireto ? vctx : ctx;
+      // placas do mundo (distância, CURVA, SUBIDA, LARGADA, CHEGADA e o poste de chegada; Sprites.drawTrack): ficam na
+      // camada da pista (atrás dos cavalos), ampliadas um número inteiro de vezes para não encolherem com ela: o inteiro
+      // mais perto de kH (1,5 vira 2: num celular deitado, a 1× a letra ficava com menos de 5 px de CSS)
+      self.placaK = Math.max(1, Math.round(kH));
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -23939,6 +23989,30 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       ajustaFeed();
     }
     layout();
+    // pixels da pista -> pixels do HUD (o inteiro mais perto; paraHudCima arredonda para cima, para caixas e folgas). Com
+    // as grades iguais, a identidade (nem arredonda: os números ficam os de sempre)
+    function paraHud(v) { return self.kHud === 1 ? v : Math.round(v / self.kHud); }
+    function paraHudCima(v) { return self.kHud === 1 ? v : Math.ceil(v / self.kHud - 1e-9); }
+    // a caixa de um desenho da pista (x, y, w, h) em pixels do HUD: a menor caixa inteira que a cobre
+    function caixaHud(c) {
+      if (self.kHud === 1) return c;
+      var k = self.kHud, x0 = Math.floor(c.x / k + 1e-9), y0 = Math.floor(c.y / k + 1e-9);
+      return { x: x0, y: y0, w: Math.ceil((c.x + c.w) / k - 1e-9) - x0, h: Math.ceil((c.y + c.h) / k - 1e-9) - y0 };
+    }
+    // um cavalo visível (a entrada de vis, em pixels da pista) como o HUD o vê: posição, caixa e âncoras em pixels do
+    // HUD; .pista guarda a entrada original (o sobe-e-desce da janela de um Dado é medido na pista, decideLugar)
+    function visHud(v) {
+      if (self.kHud === 1) return v;
+      var k = self.kHud;
+      function pt(a) { return a ? [a[0] / k, a[1] / k] : a; }
+      return { j: v.j, x: paraHud(v.x), y: paraHud(v.y), caixa: caixaHud(v.caixa), sobe: paraHud(v.sobe),
+        an: { nose: pt(v.an.nose), saddle: pt(v.an.saddle), rear: pt(v.an.rear) }, pista: v };
+    }
+    // a faixa vertical da raia j (com o sobe-e-desce sobe, já em pixels do HUD) em pixels do HUD: [topo, pé]
+    function raiaHud(j, sobe) {
+      var lay = self.lay;
+      return [paraHud(lay.laneTopArt + j * lay.laneArt) - (sobe || 0), paraHud(lay.laneTopArt + (j + 1) * lay.laneArt) - (sobe || 0)];
+    }
 
     function sample(t) {
       var out = { pos: new Array(n), speed: new Array(n), stamina: new Array(n) };
@@ -24096,15 +24170,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       hud.vizinhos.innerHTML = html;
     }
 
-    // ---- desenho em pixels de arte (A = escala)
+    // ---- desenho do HUD e dos textos da pista, em pixels de arte do HUD (hctx: o buffer do HUD, ou o da pista quando as
+    // grades são iguais)
     function box(x, y, w, h, bg, border) {
       if (border) borda(x, y, w, h, border);
-      ctx.fillStyle = bg; ctx.fillRect(x * self.S, y * self.S, w * self.S, h * self.S);
+      hctx.fillStyle = bg; hctx.fillRect(x * self.S, y * self.S, w * self.S, h * self.S);
     }
     // borda de 1 pixel de arte por fora da caixa (x, y, w, h), sem os cantos
     function borda(x, y, w, h, cor) {
       var S = self.S;
-      ctx.fillStyle = cor; ctx.fillRect(x * S, (y - 1) * S, w * S, S); ctx.fillRect(x * S, (y + h) * S, w * S, S); ctx.fillRect((x - 1) * S, y * S, S, h * S); ctx.fillRect((x + w) * S, y * S, S, h * S);
+      hctx.fillStyle = cor; hctx.fillRect(x * S, (y - 1) * S, w * S, S); hctx.fillRect(x * S, (y + h) * S, w * S, S); hctx.fillRect((x - 1) * S, y * S, S, h * S); hctx.fillRect((x + w) * S, y * S, S, h * S);
     }
     // caixa do painel do topo (spec 3c §5, as caixas da 3a): contorno --sombra por fora, friso opcional entre a caixa e o
     // contorno (o ouro da posição) e bisel de 1 pixel de arte, claro em cima (--brilho-08) e escuro embaixo (--escuro-25)
@@ -24112,8 +24187,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var S = self.S;
       if (friso) { borda(x - 1, y - 1, w + 2, h + 2, C.sombra); box(x, y, w, h, bg, friso); } else box(x, y, w, h, bg, C.sombra);
       // bisel na mestra, sem alfa (guia §3 e a amostra): luz de cima na cor da linha, sombra embaixo
-      ctx.fillStyle = C.linha; ctx.fillRect(x * S, y * S, w * S, S);
-      ctx.fillStyle = C.sombra; ctx.fillRect(x * S, (y + h - 1) * S, w * S, S);
+      hctx.fillStyle = C.linha; hctx.fillRect(x * S, y * S, w * S, S);
+      hctx.fillStyle = C.sombra; hctx.fillRect(x * S, (y + h - 1) * S, w * S, S);
     }
     // volatil: texto que muda quase a cada quadro (relógio, km/h, distâncias), pintado fora do cache de texto
     // a fonte do texto da corrida (etapa 2.2 da direção de arte): 'g7', 'g9' ou 'g11' (Galmuri no tamanho nativo); um
@@ -24122,7 +24197,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     function fonteDe(f) { return typeof f === 'string' ? f : (f || 1) >= 3 ? null : (f === 2 ? 'g11' : 'g7'); }
     function text(str, x, y, color, f, align, shadow, volatil) {
       var fo = fonteDe(f);
-      return SP.drawText(ctx, str, x * self.S, y * self.S, { fonte: fo, scale: fo ? self.S : (f || 1) * self.S, color: color, align: align, shadow: shadow, volatil: volatil });
+      return SP.drawText(hctx, str, x * self.S, y * self.S, { fonte: fo, scale: fo ? self.S : (f || 1) * self.S, color: color, align: align, shadow: shadow, volatil: volatil });
     }
     function tw(str, f) { var fo = fonteDe(f); return fo ? SP.measureText(str, 1, fo) : SP.measureText(str, f || 1); }
     function digitColor(silk) { return hexLum(silk) > 0.5 ? C.tinta : C.texto; }
@@ -24148,8 +24223,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       text(small, 6 + tw(big, 'g11') + 1, y + h - 10, C.texto, 'g7');
       var sx = 3 + bwp + 2, segs = Math.max(6, Math.floor((gw - bwp - 6 + 1) / 4)), on = Math.round(stam * segs);   // enche a placa
       for (var s = 0; s < segs; s++) {
-        ctx.fillStyle = s < on ? col : C.sombra;
-        ctx.fillRect((sx + s * 4) * S, (y + 5) * S, 3 * S, (h - 10) * S);
+        hctx.fillStyle = s < on ? col : C.sombra;
+        hctx.fillRect((sx + s * 4) * S, (y + 5) * S, 3 * S, (h - 10) * S);
       }
       // estratégico: clima (vira com o Dado da Sorte) e piso; relógio e velocidade na 2ª coluna
       var wName = GD.WEATHERS[climaMostrado(self.simT)].name.toUpperCase();
@@ -24170,9 +24245,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         text(seta, ix, iy, C.texto2, 'g7', null, C.sombra);
         var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1, bx = ix + tw(seta, 'g7') + 2;
         for (var vb = 0; vb < 3; vb++) {
-          ctx.fillStyle = C.sombra; ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2 - 1) * S, 3 * S, (vb * 2 + 3) * S);
-          ctx.fillStyle = vb < nivel ? C.texto2 : C.sombra;
-          ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2) * S, 2 * S, (vb * 2 + 2) * S);
+          hctx.fillStyle = C.sombra; hctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2 - 1) * S, 3 * S, (vb * 2 + 3) * S);
+          hctx.fillStyle = vb < nivel ? C.texto2 : C.sombra;
+          hctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2) * S, 2 * S, (vb * 2 + 2) * S);
         }
         FX._stats.ventoHud = 'icone';
       }
@@ -24187,7 +24262,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // minimapa: o traçado visto de cima (curvas na cor da curva, subidas em ouro, retas na cor do piso) com
       // um ponto por cavalo na cor da raia; o seu é maior, com contorno claro, e vem por cima
       caixaPainel(mc.x, mc.y, mc.w, mc.h, C.painel);
-      FX.drawMiniMap(ctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: S, piso: pisoCor });
+      FX.drawMiniMap(hctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: S, piso: pisoCor });
     }
     // layout compacto (tela muito baixa, sem minimapa): a linha de placas de antes
     function drawHud(st, order) {
@@ -24208,8 +24283,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var col = stam > 0.5 ? C.ganho : stam > 0.25 ? C.ouro : C.perda;
       var on = Math.round(stam * segs);
       for (var s = 0; s < segs; s++) {
-        ctx.fillStyle = s < on ? col : C.sombra;
-        ctx.fillRect((sx + 4 + s * 4) * self.S, (y + h - 8) * self.S, 3 * self.S, 5 * self.S);
+        hctx.fillStyle = s < on ? col : C.sombra;
+        hctx.fillRect((sx + 4 + s * 4) * self.S, (y + h - 8) * self.S, 3 * self.S, 5 * self.S);
       }
       // relógio da corrida
       var tTxt = fmtClock(Math.min(self.simT, fTime[me])), kmh = Math.round(st.speed[me] * 3.6) + ' KM/H';
@@ -24227,8 +24302,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         text(seta, ix + Math.round((iw - tw(seta, 'g7')) / 2), y + 2, C.texto, 'g7');
         var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1;
         for (var vb = 0; vb < 3; vb++) {
-          ctx.fillStyle = vb < nivel ? C.texto : C.sombra;
-          ctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
+          hctx.fillStyle = vb < nivel ? C.texto : C.sombra;
+          hctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
         }
         FX._stats.ventoHud = 'icone';
       }
@@ -24292,7 +24367,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         width: W, height: H, cameraX: cam, pxPerMeter: ppm, camPx: self.camPx, lanes: n, laneTop: laneTop, laneH: laneH,
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
-        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudH : 0   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
+        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
+        placaK: self.placaK   // Grade 2: as placas do mundo ampliadas (inteiro), para não encolherem com a pista
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
@@ -24413,6 +24489,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       FX.drawFogFront(ctx, natO);
       FX._stats.camadas.push('natureza-frente');
       // segunda passada: etiquetas por cima de todos os cavalos
+      // Grade 2: daqui para baixo tudo é HUD e texto da pista, em pixels de arte do HUD (hctx; box, text e as funções do
+      // fx.js recebem hctx). O que veio da pista (cavalos visíveis, "◀VOCÊ", "Nº", setas) é convertido uma vez aqui
+      if (hudDireto) {
+        // a pista pronta vai para a tela agora (ampliada sTela vezes), e o resto do quadro é pintado por cima dela
+        vctx.setTransform(1, 0, 0, 1, 0, 0);
+        vctx.drawImage(buf, 0, 0, cv.width, cv.height);
+        vctx.setTransform(self.sHud, 0, 0, self.sHud, 0, 0);
+        vis = vis.map(visHud);
+        // "◀VOCÊ": 3 à frente do focinho e o meio da etiqueta (y − 2 + 5,5) na mesma altura dele, em pixels do HUD
+        if (youTag) { youTag.x = paraHud(youTag.x - 3) + 3; youTag.y = Math.round((youTag.y + 3.5) / self.kHud - 3.5); }
+        badges.forEach(function (b) { b.x = paraHud(b.x); b.y = paraHud(b.y); });
+        tagsR.forEach(function (tg) { tg.y = paraHud(tg.y); }); tagsL.forEach(function (tg) { tg.y = paraHud(tg.y); });
+      }
       caixasPista = [];
       FX._stats.camadas.push('etiquetas');
       badges.forEach(function (b) {
@@ -24446,7 +24535,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (lCaixa && !lugarFaixa.embaixo) tagsTopo = Math.max(tagsTopo || 0, lCaixa.y + lCaixa.h + 2);
       var tagsObst = [dCaixa && lugarDado.embaixo ? dCaixa : null, lCaixa && lugarFaixa.embaixo ? lCaixa : null];
       layoutTags(tagsR, true, tagsTopo, tagsObst); layoutTags(tagsL, false, tagsTopo, tagsObst);
-      if (self.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      // o clarão cobre o canvas inteiro, por cima da pista e das etiquetas (em pixels do HUD, até passar das bordas)
+      if (self.flash > 0) {
+        hctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')';
+        if (hudDireto) hctx.fillRect(0, 0, Math.ceil(cv.width / self.sHud), Math.ceil(cv.height / self.sHud)); else hctx.fillRect(0, 0, W, H);
+      }
       self.voceRect = null;
       if (dItem) drawDadosNaPista(dItem, vis, youTag, dCaixa);
       drawHud(st, order);
@@ -24456,20 +24549,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         box(bx2, by2, bw, 11, C.sombra, C.ouro);
         text(bt, bx2 + 3, by2 + 2, C.ouro);
       } else if (dItem) {
-        FX.drawDiceBanner(ctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
+        FX.drawDiceBanner(hctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
       }
-      if (lCaixa) FX.drawPlaceBanner(ctx, lCaixa, self.lugar.cor, S);
+      if (lCaixa) FX.drawPlaceBanner(hctx, lCaixa, self.lugar.cor, S);
       if (self.phase !== 'contagem') drawSkillsNaPista(vis, youTag, dItem, dCaixa, foto, lCaixa);
       if (self.phase === 'contagem') {
         var c = Math.ceil(self.count / (reduced() ? 0.4 : 0.8));
         var label = c >= 3 ? '3' : c === 2 ? '2' : c === 1 ? '1' : 'JÁ!';
         // Galmuri14 (maiúscula de 14, guia §6: título maior numa fonte maior, nunca ampliada); 4 de acento (o Á) em cima
         var cw = tw(label, 'g14');
-        var cy = lay.laneTopArt + Math.round((n * lay.laneArt) / 2) - 7;
+        var cy = paraHud(lay.laneTopArt + Math.round((n * lay.laneArt) / 2)) - 7;   // no meio da pista (em pixels do HUD)
         var cx = Math.round(lay.artW / 2);
         box(cx - Math.round(cw / 2) - 5, cy - 7, cw + 11, 7 + 14 + 6, C.painel, C.ouro);
         text(label, cx, cy, C.ouro, 'g14', 'center', C.sombra);
       }
+      if (hudDireto) vctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     // Faixa grande no centro com o nome da skill do jogador (1,5·escala cada; duas ao mesmo tempo entram em
@@ -24502,11 +24596,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (lCaixa && !lugarFaixa.embaixo) fyy = Math.max(fyy, lCaixa.y + lCaixa.h + 2);
         var esc0 = (t - fx0.a) / fx0.item.escala, af = esc0 > FX.BALAO.dur - 0.3 ? Math.max(0, (FX.BALAO.dur - esc0) / 0.3) : 1;
         var cor = FX.rankMax(fx0.item) ? C.ouro : ({ fogo: C.fogo, agua: C.agua, grama: C.ganho })[fx0.item.element] || C.ouro;
-        ctx.globalAlpha = af;
+        hctx.globalAlpha = af;
         box(fxx, fyy, fw, fh, C.painel, cor);
-        if (bl.icone) FX.drawIconPng(ctx, skId, bl.iconX * S, (fyy + bl.iconDy) * S, 8, S);   // 1:1 (nada ampliado)
+        if (bl.icone) FX.drawIconPng(hctx, skId, bl.iconX * S, (fyy + bl.iconDy) * S, 8, S);   // 1:1 (nada ampliado)
         text(ft, bl.textX, fyy + bl.textDy, C.texto, fs, 'center', C.sombra);
-        ctx.globalAlpha = 1;
+        hctx.globalAlpha = 1;
         faixa = { x: fxx - 1, y: fyy - 1, w: fw + 2, h: fh + 2 };
         FX._stats.faixaSkill = ft;
       }
@@ -24535,10 +24629,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var novo = lista[lista.length - 1];
         var linhas = novo.kind === 'skill' ? FX.linhasBalao(novo, FX.BALAO.textoMax, self.linhasBalao) : null;   // com o rank em romano (II a V)
         var h0 = FX.balloonSize(novo, 0, linhas).h;
-        var y0 = lay.laneTopArt + v.j * lay.laneArt - (v.sobe || 0), y1 = y0 + lay.laneArt;
+        var rh = raiaHud(v.j, v.sobe), y0 = rh[0], y1 = rh[1];   // a faixa da raia em pixels do HUD
         // na altura do jóquei (como o "◀VOCÊ"), mas sempre dentro da faixa da raia (o de duas linhas, que só existe em
         // raia de BALAO.h2 + 3 ou mais, pode subir até 2 px abaixo do topo dela)
-        var by = Math.max(y0 + (h0 > 11 ? 2 : 3), Math.min(y1 - h0 - 1, Math.round(v.y / S) + 1));
+        // (com a pista mais fina, o MEIO do balão fica na altura do cavalo em que ficava: v.pista é o cavalo na pista)
+        var byCav = v.pista ? Math.round((v.pista.y + 1 + h0 / 2) / self.kHud - h0 / 2) : Math.round(v.y / S) + 1;
+        var by = Math.max(y0 + (h0 > 11 ? 2 : 3), Math.min(y1 - h0 - 1, byCav));
         var bx;
         if (v.j === me && youTag) { var yb = youTagBox(youTag); bx = yb.x + yb.w + 4; }
         else bx = Math.round((v.x + (v.an.nose[0] + 3) * S) / S) + 4;
@@ -24561,7 +24657,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
             var tentaP = { x: bx + desvio, y: by, w: sz.w, h: sz.h };
             if (desvio > 0 && tentaP.x >= minX && tentaP.x + tentaP.w <= lay.artW && !todosB.some(function (ob) { return bate(tentaP, ob); })) {
               baloesAgora[chaveB] = desvio;
-              if (FX.drawBalloon(ctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
+              if (FX.drawBalloon(hctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
                 FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: tentaP.x, y: tentaP.y, w: tentaP.w, h: tentaP.h, y0: y0, y1: y1 });
               }
               bx = tentaP.x + tentaP.w + 2; ant = tentaP;
@@ -24598,7 +24694,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           // no de texto): então ele e os mais velhos ficam de fora
           if (ant && (bate(r, ant) || r.x < ant.x)) break;
           if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
-          if (FX.drawBalloon(ctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
+          if (FX.drawBalloon(hctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
             FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
           }
           bx = r.x + r.w + 2; ant = r;
@@ -24632,19 +24728,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var lay = self.lay, S = self.S, v = null, k;
       for (k = 0; k < vis.length; k++) if (vis[k].j === me) v = vis[k];
       if (!v) return { embaixo: false, cavalo: null, sobe: null };
-      var sobeMin = v.sobe, sobeMax = v.sobe;
+      // (o sobe-e-desce é da pista: medido em pixels dela, com as âncoras dela, e convertido para os do HUD, para cima)
+      var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
-        var hoof = sample(t).pos[me] - (v.an.nose[0] - 20) / self.ppmArt;
+        var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
         var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
+      var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);
       // subir sobeMax − v.sobe leva o topo para cima; descer até sobeMin leva a base para baixo
-      var c = { x: v.caixa.x / S, y: v.caixa.y / S - (sobeMax - v.sobe) - 1, w: v.caixa.w / S, h: v.caixa.h / S + (sobeMax - sobeMin) + 2 };
+      var c = { x: v.caixa.x / S, y: v.caixa.y / S - acima - 1, w: v.caixa.w / S, h: v.caixa.h / S + curso + 2 };
       function area(b, o) {
         var w = Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x), h = Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y);
         return w > 0 && h > 0 ? w * h : 0;
       }
-      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - (sobeMax - v.sobe), w: o.w, h: o.h + (sobeMax - sobeMin) }; });
+      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - acima, w: o.w, h: o.h + curso }; });
       function cobre(b) {
         var a = area(b, c);
         for (var q = 0; obst && q < obst.length; q++) if (obst[q]) a += area(b, obst[q]);
@@ -24709,7 +24807,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       arr.forEach(function (r) {
         var est = FX.diceState(item, self.simT, red, r.j), win = r.j === item.winner;
         var x0 = r.x - r.dx, y0 = r.y - r.dy + topo;
-        var num = FX.drawDice(ctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
+        var num = FX.drawDice(hctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
         caixasPista.push({ x: r.x, y: r.y + topo, w: r.w, h: r.h });
         FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: x0, y: y0, w: r.pw, h: r.ph, caixa: { x: r.x, y: r.y + topo, w: r.w, h: r.h } });
       });
@@ -24815,7 +24913,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var tDes = window.performance.now();
       FX.beginFrame();
       draw(st, order);
-      vctx.drawImage(buf, 0, 0, cv.width, cv.height);   // a única cópia do quadro para a tela, ampliada s vezes
+      // a única cópia do quadro para a tela, ampliada sTela vezes (com a pista mais fina que a interface, o draw() já a
+      // fez, antes de pintar o HUD por cima)
+      if (!hudDireto) vctx.drawImage(buf, 0, 0, cv.width, cv.height);
       FX.endFrame(window.performance.now() - tDes, now);
       
     }

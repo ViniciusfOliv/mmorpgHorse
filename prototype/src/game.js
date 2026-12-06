@@ -112,6 +112,18 @@
   // palco de 324); a 360x780 a linha de abas da ficha ainda fica inteira acima da barra de abas do app (folga de 97 px)
   var PORTRAIT_SCALE_GRANDE = 6;
   var CANVAS_MAX_PX = 1500000;   // teto (pixels) do canvas da corrida antes de desenhar numa escala menor
+  // Grade da pista ("Grade 2", decisão do Vinicius em 2026-12-06, depois de testar no DEV): a pista (cavalos, cenário e
+  // efeitos do mundo) é desenhada GRADE_PISTA degraus mais fina que a grade da interface, sempre inteira e nunca abaixo
+  // de 2 pixels do aparelho por pixel de arte (tela que já está em 2 ou menos não muda). O cavalo do lote 96 (~116 px de
+  // arte de largura) é sempre desenhado 1:1 na grade de arte: afastar a câmera não o diminui; a grade mais fina sim, sem
+  // perder nitidez. O HUD e os textos da pista continuam na grade da interface (createRaceView, layout): é a exceção
+  // escrita do guia de arte §2. sInterface = pixels do aparelho por pixel de arte da interface; menos = quantos degraus
+  // (0 a 2; fora disso, o padrão do jogo). Vale em toda corrida do createRaceView (normal, treino AFK, ginásio, solo).
+  var GRADE_PISTA = 2, GRADE_PISTA_PISO = 2;
+  function gradeDaPista(sInterface, menos) {
+    var m = inteiroOu(Number(menos), GRADE_PISTA, 0, 2);
+    return sInterface <= GRADE_PISTA_PISO ? sInterface : Math.max(GRADE_PISTA_PISO, sInterface - m);
+  }
 
   // Movimento: opção "Animações" do Perfil (state.settings.motion). 'sistema' (padrão) segue o
   // prefers-reduced-motion do aparelho; 'completas' e 'reduzidas' mandam. Toda checagem de movimento do
@@ -786,9 +798,10 @@
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
     // modo DEV (só com DEV_MODE): gaveta, confirmação do "Zerar" e valores armados para a próxima corrida
-    // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (0 = a do jogo); solo: a corrida
+    // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (2 = a do jogo; 0 = a antiga, a
+    // da interface); solo: a corrida
     // solo de avaliação do galope que está na tela (null fora dela) e soloPref: as escolhas dela para a próxima
-    dev: { aberto: false, ouroInf: true, cadencia: 'meio', grade: 0, regiao: '', msg: '', f: null, confirmZerar: false, solo: null, soloPref: null }, devNext: null };
+    dev: { aberto: false, ouroInf: true, cadencia: 'meio', grade: GRADE_PISTA, regiao: '', msg: '', f: null, confirmZerar: false, solo: null, soloPref: null }, devNext: null };
   var live = [];          // canvases animados da tela atual
   var raceView = null;
   var portraitQueue = [];
@@ -1517,9 +1530,10 @@
   // - A gaveta mora em #dev (fora de #tela): re-renderizar a tela não perde a rolagem dela; os campos
   //   ficam em ui.dev.f (lidos do DOM a cada mudança e antes de cada ação).
   // - Revisão do galope (2026-12-06): a "Corrida solo (avaliar galope)" (ver "Corrida solo de avaliação do galope",
-  //   mais abaixo; também por ?dev=1&solo=1), a 4ª cadência "real" (RaceFx.passadasReais) e a grade da pista mais fina
-  //   (ui.dev.grade, devGradeCorrida). O jogo de produção não tem nenhuma das três: continua na cadência "meio" e na
-  //   grade da interface.
+  //   mais abaixo; também por ?dev=1&solo=1), a 4ª cadência "real" (RaceFx.passadasReais) e o seletor da grade da pista
+  //   (ui.dev.grade). O jogo de produção não tem a corrida solo nem a cadência "real" (continua na "meio"); a grade da
+  //   pista 2 degraus mais fina virou o padrão do jogo em 2026-12-06 (gradeDaPista, GRADE_PISTA), e o seletor do DEV
+  //   ficou só para comparar com a −1 e com a antiga.
   // As funções puras (cavalo, peça, condições, vento, seed, Ouro) estão em dev.js.
   // ===========================================================================
   var DEV_SKILL_VAGAS = 5;   // selects de skill na gaveta (o máximo de vagas, Mítico)
@@ -1871,10 +1885,11 @@
       '<div class="dev-campos dev-campos--1">' + devSelect('cadencia', 'Cadência do galope', [['meio', 'Meio-termo (padrão do jogo)'],
         ['natural', 'Natural (casco patina)'], ['casada', 'Casada com o chão (casco não patina; pernas bem mais rápidas)'],
         ['real', 'Real (2,0 a 2,6 passadas por segundo, como um cavalo de verdade; casco patina mais)']], ui.dev.cadencia) + '</div>' +
-      // a grade da pista (revisão do galope, 2026-12-06): um ou dois degraus mais fina que a da interface, para o cavalo
-      // ficar menor na tela sem perder nitidez; nunca abaixo de 2 pixels do aparelho por pixel de arte. Fica até mudar
-      '<div class="dev-campos dev-campos--1">' + devSelect('grade', 'Grade da pista (tamanho do cavalo na tela)', [['0', 'Normal (padrão do jogo)'],
-        ['1', '−1 (um degrau mais fina: cavalo menor)'], ['2', '−2 (dois degraus: menor ainda)']], String(ui.dev.grade)) + '</div>' +
+      // a grade da pista (revisão do galope, 2026-12-06): o jogo usa a −2 (dois degraus mais fina que a da interface, o
+      // cavalo menor na tela sem perder nitidez; nunca abaixo de 2 pixels do aparelho por pixel de arte). Aqui dá para
+      // comparar com a −1 e com a antiga (a da interface). Fica até mudar
+      '<div class="dev-campos dev-campos--1">' + devSelect('grade', 'Grade da pista (tamanho do cavalo na tela)', [['2', '−2 (padrão do jogo)'],
+        ['1', '−1 (um degrau mais fina)'], ['0', 'Normal (antiga: a grade da interface)']], String(ui.dev.grade)) + '</div>' +
       // o cenário das corridas (só desenho; a animação ambiente de cada região): fica até mudar de novo
       '<div class="dev-campos dev-campos--1">' + devSelect('regiao', 'Cenário das corridas', [['', 'O da pista (padrão do jogo)']].concat(
         Object.keys(window.__REGIOES || {}).map(function (r) { return [r, (window.__REGIOES[r] && window.__REGIOES[r].nome) || r]; })), ui.dev.regiao) + '</div>' +
@@ -2118,17 +2133,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Grade da pista (revisão do galope, 2026-12-06; só no modo DEV, até o dono do jogo decidir)
+  // Grade da pista: o seletor do modo DEV (revisão do galope, 2026-12-06)
   // ---------------------------------------------------------------------------
-  // O cavalo do lote 96 tem ~116 px de arte de largura e é sempre desenhado 1:1 na grade de arte: afastar a câmera não o
-  // diminui. O que diminui sem perder nitidez é a grade da pista mais fina: sTela (pixels do aparelho por pixel de arte,
-  // a grade da interface) menos 1 ou 2 degraus, sempre inteira e nunca abaixo de 2 (em tela que já está em 2, não muda).
-  // O texto desenhado no canvas (placas, balões, nomes) encolhe junto: por isso ainda não é o padrão do jogo.
-  var DEV_GRADE_NOME = ['Normal', '−1', '−2'];
-  function devGradeCorrida(sTela, menos) {
-    var m = inteiroOu(Number(menos), 0, 0, 2);
-    return sTela <= 2 ? sTela : Math.max(2, sTela - m);
-  }
+  // A regra é do jogo (gradeDaPista, no topo: a −2 é o padrão desde 2026-12-06); aqui ficam só os nomes das opções do
+  // seletor (o índice é quantos degraus a pista fica mais fina que a interface), para comparar com a −1 e com a antiga.
+  var DEV_GRADE_NOME = ['Normal (antiga)', '−1', '−2 (padrão do jogo)'], DEV_GRADE_ORDEM = [2, 1, 0];
 
   // ---------------------------------------------------------------------------
   // Corrida solo de avaliação do galope (revisão do galope, 2026-12-06; só no modo DEV)
@@ -2143,14 +2152,14 @@
   // 1 quadro do molde para trás e para a frente (teclado: P ou espaço, ← e →), porte, cadência e grade da pista. O
   // mostrador (createRaceView, soloMostra) diz o quadro e o ciclo que estão na tela.
   // ui.dev.solo = { L, ciclo, vel, pausa, passo, porte, cadencia, grade } enquanto a corrida solo está na tela (go() tira
-  // ao sair); as escolhas ficam em ui.dev.soloPref para a próxima. Padrões: porte padrão, ciclo automático, ×1, e — só
-  // aqui, para o dono comparar — a cadência "real" e a grade −1 (o jogo continua em "meio" e na grade normal).
+  // ao sair); as escolhas ficam em ui.dev.soloPref para a próxima. Padrões: porte padrão, ciclo automático, ×1, a grade
+  // do jogo (−2) e — só aqui, para o dono comparar — a cadência "real" (o jogo continua em "meio").
   var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'] };
   var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
     extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
   var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
   function devSoloPref() {
-    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: 1 };
+    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA };
     return ui.dev.soloPref;
   }
   function devSoloMonta(p) {
@@ -2201,9 +2210,9 @@
       '<div class="dev-campos">' +
         sel('porte', 'Porte', portes, S.porte) +
         sel('cadencia', 'Cadência', DEV_SOLO.cadencias.map(function (c) { return [c, DEV_CADENCIA_NOME[c]]; }), S.cadencia) +
-        sel('grade', 'Grade', DEV_GRADE_NOME.map(function (g, i) { return [String(i), g]; }), String(S.grade)) +
+        sel('grade', 'Grade', DEV_GRADE_ORDEM.map(function (i) { return [String(i), DEV_GRADE_NOME[i]]; }), String(S.grade)) +
       '</div>' +
-      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina (cavalo menor).</p>' +
+      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo).</p>' +
     '</section>';
   }
   var DEV_CADENCIA_NOME = { real: 'Real (2,0–2,6 passadas/s)', meio: 'Meio-termo (a do jogo)', natural: 'Natural', casada: 'Casada com o chão' };
@@ -2237,7 +2246,7 @@
     p = devSoloPref();
     if (k === 'porte' && GD.PORTES.valores.indexOf(e.target.value) >= 0) { p.porte = e.target.value; devSoloAbre(); }
     else if (k === 'cadencia' && DEV_SOLO.cadencias.indexOf(e.target.value) >= 0) S.cadencia = p.cadencia = e.target.value;
-    else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), 0, 0, 2); if (raceView) raceView.relayout(); }
+    else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), GRADE_PISTA, 0, 2); if (raceView) raceView.relayout(); }
   });
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2278,8 +2287,8 @@
         return;
       }
       if (k === 'grade') {
-        ui.dev.grade = inteiroOu(Number(e.target.value), 0, 0, 2);
-        ui.dev.msg = 'Grade da pista: ' + DEV_GRADE_NOME[ui.dev.grade] + (ui.dev.grade ? ' (vale nas próximas corridas deste modo DEV; em tela que já usa 2 pixels do aparelho por pixel de arte, não muda).' : ' (a do jogo).');
+        ui.dev.grade = inteiroOu(Number(e.target.value), GRADE_PISTA, 0, 2);
+        ui.dev.msg = 'Grade da pista: ' + DEV_GRADE_NOME[ui.dev.grade] + ' (vale nas próximas corridas deste modo DEV; em tela que já usa 2 pixels do aparelho por pixel de arte, as três são iguais).';
         renderDev();
         return;
       }
@@ -6775,8 +6784,16 @@
     var tela = root.querySelector('.tela--corrida');
     // a corrida desenha num canvas do tamanho da arte (etapa 2.1 da direção de arte, guia §2 e §9): 1 pixel de arte = 1
     // pixel do buffer (self.S = 1, o molde do cavalo 1:1), e cada quadro é copiado para o canvas da tela com um drawImage
-    // só, ampliado s vezes (s inteiro, a grade da interface), sem suavização
+    // só, ampliado sTela vezes (inteiro: a grade da pista, gradeDaPista), sem suavização.
+    // Grade 2 (2026-12-06): a pista é mais fina que a interface, e o HUD e os textos da pista (placar, fôlego, minimapa,
+    // relógio, "◀VOCÊ", "Nº", setas, balões, faixas, Dado, contagem) continuam na grade da INTERFACE, para ficarem do
+    // tamanho de sempre na tela. Com as grades diferentes (hudDireto), o quadro da pista é copiado para a tela ANTES do
+    // HUD, e o HUD é desenhado direto no canvas da tela (hctx = vctx) com a transformação inteira sHud: 1 unidade = 1
+    // pixel de arte da interface = sHud pixels do aparelho, em coordenadas inteiras e sem suavização (nítido como a cópia,
+    // e sem um 2º buffer nem uma 2ª cópia do canvas inteiro por quadro). Com as duas grades iguais (tela que já está em
+    // 2 pixels do aparelho por pixel de arte) hctx é o próprio ctx, e o quadro sai como sempre saiu.
     var vctx = cv.getContext('2d'), buf = document.createElement('canvas'), ctx = buf.getContext('2d');
+    var hctx = ctx, hudDireto = false;
     var hud = {
       feed: root.querySelector('#feed'), pular: root.querySelector('#btn-pular'), anuncio: root.querySelector('#anuncio'),
       clima: root.querySelector('#clima-atual'),
@@ -6954,41 +6971,65 @@
       var cs = appEl ? getComputedStyle(appEl) : null;
       var padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 16;
       var cssH = Math.max(150, (window.innerHeight || 700) - padY - other);
-      // a grade da corrida: s pixels do aparelho por pixel de arte, a mesma regra da interface (aplicaGrade: pelo menos
-      // 240 de largura e 300 de altura da janela em pixels de arte), e a cena com a largura e a altura que sobram
+      // a grade da interface: sInterface pixels do aparelho por pixel de arte (a regra do aplicaGrade: pelo menos 240 de
+      // largura e 300 de altura da janela em pixels de arte). É a grade do HUD e dos textos da pista (sHud)
       var sInterface = Math.max(1, Math.min(Math.floor(cssW * r / 240), Math.floor((window.innerHeight || 700) * r / 300)));
-      // sTela = a grade da pista. No jogo é a da interface; o modo DEV pode deixá-la 1 ou 2 degraus mais fina (cavalo
-      // menor na tela, ainda 1:1 e nítido), e então a raia cresce na mesma proporção (26 px de arte na grade da
-      // interface): o chão repete o ladrilho e cobre a altura
-      var sTela = sInterface;
+      // sTela = a grade da pista (gradeDaPista): no jogo, 2 degraus mais fina que a da interface (cavalo menor na tela,
+      // ainda 1:1 e nítido), nunca abaixo de 2; o modo DEV pode escolher a −1 ou a antiga para comparar
+      var menos = GRADE_PISTA;
       /*@dev:inicio*/
-      if (DEV_MODE) sTela = devGradeCorrida(sInterface, solo ? solo.grade : ui.dev.grade);
+      if (DEV_MODE) menos = solo ? solo.grade : ui.dev.grade;
       /*@dev:fim*/
-      var raiaMax = Math.round(26 * sInterface / sTela);
-      var artW = Math.floor(cssW * r / sTela), artH = Math.floor(cssH * r / sTela);
-      var compact = artH < 190;
-      var mini = compact ? null : miniCaixa(artW);
+      var sTela = gradeDaPista(sInterface, menos);
+      // kH = pixels da pista por pixel do HUD (1, 1,5, 2...): tudo o que é medido "na tela" (a altura do HUD, o teto e o
+      // piso da raia, o teto da cena) é multiplicado por ele; o que é arte do mundo (a faixa de cenário colada na pista, o
+      // capim do primeiro plano, os cavalos) fica em pixels da pista, sem esticar
+      var kH = sInterface / sTela;
+      var artW = Math.floor(cssW * r / sTela), artH = Math.floor(cssH * r / sTela);   // a pista que cabe, em pixels dela
+      var hudW = Math.floor(artW * sTela / sInterface), hudAlt = Math.floor(artH * sTela / sInterface);   // e em pixels do HUD
+      var compact = hudAlt < 190;
+      var mini = compact ? null : miniCaixa(hudW);
       var hudH = compact ? 15 : Math.max(20 + n, mini.y + mini.h + 2);
+      var hudHP = Math.ceil(hudH * kH);   // a altura do HUD em pixels da pista
       // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 de cima do teto do topo (a altura da
       // cena fica a mesma quando o topo está no teto)
       var bottom = compact ? 8 : 22;
-      var minTop = hudH + (compact ? 12 : 30);
-      var lane = clamp(Math.floor((artH - bottom - minTop) / n), compact ? 12 : 13, raiaMax);
-      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, minTop + 62));
+      var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
+      var minTop = hudHP + faixaCena;
+      // a raia tem na tela a altura de sempre (13 a 26 pixels da interface; 12 no compacto): em pixels da pista, kH vezes
+      // (o chão repete o ladrilho e cobre a altura)
+      var raiaMin = Math.round((compact ? 12 : 13) * kH), raiaMax = Math.round(26 * kH);
+      var lane = clamp(Math.floor((artH - bottom - minTop) / n), raiaMin, raiaMax);
+      // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário +
+      // 62 + capim, vezes kH). O cenário não estica: as camadas ficam presas ao topo da pista e o que sobra em cima é céu
+      // (Sprites.ceuRegiao enche até o topo com a 1ª faixa). Com kH = 1 é o minTop + 62 de sempre
+      var topMax = Math.round((hudH + faixaCena + 62 + bottom) * kH) - bottom;
+      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, topMax));
+      var H = top + n * lane + bottom;
+      // lay mistura as duas grades, e cada campo diz a sua: artW, artH, hudH e mini são do HUD (pixels de arte da
+      // interface; é neles que o HUD, as faixas, os balões e as etiquetas são arranjados); laneArt, laneTopArt, maxLift,
+      // arcoK, pistaW, pistaH e hudHPista são da pista (pixels de arte dela). kHud = pixels da pista por pixel do HUD
       var pick = {
-        k: sTela, S: sTela, artW: artW, artH: top + n * lane + bottom, laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
-        maxLift: clamp(top - hudH - 12, 4, 24),   // a subida não invade o HUD
+        k: sTela, S: sTela, artW: Math.floor(artW * sTela / sInterface), artH: Math.floor(H * sTela / sInterface), laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
+        kHud: kH, pistaW: artW, pistaH: H, hudHPista: hudHP, laneHud: Math.floor(lane / kH),
+        maxLift: clamp(top - hudHP - 12, 4, 24),   // a subida não invade o HUD
         // arco da curva: o cavalo da raia 1 (pés em top + lane − 3, sprite de FOOT_Y + 1 de altura) não sai
         // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte
         arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, FX.CURVA.tela) / FX.CURVA.tela
       };
-      self.S = 1; self.sTela = sTela; self.lay = pick; pick.reducao = 1;
+      self.S = 1; self.sTela = sTela; self.sHud = sInterface; self.kHud = kH; self.lay = pick; pick.reducao = 1;
       // nome da skill dos balões em duas linhas só quando o balão alto (BALAO.h2) cabe na raia com a folga de cima (2)
-      // e de baixo (1); senão o nome curto numa linha (spec 3c §5)
-      self.linhasBalao = pick.laneArt >= FX.BALAO.h2 + 3 ? 2 : 1;
-      self.W = pick.artW; self.H = pick.artH;
+      // e de baixo (1); senão o nome curto numa linha (spec 3c §5). O balão é do HUD: a raia conta em pixels dele
+      self.linhasBalao = pick.laneHud >= FX.BALAO.h2 + 3 ? 2 : 1;
+      self.W = pick.pistaW; self.H = pick.pistaH;
       buf.width = self.W; buf.height = self.H;
       ctx.imageSmoothingEnabled = false;
+      // o HUD e os textos direto no canvas da tela só quando as grades diferem
+      hudDireto = kH !== 1; hctx = hudDireto ? vctx : ctx;
+      // placas do mundo (distância, CURVA, SUBIDA, LARGADA, CHEGADA e o poste de chegada; Sprites.drawTrack): ficam na
+      // camada da pista (atrás dos cavalos), ampliadas um número inteiro de vezes para não encolherem com ela: o inteiro
+      // mais perto de kH (1,5 vira 2: num celular deitado, a 1× a letra ficava com menos de 5 px de CSS)
+      self.placaK = Math.max(1, Math.round(kH));
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -7005,6 +7046,30 @@
       ajustaFeed();
     }
     layout();
+    // pixels da pista -> pixels do HUD (o inteiro mais perto; paraHudCima arredonda para cima, para caixas e folgas). Com
+    // as grades iguais, a identidade (nem arredonda: os números ficam os de sempre)
+    function paraHud(v) { return self.kHud === 1 ? v : Math.round(v / self.kHud); }
+    function paraHudCima(v) { return self.kHud === 1 ? v : Math.ceil(v / self.kHud - 1e-9); }
+    // a caixa de um desenho da pista (x, y, w, h) em pixels do HUD: a menor caixa inteira que a cobre
+    function caixaHud(c) {
+      if (self.kHud === 1) return c;
+      var k = self.kHud, x0 = Math.floor(c.x / k + 1e-9), y0 = Math.floor(c.y / k + 1e-9);
+      return { x: x0, y: y0, w: Math.ceil((c.x + c.w) / k - 1e-9) - x0, h: Math.ceil((c.y + c.h) / k - 1e-9) - y0 };
+    }
+    // um cavalo visível (a entrada de vis, em pixels da pista) como o HUD o vê: posição, caixa e âncoras em pixels do
+    // HUD; .pista guarda a entrada original (o sobe-e-desce da janela de um Dado é medido na pista, decideLugar)
+    function visHud(v) {
+      if (self.kHud === 1) return v;
+      var k = self.kHud;
+      function pt(a) { return a ? [a[0] / k, a[1] / k] : a; }
+      return { j: v.j, x: paraHud(v.x), y: paraHud(v.y), caixa: caixaHud(v.caixa), sobe: paraHud(v.sobe),
+        an: { nose: pt(v.an.nose), saddle: pt(v.an.saddle), rear: pt(v.an.rear) }, pista: v };
+    }
+    // a faixa vertical da raia j (com o sobe-e-desce sobe, já em pixels do HUD) em pixels do HUD: [topo, pé]
+    function raiaHud(j, sobe) {
+      var lay = self.lay;
+      return [paraHud(lay.laneTopArt + j * lay.laneArt) - (sobe || 0), paraHud(lay.laneTopArt + (j + 1) * lay.laneArt) - (sobe || 0)];
+    }
 
     function sample(t) {
       var out = { pos: new Array(n), speed: new Array(n), stamina: new Array(n) };
@@ -7162,15 +7227,16 @@
       hud.vizinhos.innerHTML = html;
     }
 
-    // ---- desenho em pixels de arte (A = escala)
+    // ---- desenho do HUD e dos textos da pista, em pixels de arte do HUD (hctx: o buffer do HUD, ou o da pista quando as
+    // grades são iguais)
     function box(x, y, w, h, bg, border) {
       if (border) borda(x, y, w, h, border);
-      ctx.fillStyle = bg; ctx.fillRect(x * self.S, y * self.S, w * self.S, h * self.S);
+      hctx.fillStyle = bg; hctx.fillRect(x * self.S, y * self.S, w * self.S, h * self.S);
     }
     // borda de 1 pixel de arte por fora da caixa (x, y, w, h), sem os cantos
     function borda(x, y, w, h, cor) {
       var S = self.S;
-      ctx.fillStyle = cor; ctx.fillRect(x * S, (y - 1) * S, w * S, S); ctx.fillRect(x * S, (y + h) * S, w * S, S); ctx.fillRect((x - 1) * S, y * S, S, h * S); ctx.fillRect((x + w) * S, y * S, S, h * S);
+      hctx.fillStyle = cor; hctx.fillRect(x * S, (y - 1) * S, w * S, S); hctx.fillRect(x * S, (y + h) * S, w * S, S); hctx.fillRect((x - 1) * S, y * S, S, h * S); hctx.fillRect((x + w) * S, y * S, S, h * S);
     }
     // caixa do painel do topo (spec 3c §5, as caixas da 3a): contorno --sombra por fora, friso opcional entre a caixa e o
     // contorno (o ouro da posição) e bisel de 1 pixel de arte, claro em cima (--brilho-08) e escuro embaixo (--escuro-25)
@@ -7178,8 +7244,8 @@
       var S = self.S;
       if (friso) { borda(x - 1, y - 1, w + 2, h + 2, C.sombra); box(x, y, w, h, bg, friso); } else box(x, y, w, h, bg, C.sombra);
       // bisel na mestra, sem alfa (guia §3 e a amostra): luz de cima na cor da linha, sombra embaixo
-      ctx.fillStyle = C.linha; ctx.fillRect(x * S, y * S, w * S, S);
-      ctx.fillStyle = C.sombra; ctx.fillRect(x * S, (y + h - 1) * S, w * S, S);
+      hctx.fillStyle = C.linha; hctx.fillRect(x * S, y * S, w * S, S);
+      hctx.fillStyle = C.sombra; hctx.fillRect(x * S, (y + h - 1) * S, w * S, S);
     }
     // volatil: texto que muda quase a cada quadro (relógio, km/h, distâncias), pintado fora do cache de texto
     // a fonte do texto da corrida (etapa 2.2 da direção de arte): 'g7', 'g9' ou 'g11' (Galmuri no tamanho nativo); um
@@ -7188,7 +7254,7 @@
     function fonteDe(f) { return typeof f === 'string' ? f : (f || 1) >= 3 ? null : (f === 2 ? 'g11' : 'g7'); }
     function text(str, x, y, color, f, align, shadow, volatil) {
       var fo = fonteDe(f);
-      return SP.drawText(ctx, str, x * self.S, y * self.S, { fonte: fo, scale: fo ? self.S : (f || 1) * self.S, color: color, align: align, shadow: shadow, volatil: volatil });
+      return SP.drawText(hctx, str, x * self.S, y * self.S, { fonte: fo, scale: fo ? self.S : (f || 1) * self.S, color: color, align: align, shadow: shadow, volatil: volatil });
     }
     function tw(str, f) { var fo = fonteDe(f); return fo ? SP.measureText(str, 1, fo) : SP.measureText(str, f || 1); }
     function digitColor(silk) { return hexLum(silk) > 0.5 ? C.tinta : C.texto; }
@@ -7214,8 +7280,8 @@
       text(small, 6 + tw(big, 'g11') + 1, y + h - 10, C.texto, 'g7');
       var sx = 3 + bwp + 2, segs = Math.max(6, Math.floor((gw - bwp - 6 + 1) / 4)), on = Math.round(stam * segs);   // enche a placa
       for (var s = 0; s < segs; s++) {
-        ctx.fillStyle = s < on ? col : C.sombra;
-        ctx.fillRect((sx + s * 4) * S, (y + 5) * S, 3 * S, (h - 10) * S);
+        hctx.fillStyle = s < on ? col : C.sombra;
+        hctx.fillRect((sx + s * 4) * S, (y + 5) * S, 3 * S, (h - 10) * S);
       }
       // estratégico: clima (vira com o Dado da Sorte) e piso; relógio e velocidade na 2ª coluna
       var wName = GD.WEATHERS[climaMostrado(self.simT)].name.toUpperCase();
@@ -7236,9 +7302,9 @@
         text(seta, ix, iy, C.texto2, 'g7', null, C.sombra);
         var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1, bx = ix + tw(seta, 'g7') + 2;
         for (var vb = 0; vb < 3; vb++) {
-          ctx.fillStyle = C.sombra; ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2 - 1) * S, 3 * S, (vb * 2 + 3) * S);
-          ctx.fillStyle = vb < nivel ? C.texto2 : C.sombra;
-          ctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2) * S, 2 * S, (vb * 2 + 2) * S);
+          hctx.fillStyle = C.sombra; hctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2 - 1) * S, 3 * S, (vb * 2 + 3) * S);
+          hctx.fillStyle = vb < nivel ? C.texto2 : C.sombra;
+          hctx.fillRect((bx + vb * 3) * S, (iy + 8 - vb * 2) * S, 2 * S, (vb * 2 + 2) * S);
         }
         FX._stats.ventoHud = 'icone';
       }
@@ -7253,7 +7319,7 @@
       // minimapa: o traçado visto de cima (curvas na cor da curva, subidas em ouro, retas na cor do piso) com
       // um ponto por cavalo na cor da raia; o seu é maior, com contorno claro, e vem por cima
       caixaPainel(mc.x, mc.y, mc.w, mc.h, C.painel);
-      FX.drawMiniMap(ctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: S, piso: pisoCor });
+      FX.drawMiniMap(hctx, mapa, st.pos, silksCores, me, { x: mc.x, y: mc.y, w: mc.w, h: mc.h, P: S, piso: pisoCor });
     }
     // layout compacto (tela muito baixa, sem minimapa): a linha de placas de antes
     function drawHud(st, order) {
@@ -7274,8 +7340,8 @@
       var col = stam > 0.5 ? C.ganho : stam > 0.25 ? C.ouro : C.perda;
       var on = Math.round(stam * segs);
       for (var s = 0; s < segs; s++) {
-        ctx.fillStyle = s < on ? col : C.sombra;
-        ctx.fillRect((sx + 4 + s * 4) * self.S, (y + h - 8) * self.S, 3 * self.S, 5 * self.S);
+        hctx.fillStyle = s < on ? col : C.sombra;
+        hctx.fillRect((sx + 4 + s * 4) * self.S, (y + h - 8) * self.S, 3 * self.S, 5 * self.S);
       }
       // relógio da corrida
       var tTxt = fmtClock(Math.min(self.simT, fTime[me])), kmh = Math.round(st.speed[me] * 3.6) + ' KM/H';
@@ -7293,8 +7359,8 @@
         text(seta, ix + Math.round((iw - tw(seta, 'g7')) / 2), y + 2, C.texto, 'g7');
         var nivel = ['calmo', 'brisa', 'ventania'].indexOf(vw.intensity) + 1;
         for (var vb = 0; vb < 3; vb++) {
-          ctx.fillStyle = vb < nivel ? C.texto : C.sombra;
-          ctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
+          hctx.fillStyle = vb < nivel ? C.texto : C.sombra;
+          hctx.fillRect((ix + 3 + vb * 3) * self.S, (y + h - 4 - vb * 2) * self.S, 2 * self.S, (vb * 2 + 2) * self.S);
         }
         FX._stats.ventoHud = 'icone';
       }
@@ -7358,7 +7424,8 @@
         width: W, height: H, cameraX: cam, pxPerMeter: ppm, camPx: self.camPx, lanes: n, laneTop: laneTop, laneH: laneH,
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
-        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudH : 0   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
+        curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
+        placaK: self.placaK   // Grade 2: as placas do mundo ampliadas (inteiro), para não encolherem com a pista
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
@@ -7479,6 +7546,19 @@
       FX.drawFogFront(ctx, natO);
       FX._stats.camadas.push('natureza-frente');
       // segunda passada: etiquetas por cima de todos os cavalos
+      // Grade 2: daqui para baixo tudo é HUD e texto da pista, em pixels de arte do HUD (hctx; box, text e as funções do
+      // fx.js recebem hctx). O que veio da pista (cavalos visíveis, "◀VOCÊ", "Nº", setas) é convertido uma vez aqui
+      if (hudDireto) {
+        // a pista pronta vai para a tela agora (ampliada sTela vezes), e o resto do quadro é pintado por cima dela
+        vctx.setTransform(1, 0, 0, 1, 0, 0);
+        vctx.drawImage(buf, 0, 0, cv.width, cv.height);
+        vctx.setTransform(self.sHud, 0, 0, self.sHud, 0, 0);
+        vis = vis.map(visHud);
+        // "◀VOCÊ": 3 à frente do focinho e o meio da etiqueta (y − 2 + 5,5) na mesma altura dele, em pixels do HUD
+        if (youTag) { youTag.x = paraHud(youTag.x - 3) + 3; youTag.y = Math.round((youTag.y + 3.5) / self.kHud - 3.5); }
+        badges.forEach(function (b) { b.x = paraHud(b.x); b.y = paraHud(b.y); });
+        tagsR.forEach(function (tg) { tg.y = paraHud(tg.y); }); tagsL.forEach(function (tg) { tg.y = paraHud(tg.y); });
+      }
       caixasPista = [];
       FX._stats.camadas.push('etiquetas');
       badges.forEach(function (b) {
@@ -7512,7 +7592,11 @@
       if (lCaixa && !lugarFaixa.embaixo) tagsTopo = Math.max(tagsTopo || 0, lCaixa.y + lCaixa.h + 2);
       var tagsObst = [dCaixa && lugarDado.embaixo ? dCaixa : null, lCaixa && lugarFaixa.embaixo ? lCaixa : null];
       layoutTags(tagsR, true, tagsTopo, tagsObst); layoutTags(tagsL, false, tagsTopo, tagsObst);
-      if (self.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      // o clarão cobre o canvas inteiro, por cima da pista e das etiquetas (em pixels do HUD, até passar das bordas)
+      if (self.flash > 0) {
+        hctx.fillStyle = 'rgba(255,255,255,' + (0.55 * self.flash / 0.3).toFixed(3) + ')';
+        if (hudDireto) hctx.fillRect(0, 0, Math.ceil(cv.width / self.sHud), Math.ceil(cv.height / self.sHud)); else hctx.fillRect(0, 0, W, H);
+      }
       self.voceRect = null;
       if (dItem) drawDadosNaPista(dItem, vis, youTag, dCaixa);
       drawHud(st, order);
@@ -7522,20 +7606,21 @@
         box(bx2, by2, bw, 11, C.sombra, C.ouro);
         text(bt, bx2 + 3, by2 + 2, C.ouro);
       } else if (dItem) {
-        FX.drawDiceBanner(ctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
+        FX.drawDiceBanner(hctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
       }
-      if (lCaixa) FX.drawPlaceBanner(ctx, lCaixa, self.lugar.cor, S);
+      if (lCaixa) FX.drawPlaceBanner(hctx, lCaixa, self.lugar.cor, S);
       if (self.phase !== 'contagem') drawSkillsNaPista(vis, youTag, dItem, dCaixa, foto, lCaixa);
       if (self.phase === 'contagem') {
         var c = Math.ceil(self.count / (reduced() ? 0.4 : 0.8));
         var label = c >= 3 ? '3' : c === 2 ? '2' : c === 1 ? '1' : 'JÁ!';
         // Galmuri14 (maiúscula de 14, guia §6: título maior numa fonte maior, nunca ampliada); 4 de acento (o Á) em cima
         var cw = tw(label, 'g14');
-        var cy = lay.laneTopArt + Math.round((n * lay.laneArt) / 2) - 7;
+        var cy = paraHud(lay.laneTopArt + Math.round((n * lay.laneArt) / 2)) - 7;   // no meio da pista (em pixels do HUD)
         var cx = Math.round(lay.artW / 2);
         box(cx - Math.round(cw / 2) - 5, cy - 7, cw + 11, 7 + 14 + 6, C.painel, C.ouro);
         text(label, cx, cy, C.ouro, 'g14', 'center', C.sombra);
       }
+      if (hudDireto) vctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     // Faixa grande no centro com o nome da skill do jogador (1,5·escala cada; duas ao mesmo tempo entram em
@@ -7568,11 +7653,11 @@
         if (lCaixa && !lugarFaixa.embaixo) fyy = Math.max(fyy, lCaixa.y + lCaixa.h + 2);
         var esc0 = (t - fx0.a) / fx0.item.escala, af = esc0 > FX.BALAO.dur - 0.3 ? Math.max(0, (FX.BALAO.dur - esc0) / 0.3) : 1;
         var cor = FX.rankMax(fx0.item) ? C.ouro : ({ fogo: C.fogo, agua: C.agua, grama: C.ganho })[fx0.item.element] || C.ouro;
-        ctx.globalAlpha = af;
+        hctx.globalAlpha = af;
         box(fxx, fyy, fw, fh, C.painel, cor);
-        if (bl.icone) FX.drawIconPng(ctx, skId, bl.iconX * S, (fyy + bl.iconDy) * S, 8, S);   // 1:1 (nada ampliado)
+        if (bl.icone) FX.drawIconPng(hctx, skId, bl.iconX * S, (fyy + bl.iconDy) * S, 8, S);   // 1:1 (nada ampliado)
         text(ft, bl.textX, fyy + bl.textDy, C.texto, fs, 'center', C.sombra);
-        ctx.globalAlpha = 1;
+        hctx.globalAlpha = 1;
         faixa = { x: fxx - 1, y: fyy - 1, w: fw + 2, h: fh + 2 };
         FX._stats.faixaSkill = ft;
       }
@@ -7601,10 +7686,12 @@
         var novo = lista[lista.length - 1];
         var linhas = novo.kind === 'skill' ? FX.linhasBalao(novo, FX.BALAO.textoMax, self.linhasBalao) : null;   // com o rank em romano (II a V)
         var h0 = FX.balloonSize(novo, 0, linhas).h;
-        var y0 = lay.laneTopArt + v.j * lay.laneArt - (v.sobe || 0), y1 = y0 + lay.laneArt;
+        var rh = raiaHud(v.j, v.sobe), y0 = rh[0], y1 = rh[1];   // a faixa da raia em pixels do HUD
         // na altura do jóquei (como o "◀VOCÊ"), mas sempre dentro da faixa da raia (o de duas linhas, que só existe em
         // raia de BALAO.h2 + 3 ou mais, pode subir até 2 px abaixo do topo dela)
-        var by = Math.max(y0 + (h0 > 11 ? 2 : 3), Math.min(y1 - h0 - 1, Math.round(v.y / S) + 1));
+        // (com a pista mais fina, o MEIO do balão fica na altura do cavalo em que ficava: v.pista é o cavalo na pista)
+        var byCav = v.pista ? Math.round((v.pista.y + 1 + h0 / 2) / self.kHud - h0 / 2) : Math.round(v.y / S) + 1;
+        var by = Math.max(y0 + (h0 > 11 ? 2 : 3), Math.min(y1 - h0 - 1, byCav));
         var bx;
         if (v.j === me && youTag) { var yb = youTagBox(youTag); bx = yb.x + yb.w + 4; }
         else bx = Math.round((v.x + (v.an.nose[0] + 3) * S) / S) + 4;
@@ -7627,7 +7714,7 @@
             var tentaP = { x: bx + desvio, y: by, w: sz.w, h: sz.h };
             if (desvio > 0 && tentaP.x >= minX && tentaP.x + tentaP.w <= lay.artW && !todosB.some(function (ob) { return bate(tentaP, ob); })) {
               baloesAgora[chaveB] = desvio;
-              if (FX.drawBalloon(ctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
+              if (FX.drawBalloon(hctx, tentaP.x * S, tentaP.y * S, S, item, t, q, q ? null : linhas)) {
                 FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: tentaP.x, y: tentaP.y, w: tentaP.w, h: tentaP.h, y0: y0, y1: y1 });
               }
               bx = tentaP.x + tentaP.w + 2; ant = tentaP;
@@ -7664,7 +7751,7 @@
           // no de texto): então ele e os mais velhos ficam de fora
           if (ant && (bate(r, ant) || r.x < ant.x)) break;
           if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
-          if (FX.drawBalloon(ctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
+          if (FX.drawBalloon(hctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
             FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
           }
           bx = r.x + r.w + 2; ant = r;
@@ -7698,19 +7785,21 @@
       var lay = self.lay, S = self.S, v = null, k;
       for (k = 0; k < vis.length; k++) if (vis[k].j === me) v = vis[k];
       if (!v) return { embaixo: false, cavalo: null, sobe: null };
-      var sobeMin = v.sobe, sobeMax = v.sobe;
+      // (o sobe-e-desce é da pista: medido em pixels dela, com as âncoras dela, e convertido para os do HUD, para cima)
+      var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
-        var hoof = sample(t).pos[me] - (v.an.nose[0] - 20) / self.ppmArt;
+        var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
         var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
+      var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);
       // subir sobeMax − v.sobe leva o topo para cima; descer até sobeMin leva a base para baixo
-      var c = { x: v.caixa.x / S, y: v.caixa.y / S - (sobeMax - v.sobe) - 1, w: v.caixa.w / S, h: v.caixa.h / S + (sobeMax - sobeMin) + 2 };
+      var c = { x: v.caixa.x / S, y: v.caixa.y / S - acima - 1, w: v.caixa.w / S, h: v.caixa.h / S + curso + 2 };
       function area(b, o) {
         var w = Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x), h = Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y);
         return w > 0 && h > 0 ? w * h : 0;
       }
-      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - (sobeMax - v.sobe), w: o.w, h: o.h + (sobeMax - sobeMin) }; });
+      var presas = (segue || []).filter(Boolean).map(function (o) { return { x: o.x, y: o.y - acima, w: o.w, h: o.h + curso }; });
       function cobre(b) {
         var a = area(b, c);
         for (var q = 0; obst && q < obst.length; q++) if (obst[q]) a += area(b, obst[q]);
@@ -7775,7 +7864,7 @@
       arr.forEach(function (r) {
         var est = FX.diceState(item, self.simT, red, r.j), win = r.j === item.winner;
         var x0 = r.x - r.dx, y0 = r.y - r.dy + topo;
-        var num = FX.drawDice(ctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
+        var num = FX.drawDice(hctx, x0 * S, y0 * S, S * (win ? maior : 1), item.rolls[r.j], est, win, self.simT, L.racers[r.j].silks);
         caixasPista.push({ x: r.x, y: r.y + topo, w: r.w, h: r.h });
         FX._stats.placas.push({ racer: r.j, numero: num, vencedor: win, fase: est.fase, x: x0, y: y0, w: r.pw, h: r.ph, caixa: { x: r.x, y: r.y + topo, w: r.w, h: r.h } });
       });
@@ -7926,7 +8015,9 @@
       var tDes = window.performance.now();
       FX.beginFrame();
       draw(st, order);
-      vctx.drawImage(buf, 0, 0, cv.width, cv.height);   // a única cópia do quadro para a tela, ampliada s vezes
+      // a única cópia do quadro para a tela, ampliada sTela vezes (com a pista mais fina que a interface, o draw() já a
+      // fez, antes de pintar o HUD por cima)
+      if (!hudDireto) vctx.drawImage(buf, 0, 0, cv.width, cv.height);
       FX.endFrame(window.performance.now() - tDes, now);
       /*@dev:inicio*/
       if (solo) soloMostra(st);

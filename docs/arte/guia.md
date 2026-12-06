@@ -47,9 +47,38 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   interface HTML, o CSS recebe `--px: calc(s / devicePixelRatio * 1px)` e toda medida de arte é múltiplo de `--px`
   (bordas, cantos, ícones, alturas de botão). O `ui-test` confere em 2, 2,625 e 3 (a densidade 2,625 já mostrou
   emendas em `border-image`; por isso as molduras continuam em peças, não em `border-image`).
+- **Exceção escrita (Grade 2, decisão do Vinicius em 2026-12-06): a pista da corrida tem grade própria.** É o único
+  lugar do jogo com dois tamanhos de pixel na mesma tela, e os dois continuam inteiros e sem suavização.
+  - **Pista** (cavalos, cenário, piso, cercas e os efeitos do mundo: poeira, aura, anel, sombra, chuva, névoa): grade
+    `sPista = s − 2`, nunca abaixo de 2 pixels do aparelho por pixel de arte (com `s ≤ 2`, `sPista = s`, e nada muda).
+    Motivo: o cavalo do lote 96 (~116 px de arte de largura) é sempre 1:1 na grade de arte, e na grade da interface
+    tomava mais de 40% da largura do celular; afastar a câmera não o diminui, a grade mais fina sim, sem perder nitidez.
+    | Tela (CSS × densidade) | `s` (interface e HUD) | `sPista` | Cavalo na tela |
+    |---|---|---|---|
+    | 390 × 844 × 3 (celular) | 4 | 2 | 163 → 81 px de CSS |
+    | 844 × 390 × 3 (celular deitado) | 3 | 2 | 122 → 81 px de CSS |
+    | 1920 × 1080 × 1 | 3 | 2 | 366 → 244 px de CSS |
+    | 1440 × 900 × 2 | 6 | 4 | 366 → 244 px de CSS |
+    | 1280 × 800 × 1 | 2 | 2 | não muda |
+  - **HUD e textos da pista** (placar de posição, barra de fôlego, minimapa, relógio/clima/piso, vento, selo
+    CURVA/SUBIDA, "◀VOCÊ", "Nº" de quem chegou, setas de quem saiu da tela, balões de skill/GARRA!/CANSOU, faixa da
+    skill, faixa e plaquinhas do Dado, faixa do lugar, FOTO DE CHEGADA, contagem): continuam na grade `s` da interface,
+    do tamanho de sempre na tela. O **multiplicador do HUD** é `k = s / sPista` pixels da pista por pixel do HUD (2 no
+    celular em pé; 1,5 em 3 → 2 e em 6 → 4; 1 quando as grades são iguais). O HUD é pintado direto no canvas visível,
+    depois da cópia da pista, com a transformação inteira `s` e coordenadas inteiras (nunca reamostrado). O que vem do
+    mundo (a caixa de cada cavalo, o focinho, a faixa da raia) é dividido por `k` e arredondado para o pixel do HUD, e
+    todo o arranjo (balões que desviam, "◀VOCÊ" como obstáculo, faixas em cima ou no pé) é feito em pixels do HUD.
+  - **Placas do mundo** (distância, CURVA, SUBIDA/FIM, LARGADA, CHEGADA e o poste de chegada): continuam pintadas no
+    cenário, atrás dos cavalos, ampliadas `round(k)` vezes (inteiro) para a letra não encolher com a pista.
+  - **Altura**: o que é medido "na tela" (a altura do HUD, a raia de 13 a 26, o teto da cena) vale `k` vezes em pixels
+    da pista, e a cena ocupa na tela a mesma altura de antes. O cenário não estica: as camadas ficam presas ao topo da
+    pista e o que sobra em cima é céu.
+  - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaK` do
+    `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
-  (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes, sem suavização. Nunca
-  `fillRect(x × S, …)` em resolução do aparelho.
+  (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
+  corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
+  transformação inteira e coordenadas inteiras, quando a pista é mais fina que a interface).
 - **Câmera e paralaxe em pixel inteiro.** A posição de cada camada é arredondada para o pixel de arte antes de desenhar
   (cada camada tem o seu arredondamento; o tremor de 1 px entre camadas é aceito e esperado em pixel art).
 - **O molde do cavalo define a escala:** 1 pixel do molde (64 × 64, já pago e aprovado) = 1 pixel de arte. Com 59 px de

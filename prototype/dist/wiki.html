@@ -4507,88 +4507,93 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
 
     pf('interno');
     // --- placas (depois do campo interno; nenhuma passa da cerca para baixo), acompanhando a cerca no arco
+    // o.placaK (inteiro, padrão 1; Grade 2, 2026-12-06): quando a pista é desenhada numa grade mais fina que a da
+    // interface, as placas do mundo (poste, tábua, letras e o poste de chegada) saem ampliadas placaK vezes, cada pixel
+    // delas um quadrado de placaK × placaK pixels da pista: ficam legíveis e continuam atrás dos cavalos. PB = o pixel
+    // da placa; as posições (o pé no topo da pista, o arco da curva) continuam na grade da pista
+    var PB = P * Math.max(1, Math.round(o.placaK || 1));
     // placas de distância sobre a cerca externa
     for (var m2 = mStart; m2 <= mEnd; m2 += ev) {
       if (m2 >= finishM) break;
       var bx = sx(m2), bdy = dyX(bx);
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * P - bdy, P, 18 * P);
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * PB - bdy, PB, 18 * PB);
       ctx.fillStyle = '#b33831';
-      for (var sy2 = laneTop - 18 * P; sy2 < laneTop - 6 * P; sy2 += 4 * P) ctx.fillRect(bx, sy2 - bdy, P, 2 * P);
-      drawBoard(ctx, bx, laneTop - 28 * P - bdy, m2 + 'm', P, '#c7dcd0', '#2e222f');
+      for (var sy2 = laneTop - 18 * PB; sy2 < laneTop - 6 * PB; sy2 += 4 * PB) ctx.fillRect(bx, sy2 - bdy, PB, 2 * PB);
+      drawBoard(ctx, bx, laneTop - 28 * PB - bdy, m2 + 'm', PB, '#c7dcd0', '#2e222f');
     }
     // placas de subida
     for (var h2 = 0; h2 < hills.length; h2++) {
       var ha = sx(hills[h2][0]), hb = sx(hills[h2][1]);
-      if (ha > -40 * P && ha < W + 40 * P) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * P, P, 16 * P);
-        var bd = drawBoard(ctx, ha, laneTop - 26 * P, 'SUBIDA', P, '#f9c22b', '#2e222f');
+      if (ha > -40 * PB && ha < W + 40 * PB) {
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * PB, PB, 16 * PB);
+        var bd = drawBoard(ctx, ha, laneTop - 26 * PB, 'SUBIDA', PB, '#f9c22b', '#2e222f');
         // rampinha
         ctx.fillStyle = '#2e222f';
-        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * P + q * P, laneTop - 19 * P - q * P, P, (q + 1) * P);
+        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * PB + q * PB, laneTop - 19 * PB - q * PB, PB, (q + 1) * PB);
       }
-      if (hb > -40 * P && hb < W + 40 * P) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * P, P, 12 * P);
-        drawBoard(ctx, hb, laneTop - 22 * P, 'FIM', P, '#f9c22b', '#2e222f');
+      if (hb > -40 * PB && hb < W + 40 * PB) {
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * PB, PB, 12 * PB);
+        drawBoard(ctx, hb, laneTop - 22 * PB, 'FIM', PB, '#f9c22b', '#2e222f');
       }
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
     // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
-    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·P e a borda soma 1·P: o topo desenhado é top − 3·P
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·PB e a borda soma 1·PB: o topo desenhado é top − 3·PB
     var hudH = o.hudH || 0;
-    function placaLivre(top) { return (top - 3 * P) / P >= hudH; }
+    function placaLivre(top) { return (top - 3 * PB) / P >= hudH; }
     placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
-      if (kb < -40 * P || ka > W + 40 * P) continue;
+      if (kb < -40 * PB || ka > W + 40 * PB) continue;
       var c2a = curves[c2][0], c2b = curves[c2][1];
-      var mp0 = Math.ceil(Math.max(c2a + 15, cam - 30 * P / ppm) / CURVA_PLACA_M) * CURVA_PLACA_M;
-      for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * P) / ppm; mp += CURVA_PLACA_M) {
+      var mp0 = Math.ceil(Math.max(c2a + 15, cam - 30 * PB / ppm) / CURVA_PLACA_M) * CURVA_PLACA_M;
+      for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * PB) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp), mtop = laneTop - 12 * P - dyX(mpx);
+        var mpx = sx(mp), mtop = laneTop - 12 * PB - dyX(mpx);
         if (!placaLivre(mtop)) continue;
-        drawBoard(ctx, mpx, mtop, 'CURVA', P, '#8fd3ff', '#2e222f');
-        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * P) / P });
+        drawBoard(ctx, mpx, mtop, 'CURVA', PB, '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * PB) / P });
       }
-      if (ka > -40 * P && ka < W + 40 * P) {
-        if (placaLivre(laneTop - 26 * P)) {   // sem placa, sem o poste (não fica um poste pelado)
-          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * P, P, 16 * P);
-          drawBoard(ctx, ka, laneTop - 26 * P, 'CURVA', P, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * P) / P });
+      if (ka > -40 * PB && ka < W + 40 * PB) {
+        if (placaLivre(laneTop - 26 * PB)) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * PB, PB, 16 * PB);
+          drawBoard(ctx, ka, laneTop - 26 * PB, 'CURVA', PB, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * PB) / P });
         }
       }
-      if (kb > -40 * P && kb < W + 40 * P) {
-        if (placaLivre(laneTop - 22 * P)) {
-          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * P, P, 12 * P);
-          drawBoard(ctx, kb, laneTop - 22 * P, 'FIM', P, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * P) / P });
+      if (kb > -40 * PB && kb < W + 40 * PB) {
+        if (placaLivre(laneTop - 22 * PB)) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * PB, PB, 12 * PB);
+          drawBoard(ctx, kb, laneTop - 22 * PB, 'FIM', PB, '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * PB) / P });
         }
       }
     }
-    if (sx0 > -40 * P && sx0 < W + 40 * P) {
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * P, P, 14 * P);
-      drawBoard(ctx, sx0, laneTop - 24 * P, 'LARGADA', P, '#4d65b4', '#ffffff');
+    if (sx0 > -40 * PB && sx0 < W + 40 * PB) {
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * PB, PB, 14 * PB);
+      drawBoard(ctx, sx0, laneTop - 24 * PB, 'LARGADA', PB, '#4d65b4', '#ffffff');
     }
     // poste de chegada + faixa quadriculada
-    if (fx > -60 * P && fx < W + 60 * P) {
-      var postTop = Math.max(22 * P, laneTop - 40 * P);
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - P, postTop - P, 4 * P, laneTop - postTop + P);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * P, laneTop - postTop);
+    if (fx > -60 * PB && fx < W + 60 * PB) {
+      var postTop = Math.max(22 * PB, laneTop - 40 * PB);
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - PB, postTop - PB, 4 * PB, laneTop - postTop + PB);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * PB, laneTop - postTop);
       // disco vermelho no topo
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * P, postTop - 7 * P, 8 * P, 7 * P);
-      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * P, postTop - 6 * P, 6 * P, 5 * P);
-      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - P, postTop - 5 * P, 2 * P, P);
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * PB, postTop - 7 * PB, 8 * PB, 7 * PB);
+      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * PB, postTop - 6 * PB, 6 * PB, 5 * PB);
+      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - PB, postTop - 5 * PB, 2 * PB, PB);
       // bandeira quadriculada ondulando
       var fw = 14, fh = 8;
       for (var bxi = 0; bxi < fw; bxi++) {
         var wave = Math.round(Math.sin(t * 6 - bxi * 0.6) * 1.2);
         for (var byi = 0; byi < fh; byi++) {
           ctx.fillStyle = ((bxi >> 1) + (byi >> 1)) % 2 ? '#2e222f' : '#ffffff';
-          ctx.fillRect(fx + 2 * P + bxi * P, postTop + 2 * P + (byi + wave) * P, P, P);
+          ctx.fillRect(fx + 2 * PB + bxi * PB, postTop + 2 * PB + (byi + wave) * PB, PB, PB);
         }
       }
-      drawBoard(ctx, fx + P, postTop - 19 * P, 'CHEGADA', P, '#2e222f', '#ffffff');
+      drawBoard(ctx, fx + PB, postTop - 19 * PB, 'CHEGADA', PB, '#2e222f', '#ffffff');
     }
 
     pf('placas');
