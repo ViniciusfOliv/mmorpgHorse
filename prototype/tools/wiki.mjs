@@ -892,7 +892,9 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
   // 9b. Marcas e jóquei ----------------------------------------------------------------------------------
   const MC = G.MARCAS, JQ = G.JOQUEI
   const caraRot = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' }
-  const corpoRot = { liso: 'liso', malhado: 'malhado (manchas brancas grandes)', pintado: 'pintado (pintas escuras pequenas)', ruao: 'ruão (pelos brancos salpicados)' }
+  // (os ids de GameData.MARCAS são os de sempre — malhado, pintado, ruao e patas 0–4; o nome é o do desenho de hoje)
+  const corpoRot = { liso: 'liso', malhado: 'pampa (malhas brancas grandes)', pintado: 'manta (branco na garupa, com pintas da cor da pelagem)', ruao: 'rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem)' }
+  const calcadoRot = ['sem calçados', 'calçado baixo traseiro', 'calçado baixo nos quatro', 'calçado alto traseiro', 'calçado alto nos quatro']
   const marcaRot = (tab, id) => { if (!(id in tab)) throw new Error(`wiki: valor de marca desconhecido "${id}"`); return tab[id] }
   const brilhoCiclo = numDe('src/sprites.js', /var BRILHO_CICLO = ([\d.]+);/, 'BRILHO_CICLO (ciclo do brilho da crina)')
   const efeitoRar = (id) => {
@@ -906,14 +908,14 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
   const marcasHorse = (h) => {
     const m = h.marcas
     if (!B.marcasValidas(m)) throw new Error(`wiki: ${h.name} sem marcas válidas em data.js`)
-    return [h.name, marcaRot(caraRot, m.cara), N(String(m.patas)), marcaRot(corpoRot, m.corpo)]
+    return [h.name, marcaRot(caraRot, m.cara), marcaRot(calcadoRot, m.patas), marcaRot(corpoRot, m.corpo)]
   }
   add('marcas', 'Marcas e jóquei', 'Marcas e jóquei', [
     { t: 'p', txt: 'Marcas, jóquei e brilho da raridade são só desenho: não entram em status, Poder, preço nem na corrida. Cada cavalo carrega 3 genes de marcas, que o potro herda pela seed do cruzamento.' },
     { t: 'h3', txt: 'Genes de marcas' },
     { t: 'tabela', cab: ['Gene', 'Valores', 'Quantos'], linhas: [
       ['Cara', lista(MC.cara.map((v) => marcaRot(caraRot, v))), N(String(MC.cara.length))],
-      ['Patas', `${lista(MC.patas.map((v) => String(v)))} meias brancas`, N(String(MC.patas.length))],
+      ['Patas (calçados brancos)', lista(MC.patas.map((v) => marcaRot(calcadoRot, v))), N(String(MC.patas.length))],
       ['Corpo', lista(MC.corpo.map((v) => marcaRot(corpoRot, v))), N(String(MC.corpo.length))]
     ] },
     { t: 'h3', txt: 'Herança no cruzamento' },
@@ -933,7 +935,7 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
     { t: 'p', txt: `Cada raridade ganha um efeito na cor dela. O brilho da crina corre a cada ${num(brilhoCiclo)} s, na cor da raridade clareada; numa crina em que essa cor quase não aparece, na clareada ou na escurecida, a que mais se destaca. Com movimento reduzido, o brilho fica parado, as faíscas ficam fixas e não há rastro.` },
     { t: 'tabela', cab: ['Raridade', 'Efeito'], linhas: B.RARITY_IDS.map((r) => [nomeRar(r), efeitoRar(r)]) },
     { t: 'h3', txt: 'Marcas dos iniciais e selvagens' },
-    { t: 'tabela', cab: ['Cavalo', 'Cara', 'Patas (meias)', 'Corpo'], linhas: G.STARTERS.concat(G.WILD_HORSES).map(marcasHorse) }
+    { t: 'tabela', cab: ['Cavalo', 'Cara', 'Patas (calçados)', 'Corpo'], linhas: G.STARTERS.concat(G.WILD_HORSES).map(marcasHorse) }
   ])
 
   // 9c. Portes -------------------------------------------------------------------------------------------

@@ -167,17 +167,23 @@ Técnicas aceitas, e o limite de cada uma:
 Fica fora deste caminho: o céu. O pontilhado entre as faixas existe, mas a camada de nuvens de cada região é uma imagem
 opaca que cobre o céu; céu mais rico depende dessa imagem.
 
-## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06)
+## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06; manta e rosilho em 2026-12-07)
 
 Vale para os moldes de 96 px (`prototype/assets/pixellab/novos96/`). Decisão e motivo em `docs/memoria/decisoes.md`
-(2026-12-06); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA"); teste: `node prototype/tools/pelagem-test.mjs`.
+(2026-12-06 e 2026-12-07); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA"); teste: `node prototype/tools/pelagem-test.mjs`.
+
+**Nomes.** Na interface e no wiki as pelagens têm o nome do desenho: **Pampa** (id `malhado`), **Manta** (id
+`pintado`) e **Rosilho** (id `ruao`); as patas são **calçados** ("Sem calçados", "Calçado baixo traseiro", "Calçado
+baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se escreve mais "N meias"). Os ids de
+`GameData.MARCAS` e do save não mudam.
 
 - **A marca é do corpo, não da tela.** Cada quadro tem um mapa do corpo tirado das juntas do esqueleto (o que o
   PixelLab devolveu no galope e no esforço; no parado e no retrato, juntas anotadas à mão em
   `prototype/tools/pelagem-anotacoes.json`). Todo pixel de pelagem tem uma coordenada no referencial do tronco
   (origem no quadril, eixo até o peito, unidade = o comprimento do tronco). A marca é desenhada nessa coordenada: não
   desliza com a sela nem "nada" quando o cavalo galopa. Meta medida: a malha se afasta do tronco no máximo 1,5 px nos
-  24 quadros de galope e esforço.
+  24 quadros de galope e esforço (pampa, manta e a massa do rosilho; a divisa do rosilho com a cabeça e as canelas
+  fica a até 1,5 px da linha das juntas).
 - **Malha é desenho, não ruído.** As malhas do pampa são máscaras desenhadas à mão numa grade de 72 × 56 células
   (1 célula = 1/32 do tronco), lidas com interpolação; a semente do cavalo escolhe o desenho (A, B ou C) e o deforma
   um pouco (deslocamento, escala, borda, ondulação lenta). Desenho novo: acrescentar uma variante em `DESENHOS` e
@@ -195,9 +201,23 @@ Vale para os moldes de 96 px (`prototype/assets/pixellab/novos96/`). Decisão e 
   corrida solo compara com 1). É o que separa as duas pernas quando se cruzam.
 - **Cascos e focinho.** Casco claro (a cor de detalhe do cavalo) só sob calçado, e o da perna de lá 1 degrau abaixo;
   casco escuro (`625565`) nas pernas sem calçado; focinho escuro (`3e3546`).
-- **Pintado e ruão** mantêm o desenho de antes (pontos escuros de 1 px; pelos brancos em padrão fixo), presos ao meio
-  do tronco do quadro. **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da
-  frente da cabeça).
+- **Manta (appaloosa).** Branco sobre a garupa, pendurado no dorso: uma máscara da mesma grade das malhas
+  (`manta-A`, `B` ou `C` em `DESENHOS`; a semente escolhe e deforma um pouco; a semente 0 é a `A` sem deformar), com
+  os mesmos 4 tons de branco e as mesmas regras de borda. As **pintas** são da cor da pelagem e nascem inteiras:
+  cada uma é um carimbo de forma fixa (2 a 6 px, `FORMAS_PINTA`) preso a um ponto da máscara; ela só é desenhada se
+  cabe toda dentro do branco, sem encostar na borda da manta nem em outra pinta e sem deixar um pixel branco
+  isolado. Pinta não é furo: fica a 1 px ou mais da borda. Se o jóquei ou a sela cobrem o ponto, a pinta some
+  inteira (não aparece meia pinta). A manta não entra na cabeça, no pescoço nem na canela.
+- **Rosilho.** Não é textura: é a pelagem trocada de rampa. O corpo (tronco, pescoço, coxas e pernas até o
+  jarrete/joelho) usa uma rampa neutra de 4 tons da paleta-mestra, no mesmo degrau de luz que a pelagem tinha ali;
+  a cabeça (do focinho até a garganta) e as canelas ficam na cor de base. Rampas (luz, base, sombra, sombra funda):
+  **rosilho** `ab947a` `966c6c` `694f62` `45293f` (pelagens quentes) e **azulego** `9babb2` `7f708a` `625565`
+  `3e3546` (pelagem preta ou escura, luminância abaixo de 0,30, e pelagens frias, azul ≥ vermelho). Numa pelagem
+  clara a rampa sobe um degrau (até `c7dcd0`/`ffffff`) para o corpo nunca ficar mais escuro que a cabeça
+  (`rampaRuao`). **Transição suave, sem xadrez forte:** só uma faixa de 3 px em xadrez de 1 px na garganta e acima
+  do jarrete/joelho, dentro do mesmo membro; em nenhum outro lugar do corpo há pontilhado. Calçado, cara, casco e
+  focinho são desenhados por cima, iguais aos de um cavalo liso.
+- **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da frente da cabeça).
 - **Correção à mão quando o automático erra.** Onde o rótulo de perna de um quadro sai errado (pernas que se cruzam,
   cascos encostados, contorno da cauda), corrige-se por retângulo na tabela `correcoes` do `pelagem-anotacoes.json` e
   regrava-se o dado (`node prototype/tools/pelagem-dados.mjs`). Não se retoca o PNG do molde para isso.

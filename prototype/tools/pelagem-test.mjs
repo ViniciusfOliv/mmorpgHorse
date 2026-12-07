@@ -7,6 +7,14 @@
 //   calçados 0 trocas de perna (calçado de traseira em dianteira ou o contrário), 0 pedaços de 1 ou 2 px de um tom
 //            encostados no outro, 0 cascos escuros sob calçado e 0 cascos claros sem calçado;
 //   cores    todo pixel pintado é da Resurrect 64 (castanho, preto e baio × todas as marcas × sol, chuva e noite).
+// Manta e rosilho (2026-12-07; o "pintado" e o "ruão" de antes, com os mesmos ids):
+//   manta    o centro da manta não sai mais de 1,5 px do lugar (relativo ao tronco) nos 24 quadros; cada pinta fica a até
+//            1,5 px do ponto dela no corpo, tem 2 px ou mais e a forma do carimbo; 0 soltos, 0 furos de 1 px, 0 ilhas;
+//            nada de branco na cabeça, na canela nem no membro de longe;
+//   rosilho  a massa do corpo não sai do lugar (relativo ao tronco); a divisa com a cor de base fica a até 1,5 px da
+//            linha das juntas (garganta e meio da perna) e a mistura só existe na faixa de passagem; 0 pixels soltos e
+//            0 ilhas; a rampa é a do estudo (castanho → rosilho, preto → azulego) e nunca escurece o cavalo;
+//   calçados com manta ou rosilho, os calçados são pixel a pixel os do cavalo liso (as 0 trocas de perna valem igual).
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -251,23 +259,259 @@ test('parado e retrato: o dado existe nos 3 portes e as marcas aparecem (o esgui
     else assert.ok(perna.every((v) => v >= 4), `${porte}/${q}: calçado nas 4 pernas (${perna})`)
   }
 })
-test('pintado e ruão: o desenho de antes, agora preso ao tronco (não à sela) e fora da cabeça, da canela e dos calçados', () => {
-  for (const porte of PORTES) for (const corpo of ['pintado', 'ruao']) {
-    const cont = []
-    for (const q of todosQuadros()) {
-      const Q = quadro(porte, q), cam = camada(Q, { cara: 'nenhuma', patas: 4, corpo }, 31); let n = 0
-      for (let i = 0; i < W * H; i++) {
-        if (!cam[i] || Q.idx[i] === 6 || (Q.rot[i] >= 1 && Q.rot[i] <= 4 && branco(cam[i]) && corpo === 'pintado')) continue
-        if (corpo === 'pintado' ? cam[i] !== Marcas.PELAGEM_COD.escuro : !(branco(cam[i]) && !(Q.rot[i] >= 1 && Q.rot[i] <= 4))) continue
-        const pt = Q.corpo.parte[i]
-        if (corpo === 'ruao' && (pt === PARTE.canela || pt === PARTE.perna || pt === PARTE.cabeca)) continue   // (calçado sem rótulo não existe; a cara está sem marca)
-        assert.ok(pt === PARTE.tronco || pt === PARTE.pescoco || pt === PARTE.coxa, `${porte}/${q}: ${corpo} em ${Object.keys(PARTE)[pt]}`)
-        n++
-      }
-      cont.push(n)
-    }
-    assert.ok(Math.min(...cont) > 20, `${porte}/${corpo}: pixels por quadro ${cont}`)
+// ------------------------------------------------------------------------------------------------ manta (o "pintado")
+const MANTA = { cara: 'nenhuma', patas: 0, corpo: 'pintado' }, ROSILHO = { cara: 'nenhuma', patas: 0, corpo: 'ruao' }
+const SEMENTES = [0, 1, 2, 3, 4, 5, 6, 12345, 987654321]
+// a grade fixa no referencial do tronco (como a das malhas), com `marca(i)` no lugar do branco
+function gradeDe(Q, marca, onde) {
+  const g = new Uint8Array(GW * GH), T = Q.T
+  for (let b = 0; b < GH; b++) for (let a = 0; a < GW; a++) {
+    const p = T.de([(a - GX + 0.5) / T.L, (b - GY + 0.5) / T.L]), x = Math.floor(p[0]), y = Math.floor(p[1])
+    if (x < 0 || y < 0 || x >= W || y >= H) continue
+    const i = y * W + x
+    if (pelo(Q.idx[i]) && (!onde || onde(i))) g[b * GW + a] = marca(i) ? 2 : 1
   }
+  return g
+}
+// soltos (branco sem vizinho branco), furos de 1 px e ilhas de menos de MIN_ILHA px de uma camada
+function bordas(Q, cam) {
+  const idx = Q.idx; let soltos = 0, furos = 0, ilhas = 0
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (!pelo(idx[i])) continue
+    let nb = 0, nc = 0; for (const d of [-1, 1, -W, W]) if (pelo(idx[i + d])) { if (branco(cam[i + d])) nb++; else nc++ }
+    if (branco(cam[i]) && nb === 0) soltos++
+    if (!branco(cam[i]) && nc === 0 && nb >= 2) furos++
+  }
+  const visto = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) {
+    if (!branco(cam[i]) || visto[i]) continue
+    let n = 0; const pilha = [i]; visto[i] = 1
+    while (pilha.length) { const j = pilha.pop(); n++; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = j + dy * W + dx; if (k >= 0 && k < W * H && branco(cam[k]) && !visto[k]) { visto[k] = 1; pilha.push(k) } } }
+    if (n < Marcas.MIN_ILHA) ilhas++
+  }
+  return { soltos, furos, ilhas }
+}
+// as pintas de um quadro: os grupos 4-conexos de pelagem SEM branco cercados só de branco (ou de contorno)
+function pintasDe(Q, cam) {
+  const visto = new Uint8Array(W * H), lista = []
+  for (let i = 0; i < W * H; i++) {
+    if (!pelo(Q.idx[i]) || branco(cam[i]) || visto[i]) continue
+    const px = [], pilha = [i]; visto[i] = 1
+    while (pilha.length) { const j = pilha.pop(); px.push(j); for (const d of [-1, 1, -W, W]) { const k = j + d; if (k >= 0 && k < W * H && pelo(Q.idx[k]) && !branco(cam[k]) && !visto[k]) { visto[k] = 1; pilha.push(k) } } }
+    // (o resto da pelagem é um grupo grande; um grupo pequeno sem branco nenhum em volta é pelagem entre contornos)
+    if (px.length <= 8 && px.some((j) => [-1, 1, -W, W].some((d) => branco(cam[j + d])))) lista.push(px)
+  }
+  return lista
+}
+test('manta: semente 0 = o desenho A sem deformar; a mesma semente dá a mesma manta; as 3 mantas aparecem; pintas de 2 px ou mais', () => {
+  const a = Marcas.mantaDe(4242), b = Marcas.mantaDe(4242)
+  assert.deepStrictEqual(JSON.stringify([a.variante, a.malha.du, a.malha.dv, a.malha.esc, a.pintas]), JSON.stringify([b.variante, b.malha.du, b.malha.dv, b.malha.esc, b.pintas]))
+  const z = Marcas.mantaDe(0)
+  assert.strictEqual(z.variante, 0); assert.ok(z.malha.du === 0 && z.malha.dv === 0 && z.malha.esc === 1 && z.malha.gordo === 0 && z.malha.onda === 0)
+  assert.deepStrictEqual(z.pintas.map((p) => [Math.round(p.u * MALHA.RES + MALHA.GX - 0.5), Math.round(p.v * MALHA.RES + MALHA.GY - 0.5), p.forma]), Marcas.MANTAS[0].pintas)
+  const vs = new Set(); for (let s = 1; s <= 40; s++) vs.add(Marcas.mantaDe(s).variante)
+  assert.strictEqual(vs.size, Marcas.MANTAS.length)
+  for (const F of Marcas.FORMAS_PINTA) assert.ok(F.length >= 2, 'forma de pinta com 1 px')
+  for (const D of Marcas.MANTAS) {
+    const M = Marcas.mascaraMalha(D.nome)
+    assert.ok(D.pintas.length >= 5, `${D.nome}: ${D.pintas.length} pintas`)
+    for (const [pa, pb, f] of D.pintas) for (const [dx, dy] of Marcas.FORMAS_PINTA[f]) assert.ok(M.d[(pb + dy) * MALHA.GW + pa + dx] >= 1.5, `${D.nome}: a pinta ${pa},${pb} está a menos de 2 células da beira da manta`)
+  }
+  // a camada é a mesma nas duas chamadas (nada de estado) e muda com a semente
+  const Q = quadro('padrao', 'galope-3')
+  assert.deepStrictEqual(camada(Q, MANTA, 77), camada(Q, MANTA, 77)); assert.notDeepStrictEqual(camada(Q, MANTA, 77), camada(Q, MANTA, 78))
+})
+test('manta: o centro da manta fica a até 1,5 px do lugar (relativo ao tronco) nos 24 quadros dos 3 portes', () => {
+  medidas.manta = {}
+  for (const sem of [0, 1, 2, 3, 4, 5, 6]) for (const porte of PORTES) for (const ciclo of CICLOS) {
+    const gs = Array.from({ length: N }, (_, f) => { const Q = quadro(porte, `${ciclo}-${f}`), cam = camada(Q, MANTA, sem); return gradeDe(Q, (i) => branco(cam[i])) })
+    let pior = 0
+    for (let f = 1; f < N; f++) { const d = desvio(gs[0], gs[f]); assert.ok(d != null, `semente ${sem}, ${porte}/${ciclo}-${f}: sem manta à vista`); pior = Math.max(pior, d) }
+    if (sem === 0) medidas.manta[porte] = Math.max(medidas.manta[porte] || 0, pior)
+    else medidas.mantaSementes = Math.max(medidas.mantaSementes || 0, pior)
+    if (process.env.PELAGEM_DEBUG) console.log(`     manta semente ${sem} (${Marcas.mantaDe(sem).malha.nome}) ${porte}/${ciclo}: ${pior.toFixed(2)}`)
+    assert.ok(pior <= (sem === 0 ? 1.5 : 2), `semente ${sem}, ${porte}/${ciclo}: desvio de ${pior.toFixed(2)} px`)
+  }
+})
+test('manta: cada pinta é um carimbo inteiro (2 a 6 px), fica a até 1,5 px do ponto dela no corpo e o desenho aprovado tem 5 ou mais à vista em todo quadro', () => {
+  const formas = new Set(Marcas.FORMAS_PINTA.map((F) => F.map((p) => p.join(',')).sort().join(' ')))
+  const norm = (px) => { const x0 = Math.min(...px.map((j) => j % W)), y0 = Math.min(...px.map((j) => (j / W) | 0)); return px.map((j) => `${j % W - x0},${((j / W) | 0) - y0}`).sort().join(' ') }
+  const conhecidas = new Set([...formas].map((f) => norm(f.split(' ').map((p) => { const [x, y] = p.split(',').map(Number); return y * W + x }))))
+  let pior = 0, menos = Infinity, mais = 0
+  for (const sem of SEMENTES) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+    const Q = quadro(porte, q), cam = camada(Q, MANTA, sem), mt = Marcas.mantaDe(sem), c = [0, 0], ps = pintasDe(Q, cam)
+    if (/-/.test(q)) { mais = Math.max(mais, ps.length); if (sem === 0) menos = Math.min(menos, ps.length) }
+    assert.ok(ps.length <= mt.pintas.length, `semente ${sem} ${porte}/${q}: ${ps.length} pintas (a manta tem ${mt.pintas.length})`)
+    for (const px of ps) {
+      assert.ok(px.length >= 2, `semente ${sem} ${porte}/${q}: pinta de 1 px em ${px[0] % W},${(px[0] / W) | 0}`)
+      assert.ok(conhecidas.has(norm(px)), `semente ${sem} ${porte}/${q}: pinta fora das formas (${norm(px)}) em ${px[0] % W},${(px[0] / W) | 0}`)
+      // o canto do carimbo (o 1º pixel da forma) na coordenada da máscara × o ponto mais perto da lista
+      const F = Marcas.FORMAS_PINTA.find((f) => norm(f.map((p) => p[1] * W + p[0])) === norm(px)), x0 = Math.min(...px.map((j) => j % W)), y0 = Math.min(...px.map((j) => (j / W) | 0))
+      const fx0 = Math.min(...F.map((p) => p[0])), fy0 = Math.min(...F.map((p) => p[1])), anc = (y0 - fy0) * W + x0 - fx0
+      Marcas.coordMalha(mt.malha, Q.corpo.U[anc], Q.corpo.V[anc], c)
+      let d = Infinity; for (const p of mt.pintas) d = Math.min(d, Math.hypot(c[0] - p.u, c[1] - p.v) * Q.T.L)
+      pior = Math.max(pior, d)
+      assert.ok(d <= 1.5, `semente ${sem} ${porte}/${q}: pinta a ${d.toFixed(2)} px do ponto dela`)
+    }
+  }
+  medidas.pintas = { pior, menos, mais }
+  assert.ok(menos >= 5, `desenho aprovado (semente 0): quadro de galope/esforço com só ${menos} pintas à vista`)
+})
+test('manta: 0 pixels brancos soltos, 0 furos de 1 px e 0 ilhas pequenas (24 quadros + parado + retrato, 3 portes, 9 sementes)', () => {
+  const ruins = []; medidas.bordasManta = 0
+  for (const sem of SEMENTES) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+    const Q = quadro(porte, q), B = bordas(Q, camada(Q, MANTA, sem))
+    if (B.soltos + B.furos + B.ilhas) ruins.push(`semente ${sem} ${porte}/${q}: ${B.soltos} soltos, ${B.furos} furos, ${B.ilhas} ilhas`)
+    medidas.bordasManta += B.soltos + B.furos + B.ilhas
+  }
+  assert.strictEqual(ruins.length, 0, ruins.slice(0, 8).join('; '))
+})
+test('manta: o branco só no tronco, na coxa e no braço de perto (nada na cabeça, no pescoço, na canela nem no membro de longe) e mais atrás que na frente', () => {
+  for (const sem of SEMENTES) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+    const Q = quadro(porte, q), cam = camada(Q, MANTA, sem); let n = 0, su = 0, longe = 0
+    for (let i = 0; i < W * H; i++) {
+      if (!cam[i] || Q.idx[i] === 6) continue
+      assert.ok(branco(cam[i]) && pelo(Q.idx[i]), `${porte}/${q}: código ${cam[i]} fora do branco`)
+      const pt = Q.corpo.parte[i]
+      assert.ok(pt === PARTE.tronco || pt === PARTE.coxa || pt === PARTE.perna, `semente ${sem} ${porte}/${q}: manta em ${Object.keys(PARTE)[pt]}`)
+      // (a limpeza da borda fecha entalhes de 1 px: um ou outro pixel do membro de longe encostado na manta entra)
+      if (Q.corpo.perna[i] >= 0 && PERNAS[Q.corpo.perna[i]].longe) longe++
+      n++; su += Q.corpo.U[i]
+    }
+    medidas.mantaLonge = Math.max(medidas.mantaLonge || 0, longe)
+    assert.ok(longe <= 3, `semente ${sem} ${porte}/${q}: ${longe} px de manta no membro de longe`)
+    assert.ok(n >= 60, `semente ${sem} ${porte}/${q}: manta com ${n} px`)
+    assert.ok(su / n < 0.45, `semente ${sem} ${porte}/${q}: manta com o centro em U = ${(su / n).toFixed(2)} (esperado na garupa)`)
+  }
+})
+
+// ------------------------------------------------------------------------------------------------ rosilho (o "ruão")
+const R = Marcas.PELAGEM_COD.ruao, ruao = (c) => c >= R && c <= R + 3
+// a zona de base NOMINAL de um quadro, só pelo mapa do corpo (as juntas): a cabeça e o pescoço da junta neck_mid para a
+// frente; em cada perna, do ponto TAU_ROSILHO para baixo (tau do osso mais perto: 1 = joelho/cotovelo, 2 = jarrete)
+function baseNominal(Q) {
+  const z = new Uint8Array(W * H), J = Q.J, gx = J.head[0] - J.neck_mid[0], gy = J.head[1] - J.neck_mid[1], g2 = gx * gx + gy * gy
+  for (let i = 0; i < W * H; i++) {
+    if (!pelo(Q.idx[i])) continue
+    const pt = Q.corpo.parte[i], x = i % W + 0.5, y = ((i / W) | 0) + 0.5
+    if (pt === PARTE.cabeca || (pt === PARTE.pescoco && ((x - J.neck_mid[0]) * gx + (y - J.neck_mid[1]) * gy) / g2 >= Marcas.GARGANTA_ROSILHO)) z[i] = 1
+    else if ((pt === PARTE.perna || pt === PARTE.canela) && Q.corpo.tau[i] >= Marcas.TAU_ROSILHO) z[i] = 1
+  }
+  return z
+}
+// distância (px) de cada pixel até o pixel marcado mais perto (força bruta numa janela)
+function distAte(marca, i, raio) {
+  const x = i % W, y = (i / W) | 0; let d2 = Infinity
+  for (let dy = -raio; dy <= raio; dy++) for (let dx = -raio; dx <= raio; dx++) {
+    const xx = x + dx, yy = y + dy
+    if (xx >= 0 && yy >= 0 && xx < W && yy < H && marca[yy * W + xx]) d2 = Math.min(d2, dx * dx + dy * dy)
+  }
+  return Math.sqrt(d2)
+}
+test('rosilho: a rampa do estudo (castanho → rosilho, preto → azulego), sempre da Resurrect 64 e nunca mais escura que a pelagem', () => {
+  assert.deepStrictEqual(Marcas.rampaRuao('#9e4539'), ['#ab947a', '#966c6c', '#694f62', '#45293f'])   // castanho (o quadro 9 do estudo)
+  assert.deepStrictEqual(Marcas.rampaRuao('#ea4f36'), ['#ab947a', '#966c6c', '#694f62', '#45293f'])   // alazão
+  assert.deepStrictEqual(Marcas.rampaRuao('#3e3546'), ['#9babb2', '#7f708a', '#625565', '#3e3546'])   // preto (o quadro 13: azulego)
+  assert.deepStrictEqual(Marcas.rampaRuao('#313638'), ['#9babb2', '#7f708a', '#625565', '#3e3546'])   // o preto do jogo (Tição)
+  assert.deepStrictEqual(Marcas.rampaRuao('#4c3e24'), ['#9babb2', '#7f708a', '#625565', '#3e3546'])   // escura (luminância < 0,30)
+  assert.deepStrictEqual(Marcas.rampaRuao('#9babb2'), ['#ffffff', '#c7dcd0', '#9babb2', '#7f708a'])   // tordilho: fria e clara, sobe 2 degraus
+  assert.deepStrictEqual(Marcas.rampaRuao(null), Marcas.rampaRuao('#9e4539'))
+  const lum = (c) => (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255
+  for (const h of GD.STARTERS.concat(GD.WILD_HORSES)) {
+    const coat = Sprites._pinturaMolde(new Uint8Array(4), 2, 2, { bbox: { x: 0, y: 0, w: 2, h: 2 }, footY: 1, nose: [1, 0], saddle: null }, { palette: h.palette }, true, null).cores[2]
+    const r = Marcas.rampaRuao(coat)
+    assert.strictEqual(r.length, 4)
+    for (const c of r) assert.ok(R64.has(c.slice(1)), `${h.name}: ${c} fora da Resurrect 64`)
+    assert.ok(lum(r[1]) >= lum(coat) - Marcas.RUAO.folga, `${h.name} (${coat}): o ruão ${r[1]} escurece a pelagem`)
+    assert.ok(lum(r[0]) >= lum(r[1]) && lum(r[1]) > lum(r[2]) && lum(r[2]) > lum(r[3]), `${h.name}: rampa fora de ordem (${r})`)
+  }
+})
+test('rosilho: a massa do corpo não sai do lugar (relativo ao tronco) e o tronco inteiro é ruão nos 24 quadros dos 3 portes', () => {
+  medidas.rosilho = {}
+  for (const porte of PORTES) for (const ciclo of CICLOS) {
+    const gs = [], cob = []
+    for (let f = 0; f < N; f++) {
+      const Q = quadro(porte, `${ciclo}-${f}`), cam = camada(Q, ROSILHO, 0); let tr = 0, sem = 0
+      // (a grade só com o tronco, o pescoço, a coxa e o braço: as pernas se mexem de propósito)
+      gs.push(gradeDe(Q, (i) => ruao(cam[i]), (i) => { const pt = Q.corpo.parte[i]; return pt === PARTE.tronco || pt === PARTE.pescoco || pt === PARTE.coxa }))
+      // o tronco de verdade (o osso do tronco manda e o pixel está longe das pernas e do pescoço): tudo ruão
+      for (let i = 0; i < W * H; i++) if (pelo(Q.idx[i]) && Q.corpo.dono[i] === 0 && Q.corpo.parte[i] === PARTE.tronco) { tr++; if (!ruao(cam[i])) sem++ }
+      cob.push(sem / tr)
+      assert.ok(tr > 150, `${porte}/${ciclo}-${f}: tronco com ${tr} px`)
+    }
+    let pior = 0
+    for (let f = 1; f < N; f++) pior = Math.max(pior, desvio(gs[0], gs[f]))
+    medidas.rosilho[porte] = Math.max(medidas.rosilho[porte] || 0, pior)
+    if (process.env.PELAGEM_DEBUG) console.log(`     rosilho ${porte}/${ciclo}: desvio ${pior.toFixed(2)} px; tronco sem ruão ${(100 * Math.max(...cob)).toFixed(1)}%`)
+    assert.ok(pior <= 1.5, `${porte}/${ciclo}: desvio de ${pior.toFixed(2)} px`)
+    assert.ok(Math.max(...cob) <= 0.03, `${porte}/${ciclo}: ${(100 * Math.max(...cob)).toFixed(1)}% do tronco sem ruão`)
+  }
+})
+test('rosilho: a divisa com a cor de base fica a até 1,5 px da linha das juntas e a mistura só existe na faixa de passagem', () => {
+  const F = Marcas.FAIXA_ROSILHO; medidas.divisa = {}; medidas.mistura = 0
+  for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+    const Q = quadro(porte, q), cam = camada(Q, ROSILHO, 0), zb = baseNominal(Q), corpo = new Uint8Array(W * H); let pior = 0, mist = 0, n = 0
+    for (let i = 0; i < W * H; i++) corpo[i] = pelo(Q.idx[i]) && !zb[i] ? 1 : 0
+    for (let i = 0; i < W * H; i++) {
+      if (!pelo(Q.idx[i])) { assert.ok(!ruao(cam[i]), `${porte}/${q}: ruão fora da pelagem`); continue }
+      n++
+      // ruão dentro da zona de base nominal: até onde entra; cor de base no corpo nominal: até onde vai além da faixa
+      if (ruao(cam[i]) && zb[i]) pior = Math.max(pior, distAte(corpo, i, 8))
+      if (!ruao(cam[i]) && !zb[i]) { mist++; pior = Math.max(pior, distAte(zb, i, 12) - F) }
+    }
+    medidas.divisa[porte] = Math.max(medidas.divisa[porte] || 0, pior); medidas.mistura = Math.max(medidas.mistura, mist / n)
+    if (process.env.PELAGEM_DEBUG) console.log(`     rosilho ${porte}/${q}: divisa ${pior.toFixed(2)} px; pixels de base no corpo ${(100 * mist / n).toFixed(1)}%`)
+    assert.ok(pior <= (/-/.test(q) ? 1.5 : 2.5), `${porte}/${q}: a divisa do rosilho sai ${pior.toFixed(2)} px da linha das juntas`)
+    assert.ok(mist / n <= 0.08, `${porte}/${q}: ${(100 * mist / n).toFixed(1)}% do corpo na cor de base (xadrez além da faixa de passagem?)`)
+  }
+})
+test('rosilho: 0 pixels de ruão soltos, 0 ilhas pequenas, nada na cabeça nem na canela, e o degrau do ruão segue o da pelagem', () => {
+  let soltos = 0, ilhas = 0
+  for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+    const Q = quadro(porte, q), sb = Sprites.sombreiaPelagem(Q.idx, W, H), cam = Marcas.camadaPelagem(Q.idx, W, H, Q.anc, ROSILHO, 0, Q, { sb })
+    const visto = new Uint8Array(W * H); let n = 0
+    for (let i = 0; i < W * H; i++) {
+      if (!ruao(cam[i])) { if (cam[i] && Q.idx[i] !== 6) assert.fail(`${porte}/${q}: código ${cam[i]} no rosilho sem marcas`); continue }
+      n++
+      const pt = Q.corpo.parte[i]
+      assert.ok(pt !== PARTE.cabeca && pt !== PARTE.canela && !(Q.rot[i] >= 1 && Q.rot[i] <= 4), `${porte}/${q}: ruão em ${Object.keys(PARTE)[pt]}`)
+      assert.strictEqual(cam[i] - R, sb[i] === 16 ? 0 : sb[i] === 2 ? 1 : sb[i] === 3 ? 2 : 3, `${porte}/${q}: degrau do ruão`)
+      // pedaço de ruão (8 vizinhos) encostado na cor de base: solto se tem 1 px, ilha se tem menos de MIN_ILHA (o pedaço
+      // cercado só de contorno é corpo: a pelagem entre a sela e o braço do jóquei, por exemplo)
+      if (visto[i]) continue
+      let tam = 0, toca = false; const pilha = [i]; visto[i] = 1
+      while (pilha.length) {
+        const j = pilha.pop(); tam++
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const k = j + dy * W + dx; if (k < 0 || k >= W * H || (!dx && !dy)) continue
+          if (ruao(cam[k])) { if (!visto[k]) { visto[k] = 1; pilha.push(k) } } else if ((!dx || !dy) && pelo(Q.idx[k])) toca = true
+        }
+      }
+      if (toca && tam === 1) soltos++
+      else if (toca && tam < Marcas.MIN_ILHA) ilhas++
+    }
+    assert.ok(n > 300, `${porte}/${q}: só ${n} px de ruão`)
+  }
+  medidas.bordasRosilho = soltos + ilhas
+  assert.strictEqual(soltos, 0, `${soltos} pixels de ruão soltos`); assert.strictEqual(ilhas, 0, `${ilhas} ilhas de ruão com menos de ${Marcas.MIN_ILHA} px`)
+})
+test('manta e rosilho com calçados e cara: os calçados e a cara são, pixel a pixel, os do cavalo liso (nenhuma troca de perna nova)', () => {
+  const C = Marcas.PELAGEM_COD; let trocas = 0
+  for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) for (const patas of [1, 2, 3, 4]) {
+    const Q = quadro(porte, q), liso = camada(Q, { cara: 'frente', patas, corpo: 'liso' }, 31)
+    for (const corpo of ['pintado', 'ruao']) {
+      const cam = camada(Q, { cara: 'frente', patas, corpo }, 31), so = camada(Q, { cara: 'nenhuma', patas: 0, corpo }, 31)
+      for (let i = 0; i < W * H; i++) {
+        if (liso[i]) { assert.strictEqual(cam[i], liso[i], `${porte}/${q}, patas ${patas}, ${corpo}: o calçado, o casco ou a cara mudou em ${i % W},${(i / W) | 0}`); continue }
+        // fora dos calçados e da cara: a manta e o ruão de sempre, menos onde o calçado ou a cara cobrem
+        assert.ok(cam[i] === so[i] || cam[i] === 0, `${porte}/${q}, patas ${patas}, ${corpo}: ${cam[i]} × ${so[i]} em ${i % W},${(i / W) | 0}`)
+        if (branco(cam[i]) && Q.rot[i] >= 1 && Q.rot[i] <= 4) trocas++   // branco de manta em zona de calçado sem calçado
+        if (ruao(cam[i]) && Q.rot[i] >= 1 && Q.rot[i] <= 4) trocas++
+      }
+    }
+  }
+  medidas.trocasCorpo = trocas
+  assert.strictEqual(trocas, 0, `${trocas} px de manta ou de ruão na zona dos calçados`)
 })
 
 // ------------------------------------------------------------------------------------------------ pintura do jogo
@@ -284,6 +528,21 @@ test('cores: tudo o que a pelagem pinta é da Resurrect 64 (3 pelagens × marcas
   }
   Sprites.pernaDeLa(2)
   assert.deepStrictEqual([...fora], [])
+})
+test('pintura do rosilho e da manta: o ruão nos índices 28–31 com a rampa da pelagem; a manta só com os 4 brancos (nada do escuro de antes)', () => {
+  const Q = quadro('padrao', 'galope-2'), base = { mane: '#2e222f', silks: '#d8353b', semente: 0, joquei: { padrao: 'liso', capacete: null } }
+  const usa = (P, a, b) => { let n = 0; for (const v of P.ind) if (v >= a && v <= b) n++; return n }
+  for (const nome in PELOS) {
+    const o = { ...base, palette: PELOS[nome], marcas: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } }
+    const P = Sprites._pinturaMolde(Q.idx, W, H, Q.anc, o, false, dadosDe(Q, false)), coat = P.cores[2]
+    assert.deepStrictEqual(P.cores.slice(28, 32), Marcas.rampaRuao(coat), `${nome}: a rampa do ruão`)
+    assert.ok(usa(P, 28, 31) > 600 && usa(P, 21, 24) === 0 && usa(P, 12, 12) === 0, `${nome}: ruão nos índices 28–31 (${usa(P, 28, 31)} px)`)
+    const tons = new Set(); for (const v of P.ind) if (v >= 28 && v <= 31) tons.add(v)
+    assert.ok(tons.size >= 3, `${nome}: tons do ruão usados: ${[...tons]}`)
+    const m = Sprites._pinturaMolde(Q.idx, W, H, Q.anc, { ...o, marcas: { cara: 'nenhuma', patas: 0, corpo: 'pintado' } }, false, dadosDe(Q, false))
+    assert.ok(usa(m, 21, 24) > 150 && usa(m, 28, 31) === 0 && usa(m, 12, 12) === 0, `${nome}: manta nos índices 21–24 (${usa(m, 21, 24)} px)`)
+  }
+  assert.deepStrictEqual(Sprites._pinturaMolde(Q.idx, W, H, Q.anc, { ...base, palette: PELOS.castanho, marcas: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } }, false, dadosDe(Q, false)).cores.slice(28, 32), ['#ab947a', '#966c6c', '#694f62', '#45293f'])
 })
 test('pintura: com o dado, o branco sai nos 4 tons novos (índices 21–24); sem o dado, a camada de antes (10–12)', () => {
   const Q = quadro('padrao', 'galope-2'), o = { palette: PELOS.castanho, mane: '#2e222f', silks: '#d8353b', marcas: { cara: 'listra', patas: 4, corpo: 'malhado' }, semente: 0, joquei: { padrao: 'liso', capacete: null } }
@@ -311,6 +570,9 @@ test('pintura: com o dado, o branco sai nos 4 tons novos (índices 21–24); sem
   const ms = performance.now() - t0
   console.log(`\ncusto (Node, sem cache nenhum): 8 cavalos pampa × 25 quadros = ${nq} quadros em ${ms.toFixed(0)} ms (${(ms / nq).toFixed(2)} ms por quadro, mapa do corpo incluído)`)
   console.log(`medidas: desvio máx das malhas × tronco (semente 0) ${PORTES.map((p) => `${p} ${(medidas.desvio[p] || 0).toFixed(2)} px`).join(', ')} (outras sementes: até ${(medidas.desvioSementes || 0).toFixed(2)} px); soltos + furos + ilhas ${medidas.bordas}; trocas de perna ${medidas.trocas}; pedaços de tom ${medidas.pedacos}`)
+  const por = (m) => PORTES.map((p) => `${p} ${((m || {})[p] || 0).toFixed(2)} px`).join(', '), mp = medidas.pintas || {}
+  console.log(`manta: desvio máx × tronco (semente 0) ${por(medidas.manta)} (outras sementes: até ${(medidas.mantaSementes || 0).toFixed(2)} px); pinta mais longe do ponto dela ${(mp.pior || 0).toFixed(2)} px; pintas à vista por quadro (semente 0) de ${mp.menos} a ${mp.mais}; soltos + furos + ilhas ${medidas.bordasManta}`)
+  console.log(`rosilho: desvio máx da massa × tronco ${por(medidas.rosilho)}; divisa × linha das juntas ${por(medidas.divisa)}; cor de base dentro do corpo até ${(100 * (medidas.mistura || 0)).toFixed(1)}% dos pixels; soltos + ilhas ${medidas.bordasRosilho}; manta ou ruão na zona dos calçados ${medidas.trocasCorpo}`)
 }
 console.log(`\n${count - fails}/${count} ok`)
 process.exitCode = fails ? 1 : 0

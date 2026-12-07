@@ -1767,12 +1767,13 @@
     var raridadesPeca = Object.keys(GE.price).map(function (r) { return [r, GD.RARITIES[r].name]; });
     var melhorias = [];
     for (var mv = 0; mv <= GE.plusMax; mv++) melhorias.push([String(mv), '+' + mv]);
-    // marcas da montaria (parte 2a), com nomes sem símbolos
+    // marcas da montaria (parte 2a), com nomes sem símbolos. Os ids do save não mudam (malhado, pintado, ruao; patas 0–4):
+    // só o nome mostrado segue o desenho de hoje — pampa, manta, rosilho e os calçados (CALCADO_ROT)
     var MARCA_NOMES = { nenhuma: 'Sem marca', estrela: 'Estrela', listra: 'Listra', frente: 'Frente branca',
-      liso: 'Liso', malhado: 'Malhado', pintado: 'Pintado', ruao: 'Ruão' };
+      liso: 'Liso', malhado: 'Pampa', pintado: 'Manta', ruao: 'Rosilho' };
     var marcaOpts = function (gene) {
       return GD.MARCAS[gene].map(function (v) {
-        return [String(v), gene === 'patas' ? (v === 0 ? 'Sem meias' : v + (v === 1 ? ' meia' : ' meias')) : MARCA_NOMES[v] || String(v)];
+        return [String(v), gene === 'patas' ? CALCADO_ROT[v] || String(v) : MARCA_NOMES[v] || String(v)];
       });
     };
     // porte da montaria (parte 2b): os nomes do GameData, sem símbolos
@@ -1848,7 +1849,7 @@
         devEntrada('mane', 'Crina', 'type="color"', f.mane) + devEntrada('accent', 'Detalhe', 'type="color"', f.accent) +
       '</div>' +
       '<div class="dev-campos">' +
-        devSelect('cara', 'Marca na cara', marcaOpts('cara'), f.cara) + devSelect('patas', 'Meias', marcaOpts('patas'), f.patas) +
+        devSelect('cara', 'Marca na cara', marcaOpts('cara'), f.cara) + devSelect('patas', 'Calçados', marcaOpts('patas'), f.patas) +
         devSelect('corpo', 'Pelagem do corpo', marcaOpts('corpo'), f.corpo) + devSelect('porte', 'Porte', porteOpts, f.porte) +
       '</div>' +
       '<div class="dev-acoes">' + devBotao('dev-criar', 'Criar cavalo', 'btn--ouro') + devBotao('dev-aplicar', 'Aplicar na ativa') + devBotao('dev-carregar', 'Carregar a ativa') + '</div>' +
@@ -2156,12 +2157,15 @@
   // ao sair); as escolhas ficam em ui.dev.soloPref para a próxima. Padrões: porte padrão, ciclo automático, ×1, a grade
   // do jogo (−2) e — só aqui, para o dono comparar — a cadência "real" (o jogo continua em "meio").
   // Pelagem híbrida (2026-12-06): mais dois seletores, só desta corrida — "Marcas" (as da montaria, ou uma pelagem de
-  // teste no clone: pampa com 4 calçados altos, ou só os 4 calçados) e "Perna de lá" (o calçado da perna de longe 2
+  // teste no clone: pampa com 4 calçados altos, só os 4 calçados, manta ou rosilho) e "Perna de lá" (o calçado da perna de longe 2
   // degraus abaixo do branco, o padrão do jogo, ou 1; Sprites.pernaDeLa). Ao sair da corrida a perna de lá volta a 2.
   var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'],
     // pelagens de teste do clone ('' = as marcas da montaria)
     marcas: { pampa: { nome: 'Pampa + 4 calçados altos', m: { cara: 'listra', patas: 4, corpo: 'malhado' } }, calcados: { nome: 'Só 4 calçados altos', m: { cara: 'nenhuma', patas: 4, corpo: 'liso' } },
-      baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } } } };
+      baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } },
+      // manta e rosilho (2026-12-07; o rosilho de pelagem preta ou escura sai azulego)
+      manta: { nome: 'Manta + 2 calçados baixos', m: { cara: 'estrela', patas: 1, corpo: 'pintado' } }, rosilho: { nome: 'Rosilho', m: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } },
+      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } } };
   var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
     extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
   var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
@@ -2461,13 +2465,16 @@
     }).join('') + '</nav>';
   }
   // Linha "Marcas: ..." (ficha da Montaria e Haras): nomes em português, sem símbolos
+  // (2026-12-07: os ids de marcas.corpo e marcas.patas são os de sempre; o nome mostrado é o do desenho de hoje — o
+  // malhado é a pampa, o pintado é a manta, o ruão é o rosilho, e patas 0–4 são os calçados da tabela do marcas.js)
   var CARA_ROT = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' };
-  var CORPO_ROT = { liso: 'liso', malhado: 'malhado', pintado: 'pintado', ruao: 'ruão' };
+  var CORPO_ROT = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' };
+  var CALCADO_ROT = ['Sem calçados', 'Calçado baixo traseiro', 'Calçado baixo nos quatro', 'Calçado alto traseiro', 'Calçado alto nos quatro'];
   // só o que existe (cara, patas, corpo); sem marca nenhuma: "Marcas: nenhuma"
   function marcasTexto(h) {
     var m = marcasDe(h.marcas, h.templateId, h.uid || h.id), t = [];
     if (m.cara !== 'nenhuma') t.push(CARA_ROT[m.cara]);
-    if (m.patas > 0) t.push(m.patas === 1 ? '1 meia' : m.patas + ' meias');
+    if (m.patas > 0 && CALCADO_ROT[m.patas]) t.push(CALCADO_ROT[m.patas].toLowerCase());
     if (m.corpo !== 'liso') t.push(CORPO_ROT[m.corpo]);
     return 'Marcas: ' + (t.length ? t.join(', ') : 'nenhuma');
   }

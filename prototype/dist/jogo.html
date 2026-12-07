@@ -4725,6 +4725,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   Quadro com menos pernas (ou sem cara) só pinta o que achou.
  *
  * ============== MARCAS: camadaMarcas(idx, w, h, ancora, marcas, semente) =======================
+ * A camada DE ANTES, hoje só de reserva: vale para o molde sem o dado da pelagem (os de 64 px e os testes deles). Nos
+ * moldes de 96 px quem desenha é a camadaPelagem (a PELAGEM HÍBRIDA, mais abaixo), com os MESMOS ids e outro desenho:
+ * patas 0–4 = os CALÇADOS (0 sem calçados · 1 calçado baixo traseiro · 2 calçado baixo nos quatro · 3 calçado alto
+ * traseiro · 4 calçado alto nos quatro), malhado = pampa, pintado = manta (appaloosa), ruao = rosilho.
  * marcas = { cara, patas, corpo } (GameData.MARCAS); cada campo fora da lista vale como "sem marca".
  * Camada: 0 nada · 1 branco (sobre o papel 2) · 2 branco-sombra (sobre o papel 3) · 3 escuro (pintado).
  * Só pinta pelagem, e cada marca só na zona dela (contorno, crina, jóquei e sela nunca mudam).
@@ -4736,9 +4740,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   listra:  pixels de cara a até 0,75 px do segmento S → F (1 a 2 px de largura, da testa ao focinho), F = o
  *            pixel de cara mais perto do nose (o nose costuma ser contorno, e o focinho pode fazer curva).
  *   frente:  toda a zona da cara.
- *   N meias: as 3 linhas de baixo (fundo − 2 … fundo, fundo = maior y da perna) das N primeiras pernas ACHADAS,
- *            na ordem fixa (quadro sem a perna 1 passa para a 2): o número de meias visíveis fica limitado às
- *            pernas achadas, e cada perna a mais pinta uma meia a mais.
+ *   patas N (só nesta camada de reserva; na pelagem híbrida o mesmo id é um calçado da tabela acima): N "meias" =
+ *            as 3 linhas de baixo (fundo − 2 … fundo, fundo = maior y da perna) das N primeiras pernas ACHADAS, na
+ *            ordem fixa (quadro sem a perna 1 passa para a 2): o número de meias visíveis fica limitado às pernas
+ *            achadas, e cada perna a mais pinta uma meia a mais.
  *   Padrões do corpo, presos à REFERÊNCIA (sela; sem sela, o centro do bbox, arredondado para baixo):
  *     (u, v) = (x − ref.x, y − ref.y), então o padrão é o mesmo em todos os quadros do galope.
  *   malhado: rng = mulberry32(hash2(semente, 0x4D414C48)); 1 chamada: n = 2 + floor(3·rng) manchas; por mancha
@@ -5154,8 +5159,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   1 dois traseiros baixos · 2 quatro baixos · 3 dois traseiros altos · 4 quatro altos. O calçado vai do casco até
   //   tau = 2 − altura na perna do RÓTULO do pixel (baixo: a metade de baixo da canela; alto: até pouco acima do jarrete).
   //   A perna de lá é acinzentada: tomLonge degraus abaixo (1 ou 2; padrão TOM_LONGE = 2).
-  // PINTADO e RUÃO: o desenho de antes (pontos escuros / pelos brancos), agora em (u, v) = pixel − o meio do tronco
-  //   (hips–chest) do quadro: param de deslizar com a sela. Só no tronco, no pescoço, na coxa e no braço de perto.
+  // MANTA (2026-12-07; o id "pintado", appaloosa): o branco na garupa, pendurado no dorso, com pintas da cor da pelagem
+  //   por dentro. A mesma técnica das malhas: 3 máscaras canônicas no (U, V) do tronco (MANTAS: A = a manta do estudo
+  //   aprovado, B = manta grande que desce a coxa, C = manta pequena no alto da garupa), mantaDe(semente):
+  //   rng = mulberry32(hash2(semente, 0x4D414E54)); 1 chamada escolhe a manta e 7 a deformam (deslocamento ±0,03 e
+  //   ±0,02 do tronco, escala 0,94 a 1,06, borda ±0,6 célula, ondulação 0,010 a 0,022 e duas fases); depois 4 chamadas
+  //   por pinta (1 em 6 some, anda até 1 célula, 1 em 4 troca de forma). semente 0 = a manta A como foi desenhada.
+  //   As PINTAS são carimbos de forma fixa (FORMAS_PINTA, 2 a 6 px, nunca 1): cada uma vai para o pixel da manta mais
+  //   perto do ponto dela no corpo e só entra inteira (pintasManta). Borda limpa como a das malhas, e o resto de
+  //   pelagem com menos de MIN_ILHA px entre a manta e o contorno é fechado. Os 4 tons do branco, como nas malhas (o
+  //   branco em volta das pintas não escurece: pinta não é borda).
+  // ROSILHO (2026-12-07; o id "ruao"): o corpo passa para a RAMPA DO RUÃO (rampaRuao(cor da pelagem): a neutra quente
+  //   da Resurrect 64 — rosilho — ou, com a pelagem preta, escura ou fria, a neutra fria — azulego), no degrau que a
+  //   pelagem tem em cada pixel (luz, base, sombra, sombra funda). A cabeça (da junta neck_mid para a frente) e as
+  //   pernas de TAU_ROSILHO para baixo ficam na cor de base; a passagem são FAIXA_ROSILHO px de xadrez de 1 px por
+  //   dentro do próprio membro. Nada de pelo branco solto nem de bloco: o ruão é tom, não textura.
   // CARA: estrela e listra como antes (zonas pela âncora do focinho); a frente vira a FAIXA DO CHANFRO: os pixels de cara
   //   a até FRENTE_PX px (×1,5 no 96) do perfil da frente da cabeça (o lado de cima do osso head → muzzle).
   // BRANCO em 4 tons da Resurrect 64 (BRANCOS), seguindo a luz da pelagem: malha = sombra que a pelagem tem ali (luz/base
@@ -5165,8 +5183,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   escuro nas outras pernas e focinho escuro.
   //
   // camadaPelagem(idx, w, h, ancora, marcas, semente, dados, opc) → Uint8Array (códigos PELAGEM_COD):
-  //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (pintado) · 6 casco escuro · 7 focinho escuro · 8 casco claro (a cor
-  //   de detalhe, sob calçado) · 9 casco claro da perna de lá.
+  //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (o pintado de antes; a manta não usa) · 6 casco escuro · 7 focinho
+  //   escuro · 8 casco claro (a cor de detalhe, sob calçado) · 9 casco claro da perna de lá · 10–13 o ruão nos degraus
+  //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js).
   //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
   //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
   //   sombreados do sprites.js, para os tons), tomLonge }. Sem marcas, sem dados ou sem âncora: camada vazia.
@@ -5187,7 +5206,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var CALCADO_BAIXO = -0.5, CALCADO_ALTO = 0.22;
   var CALCADOS = [null, [CALCADO_BAIXO, null, CALCADO_BAIXO, null], [CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO],
     [CALCADO_ALTO, null, CALCADO_ALTO, null], [CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO]];
-  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9 };
+  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10 };
   var FRENTE_PX = 2;   // largura da faixa do chanfro (px a 64; ×1,5 no 96)
 
   function degrau01(z) { z = z < 0 ? 0 : z > 1 ? 1 : z; return z * z * (3 - 2 * z); }
@@ -5284,6 +5303,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '20:36-51 21:36-51 22:37-50 23:39-49 24:41-49 25:43-48 26:44-47'
   };
   var VARIANTES = [['garupa-A', 'espadua-A'], ['garupa-B', 'espadua-B'], ['garupa-C', 'espadua-C']];
+  // MANTAS (appaloosa, o "pintado"): o branco pendurado no dorso, sobre a garupa. A máscara sobe até a beira de cima da
+  // grade (a linha do dorso é a da silhueta) e a beira de baixo é desenhada em lóbulos. As PINTAS são dado também:
+  // [coluna, linha, forma] na mesma grade (o canto de cima à esquerda da pinta), a 2 células ou mais da beira da manta.
+  DESENHOS['manta-A'] = '0:0-31 1:0-31 2:0-31 3:0-31 4:0-31 5:0-31 6:0-31 7:0-31 8:0-31 9:0-31 10:0-31 11:0-31 12:0-31 13:0-31 14:0-31 15:0-31 16:0-31 17:0-31 18:0-31 19:0-31 20:0-31 21:0-31 22:0-31 23:0-31 24:0-30 25:0-30 26:0-29 27:0-29 28:0-28 29:0-27 30:0-9 30:13-21 30:24-27 31:0-8 31:14-20 31:25-26 32:5-7 32:14-20 33:15-19 34:16-18';
+  DESENHOS['manta-B'] = '0:0-42 1:0-42 2:0-42 3:0-42 4:0-42 5:0-42 6:0-42 7:0-42 8:0-42 9:0-42 10:0-42 11:0-42 12:0-42 13:0-42 14:0-42 15:0-42 16:0-42 17:0-42 18:0-42 19:0-42 20:0-41 21:0-41 22:0-41 23:0-40 24:0-40 25:0-40 26:0-38 27:0-32 27:36-38 28:0-32 29:0-29 30:0-29 31:0-17 31:21-29 32:0-17 32:24-26 33:0-16 33:24-26 34:0-16 35:9-12';
+  DESENHOS['manta-C'] = '0:0-25 1:0-25 2:0-25 3:0-25 4:0-25 5:0-25 6:0-25 7:0-25 8:0-25 9:0-25 10:0-25 11:0-25 12:0-25 13:0-25 14:0-25 15:0-25 16:0-25 17:0-25 18:0-25 19:0-25 20:0-25 21:0-23 22:0-23 23:4-20 24:4-20 25:7-10 25:14-17 26:14-17';
+  // formas das pintas (px a partir do canto de cima à esquerda): nenhuma tem 1 px só (pixel solto não é pinta)
+  var FORMAS_PINTA = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+    [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [1, 1], [2, 1]]];
+  var MANTAS = [
+    { nome: 'manta-A', pintas: [[8, 20, 0], [13, 19, 1], [18, 21, 0], [23, 19, 2], [10, 24, 3], [16, 25, 0], [22, 24, 0], [26, 22, 1], [6, 26, 1], [12, 27, 2], [17, 29, 1], [25, 26, 2], [7, 29, 2]] },
+    { nome: 'manta-B', pintas: [[8, 20, 0], [14, 19, 3], [20, 21, 0], [25, 19, 1], [10, 24, 0], [16, 25, 4], [23, 25, 0], [7, 29, 3], [13, 30, 0], [19, 27, 1], [26, 28, 0], [10, 32, 1], [25, 29, 2], [5, 25, 2]] },
+    { nome: 'manta-C', pintas: [[8, 20, 0], [13, 19, 1], [18, 20, 0], [11, 22, 1], [15, 22, 0], [21, 19, 2], [7, 23, 1]] }
+  ];
+  var PINTA_LONGE = 1.5;   // a pinta só é desenhada se o pixel mais perto do ponto dela está a até PINTA_LONGE células
   function gradeMalha(txt) {
     var m = new Uint8Array(MALHA.GW * MALHA.GH), linhas = txt.split(' ');
     for (var k = 0; k < linhas.length; k++) {
@@ -5349,12 +5383,99 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     });
     return { semente: semente, variante: v, malhas: malhas };
   }
-  /** O campo de uma malha em (U, V): > 0 = branco. */
-  function campoMalha(m, U, V) {
+  /** As pelagens de manta de uma semente: { semente, variante, malha (como as do pampa), pintas: [{ u, v, forma }] }
+   * (u, v = o ponto da pinta na coordenada da MÁSCARA, antes da deformação: a pinta acompanha a manta). */
+  function mantaDe(semente, variante) {
+    semente = semente >>> 0;
+    var rng = S.mulberry32(S.hash2(semente, 0x4D414E54)), v = semente === 0 ? 0 : Math.floor(rng() * MANTAS.length);
+    if (variante != null && MANTAS[variante]) v = variante;
+    var D = MANTAS[v], m = { nome: D.nome, M: mascaraMalha(D.nome), du: 0, dv: 0, esc: 1, gordo: 0, onda: 0, f1: 0, f2: 0 }, pintas = [];
+    if (semente !== 0) {
+      m.du = (rng() - 0.5) * 0.06; m.dv = (rng() - 0.5) * 0.04; m.esc = 0.94 + rng() * 0.12; m.gordo = (rng() - 0.5) * 1.2;
+      m.onda = 0.010 + rng() * 0.012; m.f1 = rng() * 6.283; m.f2 = rng() * 6.283;
+    }
+    for (var k = 0; k < D.pintas.length; k++) {
+      var p = D.pintas[k], a = p[0], b = p[1], f = p[2];
+      if (semente !== 0) {
+        // 4 chamadas por pinta: 1 em 6 some, anda até 1 célula e 1 em 4 troca de forma
+        var r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng();
+        if (r1 < 1 / 6) continue;
+        a += Math.round((r2 - 0.5) * 2); b += Math.round((r3 - 0.5) * 2);
+        if (r4 < 0.25) f = Math.floor(r4 * 4 * FORMAS_PINTA.length) % FORMAS_PINTA.length;
+      }
+      pintas.push({ u: (a + 0.5 - MALHA.GX) / MALHA.RES, v: (b + 0.5 - MALHA.GY) / MALHA.RES, forma: f });
+    }
+    return { semente: semente, variante: v, malha: m, pintas: pintas };
+  }
+  /** (U, V) do corpo → a coordenada na máscara de uma malha (desfaz o deslocamento, a ondulação e a escala); em `para`. */
+  function coordMalha(m, U, V, para) {
     var u = U - m.du, v = V - m.dv;
     if (m.onda) { var u0 = u; u += m.onda * Math.sin(5.1 * v + m.f1); v += m.onda * Math.sin(4.3 * u0 + m.f2); }
-    u = m.M.cu + (u - m.M.cu) / m.esc; v = m.M.cv + (v - m.M.cv) / m.esc;
-    return amostraMalha(m.M, u, v) + m.gordo;
+    para[0] = m.M.cu + (u - m.M.cu) / m.esc; para[1] = m.M.cv + (v - m.M.cv) / m.esc;
+    return para;
+  }
+  var coordTmp = [0, 0];
+  /** O campo de uma malha em (U, V): > 0 = branco. */
+  function campoMalha(m, U, V) {
+    coordMalha(m, U, V, coordTmp);
+    return amostraMalha(m.M, coordTmp[0], coordTmp[1]) + m.gordo;
+  }
+  // As pintas de uma manta num quadro: cada pinta é um CARIMBO de forma fixa (FORMAS_PINTA), posto no pixel da manta
+  // mais perto do ponto dela na máscara — anda com o corpo em pixels inteiros e não muda de forma. Só entra inteira:
+  // toda na manta, sem encostar na beira dela (viraria um entalhe) nem em outra pinta, e sem deixar um pixel branco
+  // sozinho entre ela e o contorno. Devolve Uint8Array (1 = pinta).
+  function pintasManta(mt, manta, C, idx, w, h) {
+    var n = w * h, pinta = new Uint8Array(n), px = [], i, k, q, c = [0, 0], dl = [-1, 1, -w, w];
+    for (i = 0; i < n; i++) if (manta[i]) px.push(i);
+    var cu = new Float32Array(px.length), cv = new Float32Array(px.length), lim = PINTA_LONGE / MALHA.RES;
+    for (k = 0; k < px.length; k++) { coordMalha(mt.malha, C.U[px[k]], C.V[px[k]], c); cu[k] = c[0]; cv[k] = c[1]; }
+    for (q = 0; q < mt.pintas.length; q++) {
+      var p = mt.pintas[q], melhor = -1, md = lim * lim;
+      for (k = 0; k < px.length; k++) { var d = (cu[k] - p.u) * (cu[k] - p.u) + (cv[k] - p.v) * (cv[k] - p.v); if (d < md) { md = d; melhor = k; } }
+      if (melhor < 0) continue;
+      var x0 = px[melhor] % w, y0 = (px[melhor] / w) | 0, F = FORMAS_PINTA[p.forma] || FORMAS_PINTA[0], ok = true, lista = [];
+      for (k = 0; k < F.length && ok; k++) {
+        var x = x0 + F[k][0], y = y0 + F[k][1], j = y * w + x;
+        if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !manta[j]) { ok = false; break; }
+        for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var v = j + dy * w + dx;
+          if (pinta[v] || ((dx === 0 || dy === 0) && pelagem(idx[v]) && !manta[v])) { ok = false; break; }
+        }
+        lista.push(j);
+      }
+      if (!ok) continue;
+      for (k = 0; k < lista.length; k++) pinta[lista[k]] = 1;
+      // o branco em volta não pode ficar sem vizinho branco
+      for (k = 0; k < lista.length && ok; k++) for (var e = 0; e < 4 && ok; e++) {
+        var b = lista[k] + dl[e];
+        if (!manta[b] || pinta[b]) continue;
+        var nb = 0;
+        for (var g = 0; g < 4; g++) if (manta[b + dl[g]] && !pinta[b + dl[g]]) nb++;
+        if (!nb) ok = false;
+      }
+      if (!ok) for (k = 0; k < lista.length; k++) pinta[lista[k]] = 0;
+    }
+    return pinta;
+  }
+
+  // ROSILHO (o "ruão"): o corpo na rampa do ruão (a pelagem com pelos brancos misturados, dessaturada), a cabeça e as
+  // canelas na cor de base. As rampas são as duas neutras da Resurrect 64, do escuro ao claro; a do jogo tem 4 tons
+  // [luz, base, sombra, sombra funda]. Base preta ou escura (luminância < RUAO.escuro) ou fria: a neutra FRIA (azulego);
+  // senão a QUENTE (rosilho). O tom de base do ruão é o 4º da rampa (os do estudo aprovado: 966c6c e 7f708a) e sobe
+  // enquanto for igual à pelagem ou mais escuro que ela (pelagem clara: o ruão nunca escurece o cavalo).
+  var RUAO = { quente: ['#2e222f', '#45293f', '#694f62', '#966c6c', '#ab947a', '#c7dcd0', '#ffffff'],
+    frio: ['#2e222f', '#3e3546', '#625565', '#7f708a', '#9babb2', '#c7dcd0', '#ffffff'], escuro: 0.30, folga: 0.05 };
+  // onde a perna volta à cor de base (1 = joelho/cotovelo, 2 = jarrete), onde o pescoço volta (0 = a junta neck_mid, a
+  // garganta; 1 = a nuca) e a largura da passagem, em px
+  var TAU_ROSILHO = 1.35, GARGANTA_ROSILHO = 0, FAIXA_ROSILHO = 3;
+  function lumHex(c) { return (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255; }
+  /** A rampa do ruão para uma cor de pelagem ('#rrggbb'): [luz, base, sombra, sombra funda]. */
+  function rampaRuao(coat) {
+    var c = String(coat || '').toLowerCase(), ok = /^#[0-9a-f]{6}$/.test(c), L = ok ? lumHex(c) : 0.4;
+    var fria = ok && (L < RUAO.escuro || parseInt(c.slice(5, 7), 16) >= parseInt(c.slice(1, 3), 16));
+    var R = fria ? RUAO.frio : RUAO.quente, k = 3;
+    while (k < 5 && (R[k] === c || lumHex(R[k]) < L - RUAO.folga)) k++;
+    return [R[k + 1], R[k], R[k - 1], R[k - 2]];
   }
   // Borda limpa: tira pixel solto e esporão de 1 px, fecha furo e entalhe de 1 px, apaga ilhas com menos de MIN_ILHA px.
   function limparMalha(m, idx, w, h) {
@@ -5385,6 +5506,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (px.length < MIN_ILHA) for (k = 0; k < px.length; k++) m[px[k]] = 0;
     }
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { i = y * w + x; if (m[i] && !m[i - 1] && !m[i + 1] && !m[i - w] && !m[i + w]) m[i] = 0; }
+  }
+  // Os grupos 4-conexos de pixels de pelagem com dentro(i), cada um com `toca` = encosta (4 vizinhos) num pixel de
+  // pelagem com fora(i). Para fechar bolsos e tirar restos: fn(px, toca) em cada grupo com menos de `max` pixels.
+  function gruposPequenos(idx, w, h, dentro, fora, max, fn) {
+    var n = w * h, visto = new Uint8Array(n), dl = [-1, 1, -w, w];
+    for (var i = 0; i < n; i++) {
+      if (visto[i] || !pelagem(idx[i]) || !dentro(i)) continue;
+      var px = [], pilha = [i], toca = false; visto[i] = 1;
+      while (pilha.length) {
+        var j = pilha.pop(), jx = j % w; px.push(j);
+        for (var e = 0; e < 4; e++) {
+          var q = j + dl[e];
+          if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q])) continue;
+          if (dentro(q)) { if (!visto[q]) { visto[q] = 1; pilha.push(q); } } else if (fora(q)) toca = true;
+        }
+      }
+      if (px.length < max) fn(px, toca);
+    }
   }
   // distância de (px, py) ao segmento a–b e a posição ao longo dele (0..1, presa)
   function distSeg(px, py, a, b) {
@@ -5438,6 +5577,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var tom = new Int8Array(n);   // −1 nada · 0–3 o tom do branco
     for (i = 0; i < n; i++) tom[i] = -1;
     function tomPelo(j) { var v = sb[j]; return v === 3 ? 1 : v === 17 ? 2 : 0; }   // luz (16) e base (2) → 0
+    // o degrau da pelagem ali, para a rampa do ruão: 0 luz · 1 base · 2 sombra · 3 sombra funda; −1 = outro índice (o
+    // contraluz da cena): o pixel fica como está
+    function nivelPelo(j) { var v = sb[j]; return v === 16 ? 0 : v === 2 ? 1 : v === 3 ? 2 : v === 17 ? 3 : -1; }
 
     // ---- calçados: do casco até tau = 2 − altura, na perna do rótulo do pixel
     var alto = CALCADOS[patas] || null, pernaMeia = null;
@@ -5479,13 +5621,37 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     function meia(j) { return pernaMeia !== null && pernaMeia[j] >= 0; }
 
-    // ---- corpo: malhas (pampa), pintado e ruão, no mapa do corpo
+    // ---- corpo: malhas (pampa), manta (o "pintado") e rosilho (o "ruão"), no mapa do corpo
+    var ruao = null;   // rosilho: 0 nada · 1–4 = o degrau da rampa do ruão + 1
     if (corpo !== 'liso') {
       var C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0), noCorpo = function (j) {
         // a pelagem fora da cabeça, da canela e dos calçados; o membro de longe fica atrás do tronco
         if (!pelagem(idx[j]) || meia(j) || C.U[j] !== C.U[j]) return false;
         var pt = C.parte[j];
         return pt !== PARTE.cabeca && pt !== PARTE.canela && !(C.perna[j] >= 0 && PERNAS[C.perna[j]].longe);
+      };
+      // os tons do branco de uma malha (0/1 por pixel); fora (opcional) = os pixels dela que ficam na cor da pelagem (as
+      // pintas da manta: não são borda, o branco em volta delas não escurece)
+      var tonsMalha = function (malha, fora) {
+        var castanho = function (j) { return pelagem(idx[j]) && !malha[j] && !meia(j); };
+        for (var a = 0; a < n; a++) {
+          if (!malha[a] || meia(a) || (fora && fora[a])) continue;
+          var ax = a % w, ay = (a / w) | 0, t = tomPelo(a);
+          // borda de baixo/direita: o vizinho de baixo é da cor da pelagem, ou o da direita E o da diagonal são
+          if (ay < h - 1 && (castanho(a + w) || (ax < w - 1 && castanho(a + 1) && castanho(a + w + 1)))) t++;
+          else {
+            // sombra projetada do jóquei/sela: subindo na coluna, só contorno e, em até SOB_JOQUEI px de pelagem, a roupa
+            var s = 1, pl = 0;
+            while (ay - s >= 0 && pl < SOB_JOQUEI) {
+              var vv = idx[a - s * w];
+              if (vv === 7 || vv === 8 || vv === 9) { t++; break; }
+              if (vv !== 1) { if (!pelagem(vv)) break; pl++; }
+              s++; if (s > SOB_JOQUEI + 3) break;
+            }
+          }
+          if (C.V[a] > V_BARRIGA) t++;
+          tom[a] = Math.min(3, t);
+        }
       };
       if (corpo === 'malhado') {
         var pel = pampaDe(semente), malha = new Uint8Array(n);
@@ -5494,42 +5660,68 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           for (k = 0; k < pel.malhas.length; k++) if (campoMalha(pel.malhas[k], C.U[i], C.V[i]) > 0) { malha[i] = 1; break; }
         }
         limparMalha(malha, idx, w, h);
-        var castanho = function (j) { return pelagem(idx[j]) && !malha[j] && !meia(j); };
+        tonsMalha(malha, null);
+      } else if (corpo === 'pintado') {
+        // manta: a máscara da garupa no (U, V) do tronco, com a borda limpa, e as pintas na cor da pelagem por dentro
+        var mt = mantaDe(semente), manta = new Uint8Array(n);
+        for (i = 0; i < n; i++) if (noCorpo(i) && campoMalha(mt.malha, C.U[i], C.V[i]) > 0) manta[i] = 1;
+        limparMalha(manta, idx, w, h);
+        // bolso: um resto de pelagem com menos de MIN_ILHA px entre a manta e o contorno pareceria uma pinta torta — fecha
+        gruposPequenos(idx, w, h, function (a) { return !manta[a] && !meia(a); }, function (a) { return !!manta[a]; }, MIN_ILHA,
+          function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) manta[px[a]] = 1; });
+        tonsMalha(manta, pintasManta(mt, manta, C, idx, w, h));
+      } else {
+        // rosilho: a zona de BASE fica como está — a cabeça (o osso head → muzzle e o que o pescoço tem da junta neck_mid
+        // para a frente: a ganacha, a testa e as orelhas) e, em cada perna, de TAU_ROSILHO para baixo (todo pixel com
+        // rótulo de perna, que é a parte de baixo dela, e acima do rótulo pelo osso mais perto). O resto da pelagem vai
+        // para a rampa do ruão, no degrau que a pelagem tem ali. Passagem: nos FAIXA_ROSILHO px junto à zona de base, por
+        // dentro da pelagem e só no próprio membro (do pescoço para a cabeça, da perna para a canela — a barriga não
+        // entra), metade dos pixels fica na cor de base, em xadrez de 1 px: nada de bloco nem de pixel branco.
+        var zb = new Uint8Array(n), dist = new Uint8Array(n), fila = [], dl = [-1, 1, -w, w];   // zb: 0 corpo · 1 cabeça · 2 + perna
+        var gx = J.head[0] - J.neck_mid[0], gy = J.head[1] - J.neck_mid[1], g2 = gx * gx + gy * gy || 1e-9;
+        ruao = new Uint8Array(n);
         for (i = 0; i < n; i++) {
-          if (!malha[i] || meia(i)) continue;
-          x = i % w; y = (i / w) | 0;
-          var t = tomPelo(i);
-          // borda de baixo/direita: o vizinho de baixo é da cor da pelagem, ou o da direita E o da diagonal são
-          if (y < h - 1 && (castanho(i + w) || (x < w - 1 && castanho(i + 1) && castanho(i + w + 1)))) t++;
-          else {
-            // sombra projetada do jóquei/sela: subindo na coluna, só contorno e, em até SOB_JOQUEI px de pelagem, a roupa
-            var s = 1, pl = 0;
-            while (y - s >= 0 && pl < SOB_JOQUEI) {
-              var vv = idx[i - s * w];
-              if (vv === 7 || vv === 8 || vv === 9) { t++; break; }
-              if (vv !== 1) { if (!pelagem(vv)) break; pl++; }
-              s++; if (s > SOB_JOQUEI + 3) break;
+          if (!pelagem(idx[i])) continue;
+          var pt = C.parte[i], rr = rot ? rot[i] : 0, pn = C.perna[i], cx = i % w + 0.5, cy = ((i / w) | 0) + 0.5;
+          if (pt === PARTE.cabeca || (pt === PARTE.pescoco && ((cx - J.neck_mid[0]) * gx + (cy - J.neck_mid[1]) * gy) / g2 >= GARGANTA_ROSILHO)) zb[i] = 1;
+          else if (rr >= 1 && rr <= 4) zb[i] = 1 + rr;
+          else if (pn >= 0 && (pt === PARTE.perna || pt === PARTE.canela)) {
+            var P = PERNAS[pn], sa = distSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = distSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
+            if ((sc[0] <= sa[0] ? 2 + sc[1] : 1 + sa[1]) >= TAU_ROSILHO) zb[i] = 2 + pn;
+          }
+          if (zb[i]) fila.push(i);
+        }
+        var grupo = new Uint8Array(zb);
+        for (k = 0; k < fila.length; k++) {
+          var j = fila[k], jx = j % w, gr = grupo[j];
+          if (dist[j] >= FAIXA_ROSILHO) continue;
+          for (var e = 0; e < 4; e++) {
+            var q = j + dl[e];
+            if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q]) || grupo[q]) continue;
+            if (gr === 1 ? C.parte[q] !== PARTE.pescoco : !(C.perna[q] >= 0 && PERNAS[C.perna[q]].frente === PERNAS[gr - 2].frente)) continue;
+            grupo[q] = gr; dist[q] = dist[j] + 1; fila.push(q);
+          }
+        }
+        for (i = 0; i < n; i++) {
+          if (!pelagem(idx[i]) || zb[i] || (dist[i] && ((i % w + ((i / w) | 0)) & 1))) continue;   // (os calçados ficam dentro da zona de base)
+          var nv = nivelPelo(i);
+          if (nv >= 0) ruao[i] = nv + 1;
+        }
+        // resto: um pedaço de ruão com menos de MIN_ILHA px (8 vizinhos) encostado na cor de base volta à cor de base (o
+        // xadrez num membro fino, um pixel de tronco perdido junto da perna); o cercado só de contorno é corpo e fica
+        var visto = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!ruao[i] || visto[i]) continue;
+          var px = [], pilha = [i], toca = false; visto[i] = 1;
+          while (pilha.length) {
+            var a = pilha.pop(), ax = a % w; px.push(a);
+            for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+              var b = a + dy * w + dx;
+              if ((!dx && !dy) || b < 0 || b >= n || Math.abs((b % w) - ax) > 1) continue;
+              if (ruao[b]) { if (!visto[b]) { visto[b] = 1; pilha.push(b); } } else if ((!dx || !dy) && pelagem(idx[b])) toca = true;
             }
           }
-          if (C.V[i] > V_BARRIGA) t++;
-          tom[i] = Math.min(3, t);
-        }
-      } else {
-        // pintado e ruão: o padrão de antes em (u, v) = pixel − o meio do tronco do quadro (não mais a sela)
-        var mx = Math.round((J.hips[0] + J.chest[0]) / 2), my = Math.round((J.hips[1] + J.chest[1]) / 2);
-        for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-          i = y * w + x;
-          if (!noCorpo(i) || C.parte[i] === PARTE.perna) continue;
-          var u = Math.floor((x - mx) / fm), v = Math.floor((y - my) / fm), hh;
-          if (corpo === 'pintado') {
-            var cu = Math.floor(u / 3), cv = Math.floor(v / 3);
-            hh = S.hash2(S.hash2(semente ^ 0x50494E54, cu), cv);
-            if ((hh & 255) < 154 && u - 3 * cu === (hh >>> 8) % 3 && v - 3 * cv === (hh >>> 16) % 3) out[i] = PELAGEM_COD.escuro;
-          } else {
-            var bu = Math.floor(u / 5), bv = Math.floor(v / 2), p = (u - 5 * bu) + 5 * (v - 2 * bv);
-            hh = S.hash2(S.hash2(semente ^ 0x5255414F, bu), bv);
-            if (((hh & 1 ? 3 : 7) * p + (hh >>> 1) % 10) % 10 < 3) tom[i] = Math.min(3, 1 + tomPelo(i));
-          }
+          if (toca && px.length < MIN_ILHA) for (k = 0; k < px.length; k++) ruao[px[k]] = 0;
         }
       }
     }
@@ -5578,6 +5770,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var hd2 = J.head, mz2 = J.muzzle, rc = 0.45 * troncoDe(J).L;
     for (i = 0; i < n; i++) {
       if (tom[i] >= 0) { out[i] = PELAGEM_COD.branco + tom[i]; continue; }
+      if (ruao && ruao[i]) { out[i] = PELAGEM_COD.ruao + ruao[i] - 1; continue; }
       if (idx[i] !== 6) continue;
       var rr = rot ? rot[i] : 0;
       if (rr >= 5 && rr <= 8) out[i] = alto && alto[rr - 5] != null ? (PERNAS[rr - 5].longe ? PELAGEM_COD.cascoClaroLonge : PELAGEM_COD.cascoClaro) : PELAGEM_COD.cascoEscuro;
@@ -5604,7 +5797,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     PERNAS: PERNAS, JUNTAS: JUNTAS, PARTE: PARTE, RAIO: RAIO, BRANCOS: BRANCOS, TOM_LONGE: TOM_LONGE, CALCADOS: CALCADOS, PELAGEM_COD: PELAGEM_COD,
     MALHA: MALHA, VARIANTES: VARIANTES, MIN_ILHA: MIN_ILHA, V_BARRIGA: V_BARRIGA,
     troncoDe: troncoDe, mapaCorpo: mapaCorpo, mascaraCorpo: mascaraCorpo, mascaraMalha: mascaraMalha, amostraMalha: amostraMalha, pampaDe: pampaDe,
-    campoMalha: campoMalha, limparMalha: limparMalha, juntasDe: juntasDe, rotulosDe: rotulosDe, camadaPelagem: camadaPelagem
+    campoMalha: campoMalha, limparMalha: limparMalha, juntasDe: juntasDe, rotulosDe: rotulosDe, camadaPelagem: camadaPelagem,
+    // manta (o "pintado") e rosilho (o "ruão")
+    MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;
@@ -9942,8 +10137,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // (base: os índices já sombreados, que ficam fora das camadas; as camadas saem dos papéis originais)
   // Pelagem híbrida (2026-12-06; marcas.js, camadaPelagem): com o dado do quadro (pd, de dadosPelagem), as marcas saem do
   // mapa do corpo e ocupam os índices 21–27: 21–24 = o branco em 4 tons, 25 casco escuro, 26 focinho escuro, 27 casco
-  // claro da perna de lá (o pintado continua no 12 e o casco claro de perto no papel 6). Sem o dado: a camada de antes.
-  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27];
+  // claro da perna de lá (o casco claro de perto fica no papel 6; o 12, o escuro do pintado de antes, só na camada de
+  // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
+  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31];
   function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
     var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
@@ -9953,12 +10149,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var i = 0; i < w * h; i++) out[i] = cm && cm[i] ? (hib ? PELAGEM_IDX[cm[i]] : 9 + cm[i]) : (cj && cj[i] ? 12 + cj[i] : base[i]);
     return out;
   }
-  // as cores dos índices 21–27 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro e a cor de
-  // detalhe 1 degrau abaixo (o casco claro da perna de lá)
+  // as cores dos índices 21–31 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro, a cor de
+  // detalhe 1 degrau abaixo (o casco claro da perna de lá) e os 4 tons do rosilho, escolhidos pela cor da pelagem
+  // (Marcas.rampaRuao: pelagem preta, escura ou fria → azulego)
   var CASCO_ESCURO = '#625565', FOCINHO_ESCURO = '#3e3546';
   function coresPelagem(cores, MK) {
     var Lz = luzApi(), det = cores[6];
-    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)]);
+    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
   }
   // Perna de lá (decisão de 2026-12-06): o calçado da perna de longe fica 2 degraus abaixo do branco (o padrão do jogo)
   // ou 1; o modo DEV troca para comparar (Sprites.pernaDeLa). Entra na chave do cache dos moldes recoloridos.
@@ -19940,13 +20137,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }).join('') + '</nav>';
   }
   // Linha "Marcas: ..." (ficha da Montaria e Haras): nomes em português, sem símbolos
+  // (2026-12-07: os ids de marcas.corpo e marcas.patas são os de sempre; o nome mostrado é o do desenho de hoje — o
+  // malhado é a pampa, o pintado é a manta, o ruão é o rosilho, e patas 0–4 são os calçados da tabela do marcas.js)
   var CARA_ROT = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' };
-  var CORPO_ROT = { liso: 'liso', malhado: 'malhado', pintado: 'pintado', ruao: 'ruão' };
+  var CORPO_ROT = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' };
+  var CALCADO_ROT = ['Sem calçados', 'Calçado baixo traseiro', 'Calçado baixo nos quatro', 'Calçado alto traseiro', 'Calçado alto nos quatro'];
   // só o que existe (cara, patas, corpo); sem marca nenhuma: "Marcas: nenhuma"
   function marcasTexto(h) {
     var m = marcasDe(h.marcas, h.templateId, h.uid || h.id), t = [];
     if (m.cara !== 'nenhuma') t.push(CARA_ROT[m.cara]);
-    if (m.patas > 0) t.push(m.patas === 1 ? '1 meia' : m.patas + ' meias');
+    if (m.patas > 0 && CALCADO_ROT[m.patas]) t.push(CALCADO_ROT[m.patas].toLowerCase());
     if (m.corpo !== 'liso') t.push(CORPO_ROT[m.corpo]);
     return 'Marcas: ' + (t.length ? t.join(', ') : 'nenhuma');
   }

@@ -1352,8 +1352,9 @@
   // (base: os índices já sombreados, que ficam fora das camadas; as camadas saem dos papéis originais)
   // Pelagem híbrida (2026-12-06; marcas.js, camadaPelagem): com o dado do quadro (pd, de dadosPelagem), as marcas saem do
   // mapa do corpo e ocupam os índices 21–27: 21–24 = o branco em 4 tons, 25 casco escuro, 26 focinho escuro, 27 casco
-  // claro da perna de lá (o pintado continua no 12 e o casco claro de perto no papel 6). Sem o dado: a camada de antes.
-  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27];
+  // claro da perna de lá (o casco claro de perto fica no papel 6; o 12, o escuro do pintado de antes, só na camada de
+  // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
+  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31];
   function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
     var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
@@ -1363,12 +1364,13 @@
     for (var i = 0; i < w * h; i++) out[i] = cm && cm[i] ? (hib ? PELAGEM_IDX[cm[i]] : 9 + cm[i]) : (cj && cj[i] ? 12 + cj[i] : base[i]);
     return out;
   }
-  // as cores dos índices 21–27 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro e a cor de
-  // detalhe 1 degrau abaixo (o casco claro da perna de lá)
+  // as cores dos índices 21–31 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro, a cor de
+  // detalhe 1 degrau abaixo (o casco claro da perna de lá) e os 4 tons do rosilho, escolhidos pela cor da pelagem
+  // (Marcas.rampaRuao: pelagem preta, escura ou fria → azulego)
   var CASCO_ESCURO = '#625565', FOCINHO_ESCURO = '#3e3546';
   function coresPelagem(cores, MK) {
     var Lz = luzApi(), det = cores[6];
-    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)]);
+    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
   }
   // Perna de lá (decisão de 2026-12-06): o calçado da perna de longe fica 2 degraus abaixo do branco (o padrão do jogo)
   // ou 1; o modo DEV troca para comparar (Sprites.pernaDeLa). Entra na chave do cache dos moldes recoloridos.

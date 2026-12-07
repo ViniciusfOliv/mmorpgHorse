@@ -213,8 +213,13 @@ confere(/<span class="el el--geral"><img /.test(a.html), 'skills gerais sem o í
   confere(sec.length > 0, 'falta a seção "Marcas e jóquei" no md (antes dos Portes)')
   confere(/<section class="secao" id="marcas"/.test(a.html), 'falta a seção "marcas" no html')
   for (const v of G.MARCAS.cara) confere(sec.includes(v === 'frente' ? 'frente branca' : v), `seção Marcas sem o valor de cara "${v}"`)
-  for (const v of G.MARCAS.patas) confere(sec.includes(`| Patas | ${G.MARCAS.patas.join(', ').replace(/, (\d)$/, ' e $1')} meias brancas`), `seção Marcas sem a lista de patas (${v})`)
-  for (const v of G.MARCAS.corpo) confere(new RegExp(`\\| Corpo \\|[^\\n]*${v === 'ruao' ? 'ruão' : v}`).test(sec), `seção Marcas sem o valor de corpo "${v}"`)
+  // (2026-12-07: os ids de GameData.MARCAS não mudam; o wiki mostra o nome do desenho — pampa, manta, rosilho e os calçados)
+  const CALCADOS = ['sem calçados', 'calçado baixo traseiro', 'calçado baixo nos quatro', 'calçado alto traseiro', 'calçado alto nos quatro']
+  const CORPOS = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' }
+  confere(G.MARCAS.patas.length === CALCADOS.length && G.MARCAS.corpo.every((v) => v in CORPOS), 'as listas de patas e de corpo do data.js mudaram: atualize os nomes do wiki')
+  confere(sec.includes(`| Patas (calçados brancos) | ${CALCADOS.slice(0, -1).join(', ')} e ${CALCADOS[CALCADOS.length - 1]} |`), 'seção Marcas sem a lista dos calçados')
+  confere(!/\bmeias?\b/.test(sec), 'a seção Marcas ainda fala em "meias"')
+  for (const v of G.MARCAS.corpo) confere(new RegExp(`\\| Corpo \\|[^\\n]*${CORPOS[v]}`).test(sec), `seção Marcas sem o valor de corpo "${v}"`)
   confere(sec.includes('10% de chance de **mutação**'), 'seção Marcas sem os 10% de mutação')
   for (const p of G.JOQUEI.padroes) confere(sec.includes(p), `seção Marcas sem o padrão de jóquei "${p}"`)
   for (const c of G.JOQUEI.capacetes) confere(sec.includes(G.JOQUEI.nomes[c]), `seção Marcas sem o nome do capacete ${G.JOQUEI.nomes[c]}`)
@@ -230,7 +235,7 @@ confere(/<span class="el el--geral"><img /.test(a.html), 'skills gerais sem o í
   confere(catalogo.length === 15, 'o catálogo devia ter 15 cavalos')
   for (const h of catalogo) {
     const cara = h.marcas.cara === 'frente' ? 'frente branca' : h.marcas.cara
-    confere(new RegExp(`\\| ${h.name} \\| ${cara} \\| ${h.marcas.patas} \\| ${h.marcas.corpo === 'ruao' ? 'ruão' : h.marcas.corpo}`).test(sec), `tabela de marcas: linha de ${h.name} não confere com o data.js`)
+    confere(new RegExp(`\\| ${h.name} \\| ${cara} \\| ${CALCADOS[h.marcas.patas]} \\| ${CORPOS[h.marcas.corpo]}`).test(sec), `tabela de marcas: linha de ${h.name} não confere com o data.js`)
   }
   const linhasTab = sec.slice(sec.indexOf('### Marcas dos iniciais e selvagens')).split('\n').filter((l) => /^\| /.test(l)).length - 2
   confere(linhasTab === 15, `tabela de marcas devia ter 15 linhas, tem ${linhasTab}`)

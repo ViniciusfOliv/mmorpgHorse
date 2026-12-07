@@ -823,8 +823,8 @@ Marcas, jóquei e brilho da raridade são só desenho: não entram em status, Po
 | Gene | Valores | Quantos |
 | --- | --- | ---: |
 | Cara | nenhuma, estrela, listra e frente branca | 4 |
-| Patas | 0, 1, 2, 3 e 4 meias brancas | 5 |
-| Corpo | liso, malhado (manchas brancas grandes), pintado (pintas escuras pequenas) e ruão (pelos brancos salpicados) | 4 |
+| Patas (calçados brancos) | sem calçados, calçado baixo traseiro, calçado baixo nos quatro, calçado alto traseiro e calçado alto nos quatro | 5 |
+| Corpo | liso, pampa (malhas brancas grandes), manta (branco na garupa, com pintas da cor da pelagem) e rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) | 4 |
 
 ### Herança no cruzamento
 
@@ -853,23 +853,23 @@ Cada raridade ganha um efeito na cor dela. O brilho da crina corre a cada 1,2 s,
 
 ### Marcas dos iniciais e selvagens
 
-| Cavalo | Cara | Patas (meias) | Corpo |
-| --- | --- | ---: | --- |
-| Brasa | estrela | 1 | liso |
-| Maré | listra | 0 | ruão (pelos brancos salpicados) |
-| Ipê | frente branca | 2 | liso |
-| Faísca | estrela | 2 | pintado (pintas escuras pequenas) |
-| Lambari | nenhuma | 0 | malhado (manchas brancas grandes) |
-| Capim | listra | 4 | liso |
-| Tição | frente branca | 1 | liso |
-| Garoa | estrela | 0 | ruão (pelos brancos salpicados) |
-| Mandacaru | nenhuma | 3 | pintado (pintas escuras pequenas) |
-| Ventania | listra | 2 | malhado (manchas brancas grandes) |
-| Pororoca | estrela | 4 | liso |
-| Fogaréu | frente branca | 0 | pintado (pintas escuras pequenas) |
-| Jequitibá | listra | 1 | ruão (pelos brancos salpicados) |
-| Boitatá | estrela | 2 | malhado (manchas brancas grandes) |
-| Iara | nenhuma | 4 | ruão (pelos brancos salpicados) |
+| Cavalo | Cara | Patas (calçados) | Corpo |
+| --- | --- | --- | --- |
+| Brasa | estrela | calçado baixo traseiro | liso |
+| Maré | listra | sem calçados | rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) |
+| Ipê | frente branca | calçado baixo nos quatro | liso |
+| Faísca | estrela | calçado baixo nos quatro | manta (branco na garupa, com pintas da cor da pelagem) |
+| Lambari | nenhuma | sem calçados | pampa (malhas brancas grandes) |
+| Capim | listra | calçado alto nos quatro | liso |
+| Tição | frente branca | calçado baixo traseiro | liso |
+| Garoa | estrela | sem calçados | rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) |
+| Mandacaru | nenhuma | calçado alto traseiro | manta (branco na garupa, com pintas da cor da pelagem) |
+| Ventania | listra | calçado baixo nos quatro | pampa (malhas brancas grandes) |
+| Pororoca | estrela | calçado alto nos quatro | liso |
+| Fogaréu | frente branca | sem calçados | manta (branco na garupa, com pintas da cor da pelagem) |
+| Jequitibá | listra | calçado baixo traseiro | rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) |
+| Boitatá | estrela | calçado baixo nos quatro | pampa (malhas brancas grandes) |
+| Iara | nenhuma | calçado alto nos quatro | rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) |
 
 <a id="portes"></a>
 

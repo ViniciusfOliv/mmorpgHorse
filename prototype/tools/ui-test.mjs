@@ -10377,11 +10377,12 @@ try {
       const PADROES = { liso: 'Liso', listras: 'Listras', faixa: 'Faixa', xadrez: 'Xadrez', estrelas: 'Estrelas', losangos: 'Losangos' }
       const CORES = { '#f2c230': 'Dourado', '#ff6b5e': 'Vermelho', '#62b8ff': 'Azul', '#86d86a': 'Verde', '#c77dff': 'Roxo', '#ff9f43': 'Laranja', '#f1e9d4': 'Creme', '#2a2a2a': 'Preto' }
       const CARAS = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' }
-      const CORPOS = { liso: 'liso', malhado: 'malhado', pintado: 'pintado', ruao: 'ruão' }
+      const CORPOS = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' }
+      const CALCADOS = ['sem calçados', 'calçado baixo traseiro', 'calçado baixo nos quatro', 'calçado alto traseiro', 'calçado alto nos quatro']
       const linhaMarcas = (m) => {
         const p = []
         if (m.cara !== 'nenhuma') p.push(CARAS[m.cara])
-        if (m.patas > 0) p.push(m.patas === 1 ? '1 meia' : m.patas + ' meias')
+        if (m.patas > 0) p.push(CALCADOS[m.patas])
         if (m.corpo !== 'liso') p.push(CORPOS[m.corpo])
         return 'Marcas: ' + (p.length ? p.join(', ') : 'nenhuma')
       }
@@ -10477,8 +10478,8 @@ try {
             const txt = await pg.evaluate(() => Array.from(document.querySelectorAll('.montaria-ficha .ficha-dados > li')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).find((t) => /^Marcas:/.test(t)) || null)
             if (txt !== linhaMarcas(m.marcas)) problems.push(`${tag}: ficha de ${uid}: "${txt}" (esperado "${linhaMarcas(m.marcas)}")`)
             if (uid === 'm3' && txt !== 'Marcas: nenhuma') problems.push(`${tag}: ficha sem marcas com "${txt}"`)
-            if (uid === 'm4' && txt !== 'Marcas: 1 meia') problems.push(`${tag}: ficha só com 1 meia com "${txt}"`)
-            if (uid === 'm1' && txt !== 'Marcas: frente branca, 2 meias, ruão') problems.push(`${tag}: ficha de m1 com "${txt}"`)
+            if (uid === 'm4' && txt !== 'Marcas: calçado baixo traseiro') problems.push(`${tag}: ficha só com o calçado baixo traseiro com "${txt}"`)
+            if (uid === 'm1' && txt !== 'Marcas: frente branca, calçado baixo nos quatro, rosilho') problems.push(`${tag}: ficha de m1 com "${txt}"`)
             await semQuebra(pg, `${tag}-ficha-${uid}`)
             await pg.locator('[data-acao="montaria-voltar"]').click()
             await pg.waitForSelector('#t-estabulo')
