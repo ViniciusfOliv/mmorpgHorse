@@ -1,5 +1,11 @@
 # Estado do projeto
 
+**P0 de cenário e clima (2026-12-07, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** efeitos do clima no grão 2,
+aura de tipo do tamanho do cavalo de 96 px, céu de dia no nublado e na chuva, sol à vista, névoa em bancos, chuva no orçamento,
+placas no pixel da pista, hachura legível, subida e curva com a altura de antes e camadas sem repetição na tela (ver
+`decisoes.md`). **Falta o Vinicius decidir** a escala do mundo (cerca e torcida) e a altura das raias pelos mocks do
+scratchpad (`cenario-clima-p0/decisao-*.png`); o ui-test segue com as 11 falhas conhecidas do ramo.
+
 **Auditoria e Fase 1 (2026-11-25, sessão local, que agora coordena):** auditoria da Fase 0 em `docs/auditoria/` e
 roadmap adaptado (proposta) em `docs/roadmap.md`. Decisões D1–D9 tomadas (`decisoes.md`). Na `main`: T1 (LF), T2
 (moldes-test no Windows) e T3 (Playwright em `prototype/tools`); o `check.sh` completo passa no Windows — instale uma

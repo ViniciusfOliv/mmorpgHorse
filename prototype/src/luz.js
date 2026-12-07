@@ -13,7 +13,8 @@
  *   Luz.valor(hex)         luminância relativa (0 a 1), para comparar valor (Regra 14)
  *   Luz.sombraDoChao(hex)  { projetada, contato }: 1 e 2 degraus abaixo da cor do chão (Regra 2)
  *   Luz.lutCondicao(cond)  { hex: hex } das 64 cores na condição (sol, nublado, chuva, nevoa, noite, tarde, calor), por
- *                          degrau de rampa (Regra 8); Luz.CONDICOES tem os passos de cada uma
+ *                          degrau de rampa (Regra 8); Luz.CONDICOES tem os passos de cada uma. 'ceu-nublado' e 'ceu-chuva'
+ *                          são as do céu e das nuvens das regiões (cinza de dia, não o azul escuro de noite)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -102,6 +103,11 @@
     calor: { passos: porRampas(QUENTES, 1, 0) },
     // só para figuras (CONDICAO_FIGURA)
     'chuva-figura': { passos: -1 },
+    // só para o céu e as nuvens das regiões (P0 de cenário e clima, 2026-12-07): no nublado e na chuva o azul do céu ia 1 e
+    // 2 degraus para baixo (#323353 e #484a77 no alto: céu de noite). Agora o céu nublado é o cinza do dia (as rampas frias
+    // viram a neutra fria na mesma posição, sem descer) e o da chuva desce 1 degrau dela: claro, sem azul de noite
+    'ceu-nublado': { passos: 0, tinta: tintaDe(['azul', 'mar', 'roxo'], 'neutroFrio') },
+    'ceu-chuva': { passos: -1, tinta: tintaDe(['azul', 'mar', 'roxo'], 'neutroFrio') },
     // tinta ambiente das cenas paradas, nas figuras (cavalo, treinador): só o começo escuro de cada rampa (ate) muda de
     // matiz (o terço escuro: as sombras), a base e as luzes ficam (a luz da cena entra pelo contraluz, CONTRALUZ abaixo)
     //   Fornalha: as sombras frias puxam para o vinho e o roxo da lava (6e2727/45293f)

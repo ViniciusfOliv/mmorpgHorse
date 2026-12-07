@@ -345,12 +345,13 @@
     this.x = new Float32Array(max); this.y = new Float32Array(max); this.vx = new Float32Array(max); this.vy = new Float32Array(max);
     this.idade = new Float32Array(max); this.vida = new Float32Array(max); this.tipo = new Uint8Array(max); this.s = new Float32Array(max);
     this.a = new Float32Array(max); this.r = new Float32Array(max);   // ângulo e raio do redemoinho
+    this.o = new Float32Array(max);   // o x onde nasceu (a cópia espelhada da camada põe a partícula no espelho da origem)
   }
   Particulas.prototype.nasce = function (tipo, x, y, vx, vy, vida, s) {
     if (this.n >= this.max) return;
     var i = this.n++;
     this.tipo[i] = tipo; this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.vida[i] = vida; this.idade[i] = 0; this.s[i] = s || 0;
-    this.a[i] = (s || 0) * 6.283; this.r[i] = 1 + (s || 0) * 2;
+    this.a[i] = (s || 0) * 6.283; this.r[i] = 1 + (s || 0) * 2; this.o[i] = x;
   };
   Particulas.prototype.passo = function (dt, t) {
     for (var i = 0; i < this.n; i++) {
@@ -358,7 +359,7 @@
       if (this.idade[i] >= this.vida[i]) {   // troca com a última
         var u = --this.n;
         this.tipo[i] = this.tipo[u]; this.x[i] = this.x[u]; this.y[i] = this.y[u]; this.vx[i] = this.vx[u]; this.vy[i] = this.vy[u];
-        this.vida[i] = this.vida[u]; this.idade[i] = this.idade[u]; this.s[i] = this.s[u]; this.a[i] = this.a[u]; this.r[i] = this.r[u]; i--; continue;
+        this.vida[i] = this.vida[u]; this.idade[i] = this.idade[u]; this.s[i] = this.s[u]; this.a[i] = this.a[u]; this.r[i] = this.r[u]; this.o[i] = this.o[u]; i--; continue;
       }
       var tp = this.tipo[i], w = ventoEm(this.x[i], t);
       if (tp === T_BRASA || tp === T_FAISCA) { this.vy[i] -= 6 * dt; this.vx[i] += (w * 14 - this.vx[i]) * dt * 0.8 + Math.sin(t * 7 + this.s[i] * 9) * 6 * dt; }
@@ -1972,8 +1973,13 @@
     })(parte * 4);
     s.cima.meio = function (t, X, Y, Wa, cam, dt) {
       s.ang += dt * (0.5 + vR(t) * 2.4);
-      var q = s.rotor[mod(Math.floor(s.ang * 24 / (Math.PI / 2)), 24)];
-      for (var x = X; x < Wa + 64; x += 384) D(q, x + MR.x - (q.width >> 1), Y + MR.y - (q.height >> 1));
+      var q = s.rotor[mod(Math.floor(s.ang * 24 / (Math.PI / 2)), 24)], hw = q.width >> 1, hh = q.height >> 1;
+      // com o espelho (Sprites: as camadas alternam a cópia direta e a espelhada, período 768), o eixo da cópia
+      // espelhada fica em 767 − MR.x
+      for (var x = X; x < Wa + 64; x += s.espelho ? 768 : 384) {
+        D(q, x + MR.x - hw, Y + MR.y - hh);
+        if (s.espelho) D(q, x + 767 - MR.x - hw, Y + MR.y - hh);
+      }
     };
     // nuvem baixa passando entre os picos (atrás do horizonte)
     s.nuvemBaixa = s.cli.nuvens.c;
@@ -2180,13 +2186,18 @@
     if (onde === 'ceu') { ctx.translate(0, Y); s.longe.desenha(s.t, cam, Wa); s.bandoLonge.desenha(s.t, cam, Wa); ctx.translate(0, -Y); }
     if (fn) fn(s.t, X, Y, Wa, cam, s.dt, dyArte || function () { return 0; });
     if (temPart && s.part.n) {
-      // cada partícula nasce na sua camada: a fumaça (T_FUMACA) no horizonte, o resto no meio; repete a cada 384
-      var p = s.part, quer = onde === 'horizonte';
+      // cada partícula nasce na sua camada: a fumaça (T_FUMACA) no horizonte, o resto no meio; repete a cada 384. Com o
+      // espelho (s.espelho, período 768), na cópia espelhada ela sai do espelho de onde nasceu (767 − o) e segue o vento
+      // do mesmo jeito (a chaminé e os ipês espelhados soltam a fumaça e as pétalas)
+      var p = s.part, quer = onde === 'horizonte', per = s.espelho ? 768 : 384;
       for (var k = 0; k < p.n; k++) {
         if ((p.tipo[k] === T_FUMACA) !== quer) continue;
-        for (var x = X; x < Wa + 8; x += 384) {
-          var px = x + p.x[k]; if (px < -6 || px > Wa + 6) continue;
-          desenhaUma(p, k, x, Y, Math.floor(s.t * 12));
+        for (var x = X; x < Wa + 8; x += per) {
+          var px = x + p.x[k];
+          if (px >= -6 && px <= Wa + 6) desenhaUma(p, k, x, Y, Math.floor(s.t * 12));
+          if (!s.espelho) continue;
+          var xe = x + 767 - 2 * p.o[k];
+          if (xe + p.x[k] >= -6 && xe + p.x[k] <= Wa + 6) desenhaUma(p, k, xe, Y, Math.floor(s.t * 12));
         }
       }
     }
@@ -2197,12 +2208,16 @@
   // nuvens em 2 velocidades no lugar da camada repetida: desloc = o da camada parada (paralaxe + vento)
   RegiaoViva.prototype.nuvens = function (ctx, desloc, y, W, P_) {
     var s = this;
-    rep(ctx, s.nuvemAlta, desloc * 0.6, y, W, P_);
-    rep(ctx, s.nuvemBaixa2, desloc, y, W, P_);
+    rep(ctx, s.nuvemAlta, desloc * 0.6, y, W, P_, s.espelho);
+    rep(ctx, s.nuvemBaixa2, desloc, y, W, P_, s.espelho);
   };
-  function rep(ctx, img, desloc, y, W, P_) {
-    var w = img.width * P_, x = -mod(Math.floor(desloc) * P_, w);
-    for (; x < W; x += w) ctx.drawImage(img, x, y, w, img.height * P_);
+  // esp: como o Sprites (camadaRepetida), cópias alternadas direta e espelhada, período 2 × largura
+  function rep(ctx, img, desloc, y, W, P_, esp) {
+    var w = img.width * P_, x = -mod(Math.floor(desloc) * P_, esp ? 2 * w : w), h = img.height * P_;
+    for (; x < W; x += esp ? 2 * w : w) {
+      if (x + w > 0) ctx.drawImage(img, x, y, w, h);
+      if (esp && x + w < W) { ctx.save(); ctx.translate(x + 2 * w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore(); }
+    }
   }
   // uma partícula k de p com a origem em (dx, dy)
   var umaP = null;

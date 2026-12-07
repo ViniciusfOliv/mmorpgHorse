@@ -15773,7 +15773,9 @@ try {
           const cvEl = document.getElementById('pista'), g = cvEl.getContext('2d'), S = s.sTela || s.S, top = Math.round(s.lay.laneTopArt * S)
           const y0 = Math.max(0, top - 44 * S), w = cvEl.width, d = g.getImageData(0, y0, w, top - y0).data
           const ppm = cam ? w / (2 * cam.meia) : 1
-          const esperado = (xCanvas) => cam ? Math.round(-FXr.curveOffsetTela(curvasD, cam.c - cam.meia + xCanvas / ppm, cam) * arcoK) || 0 : 0
+          // P0 de cenário (2026-12-07): na Grade 2 o arco vai até kHud (arcoK > 1) e anda em degraus de round(arcoK) px
+          const passoA = arcoK > 1 ? Math.round(arcoK) : 1
+          const esperado = (xCanvas) => cam ? Math.round(-FXr.curveOffsetTela(curvasD, cam.c - cam.meia + xCanvas / ppm, cam) * arcoK / passoA) * passoA || 0 : 0
           const px = (x, y) => { const i = ((y - y0) * w + x) * 4; return [d[i], d[i + 1], d[i + 2]] }
           const conta = new Map(), porColuna = []
           let colunas = 0

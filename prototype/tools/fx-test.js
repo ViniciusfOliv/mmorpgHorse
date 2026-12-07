@@ -931,11 +931,12 @@ test('folha de 3×2 px de arte com 1 px mais escuro, girando por função do tem
   }
   assert.ok(Object.keys(assinaturas).length >= 3, 'a folha gira (quadros vistos: ' + Object.keys(assinaturas).length + ')');
 });
-// pingos agrupados como a tela desenha: longe = 3 retângulos, perto = 5; cabeça = o 1º de cada grupo
+// pingos agrupados como a tela desenha: longe = 2 retângulos, perto = 3 (degraus de 3P; eram 3 e 5 de 2P até
+// 2026-12-07); cabeça = o 1º de cada grupo
 function pingos(rects) {
   var out = [];
   for (var i = 0; i < rects.length; i++) {
-    var q = rects[i], n = q.cor === FX.RAIN.corLonge ? 3 : q.cor === FX.RAIN.corPerto ? 5 : 0;
+    var q = rects[i], n = q.cor === FX.RAIN.corLonge ? 2 : q.cor === FX.RAIN.corPerto ? 3 : 0;
     if (!n) continue;
     out.push({ x: q.x, y: q.y, cor: q.cor }); i += n - 1;
   }
@@ -3483,6 +3484,263 @@ test('cadência real: só cresce com a velocidade e desce abaixo de 6 m/s (não 
   assert.ok(Math.abs(P(0.5, false) - 0.8) < 1e-9);            // nunca abaixo de 40% do piso
   assert.ok(Math.abs(P(0, false) - 0.8) < 1e-9);
   assert.strictEqual(P(NaN, false), P(0, false));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Clima e efeitos na escala do cavalo de 96 px (P0 de cenário e clima, 2026-12-07). Na Grade 2 a pista tem 2 px do
+// aparelho por pixel de arte no celular em pé; os efeitos foram desenhados para a caixa 40×32 do cavalo antigo e ficaram
+// com 1 px de pista (0,67 px de CSS). O grão do mundo (FX.GRAO) é o pixel de efeito, em pixels da pista.
+section('clima e efeitos na escala do cavalo de 96 px');
+// as telas da Grade 2 medidas no jogo: buffer da pista (px de arte), faixa das raias, px do aparelho por px da pista e DPR
+var TELAS_G2 = {
+  celular: { W: 585, H: 760, laneTop: 330, trackBottom: 738, sTela: 2, dpr: 3 },
+  pc: { W: 560, H: 399, laneTop: 178, trackBottom: 377, sTela: 2, dpr: 1 }
+};
+function natG2(tela, extra) {
+  var T = TELAS_G2[tela], o = { W: T.W, H: T.H, P: FX.GRAO, laneTop: T.laneTop, trackBottom: T.trackBottom, seed: 4242, paleta: true, surface: 'grama' }, k;
+  for (k in extra) o[k] = extra[k];
+  return o;
+}
+test('grão do mundo: 2 px da pista por pixel de efeito; no celular em pé a partícula tem pelo menos 1 px de CSS', function () {
+  assert.strictEqual(FX.GRAO, 2);
+  Object.keys(TELAS_G2).forEach(function (k) {
+    var T = TELAS_G2[k];
+    assert.ok(FX.GRAO * T.sTela / T.dpr >= 1, k + ': ' + (FX.GRAO * T.sTela / T.dpr).toFixed(2) + ' px de CSS');
+  });
+});
+test('partículas da chuva, dos respingos e das folhas: lados de pelo menos 1 grão, na grade do grão', function () {
+  ['celular', 'pc'].forEach(function (tela) {
+    [0.4, 1.7, 3.3].forEach(function (t) {
+      var d = desenha(natG2(tela, { weather: 'chuva', wind: VENTANIA, t: t }));
+      assert.ok(d.st.pingos > 20 && d.c.rects.length > 0, tela + ' desenhou');
+      d.c.rects.forEach(function (r) {
+        if (r.w >= natG2(tela).W) return;   // o clarão do relâmpago (tela inteira)
+        assert.ok(r.w >= FX.GRAO && r.h >= FX.GRAO, tela + ' partícula menor que o grão: ' + JSON.stringify(r));
+        assert.ok(r.w % FX.GRAO === 0 && r.h % FX.GRAO === 0 && r.x % FX.GRAO === 0, tela + ' fora da grade do grão: ' + JSON.stringify(r));
+      });
+    });
+  });
+});
+test('chuva no orçamento do guia §9: pingos + respingos + folhas ≤ 150 por quadro e ≤ 450 fillRect (celular e PC)', function () {
+  ['celular', 'pc'].forEach(function (tela) {
+    var pior = 0, piorR = 0;
+    for (var t = 0; t < 6; t += 0.19) {
+      FX.resetStats(true);
+      var c = ctxNat(), o = natG2(tela, { weather: 'chuva', wind: VENTANIA, t: t });
+      o.camada = 'tras'; FX.drawNature(c, o); o.camada = 'frente'; FX.drawNature(c, o);
+      var n = FX._stats.natureza, part = n.pingos + n.respingos + n.folhas;
+      pior = Math.max(pior, part); piorR = Math.max(piorR, c.rects.length);
+    }
+    assert.ok(pior <= 150, tela + ': ' + pior + ' partículas no pior quadro');
+    assert.ok(piorR <= 450, tela + ': ' + piorR + ' fillRect no pior quadro');
+    assert.ok(pior >= 60, tela + ': ainda chove (' + pior + ')');
+  });
+});
+test('chuva: o JavaScript do quadro (as duas camadas) custa menos de 0,25 ms no Node, celular e PC', function () {
+  ['celular', 'pc'].forEach(function (tela) {
+    var c = { fillRect: function () {}, drawImage: function () {}, save: function () {}, restore: function () {}, fillStyle: '' };
+    var o = natG2(tela, { weather: 'chuva', wind: VENTANIA }), N = 400, t0;
+    for (var a = 0; a < 50; a++) { o.t = a / 60; o.camada = 'tras'; FX.drawNature(c, o); o.camada = 'frente'; FX.drawNature(c, o); }
+    t0 = process.hrtime.bigint();
+    for (var q = 0; q < N; q++) { o.t = q / 60; o.camada = 'tras'; FX.drawNature(c, o); o.camada = 'frente'; FX.drawNature(c, o); }
+    var ms = Number(process.hrtime.bigint() - t0) / 1e6 / N;
+    assert.ok(ms < 0.25, tela + ': ' + ms.toFixed(3) + ' ms por quadro');
+  });
+});
+// âncoras do cavalo do lote 96 (padrão, galope, medidas no jogo com Sprites.anchorsFor, px de arte a partir do canto do
+// sprite): a garupa e o focinho; o corpo tem ~100 px entre os dois (a caixa 40×32 antiga tinha 30)
+var AN96 = { rear: [-62, 12], nose: [38, 8], saddle: [-17, 2] };
+function caixaDe(rects) {
+  var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+  rects.forEach(function (r) { b.x0 = Math.min(b.x0, r.x); b.x1 = Math.max(b.x1, r.x + r.w); b.y0 = Math.min(b.y0, r.y); b.y1 = Math.max(b.y1, r.y + r.h); });
+  return b;
+}
+test('aura de tipo proporcional ao cavalo de 96 px: ≥ 60% do corpo, presa a ele e com o chão nos cascos', function () {
+  var x = 300, feetY = 400, corpo = AN96.nose[0] - AN96.rear[0];
+  var pos = FX.auraNoCavalo(AN96, x, feetY, FX.GRAO);
+  assert.strictEqual(pos.escala, FX.GRAO);
+  ['fogo', 'grama', 'agua'].forEach(function (el) {
+    var larg = 0;
+    for (var t = 0; t < 3; t += 0.1) {
+      var c = ctxFalso();
+      FX.drawTypeAura(c, el, pos.x, pos.y, pos.escala, t, false);
+      var b = caixaDe(c.rects);
+      larg = Math.max(larg, b.x1 - b.x0);
+      // presa ao corpo (a onda da Água fica atrás, mas metade dela ainda sob a garupa): cobre ≥ 30% do corpo
+      var cobre = Math.min(b.x1, x + AN96.nose[0]) - Math.max(b.x0, x + AN96.rear[0]);
+      assert.ok(cobre >= 0.3 * corpo, el + ': longe do corpo ' + JSON.stringify(b) + ' (cobre ' + cobre + ')');
+    }
+    assert.ok(larg >= 0.6 * corpo, el + ': aura de ' + larg + ' px para um corpo de ' + corpo);
+    // a faixa do contorno (a linha do chão da aura, AURA.chao) acaba nos cascos
+    var r0 = ctxFalso(); FX.drawTypeAura(r0, el, pos.x, pos.y, pos.escala, 0, true);
+    var linha = pos.y + FX.AURA.chao * pos.escala;
+    var chao = r0.rects.filter(function (r) { return r.y <= linha && r.y + r.h > linha; });
+    assert.ok(chao.length, el + ': contorno na linha do chão');
+    assert.strictEqual(pos.y + (FX.AURA.chao + 1) * pos.escala, feetY, el + ': a linha do chão termina nos cascos');
+  });
+  // sem âncoras (o sprite por código, 40 × 32): o meio da caixa antiga
+  var sem = FX.auraNoCavalo(null, 100, 132, 1);
+  assert.deepStrictEqual([sem.x, sem.y, sem.escala], [100, 100, 1]);
+});
+test('névoa com volume: bancos de névoa altos (≥ 16 px) na pista e no fundo, em pontilhado sólido da paleta', function () {
+  ['celular', 'pc'].forEach(function (tela) {
+    var T = TELAS_G2[tela];
+    FX.resetStats(true);
+    var c = ctxNat(), o = natG2(tela, { weather: 'nevoa', wind: BRISA, t: 2.5, camada: 'tras' });
+    FX.drawNature(c, o); FX.drawFogFront(c, o);
+    assert.ok(FX._stats.natureza.nevoa >= 3 && FX._stats.natureza.nevoaFrente >= 3, tela + ': bancos ' + JSON.stringify(FX._stats.natureza));
+    // com a paleta, nada de alfa: só imagens de pontilhado (drawImage) ou retângulos sólidos
+    c.rects.forEach(function (r) { assert.ok(/^#[0-9a-f]{6}$/i.test(r.cor) && r.a === 1, tela + ': névoa translúcida ' + JSON.stringify(r)); });
+    // a altura coberta: o miolo de cada banco (no navegador, drawImage do pontilhado; no Node, sem canvas, o retângulo
+    // sólido do miolo) tem pelo menos 16 px de pista
+    var faixas = c.imgs.filter(function (im) { return im.args.length >= 9; }).map(function (im) { return { y: im.args[6], h: im.args[8] }; })
+      .concat(c.rects.map(function (r) { return { y: r.y, h: r.h }; }));
+    var alto = faixas.reduce(function (a, f) { return Math.max(a, f.h); }, 0);
+    assert.ok(alto >= 8 * FX.GRAO, tela + ': faixa mais alta ' + alto);
+    var cobre = {};
+    faixas.forEach(function (f) { for (var y = f.y; y < f.y + f.h; y++) cobre[y] = 1; });
+    var linhasPista = 0;
+    for (var y = T.laneTop; y < T.trackBottom; y++) if (cobre[y]) linhasPista++;
+    assert.ok(linhasPista >= 0.3 * (T.trackBottom - T.laneTop), tela + ': a névoa cobre ' + linhasPista + ' linhas da pista');
+  });
+});
+
+section('cenário na escala do cavalo de 96 px (P0 de 2026-12-07)');
+var SPC = require('../src/sprites.js');
+// L* (CIELAB, D65) de um hex
+function lEstrela(hex) {
+  var n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) {
+    v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  var Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : Y * 24389 / 27;
+}
+// L* médio do céu (cada faixa pesada pelas linhas que ocupa) e o da faixa mais escura
+function luzDoCeu(clima, alto) {
+  var cores = SPC.coresDoCeu(clima), lim = SPC.faixasDoCeu(alto), soma = 0, min = 100;
+  for (var i = 0; i < 4; i++) {
+    var y0 = i === 0 ? 0 : Math.max(0, lim[i]), y1 = i < 3 ? Math.max(0, lim[i + 1]) : alto, L = lEstrela(cores[i]);
+    if (y1 <= y0) continue;
+    soma += L * (y1 - y0); min = Math.min(min, L);
+  }
+  return { media: soma / alto, min: min };
+}
+test('céu de dia no nublado e na chuva: L* médio ≥ 45 e nenhuma faixa abaixo de 35 (era #323353, L* 23: céu de noite)', function () {
+  ['nublado', 'chuva'].forEach(function (cl) {
+    [128, 330].forEach(function (alto) {
+      var l = luzDoCeu(cl, alto);
+      assert.ok(l.media >= 45, cl + ' ' + alto + ': L* médio ' + l.media.toFixed(1));
+      assert.ok(l.min >= 35, cl + ' ' + alto + ': faixa mais escura L* ' + l.min.toFixed(1));
+    });
+    // continua mais escuro que o sol (o clima ainda se lê no céu)
+    assert.ok(luzDoCeu(cl, 330).media < luzDoCeu('sol', 330).media + 12, cl + ': não fica mais claro que o sol');
+  });
+  assert.ok(luzDoCeu('chuva', 330).media < luzDoCeu('nublado', 330).media, 'a chuva é mais escura que o nublado');
+});
+test('céu alto (celular em pé): as 4 faixas esticam (até 3×) e nenhuma passa de 40% do céu; até 128 de altura, as de sempre', function () {
+  assert.deepStrictEqual(SPC.faixasDoCeu(128), [0, 26, 64, 100]);
+  [256, 300, 330, 380].forEach(function (alto) {
+    var lim = SPC.faixasDoCeu(alto), ini = [0, lim[1], lim[2], lim[3]], fim = [lim[1], lim[2], lim[3], alto];
+    for (var i = 0; i < 4; i++) assert.ok(fim[i] - ini[i] <= 0.4 * alto, alto + ': faixa ' + i + ' com ' + (fim[i] - ini[i]) + ' linhas');
+  });
+});
+test('sol acima da faixa das nuvens (lt − 110) e fora da caixa do HUD, no celular e no PC', function () {
+  var casos = [[330, 585, { w: 186, h: 116 }], [178, 560, { w: 176, h: 87 }], [178, 560, null], [250, 400, { w: 400, h: 15 }]];
+  casos.forEach(function (c) {
+    var s = SPC.solNoCeu(c[0], c[1], c[2]), nome = 'lt ' + c[0] + ' hud ' + JSON.stringify(c[2]);
+    assert.strictEqual(s.frente, false, nome + ': atrás das nuvens não, por cima delas também não: acima');
+    assert.ok(s.y >= 0 && s.y + 25 <= c[0] - 110, nome + ': sol em y ' + s.y + '..' + (s.y + 25));
+    assert.ok(s.x >= 0 && s.x + 25 <= c[1], nome + ': sol dentro da tela');
+    if (c[2]) assert.ok(s.x >= c[2].w || s.y >= c[2].h, nome + ': sol sob o HUD ' + JSON.stringify(s));
+  });
+  assert.strictEqual(SPC.solNoCeu(120, 560, null).frente, true, 'céu baixo: o lugar de antes, por cima das nuvens');
+  // céu baixo com o HUD (PC 1920 × 1080: lt 118, HUD de 176 × 87): por cima das nuvens e à direita do HUD
+  var sb = SPC.solNoCeu(118, 560, { w: 176, h: 87 });
+  assert.ok(sb.frente && sb.x >= 176 && sb.x + 25 <= 560 && sb.y >= 0, 'céu baixo fora do HUD ' + JSON.stringify(sb));
+});
+test('placas numa escala de pixel só: o pixel da placa é o da pista (detalhes de 1 P), tudo na grade de P', function () {
+  [1, 2].forEach(function (P) {
+    ['g7', 'g11'].forEach(function (f) {
+      var rects = [], c = { fillStyle: '', fillRect: function (x, y, w, h) { rects.push([x, y, w, h]); }, drawImage: function () { throw new Error('placa por imagem'); } };
+      var cx = 101 * P, top = 40 * P, b = SPC._drawBoard(c, cx, top, '200m', P, '#ffffff', '#2e222f', f);
+      assert.ok(rects.length > 10, f + ' P ' + P + ': desenhou a placa');
+      // (o x da placa vem do poste: a grade é a do tamanho dos retângulos e da distância à borda da placa)
+      rects.forEach(function (r) { [r[0] - b.x, r[1] - b.y, r[2], r[3]].forEach(function (v) { assert.strictEqual(((v % P) + P) % P, 0, f + ' P ' + P + ': fora da grade ' + r); }); });
+      assert.ok(rects.some(function (r) { return r[2] === P || r[3] === P; }), f + ' P ' + P + ': nenhum detalhe de 1 pixel da pista');
+      assert.strictEqual(b.h, SPC.alturaPlaca(f) * P, f + ': altura');
+      if (f === 'g11') assert.strictEqual(b.y + b.h, top + 9 * P, 'g11: o pé da placa fica onde o da placa de antes (top + 9P)');
+    });
+  });
+  assert.ok(SPC.alturaFonte('g11') >= 1.5 * SPC.alturaFonte('g7'), 'a letra da g11 é ≥ 1,5× a da g7 (a placa não encolhe sem ampliar o pixel)');
+});
+test('subida e curva: a escala kHud multiplica a altura do morro e o teto continua valendo', function () {
+  var hills = [[100, 400]], pico = 100 + 300 * 0.9 - 1;
+  var h1 = SPC.hillLiftAt(pico, hills), h2 = SPC.hillLiftAt(pico, hills, null, 2), h15 = SPC.hillLiftAt(pico, hills, null, 1.5);
+  assert.ok(h1 > 10, 'o morro sobe');
+  assert.ok(Math.abs(h2 - 2 * h1) <= 1, 'escala 2: ' + h2 + ' vs ' + h1);
+  assert.ok(Math.abs(h15 - 1.5 * h1) <= 2, 'escala 1,5: ' + h15 + ' vs ' + h1);
+  // em degraus de round(escala) px: o relevo tem o mesmo número de trechos de colunas de antes (teto de chamadas)
+  for (var mm = 101; mm < 400; mm += 7) {
+    assert.strictEqual(SPC.hillLiftAt(mm, hills, null, 2) % 2, 0, 'degrau de 2 em ' + mm);
+    assert.strictEqual(SPC.hillLiftAt(mm, hills, null, 1.5) % 2, 0, 'degrau de 2 (1,5) em ' + mm);
+  }
+  assert.ok(SPC.hillLiftAt(pico, hills, 30, 2) <= 30, 'o teto (maxLift) vale com a escala');
+  assert.strictEqual(SPC.hillLiftAt(pico, hills, null, 0), h1, 'escala inválida: 1');
+  // o jogo manda curveScale até kHud e o teto do arco cresce junto (layout: CURVA.tela × kH)
+  var txt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'sprites.js'), 'utf8');
+  assert.ok(/var escArco = o\.curveScale >= 0 \? \+o\.curveScale : 1, passoArco = escArco > 1 \? Math\.round\(escArco\) : 1;/.test(txt), 'drawTrack aceita curveScale > 1, em degraus');
+  var gtxt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'game.js'), 'utf8');
+  assert.ok(/arcoK: clamp\([^\n]*Math\.round\(FX\.CURVA\.tela \* kH\)\)/.test(gtxt), 'layout: arcoK até kH');
+  assert.ok(/maxLift: clamp\(top - hudHP - 12, 4, Math\.round\(24 \* kH\)\)/.test(gtxt), 'layout: teto da subida × kH');
+});
+// as colunas que um contexto falso recebeu: tela x → [coluna da imagem, espelhada?]
+function colunasDesenhadas(fn) {
+  var mapa = {}, pilha = [], T = { tx: 0, sx: 1 };
+  var c = {
+    save: function () { pilha.push({ tx: T.tx, sx: T.sx }); }, restore: function () { T = pilha.pop(); },
+    translate: function (x) { T.tx += T.sx * x; }, scale: function (x) { T.sx *= x; },
+    drawImage: function (img) {
+      var a = [].slice.call(arguments, 1), sx, sw, dx, dw;
+      if (a.length >= 8) { sx = a[0]; sw = a[2]; dx = a[4]; dw = a[6]; } else { sx = 0; sw = img.width; dx = a[0]; dw = a[2]; }
+      assert.strictEqual(sw, dw, 'sem esticar');
+      for (var i = 0; i < dw; i++) {
+        var X = T.sx > 0 ? T.tx + dx + i : T.tx - dx - i - 1;
+        if (X >= 0 && X < 2000) { assert.ok(!mapa[X], 'coluna ' + X + ' desenhada duas vezes'); mapa[X] = [sx + i, T.sx < 0]; }
+      }
+    }
+  };
+  fn(c);
+  return mapa;
+}
+test('ladrilho de 384 sem repetição dentro da tela: cópias alternadas espelhadas (período 768), contínuas, e o recorte por colunas igual', function () {
+  var img = { width: 384, height: 10 };
+  [0, 17.4, 383, 384, 500, 767.9, 1234.5].forEach(function (d) {
+    var W = 585, rep = colunasDesenhadas(function (c) { SPC._camadaRepetida(c, img, d, 0, W, 1, true); });
+    var vistos = {};
+    for (var x = 0; x < W; x++) {
+      assert.ok(rep[x], 'd ' + d + ': coluna ' + x + ' vazia');
+      var k = rep[x].join();
+      assert.ok(!vistos[k], 'd ' + d + ': a coluna ' + k + ' da imagem aparece duas vezes na tela (x ' + vistos[k] + ' e ' + x + ')');
+      vistos[k] = x;
+      if (x) {   // emenda contínua: a coluna vizinha da imagem, ou a mesma da ponta (direta ↔ espelhada)
+        var a = rep[x - 1], b = rep[x], dif = b[0] - a[0];
+        assert.ok(a[1] === b[1] ? dif === (a[1] ? -1 : 1) : a[0] === b[0], 'd ' + d + ': emenda em ' + x + ' ' + a + ' → ' + b);
+      }
+    }
+    // o recorte de colunas (o arco das curvas) põe as mesmas colunas da imagem
+    var col = colunasDesenhadas(function (c) { SPC._camadaColunas(c, img, d, 0, 100, 500, 1, true); });
+    for (var x2 = 100; x2 < 500; x2++) assert.deepStrictEqual(col[x2], rep[x2], 'd ' + d + ': colunas em ' + x2);
+  });
+  // sem espelho: o de antes (período 384)
+  var sem = colunasDesenhadas(function (c) { SPC._camadaRepetida(c, img, 10, 0, 585, 1, false); });
+  assert.deepStrictEqual(sem[0], [10, false]); assert.deepStrictEqual(sem[374], [0, false]); assert.deepStrictEqual(sem[384], [10, false]);
+});
+test('região viva acompanha o espelho: o rotor, a fumaça e as nuvens com período 768 (fonte do ambiente.js)', function () {
+  var txt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'ambiente.js'), 'utf8');
+  assert.ok(/x \+= s\.espelho \? 768 : 384/.test(txt), 'rotor do planalto');
+  assert.ok(/x \+ 767 - MR\.x - hw/.test(txt), 'rotor na cópia espelhada');
+  assert.ok(/var xe = x \+ 767 - 2 \* p\.o\[k\]/.test(txt), 'partículas na cópia espelhada');
+  assert.ok(/rep\(ctx, s\.nuvemAlta, desloc \* 0\.6, y, W, P_, s\.espelho\)/.test(txt), 'nuvens vivas');
 });
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');

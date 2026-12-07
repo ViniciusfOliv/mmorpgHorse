@@ -6799,7 +6799,12 @@
     var pisoCor = (GD.SURFACES[L.cond.surface] || {}).color || C.palha;
     var silksCores = L.racers.map(function (r) { return r.silks; });
     // (o fator lay.arcoK encolhe o arco quando falta espaço acima da raia 1, como o maxLift das subidas)
-    function arcoArt(m) { return curves.length ? Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * self.lay.arcoK) || 0 : 0; }
+    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia)
+    function arcoArt(m) {
+      if (!curves.length) return 0;
+      var k = self.lay.arcoK, passo = k > 1 ? Math.round(k) : 1;
+      return Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * k / passo) * passo || 0;
+    }
     // clima em cada instante: o inicial, trocado por cada evento 'clima' (Dado da Sorte) já ocorrido
     var climaEvs = sim.events.filter(function (ev) { return ev.type === 'clima'; });
     // o Dado de um evento ('dado', ou a virada de clima com o mesmo t), ou null
@@ -7070,10 +7075,16 @@
       var pick = {
         k: sTela, S: sTela, artW: Math.floor(artW * sTela / sInterface), artH: Math.floor(H * sTela / sInterface), laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
         kHud: kH, pistaW: artW, pistaH: H, hudHPista: hudHP, laneHud: Math.floor(lane / kH),
-        maxLift: clamp(top - hudHP - 12, 4, 24),   // a subida não invade o HUD
+        // a subida não invade o HUD. Na Grade 2 a altura dela é kH vezes a do desenho (Sprites.hillLiftAt, escala kHud):
+        // na tela, a mesma de antes (P0 do cenário, 2026-12-07: com o pixel da pista menor, ela tinha caído à metade)
+        maxLift: clamp(top - hudHP - 12, 4, Math.round(24 * kH)),
         // arco da curva: o cavalo da raia 1 (pés em top + lane − 3, sprite de FOOT_Y + 1 de altura) não sai
-        // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte
-        arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, FX.CURVA.tela) / FX.CURVA.tela
+        // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte. Na Grade 2 vai até kH
+        // (o arco de CURVA.tela px na tela, como antes; P0 de 2026-12-07)
+        arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, Math.round(FX.CURVA.tela * kH)) / FX.CURVA.tela,
+        // a caixa do HUD sobre a pista (pixels da pista; o sol do céu foge dela): a placa do lugar e o minimapa, no canto
+        // de cima à esquerda; no compacto, a barra inteira
+        hudCaixa: { w: compact ? artW : Math.ceil((mini.x + mini.w + 2) * kH), h: hudHP }
       };
       self.S = 1; self.sTela = sTela; self.sHud = sInterface; self.kHud = kH; self.lay = pick; pick.reducao = 1;
       // nome da skill dos balões em duas linhas só quando o balão alto (BALAO.h2) cabe na raia com a folga de cima (2)
@@ -7085,9 +7096,11 @@
       // o HUD e os textos direto no canvas da tela só quando as grades diferem
       hudDireto = kH !== 1; hctx = hudDireto ? vctx : ctx;
       // placas do mundo (distância, CURVA, SUBIDA, LARGADA, CHEGADA e o poste de chegada; Sprites.drawTrack): ficam na
-      // camada da pista (atrás dos cavalos), ampliadas um número inteiro de vezes para não encolherem com ela: o inteiro
-      // mais perto de kH (1,5 vira 2: num celular deitado, a 1× a letra ficava com menos de 5 px de CSS)
+      // camada da pista (atrás dos cavalos), no pixel dela (uma escala de pixel só no plano da pista, guia §7; P0 de
+      // 2026-12-07). Com a pista mais fina que a interface (kH > 1), na fonte de 11 px em vez da de 7 (a letra fica do
+      // tamanho de antes sem ampliar o pixel); placaK (o inteiro mais perto de kH, a ampliação de antes) fica só para medir
       self.placaK = Math.max(1, Math.round(kH));
+      self.placaFonte = kH > 1 ? 'g11' : 'g7';
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -7483,7 +7496,9 @@
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
         curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
-        placaK: self.placaK   // Grade 2: as placas do mundo ampliadas (inteiro), para não encolherem com a pista
+        // P0 de 2026-12-07: placas no pixel da pista (fonte de 11 px na Grade 2), a subida kH vezes mais alta, a hachura
+        // no grão das partículas e o sol fora da caixa do HUD
+        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
@@ -7492,10 +7507,12 @@
       // natureza, camada de trás (calor, respingos, névoa do fundo): antes dos cavalos. lift acompanha o
       // relevo das subidas e o arco das curvas (os respingos e o calor ficam no chão levantado)
       var natO = {
-        weather: clima, wind: self.wind, t: tr, W: W, H: H, P: S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
+        // P = o grão do mundo (FX.GRAO, 2 px da pista; P0 de 2026-12-07): pingos, respingos, folhas e névoa na escala do
+        // cavalo de 96 px (com P = S, na Grade 2 eram de 0,67 px de CSS no celular)
+        weather: clima, wind: self.wind, t: tr, W: W, H: H, P: FX.GRAO * S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
         reduced: red, seed: L.seed, cam: self.camPx, camada: 'tras', surface: L.cond.surface,
         paleta: !!SP.regiaoPronta(regiaoDaPista(L)),   // cenário da região: o clima já está na paleta, sem véus translúcidos
-        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift) + arcoArt(m)) * S; } : null
+        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud) + arcoArt(m)) * S; } : null
       };
       FX.drawNature(ctx, natO);
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
@@ -7509,7 +7526,7 @@
         // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
         var meioX = an.saddle ? an.saddle[0] : 20;
         var hoofM = st.pos[j] - (an.nose[0] - meioX) / self.ppmArt;
-        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift) * S : 0;
+        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud) * S : 0;
         // na curva a raia sobe com a cerca (RaceFx.curveOffset no meio do cavalo, como as colunas da pista)
         var arcoJ = arcoArt(hoofM);
         var feetY = laneTop + (j + 1) * laneH - 3 * S - lift - arcoJ * S;
@@ -7534,9 +7551,10 @@
         if (caixaCav.x + caixaCav.w < 2 * S) { tagsL.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
         // aura da skill de tipo enquanto o cavalo está no terço dela (antes do anel e do cavalo: não cobre nada);
         // relógio = segundos de apresentação (simT / ts), deslocado por raia
-        if (self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null &&
-            FX.drawTypeAura(ctx, tipoTerco[j].el, x + Math.round(meioX - 20) * S, y, S, self.simT / ts + j * 0.37, red)) {
-          FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el });
+        // (P0 de 2026-12-07: no grão do mundo e no meio entre a garupa e o focinho, FX.auraNoCavalo; era a caixa 40×32 1:1)
+        var auraP = self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null ? FX.auraNoCavalo(an, x, feetY, FX.GRAO * S) : null;
+        if (auraP && FX.drawTypeAura(ctx, tipoTerco[j].el, auraP.x, auraP.y, auraP.escala, self.simT / ts + j * 0.37, red)) {
+          FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el, x: auraP.x, y: auraP.y, escala: auraP.escala });
         }
         if (j === me) {
           // anel dourado no chão sob os cascos do jogador
@@ -7547,7 +7565,7 @@
           ctx.fillRect(ax - (hw + 3) * S, ry, 3 * S, 2 * S); ctx.fillRect(ax + hw * S, ry, 3 * S, 2 * S);
         }
         var inten = standing ? 0 : boostIntensity(j, self.simT);
-        if (inten > 0.02) SP.drawTrail(ctx, x + an.rear[0] * S, y + an.rear[1] * S, r.horse.element, tr + j * 0.31, inten, S);
+        if (inten > 0.02) SP.drawTrail(ctx, x + an.rear[0] * S, y + an.rear[1] * S, r.horse.element, tr + j * 0.31, inten, FX.GRAO * S);
         // poeira dos cascos em terra ou areia (fora da chuva), atrás do cavalo: com os moldes, nasce no quadro em que o
         // casco pousa, no ponto do chão do pouso (presa ao chão: guarda o x de arte do chão), em 2 tons do chão (Regra 12)
         var cascos = standing ? null : SP.cascosNaTela(x, y, cavalo), pj2 = poeiras[j];
@@ -7558,16 +7576,16 @@
           }
           pj2.lista = pj2.lista.filter(function (pz) { return tr - pz.t0 < FX.POUSO_S; });
           var pzC = poeiraDoChao(chaoPista), corP = pzC.cor, bordaP = pzC.borda;
-          pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, S, tr - pz.t0, corP, bordaP); });
+          pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, FX.GRAO * S, tr - pz.t0, corP, bordaP); });
           if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada };
-        } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, S, tr + j * 0.37, L.cond.surface, red);
+        } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, FX.GRAO * S, tr + j * 0.37, L.cond.surface, red);
         if (lift > 0 && !standing && !reduced()) {
           // poeira levantada na subida
-          var dp = Math.floor(tr * 10 + j) % 3;
+          var dp = Math.floor(tr * 10 + j) % 3, G = FX.GRAO * S;
           ctx.fillStyle = poeiraDoChao(chaoPista).cor;
           var px0 = x + Math.round(an.rear[0]) * S;
-          ctx.fillRect(px0 + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
-          ctx.fillRect(px0 + (1 + dp) * S, feetY - 4 * S, S, S);
+          ctx.fillRect(px0 + (4 - dp) * G, feetY - (2 + dp) * G, 2 * G, G);
+          ctx.fillRect(px0 + (1 + dp) * G, feetY - 4 * G, G, G);
         }
         // contorno da silhueta (skill / Garra) atrás do cavalo: o de brilho mais forte, na cor do elemento
         var gl = null;
@@ -7587,7 +7605,7 @@
         FX._stats.caixasCavalos.push({ racer: j, x: Math.round(caixaCav.x / S), y: Math.round(caixaCav.y / S), w: Math.round(caixaCav.w / S), h: Math.round(caixaCav.h / S), arco: arcoJ });
         // vento, "+" e faíscas da skill / Garra no próprio cavalo (fx.js)
         for (var ei = 0; ei < efeitoItens.length; ei++) {
-          if (efeitoItens[ei].racer === j) FX.drawSkillAura(ctx, { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, S: S }, efeitoItens[ei], self.simT, reduced());
+          if (efeitoItens[ei].racer === j) FX.drawSkillAura(ctx, { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, S: FX.GRAO * S }, efeitoItens[ei], self.simT, reduced());
         }
         vis.push({ j: j, x: x, y: y, caixa: caixaCav, an: an, sobe: Math.round(lift / S) + arcoJ });
         var finished = fTime[j] <= self.simT;
@@ -7847,7 +7865,7 @@
       var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
         var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
-        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift) : 0) + arcoArt(hoof);
+        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
       var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);

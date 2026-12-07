@@ -69,12 +69,20 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
     mundo (a caixa de cada cavalo, o focinho, a faixa da raia) é dividido por `k` e arredondado para o pixel do HUD, e
     todo o arranjo (balões que desviam, "◀VOCÊ" como obstáculo, faixas em cima ou no pé) é feito em pixels do HUD.
   - **Placas do mundo** (distância, CURVA, SUBIDA/FIM, LARGADA, CHEGADA e o poste de chegada): continuam pintadas no
-    cenário, atrás dos cavalos, ampliadas `round(k)` vezes (inteiro) para a letra não encolher com a pista.
+    cenário, atrás dos cavalos, **no pixel da pista** (uma escala de pixel só no plano da pista, §7; P0 de 2026-12-07:
+    ampliadas `round(k)` vezes, no PC viravam um 3º tamanho de pixel). Com `k > 1` a letra é a Galmuri11 Bold no tamanho
+    nativo (11 px; antes, a Galmuri7 ampliada) e as medidas da placa e do poste crescem na mesma proporção (×1,6), com
+    contorno e detalhes de 1 px.
+  - **Grão dos efeitos do mundo** (P0 de 2026-12-07): pingos, respingos, folhas, névoa, aura de tipo, rastro, poeira e a
+    hachura da subida usam `RaceFx.GRAO = 2` pixels da pista por pixel do efeito (a escala do cavalo de 96 px em relação
+    à caixa 40 × 32 antiga). Com 1 px da pista, no celular eles ficavam com 0,67 px de CSS (some na tela).
+  - **Relevo**: a subida (`hillLiftAt`, escala `k`) e o arco da curva (`arcoK` até `k`) sobem `k` vezes mais em pixels
+    da pista: na tela, a mesma altura de antes.
   - **Altura**: o que é medido "na tela" (a altura do HUD, a raia de 13 a 26, o teto da cena) vale `k` vezes em pixels
     da pista, e a cena ocupa na tela a mesma altura de antes. O cenário não estica: as camadas ficam presas ao topo da
     pista e o que sobra em cima é céu.
-  - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaK` do
-    `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
+  - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaFonte`,
+    `hillScale` e `grao` do `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -343,7 +351,7 @@ Operator e Press Start 2P em `docs/arte/fontes-comparacao.png` (renderizadas no 
 | Ícone de interface | 16 × 16 | | os de 32 × 32 de hoje são refeitos em 16 (não reduzidos) |
 | Ícone na pista (balão de skill, clima) | 8 × 8 | | |
 | Objeto de cenário (placa, poste, torre, barraca) | até 64 × 96 | | no plano da pista, mesma escala dos cavalos |
-| Camada de paralaxe | 384 de largura (emenda invisível nas pontas), altura livre | | mais larga que a tela (≤ 288): basta uma cópia e meia por quadro |
+| Camada de paralaxe | 384 de largura (emenda invisível nas pontas), altura livre | | mais larga que a tela (≤ 288): basta uma cópia e meia por quadro. Na Grade 2 a tela tem 560 a 585 px da pista: as cópias alternam direta e espelhada (período 768; P0 de 2026-12-07), e nada de luz ou texto que denuncie o espelho na arte nova das camadas |
 | Painel 9-fatias | cantos 8 × 8, bordas de 1 a 4 px | | peças recortadas por script, cantos nunca esticados |
 | Botão | altura mínima = 48 px CSS em pixels de arte, arredondada para cima | | 32 px de arte a 1,5 CSS; 36 a 1,33 |
 | Raia | 20 a 24 de altura | | o cavalo (41 a 47) ocupa duas raias; raias de baixo cobrem as de cima |
@@ -366,7 +374,15 @@ Todo o resto sai da pista:
   2026-11-23, pedido do Vinicius: sem os metros não dava para saber quão longe estava a disputa.
 
 Efeitos: desenhados em pixels de arte, com cores da paleta e quadros inteiros (sem rotação nem escala suave), presos à
-grade. Partículas são retângulos de 1 a 2 px. Nada de `Math.random` (hashes da seed e do tempo, como hoje).
+grade. Partículas são retângulos de 1 a 2 px **do grão** (na pista da Grade 2, o grão é 2 px da pista: §2). Nada de
+`Math.random` (hashes da seed e do tempo, como hoje).
+
+Clima no cenário (P0 de 2026-12-07): no nublado e na chuva o **céu continua de dia** (LUT própria do céu no `luz.js`,
+`ceu-nublado` 0 degrau e `ceu-chuva` −1, tinta neutra-fria: cinzas da paleta com L* ≥ 35; a LUT do clima levava o azul a
+#323353, um céu de noite). O **sol** fica acima da faixa das nuvens e fora da caixa do HUD. A **névoa** é de bancos altos
+(miolo de ≥ 8 grãos em pontilhado de 50% atrás dos cavalos e de 25% na frente deles, bordas de 25%, sólidos da paleta),
+não uma linha fina. No céu alto do
+celular em pé, as 4 faixas esticam até 3× e mais duas faixas da mesma camada de nuvens passam acima, mais lentas.
 
 ## 8a. Movimento da corrida
 
@@ -402,7 +418,7 @@ fonte, não o que a tela mostra nem onde (decisão do Vinicius, 2026-11-20, ao c
 | Camadas de fundo | pré-desenhadas no início da corrida (uma por clima); ≤ 8 camadas, ≤ 2 `drawImage` cada |
 | Cavalos | atlas por corrida (8 cavalos × 10 quadros de 64 × 64, recoloridos uma vez); ≤ 3 desenhos por cavalo (sombra, cavalo, brilho pré-assado) |
 | Texto | atlas da fonte; ≤ 120 glifos por quadro; texto parado é assado na camada |
-| Partículas | ≤ 150 por quadro (pingos de chuva contam) |
+| Partículas | ≤ 150 por quadro (pingos de chuva contam; na chuva da pista, até 110 pingos + 22 respingos: o `fx-test` confere) |
 | Chamadas de desenho | ≤ 300 por quadro em resolução de arte (hoje: até 3.905 em resolução do aparelho) |
 | JavaScript | ≤ 2 ms por quadro; nenhum objeto novo por quadro no laço da corrida |
 | Memória de imagem | ≤ 16 MB por tela |

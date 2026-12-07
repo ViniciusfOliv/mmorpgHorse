@@ -29,8 +29,11 @@
  *     interno sobem round(−RaceFx.curveOffsetTela) pixels de arte por coluna (0 no meio da tela, até 20 nas
  *     pontas), a arquibancada 10/6 disso; por intervalo: tracejados de início e fim, placas CURVA (início) e FIM
  *     nos postes e placas "CURVA" presas à cerca a cada 40 m. O chamador soma o mesmo deslocamento no y dos
- *     cavalos. Sem fx.js, a pista fica reta. curveScale (0..1) encolhe o arco quando falta espaço acima da
- *     pista (o y dos cavalos usa o mesmo fator).
+ *     cavalos. Sem fx.js, a pista fica reta. curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da
+ *     pista ou, na Grade 2, o amplia até kHud (o y dos cavalos usa o mesmo fator). hillScale (padrão 1) multiplica a
+ *     altura das subidas (hillLiftAt, 4º argumento) e grao (padrão 1) engrossa a hachura delas; placaFonte 'g11' põe as
+ *     placas do mundo na fonte de 11 px no pixel da pista (senão g7); hudCaixa { w, h } (pixels da pista) tira o sol
+ *     de baixo do HUD.
  *     regiao: id de window.__REGIOES já passado ao setRegioes (cerrado, varzea, planalto, sertao, litoral): o fundo vira
  *     as camadas da região (céu em faixas, nuvens, horizonte, meio, arquibancada, faixa de grama) e o chão de dentro
  *     fica para o primeiro plano; sem ela, o cenário por código.
@@ -3202,22 +3205,26 @@
     var F = frenteQuadro;
     if (!F) return false;
     var img = F.viv ? F.viv.camada('frente') : camadasNoClima(F.RG, F.clima).frente, P = F.P;
-    if (!F.trA) camadaRepetida(ctx, img, F.camArt * 1.25, F.y, F.W, P);
-    else for (var i = 0; i < F.trA.length; i++) camadaColunas(ctx, img, F.camArt * 1.25, F.y - F.trA[i][2] * P, F.trA[i][0], F.trA[i][1], P);
+    if (!F.trA) camadaRepetida(ctx, img, F.camArt * 1.25, F.y, F.W, P, espelha('frente'));
+    else for (var i = 0; i < F.trA.length; i++) camadaColunas(ctx, img, F.camArt * 1.25, F.y - F.trA[i][2] * P, F.trA[i][0], F.trA[i][1], P, espelha('frente'));
     return true;
   }
 
   // Placa com texto (borda escura), em Galmuri7: 7 da maiúscula e 2 de folga em cima e embaixo. top é o da placa de
-  // 9 de antes: a de agora cresce 2 para cima, e o pé (preso no poste) fica onde estava
-  function drawBoard(ctx, cx, top, text, P, bg, fg) {
-    var tw = measureText(text, 1, 'g7') * P;
-    var w = tw + 4 * P, h = 11 * P;
+  // 9 de antes: a de agora cresce 2 para cima, e o pé (preso no poste) fica onde estava. fonte 'g11' (P0 de 2026-12-07,
+  // a placa na pista mais fina que a interface): a Galmuri11 Bold no tamanho nativo, 3 de folga, e o pé em top + pe
+  // (o 9 de antes, na proporção da letra); o pixel é sempre P
+  function alturaPlaca(fonte) { return fonte === 'g11' ? alturaFonte('g11') + 6 : 11; }
+  function drawBoard(ctx, cx, top, text, P, bg, fg, fonte, pe) {
+    var F = fonte === 'g11' ? 'g11' : 'g7', fol = F === 'g11' ? 3 : 2;
+    var tw = measureText(text, 1, F) * P;
+    var w = tw + 2 * fol * P, h = alturaPlaca(F) * P;
     var x = Math.round(cx - w / 2);
-    top -= 2 * P;
+    top = F === 'g11' ? top + (pe || 9 * P) - h : top - 2 * P;
     ctx.fillStyle = '#2e222f'; ctx.fillRect(x - P, top - P, w + 2 * P, h + 2 * P);
     ctx.fillStyle = bg; ctx.fillRect(x, top, w, h);
     ctx.fillStyle = naMestra(shade(bg, 0.25), bg); ctx.fillRect(x, top + h - P, w, P);   // a última linha, um tom abaixo
-    drawText(ctx, text, x + 2 * P, top + 2 * P, { scale: P, color: fg, fonte: 'g7' });
+    drawText(ctx, text, x + fol * P, top + fol * P, { scale: P, color: fg, fonte: F });
     return { x: x, y: top, w: w, h: h };
   }
 
@@ -3232,14 +3239,20 @@
   }
   function hillAmp(a, b) { return Math.max(10, Math.min(HILL_AMP, Math.round((b - a) * 0.1))); }
   // maxLift (opcional): teto da altura quando falta espaço acima da pista (ex.: celular deitado)
-  function hillLiftAt(m, hills, maxLift) {
+  // escala (opcional, padrão 1): multiplica a amplitude. Na Grade 2 a pista tem pixels de arte menores que os da
+  // interface; o jogo manda kHud (2 no celular, 1,5 no PC) e a subida volta a ter na tela a altura de antes (P0 do
+  // cenário, 2026-12-07: com o cavalo de 96 px, 24 px de arte viravam um degrau baixo). Com escala > 1 a altura anda em
+  // degraus de round(escala) pixels (o pixel da interface): o relevo tem o mesmo número de degraus de antes (cada degrau
+  // é um trecho de colunas copiado; com degraus de 1 px o quadro passava do teto de chamadas)
+  function hillLiftAt(m, hills, maxLift, escala) {
     if (!hills) return 0;
     for (var i = 0; i < hills.length; i++) {
       var a = hills[i][0], b = hills[i][1];
       if (m > a && m < b) {
-        var amp = hillAmp(a, b);
+        var amp = hillAmp(a, b) * (escala > 0 ? escala : 1), passo = escala > 1 ? Math.round(escala) : 1;
         if (maxLift != null) amp = Math.min(amp, maxLift);
-        return Math.round(amp * hillShape(m, a, b));
+        var v = Math.round(amp * hillShape(m, a, b) / passo) * passo;
+        return v > amp ? v - passo : v;
       }
     }
     return 0;
@@ -3489,6 +3502,18 @@
     return (lutClimas[clima] = t);
   }
   function corClima(lut, c) { return (lut && lut[c]) || c; }
+  // a LUT do céu e da camada de nuvens (P0 de cenário e clima, 2026-12-07): no nublado e na chuva, a do céu do Luz
+  // ('ceu-nublado', 'ceu-chuva': cinza de dia; a do clima levava o azul a #323353/#484a77, um céu de noite); nos outros
+  // climas, a do clima
+  var CEU_COND = { nublado: 'ceu-nublado', chuva: 'ceu-chuva' }, lutCeus = {};
+  function lutCeu(clima) {
+    var Lz = luzApi();
+    if (!CEU_COND[clima] || !Lz || !Lz.lutCondicao) return lutClima(clima);
+    if (lutCeus[clima]) return lutCeus[clima];
+    var L = Lz.lutCondicao(CEU_COND[clima]), t = {};
+    MESTRA.forEach(function (h) { t['#' + h] = L['#' + h] || '#' + h; });
+    return (lutCeus[clima] = t);
+  }
   // uma imagem com as cores trocadas pelo lut (pixels opacos; as cores fora da mestra vão antes para a mais próxima)
   function remapeia(img, lut) {
     var c = makeCanvas(img.width, img.height), g = c.getContext('2d');
@@ -3509,7 +3534,7 @@
     RG.porClima = RG.porClima || {};
     if (RG.porClima[clima]) return RG.porClima[clima];
     var lut = lutClima(clima), out = {};
-    CAMADAS_REGIAO.forEach(function (k) { out[k] = remapeia(RG.camadas[k], lut); });
+    CAMADAS_REGIAO.forEach(function (k) { out[k] = remapeia(RG.camadas[k], k === 'nuvens' ? lutCeu(clima) : lut); });
     out.grama = remapeia(faixaGrama(), lut);
     return (RG.porClima[clima] = out);
   }
@@ -3589,12 +3614,21 @@
   // amostra (0, 26, 64 e 100 de 128 até o chão), nas cores do clima
   var CEU_REGIAO = ['#4d65b4', '#4d9be6', '#8fd3ff', '#c7dcd0'];
   var ceuCache = new Map();
+  // as 4 cores do céu no clima (pela LUT do céu: no nublado e na chuva, cinza de dia)
+  function coresDoCeu(clima) { var lut = lutCeu(CLIMA_PALETA[clima] ? clima : 'sol'); return CEU_REGIAO.map(function (c) { return corClima(lut, c); }); }
+  // o começo de cada faixa (pixels de arte do topo do céu): 0, 26, 64 e 100 de 128 até o chão; num céu mais alto que 128
+  // (o celular em pé na Grade 2: ~36% da tela) as faixas esticam junto, até 3×, para a de cima não virar um bloco liso
+  // (P0 de 2026-12-07). Até 128 de altura, as de sempre
+  function faixasDoCeu(alto) {
+    var f = Math.max(1, Math.min(3, alto / 128));
+    return [0, 26, 64, 100].map(function (v) { return Math.round(alto - 128 * f + v * f); });
+  }
   function ceuRegiao(clima, alto) {
-    var lut = lutClima(CLIMA_PALETA[clima] ? clima : 'sol'), cores = CEU_REGIAO.map(function (c) { return corClima(lut, c); });
+    var cores = coresDoCeu(clima);
     var key = cores.join() + '|' + alto, c = ceuCache.get(key);
     if (c) return c;
     c = makeCanvas(4, Math.max(1, alto));
-    var g = c.getContext('2d'), lim = [0, 26, 64, 100].map(function (v) { return alto - 128 + v; });
+    var g = c.getContext('2d'), lim = faixasDoCeu(alto);
     for (var i = 0; i < 4; i++) {
       var y0 = i === 0 ? 0 : Math.max(0, lim[i]), y1 = i < 3 ? lim[i + 1] : alto;   // a 1ª faixa vai até o topo
       if (y1 <= 0) continue;
@@ -3652,40 +3686,90 @@
     }
     return (gramaFaixa = c);
   }
-  // camada repetida na horizontal, deslocada desloc pixels de arte (arredondado), com o topo em y (pixels do canvas)
-  function camadaRepetida(ctx, img, desloc, y, W, P) {
-    var w = img.width * P, x = -mod(Math.floor(desloc) * P, w);
-    for (; x < W; x += w) ctx.drawImage(img, x, y, w, img.height * P);
+  // Repetição do ladrilho (P0 de cenário e clima, 2026-12-07): na Grade 2 a tela tem 560 a 585 px de arte e as camadas
+  // de 384 repetiam dentro dela (o mesmo moinho, o mesmo baobá duas vezes). Sem arte nova, as camadas do fundo e o
+  // primeiro plano (CAMADAS_ESPELHO) alternam uma cópia direta e uma espelhada: o período vira 768 e a emenda continua
+  // contínua (a coluna da ponta encosta nela mesma). O que vai por cima delas (o rotor, a fumaça) acompanha (Ambiente,
+  // RegiaoViva.espelho). A arquibancada (uma a cada 2600 px), a faixa de grama e o varal (presos à pista) ficam como estão
+  var ESPELHO_CAMADAS = true;
+  var CAMADAS_ESPELHO = { nuvens: true, horizonte: true, meio: true, frente: true };
+  function espelha(k) { return ESPELHO_CAMADAS && !!CAMADAS_ESPELHO[k]; }
+  // camada repetida na horizontal, deslocada desloc pixels de arte (arredondado), com o topo em y (pixels do canvas);
+  // esp: cópias alternadas espelhadas (período 2 × largura), a direta começando em −mod(desloc, 2 × largura)
+  function camadaRepetida(ctx, img, desloc, y, W, P, esp) {
+    var w = img.width * P, h = img.height * P, x;
+    if (!esp) { for (x = -mod(Math.floor(desloc) * P, w); x < W; x += w) ctx.drawImage(img, x, y, w, h); return; }
+    for (x = -mod(Math.floor(desloc) * P, 2 * w); x < W; x += 2 * w) {
+      if (x + w > 0) ctx.drawImage(img, x, y, w, h);
+      if (x + w < W) { ctx.save(); ctx.translate(x + 2 * w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore(); }
+    }
   }
   // a mesma camada só nas colunas [xa, xb) do canvas: um drawImage por emenda atravessada (1 ou 2), sem recorte
-  // (no arco das curvas, um trecho de colunas por subida; guia §9: poucas chamadas por quadro)
-  function camadaColunas(ctx, img, desloc, y, xa, xb, P) {
-    var w = img.width, a = Math.round(xa / P), b = Math.round(xb / P), sx = mod(a + Math.floor(desloc), w);
+  // (no arco das curvas, um trecho de colunas por subida; guia §9: poucas chamadas por quadro). esp: como camadaRepetida
+  // (a coluna u do período 2 × largura é a u da imagem na cópia direta e a 2 × largura − 1 − u na espelhada)
+  function camadaColunas(ctx, img, desloc, y, xa, xb, P, esp) {
+    var w = img.width, a = Math.round(xa / P), b = Math.round(xb / P), d = Math.floor(desloc);
     while (a < b) {
-      var n = Math.min(b - a, w - sx);
-      ctx.drawImage(img, sx, 0, n, img.height, a * P, y, n * P, img.height * P);
-      a += n; sx = 0;
+      var u = mod(a + d, esp ? 2 * w : w), inv = u >= w, sx = inv ? u - w : u, n = Math.min(b - a, w - sx);
+      if (!inv) ctx.drawImage(img, sx, 0, n, img.height, a * P, y, n * P, img.height * P);
+      else {
+        ctx.save(); ctx.translate((a + n) * P, y); ctx.scale(-1, 1);
+        ctx.drawImage(img, w - sx - n, 0, n, img.height, 0, 0, n * P, img.height * P); ctx.restore();
+      }
+      a += n;
     }
+  }
+  // onde vai o sol (pixels de arte da camada; o quadro dele tem SOL_LADO com o halo): à esquerda (a luz vem de cima e da
+  // esquerda), ACIMA da faixa das nuvens, que começa em lt − 110 (P0 de 2026-12-07: em lt − 105 ele ficava atrás dela e só a
+  // borda de baixo aparecia), e fora da caixa do HUD (hud = { w, h } em pixels de arte da pista: a placa do lugar e o
+  // minimapa, no canto de cima à esquerda): abaixo dela se cabe, senão à direita dela. Céu baixo demais (sem lugar acima das
+  // nuvens): o lugar de antes, desenhado por cima das nuvens (frente: true), também fora do HUD
+  var SOL_LADO = 25, SOL_X = 99, NUVENS_TOPO = 110;
+  function solNoCeu(lt, Wa, hud) {
+    var teto = lt - NUVENS_TOPO - 3, x = SOL_X, y = teto - SOL_LADO, frente = false;
+    // céu baixo (o PC deitado: ~118 de céu): o lugar de antes, mas por cima das nuvens (atrás delas, só a borda aparecia)
+    if (y < 2) { y = lt - 105; teto = lt - 40; frente = true; }
+    if (hud && hud.h > 0 && x < hud.w && y < hud.h) {
+      if (hud.h + 3 + SOL_LADO <= teto) y = Math.max(y, hud.h + 3);
+      else if (hud.w + 8 + SOL_LADO <= Wa - 4) x = hud.w + 8;
+    }
+    return { x: x, y: y, frente: frente };
   }
   // o fundo da região: céu, sol, nuvens, horizonte e meio (a arquibancada e a faixa de grama vêm depois, com o arco)
   // viv: a região viva (regiaoViva) ou null: as camadas paradas
-  function fundoRegiao(ctx, RG, W, laneTop, camArt, t, weather, vento, P, viv) {
+  // hud = { w, h } (pixels de arte da pista): a caixa do HUD no canto de cima à esquerda (o sol foge dela)
+  function fundoRegiao(ctx, RG, W, laneTop, camArt, t, weather, vento, P, viv, hud) {
     var lt = Math.round(laneTop / P), cm = camadasNoClima(RG, weather), Wa = Math.ceil(W / P);
     ctx.drawImage(ceuRegiao(weather, lt), 0, 0, W, lt * P);
-    // à esquerda (a luz vem de cima e da esquerda), fora do minimapa; vivo, o halo gira (4 quadros de 25 px, mesmo centro)
-    if (weather === 'sol') { if (viv) ctx.drawImage(viv.quadroSol(t), 99 * P, (lt - 105) * P, 25 * P, 25 * P); else ctx.drawImage(solDaRegiao(), 100 * P, (lt - 104) * P, 23 * P, 23 * P); }
+    if (viv) viv.espelho = ESPELHO_CAMADAS;
     var dN = camArt * 0.04 - vento.dir * t * 3 * (vento.k.nuvem || 1);
-    if (viv) { viv.nuvens(ctx, dN, (lt - 110) * P, W, P); viv.desenha('ceu', ctx, P, 0, lt - 128, Wa, camArt); }
-    else camadaRepetida(ctx, cm.nuvens, dN, (lt - 110) * P, W, P);
-    var hz = viv ? viv.camada('horizonte') : cm.horizonte, yH = lt - 32 - hz.height, xH = -mod(Math.floor(camArt * 0.1), hz.width);
+    // céu alto (o celular em pé): mais faixas da mesma camada de nuvens acima da de sempre, mais lentas, deslocadas meia
+    // camada e espelhadas, para o céu ter o que olhar (P0 de 2026-12-07; sem arte nova). Só onde ficam abaixo do HUD
+    for (var nk = 1; nk <= 2; nk++) {
+      var yN = lt - NUVENS_TOPO - 46 * nk;
+      if (yN + 18 <= (hud ? hud.h : 0)) break;
+      camadaRepetida(ctx, cm.nuvens, dN * (1 - 0.3 * nk) + 192 * nk, yN * P, W, P, nk === 1);
+    }
+    // o sol à esquerda, acima das nuvens e fora do HUD (solNoCeu); vivo, o halo gira (4 quadros de 25 px, mesmo centro)
+    var sol = weather === 'sol' ? solNoCeu(lt, Wa, hud) : null;
+    function desenhaSol() { if (viv) ctx.drawImage(viv.quadroSol(t), sol.x * P, sol.y * P, 25 * P, 25 * P); else ctx.drawImage(solDaRegiao(), (sol.x + 1) * P, (sol.y + 1) * P, 23 * P, 23 * P); }
+    if (sol && !sol.frente) desenhaSol();
+    if (viv) { viv.nuvens(ctx, dN, (lt - NUVENS_TOPO) * P, W, P); viv.desenha('ceu', ctx, P, 0, lt - 128, Wa, camArt); }
+    else camadaRepetida(ctx, cm.nuvens, dN, (lt - NUVENS_TOPO) * P, W, P, espelha('nuvens'));
+    if (sol && sol.frente) desenhaSol();
+    statsCeu.sol = sol; statsCeu.lt = lt;
+    var hz = viv ? viv.camada('horizonte') : cm.horizonte, yH = lt - 32 - hz.height, eH = espelha('horizonte');
+    var xH = -mod(Math.floor(camArt * 0.1), (eH ? 2 : 1) * hz.width);
     if (viv) viv.desenha('antesHorizonte', ctx, P, xH, yH, Wa, camArt);
-    camadaRepetida(ctx, hz, camArt * 0.1, yH * P, W, P);
+    camadaRepetida(ctx, hz, camArt * 0.1, yH * P, W, P, eH);
     if (viv) viv.desenha('horizonte', ctx, P, xH, yH, Wa, camArt);
     if (weather === 'nevoa') ctx.drawImage(veuNevoa(Math.ceil(W / P), lt), 0, 0, Math.ceil(W / P) * P, (lt + 10) * P);
-    var me = viv ? viv.camada('meio') : cm.meio, yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0);
-    camadaRepetida(ctx, me, camArt * 0.3, yM * P, W, P);
-    if (viv) viv.desenha('meio', ctx, P, -mod(Math.floor(camArt * 0.3), me.width), yM, Wa, camArt);
+    var me = viv ? viv.camada('meio') : cm.meio, yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0), eM = espelha('meio');
+    camadaRepetida(ctx, me, camArt * 0.3, yM * P, W, P, eM);
+    if (viv) viv.desenha('meio', ctx, P, -mod(Math.floor(camArt * 0.3), (eM ? 2 : 1) * me.width), yM, Wa, camArt);
   }
+  // para os testes: o sol do último quadro com a região ({ x, y, frente } em pixels de arte da camada, ou null) e o lt
+  var statsCeu = { sol: null, lt: 0 };
   // o que drawTrack deixou para o primeiro plano do mesmo quadro (drawTrackFront): os trechos do arco das curvas
   var frenteQuadro = null;
 
@@ -3711,7 +3795,7 @@
     // com uma subida na tela, a pista inteira vai para a tela à parte e é colada no fim com o relevo (compoeRelevo)
     var alvoRel = null, liftCol = null;
     if ((o.hills || []).length && o.hillRelief !== false && o.relevo !== 'copia' && typeof document !== 'undefined' && document.createElement) {
-      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift) * P; };
+      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift, o.hillScale) * P; };
       for (var xq = 0; xq < W; xq += P) if (liftCol(xq) > 0) { alvoRel = ctx; ctx = telaFora(W, Hh); break; }
     }
     crisp(ctx);
@@ -3739,7 +3823,7 @@
       var dtv = viv.tAnt == null ? 1 / 60 : Math.min(0.1, Math.max(0, t - viv.tAnt));
       viv.tAnt = t; viv.atualiza(t, dtv, o.wind);
     }
-    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv);
+    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv, o.hudCaixa || null);
 
     // --- céu em faixas (sem a região: o cenário por código de antes)
     var sky = SKY[weather] || SKY.sol;
@@ -3804,9 +3888,11 @@
     var camTela = { c: cam + W / ppm / 2, meia: W / ppm / 2 };
     if (FXc) arco = -FXc.curveOffset(curves, camTela.c) > 0;
     // quanto sobe (pixels de arte, ≥ 0) no metro m: k = 1 para a cerca e as raias, 10/6 para a arquibancada.
-    // o.curveScale (0..1, padrão 1) encolhe o arco quando falta espaço acima da pista (como hillMaxLift)
-    var escArco = o.curveScale >= 0 && o.curveScale < 1 ? o.curveScale : 1;
-    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco)) || 0 : 0; }
+    // o.curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da pista (como hillMaxLift) e, na Grade 2,
+    // passa de 1 (até kHud) para o arco ter na tela a altura de antes
+    // (acima de 1, o arco anda em degraus de round(curveScale) pixels, como a subida: o mesmo número de trechos de antes)
+    var escArco = o.curveScale >= 0 ? +o.curveScale : 1, passoArco = escArco > 1 ? Math.round(escArco) : 1;
+    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco) / passoArco) * passoArco || 0 : 0; }
     // trechos de colunas com a mesma subida: [xa, xb, dy em pixels de arte]
     function trechosArco(k) {
       var out = [], xa = 0, dyA = null;
@@ -3964,9 +4050,12 @@
     var hills = o.hills || [];
     // as tiras da hachura saem já no 1º quadro da corrida (a contagem da largada) e a cada troca de clima, não no 1º
     // quadro de uma subida (montar custava ~28 ms naquele quadro no celular)
+    // o.grao (inteiro, padrão 1): a hachura em células de grao × grao pixels de arte. Na Grade 2 o jogo manda o grão
+    // das partículas (FX.GRAO = 2): com 1 px de arte (0,67 px de CSS no celular) a listra virava um chuvisco cinza
+    var PH = (o.grao > 1 ? Math.round(o.grao) : 1) * P;
     if (hills.length && o.hachura !== 'padrao' && typeof document !== 'undefined') {
       var corHa = RG ? K(SC.dark) : null;
-      hachuraTira(P, false, corHa, W, trackH); hachuraTira(P, true, corHa, W, trackH);
+      hachuraTira(PH, false, corHa, W, trackH); hachuraTira(PH, true, corHa, W, trackH);
     }
     for (var hi = 0; hi < hills.length; hi++) {
       var a = sx(hills[hi][0]), bb = sx(hills[hi][1]);
@@ -3975,7 +4064,7 @@
       if (x1 > x0) {
         if (!RG) { ctx.fillStyle = 'rgba(40,20,10,0.22)'; ctx.fillRect(x0, laneTop, x1 - x0, trackH); }
         // hachura diagonal ancorada no mundo
-        if (!o.semHachura) hachura(ctx, hachuraFaixa(x0, x1, camPx, P), laneTop, trackH, P, RG ? K(SC.dark) : null, o.hachura === 'padrao');
+        if (!o.semHachura) hachura(ctx, hachuraFaixa(x0, x1, camPx, PH), laneTop, trackH, PH, RG ? K(SC.dark) : null, o.hachura === 'padrao');
       }
       // linhas amarelas de início/fim
       ctx.fillStyle = '#f9c22b';
@@ -4093,41 +4182,48 @@
 
     pf('interno');
     // --- placas (depois do campo interno; nenhuma passa da cerca para baixo), acompanhando a cerca no arco
-    // o.placaK (inteiro, padrão 1; Grade 2, 2026-12-06): quando a pista é desenhada numa grade mais fina que a da
-    // interface, as placas do mundo (poste, tábua, letras e o poste de chegada) saem ampliadas placaK vezes, cada pixel
-    // delas um quadrado de placaK × placaK pixels da pista: ficam legíveis e continuam atrás dos cavalos. PB = o pixel
-    // da placa; as posições (o pé no topo da pista, o arco da curva) continuam na grade da pista
-    var PB = P * Math.max(1, Math.round(o.placaK || 1));
+    // Placas do mundo numa escala de pixel só, a da pista (P0 de cenário e clima, 2026-12-07). Na Grade 2 elas saíam
+    // ampliadas o.placaK = round(k) vezes: no PC (pista 2 px, HUD 3 px) eram um 3º tamanho de pixel, 4 px. Agora o pixel é
+    // sempre P; quando a pista é mais fina que a interface (o.placaFonte = 'g11'), a letra é a Galmuri11 Bold no tamanho
+    // nativo e o poste, a placa e a bandeira crescem na proporção dela (UP = 1,6 da medida de antes, arredondada para o
+    // pixel), com contorno e detalhes de 1 px. Sem placaFonte: a Galmuri7 e as medidas de sempre (UP = 1)
+    var FONTE_PL = o.placaFonte === 'g11' ? 'g11' : 'g7', UP = FONTE_PL === 'g11' ? 1.6 : 1;
+    function U(n) { return Math.round(n * UP) * P; }
+    var PB = Math.max(P, U(1));   // a largura do poste
+    function placa(cx, top, texto, bg, fg) { return drawBoard(ctx, cx, top, texto, P, bg, fg, FONTE_PL, U(9)); }
+    // o topo desenhado de uma placa (com a borda) cujo pé fica em top + U(9)
+    function topoPlaca(top) { return FONTE_PL === 'g11' ? top + U(9) - (alturaPlaca(FONTE_PL) + 1) * P : top - 3 * P; }
     // placas de distância sobre a cerca externa
     for (var m2 = mStart; m2 <= mEnd; m2 += ev) {
       if (m2 >= finishM) break;
       var bx = sx(m2), bdy = dyX(bx);
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * PB - bdy, PB, 18 * PB);
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - U(18) - bdy, PB, U(18));
       ctx.fillStyle = '#b33831';
-      for (var sy2 = laneTop - 18 * PB; sy2 < laneTop - 6 * PB; sy2 += 4 * PB) ctx.fillRect(bx, sy2 - bdy, PB, 2 * PB);
-      drawBoard(ctx, bx, laneTop - 28 * PB - bdy, m2 + 'm', PB, '#c7dcd0', '#2e222f');
+      for (var sy2 = laneTop - U(18); sy2 < laneTop - U(6); sy2 += U(4)) ctx.fillRect(bx, sy2 - bdy, PB, U(2));
+      placa(bx, laneTop - U(28) - bdy, m2 + 'm', '#c7dcd0', '#2e222f');
     }
     // placas de subida
     for (var h2 = 0; h2 < hills.length; h2++) {
       var ha = sx(hills[h2][0]), hb = sx(hills[h2][1]);
       if (ha > -40 * PB && ha < W + 40 * PB) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * PB, PB, 16 * PB);
-        var bd = drawBoard(ctx, ha, laneTop - 26 * PB, 'SUBIDA', PB, '#f9c22b', '#2e222f');
-        // rampinha
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - U(16), PB, U(16));
+        var bd = placa(ha, laneTop - U(26), 'SUBIDA', '#f9c22b', '#2e222f');
+        // rampinha (degraus de U(1), na proporção da placa)
         ctx.fillStyle = '#2e222f';
-        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * PB + q * PB, laneTop - 19 * PB - q * PB, PB, (q + 1) * PB);
+        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + U(2) + q * U(1), bd.y + bd.h - U(1) - q * U(1), U(1), (q + 1) * U(1));
       }
       if (hb > -40 * PB && hb < W + 40 * PB) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * PB, PB, 12 * PB);
-        drawBoard(ctx, hb, laneTop - 22 * PB, 'FIM', PB, '#f9c22b', '#2e222f');
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - U(12), PB, U(12));
+        placa(hb, laneTop - U(22), 'FIM', '#f9c22b', '#2e222f');
       }
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
     // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
-    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·PB e a borda soma 1·PB: o topo desenhado é top − 3·PB
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). topoPlaca: o topo
+    // desenhado, com a borda
     var hudH = o.hudH || 0;
-    function placaLivre(top) { return (top - 3 * PB) / P >= hudH; }
+    function placaLivre(top) { return topoPlaca(top) / P >= hudH; }
     placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
@@ -4137,56 +4233,56 @@
       for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * PB) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp), mtop = laneTop - 12 * PB - dyX(mpx);
+        var mpx = sx(mp), mtop = laneTop - U(12) - dyX(mpx);
         if (!placaLivre(mtop)) continue;
-        drawBoard(ctx, mpx, mtop, 'CURVA', PB, '#8fd3ff', '#2e222f');
-        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * PB) / P });
+        placa(mpx, mtop, 'CURVA', '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: topoPlaca(mtop) / P });
       }
       if (ka > -40 * PB && ka < W + 40 * PB) {
-        if (placaLivre(laneTop - 26 * PB)) {   // sem placa, sem o poste (não fica um poste pelado)
-          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * PB, PB, 16 * PB);
-          drawBoard(ctx, ka, laneTop - 26 * PB, 'CURVA', PB, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * PB) / P });
+        if (placaLivre(laneTop - U(26))) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - U(16), PB, U(16));
+          placa(ka, laneTop - U(26), 'CURVA', '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: topoPlaca(laneTop - U(26)) / P });
         }
       }
       if (kb > -40 * PB && kb < W + 40 * PB) {
-        if (placaLivre(laneTop - 22 * PB)) {
-          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * PB, PB, 12 * PB);
-          drawBoard(ctx, kb, laneTop - 22 * PB, 'FIM', PB, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * PB) / P });
+        if (placaLivre(laneTop - U(22))) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - U(12), PB, U(12));
+          placa(kb, laneTop - U(22), 'FIM', '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: topoPlaca(laneTop - U(22)) / P });
         }
       }
     }
     if (sx0 > -40 * PB && sx0 < W + 40 * PB) {
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * PB, PB, 14 * PB);
-      drawBoard(ctx, sx0, laneTop - 24 * PB, 'LARGADA', PB, '#4d65b4', '#ffffff');
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - U(14), PB, U(14));
+      placa(sx0, laneTop - U(24), 'LARGADA', '#4d65b4', '#ffffff');
     }
-    // poste de chegada + faixa quadriculada
+    // poste de chegada + faixa quadriculada (contorno de 1 px; as medidas em U)
     if (fx > -60 * PB && fx < W + 60 * PB) {
-      var postTop = Math.max(22 * PB, laneTop - 40 * PB);
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - PB, postTop - PB, 4 * PB, laneTop - postTop + PB);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * PB, laneTop - postTop);
+      var postTop = Math.max(U(22), laneTop - U(40));
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - P, postTop - P, U(2) + 2 * P, laneTop - postTop + P);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, U(2), laneTop - postTop);
       // disco vermelho no topo
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * PB, postTop - 7 * PB, 8 * PB, 7 * PB);
-      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * PB, postTop - 6 * PB, 6 * PB, 5 * PB);
-      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - PB, postTop - 5 * PB, 2 * PB, PB);
-      // bandeira quadriculada ondulando
-      var fw = 14, fh = 8;
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx + U(1) - U(4), postTop - U(7), U(8), U(7));
+      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx + U(1) - U(4) + P, postTop - U(7) + P, U(8) - 2 * P, U(7) - 2 * P);
+      ctx.fillStyle = '#f68181'; ctx.fillRect(fx + U(1) - U(4) + 2 * P, postTop - U(7) + 2 * P, U(2), P);
+      // bandeira quadriculada ondulando: 14 × 8 células de U(1), casas de 2 × 2 células
+      var cel = U(1), fw = 14, fh = 8;
       for (var bxi = 0; bxi < fw; bxi++) {
         var wave = Math.round(Math.sin(t * 6 - bxi * 0.6) * 1.2);
         for (var byi = 0; byi < fh; byi++) {
           ctx.fillStyle = ((bxi >> 1) + (byi >> 1)) % 2 ? '#2e222f' : '#ffffff';
-          ctx.fillRect(fx + 2 * PB + bxi * PB, postTop + 2 * PB + (byi + wave) * PB, PB, PB);
+          ctx.fillRect(fx + U(2) + bxi * cel, postTop + U(2) + (byi + wave) * cel, cel, cel);
         }
       }
-      drawBoard(ctx, fx + PB, postTop - 19 * PB, 'CHEGADA', PB, '#2e222f', '#ffffff');
+      placa(fx + U(1), postTop - U(19), 'CHEGADA', '#2e222f', '#ffffff');
     }
 
     pf('placas');
     // --- relevo das subidas: copia as colunas da faixa (da cerca externa para baixo) para cima
     if (alvoRel) { compoeRelevo(alvoRel, ctx.canvas, W, Hh, laneTop - 8 * P, P, liftCol, innerC); ctx = alvoRel; }
     else if (hills.length && o.hillRelief !== false) {
-      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift) * P; }, innerC);
+      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift, o.hillScale) * P; }, innerC);
     }
     pf('relevo');
   }
@@ -4252,6 +4348,12 @@
     drawTrail: drawTrail,
     drawElementIcon: drawElementIcon,
     hillLiftAt: hillLiftAt,
+    // P0 do cenário e do clima (2026-12-07): o céu da região de dia em todo clima, o sol fora das nuvens e do HUD, as
+    // camadas que alternam com a cópia espelhada e as placas numa escala de pixel só (o fx-test e o ui-test conferem)
+    coresDoCeu: coresDoCeu, faixasDoCeu: faixasDoCeu, solNoCeu: solNoCeu, statsCeu: function () { return statsCeu; },
+    alturaPlaca: alturaPlaca, _drawBoard: drawBoard,
+    espelhoCamadas: function (v) { if (v != null) ESPELHO_CAMADAS = !!v; return ESPELHO_CAMADAS; },
+    _camadaRepetida: camadaRepetida, _camadaColunas: camadaColunas,
     _hachuraFaixa: hachuraFaixa,
     _hachura: hachura,
     hillShape: hillShape,

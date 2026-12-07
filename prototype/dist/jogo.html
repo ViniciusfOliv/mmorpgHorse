@@ -9490,7 +9490,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   Luz.valor(hex)         luminância relativa (0 a 1), para comparar valor (Regra 14)
  *   Luz.sombraDoChao(hex)  { projetada, contato }: 1 e 2 degraus abaixo da cor do chão (Regra 2)
  *   Luz.lutCondicao(cond)  { hex: hex } das 64 cores na condição (sol, nublado, chuva, nevoa, noite, tarde, calor), por
- *                          degrau de rampa (Regra 8); Luz.CONDICOES tem os passos de cada uma
+ *                          degrau de rampa (Regra 8); Luz.CONDICOES tem os passos de cada uma. 'ceu-nublado' e 'ceu-chuva'
+ *                          são as do céu e das nuvens das regiões (cinza de dia, não o azul escuro de noite)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -9579,6 +9580,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     calor: { passos: porRampas(QUENTES, 1, 0) },
     // só para figuras (CONDICAO_FIGURA)
     'chuva-figura': { passos: -1 },
+    // só para o céu e as nuvens das regiões (P0 de cenário e clima, 2026-12-07): no nublado e na chuva o azul do céu ia 1 e
+    // 2 degraus para baixo (#323353 e #484a77 no alto: céu de noite). Agora o céu nublado é o cinza do dia (as rampas frias
+    // viram a neutra fria na mesma posição, sem descer) e o da chuva desce 1 degrau dela: claro, sem azul de noite
+    'ceu-nublado': { passos: 0, tinta: tintaDe(['azul', 'mar', 'roxo'], 'neutroFrio') },
+    'ceu-chuva': { passos: -1, tinta: tintaDe(['azul', 'mar', 'roxo'], 'neutroFrio') },
     // tinta ambiente das cenas paradas, nas figuras (cavalo, treinador): só o começo escuro de cada rampa (ate) muda de
     // matiz (o terço escuro: as sombras), a base e as luzes ficam (a luz da cena entra pelo contraluz, CONTRALUZ abaixo)
     //   Fornalha: as sombras frias puxam para o vinho e o roxo da lava (6e2727/45293f)
@@ -9716,8 +9722,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *     interno sobem round(−RaceFx.curveOffsetTela) pixels de arte por coluna (0 no meio da tela, até 20 nas
  *     pontas), a arquibancada 10/6 disso; por intervalo: tracejados de início e fim, placas CURVA (início) e FIM
  *     nos postes e placas "CURVA" presas à cerca a cada 40 m. O chamador soma o mesmo deslocamento no y dos
- *     cavalos. Sem fx.js, a pista fica reta. curveScale (0..1) encolhe o arco quando falta espaço acima da
- *     pista (o y dos cavalos usa o mesmo fator).
+ *     cavalos. Sem fx.js, a pista fica reta. curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da
+ *     pista ou, na Grade 2, o amplia até kHud (o y dos cavalos usa o mesmo fator). hillScale (padrão 1) multiplica a
+ *     altura das subidas (hillLiftAt, 4º argumento) e grao (padrão 1) engrossa a hachura delas; placaFonte 'g11' põe as
+ *     placas do mundo na fonte de 11 px no pixel da pista (senão g7); hudCaixa { w, h } (pixels da pista) tira o sol
+ *     de baixo do HUD.
  *     regiao: id de window.__REGIOES já passado ao setRegioes (cerrado, varzea, planalto, sertao, litoral): o fundo vira
  *     as camadas da região (céu em faixas, nuvens, horizonte, meio, arquibancada, faixa de grama) e o chão de dentro
  *     fica para o primeiro plano; sem ela, o cenário por código.
@@ -12889,22 +12898,26 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var F = frenteQuadro;
     if (!F) return false;
     var img = F.viv ? F.viv.camada('frente') : camadasNoClima(F.RG, F.clima).frente, P = F.P;
-    if (!F.trA) camadaRepetida(ctx, img, F.camArt * 1.25, F.y, F.W, P);
-    else for (var i = 0; i < F.trA.length; i++) camadaColunas(ctx, img, F.camArt * 1.25, F.y - F.trA[i][2] * P, F.trA[i][0], F.trA[i][1], P);
+    if (!F.trA) camadaRepetida(ctx, img, F.camArt * 1.25, F.y, F.W, P, espelha('frente'));
+    else for (var i = 0; i < F.trA.length; i++) camadaColunas(ctx, img, F.camArt * 1.25, F.y - F.trA[i][2] * P, F.trA[i][0], F.trA[i][1], P, espelha('frente'));
     return true;
   }
 
   // Placa com texto (borda escura), em Galmuri7: 7 da maiúscula e 2 de folga em cima e embaixo. top é o da placa de
-  // 9 de antes: a de agora cresce 2 para cima, e o pé (preso no poste) fica onde estava
-  function drawBoard(ctx, cx, top, text, P, bg, fg) {
-    var tw = measureText(text, 1, 'g7') * P;
-    var w = tw + 4 * P, h = 11 * P;
+  // 9 de antes: a de agora cresce 2 para cima, e o pé (preso no poste) fica onde estava. fonte 'g11' (P0 de 2026-12-07,
+  // a placa na pista mais fina que a interface): a Galmuri11 Bold no tamanho nativo, 3 de folga, e o pé em top + pe
+  // (o 9 de antes, na proporção da letra); o pixel é sempre P
+  function alturaPlaca(fonte) { return fonte === 'g11' ? alturaFonte('g11') + 6 : 11; }
+  function drawBoard(ctx, cx, top, text, P, bg, fg, fonte, pe) {
+    var F = fonte === 'g11' ? 'g11' : 'g7', fol = F === 'g11' ? 3 : 2;
+    var tw = measureText(text, 1, F) * P;
+    var w = tw + 2 * fol * P, h = alturaPlaca(F) * P;
     var x = Math.round(cx - w / 2);
-    top -= 2 * P;
+    top = F === 'g11' ? top + (pe || 9 * P) - h : top - 2 * P;
     ctx.fillStyle = '#2e222f'; ctx.fillRect(x - P, top - P, w + 2 * P, h + 2 * P);
     ctx.fillStyle = bg; ctx.fillRect(x, top, w, h);
     ctx.fillStyle = naMestra(shade(bg, 0.25), bg); ctx.fillRect(x, top + h - P, w, P);   // a última linha, um tom abaixo
-    drawText(ctx, text, x + 2 * P, top + 2 * P, { scale: P, color: fg, fonte: 'g7' });
+    drawText(ctx, text, x + fol * P, top + fol * P, { scale: P, color: fg, fonte: F });
     return { x: x, y: top, w: w, h: h };
   }
 
@@ -12919,14 +12932,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function hillAmp(a, b) { return Math.max(10, Math.min(HILL_AMP, Math.round((b - a) * 0.1))); }
   // maxLift (opcional): teto da altura quando falta espaço acima da pista (ex.: celular deitado)
-  function hillLiftAt(m, hills, maxLift) {
+  // escala (opcional, padrão 1): multiplica a amplitude. Na Grade 2 a pista tem pixels de arte menores que os da
+  // interface; o jogo manda kHud (2 no celular, 1,5 no PC) e a subida volta a ter na tela a altura de antes (P0 do
+  // cenário, 2026-12-07: com o cavalo de 96 px, 24 px de arte viravam um degrau baixo). Com escala > 1 a altura anda em
+  // degraus de round(escala) pixels (o pixel da interface): o relevo tem o mesmo número de degraus de antes (cada degrau
+  // é um trecho de colunas copiado; com degraus de 1 px o quadro passava do teto de chamadas)
+  function hillLiftAt(m, hills, maxLift, escala) {
     if (!hills) return 0;
     for (var i = 0; i < hills.length; i++) {
       var a = hills[i][0], b = hills[i][1];
       if (m > a && m < b) {
-        var amp = hillAmp(a, b);
+        var amp = hillAmp(a, b) * (escala > 0 ? escala : 1), passo = escala > 1 ? Math.round(escala) : 1;
         if (maxLift != null) amp = Math.min(amp, maxLift);
-        return Math.round(amp * hillShape(m, a, b));
+        var v = Math.round(amp * hillShape(m, a, b) / passo) * passo;
+        return v > amp ? v - passo : v;
       }
     }
     return 0;
@@ -13176,6 +13195,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return (lutClimas[clima] = t);
   }
   function corClima(lut, c) { return (lut && lut[c]) || c; }
+  // a LUT do céu e da camada de nuvens (P0 de cenário e clima, 2026-12-07): no nublado e na chuva, a do céu do Luz
+  // ('ceu-nublado', 'ceu-chuva': cinza de dia; a do clima levava o azul a #323353/#484a77, um céu de noite); nos outros
+  // climas, a do clima
+  var CEU_COND = { nublado: 'ceu-nublado', chuva: 'ceu-chuva' }, lutCeus = {};
+  function lutCeu(clima) {
+    var Lz = luzApi();
+    if (!CEU_COND[clima] || !Lz || !Lz.lutCondicao) return lutClima(clima);
+    if (lutCeus[clima]) return lutCeus[clima];
+    var L = Lz.lutCondicao(CEU_COND[clima]), t = {};
+    MESTRA.forEach(function (h) { t['#' + h] = L['#' + h] || '#' + h; });
+    return (lutCeus[clima] = t);
+  }
   // uma imagem com as cores trocadas pelo lut (pixels opacos; as cores fora da mestra vão antes para a mais próxima)
   function remapeia(img, lut) {
     var c = makeCanvas(img.width, img.height), g = c.getContext('2d');
@@ -13196,7 +13227,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     RG.porClima = RG.porClima || {};
     if (RG.porClima[clima]) return RG.porClima[clima];
     var lut = lutClima(clima), out = {};
-    CAMADAS_REGIAO.forEach(function (k) { out[k] = remapeia(RG.camadas[k], lut); });
+    CAMADAS_REGIAO.forEach(function (k) { out[k] = remapeia(RG.camadas[k], k === 'nuvens' ? lutCeu(clima) : lut); });
     out.grama = remapeia(faixaGrama(), lut);
     return (RG.porClima[clima] = out);
   }
@@ -13276,12 +13307,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // amostra (0, 26, 64 e 100 de 128 até o chão), nas cores do clima
   var CEU_REGIAO = ['#4d65b4', '#4d9be6', '#8fd3ff', '#c7dcd0'];
   var ceuCache = new Map();
+  // as 4 cores do céu no clima (pela LUT do céu: no nublado e na chuva, cinza de dia)
+  function coresDoCeu(clima) { var lut = lutCeu(CLIMA_PALETA[clima] ? clima : 'sol'); return CEU_REGIAO.map(function (c) { return corClima(lut, c); }); }
+  // o começo de cada faixa (pixels de arte do topo do céu): 0, 26, 64 e 100 de 128 até o chão; num céu mais alto que 128
+  // (o celular em pé na Grade 2: ~36% da tela) as faixas esticam junto, até 3×, para a de cima não virar um bloco liso
+  // (P0 de 2026-12-07). Até 128 de altura, as de sempre
+  function faixasDoCeu(alto) {
+    var f = Math.max(1, Math.min(3, alto / 128));
+    return [0, 26, 64, 100].map(function (v) { return Math.round(alto - 128 * f + v * f); });
+  }
   function ceuRegiao(clima, alto) {
-    var lut = lutClima(CLIMA_PALETA[clima] ? clima : 'sol'), cores = CEU_REGIAO.map(function (c) { return corClima(lut, c); });
+    var cores = coresDoCeu(clima);
     var key = cores.join() + '|' + alto, c = ceuCache.get(key);
     if (c) return c;
     c = makeCanvas(4, Math.max(1, alto));
-    var g = c.getContext('2d'), lim = [0, 26, 64, 100].map(function (v) { return alto - 128 + v; });
+    var g = c.getContext('2d'), lim = faixasDoCeu(alto);
     for (var i = 0; i < 4; i++) {
       var y0 = i === 0 ? 0 : Math.max(0, lim[i]), y1 = i < 3 ? lim[i + 1] : alto;   // a 1ª faixa vai até o topo
       if (y1 <= 0) continue;
@@ -13339,40 +13379,90 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     return (gramaFaixa = c);
   }
-  // camada repetida na horizontal, deslocada desloc pixels de arte (arredondado), com o topo em y (pixels do canvas)
-  function camadaRepetida(ctx, img, desloc, y, W, P) {
-    var w = img.width * P, x = -mod(Math.floor(desloc) * P, w);
-    for (; x < W; x += w) ctx.drawImage(img, x, y, w, img.height * P);
+  // Repetição do ladrilho (P0 de cenário e clima, 2026-12-07): na Grade 2 a tela tem 560 a 585 px de arte e as camadas
+  // de 384 repetiam dentro dela (o mesmo moinho, o mesmo baobá duas vezes). Sem arte nova, as camadas do fundo e o
+  // primeiro plano (CAMADAS_ESPELHO) alternam uma cópia direta e uma espelhada: o período vira 768 e a emenda continua
+  // contínua (a coluna da ponta encosta nela mesma). O que vai por cima delas (o rotor, a fumaça) acompanha (Ambiente,
+  // RegiaoViva.espelho). A arquibancada (uma a cada 2600 px), a faixa de grama e o varal (presos à pista) ficam como estão
+  var ESPELHO_CAMADAS = true;
+  var CAMADAS_ESPELHO = { nuvens: true, horizonte: true, meio: true, frente: true };
+  function espelha(k) { return ESPELHO_CAMADAS && !!CAMADAS_ESPELHO[k]; }
+  // camada repetida na horizontal, deslocada desloc pixels de arte (arredondado), com o topo em y (pixels do canvas);
+  // esp: cópias alternadas espelhadas (período 2 × largura), a direta começando em −mod(desloc, 2 × largura)
+  function camadaRepetida(ctx, img, desloc, y, W, P, esp) {
+    var w = img.width * P, h = img.height * P, x;
+    if (!esp) { for (x = -mod(Math.floor(desloc) * P, w); x < W; x += w) ctx.drawImage(img, x, y, w, h); return; }
+    for (x = -mod(Math.floor(desloc) * P, 2 * w); x < W; x += 2 * w) {
+      if (x + w > 0) ctx.drawImage(img, x, y, w, h);
+      if (x + w < W) { ctx.save(); ctx.translate(x + 2 * w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore(); }
+    }
   }
   // a mesma camada só nas colunas [xa, xb) do canvas: um drawImage por emenda atravessada (1 ou 2), sem recorte
-  // (no arco das curvas, um trecho de colunas por subida; guia §9: poucas chamadas por quadro)
-  function camadaColunas(ctx, img, desloc, y, xa, xb, P) {
-    var w = img.width, a = Math.round(xa / P), b = Math.round(xb / P), sx = mod(a + Math.floor(desloc), w);
+  // (no arco das curvas, um trecho de colunas por subida; guia §9: poucas chamadas por quadro). esp: como camadaRepetida
+  // (a coluna u do período 2 × largura é a u da imagem na cópia direta e a 2 × largura − 1 − u na espelhada)
+  function camadaColunas(ctx, img, desloc, y, xa, xb, P, esp) {
+    var w = img.width, a = Math.round(xa / P), b = Math.round(xb / P), d = Math.floor(desloc);
     while (a < b) {
-      var n = Math.min(b - a, w - sx);
-      ctx.drawImage(img, sx, 0, n, img.height, a * P, y, n * P, img.height * P);
-      a += n; sx = 0;
+      var u = mod(a + d, esp ? 2 * w : w), inv = u >= w, sx = inv ? u - w : u, n = Math.min(b - a, w - sx);
+      if (!inv) ctx.drawImage(img, sx, 0, n, img.height, a * P, y, n * P, img.height * P);
+      else {
+        ctx.save(); ctx.translate((a + n) * P, y); ctx.scale(-1, 1);
+        ctx.drawImage(img, w - sx - n, 0, n, img.height, 0, 0, n * P, img.height * P); ctx.restore();
+      }
+      a += n;
     }
+  }
+  // onde vai o sol (pixels de arte da camada; o quadro dele tem SOL_LADO com o halo): à esquerda (a luz vem de cima e da
+  // esquerda), ACIMA da faixa das nuvens, que começa em lt − 110 (P0 de 2026-12-07: em lt − 105 ele ficava atrás dela e só a
+  // borda de baixo aparecia), e fora da caixa do HUD (hud = { w, h } em pixels de arte da pista: a placa do lugar e o
+  // minimapa, no canto de cima à esquerda): abaixo dela se cabe, senão à direita dela. Céu baixo demais (sem lugar acima das
+  // nuvens): o lugar de antes, desenhado por cima das nuvens (frente: true), também fora do HUD
+  var SOL_LADO = 25, SOL_X = 99, NUVENS_TOPO = 110;
+  function solNoCeu(lt, Wa, hud) {
+    var teto = lt - NUVENS_TOPO - 3, x = SOL_X, y = teto - SOL_LADO, frente = false;
+    // céu baixo (o PC deitado: ~118 de céu): o lugar de antes, mas por cima das nuvens (atrás delas, só a borda aparecia)
+    if (y < 2) { y = lt - 105; teto = lt - 40; frente = true; }
+    if (hud && hud.h > 0 && x < hud.w && y < hud.h) {
+      if (hud.h + 3 + SOL_LADO <= teto) y = Math.max(y, hud.h + 3);
+      else if (hud.w + 8 + SOL_LADO <= Wa - 4) x = hud.w + 8;
+    }
+    return { x: x, y: y, frente: frente };
   }
   // o fundo da região: céu, sol, nuvens, horizonte e meio (a arquibancada e a faixa de grama vêm depois, com o arco)
   // viv: a região viva (regiaoViva) ou null: as camadas paradas
-  function fundoRegiao(ctx, RG, W, laneTop, camArt, t, weather, vento, P, viv) {
+  // hud = { w, h } (pixels de arte da pista): a caixa do HUD no canto de cima à esquerda (o sol foge dela)
+  function fundoRegiao(ctx, RG, W, laneTop, camArt, t, weather, vento, P, viv, hud) {
     var lt = Math.round(laneTop / P), cm = camadasNoClima(RG, weather), Wa = Math.ceil(W / P);
     ctx.drawImage(ceuRegiao(weather, lt), 0, 0, W, lt * P);
-    // à esquerda (a luz vem de cima e da esquerda), fora do minimapa; vivo, o halo gira (4 quadros de 25 px, mesmo centro)
-    if (weather === 'sol') { if (viv) ctx.drawImage(viv.quadroSol(t), 99 * P, (lt - 105) * P, 25 * P, 25 * P); else ctx.drawImage(solDaRegiao(), 100 * P, (lt - 104) * P, 23 * P, 23 * P); }
+    if (viv) viv.espelho = ESPELHO_CAMADAS;
     var dN = camArt * 0.04 - vento.dir * t * 3 * (vento.k.nuvem || 1);
-    if (viv) { viv.nuvens(ctx, dN, (lt - 110) * P, W, P); viv.desenha('ceu', ctx, P, 0, lt - 128, Wa, camArt); }
-    else camadaRepetida(ctx, cm.nuvens, dN, (lt - 110) * P, W, P);
-    var hz = viv ? viv.camada('horizonte') : cm.horizonte, yH = lt - 32 - hz.height, xH = -mod(Math.floor(camArt * 0.1), hz.width);
+    // céu alto (o celular em pé): mais faixas da mesma camada de nuvens acima da de sempre, mais lentas, deslocadas meia
+    // camada e espelhadas, para o céu ter o que olhar (P0 de 2026-12-07; sem arte nova). Só onde ficam abaixo do HUD
+    for (var nk = 1; nk <= 2; nk++) {
+      var yN = lt - NUVENS_TOPO - 46 * nk;
+      if (yN + 18 <= (hud ? hud.h : 0)) break;
+      camadaRepetida(ctx, cm.nuvens, dN * (1 - 0.3 * nk) + 192 * nk, yN * P, W, P, nk === 1);
+    }
+    // o sol à esquerda, acima das nuvens e fora do HUD (solNoCeu); vivo, o halo gira (4 quadros de 25 px, mesmo centro)
+    var sol = weather === 'sol' ? solNoCeu(lt, Wa, hud) : null;
+    function desenhaSol() { if (viv) ctx.drawImage(viv.quadroSol(t), sol.x * P, sol.y * P, 25 * P, 25 * P); else ctx.drawImage(solDaRegiao(), (sol.x + 1) * P, (sol.y + 1) * P, 23 * P, 23 * P); }
+    if (sol && !sol.frente) desenhaSol();
+    if (viv) { viv.nuvens(ctx, dN, (lt - NUVENS_TOPO) * P, W, P); viv.desenha('ceu', ctx, P, 0, lt - 128, Wa, camArt); }
+    else camadaRepetida(ctx, cm.nuvens, dN, (lt - NUVENS_TOPO) * P, W, P, espelha('nuvens'));
+    if (sol && sol.frente) desenhaSol();
+    statsCeu.sol = sol; statsCeu.lt = lt;
+    var hz = viv ? viv.camada('horizonte') : cm.horizonte, yH = lt - 32 - hz.height, eH = espelha('horizonte');
+    var xH = -mod(Math.floor(camArt * 0.1), (eH ? 2 : 1) * hz.width);
     if (viv) viv.desenha('antesHorizonte', ctx, P, xH, yH, Wa, camArt);
-    camadaRepetida(ctx, hz, camArt * 0.1, yH * P, W, P);
+    camadaRepetida(ctx, hz, camArt * 0.1, yH * P, W, P, eH);
     if (viv) viv.desenha('horizonte', ctx, P, xH, yH, Wa, camArt);
     if (weather === 'nevoa') ctx.drawImage(veuNevoa(Math.ceil(W / P), lt), 0, 0, Math.ceil(W / P) * P, (lt + 10) * P);
-    var me = viv ? viv.camada('meio') : cm.meio, yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0);
-    camadaRepetida(ctx, me, camArt * 0.3, yM * P, W, P);
-    if (viv) viv.desenha('meio', ctx, P, -mod(Math.floor(camArt * 0.3), me.width), yM, Wa, camArt);
+    var me = viv ? viv.camada('meio') : cm.meio, yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0), eM = espelha('meio');
+    camadaRepetida(ctx, me, camArt * 0.3, yM * P, W, P, eM);
+    if (viv) viv.desenha('meio', ctx, P, -mod(Math.floor(camArt * 0.3), (eM ? 2 : 1) * me.width), yM, Wa, camArt);
   }
+  // para os testes: o sol do último quadro com a região ({ x, y, frente } em pixels de arte da camada, ou null) e o lt
+  var statsCeu = { sol: null, lt: 0 };
   // o que drawTrack deixou para o primeiro plano do mesmo quadro (drawTrackFront): os trechos do arco das curvas
   var frenteQuadro = null;
 
@@ -13398,7 +13488,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // com uma subida na tela, a pista inteira vai para a tela à parte e é colada no fim com o relevo (compoeRelevo)
     var alvoRel = null, liftCol = null;
     if ((o.hills || []).length && o.hillRelief !== false && o.relevo !== 'copia' && typeof document !== 'undefined' && document.createElement) {
-      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift) * P; };
+      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift, o.hillScale) * P; };
       for (var xq = 0; xq < W; xq += P) if (liftCol(xq) > 0) { alvoRel = ctx; ctx = telaFora(W, Hh); break; }
     }
     crisp(ctx);
@@ -13426,7 +13516,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var dtv = viv.tAnt == null ? 1 / 60 : Math.min(0.1, Math.max(0, t - viv.tAnt));
       viv.tAnt = t; viv.atualiza(t, dtv, o.wind);
     }
-    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv);
+    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv, o.hudCaixa || null);
 
     // --- céu em faixas (sem a região: o cenário por código de antes)
     var sky = SKY[weather] || SKY.sol;
@@ -13491,9 +13581,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var camTela = { c: cam + W / ppm / 2, meia: W / ppm / 2 };
     if (FXc) arco = -FXc.curveOffset(curves, camTela.c) > 0;
     // quanto sobe (pixels de arte, ≥ 0) no metro m: k = 1 para a cerca e as raias, 10/6 para a arquibancada.
-    // o.curveScale (0..1, padrão 1) encolhe o arco quando falta espaço acima da pista (como hillMaxLift)
-    var escArco = o.curveScale >= 0 && o.curveScale < 1 ? o.curveScale : 1;
-    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco)) || 0 : 0; }
+    // o.curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da pista (como hillMaxLift) e, na Grade 2,
+    // passa de 1 (até kHud) para o arco ter na tela a altura de antes
+    // (acima de 1, o arco anda em degraus de round(curveScale) pixels, como a subida: o mesmo número de trechos de antes)
+    var escArco = o.curveScale >= 0 ? +o.curveScale : 1, passoArco = escArco > 1 ? Math.round(escArco) : 1;
+    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco) / passoArco) * passoArco || 0 : 0; }
     // trechos de colunas com a mesma subida: [xa, xb, dy em pixels de arte]
     function trechosArco(k) {
       var out = [], xa = 0, dyA = null;
@@ -13651,9 +13743,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var hills = o.hills || [];
     // as tiras da hachura saem já no 1º quadro da corrida (a contagem da largada) e a cada troca de clima, não no 1º
     // quadro de uma subida (montar custava ~28 ms naquele quadro no celular)
+    // o.grao (inteiro, padrão 1): a hachura em células de grao × grao pixels de arte. Na Grade 2 o jogo manda o grão
+    // das partículas (FX.GRAO = 2): com 1 px de arte (0,67 px de CSS no celular) a listra virava um chuvisco cinza
+    var PH = (o.grao > 1 ? Math.round(o.grao) : 1) * P;
     if (hills.length && o.hachura !== 'padrao' && typeof document !== 'undefined') {
       var corHa = RG ? K(SC.dark) : null;
-      hachuraTira(P, false, corHa, W, trackH); hachuraTira(P, true, corHa, W, trackH);
+      hachuraTira(PH, false, corHa, W, trackH); hachuraTira(PH, true, corHa, W, trackH);
     }
     for (var hi = 0; hi < hills.length; hi++) {
       var a = sx(hills[hi][0]), bb = sx(hills[hi][1]);
@@ -13662,7 +13757,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (x1 > x0) {
         if (!RG) { ctx.fillStyle = 'rgba(40,20,10,0.22)'; ctx.fillRect(x0, laneTop, x1 - x0, trackH); }
         // hachura diagonal ancorada no mundo
-        if (!o.semHachura) hachura(ctx, hachuraFaixa(x0, x1, camPx, P), laneTop, trackH, P, RG ? K(SC.dark) : null, o.hachura === 'padrao');
+        if (!o.semHachura) hachura(ctx, hachuraFaixa(x0, x1, camPx, PH), laneTop, trackH, PH, RG ? K(SC.dark) : null, o.hachura === 'padrao');
       }
       // linhas amarelas de início/fim
       ctx.fillStyle = '#f9c22b';
@@ -13780,41 +13875,48 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
     pf('interno');
     // --- placas (depois do campo interno; nenhuma passa da cerca para baixo), acompanhando a cerca no arco
-    // o.placaK (inteiro, padrão 1; Grade 2, 2026-12-06): quando a pista é desenhada numa grade mais fina que a da
-    // interface, as placas do mundo (poste, tábua, letras e o poste de chegada) saem ampliadas placaK vezes, cada pixel
-    // delas um quadrado de placaK × placaK pixels da pista: ficam legíveis e continuam atrás dos cavalos. PB = o pixel
-    // da placa; as posições (o pé no topo da pista, o arco da curva) continuam na grade da pista
-    var PB = P * Math.max(1, Math.round(o.placaK || 1));
+    // Placas do mundo numa escala de pixel só, a da pista (P0 de cenário e clima, 2026-12-07). Na Grade 2 elas saíam
+    // ampliadas o.placaK = round(k) vezes: no PC (pista 2 px, HUD 3 px) eram um 3º tamanho de pixel, 4 px. Agora o pixel é
+    // sempre P; quando a pista é mais fina que a interface (o.placaFonte = 'g11'), a letra é a Galmuri11 Bold no tamanho
+    // nativo e o poste, a placa e a bandeira crescem na proporção dela (UP = 1,6 da medida de antes, arredondada para o
+    // pixel), com contorno e detalhes de 1 px. Sem placaFonte: a Galmuri7 e as medidas de sempre (UP = 1)
+    var FONTE_PL = o.placaFonte === 'g11' ? 'g11' : 'g7', UP = FONTE_PL === 'g11' ? 1.6 : 1;
+    function U(n) { return Math.round(n * UP) * P; }
+    var PB = Math.max(P, U(1));   // a largura do poste
+    function placa(cx, top, texto, bg, fg) { return drawBoard(ctx, cx, top, texto, P, bg, fg, FONTE_PL, U(9)); }
+    // o topo desenhado de uma placa (com a borda) cujo pé fica em top + U(9)
+    function topoPlaca(top) { return FONTE_PL === 'g11' ? top + U(9) - (alturaPlaca(FONTE_PL) + 1) * P : top - 3 * P; }
     // placas de distância sobre a cerca externa
     for (var m2 = mStart; m2 <= mEnd; m2 += ev) {
       if (m2 >= finishM) break;
       var bx = sx(m2), bdy = dyX(bx);
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - 18 * PB - bdy, PB, 18 * PB);
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(bx, laneTop - U(18) - bdy, PB, U(18));
       ctx.fillStyle = '#b33831';
-      for (var sy2 = laneTop - 18 * PB; sy2 < laneTop - 6 * PB; sy2 += 4 * PB) ctx.fillRect(bx, sy2 - bdy, PB, 2 * PB);
-      drawBoard(ctx, bx, laneTop - 28 * PB - bdy, m2 + 'm', PB, '#c7dcd0', '#2e222f');
+      for (var sy2 = laneTop - U(18); sy2 < laneTop - U(6); sy2 += U(4)) ctx.fillRect(bx, sy2 - bdy, PB, U(2));
+      placa(bx, laneTop - U(28) - bdy, m2 + 'm', '#c7dcd0', '#2e222f');
     }
     // placas de subida
     for (var h2 = 0; h2 < hills.length; h2++) {
       var ha = sx(hills[h2][0]), hb = sx(hills[h2][1]);
       if (ha > -40 * PB && ha < W + 40 * PB) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - 16 * PB, PB, 16 * PB);
-        var bd = drawBoard(ctx, ha, laneTop - 26 * PB, 'SUBIDA', PB, '#f9c22b', '#2e222f');
-        // rampinha
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(ha, laneTop - U(16), PB, U(16));
+        var bd = placa(ha, laneTop - U(26), 'SUBIDA', '#f9c22b', '#2e222f');
+        // rampinha (degraus de U(1), na proporção da placa)
         ctx.fillStyle = '#2e222f';
-        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + 2 * PB + q * PB, laneTop - 19 * PB - q * PB, PB, (q + 1) * PB);
+        for (var q = 0; q < 4; q++) ctx.fillRect(bd.x + bd.w + U(2) + q * U(1), bd.y + bd.h - U(1) - q * U(1), U(1), (q + 1) * U(1));
       }
       if (hb > -40 * PB && hb < W + 40 * PB) {
-        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - 12 * PB, PB, 12 * PB);
-        drawBoard(ctx, hb, laneTop - 22 * PB, 'FIM', PB, '#f9c22b', '#2e222f');
+        ctx.fillStyle = '#4c3e24'; ctx.fillRect(hb, laneTop - U(12), PB, U(12));
+        placa(hb, laneTop - U(22), 'FIM', '#f9c22b', '#2e222f');
       }
     }
     // placas de curva: CURVA no poste do início, FIM no do fim e, ao longo da curva, placas "CURVA" presas
     // à cerca a cada CURVA_PLACA_M (ancoradas no mundo; longe das pontas e dos postes de distância)
     // V3 (versão D): nenhuma placa com o topo sob o HUD (o.hudH, em pixels de arte; a tela só passa no layout compacto, onde
-    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). drawBoard sobe 2·PB e a borda soma 1·PB: o topo desenhado é top − 3·PB
+    // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). topoPlaca: o topo
+    // desenhado, com a borda
     var hudH = o.hudH || 0;
-    function placaLivre(top) { return (top - 3 * PB) / P >= hudH; }
+    function placaLivre(top) { return topoPlaca(top) / P >= hudH; }
     placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
@@ -13824,56 +13926,56 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       for (var mp = mp0; mp < c2b - 15 && mp < cam + (W + 30 * PB) / ppm; mp += CURVA_PLACA_M) {
         var dm = mod(mp, ev);
         if (dm < 8 || dm > ev - 8) continue;
-        var mpx = sx(mp), mtop = laneTop - 12 * PB - dyX(mpx);
+        var mpx = sx(mp), mtop = laneTop - U(12) - dyX(mpx);
         if (!placaLivre(mtop)) continue;
-        drawBoard(ctx, mpx, mtop, 'CURVA', PB, '#8fd3ff', '#2e222f');
-        placasCurva.push({ tipo: 'cerca', m: mp, y: (mtop - 3 * PB) / P });
+        placa(mpx, mtop, 'CURVA', '#8fd3ff', '#2e222f');
+        placasCurva.push({ tipo: 'cerca', m: mp, y: topoPlaca(mtop) / P });
       }
       if (ka > -40 * PB && ka < W + 40 * PB) {
-        if (placaLivre(laneTop - 26 * PB)) {   // sem placa, sem o poste (não fica um poste pelado)
-          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - 16 * PB, PB, 16 * PB);
-          drawBoard(ctx, ka, laneTop - 26 * PB, 'CURVA', PB, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'inicio', m: c2a, y: (laneTop - 29 * PB) / P });
+        if (placaLivre(laneTop - U(26))) {   // sem placa, sem o poste (não fica um poste pelado)
+          ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - U(16), PB, U(16));
+          placa(ka, laneTop - U(26), 'CURVA', '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: topoPlaca(laneTop - U(26)) / P });
         }
       }
       if (kb > -40 * PB && kb < W + 40 * PB) {
-        if (placaLivre(laneTop - 22 * PB)) {
-          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - 12 * PB, PB, 12 * PB);
-          drawBoard(ctx, kb, laneTop - 22 * PB, 'FIM', PB, '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'fim', m: c2b, y: (laneTop - 25 * PB) / P });
+        if (placaLivre(laneTop - U(22))) {
+          ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - U(12), PB, U(12));
+          placa(kb, laneTop - U(22), 'FIM', '#8fd3ff', '#2e222f');
+          placasCurva.push({ tipo: 'fim', m: c2b, y: topoPlaca(laneTop - U(22)) / P });
         }
       }
     }
     if (sx0 > -40 * PB && sx0 < W + 40 * PB) {
-      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - 14 * PB, PB, 14 * PB);
-      drawBoard(ctx, sx0, laneTop - 24 * PB, 'LARGADA', PB, '#4d65b4', '#ffffff');
+      ctx.fillStyle = '#c7dcd0'; ctx.fillRect(sx0, laneTop - U(14), PB, U(14));
+      placa(sx0, laneTop - U(24), 'LARGADA', '#4d65b4', '#ffffff');
     }
-    // poste de chegada + faixa quadriculada
+    // poste de chegada + faixa quadriculada (contorno de 1 px; as medidas em U)
     if (fx > -60 * PB && fx < W + 60 * PB) {
-      var postTop = Math.max(22 * PB, laneTop - 40 * PB);
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - PB, postTop - PB, 4 * PB, laneTop - postTop + PB);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, 2 * PB, laneTop - postTop);
+      var postTop = Math.max(U(22), laneTop - U(40));
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - P, postTop - P, U(2) + 2 * P, laneTop - postTop + P);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, U(2), laneTop - postTop);
       // disco vermelho no topo
-      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - 3 * PB, postTop - 7 * PB, 8 * PB, 7 * PB);
-      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx - 2 * PB, postTop - 6 * PB, 6 * PB, 5 * PB);
-      ctx.fillStyle = '#f68181'; ctx.fillRect(fx - PB, postTop - 5 * PB, 2 * PB, PB);
-      // bandeira quadriculada ondulando
-      var fw = 14, fh = 8;
+      ctx.fillStyle = '#2e222f'; ctx.fillRect(fx + U(1) - U(4), postTop - U(7), U(8), U(7));
+      ctx.fillStyle = '#e83b3b'; ctx.fillRect(fx + U(1) - U(4) + P, postTop - U(7) + P, U(8) - 2 * P, U(7) - 2 * P);
+      ctx.fillStyle = '#f68181'; ctx.fillRect(fx + U(1) - U(4) + 2 * P, postTop - U(7) + 2 * P, U(2), P);
+      // bandeira quadriculada ondulando: 14 × 8 células de U(1), casas de 2 × 2 células
+      var cel = U(1), fw = 14, fh = 8;
       for (var bxi = 0; bxi < fw; bxi++) {
         var wave = Math.round(Math.sin(t * 6 - bxi * 0.6) * 1.2);
         for (var byi = 0; byi < fh; byi++) {
           ctx.fillStyle = ((bxi >> 1) + (byi >> 1)) % 2 ? '#2e222f' : '#ffffff';
-          ctx.fillRect(fx + 2 * PB + bxi * PB, postTop + 2 * PB + (byi + wave) * PB, PB, PB);
+          ctx.fillRect(fx + U(2) + bxi * cel, postTop + U(2) + (byi + wave) * cel, cel, cel);
         }
       }
-      drawBoard(ctx, fx + PB, postTop - 19 * PB, 'CHEGADA', PB, '#2e222f', '#ffffff');
+      placa(fx + U(1), postTop - U(19), 'CHEGADA', '#2e222f', '#ffffff');
     }
 
     pf('placas');
     // --- relevo das subidas: copia as colunas da faixa (da cerca externa para baixo) para cima
     if (alvoRel) { compoeRelevo(alvoRel, ctx.canvas, W, Hh, laneTop - 8 * P, P, liftCol, innerC); ctx = alvoRel; }
     else if (hills.length && o.hillRelief !== false) {
-      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift) * P; }, innerC);
+      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift, o.hillScale) * P; }, innerC);
     }
     pf('relevo');
   }
@@ -13939,6 +14041,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     drawTrail: drawTrail,
     drawElementIcon: drawElementIcon,
     hillLiftAt: hillLiftAt,
+    // P0 do cenário e do clima (2026-12-07): o céu da região de dia em todo clima, o sol fora das nuvens e do HUD, as
+    // camadas que alternam com a cópia espelhada e as placas numa escala de pixel só (o fx-test e o ui-test conferem)
+    coresDoCeu: coresDoCeu, faixasDoCeu: faixasDoCeu, solNoCeu: solNoCeu, statsCeu: function () { return statsCeu; },
+    alturaPlaca: alturaPlaca, _drawBoard: drawBoard,
+    espelhoCamadas: function (v) { if (v != null) ESPELHO_CAMADAS = !!v; return ESPELHO_CAMADAS; },
+    _camadaRepetida: camadaRepetida, _camadaColunas: camadaColunas,
     _hachuraFaixa: hachuraFaixa,
     _hachura: hachura,
     hillShape: hillShape,
@@ -14300,12 +14408,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     this.x = new Float32Array(max); this.y = new Float32Array(max); this.vx = new Float32Array(max); this.vy = new Float32Array(max);
     this.idade = new Float32Array(max); this.vida = new Float32Array(max); this.tipo = new Uint8Array(max); this.s = new Float32Array(max);
     this.a = new Float32Array(max); this.r = new Float32Array(max);   // ângulo e raio do redemoinho
+    this.o = new Float32Array(max);   // o x onde nasceu (a cópia espelhada da camada põe a partícula no espelho da origem)
   }
   Particulas.prototype.nasce = function (tipo, x, y, vx, vy, vida, s) {
     if (this.n >= this.max) return;
     var i = this.n++;
     this.tipo[i] = tipo; this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.vida[i] = vida; this.idade[i] = 0; this.s[i] = s || 0;
-    this.a[i] = (s || 0) * 6.283; this.r[i] = 1 + (s || 0) * 2;
+    this.a[i] = (s || 0) * 6.283; this.r[i] = 1 + (s || 0) * 2; this.o[i] = x;
   };
   Particulas.prototype.passo = function (dt, t) {
     for (var i = 0; i < this.n; i++) {
@@ -14313,7 +14422,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (this.idade[i] >= this.vida[i]) {   // troca com a última
         var u = --this.n;
         this.tipo[i] = this.tipo[u]; this.x[i] = this.x[u]; this.y[i] = this.y[u]; this.vx[i] = this.vx[u]; this.vy[i] = this.vy[u];
-        this.vida[i] = this.vida[u]; this.idade[i] = this.idade[u]; this.s[i] = this.s[u]; this.a[i] = this.a[u]; this.r[i] = this.r[u]; i--; continue;
+        this.vida[i] = this.vida[u]; this.idade[i] = this.idade[u]; this.s[i] = this.s[u]; this.a[i] = this.a[u]; this.r[i] = this.r[u]; this.o[i] = this.o[u]; i--; continue;
       }
       var tp = this.tipo[i], w = ventoEm(this.x[i], t);
       if (tp === T_BRASA || tp === T_FAISCA) { this.vy[i] -= 6 * dt; this.vx[i] += (w * 14 - this.vx[i]) * dt * 0.8 + Math.sin(t * 7 + this.s[i] * 9) * 6 * dt; }
@@ -15927,8 +16036,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     })(parte * 4);
     s.cima.meio = function (t, X, Y, Wa, cam, dt) {
       s.ang += dt * (0.5 + vR(t) * 2.4);
-      var q = s.rotor[mod(Math.floor(s.ang * 24 / (Math.PI / 2)), 24)];
-      for (var x = X; x < Wa + 64; x += 384) D(q, x + MR.x - (q.width >> 1), Y + MR.y - (q.height >> 1));
+      var q = s.rotor[mod(Math.floor(s.ang * 24 / (Math.PI / 2)), 24)], hw = q.width >> 1, hh = q.height >> 1;
+      // com o espelho (Sprites: as camadas alternam a cópia direta e a espelhada, período 768), o eixo da cópia
+      // espelhada fica em 767 − MR.x
+      for (var x = X; x < Wa + 64; x += s.espelho ? 768 : 384) {
+        D(q, x + MR.x - hw, Y + MR.y - hh);
+        if (s.espelho) D(q, x + 767 - MR.x - hw, Y + MR.y - hh);
+      }
     };
     // nuvem baixa passando entre os picos (atrás do horizonte)
     s.nuvemBaixa = s.cli.nuvens.c;
@@ -16135,13 +16249,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (onde === 'ceu') { ctx.translate(0, Y); s.longe.desenha(s.t, cam, Wa); s.bandoLonge.desenha(s.t, cam, Wa); ctx.translate(0, -Y); }
     if (fn) fn(s.t, X, Y, Wa, cam, s.dt, dyArte || function () { return 0; });
     if (temPart && s.part.n) {
-      // cada partícula nasce na sua camada: a fumaça (T_FUMACA) no horizonte, o resto no meio; repete a cada 384
-      var p = s.part, quer = onde === 'horizonte';
+      // cada partícula nasce na sua camada: a fumaça (T_FUMACA) no horizonte, o resto no meio; repete a cada 384. Com o
+      // espelho (s.espelho, período 768), na cópia espelhada ela sai do espelho de onde nasceu (767 − o) e segue o vento
+      // do mesmo jeito (a chaminé e os ipês espelhados soltam a fumaça e as pétalas)
+      var p = s.part, quer = onde === 'horizonte', per = s.espelho ? 768 : 384;
       for (var k = 0; k < p.n; k++) {
         if ((p.tipo[k] === T_FUMACA) !== quer) continue;
-        for (var x = X; x < Wa + 8; x += 384) {
-          var px = x + p.x[k]; if (px < -6 || px > Wa + 6) continue;
-          desenhaUma(p, k, x, Y, Math.floor(s.t * 12));
+        for (var x = X; x < Wa + 8; x += per) {
+          var px = x + p.x[k];
+          if (px >= -6 && px <= Wa + 6) desenhaUma(p, k, x, Y, Math.floor(s.t * 12));
+          if (!s.espelho) continue;
+          var xe = x + 767 - 2 * p.o[k];
+          if (xe + p.x[k] >= -6 && xe + p.x[k] <= Wa + 6) desenhaUma(p, k, xe, Y, Math.floor(s.t * 12));
         }
       }
     }
@@ -16152,12 +16271,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // nuvens em 2 velocidades no lugar da camada repetida: desloc = o da camada parada (paralaxe + vento)
   RegiaoViva.prototype.nuvens = function (ctx, desloc, y, W, P_) {
     var s = this;
-    rep(ctx, s.nuvemAlta, desloc * 0.6, y, W, P_);
-    rep(ctx, s.nuvemBaixa2, desloc, y, W, P_);
+    rep(ctx, s.nuvemAlta, desloc * 0.6, y, W, P_, s.espelho);
+    rep(ctx, s.nuvemBaixa2, desloc, y, W, P_, s.espelho);
   };
-  function rep(ctx, img, desloc, y, W, P_) {
-    var w = img.width * P_, x = -mod(Math.floor(desloc) * P_, w);
-    for (; x < W; x += w) ctx.drawImage(img, x, y, w, img.height * P_);
+  // esp: como o Sprites (camadaRepetida), cópias alternadas direta e espelhada, período 2 × largura
+  function rep(ctx, img, desloc, y, W, P_, esp) {
+    var w = img.width * P_, x = -mod(Math.floor(desloc) * P_, esp ? 2 * w : w), h = img.height * P_;
+    for (; x < W; x += esp ? 2 * w : w) {
+      if (x + w > 0) ctx.drawImage(img, x, y, w, h);
+      if (esp && x + w < W) { ctx.save(); ctx.translate(x + 2 * w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore(); }
+    }
   }
   // uma partícula k de p com a origem em (dx, dy)
   var umaP = null;
@@ -17640,12 +17763,22 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *       chuva: pingos inclinados pelo vento (rainSlant), em dois tons; respingos só em [laneTop,
  *            trackBottom]; relâmpago raro (nunca em reduced). Em reduced: 40 % da velocidade e metade
  *            dos pingos e respingos — anda, nunca congela.
- *       névoa: véu claro e 3 faixas atrás; a camada da frente é drawFogFront. As duas andam com o vento.
+ *       névoa: véu claro e 3 bancos atrás; a camada da frente é drawFogFront. As duas andam com o vento. Com a
+ *            paleta da região, cada banco é um miolo em pontilhado de 50% (NATUREZA.nevoaMiolo × P) com bordas de 25%
+ *            (nevoaBorda × P) e as pontas em degrau ("pílula"), no grão P (P0 de 2026-12-07: era uma faixa de 2 + 6 + 2).
  *       nublado: véu, sombras de nuvem e nuvens do topo levadas pelo vento.
  *       folhas (e poeira no tempo seco) no sentido do vento: calmo 0, brisa até 10, ventania até 18 por
  *            tela (metade em reduced, e a 40 % da velocidade). Folha de 3×2 px de arte com 1 px mais
  *            escuro, girando em 4 quadros (RaceFx.FOLHA). Nuvens e névoa: ×0,5 / ×1 / ×2,2.
- *     Tetos por tela em NATUREZA (pingos 240, respingos 48, ~2600 fillRect no pior caso).
+ *     Tetos por tela em NATUREZA (pingos 110, respingos 22, ~2600 fillRect no pior caso): com as folhas da
+ *     ventania, ≤ 150 partículas por quadro (guia §9). Na corrida, P = RaceFx.GRAO (2 px da pista por pixel de efeito).
+ *   RaceFx.GRAO — o grão do mundo: pixels da pista por pixel de efeito (2: o cavalo do lote 96 tem o dobro da caixa 40×32
+ *     para a qual os efeitos foram desenhados). A tela passa GRAO como P da natureza e S da poeira, do rastro, das
+ *     partículas de skill e da aura de tipo.
+ *   RaceFx.auraNoCavalo(an, x, feetY, grao) -> { x, y, escala }: onde a aura de tipo vai em volta do cavalo: o meio da
+ *     caixa da aura (x 23, entre a garupa 8 e o focinho 38 do desenho antigo) no meio entre an.rear e an.nose, a linha do
+ *     chão (AURA.chao) terminando nos cascos (feetY), cada pixel da aura com grao pixels da pista. Sem âncoras: o meio da
+ *     caixa antiga.
  *   RaceFx.drawFogFront(ctx, o) — faixas de névoa na frente dos cavalos (só weather 'nevoa').
  *   RaceFx.drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
  *     Mapa da pista (sala de largada): o traçado em escala única para caber em box = { x, y, w, h, P } (pixels
@@ -18845,6 +18978,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
   }
   var AURA_DESENHO = { fogo: auraFogo, grama: auraGrama, agua: auraAgua };
+  // onde a aura vai em volta do cavalo (P0 de 2026-12-07; antes, a caixa 40×32 inteira presa à sela, 1:1, ficava com um
+  // terço do corpo do cavalo do lote 96): o meio dela (AURA_MEIO, entre a garupa 8 e o focinho 38 do desenho antigo) no meio
+  // entre a garupa e o focinho do cavalo, a linha do chão nos cascos e cada pixel dela com grao pixels da pista.
+  // an = âncoras em pixels de arte relativas ao canto do sprite (Sprites.anchorsFor); x = canto do sprite e feetY = a linha
+  // logo abaixo dos cascos, em px do canvas (a pista com S = 1)
+  var AURA_MEIO = 23;
+  function auraNoCavalo(an, x, feetY, grao) {
+    var g = grao > 0 ? Math.max(1, Math.round(grao)) : GRAO;
+    var meio = an && an.rear && an.nose ? (an.rear[0] + an.nose[0]) / 2 : AURA_MEIO;
+    return { x: Math.round(x + meio - AURA_MEIO * g), y: feetY - (AURA.chao + 1) * g, escala: g };
+  }
   // (x, y) = canto do sprite em px do canvas (o mesmo de Sprites.drawHorse), escala = px do canvas por pixel
   // de arte, t = relógio (segundos de apresentação; a tela soma um deslocamento por raia). Em reduzido, só o
   // contorno. true se desenhou (e conta em _stats.auras); elemento sem skill de tipo: false, nada desenhado.
@@ -18863,14 +19007,25 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // Natureza: sol, chuva, névoa, nublado, vento, folhas e poeira (spec §7)
   // ===========================================================================
   // Tetos por tela: a densidade é em pixels de arte (independe do DPR) e para em telas grandes.
+  // Grão do mundo (P0 de cenário e clima, 2026-12-07): o cavalo do lote 96 (~116 × 86 px de arte na caixa de 128 × 96)
+  // tem o dobro da caixa 40 × 32 para a qual os efeitos do mundo foram desenhados, e a Grade 2 deixou o pixel da pista com
+  // 2 px do aparelho no celular em pé (0,67 px de CSS). A tela passa GRAO como o pixel dos efeitos do mundo (o P da
+  // natureza, o S da poeira, do rastro, das partículas de skill e da aura de tipo): retângulos de 2 px da pista (guia §8:
+  // partículas de 1 a 2 px), 4 px do aparelho no celular (1,33 px de CSS, o tamanho da grade 4 de antes).
+  var GRAO = 2;
+  // Tetos por tela em unidades de P (W/P × H/P). Orçamento do guia §9 (≤ 150 partículas por quadro, os pingos contam):
+  // pingos + respingos + folhas da ventania = 110 + 22 + 18 = 150 (eram 240 + 48 + 18 = 306, com pingos de 1 px).
   var NATUREZA = {
-    pingosMax: 240, pingoArea: 380,            // 1 pingo a cada 380 px² de arte, no máximo 240
-    respingosMax: 48, respingoArea: 240,       // vagas de respingo no chão da pista (cada uma acende ~30 % do tempo)
+    pingosMax: 110, pingoArea: 1000,           // 1 pingo a cada 1000 P² (com P = GRAO: 1 a cada 4000 px² de arte), no máximo 110
+    respingosMax: 22, respingoArea: 240,       // vagas de respingo no chão da pista (cada uma acende ~30 % do tempo)
     respingoVagas: 160,
     folhas: { calmo: 0, brisa: 10, ventania: 18 },  // folhas + poeira no ar (metade em reduced)
     poeiraCasco: 3,                            // nuvenzinhas por cavalo (1 em reduced)
     linhasMax: 50,                             // faixas por raio/brilho (o passo cresce em telas grandes)
-    retangulosMax: 2600                        // teto de fillRect por chamada (conferido no fx-test)
+    retangulosMax: 2600,                       // teto de fillRect por chamada (conferido no fx-test)
+    // névoa com volume (P0 de 2026-12-07; era uma faixa de 2 + 6 + 2 px): bancos de miolo em pontilhado de 50% e bordas
+    // de 25%, em unidades de P (com P = GRAO, o miolo da frente tem 16 px de pista e o banco inteiro 28)
+    nevoaMiolo: { frente: 8, tras: 10 }, nevoaBorda: 3
   };
   var RAIN = {
     vel: 1.5,                                  // alturas de tela por segundo (× 0,8–1,25 por pingo)
@@ -18896,24 +19051,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#694f62', graoPiso: { grama: '#4c3e24', terra: '#6e2727', areia: '#9e4539' },   // V4: grão escuro, por piso
     folhas: ['#91db69', '#fbb954', '#e6904e', '#a2a947', '#d5e04b'], folhasEscuras: ['#239063', '#cd683d', '#9e4539', '#676633', '#a2a947']
   };
-  // xadrez de 50% (pixel aceso onde x + y é par), em cache por tamanho; null sem canvas (Node)
-  var xadrezCache = null;
-  function xadrez(w, h, cor) {
-    if (typeof document === 'undefined' || !document.createElement) return null;
-    if (xadrezCache && xadrezCache.w >= w + 1 && xadrezCache.h >= h && xadrezCache.cor === cor) return xadrezCache.c;
-    var W = Math.max(w + 1, xadrezCache ? xadrezCache.w : 0), H = Math.max(h, xadrezCache ? xadrezCache.h : 0);
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, v = hexRgb(cor);   // por ImageData (poucas chamadas)
-    for (var y = 0; y < H; y++) for (var x = y % 2; x < W; x += 2) { var i = (y * W + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255; }
-    g.putImageData(img, 0, 0);
-    xadrezCache = { w: W, h: H, cor: cor, c: c };
-    return c;
-  }
-  // retângulo pontilhado preso à grade da tela (a fase do xadrez segue x + y)
-  function retXadrez(ctx, X, x, y, w, h) {
-    if (w <= 0 || h <= 0) return;
-    ctx.drawImage(X, mod(x + y, 2), 0, w, h, x, y, w, h);
-  }
   var CALOR = { areia: 'rgba(220,238,255,0.50)', terra: 'rgba(220,238,255,0.40)', grama: 'rgba(240,255,224,0.24)' };
   // poeira dos cascos na mestra, sem alfa: a nuvenzinha some (deixa de ser desenhada) na segunda metade da vida
   var POEIRA = {
@@ -18974,23 +19111,64 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     stats.natureza.respingos += n;
   }
-  // névoa: faixas em "pílula" de degraus, andando com o vento (atrás: alto e no fundo da pista; frente: sobre as raias)
+  // pontilhado sólido na grade do grão P (células de P × P): densidade 2 = xadrez de 50%, 4 = 25% (uma célula em quatro,
+  // em zigue-zague). Em cache por P, densidade e cor; a tela cresce quando precisa. null sem canvas (Node)
+  var pontCache = {};
+  function pontilhado(P, dens, cor, w, h) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    var per = 4 * P, k = P + '|' + dens + '|' + cor, e = pontCache[k];
+    if (e && e.c.width >= w + per && e.c.height >= h + per) return e;
+    var W = Math.max(w + per, e ? e.c.width : 0), H = Math.max(h + per, e ? e.c.height : 0);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, v = hexRgb(cor);
+    for (var y = 0; y < H; y++) {
+      var j = Math.floor(y / P);
+      for (var x = 0; x < W; x++) {
+        var i = Math.floor(x / P);
+        if (dens === 2 ? (i + j) % 2 : (i + 2 * (j % 2)) % 4) continue;
+        var q = (y * W + x) * 4; d[q] = v[0]; d[q + 1] = v[1]; d[q + 2] = v[2]; d[q + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return (pontCache[k] = { c: c, per: per });
+  }
+  // um retângulo do pontilhado, preso à grade da tela (a fase do desenho segue x e y)
+  function retPont(ctx, pt, x, y, w, h) {
+    if (w <= 0 || h <= 0) return;
+    ctx.drawImage(pt.c, mod(x, pt.per), mod(y, pt.per), w, h, x, y, w, h);
+  }
+  // névoa: bancos em "pílula" de degraus, andando com o vento (atrás: alto e no fundo da pista; frente: sobre as raias).
+  // Com a paleta da região (P0 de 2026-12-07, "névoa com volume"): miolo em pontilhado de 50% com nevoaMiolo × P de altura
+  // e bordas de 25% (nevoaBorda × P) em cima e embaixo, cada degrau mais curto que o de dentro; sem a paleta, o véu
+  // translúcido de antes (o cenário por código)
   function nevoa(c, frente) {
     var ctx = c.ctx, P = c.P, W = c.W, alt = c.bot - c.top;
     var v = VENTO[c.w.intensity].nuvem * c.w.dir * (c.red ? 0.4 : 1);
-    var linhas = frente ? [c.top + alt * 0.62, c.bot - 3 * P, c.top + alt * 0.22] : [c.top - 30 * P, c.top - 12 * P, c.top + alt * 0.4];
-    ctx.fillStyle = frente ? 'rgba(232,238,242,0.15)' : 'rgba(222,230,236,0.20)';
-    var X = c.paleta && P === 1 ? xadrez(W, 12, PALETA_NAT.nevoa) : null;
+    var linhas = frente ? [c.top + alt * 0.12, c.top + alt * 0.5, c.top + alt * 0.84] : [c.top - 34 * P, c.top - 14 * P, c.top + alt * 0.3];
+    // o miolo da frente cresce com a faixa das raias (8% dela, no mínimo nevoaMiolo.frente × P): no celular em pé, ~32 px
+    var mi = frente ? Math.max(NATUREZA.nevoaMiolo.frente * P, snap(alt * 0.08, P)) : NATUREZA.nevoaMiolo.tras * P, bo = NATUREZA.nevoaBorda * P;
+    // na frente dos cavalos o miolo também é de 25% (com 50%, o cavalo que passava atrás do banco virava um xadrez)
+    var meio = c.paleta ? pontilhado(P, frente ? 4 : 2, PALETA_NAT.nevoa, W, mi) : null, borda = meio ? pontilhado(P, 4, PALETA_NAT.nevoa, W, bo) : null;
+    if (!c.paleta) ctx.fillStyle = frente ? 'rgba(232,238,242,0.15)' : 'rgba(222,230,236,0.20)';
+    else if (!meio) ctx.fillStyle = PALETA_NAT.nevoa;   // sem canvas (Node): os mesmos degraus em cor sólida, para medir
     for (var b = 0; b < linhas.length; b++) {
       var s0 = c.sd + b * 17 + (frente ? 300 : 200);
-      var bw = snap(W * (0.45 + 0.3 * hash(s0)), P), span = W + bw;
+      var bw = snap(W * (0.5 + 0.35 * hash(s0)), P), span = W + bw;
       var vel = (frente ? 11 + 4 * b : 5 + 2 * b) * P * v;
-      var x = snap(mod(hash(s0 + 1) * span + c.t * vel, span) - bw, P), y = snap(linhas[b], P), e = (frente ? 5 : 6) * P;
-      if (X) { retXadrez(ctx, X, x + 4, y - 2, bw - 8, 2); retXadrez(ctx, X, x, y, bw, e); retXadrez(ctx, X, x + 3, y + e, bw - 6, 2); }
-      else {
-        ctx.fillRect(x + 4 * P, y - 2 * P, bw - 8 * P, 2 * P);
-        ctx.fillRect(x, y, bw, e);
-        ctx.fillRect(x + 3 * P, y + e, bw - 6 * P, 2 * P);
+      var x = snap(mod(hash(s0 + 1) * span + c.t * vel, span) - bw, P), y = snap(linhas[b] - mi / 2, P);
+      if (c.paleta) {
+        // borda de cima (25%), o miolo (50%) com as pontas em degrau e a borda de baixo, cada degrau mais curto
+        var R = meio ? retPont : function (cx, pt, a, b, w, h) { if (w > 0 && h > 0) cx.fillRect(a, b, w, h); };
+        R(ctx, borda, x + 8 * P, y - bo, bw - 16 * P, bo);
+        R(ctx, meio, x + 3 * P, y, bw - 6 * P, P);
+        R(ctx, meio, x, y + P, bw, mi - 2 * P);
+        R(ctx, meio, x + 3 * P, y + mi - P, bw - 6 * P, P);
+        R(ctx, borda, x + 6 * P, y + mi, bw - 12 * P, bo);
+      } else {
+        var e = (frente ? 5 : 6) * P, y0 = snap(linhas[b], P);
+        ctx.fillRect(x + 4 * P, y0 - 2 * P, bw - 8 * P, 2 * P);
+        ctx.fillRect(x, y0, bw, e);
+        ctx.fillRect(x + 3 * P, y0 + e, bw - 6 * P, 2 * P);
       }
       if (frente) stats.natureza.nevoaFrente++; else stats.natureza.nevoa++;
     }
@@ -19049,8 +19227,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var sp = (0.8 + 0.45 * hash(c.sd + i * 3 + 2)) * (perto ? 1.15 : 1);
         var y = mod(hash(c.sd + i * 3 + 1) * spanY + c.t * vel * sp, spanY) - topo;
         var x = mod(hash(c.sd + i * 3) * spanX + (y + topo) * s, spanX) - pad;
-        var segs = perto ? 5 : 3;
-        for (var k = 0; k < segs; k++) ctx.fillRect(snap(x - s * k * 2 * P, P), snap(y - k * 2 * P, P), P, 2 * P);
+        // degraus de 3P de altura (longe 2, perto 3: 6P e 9P de comprimento, ~ os 6 e 10 de antes no grão): na Grade 2,
+        // com P = GRAO, um pingo é 2 ou 3 fillRect (eram 3 e 5 de 1 px)
+        var segs = perto ? 3 : 2;
+        for (var k = 0; k < segs; k++) ctx.fillRect(snap(x - s * k * 3 * P, P), snap(y - k * 3 * P, P), P, 3 * P);
         conta++;
       }
     }
@@ -19435,6 +19615,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     CALOR: CALOR,
     POEIRA: POEIRA,
     AURA: AURA,
+    GRAO: GRAO,
+    auraNoCavalo: auraNoCavalo,
     // desenho
     drawDice: drawDice,
     drawDiceBanner: drawDiceBanner,
@@ -25356,7 +25538,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var pisoCor = (GD.SURFACES[L.cond.surface] || {}).color || C.palha;
     var silksCores = L.racers.map(function (r) { return r.silks; });
     // (o fator lay.arcoK encolhe o arco quando falta espaço acima da raia 1, como o maxLift das subidas)
-    function arcoArt(m) { return curves.length ? Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * self.lay.arcoK) || 0 : 0; }
+    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia)
+    function arcoArt(m) {
+      if (!curves.length) return 0;
+      var k = self.lay.arcoK, passo = k > 1 ? Math.round(k) : 1;
+      return Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * k / passo) * passo || 0;
+    }
     // clima em cada instante: o inicial, trocado por cada evento 'clima' (Dado da Sorte) já ocorrido
     var climaEvs = sim.events.filter(function (ev) { return ev.type === 'clima'; });
     // o Dado de um evento ('dado', ou a virada de clima com o mesmo t), ou null
@@ -25623,10 +25810,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var pick = {
         k: sTela, S: sTela, artW: Math.floor(artW * sTela / sInterface), artH: Math.floor(H * sTela / sInterface), laneArt: lane, laneTopArt: top, hudH: hudH, compact: compact, mini: mini,
         kHud: kH, pistaW: artW, pistaH: H, hudHPista: hudHP, laneHud: Math.floor(lane / kH),
-        maxLift: clamp(top - hudHP - 12, 4, 24),   // a subida não invade o HUD
+        // a subida não invade o HUD. Na Grade 2 a altura dela é kH vezes a do desenho (Sprites.hillLiftAt, escala kHud):
+        // na tela, a mesma de antes (P0 do cenário, 2026-12-07: com o pixel da pista menor, ela tinha caído à metade)
+        maxLift: clamp(top - hudHP - 12, 4, Math.round(24 * kH)),
         // arco da curva: o cavalo da raia 1 (pés em top + lane − 3, sprite de FOOT_Y + 1 de altura) não sai
-        // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte
-        arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, FX.CURVA.tela) / FX.CURVA.tela
+        // por cima do canvas; só o layout compacto (raias de 12) fica abaixo dos 6 px de arte. Na Grade 2 vai até kH
+        // (o arco de CURVA.tela px na tela, como antes; P0 de 2026-12-07)
+        arcoK: clamp(top + lane - 3 - Math.min(top + lane - 3, medCav.altura), 0, Math.round(FX.CURVA.tela * kH)) / FX.CURVA.tela,
+        // a caixa do HUD sobre a pista (pixels da pista; o sol do céu foge dela): a placa do lugar e o minimapa, no canto
+        // de cima à esquerda; no compacto, a barra inteira
+        hudCaixa: { w: compact ? artW : Math.ceil((mini.x + mini.w + 2) * kH), h: hudHP }
       };
       self.S = 1; self.sTela = sTela; self.sHud = sInterface; self.kHud = kH; self.lay = pick; pick.reducao = 1;
       // nome da skill dos balões em duas linhas só quando o balão alto (BALAO.h2) cabe na raia com a folga de cima (2)
@@ -25638,9 +25831,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // o HUD e os textos direto no canvas da tela só quando as grades diferem
       hudDireto = kH !== 1; hctx = hudDireto ? vctx : ctx;
       // placas do mundo (distância, CURVA, SUBIDA, LARGADA, CHEGADA e o poste de chegada; Sprites.drawTrack): ficam na
-      // camada da pista (atrás dos cavalos), ampliadas um número inteiro de vezes para não encolherem com ela: o inteiro
-      // mais perto de kH (1,5 vira 2: num celular deitado, a 1× a letra ficava com menos de 5 px de CSS)
+      // camada da pista (atrás dos cavalos), no pixel dela (uma escala de pixel só no plano da pista, guia §7; P0 de
+      // 2026-12-07). Com a pista mais fina que a interface (kH > 1), na fonte de 11 px em vez da de 7 (a letra fica do
+      // tamanho de antes sem ampliar o pixel); placaK (o inteiro mais perto de kH, a ampliação de antes) fica só para medir
       self.placaK = Math.max(1, Math.round(kH));
+      self.placaFonte = kH > 1 ? 'g11' : 'g7';
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -26036,7 +26231,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: red ? tr * 0.4 : tr, weather: climaCor, pixel: S, highlightLane: me, hillMaxLift: lay.maxLift, wind: self.wind,
         curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
-        placaK: self.placaK   // Grade 2: as placas do mundo ampliadas (inteiro), para não encolherem com a pista
+        // P0 de 2026-12-07: placas no pixel da pista (fonte de 11 px na Grade 2), a subida kH vezes mais alta, a hachura
+        // no grão das partículas e o sol fora da caixa do HUD
+        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
@@ -26045,10 +26242,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // natureza, camada de trás (calor, respingos, névoa do fundo): antes dos cavalos. lift acompanha o
       // relevo das subidas e o arco das curvas (os respingos e o calor ficam no chão levantado)
       var natO = {
-        weather: clima, wind: self.wind, t: tr, W: W, H: H, P: S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
+        // P = o grão do mundo (FX.GRAO, 2 px da pista; P0 de 2026-12-07): pingos, respingos, folhas e névoa na escala do
+        // cavalo de 96 px (com P = S, na Grade 2 eram de 0,67 px de CSS no celular)
+        weather: clima, wind: self.wind, t: tr, W: W, H: H, P: FX.GRAO * S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
         reduced: red, seed: L.seed, cam: self.camPx, camada: 'tras', surface: L.cond.surface,
         paleta: !!SP.regiaoPronta(regiaoDaPista(L)),   // cenário da região: o clima já está na paleta, sem véus translúcidos
-        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift) + arcoArt(m)) * S; } : null
+        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud) + arcoArt(m)) * S; } : null
       };
       FX.drawNature(ctx, natO);
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
@@ -26062,7 +26261,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
         var meioX = an.saddle ? an.saddle[0] : 20;
         var hoofM = st.pos[j] - (an.nose[0] - meioX) / self.ppmArt;
-        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift) * S : 0;
+        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud) * S : 0;
         // na curva a raia sobe com a cerca (RaceFx.curveOffset no meio do cavalo, como as colunas da pista)
         var arcoJ = arcoArt(hoofM);
         var feetY = laneTop + (j + 1) * laneH - 3 * S - lift - arcoJ * S;
@@ -26087,9 +26286,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (caixaCav.x + caixaCav.w < 2 * S) { tagsL.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
         // aura da skill de tipo enquanto o cavalo está no terço dela (antes do anel e do cavalo: não cobre nada);
         // relógio = segundos de apresentação (simT / ts), deslocado por raia
-        if (self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null &&
-            FX.drawTypeAura(ctx, tipoTerco[j].el, x + Math.round(meioX - 20) * S, y, S, self.simT / ts + j * 0.37, red)) {
-          FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el });
+        // (P0 de 2026-12-07: no grão do mundo e no meio entre a garupa e o focinho, FX.auraNoCavalo; era a caixa 40×32 1:1)
+        var auraP = self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null ? FX.auraNoCavalo(an, x, feetY, FX.GRAO * S) : null;
+        if (auraP && FX.drawTypeAura(ctx, tipoTerco[j].el, auraP.x, auraP.y, auraP.escala, self.simT / ts + j * 0.37, red)) {
+          FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el, x: auraP.x, y: auraP.y, escala: auraP.escala });
         }
         if (j === me) {
           // anel dourado no chão sob os cascos do jogador
@@ -26100,7 +26300,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           ctx.fillRect(ax - (hw + 3) * S, ry, 3 * S, 2 * S); ctx.fillRect(ax + hw * S, ry, 3 * S, 2 * S);
         }
         var inten = standing ? 0 : boostIntensity(j, self.simT);
-        if (inten > 0.02) SP.drawTrail(ctx, x + an.rear[0] * S, y + an.rear[1] * S, r.horse.element, tr + j * 0.31, inten, S);
+        if (inten > 0.02) SP.drawTrail(ctx, x + an.rear[0] * S, y + an.rear[1] * S, r.horse.element, tr + j * 0.31, inten, FX.GRAO * S);
         // poeira dos cascos em terra ou areia (fora da chuva), atrás do cavalo: com os moldes, nasce no quadro em que o
         // casco pousa, no ponto do chão do pouso (presa ao chão: guarda o x de arte do chão), em 2 tons do chão (Regra 12)
         var cascos = standing ? null : SP.cascosNaTela(x, y, cavalo), pj2 = poeiras[j];
@@ -26111,16 +26311,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           }
           pj2.lista = pj2.lista.filter(function (pz) { return tr - pz.t0 < FX.POUSO_S; });
           var pzC = poeiraDoChao(chaoPista), corP = pzC.cor, bordaP = pzC.borda;
-          pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, S, tr - pz.t0, corP, bordaP); });
+          pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, FX.GRAO * S, tr - pz.t0, corP, bordaP); });
           if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada };
-        } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, S, tr + j * 0.37, L.cond.surface, red);
+        } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, FX.GRAO * S, tr + j * 0.37, L.cond.surface, red);
         if (lift > 0 && !standing && !reduced()) {
           // poeira levantada na subida
-          var dp = Math.floor(tr * 10 + j) % 3;
+          var dp = Math.floor(tr * 10 + j) % 3, G = FX.GRAO * S;
           ctx.fillStyle = poeiraDoChao(chaoPista).cor;
           var px0 = x + Math.round(an.rear[0]) * S;
-          ctx.fillRect(px0 + (4 - dp) * S, feetY - (2 + dp) * S, 2 * S, S);
-          ctx.fillRect(px0 + (1 + dp) * S, feetY - 4 * S, S, S);
+          ctx.fillRect(px0 + (4 - dp) * G, feetY - (2 + dp) * G, 2 * G, G);
+          ctx.fillRect(px0 + (1 + dp) * G, feetY - 4 * G, G, G);
         }
         // contorno da silhueta (skill / Garra) atrás do cavalo: o de brilho mais forte, na cor do elemento
         var gl = null;
@@ -26140,7 +26340,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         FX._stats.caixasCavalos.push({ racer: j, x: Math.round(caixaCav.x / S), y: Math.round(caixaCav.y / S), w: Math.round(caixaCav.w / S), h: Math.round(caixaCav.h / S), arco: arcoJ });
         // vento, "+" e faíscas da skill / Garra no próprio cavalo (fx.js)
         for (var ei = 0; ei < efeitoItens.length; ei++) {
-          if (efeitoItens[ei].racer === j) FX.drawSkillAura(ctx, { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, S: S }, efeitoItens[ei], self.simT, reduced());
+          if (efeitoItens[ei].racer === j) FX.drawSkillAura(ctx, { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, S: FX.GRAO * S }, efeitoItens[ei], self.simT, reduced());
         }
         vis.push({ j: j, x: x, y: y, caixa: caixaCav, an: an, sobe: Math.round(lift / S) + arcoJ });
         var finished = fTime[j] <= self.simT;
@@ -26400,7 +26600,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
         var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
-        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift) : 0) + arcoArt(hoof);
+        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
       var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);

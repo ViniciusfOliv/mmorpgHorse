@@ -216,12 +216,22 @@
  *       chuva: pingos inclinados pelo vento (rainSlant), em dois tons; respingos só em [laneTop,
  *            trackBottom]; relâmpago raro (nunca em reduced). Em reduced: 40 % da velocidade e metade
  *            dos pingos e respingos — anda, nunca congela.
- *       névoa: véu claro e 3 faixas atrás; a camada da frente é drawFogFront. As duas andam com o vento.
+ *       névoa: véu claro e 3 bancos atrás; a camada da frente é drawFogFront. As duas andam com o vento. Com a
+ *            paleta da região, cada banco é um miolo em pontilhado de 50% (NATUREZA.nevoaMiolo × P) com bordas de 25%
+ *            (nevoaBorda × P) e as pontas em degrau ("pílula"), no grão P (P0 de 2026-12-07: era uma faixa de 2 + 6 + 2).
  *       nublado: véu, sombras de nuvem e nuvens do topo levadas pelo vento.
  *       folhas (e poeira no tempo seco) no sentido do vento: calmo 0, brisa até 10, ventania até 18 por
  *            tela (metade em reduced, e a 40 % da velocidade). Folha de 3×2 px de arte com 1 px mais
  *            escuro, girando em 4 quadros (RaceFx.FOLHA). Nuvens e névoa: ×0,5 / ×1 / ×2,2.
- *     Tetos por tela em NATUREZA (pingos 240, respingos 48, ~2600 fillRect no pior caso).
+ *     Tetos por tela em NATUREZA (pingos 110, respingos 22, ~2600 fillRect no pior caso): com as folhas da
+ *     ventania, ≤ 150 partículas por quadro (guia §9). Na corrida, P = RaceFx.GRAO (2 px da pista por pixel de efeito).
+ *   RaceFx.GRAO — o grão do mundo: pixels da pista por pixel de efeito (2: o cavalo do lote 96 tem o dobro da caixa 40×32
+ *     para a qual os efeitos foram desenhados). A tela passa GRAO como P da natureza e S da poeira, do rastro, das
+ *     partículas de skill e da aura de tipo.
+ *   RaceFx.auraNoCavalo(an, x, feetY, grao) -> { x, y, escala }: onde a aura de tipo vai em volta do cavalo: o meio da
+ *     caixa da aura (x 23, entre a garupa 8 e o focinho 38 do desenho antigo) no meio entre an.rear e an.nose, a linha do
+ *     chão (AURA.chao) terminando nos cascos (feetY), cada pixel da aura com grao pixels da pista. Sem âncoras: o meio da
+ *     caixa antiga.
  *   RaceFx.drawFogFront(ctx, o) — faixas de névoa na frente dos cavalos (só weather 'nevoa').
  *   RaceFx.drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
  *     Mapa da pista (sala de largada): o traçado em escala única para caber em box = { x, y, w, h, P } (pixels
@@ -1421,6 +1431,17 @@
     }
   }
   var AURA_DESENHO = { fogo: auraFogo, grama: auraGrama, agua: auraAgua };
+  // onde a aura vai em volta do cavalo (P0 de 2026-12-07; antes, a caixa 40×32 inteira presa à sela, 1:1, ficava com um
+  // terço do corpo do cavalo do lote 96): o meio dela (AURA_MEIO, entre a garupa 8 e o focinho 38 do desenho antigo) no meio
+  // entre a garupa e o focinho do cavalo, a linha do chão nos cascos e cada pixel dela com grao pixels da pista.
+  // an = âncoras em pixels de arte relativas ao canto do sprite (Sprites.anchorsFor); x = canto do sprite e feetY = a linha
+  // logo abaixo dos cascos, em px do canvas (a pista com S = 1)
+  var AURA_MEIO = 23;
+  function auraNoCavalo(an, x, feetY, grao) {
+    var g = grao > 0 ? Math.max(1, Math.round(grao)) : GRAO;
+    var meio = an && an.rear && an.nose ? (an.rear[0] + an.nose[0]) / 2 : AURA_MEIO;
+    return { x: Math.round(x + meio - AURA_MEIO * g), y: feetY - (AURA.chao + 1) * g, escala: g };
+  }
   // (x, y) = canto do sprite em px do canvas (o mesmo de Sprites.drawHorse), escala = px do canvas por pixel
   // de arte, t = relógio (segundos de apresentação; a tela soma um deslocamento por raia). Em reduzido, só o
   // contorno. true se desenhou (e conta em _stats.auras); elemento sem skill de tipo: false, nada desenhado.
@@ -1439,14 +1460,25 @@
   // Natureza: sol, chuva, névoa, nublado, vento, folhas e poeira (spec §7)
   // ===========================================================================
   // Tetos por tela: a densidade é em pixels de arte (independe do DPR) e para em telas grandes.
+  // Grão do mundo (P0 de cenário e clima, 2026-12-07): o cavalo do lote 96 (~116 × 86 px de arte na caixa de 128 × 96)
+  // tem o dobro da caixa 40 × 32 para a qual os efeitos do mundo foram desenhados, e a Grade 2 deixou o pixel da pista com
+  // 2 px do aparelho no celular em pé (0,67 px de CSS). A tela passa GRAO como o pixel dos efeitos do mundo (o P da
+  // natureza, o S da poeira, do rastro, das partículas de skill e da aura de tipo): retângulos de 2 px da pista (guia §8:
+  // partículas de 1 a 2 px), 4 px do aparelho no celular (1,33 px de CSS, o tamanho da grade 4 de antes).
+  var GRAO = 2;
+  // Tetos por tela em unidades de P (W/P × H/P). Orçamento do guia §9 (≤ 150 partículas por quadro, os pingos contam):
+  // pingos + respingos + folhas da ventania = 110 + 22 + 18 = 150 (eram 240 + 48 + 18 = 306, com pingos de 1 px).
   var NATUREZA = {
-    pingosMax: 240, pingoArea: 380,            // 1 pingo a cada 380 px² de arte, no máximo 240
-    respingosMax: 48, respingoArea: 240,       // vagas de respingo no chão da pista (cada uma acende ~30 % do tempo)
+    pingosMax: 110, pingoArea: 1000,           // 1 pingo a cada 1000 P² (com P = GRAO: 1 a cada 4000 px² de arte), no máximo 110
+    respingosMax: 22, respingoArea: 240,       // vagas de respingo no chão da pista (cada uma acende ~30 % do tempo)
     respingoVagas: 160,
     folhas: { calmo: 0, brisa: 10, ventania: 18 },  // folhas + poeira no ar (metade em reduced)
     poeiraCasco: 3,                            // nuvenzinhas por cavalo (1 em reduced)
     linhasMax: 50,                             // faixas por raio/brilho (o passo cresce em telas grandes)
-    retangulosMax: 2600                        // teto de fillRect por chamada (conferido no fx-test)
+    retangulosMax: 2600,                       // teto de fillRect por chamada (conferido no fx-test)
+    // névoa com volume (P0 de 2026-12-07; era uma faixa de 2 + 6 + 2 px): bancos de miolo em pontilhado de 50% e bordas
+    // de 25%, em unidades de P (com P = GRAO, o miolo da frente tem 16 px de pista e o banco inteiro 28)
+    nevoaMiolo: { frente: 8, tras: 10 }, nevoaBorda: 3
   };
   var RAIN = {
     vel: 1.5,                                  // alturas de tela por segundo (× 0,8–1,25 por pingo)
@@ -1472,24 +1504,6 @@
     pingoLonge: '#8fd3ff', pingoPerto: '#c7dcd0', respingo: '#c7dcd0', calor: '#c7dcd0', nevoa: '#c7dcd0', grao: '#694f62', graoPiso: { grama: '#4c3e24', terra: '#6e2727', areia: '#9e4539' },   // V4: grão escuro, por piso
     folhas: ['#91db69', '#fbb954', '#e6904e', '#a2a947', '#d5e04b'], folhasEscuras: ['#239063', '#cd683d', '#9e4539', '#676633', '#a2a947']
   };
-  // xadrez de 50% (pixel aceso onde x + y é par), em cache por tamanho; null sem canvas (Node)
-  var xadrezCache = null;
-  function xadrez(w, h, cor) {
-    if (typeof document === 'undefined' || !document.createElement) return null;
-    if (xadrezCache && xadrezCache.w >= w + 1 && xadrezCache.h >= h && xadrezCache.cor === cor) return xadrezCache.c;
-    var W = Math.max(w + 1, xadrezCache ? xadrezCache.w : 0), H = Math.max(h, xadrezCache ? xadrezCache.h : 0);
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, v = hexRgb(cor);   // por ImageData (poucas chamadas)
-    for (var y = 0; y < H; y++) for (var x = y % 2; x < W; x += 2) { var i = (y * W + x) * 4; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255; }
-    g.putImageData(img, 0, 0);
-    xadrezCache = { w: W, h: H, cor: cor, c: c };
-    return c;
-  }
-  // retângulo pontilhado preso à grade da tela (a fase do xadrez segue x + y)
-  function retXadrez(ctx, X, x, y, w, h) {
-    if (w <= 0 || h <= 0) return;
-    ctx.drawImage(X, mod(x + y, 2), 0, w, h, x, y, w, h);
-  }
   var CALOR = { areia: 'rgba(220,238,255,0.50)', terra: 'rgba(220,238,255,0.40)', grama: 'rgba(240,255,224,0.24)' };
   // poeira dos cascos na mestra, sem alfa: a nuvenzinha some (deixa de ser desenhada) na segunda metade da vida
   var POEIRA = {
@@ -1550,23 +1564,64 @@
     }
     stats.natureza.respingos += n;
   }
-  // névoa: faixas em "pílula" de degraus, andando com o vento (atrás: alto e no fundo da pista; frente: sobre as raias)
+  // pontilhado sólido na grade do grão P (células de P × P): densidade 2 = xadrez de 50%, 4 = 25% (uma célula em quatro,
+  // em zigue-zague). Em cache por P, densidade e cor; a tela cresce quando precisa. null sem canvas (Node)
+  var pontCache = {};
+  function pontilhado(P, dens, cor, w, h) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    var per = 4 * P, k = P + '|' + dens + '|' + cor, e = pontCache[k];
+    if (e && e.c.width >= w + per && e.c.height >= h + per) return e;
+    var W = Math.max(w + per, e ? e.c.width : 0), H = Math.max(h + per, e ? e.c.height : 0);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data, v = hexRgb(cor);
+    for (var y = 0; y < H; y++) {
+      var j = Math.floor(y / P);
+      for (var x = 0; x < W; x++) {
+        var i = Math.floor(x / P);
+        if (dens === 2 ? (i + j) % 2 : (i + 2 * (j % 2)) % 4) continue;
+        var q = (y * W + x) * 4; d[q] = v[0]; d[q + 1] = v[1]; d[q + 2] = v[2]; d[q + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return (pontCache[k] = { c: c, per: per });
+  }
+  // um retângulo do pontilhado, preso à grade da tela (a fase do desenho segue x e y)
+  function retPont(ctx, pt, x, y, w, h) {
+    if (w <= 0 || h <= 0) return;
+    ctx.drawImage(pt.c, mod(x, pt.per), mod(y, pt.per), w, h, x, y, w, h);
+  }
+  // névoa: bancos em "pílula" de degraus, andando com o vento (atrás: alto e no fundo da pista; frente: sobre as raias).
+  // Com a paleta da região (P0 de 2026-12-07, "névoa com volume"): miolo em pontilhado de 50% com nevoaMiolo × P de altura
+  // e bordas de 25% (nevoaBorda × P) em cima e embaixo, cada degrau mais curto que o de dentro; sem a paleta, o véu
+  // translúcido de antes (o cenário por código)
   function nevoa(c, frente) {
     var ctx = c.ctx, P = c.P, W = c.W, alt = c.bot - c.top;
     var v = VENTO[c.w.intensity].nuvem * c.w.dir * (c.red ? 0.4 : 1);
-    var linhas = frente ? [c.top + alt * 0.62, c.bot - 3 * P, c.top + alt * 0.22] : [c.top - 30 * P, c.top - 12 * P, c.top + alt * 0.4];
-    ctx.fillStyle = frente ? 'rgba(232,238,242,0.15)' : 'rgba(222,230,236,0.20)';
-    var X = c.paleta && P === 1 ? xadrez(W, 12, PALETA_NAT.nevoa) : null;
+    var linhas = frente ? [c.top + alt * 0.12, c.top + alt * 0.5, c.top + alt * 0.84] : [c.top - 34 * P, c.top - 14 * P, c.top + alt * 0.3];
+    // o miolo da frente cresce com a faixa das raias (8% dela, no mínimo nevoaMiolo.frente × P): no celular em pé, ~32 px
+    var mi = frente ? Math.max(NATUREZA.nevoaMiolo.frente * P, snap(alt * 0.08, P)) : NATUREZA.nevoaMiolo.tras * P, bo = NATUREZA.nevoaBorda * P;
+    // na frente dos cavalos o miolo também é de 25% (com 50%, o cavalo que passava atrás do banco virava um xadrez)
+    var meio = c.paleta ? pontilhado(P, frente ? 4 : 2, PALETA_NAT.nevoa, W, mi) : null, borda = meio ? pontilhado(P, 4, PALETA_NAT.nevoa, W, bo) : null;
+    if (!c.paleta) ctx.fillStyle = frente ? 'rgba(232,238,242,0.15)' : 'rgba(222,230,236,0.20)';
+    else if (!meio) ctx.fillStyle = PALETA_NAT.nevoa;   // sem canvas (Node): os mesmos degraus em cor sólida, para medir
     for (var b = 0; b < linhas.length; b++) {
       var s0 = c.sd + b * 17 + (frente ? 300 : 200);
-      var bw = snap(W * (0.45 + 0.3 * hash(s0)), P), span = W + bw;
+      var bw = snap(W * (0.5 + 0.35 * hash(s0)), P), span = W + bw;
       var vel = (frente ? 11 + 4 * b : 5 + 2 * b) * P * v;
-      var x = snap(mod(hash(s0 + 1) * span + c.t * vel, span) - bw, P), y = snap(linhas[b], P), e = (frente ? 5 : 6) * P;
-      if (X) { retXadrez(ctx, X, x + 4, y - 2, bw - 8, 2); retXadrez(ctx, X, x, y, bw, e); retXadrez(ctx, X, x + 3, y + e, bw - 6, 2); }
-      else {
-        ctx.fillRect(x + 4 * P, y - 2 * P, bw - 8 * P, 2 * P);
-        ctx.fillRect(x, y, bw, e);
-        ctx.fillRect(x + 3 * P, y + e, bw - 6 * P, 2 * P);
+      var x = snap(mod(hash(s0 + 1) * span + c.t * vel, span) - bw, P), y = snap(linhas[b] - mi / 2, P);
+      if (c.paleta) {
+        // borda de cima (25%), o miolo (50%) com as pontas em degrau e a borda de baixo, cada degrau mais curto
+        var R = meio ? retPont : function (cx, pt, a, b, w, h) { if (w > 0 && h > 0) cx.fillRect(a, b, w, h); };
+        R(ctx, borda, x + 8 * P, y - bo, bw - 16 * P, bo);
+        R(ctx, meio, x + 3 * P, y, bw - 6 * P, P);
+        R(ctx, meio, x, y + P, bw, mi - 2 * P);
+        R(ctx, meio, x + 3 * P, y + mi - P, bw - 6 * P, P);
+        R(ctx, borda, x + 6 * P, y + mi, bw - 12 * P, bo);
+      } else {
+        var e = (frente ? 5 : 6) * P, y0 = snap(linhas[b], P);
+        ctx.fillRect(x + 4 * P, y0 - 2 * P, bw - 8 * P, 2 * P);
+        ctx.fillRect(x, y0, bw, e);
+        ctx.fillRect(x + 3 * P, y0 + e, bw - 6 * P, 2 * P);
       }
       if (frente) stats.natureza.nevoaFrente++; else stats.natureza.nevoa++;
     }
@@ -1625,8 +1680,10 @@
         var sp = (0.8 + 0.45 * hash(c.sd + i * 3 + 2)) * (perto ? 1.15 : 1);
         var y = mod(hash(c.sd + i * 3 + 1) * spanY + c.t * vel * sp, spanY) - topo;
         var x = mod(hash(c.sd + i * 3) * spanX + (y + topo) * s, spanX) - pad;
-        var segs = perto ? 5 : 3;
-        for (var k = 0; k < segs; k++) ctx.fillRect(snap(x - s * k * 2 * P, P), snap(y - k * 2 * P, P), P, 2 * P);
+        // degraus de 3P de altura (longe 2, perto 3: 6P e 9P de comprimento, ~ os 6 e 10 de antes no grão): na Grade 2,
+        // com P = GRAO, um pingo é 2 ou 3 fillRect (eram 3 e 5 de 1 px)
+        var segs = perto ? 3 : 2;
+        for (var k = 0; k < segs; k++) ctx.fillRect(snap(x - s * k * 3 * P, P), snap(y - k * 3 * P, P), P, 3 * P);
         conta++;
       }
     }
@@ -2011,6 +2068,8 @@
     CALOR: CALOR,
     POEIRA: POEIRA,
     AURA: AURA,
+    GRAO: GRAO,
+    auraNoCavalo: auraNoCavalo,
     // desenho
     drawDice: drawDice,
     drawDiceBanner: drawDiceBanner,
