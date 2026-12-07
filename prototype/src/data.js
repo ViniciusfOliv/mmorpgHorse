@@ -314,6 +314,46 @@
     padrao: 'padrao'
   };
 
+  // Pelagens genéticas, onda 1 (spec 2026-12-07-pelagens-geneticas-design). Genes herdáveis (genes.js, breed.js passo 11);
+  // só desenho e coleção: não entram em status, Poder, sala, corrida nem preço. Cada gene tem 2 alelos (o 1º da lista é
+  // o que se grava na frente) e a frequência deles no "rebanho" (para a mutação e para o alelo que a cor não mostra nos
+  // cavalos antigos). tons: 0 claro · 1 médio · 2 escuro.
+  // catalogo: os genes fixos dos 15 cavalos do catálogo, coerentes com a cor de hoje (a leitura da paleta de cada um,
+  // Genes.lerPaleta, conferida pelo genes-test). Ficam NESTA tabela, e não no objeto do modelo, porque o modelo é copiado
+  // para os rivais e para a sala: catálogo, rivais e montarias vindas dele continuam desenhados pela paleta de sempre; os
+  // genes só valem para cruzar e para o nome da pelagem.
+  var PELAGEM = {
+    loci: [
+      { id: 'E', nome: 'Extensão', alelos: ['E', 'e'], freq: [0.50, 0.50] },
+      { id: 'A', nome: 'Agouti', alelos: ['A', 'a'], freq: [0.55, 0.45] },
+      { id: 'C', nome: 'Creme', alelos: ['n', 'C'], freq: [0.90, 0.10] },
+      { id: 'D', nome: 'Dun', alelos: ['n', 'D'], freq: [0.94, 0.06] },
+      { id: 'G', nome: 'Tordilho', alelos: ['n', 'G'], freq: [0.95, 0.05] },
+      { id: 'Z', nome: 'Prata', alelos: ['n', 'Z'], freq: [0.96, 0.04] },
+      { id: 'F', nome: 'Crina clara', alelos: ['F', 'f'], freq: [0.65, 0.35] },
+      { id: 'M', nome: 'Encanto', alelos: ['N', 'm'], freq: [0.85, 0.15] }
+    ],
+    mutacao: 0.10,
+    tons: 3,
+    catalogo: {
+      'brasa': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 0 },   // Brasa: Alazão claro de crina de fogo
+      'mare': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 0 },   // Maré: Tordilho claro de crina de água
+      'ipe': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Ipê: Castanho de crina de grama
+      'w-faisca': { E: ['e', 'e'], A: ['a', 'a'], C: ['n', 'C'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 2 },   // Faísca: Palomino escuro
+      'w-lambari': { E: ['E', 'E'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'N'], tom: 0 },   // Lambari: Tordilho claro
+      'w-capim': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['m', 'm'], tom: 1 },   // Capim: Encantada (grama)
+      'w-ticao': { E: ['E', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Tição: Preto de crina de fogo
+      'w-garoa': { E: ['E', 'E'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 0 },   // Garoa: Tordilho claro
+      'w-mandacaru': { E: ['E', 'E'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'D'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 1 },   // Mandacaru: Gateado de crina de grama
+      'w-ventania': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 0 },   // Ventania: Tordilho claro
+      'w-pororoca': { E: ['e', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['m', 'm'], tom: 2 },   // Pororoca: Encantada escura (água)
+      'w-fogareu': { E: ['e', 'e'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 1 },   // Fogaréu: Alazão de crina de fogo
+      'w-jequitiba': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 2 },   // Jequitibá: Alazão tostado de crina de grama
+      'w-boitata': { E: ['E', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Boitatá: Preto de crina de fogo
+      'w-iara': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['m', 'm'], tom: 2 }   // Iara: Encantada escura (água)
+    }
+  };
+
   // Jóquei do jogador (spec §4): padrão da seda e cor do capacete.
   var JOQUEI = {
     padroes: ['liso', 'listras', 'faixa', 'xadrez', 'estrelas', 'losangos'],
@@ -898,6 +938,7 @@
     GEAR: GEAR,
     MARCAS: MARCAS,
     PORTES: PORTES,
+    PELAGEM: PELAGEM,
     JOQUEI: JOQUEI,
     STARTERS: STARTERS,
     WILD_HORSES: WILD_HORSES,

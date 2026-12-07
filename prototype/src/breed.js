@@ -48,7 +48,10 @@
  *      de índice (garantidas, sem reposição); 1 chamada (< skillInherit) por candidata restante, na
  *      ordem égua→garanhão; corte em skillSlots; preenchimento até bornSkills: 1 chamada de índice cada.
  *   7. nome (1 chamada: índice em FOAL_NAMES)
- *   8. paleta (1 chamada t = 0,3 + 0,4·rng(), só se os dois pais têm paleta)
+ *   8. paleta (1 chamada, só se os dois pais têm paleta). Desde as pelagens genéticas (2026-12-07) o valor não é mais
+ *      usado — a antiga mistura das cores dos pais (hexMix) saiu, e a `palette` do potro é a cor de livro da pelagem dele
+ *      (passo 11) —, mas a chamada continua sendo consumida nas mesmas condições, para os passos 1 a 7 e o que vier
+ *      depois na sequência principal ficarem idênticos.
  *   9. marcas (sequência própria, mulberry32(hash2(seedBase>>>0, 0x4D410000 + breedCounter)); não muda os passos 1–8):
  *      por gene, na ordem cara, patas, corpo, 2 chamadas: 1ª < GameData.MARCAS.mutacao ⇒ mutação; 2ª com mutação é o índice
  *      uniforme na lista do gene; sem mutação, < 0,5 ⇒ gene da égua, senão do garanhão. Pai sem marcas válidas vale pelo
@@ -57,6 +60,14 @@
  *      2 chamadas: 1ª < GameData.PORTES.mutacao ⇒ mutação; 2ª com mutação é o índice uniforme em PORTES.valores; sem mutação,
  *      < 0,5 ⇒ porte da égua, senão do garanhão. Pai sem porte válido vale pelo modelo do catálogo (templateId) ou por
  *      porteDoId(uid): hash2(hashChave(chave), 0x504F5254) → mulberry32 → 1 sorteio.
+ *  11. pelagem (sequência própria, mulberry32(hash2(seedBase>>>0, 0x50454C00 + breedCounter)); não muda os passos 1–10, vem
+ *      depois): Genes.potro(genes da égua, genes do garanhão, rng), SEMPRE 42 chamadas — por gene, na ordem de
+ *      GameData.PELAGEM.loci (E, A, C, D, G, Z, F, M), 5 chamadas: alelo da égua (< 0,5 ⇒ o 1º), alelo do garanhão, porta
+ *      da mutação (< PELAGEM.mutacao), qual alelo muda (< 0,5 ⇒ o da égua) e o alelo novo (pelas frequências do rebanho);
+ *      depois o tom, 2 chamadas: porta da mutação e o valor (com mutação floor(u·3); sem, < 0,5 ⇒ o da égua). Pai sem
+ *      `genes` válidos vale por Genes.genesDe: os fixos do modelo do catálogo (templateId ou id), senão a leitura da
+ *      paleta dele (o alelo escondido sai do hash do uid), senão genes do rebanho pelo hash. O potro guarda `genes` e a
+ *      `palette` = Genes.paletaDe(fenótipo): a cor de livro, sempre na Resurrect 64. Só desenho: nada de status ou Poder.
  * (v3: saiu o antigo passo 5, uma chamada por status para o status base; o piso de genética por
  * estrela saiu sem mudar o número de chamadas.)
  */
@@ -67,6 +78,8 @@
     ? require('./data.js') : root.GameData;
   var S = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
     ? require('./sim.js') : root.RaceSim;
+  var GN = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
+    ? require('./genes.js') : root.Genes;
 
   var TUNING = {
     // colunas: 1 abaixo, igual, 1 acima, 2 acima (percentuais)
@@ -218,18 +231,6 @@
     return true;
   }
 
-  var PAL_KEYS = ['coat', 'coatShade', 'mane', 'accent'];
-
-  function hexMix(a, b, t) {
-    var out = '#';
-    for (var i = 0; i < 3; i++) {
-      var ca = parseInt(a.substr(1 + i * 2, 2), 16), cb = parseInt(b.substr(1 + i * 2, 2), 16);
-      var v = Math.round(ca + (cb - ca) * t);
-      out += (v < 16 ? '0' : '') + v.toString(16);
-    }
-    return out;
-  }
-
   // Elemento do potro. Pais válidos: igual ao de sempre (1 chamada só se diferem). Um pai com
   // elemento fora de GameData.ELEMENTS: fica o do outro, sem chamada. Os dois inválidos: 1 chamada
   // escolhe entre os elementos do catálogo (ordem de Object.keys).
@@ -348,6 +349,12 @@
     return pick < 0.5 ? porteDePai(opts.f) : porteDePai(opts.m);
   }
 
+  // ---- pelagem (spec 2026-12-07-pelagens-geneticas-design §3): os genes do potro, pela sequência própria do passo 11 ----
+  function rollGenes(opts) {
+    var r = S.mulberry32(S.hash2(opts.seedBase >>> 0, 0x50454C00 + opts.breedCounter));
+    return GN.potro(GN.genesDe(opts.f), GN.genesDe(opts.m), r);
+  }
+
   function foal(opts) {
     var f = opts.f, m = opts.m, breedCounter = opts.breedCounter;
     var rng = S.mulberry32(S.hash2(opts.seedBase >>> 0, 0xB0B0 + breedCounter));
@@ -411,17 +418,11 @@
     // 7. nome
     var name = G.FOAL_NAMES[Math.floor(rng() * G.FOAL_NAMES.length)];
 
-    // 8. paleta
-    var palette = null;
-    if (f.palette && m.palette) {
-      var t = 0.3 + 0.4 * rng();
-      palette = {};
-      for (i = 0; i < PAL_KEYS.length; i++) palette[PAL_KEYS[i]] = hexMix(f.palette[PAL_KEYS[i]], m.palette[PAL_KEYS[i]], t);
-    } else if (f.palette || m.palette) {
-      var src = f.palette || m.palette;
-      palette = {};
-      for (i = 0; i < PAL_KEYS.length; i++) palette[PAL_KEYS[i]] = src[PAL_KEYS[i]];
-    }
+    // 8. paleta: a chamada da antiga mistura continua sendo consumida (ver o cabeçalho); a cor sai dos genes, no passo 11
+    if (f.palette && m.palette) rng();
+
+    // 11. pelagem (sequência própria): os genes do potro e a cor de livro deles
+    var genes = rollGenes(opts), palette = GN.paletaDe(GN.fenotipo(genes, element));
 
     return {
       uid: 'm' + opts.nextUid, templateId: null, name: name, especie: 'cavalo', element: element, rarity: rarity, grau: grau, sex: sex,
@@ -429,7 +430,8 @@
       parents: { f: { uid: f.uid || null, name: f.name }, m: { uid: m.uid || null, name: m.name } },
       born: breedCounter,
       marcas: rollMarcas(opts),
-      porte: rollPorte(opts)
+      porte: rollPorte(opts),
+      genes: genes
     };
   }
 

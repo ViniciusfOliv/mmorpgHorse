@@ -32,6 +32,7 @@ const { chromium } = require('playwright')
 const G = require('../src/data.js')
 const S = require('../src/sim.js')
 const B = require('../src/breed.js')
+const PEL = require('../src/genes.js')   // pelagens genéticas (2026-12-07): o nome da pelagem que a ficha, o Haras e a vitrine mostram
 const GR = require('../src/gear.js')
 const IT = require('../src/itens.js')
 const AFK = require('../src/afk.js')
@@ -10731,8 +10732,10 @@ try {
             linhas: Array.from(document.querySelectorAll('.calc p')).map((e) => e.textContent.replace(/\s+/g, ' ').trim())
           }))
           // f é sempre a fêmea (o aluguel) e m o macho (a minha): f primeiro
-          const espPais = [[t.name, t.porte], [meu[mine].name, meu[mine].porte]].map(([nome, p]) => `${nome} · ${linhaPorte(p)} · Marcas: `)
-          if (calc.pais.length !== 2 || espPais.some((e, i) => !calc.pais[i].startsWith(e))) problems.push(`${tag}: ${mine} × ${rent}: linhas dos pais ${JSON.stringify(calc.pais)} (esperado começar com ${JSON.stringify(espPais)})`)
+          // (2026-12-07: o nome da pelagem entra logo depois do nome do cavalo; o do aluguel é o do catálogo, letra a letra)
+          const espPais = [[t.name, t.porte], [meu[mine].name, meu[mine].porte]].map(([nome, p]) => new RegExp('^' + nome + ' · Pelagem: [^·]+ · ' + linhaPorte(p) + ' · Marcas: '))
+          if (calc.pais.length === 2 && !calc.pais[0].startsWith(`${t.name} · Pelagem: ${PEL.nomeDe(t)} · `)) problems.push(`${tag}: ${mine} × ${rent}: a linha de ${t.name} sem a pelagem do catálogo "${PEL.nomeDe(t)}" (${calc.pais[0]})`)
+          if (calc.pais.length !== 2 || espPais.some((e, i) => !e.test(calc.pais[i]))) problems.push(`${tag}: ${mine} × ${rent}: linhas dos pais ${JSON.stringify(calc.pais)} (esperado começar com ${JSON.stringify(espPais)})`)
           const potro = calc.linhas.filter((l) => /^Porte do potro:/.test(l)), esp = linhaPotro(t.porte, meu[mine].porte)
           vistas[mine + ' × ' + rent] = potro.join(' | ')
           if (potro.length !== 1 || potro[0] !== esp) problems.push(`${tag}: ${mine} × ${rent}: linha do potro ${JSON.stringify(potro)} (esperado "${esp}")`)
@@ -12527,9 +12530,10 @@ try {
         if (!b.noAcoes) problems.push(`${label} ${tag}: "${b.txt}" fora do contêiner .montaria-acoes (Ruling 2)`)
         if (b.w < 44 || b.h < 44) problems.push(`${label} ${tag}: "${b.txt}" com ${b.w}x${b.h} px (alvo mínimo 44x44)`)
       }
-      // dados: sexo (e Corcel), porte, marcas, cruzas restantes, chance de skill e, com parents, os pais
+      // dados: sexo (e Corcel), pelagem (2026-12-07: o nome pelos genes, Genes.nomeDe), porte, marcas, cruzas restantes,
+      // chance de skill e, com parents, os pais
       const nomeSexo = 'Sexo: ' + (m.sex === 'f' ? 'Fêmea' : 'Macho')
-      const esp = [nomeSexo].concat(B.isCorcel(m) ? ['Corcel: herança garantida'] : []).concat(['Porte: ' + G.PORTES.nomes[B.porteDe(m.porte, m.templateId, m.uid)], /^Marcas: \S/, 'Cruzas restantes: ' + m.breedLeft,
+      const esp = [nomeSexo].concat(B.isCorcel(m) ? ['Corcel: herança garantida'] : []).concat(['Pelagem: ' + PEL.nomeDe(m), 'Porte: ' + G.PORTES.nomes[B.porteDe(m.porte, m.templateId, m.uid)], /^Marcas: \S/, 'Cruzas restantes: ' + m.breedLeft,
         'Skills: ' + m.skills.length + ' de ' + S.rarityOf(m).skillSlots + (S.rarityOf(m).skillSlots === 1 ? ' vaga' : ' vagas') + (m.skills.length ? ' · rank ' + m.skills.map((id) => ['', 'I', 'II', 'III', 'IV', 'V'][S.rankOf(m, id)]).join(', ') : '')]).concat(pais ? [pais] : [])
       const ok = f.dados.length === esp.length && esp.every((e, i) => (e instanceof RegExp ? e.test(f.dados[i]) : e === f.dados[i]))
       if (!ok) problems.push(`${label} ${tag}: dados da aba Ficha ${JSON.stringify(f.dados)} (esperado ${esp.map(String).join(' | ')})`)
@@ -13673,7 +13677,8 @@ try {
         let v = await vit(pg)
         // abre mostrando a ativa: a placa com nome, #n, nível, raridade, elemento, Poder (sem equipamento) e o selo
         if (v.mostrado !== 'm1' || v.ativo !== 'm1' || v.uiVit !== null) problems.push(`${label}: abriu mostrando ${v.mostrado} (ativa ${v.ativo}, ui.vit ${v.uiVit}; esperado a ativa m1 e nada escolhido)`)
-        const esperados = [m1.name, '#1', 'Nv ' + m1.level, G.RARITIES[m1.rarity].name, G.ELEMENTS[m1.element].name, 'Poder ' + S.powerRating(m1), 'Ativa']
+        // (2026-12-07: mais o nome da pelagem, numa linha própria da placa)
+        const esperados = [m1.name, '#1', 'Nv ' + m1.level, G.RARITIES[m1.rarity].name, G.ELEMENTS[m1.element].name, 'Poder ' + S.powerRating(m1), 'Ativa', PEL.nomeDe(m1)]
         const faltam = esperados.filter((t) => !(v.placa || '').includes(t))
         if (faltam.length || v.selo !== 1) problems.push(`${label}: a placa da ativa sem ${JSON.stringify(faltam)} (selos "Ativa": ${v.selo}): "${v.placa}"`)
         if ((await pg.locator('#tela .vit-placa .estrelas').count()) !== 1 || (await pg.locator('#tela .vit-placa .sexo-icone').count()) !== 1) problems.push(`${label}: a placa sem as estrelas ou sem o símbolo do sexo`)

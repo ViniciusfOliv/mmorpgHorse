@@ -167,10 +167,11 @@ Técnicas aceitas, e o limite de cada uma:
 Fica fora deste caminho: o céu. O pontilhado entre as faixas existe, mas a camada de nuvens de cada região é uma imagem
 opaca que cobre o céu; céu mais rico depende dessa imagem.
 
-## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06; manta e rosilho em 2026-12-07)
+## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06; manta, rosilho e pelagens genéticas em 2026-12-07)
 
 Vale para os moldes de 96 px (`prototype/assets/pixellab/novos96/`). Decisão e motivo em `docs/memoria/decisoes.md`
-(2026-12-06 e 2026-12-07); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA"); teste: `node prototype/tools/pelagem-test.mjs`.
+(2026-12-06 e 2026-12-07); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA") e `prototype/src/genes.js`
+(as cores); testes: `node prototype/tools/pelagem-test.mjs` e `node prototype/tools/genes-test.mjs`.
 
 **Nomes.** Na interface e no wiki as pelagens têm o nome do desenho: **Pampa** (id `malhado`), **Manta** (id
 `pintado`) e **Rosilho** (id `ruao`); as patas são **calçados** ("Sem calçados", "Calçado baixo traseiro", "Calçado
@@ -214,9 +215,31 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   **rosilho** `ab947a` `966c6c` `694f62` `45293f` (pelagens quentes) e **azulego** `9babb2` `7f708a` `625565`
   `3e3546` (pelagem preta ou escura, luminância abaixo de 0,30, e pelagens frias, azul ≥ vermelho). Numa pelagem
   clara a rampa sobe um degrau (até `c7dcd0`/`ffffff`) para o corpo nunca ficar mais escuro que a cabeça
-  (`rampaRuao`). **Transição suave, sem xadrez forte:** só uma faixa de 3 px em xadrez de 1 px na garganta e acima
-  do jarrete/joelho, dentro do mesmo membro; em nenhum outro lugar do corpo há pontilhado. Calçado, cara, casco e
-  focinho são desenhados por cima, iguais aos de um cavalo liso.
+  (`rampaRuao`). **Divisa em franja de dentes, sem xadrez** (2026-12-07, no lugar da faixa de 3 px em xadrez de
+  1 px): na garganta e acima do jarrete/joelho a cor de base avança sobre o rosilho em dentes de 2 px de largura e
+  0 a 3 px de altura, numa ordem fixa presa ao osso (`DENTES_ROSILHO`: é desenho, não ruído), dentro do mesmo
+  membro; depois os pedaços pequenos passam para o lado vizinho. Meta medida: xadrez (células 2 × 2 alternadas) em
+  no máximo 6‰ dos pixels de pelagem no galope (medido: 0,6 a 1,3‰, o mesmo do cavalo liso) e nenhum pixel solto na
+  divisa. Sem salpicos: o rosilho é tom, não textura. Calçado, cara, casco e focinho são desenhados por cima, iguais
+  aos de um cavalo liso.
+- **Cor por genes (2026-12-07).** O cavalo com `genes` (potro novo) não é pintado pela `palette`: usa a **receita**
+  da pelagem (`Genes.fenotipo` → `opts.pelagem`), sempre com cores da Resurrect 64 — a rampa do corpo de 4 tons
+  (luz, base, sombra, sombra funda), a cor da crina, as pontas e, no tordilho médio, o rodado. A tabela das rampas
+  está em `Genes.RAMPAS` e na spec `docs/superpowers/specs/2026-12-07-pelagens-geneticas-design.md` §5. Pelagem
+  nova = uma linha nessa tabela e uma regra no `fenotipo`; nunca uma cor fora da paleta-mestra, nunca uma máscara
+  por cor. Cavalo sem `genes` (catálogo, rival, save antigo) continua pintado pela `palette`, idêntico ao de antes
+  (`pelagem-antigos.mjs --check`).
+- **Pontas.** São um "calçado" na cor das pontas, nas 4 pernas, pela mesma junta e pelo mesmo rótulo de perna dos
+  calçados brancos: do casco até pouco acima do jarrete/joelho (no tordilho, só a canela), no degrau de luz que a
+  pelagem tem ali. O calçado branco fica por cima; se ele chega a menos de 0,25 do alto das pontas
+  (`PONTAS_FOLGA`), as pontas daquela perna não aparecem (não sobra uma tira escura entre o branco e o corpo). Num
+  rosilho com pontas, a perna inteira da divisa do rosilho para baixo é ponta. Sem pixel de ponta solto.
+- **Rodado (tordilho médio).** Rodas claras **inteiras**: cada uma é um carimbo de forma fixa (4 a 8 px,
+  `FORMAS_RODA`), 1 degrau acima do tom do corpo e de um tom só, preso a um ponto fixo do referencial do tronco
+  (grade com tremor, pela semente do cavalo: `rodasDe`). A roda só é desenhada se cabe toda na pelagem do corpo, a
+  1 px ou mais de outra roda; se o jóquei, a sela, uma marca branca ou as pontas cobrem o lugar, ela some inteira.
+  Nunca uma roda de 1 px, nunca pontilhado em xadrez. Fica fora da cabeça e da parte de baixo das pernas; o rosilho
+  cobre o rodado.
 - **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da frente da cabeça).
 - **Correção à mão quando o automático erra.** Onde o rótulo de perna de um quadro sai errado (pernas que se cruzam,
   cascos encostados, contorno da cauda), corrige-se por retângulo na tabela `correcoes` do `pelagem-anotacoes.json` e

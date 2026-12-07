@@ -46,6 +46,11 @@ node prototype/tools/moldes-test.mjs > "$SHOTS_DIR/moldes.txt" || { cat "$SHOTS_
 tail -n 1 "$SHOTS_DIR/moldes.txt"
 node prototype/tools/pelagem-test.mjs > "$SHOTS_DIR/pelagem.txt" || { cat "$SHOTS_DIR/pelagem.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/pelagem.txt"
+# pelagens genéticas (2026-12-07): herança, determinismo do passo 11, save e as receitas de cor
+node prototype/tools/genes-test.mjs > "$SHOTS_DIR/genes.txt" || { cat "$SHOTS_DIR/genes.txt"; exit 1; }
+tail -n 1 "$SHOTS_DIR/genes.txt"
+# os cavalos sem `genes` (catálogo e saves antigos) desenhados como antes dos genes (pelagem-antigos-referencia.json)
+node prototype/tools/pelagem-antigos.mjs --check
 node prototype/tools/arte-check.mjs > "$SHOTS_DIR/arte.txt" || { cat "$SHOTS_DIR/arte.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/arte.txt"
 

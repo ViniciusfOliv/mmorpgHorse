@@ -13,6 +13,7 @@
 - [Dado da Sorte](#dado)
 - [Pista e simulação](#pista)
 - [Montarias](#montarias)
+- [Pelagens (cor)](#pelagens)
 - [Marcas e jóquei](#marcas)
 - [Portes](#portes)
 - [Cruzamento (Haras)](#cruzamento)
@@ -811,6 +812,63 @@ Skill de tipo: Maré Alta · Skills: Canto da Iara, Pé na Chuva, Nascente · On
 | Nv 1 | 71 | 71 | 71 | 70 | 75 | 73 | 69 |
 | Genética | 22 | 21 | 22 | 20 | 30 | 25 | 18 |
 | No Nv 28 | 71 | 71 | 71 | 70 | 75 | 73 | 69 |
+
+<a id="pelagens"></a>
+
+## Pelagens (cor)
+
+A pelagem é a cor do cavalo. Como as marcas e o porte, é só desenho: não entra em status, Poder, preço, aluguel nem na corrida. Cada cavalo carrega 8 genes de cor, cada um com 2 cópias (uma da égua e uma do garanhão), e um **tom** (claro, médio e escuro). A ficha da montaria, o Haras e a placa do Estábulo mostram o nome da pelagem; o jogo não mostra os genes nem a chance de cada cor.
+
+### Genes de cor
+
+| Gene | Cópias possíveis | Frequência no rebanho | O que faz |
+| --- | --- | --- | --- |
+| Extensão (E) | E e e | E 50%, e 50% | **E** deixa o pelo preto aparecer; **e/e** é alazão (ruivo), com a crina da cor do corpo |
+| Agouti (A) | A e a | A 55%, a 45% | só aparece com E: **A** prende o preto nas pontas (castanho: crina, cauda e canelas pretas); **a/a** é preto inteiro |
+| Creme (C) | n e C | n 90%, C 10% | dominância incompleta: **1 cópia** clareia (palomino no alazão, baio no castanho); **2 cópias** dão cremelo, perlino ou creme fumaça |
+| Dun (D) | n e D | n 94%, D 6% | **1 cópia** já basta: gateado (no castanho), lobuno (no preto) ou gateado ruivo (no alazão); só a cor, sem listra |
+| Tordilho (G) | n e G | n 95%, G 5% | **1 cópia** já basta: tordilho, por cima de qualquer cor |
+| Prata (Z) | n e Z | n 96%, Z 4% | **1 cópia** já basta, e só aparece onde há preto: prata (no preto) ou crina e pontas cor de chocolate (no castanho) |
+| Crina clara (F) | F e f | F 65%, f 35% | **f/f** num alazão sem creme dá a crina clara |
+| Encanto (M) | N e m | N 85%, m 15% | o gene do elemento: **1 cópia** pinta a crina na cor do elemento do cavalo; **2 cópias** pintam o corpo inteiro (encantada) |
+
+### Qual cor aparece
+
+- **Ordem:** tordilho vem antes de tudo; depois a encantada (2 cópias do Encanto); depois o creme em dose dupla; depois o creme simples; depois o dun; por fim a cor de base (alazão, castanho ou preto) no tom do cavalo. A prata e a crina clara entram por cima da base.
+- **Tom:** o alazão sai claro, médio ou tostado; o castanho sai claro, médio ou zaino; palomino e baio escurecem no tom escuro; a encantada sai clara, média ou escura.
+- **Tordilho:** o tom decide a fase, que não muda com o level: tordilho ferro, tordilho rodado e tordilho claro (do mais escuro ao mais claro). O rodado tem rodas claras presas ao corpo.
+- **Castanho e tordilho** têm as pontas (canelas) mais escuras que o corpo. Um calçado branco alto cobre as pontas daquela perna.
+- **Crina do elemento:** com 1 cópia do Encanto o nome ganha "de crina de" e o elemento (fogo, água ou grama). Um tordilho com 2 cópias também só mostra a crina.
+- Pampa, manta, rosilho, calçados e marcas da cara valem por cima de qualquer cor.
+
+### Herança no cruzamento
+
+- Para cada gene o potro recebe 1 das 2 cópias da égua e 1 das 2 do garanhão, 50% para cada cópia. Uma cor escondida (por exemplo o alazão num castanho E/e) pode aparecer no potro.
+- **Mutação:** 10% por gene: uma das duas cópias é sorteada de novo pela frequência do rebanho (pode sair a mesma).
+- O tom vem de um dos pais, 50% para cada um; com 10% de chance, sai um dos 3 tons por sorteio.
+- Os sorteios da pelagem usam uma sequência própria da seed do cruzamento. O resto do potro (raridade, estrelas, genética, skills, marcas, porte) nasce igual a antes de existirem os genes de cor.
+- Cavalo nascido antes dos genes de cor (save antigo) continua com o desenho que tinha. Na hora de cruzar, os genes dele são os do modelo do catálogo ou, na falta dele, os lidos da cor que ele tem: o mesmo cavalo tem sempre os mesmos genes.
+- Mítico nunca nasce de cruzamento, com ou sem genes de cor.
+
+### Pelagem dos iniciais e selvagens
+
+| Cavalo | Elemento | Pelagem |
+| --- | --- | --- |
+| Brasa | Fogo | Alazão claro de crina de fogo |
+| Maré | Água | Tordilho claro de crina de água |
+| Ipê | Grama | Castanho de crina de grama |
+| Faísca | Fogo | Palomino escuro |
+| Lambari | Água | Tordilho claro |
+| Capim | Grama | Encantada (grama) |
+| Tição | Fogo | Preto de crina de fogo |
+| Garoa | Água | Tordilho claro |
+| Mandacaru | Grama | Gateado de crina de grama |
+| Ventania | Grama | Tordilho claro |
+| Pororoca | Água | Encantada escura (água) |
+| Fogaréu | Fogo | Alazão de crina de fogo |
+| Jequitibá | Grama | Alazão tostado de crina de grama |
+| Boitatá | Fogo | Preto de crina de fogo |
+| Iara | Água | Encantada escura (água) |
 
 <a id="marcas"></a>
 

@@ -1227,10 +1227,18 @@
   // Cores por papel (índice 0–9) para as opções do drawHorse. As sombras da pelagem e da crina são 1 degrau abaixo na
   // rampa (Luz.degrau; guia de integração, Regra 4), para caírem nas mesmas famílias frias da sombra do chão; sem o
   // luz.js, as de antes.
+  // Pelagens genéticas (onda 1, 2026-12-07; genes.js): o.pelagem = a receita do cavalo com genes (Genes.receitaDe):
+  // { chave, coat, mane, rampa: [luz, base, sombra, sombra funda], pontas: { rampa, alto } | null, rodado: rampa | null,
+  // focinho }. Com ela, a pelagem e a crina saem da receita (a palette não é lida para as duas) e os 4 tons do corpo são
+  // os da rampa dela, em vez de degraus da Luz. Sem ela — todo cavalo sem genes —, o desenho de sempre, pela palette.
+  function pelagemDe(o) {
+    var p = o && o.pelagem;
+    return p && typeof p === 'object' && typeof p.coat === 'string' && typeof p.mane === 'string' && p.rampa && p.rampa.length === 4 ? p : null;
+  }
   function coresMolde(o) {
-    var pal = o.palette || PALETTES.neutro, Lz = luzApi();
-    var coat = pal.coat || '#a0704a', mane = corCrina(o);
-    var coatS = Lz ? Lz.degrau(naMestra(coat.toLowerCase()), -1) : pal.coatShade || shade(coat, 0.35);
+    var pal = o.palette || PALETTES.neutro, Lz = luzApi(), pel = pelagemDe(o);
+    var coat = pel ? pel.coat : pal.coat || '#a0704a', mane = corCrina(o);
+    var coatS = pel ? pel.rampa[2] : Lz ? Lz.degrau(naMestra(coat.toLowerCase()), -1) : pal.coatShade || shade(coat, 0.35);
     var maneS = Lz ? Lz.degrau(naMestra(mane.toLowerCase()), -1) : shade(mane, 0.35);
     return [null, MOLDE_CORES_FIXAS.contorno, coat, coatS, mane, maneS,
       pal.accent || '#f2ead8', o.silks || '#d8353b', MOLDE_CORES_FIXAS.pele, MOLDE_CORES_FIXAS.sela];
@@ -1295,14 +1303,16 @@
   }
   // as cores dos índices 16–19 (luz e sombra profunda da pelagem e da crina), das cores por papel já na mestra: 1 degrau
   // acima e 2 abaixo na rampa (sem o luz.js, clareada e escurecida)
-  function coresTons(cores) {
+  // (pel: a receita das pelagens genéticas — a luz e a sombra funda da pelagem são as da rampa dela)
+  function coresTons(cores, pel) {
     var Lz = luzApi();
     function t(c, n) { return Lz ? Lz.degrau(c, n) : (n > 0 ? light(c, 0.25) : shade(c, 0.55)); }
-    return [t(cores[2], 1), t(cores[2], -2), t(cores[4], 1), t(cores[4], -2)];
+    return [pel ? pel.rampa[0] : t(cores[2], 1), pel ? pel.rampa[3] : t(cores[2], -2), t(cores[4], 1), t(cores[4], -2)];
   }
   // a cor da crina (papel 4) do molde nas opções do drawHorse; o brilho da raridade escolhe a cor por ela
   function corCrina(o) {
-    var pal = o.palette || PALETTES.neutro;
+    var pal = o.palette || PALETTES.neutro, pel = pelagemDe(o);
+    if (pel) return pel.mane;
     return pal.mane || shade(pal.coat || '#a0704a', 0.5);
   }
 
@@ -1328,8 +1338,11 @@
     if (!MK || !GD || !GD.MARCAS || !GD.JOQUEI) return null;
     var m = o.marcas && typeof o.marcas === 'object' ? o.marcas : null;
     var j = o.joquei && typeof o.joquei === 'object' ? o.joquei : null;
+    var pel = pelagemDe(o);
+    // (as pontas e as rodas da pelagem genética saem da camada das marcas: sem marcas nas opções, as de um cavalo liso)
+    if (!m && pel && (pel.pontas || pel.rodado)) m = { cara: 'nenhuma', patas: 0, corpo: 'liso' };
     if (!m && !j) return null;
-    var L = GD.MARCAS, v = { MK: MK, branco: L.branco || '#f1e9d4', marcas: null, semente: o.semente >>> 0, padrao: null, capacete: null, chave: '' };
+    var L = GD.MARCAS, v = { MK: MK, branco: L.branco || '#f1e9d4', marcas: null, semente: o.semente >>> 0, padrao: null, capacete: null, chave: '', pelagem: pel };
     if (m) {
       v.marcas = {
         cara: L.cara.indexOf(m.cara) >= 0 ? m.cara : 'nenhuma',
@@ -1354,10 +1367,11 @@
   // mapa do corpo e ocupam os índices 21–27: 21–24 = o branco em 4 tons, 25 casco escuro, 26 focinho escuro, 27 casco
   // claro da perna de lá (o casco claro de perto fica no papel 6; o 12, o escuro do pintado de antes, só na camada de
   // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
-  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31];
+  // Pelagens genéticas (v.pelagem): 32–35 = a rampa das pontas e 36–39 = a das rodas do tordilho rodado.
+  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39];
   function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
-    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
+    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
@@ -1367,10 +1381,15 @@
   // as cores dos índices 21–31 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro, a cor de
   // detalhe 1 degrau abaixo (o casco claro da perna de lá) e os 4 tons do rosilho, escolhidos pela cor da pelagem
   // (Marcas.rampaRuao: pelagem preta, escura ou fria → azulego)
+  // Com a receita das pelagens genéticas (pel): o focinho dela (o rosado dos cremes duplos) e os índices 32–39 — a
+  // rampa das pontas e a das rodas (sem pontas ou sem rodas, a rampa do corpo: os índices não são usados).
   var CASCO_ESCURO = '#625565', FOCINHO_ESCURO = '#3e3546';
-  function coresPelagem(cores, MK) {
+  function coresPelagem(cores, MK, pel) {
     var Lz = luzApi(), det = cores[6];
-    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
+    var lista = MK.BRANCOS.concat([CASCO_ESCURO, pel && pel.focinho ? pel.focinho : FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
+    if (!pel) return lista;
+    while (lista.length < 11) lista.push(null);
+    return lista.concat(pel.pontas && pel.pontas.rampa && pel.pontas.rampa.length === 4 ? pel.pontas.rampa : pel.rampa, pel.rodado && pel.rodado.length === 4 ? pel.rodado : pel.rampa);
   }
   // Perna de lá (decisão de 2026-12-06): o calçado da perna de longe fica 2 degraus abaixo do branco (o padrão do jogo)
   // ou 1; o modo DEV troca para comparar (Sprites.pernaDeLa). Entra na chave do cache dos moldes recoloridos.
@@ -1381,7 +1400,8 @@
   }
   // O dado da pelagem de um quadro do molde: { J, J0, rot, corpo } ou null (molde sem o dado, vista de frente/costas).
   // As juntas e os rótulos são abertos na 1ª vez; o mapa do corpo (Marcas.mapaCorpo, ~1 ms) fica num cache próprio, por
-  // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão). No parado e no retrato o
+  // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão) ou tordilho rodado (as
+  // rodas da pelagem genética ficam presas ao corpo, como as pintas da manta). No parado e no retrato o
   // mapa cobre 1 px em volta do desenho: o idle desloca a barriga e a cabeça e usa o mesmo mapa.
   var corpoCache = new Map(), CORPO_CACHE_MAX = 84;
   function dadosPelagem(nome, M, estado, quadro, v) {
@@ -1391,7 +1411,7 @@
     if (!cru) return null;
     if (!P.J0) P.J0 = MK.juntasDe(P.cru.repouso);
     var d = P.quadros[q] || (P.quadros[q] = { J: MK.juntasDe(cru.j), J0: P.J0, rot: MK.rotulosDe(cru.rot, M.w * M.h), corpo: null });
-    if (v.marcas.corpo === 'liso') return { J: d.J, J0: d.J0, rot: d.rot, corpo: null };
+    if (v.marcas.corpo === 'liso' && !(v.pelagem && v.pelagem.rodado)) return { J: d.J, J0: d.J0, rot: d.rot, corpo: null };
     var k = nome + '|' + q, c = corpoCache.get(k);
     if (!c) {
       c = MK.mapaCorpo(MK.mascaraCorpo(indicesMolde(M, estado, quadro), M.w, M.h, ciclico(estado) ? 0 : 1), M.w, M.h, d.J, d.J0);
@@ -1456,7 +1476,7 @@
     // nas vistas de frente e de costas não há marcas nem camadas do jóquei (decisão da spec: primeira versão sem marcas)
     var vista = estado === 'frente' || estado === 'costas';
     var cores = coresNaMestra(coresMolde(o)), v = vista ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    var key = nome + '|' + estado + '|' + quadro + '|' + cores.slice(2, 8).join(',') + (v ? v.chave : '') + (cl ? '|c' + cl : '') +
+    var key = nome + '|' + estado + '|' + quadro + '|' + cores.slice(2, 8).join(',') + (v ? v.chave : '') + chavePelagem(o) + (cl ? '|c' + cl : '') +
       (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
     var c = moldCache.get(key);
     if (!c) {
@@ -1470,8 +1490,11 @@
   // a chave da recoloração (cores, marcas, jóquei, clima, cena), sem o molde e o quadro
   function chaveCores(o) {
     var cores = coresNaMestra(coresMolde(o)), v = visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    return cores.slice(2, 8).join(',') + (v ? v.chave : '') + (cl ? '|c' + cl : '') + (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
+    return cores.slice(2, 8).join(',') + (v ? v.chave : '') + chavePelagem(o) + (cl ? '|c' + cl : '') + (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
   }
+  // a parte da chave da receita das pelagens genéticas (a rampa, as pontas, as rodas e o focinho não estão nas cores por
+  // papel); sem receita, nada — a chave de sempre
+  function chavePelagem(o) { var pel = pelagemDe(o); return pel ? '|g' + pel.chave : ''; }
   // um mapa de papéis do molde (o do quadro, ou um montado pelo idle) pintado com as opções do drawHorse: 4 tons, marcas,
   // jóquei, LUT do clima e da cena, contraluz. Sem cache (quem chama guarda).
   // pd (opcional): o dado da pelagem híbrida do quadro (dadosPelagem); sem ele, as marcas de antes
@@ -1482,7 +1505,7 @@
   // os índices e as cores de um quadro pintado (puro, sem canvas): { ind: Uint8Array, cores: [hex | null] }
   function pinturaMolde(idx, w, h, ancora, o, semVisuais, pd) {
     var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    var sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores);
+    var pel = pelagemDe(o), sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores, pel);
     if (cz) sb = comContraluz(sb, idx, w, h, cz.lado);
     var lut = cl ? lutFigura(cl) : null, lutC = ce ? lutFigura('cena|' + ce) : null;
     var noClima = function (lista) {
@@ -1492,7 +1515,7 @@
     if (!v) return { ind: sb, cores: noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra) };
     if (!v.marcas) pd = null;
     return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd),
-      cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK)) : []) };
+      cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK, pel)) : []) };
   }
 
   // Monta agora, no cache dos moldes, todos os quadros recoloridos que drawHorse(…, opts) usa com estas opções

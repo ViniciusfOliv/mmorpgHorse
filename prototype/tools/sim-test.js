@@ -5,6 +5,7 @@ var G = require('../src/data.js');
 var S = require('../src/sim.js');
 var B = require('../src/breed.js');
 var GR = require('../src/gear.js');
+var PEL = require('../src/genes.js');
 var crypto = require('crypto');
 var fails = 0, count = 0;
 function section(t) { console.log('\n## ' + t); }
@@ -1064,8 +1065,10 @@ test('snapshot dourado dos potros de exemplos.md (sem o efeito da Sorte)', semSo
   // docs/exemplos.md §4 "Três potros de exemplo": seedBase 20261106, nextUid 2, breedCounter 0/1/2.
   // Regravado no modelo v3 da Tarefa 3: sem status base sorteado nem piso de genética por estrela
   // (a ordem das chamadas de rng mudou); o exemplos.md acompanha na tarefa da documentação.
-  // Compara o potro INTEIRO (inclusive a paleta, passo 8 da RNG): qualquer chamada de rng a mais,
-  // a menos ou fora de ordem em breed.js muda algum campo e derruba este teste.
+  // Compara o potro INTEIRO: qualquer chamada de rng a mais, a menos ou fora de ordem em breed.js muda algum campo e
+  // derruba este teste. Pelagens genéticas (2026-12-07): a paleta deixou de ser a mistura das dos pais (o antigo passo
+  // 8) e passou a ser a cor de livro dos genes do potro (passo 11, sequência própria) — os pais do exemplo valem pelos
+  // genes fixos do catálogo. Os outros campos são os de antes, um a um.
   function par(id, level, uid) {
     var h = JSON.parse(JSON.stringify(G.STARTERS.concat(G.WILD_HORSES).filter(function (x) { return x.id === id; })[0]));
     h.level = level; h.uid = uid; return h;
@@ -1074,13 +1077,16 @@ test('snapshot dourado dos potros de exemplos.md (sem o efeito da Sorte)', semSo
   var casos = [
     { f: par('mare', 30, null), m: par('brasa', 30, null), name: 'Jurema', rarity: 'comum', grau: 2, element: 'fogo', sex: 'f',
       potential: [20, 26, 14, 21, 24, 14, 12], stats: [50, 53, 47, 51, 52, 47, 46], skills: ['sol-a-pino'],
-      palette: { coat: '#b27261', coatShade: '#734940', mane: '#b7c284', accent: '#f4e9a9' }, breedLeft: 1 },
+      genes: 'e/e A/a n/n n/n n/G n/n F/F N/m tom0', pelagem: 'Tordilho claro de crina de fogo',
+      palette: { coat: '#ffffff', coatShade: '#c7dcd0', mane: '#f79617', accent: '#ab947a' }, breedLeft: 1 },
     { f: par('w-faisca', 1, null), m: par('w-lambari', 1, null), name: 'Jurema', rarity: 'comum', grau: 2, element: 'agua', sex: 'f',
       potential: [8, 11, 25, 10, 8, 5, 10], stats: [44, 46, 53, 45, 44, 43, 45], skills: ['arranque'],
-      palette: { coat: '#9b9895', coatShade: '#66696d', mane: '#ede9d8', accent: '#90b1a9' }, breedLeft: 1 },
+      genes: 'E/e a/a n/C n/n n/G n/n F/f N/N tom2', pelagem: 'Tordilho ferro',
+      palette: { coat: '#625565', coatShade: '#3e3546', mane: '#3e3546', accent: '#ab947a' }, breedLeft: 1 },
     { f: par('w-ventania', 30, null), m: par('w-jequitiba', 30, null), name: 'Trovão', rarity: 'lendario', grau: 1, element: 'grama', sex: 'm',
       potential: [19, 18, 20, 13, 28, 25, 16], stats: [64, 63, 64, 61, 68, 67, 62], skills: ['sprint', 'arrancada-final'],   // bloco 1b: baseLo do Lendário 55 → 54
-      palette: { coat: '#8e7d68', coatShade: '#65584b', mane: '#4a7c4c', accent: '#90c88c' }, breedLeft: 2 }
+      genes: 'e/e A/a n/n n/n n/n n/n F/F N/m tom2', pelagem: 'Alazão tostado de crina de grama',
+      palette: { coat: '#6e2727', coatShade: '#45293f', mane: '#91db69', accent: '#ab947a' }, breedLeft: 2 }
   ];
   casos.forEach(function (c, i) {
     var x = B.foal({ f: c.f, m: c.m, seedBase: 20261106, breedCounter: i, nextUid: 2 });
@@ -1090,6 +1096,8 @@ test('snapshot dourado dos potros de exemplos.md (sem o efeito da Sorte)', semSo
     assert.ok(B.porteValido(x.porte), 'porte do potro ' + i); delete x.porte;
     // rank das skills (2026-11-19): os pais do exemplo não têm rank, então todas nascem no rank 1 (sem chamada de rng)
     var rk1 = {}; x.skills.forEach(function (id) { rk1[id] = 1; }); assert.deepStrictEqual(x.skillRanks, rk1, 'ranks do potro ' + i); delete x.skillRanks;
+    // `genes` (passo 11, sequência própria; conferido a fundo no genes-test): os do exemplo, e a pelagem que eles dão
+    assert.strictEqual(PEL.texto(x.genes), c.genes, 'genes do potro ' + i); assert.strictEqual(PEL.nomeDe(x), c.pelagem, 'pelagem do potro ' + i); delete x.genes;
     assert.deepStrictEqual(x, {
       uid: 'm2', templateId: null, name: c.name, especie: 'cavalo', element: c.element, rarity: c.rarity, grau: c.grau, sex: c.sex,
       level: 1, xp: 0, skills: c.skills, potential: st(c.potential), palette: c.palette, breedLeft: c.breedLeft,
@@ -1127,7 +1135,14 @@ test('o rank herdado não consome a RNG: 400 potros saem iguais aos de antes da 
       potential: { vel: s % 32, acel: 10, man: 10, forca: 10, est: 10, garra: 10, sorte: 10 }, palette: { coat: '#c4471d', coatShade: '#7f2a0e', mane: '#ffb02e', accent: '#ffe066' } }; };
     var c = B.foal({ f: mk('f', 0), m: mk('m', 1), seedBase: 777 + s, breedCounter: s % 9, nextUid: 5 });
     assert.ok(c.skillRanks && typeof c.skillRanks === 'object');
-    delete c.skillRanks; acc.push(c);
+    delete c.skillRanks;
+    // pelagens genéticas (2026-12-07): `genes` é campo novo, de sequência própria (passo 11), e a `palette` passou a ser
+    // a cor de livro deles. Antes ela era a mistura das dos pais — aqui, iguais nos dois, logo a mesma. Tirando os genes
+    // e pondo a paleta de antes, a impressão digital é a MESMA: os passos 1 a 10 não mudaram (a chamada do passo 8
+    // continua sendo consumida).
+    assert.ok(PEL.validos(c.genes)); assert.deepStrictEqual(c.palette, PEL.paletaDe(PEL.fenotipo(c.genes, c.element)));
+    delete c.genes; c.palette = { coat: '#c4471d', coatShade: '#7f2a0e', mane: '#ffb02e', accent: '#ffe066' };
+    acc.push(c);
   }
   // impressão digital gravada com o breed.js de antes das skills com rank (commit 92a58fb), pelos mesmos pais e seeds
   assert.strictEqual(crypto.createHash('sha1').update(JSON.stringify(acc)).digest('hex'), 'e5a1fa4e3b614f3c5a37f0739d7c71ba4c48cc3e');
@@ -1221,7 +1236,10 @@ test('iniciais e selvagens com as marcas da tabela da spec §2', function () {
 
 section('Portes');
 // Impressão dos 200 potros de antes do porte (HEAD da parte 2a): com o campo `porte` apagado, os sorteios antigos têm de dar o mesmo número.
-var IMPRESSAO_FOAL_2A = 1583205096;
+// Pelagens genéticas (2026-12-07): a `palette` do potro deixou de ser a mistura das dos pais (agora é a cor de livro dos
+// genes, passo 11). A impressão passou a ser tirada sem `palette` e sem `genes`: 1811489321 é o que o breed.js do commit
+// 18f80bbe (o último antes dos genes) dá para os mesmos 200 potros com a `palette` apagada (com ela dava 1583205096).
+var IMPRESSAO_FOAL_2A = 1811489321;
 test('portes: catálogo', function () {
   var T = { brasa: 'padrao', mare: 'padrao', ipe: 'padrao', 'w-faisca': 'esguio', 'w-ticao': 'robusto', 'w-fogareu': 'robusto', 'w-boitata': 'esguio',
     'w-lambari': 'esguio', 'w-garoa': 'padrao', 'w-pororoca': 'robusto', 'w-iara': 'esguio', 'w-capim': 'esguio', 'w-mandacaru': 'robusto',
@@ -1236,7 +1254,9 @@ test('portes: sorteios antigos intactos (sem o efeito da Sorte)', semSortePP(fun
     var f = JSON.parse(JSON.stringify(cat[i % cat.length])), m = JSON.parse(JSON.stringify(cat[(i * 7 + 3) % cat.length]));
     f.sex = 'f'; m.sex = 'm'; f.level = 30; m.level = 30; f.uid = 'f' + i; m.uid = null;
     var x = B.foal({ f: f, m: m, seedBase: i, breedCounter: i % 7, nextUid: i });
-    assert.ok(B.porteValido(x.porte)); delete x.porte; delete x.skillRanks; lista.push(x);
+    assert.ok(B.porteValido(x.porte)); delete x.porte; delete x.skillRanks;
+    assert.ok(PEL.validos(x.genes)); assert.deepStrictEqual(x.palette, PEL.paletaDe(PEL.fenotipo(x.genes, x.element)));
+    delete x.genes; delete x.palette; lista.push(x);
   }
   assert.strictEqual(B.hashChave(JSON.stringify(lista)), IMPRESSAO_FOAL_2A);
 }));

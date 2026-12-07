@@ -1809,6 +1809,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .vit-placa-nome .badge-ativa { flex: none; text-shadow: none; margin-right: 2px; }
 .vit-placa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
 .vit-nv { font-weight: 700; white-space: nowrap; }
+/* o nome da pelagem (pelagens genéticas, 2026-12-07): uma linha discreta sob os selos */
+.vit-placa-pelagem { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
 .vit-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 2px 6px; }
 .vit-botoes .btn { margin: var(--px); min-width: 0; }
 .vit-info > .motivo { margin: 0 4px 6px; }   /* a frase do motivo entra depois dos botões, dentro do .vit-info */

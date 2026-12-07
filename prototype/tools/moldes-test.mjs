@@ -2104,7 +2104,7 @@ await testA('folha final: com os 12, embute os scripts e a tabela __MOLDES de no
   assert.deepStrictEqual(d.cavalos.folhas.map(m => m.id + ' ' + m.raridadeDoCavalo + '→' + m.raridade), ['ipe comum→comum', 'w-mandacaru magico→magico', 'w-jequitiba lendario→mitico']);
   const avisos = [], moldes = await lerMoldes(path.dirname(A.dirs.novos), avisos, 'novos');
   assert.deepStrictEqual(avisos, []); assert.strictEqual(Object.keys(moldes.estilos).length, 12);
-  const fontes = Object.fromEntries(['data.js', 'sim.js', 'breed.js', 'marcas.js', 'sprites.js'].map(n => [n, fs.readFileSync(path.join(DIR, '..', '..', 'src', n), 'utf8')]));
+  const fontes = Object.fromEntries(['data.js', 'sim.js', 'genes.js', 'breed.js', 'marcas.js', 'sprites.js'].map(n => [n, fs.readFileSync(path.join(DIR, '..', '..', 'src', n), 'utf8')]));
   const html = F.htmlFolhaFinal(d, { fontes, moldes });
   assert.match(html, /<title>Folha final dos portes<\/title>/);
   assert.match(html, /window\.__MOLDES = \{"estilos":/); assert.ok(html.includes('Sprites.drawHorse(g, x0, y0, o)'));

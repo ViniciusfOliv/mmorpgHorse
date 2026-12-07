@@ -283,7 +283,7 @@ ${secoes}`;
   if (!completo) return pagina('Folha final dos portes', corpo);
   const fonte = n => `<script>\n${fontes[n].replace(/<\/script/gi, '<\\/script')}\n</script>`;
   const scripts = `<script>window.__MOLDES = ${jsonJs(moldes)};\nwindow.__FOLHA = ${jsonJs({ cavalos: d.cavalos })};</script>
-${['data.js', 'sim.js', 'breed.js', 'marcas.js', 'sprites.js'].map(fonte).join('\n')}
+${['data.js', 'sim.js', 'genes.js', 'breed.js', 'marcas.js', 'sprites.js'].map(fonte).join('\n')}
 <script>
 'use strict';
 // Desenho pelo jogo: Sprites.drawHorse com o porte, a paleta, as marcas (semente = Breed.hashChave do id), o jóquei e a raridade.
@@ -352,7 +352,7 @@ async function principal(argv) {
     if (!d.faltam.length) {
       const avisos = [], moldes = await lerMoldes(path.dirname(pasta), avisos, path.basename(pasta));
       if (avisos.length) console.log('avisos: ' + avisos.join('; '));
-      const fontes = Object.fromEntries(['data.js', 'sim.js', 'breed.js', 'marcas.js', 'sprites.js'].map(n => [n, fs.readFileSync(path.join(PROTOTYPE, 'src', n), 'utf8')]));
+      const fontes = Object.fromEntries(['data.js', 'sim.js', 'genes.js', 'breed.js', 'marcas.js', 'sprites.js'].map(n => [n, fs.readFileSync(path.join(PROTOTYPE, 'src', n), 'utf8')]));
       extra = { fontes, moldes };
     }
     html = htmlFolhaFinal(d, extra);

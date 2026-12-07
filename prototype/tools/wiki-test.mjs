@@ -205,6 +205,20 @@ confere(a.html.includes('<li><b>15</b> skills</li>') && a.html.includes('<li><b>
 confere(/id="filtro-el-geral"[^>]*>(<img[^>]*>)?Gerais</.test(a.html), 'falta o filtro "Gerais" (skills gerais)')
 confere(/<span class="el el--geral"><img /.test(a.html), 'skills gerais sem o ícone el-geral')
 
+// 2a0. pelagens (2026-12-07): a seção lê os genes de GameData.PELAGEM e os nomes do Genes; vem antes das Marcas
+{
+  const PEL = require('../src/genes.js')
+  const ini = a.md.indexOf('## Pelagens (cor)'), fim = a.md.indexOf('## Marcas e jóquei')
+  const sec = ini >= 0 && fim > ini ? a.md.slice(ini, fim) : ''
+  confere(sec.length > 0, 'falta a seção "Pelagens (cor)" no md (antes das Marcas)')
+  confere(/<section class="secao" id="pelagens"/.test(a.html), 'falta a seção "pelagens" no html')
+  for (const l of G.PELAGEM.loci) confere(sec.includes(`| ${l.nome} (${l.id}) | ${l.alelos.join(' e ')} | ${l.alelos.map((x, i) => `${x} ${Math.round(l.freq[i] * 100)}%`).join(', ')} |`), `seção Pelagens sem o gene ${l.id} com as frequências do data.js`)
+  confere(sec.includes(`**Mutação:** ${Math.round(G.PELAGEM.mutacao * 100)}% por gene`), 'seção Pelagens sem a taxa de mutação')
+  for (const h of G.STARTERS.concat(G.WILD_HORSES)) confere(sec.includes(`| ${h.name} | ${G.ELEMENTS[h.element].name} | ${PEL.nomeDe(h)} |`), `seção Pelagens sem a pelagem de ${h.name}`)
+  confere(!/#[0-9a-fA-F]{6}/.test(sec), 'a seção Pelagens mostra um hex de cor ("#rrggbb")')
+  confere(!/\d+(,\d+)?% de chance de (sair|nascer)/.test(sec), 'a seção Pelagens não deve prever a cor do potro em %')
+}
+
 // 2a. marcas e jóquei (parte 2a dos cavalos): seção com os genes, a herança, o jóquei, a raridade e a tabela dos 15 cavalos
 {
   const ini = a.md.indexOf('## Marcas e jóquei')

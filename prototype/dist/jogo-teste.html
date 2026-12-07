@@ -1858,6 +1858,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .vit-placa-nome .badge-ativa { flex: none; text-shadow: none; margin-right: 2px; }
 .vit-placa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
 .vit-nv { font-weight: 700; white-space: nowrap; }
+/* o nome da pelagem (pelagens genéticas, 2026-12-07): uma linha discreta sob os selos */
+.vit-placa-pelagem { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
 .vit-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 2px 6px; }
 .vit-botoes .btn { margin: var(--px); min-width: 0; }
 .vit-info > .motivo { margin: 0 4px 6px; }   /* a frase do motivo entra depois dos botões, dentro do .vit-info */
@@ -2227,6 +2229,46 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     nomes: { esguio: 'Esguio', padrao: 'Padrão', robusto: 'Robusto' },
     mutacao: 0.10,
     padrao: 'padrao'
+  };
+
+  // Pelagens genéticas, onda 1 (spec 2026-12-07-pelagens-geneticas-design). Genes herdáveis (genes.js, breed.js passo 11);
+  // só desenho e coleção: não entram em status, Poder, sala, corrida nem preço. Cada gene tem 2 alelos (o 1º da lista é
+  // o que se grava na frente) e a frequência deles no "rebanho" (para a mutação e para o alelo que a cor não mostra nos
+  // cavalos antigos). tons: 0 claro · 1 médio · 2 escuro.
+  // catalogo: os genes fixos dos 15 cavalos do catálogo, coerentes com a cor de hoje (a leitura da paleta de cada um,
+  // Genes.lerPaleta, conferida pelo genes-test). Ficam NESTA tabela, e não no objeto do modelo, porque o modelo é copiado
+  // para os rivais e para a sala: catálogo, rivais e montarias vindas dele continuam desenhados pela paleta de sempre; os
+  // genes só valem para cruzar e para o nome da pelagem.
+  var PELAGEM = {
+    loci: [
+      { id: 'E', nome: 'Extensão', alelos: ['E', 'e'], freq: [0.50, 0.50] },
+      { id: 'A', nome: 'Agouti', alelos: ['A', 'a'], freq: [0.55, 0.45] },
+      { id: 'C', nome: 'Creme', alelos: ['n', 'C'], freq: [0.90, 0.10] },
+      { id: 'D', nome: 'Dun', alelos: ['n', 'D'], freq: [0.94, 0.06] },
+      { id: 'G', nome: 'Tordilho', alelos: ['n', 'G'], freq: [0.95, 0.05] },
+      { id: 'Z', nome: 'Prata', alelos: ['n', 'Z'], freq: [0.96, 0.04] },
+      { id: 'F', nome: 'Crina clara', alelos: ['F', 'f'], freq: [0.65, 0.35] },
+      { id: 'M', nome: 'Encanto', alelos: ['N', 'm'], freq: [0.85, 0.15] }
+    ],
+    mutacao: 0.10,
+    tons: 3,
+    catalogo: {
+      'brasa': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 0 },   // Brasa: Alazão claro de crina de fogo
+      'mare': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 0 },   // Maré: Tordilho claro de crina de água
+      'ipe': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Ipê: Castanho de crina de grama
+      'w-faisca': { E: ['e', 'e'], A: ['a', 'a'], C: ['n', 'C'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 2 },   // Faísca: Palomino escuro
+      'w-lambari': { E: ['E', 'E'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'N'], tom: 0 },   // Lambari: Tordilho claro
+      'w-capim': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['m', 'm'], tom: 1 },   // Capim: Encantada (grama)
+      'w-ticao': { E: ['E', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Tição: Preto de crina de fogo
+      'w-garoa': { E: ['E', 'E'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 0 },   // Garoa: Tordilho claro
+      'w-mandacaru': { E: ['E', 'E'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'D'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 1 },   // Mandacaru: Gateado de crina de grama
+      'w-ventania': { E: ['E', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 0 },   // Ventania: Tordilho claro
+      'w-pororoca': { E: ['e', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['m', 'm'], tom: 2 },   // Pororoca: Encantada escura (água)
+      'w-fogareu': { E: ['e', 'e'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 1 },   // Fogaréu: Alazão de crina de fogo
+      'w-jequitiba': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'f'], M: ['N', 'm'], tom: 2 },   // Jequitibá: Alazão tostado de crina de grama
+      'w-boitata': { E: ['E', 'e'], A: ['a', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'm'], tom: 1 },   // Boitatá: Preto de crina de fogo
+      'w-iara': { E: ['e', 'e'], A: ['A', 'a'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['m', 'm'], tom: 2 }   // Iara: Encantada escura (água)
+    }
   };
 
   // Jóquei do jogador (spec §4): padrão da seda e cor do capacete.
@@ -2813,6 +2855,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     GEAR: GEAR,
     MARCAS: MARCAS,
     PORTES: PORTES,
+    PELAGEM: PELAGEM,
     JOQUEI: JOQUEI,
     STARTERS: STARTERS,
     WILD_HORSES: WILD_HORSES,
@@ -4314,6 +4357,321 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 })(typeof self !== 'undefined' ? self : this);
 </script>
 <script>
+/* src/genes.js */
+/*
+ * MMORPG Horse — genes de pelagem, onda 1 ("Mendel leve"). Spec: docs/superpowers/specs/2026-12-07-pelagens-geneticas-design.md
+ *
+ * Genes é PURO e DETERMINÍSTICO: só usa o rng() que recebe (o breed.js passa a sequência própria do passo 11), sem
+ * Math.random, sem Date e sem DOM. A pelagem é SÓ DESENHO E COLEÇÃO: não entra em status, Poder, sala, corrida nem preço.
+ *
+ * ============================== MODELO ======================================
+ * GENES (GameData.PELAGEM.loci): 8 genes de 2 alelos — um de cada pai —, gravados com o alelo da frente da lista primeiro
+ * (['E', 'e'], nunca ['e', 'E']), e o TOM (0 claro · 1 médio · 2 escuro), que não é par: vem de um dos pais.
+ *   E Extensão   e/e = alazão (sem preto no pelo)
+ *   A Agouti     com E: A = castanho (preto só nas pontas) · a/a = preto
+ *   C Creme      dominância incompleta: 1 dose = palomino (alazão) ou baio (castanho) · 2 doses = cremelo/perlino/creme fumaça
+ *   D Dun        gateado (castanho), lobuno (preto), gateado ruivo (alazão) — só a cor, sem listra
+ *   G Tordilho   cobre a base; a fase é FIXA pelo tom (2 = ferro · 1 = rodado · 0 = claro), não muda com o nível
+ *   Z Prata      só em castanho e preto: crina prateada (no preto, o corpo vira chocolate: "Prata")
+ *   F Crina clara  f/f em alazão = crina clara
+ *   M Encanto    N/m = crina na cor do elemento · m/m = pelagem na rampa do elemento
+ * A frequência de cada alelo é a do "rebanho": vale para a mutação e para o alelo que a cor não mostra nos cavalos antigos.
+ *
+ * POTRO (potro(f, m, rng[, mut])): SEMPRE 42 chamadas de rng, com ou sem mutação:
+ *   por gene, na ordem de GameData.PELAGEM.loci, 5 chamadas: alelo da égua (< 0,5 ⇒ o 1º), alelo do garanhão, porta da
+ *   mutação (< PELAGEM.mutacao), qual alelo muda (< 0,5 ⇒ o da égua) e o alelo novo (pelas frequências; pode cair o mesmo);
+ *   tom, 2 chamadas: porta da mutação e o valor (com mutação floor(u · 3); sem, < 0,5 ⇒ o da égua, senão o do garanhão).
+ *
+ * FENÓTIPO (fenotipo(genes, elemento) → { nome, familia, receita }): o que se vê, por regra fixa. Precedência: tordilho >
+ * encantada (m/m) > creme duplo > creme simples (alazão e castanho) > dun > base pelo tom; prata e crina clara por cima da
+ * base; a crina elemental (N/m ou m/m) vale em qualquer uma, tordilho incluído. Elemento fora de fogo/água/grama: sem encanto.
+ * RECEITA (só cores da Resurrect 64): { chave, coat, mane, rampa: [luz, base, sombra, sombra funda],
+ *   pontas: { rampa: [4 tons], alto } | null   (o "calçado" da cor das pontas: da junta para baixo, tau ≥ 2 − alto),
+ *   rodado: [4 tons] | null                     (as rodas do tordilho rodado, 1 degrau acima da pelagem),
+ *   focinho: cor | null }                       (o focinho rosado dos cremes duplos)
+ * PALETTE do potro (paletaDe): a cor de livro da pelagem — coat = a base da rampa, coatShade = a sombra, mane e accent.
+ *
+ * QUEM TEM GENES: só o potro nascido a partir desta versão (campo `genes` no save, opcional). receitaDe(cavalo) devolve a
+ * receita SÓ para ele; cavalo sem `genes` é desenhado pela `palette` para sempre. genesDe(cavalo), para cruzar e para o
+ * nome da pelagem: os dele → os fixos do modelo do catálogo (GameData.PELAGEM.catalogo, por templateId ou id; o id do rival
+ * '<modelo>-b<n>' vale pelo modelo) → a LEITURA DA PALETA (lerPaleta: a cor vai para a mais próxima da Resurrect 64 e é
+ * classificada por claridade, croma e matiz no CIELAB; o alelo que a cor não mostra sai do hash da chave do cavalo:
+ * mulberry32(FNV-1a(chave) ^ 0x50454C41), 1 chamada por gene na ordem dos loci) → sem paleta, genes do rebanho pelo hash
+ * (mulberry32(FNV-1a(chave) ^ 0x50454C42) em selvagem()). A leitura nunca é gravada.
+ */
+(function (root) {
+  'use strict';
+
+  var G = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
+    ? require('./data.js') : root.GameData;
+  var S = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
+    ? require('./sim.js') : root.RaceSim;
+
+  var LOCI = G.PELAGEM.loci, MUT = G.PELAGEM.mutacao, TONS = G.PELAGEM.tons;
+  var POR_ID = {};
+  LOCI.forEach(function (l) { POR_ID[l.id] = l; });
+
+  function sorteia(l, u) { return u < l.freq[0] ? l.alelos[0] : l.alelos[1]; }
+  function ordena(l, a, b) { return l.alelos.indexOf(a) <= l.alelos.indexOf(b) ? [a, b] : [b, a]; }
+
+  /** Genes válidos → cópia normalizada (alelos na ordem do gene, só os campos dos genes); senão null. */
+  function sanear(g) {
+    if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
+    var out = {}, i, l, p;
+    for (i = 0; i < LOCI.length; i++) {
+      l = LOCI[i]; p = g[l.id];
+      if (!Array.isArray(p) || p.length !== 2 || l.alelos.indexOf(p[0]) < 0 || l.alelos.indexOf(p[1]) < 0) return null;
+      out[l.id] = ordena(l, p[0], p[1]);
+    }
+    if (typeof g.tom !== 'number' || Math.floor(g.tom) !== g.tom || g.tom < 0 || g.tom >= TONS) return null;
+    out.tom = g.tom;
+    return out;
+  }
+  function validos(g) { return sanear(g) !== null; }
+  function texto(g) { return LOCI.map(function (l) { return g[l.id][0] + '/' + g[l.id][1]; }).join(' ') + ' tom' + g.tom; }
+
+  /** Genes de um cavalo do rebanho (2 chamadas por gene + 1 do tom). */
+  function selvagem(rng) {
+    var g = {};
+    LOCI.forEach(function (l) { var a = sorteia(l, rng()), b = sorteia(l, rng()); g[l.id] = ordena(l, a, b); });
+    g.tom = Math.floor(rng() * TONS);
+    return g;
+  }
+
+  /** Os genes do potro de f (égua) e m (garanhão): sempre 42 chamadas de rng (ver o cabeçalho). mut: a taxa de mutação
+   * (padrão GameData.PELAGEM.mutacao). */
+  function potro(f, m, rng, mut) {
+    var g = {}, MU = mut == null ? MUT : mut, i, l;
+    for (i = 0; i < LOCI.length; i++) {
+      l = LOCI[i];
+      var a = f[l.id][rng() < 0.5 ? 0 : 1], b = m[l.id][rng() < 0.5 ? 0 : 1], porta = rng(), qual = rng(), novo = sorteia(l, rng());
+      if (porta < MU) { if (qual < 0.5) a = novo; else b = novo; }
+      g[l.id] = ordena(l, a, b);
+    }
+    var p = rng(), q = rng();
+    g.tom = p < MU ? Math.min(TONS - 1, Math.floor(q * TONS)) : (q < 0.5 ? f.tom : m.tom);
+    return g;
+  }
+
+  // ------------------------------------------------------------------ fenótipo: nome e receita de desenho
+  // as rampas [luz, base, sombra, sombra funda], todas da Resurrect 64 (a tabela da spec, §5)
+  var RAMPAS = {
+    castanho: [['#e6904e', '#cd683d', '#9e4539', '#6e2727'], ['#cd683d', '#9e4539', '#6e2727', '#45293f'], ['#9e4539', '#6e2727', '#45293f', '#45293f']],
+    alazao: [['#e6904e', '#cd683d', '#9e4539', '#6e2727'], ['#ea4f36', '#b33831', '#6e2727', '#45293f'], ['#9e4539', '#6e2727', '#45293f', '#45293f']],
+    preto: ['#625565', '#3e3546', '#2e222f', '#2e222f'],
+    ouro: ['#fdcbb0', '#fbb954', '#e6904e', '#cd683d'],          // palomino e baio
+    ouroEscuro: ['#fbb954', '#e6904e', '#cd683d', '#9e4539'],    // palomino escuro, baio escuro e gateado ruivo
+    brancoQuente: ['#ffffff', '#ffffff', '#fdcbb0', '#fca790'],  // cremelo, perlino, creme fumaça
+    gateado: ['#c7dcd0', '#ab947a', '#966c6c', '#694f62'],
+    lobuno: ['#9babb2', '#7f708a', '#625565', '#3e3546'],
+    prata: ['#966c6c', '#694f62', '#45293f', '#2e222f'],
+    ferro: ['#7f708a', '#625565', '#3e3546', '#2e222f'],
+    rodado: ['#9babb2', '#7f708a', '#625565', '#3e3546'],
+    rodas: ['#c7dcd0', '#9babb2', '#7f708a', '#625565'],
+    brancoFrio: ['#ffffff', '#ffffff', '#c7dcd0', '#9babb2'],     // tordilho claro
+    fogo: [['#f68181', '#e83b3b', '#ae2334', '#7a3045'], ['#e83b3b', '#ae2334', '#7a3045', '#45293f'], ['#ae2334', '#7a3045', '#45293f', '#45293f']],
+    agua: [['#8fd3ff', '#4d9be6', '#4d65b4', '#484a77'], ['#4d9be6', '#4d65b4', '#484a77', '#323353'], ['#4d65b4', '#484a77', '#323353', '#2e222f']],
+    grama: [['#b2ba90', '#92a984', '#547e64', '#374e4a'], ['#92a984', '#547e64', '#374e4a', '#313638'], ['#547e64', '#374e4a', '#313638', '#313638']]
+  };
+  var PONTAS = {
+    pretas: ['#625565', '#3e3546', '#2e222f', '#2e222f'],
+    chocolate: ['#966c6c', '#694f62', '#45293f', '#2e222f'],
+    creme: ['#fdcbb0', '#fdcbb0', '#fca790', '#e6904e'],
+    ruivas: ['#cd683d', '#9e4539', '#6e2727', '#45293f'],
+    cinza: ['#7f708a', '#625565', '#3e3546', '#2e222f'],
+    cinzaClaras: ['#c7dcd0', '#c7dcd0', '#9babb2', '#7f708a']
+  };
+  // até onde as pontas sobem (como o calçado: tau ≥ 2 − alto; 1 = joelho/cotovelo, 2 = jarrete/boleto de cima)
+  var PONTAS_ALTO = 0.28, PONTAS_TORDILHO = 0.10, PONTAS_CLARO = 0;
+  var CRINA_ELEM = { fogo: '#f79617', agua: '#8fd3ff', grama: '#91db69' };
+  var ELEM_NOME = { fogo: 'fogo', agua: 'água', grama: 'grama' };
+  var CRINA_ALAZAO = ['#9e4539', '#6e2727', '#45293f'];
+  var DETALHE = '#ab947a';   // o accent da palette de livro (a cor do casco claro, sob calçado)
+
+  function doses(g, id, a) { return (g[id][0] === a ? 1 : 0) + (g[id][1] === a ? 1 : 0); }
+
+  function fenotipo(g, element) {
+    var base = doses(g, 'E', 'e') === 2 ? 'alazao' : (doses(g, 'A', 'A') > 0 ? 'castanho' : 'preto');
+    var cr = doses(g, 'C', 'C'), dun = doses(g, 'D', 'D') > 0, gris = doses(g, 'G', 'G') > 0, prata = doses(g, 'Z', 'Z') > 0 && base !== 'alazao';
+    var el = CRINA_ELEM[element] ? element : null, enc = el ? doses(g, 'M', 'm') : 0, flax = doses(g, 'F', 'f') === 2, tom = g.tom;
+    var nome, familia, rampa, mane, pontas = null, alto = PONTAS_ALTO, rodado = null, focinho = null;
+
+    if (gris) {
+      familia = 'Tordilho';
+      if (tom === 2) { nome = 'Tordilho ferro'; rampa = RAMPAS.ferro; mane = '#3e3546'; pontas = PONTAS.pretas; alto = PONTAS_TORDILHO; }
+      else if (tom === 1) { nome = 'Tordilho rodado'; rampa = RAMPAS.rodado; mane = '#625565'; pontas = PONTAS.cinza; alto = PONTAS_TORDILHO; rodado = RAMPAS.rodas; }
+      else { nome = 'Tordilho claro'; rampa = RAMPAS.brancoFrio; mane = '#c7dcd0'; pontas = PONTAS.cinzaClaras; alto = PONTAS_CLARO; }
+    } else if (enc === 2) {
+      familia = 'Encantada';
+      nome = 'Encantada' + (tom === 0 ? ' clara' : tom === 2 ? ' escura' : '') + ' (' + ELEM_NOME[el] + ')';
+      rampa = RAMPAS[el][tom]; mane = CRINA_ELEM[el];
+    } else {
+      if (cr === 2) {
+        nome = familia = base === 'alazao' ? 'Cremelo' : base === 'castanho' ? 'Perlino' : 'Creme fumaça';
+        rampa = RAMPAS.brancoQuente; focinho = '#fca790'; mane = base === 'alazao' ? '#ffffff' : '#fdcbb0';
+        if (base !== 'alazao') pontas = PONTAS.creme;
+      } else if (cr === 1 && base !== 'preto') {
+        familia = base === 'alazao' ? 'Palomino' : 'Baio';
+        nome = familia + (tom === 2 ? ' escuro' : '');
+        rampa = tom === 2 ? RAMPAS.ouroEscuro : RAMPAS.ouro;
+        mane = base === 'alazao' ? '#ffffff' : '#2e222f';
+        if (base === 'castanho') pontas = PONTAS.pretas;
+      } else if (dun) {
+        nome = familia = base === 'castanho' ? 'Gateado' : base === 'preto' ? 'Lobuno' : 'Gateado ruivo';
+        rampa = base === 'castanho' ? RAMPAS.gateado : base === 'preto' ? RAMPAS.lobuno : RAMPAS.ouroEscuro;
+        mane = base === 'alazao' ? '#9e4539' : '#2e222f';
+        pontas = base === 'alazao' ? PONTAS.ruivas : PONTAS.pretas;
+      } else if (base === 'alazao') {
+        familia = 'Alazão'; nome = ['Alazão claro', 'Alazão', 'Alazão tostado'][tom]; rampa = RAMPAS.alazao[tom]; mane = CRINA_ALAZAO[tom];
+      } else if (base === 'castanho') {
+        familia = 'Castanho'; nome = ['Castanho claro', 'Castanho', 'Castanho zaino'][tom]; rampa = RAMPAS.castanho[tom]; mane = '#2e222f'; pontas = PONTAS.pretas;
+      } else { nome = familia = 'Preto'; rampa = RAMPAS.preto; mane = '#2e222f'; }
+      // prata: crina prateada em castanho e preto (no preto liso, o corpo chocolate); nos cremes duplos não aparece
+      if (prata && cr < 2) {
+        if (base === 'preto' && !dun) { nome = familia = 'Prata'; rampa = RAMPAS.prata; }
+        else { nome += ' prateado'; if (pontas) pontas = PONTAS.chocolate; }
+        mane = '#c7dcd0';
+      }
+      // crina clara: só no alazão sem creme (no palomino a crina já é branca)
+      if (flax && base === 'alazao' && cr === 0 && !enc) { mane = '#fbb954'; nome += ' de crina clara'; }
+    }
+    if (enc >= 1) { mane = CRINA_ELEM[el]; if (enc === 1 || gris) nome += ' de crina de ' + ELEM_NOME[el]; }
+
+    var receita = { chave: '', coat: rampa[1], mane: mane, rampa: rampa.slice(), pontas: pontas ? { rampa: pontas.slice(), alto: alto } : null,
+      rodado: rodado ? rodado.slice() : null, focinho: focinho };
+    receita.chave = [receita.rampa.join(''), mane, pontas ? pontas.join('') + '@' + alto : '-', rodado ? rodado.join('') : '-', focinho || '-'].join('|').replace(/#/g, '');
+    return { nome: nome, familia: familia, receita: receita };
+  }
+  /** A palette de livro de um fenótipo (o que o save guarda em `palette`). */
+  function paletaDe(fen) {
+    var r = fen.receita;
+    return { coat: r.coat, coatShade: r.rampa[2], mane: r.mane, accent: DETALHE };
+  }
+
+  // ------------------------------------------------------------------ leitura dos cavalos antigos: palette → genes
+  var MESTRA = ('2e222f 3e3546 625565 966c6c ab947a 694f62 7f708a 9babb2 c7dcd0 ffffff 6e2727 b33831 ea4f36 f57d4a ae2334 ' +
+    'e83b3b fb6b1d f79617 f9c22b 7a3045 9e4539 cd683d e6904e fbb954 4c3e24 676633 a2a947 d5e04b fbff86 165a4c 239063 1ebc73 ' +
+    '91db69 cddf6c 313638 374e4a 547e64 92a984 b2ba90 0b5e65 0b8a8f 0eaf9b 30e1b9 8ff8e2 323353 484a77 4d65b4 4d9be6 8fd3ff ' +
+    '45293f 6b3e75 905ea9 a884f3 eaaded 753c54 a24b6f cf657f ed8099 831c5d c32454 f04f78 f68181 fca790 fdcbb0').split(' ').map(function (h) { return '#' + h; });
+  function hex6(c) {
+    if (typeof c !== 'string') return null;
+    c = c.toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(c)) return c;
+    if (/^#[0-9a-f]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    return null;
+  }
+  function lab(hex) {
+    var v = [1, 3, 5].map(function (i) { var c = parseInt(hex.substr(i, 2), 16) / 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; });
+    var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    var x = f((v[0] * 0.4124 + v[1] * 0.3576 + v[2] * 0.1805) / 0.95047), y = f(v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722), z = f((v[0] * 0.0193 + v[1] * 0.1192 + v[2] * 0.9505) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  var MESTRA_LAB = null, mestraCache = {};
+  function naMestra(hex) {
+    if (mestraCache[hex]) return mestraCache[hex];
+    if (!MESTRA_LAB) MESTRA_LAB = MESTRA.map(lab);
+    var a = lab(hex), md = Infinity, best = null;
+    for (var i = 0; i < MESTRA_LAB.length; i++) {
+      var b = MESTRA_LAB[i], d = (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]);
+      if (d < md) { md = d; best = MESTRA[i]; }
+    }
+    return (mestraCache[hex] = best);
+  }
+  function lch(hex) { var l = lab(hex); return { L: l[0], C: Math.sqrt(l[1] * l[1] + l[2] * l[2]), h: Math.atan2(l[2], l[1]) * 180 / Math.PI }; }
+  // as cores de livro que a regra geral leria errado (o carmim da encantada de fogo é quente como o alazão; o musgo escuro
+  // e o chocolate da prata são quase neutros)
+  var EXATAS = {
+    '#e83b3b': { enc: 1, tom: 0 }, '#ae2334': { enc: 1, tom: 1 }, '#7a3045': { enc: 1, tom: 2 }, '#374e4a': { enc: 1, tom: 2 },
+    '#694f62': { preto: 1, prata: 1 }
+  };
+  // a cor da pelagem (já na mestra) pelo CIELAB (L claridade, C croma, h matiz em graus): natural quente (alazão,
+  // castanho, creme, dun), neutra (tordilho), preta ou fora das naturais (encantada)
+  function classe(c) {
+    if (EXATAS[c]) return EXATAS[c];
+    var k = lch(c), quente = k.h >= 0 && k.h <= 100 && k.C >= 15;
+    if (quente) {
+      if (k.L >= 83) return { cr: 2, tom: 1 };
+      if (k.L >= 66 && k.h >= 55) return { cr: 1, tom: k.L >= 75 ? 1 : 2 };
+      if (k.C < 24) return k.L >= 45 ? { dun: 1, tom: 1 } : { tom: 2 };
+      return { tom: k.L >= 50 ? 0 : k.L >= 34 ? 1 : 2, ruivo: k.C >= 58 ? 1 : 0 };
+    }
+    if (k.L <= 27 || (k.C < 17 && k.L < 34)) return { preto: 1 };
+    if (k.C < 17) return { gris: 1, tom: k.L >= 60 ? 0 : k.L >= 45 ? 1 : 2 };
+    return { enc: 1, tom: k.L >= 60 ? 0 : k.L >= 40 ? 1 : 2 };
+  }
+  // crina natural: neutra (preta, cinza, branca), escura ou quente sem ser o amarelo/laranja vivo dos elementos
+  function crinaNatural(m) { var k = lch(m); return k.C < 17 || k.L < 30 || (k.h >= 0 && k.h <= 100 && !(k.C >= 70 && k.h >= 45)); }
+  function fnv(str) { var h = 0x811c9dc5; str = String(str); for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // o 2º alelo de um fenótipo dominante: heterozigoto com a probabilidade do rebanho, 2pq / (p² + 2pq)
+  function dom(l, u) { var p = l.freq[0], q = 1 - p; return u < (2 * p * q) / (p * p + 2 * p * q) ? [l.alelos[0], l.alelos[1]] : [l.alelos[0], l.alelos[0]]; }
+
+  /** Os genes que a paleta de um cavalo antigo indica: { genes, coat, mane } (coat e mane já na Resurrect 64). chave: o
+   * uid ou o id do cavalo — o alelo escondido sai do hash dela, sempre o mesmo. */
+  function lerPaleta(pal, chave) {
+    var r = S.mulberry32(fnv(chave) ^ 0x50454C41), u = {};
+    LOCI.forEach(function (l) { u[l.id] = r(); });
+    pal = pal || {};
+    var c = naMestra(hex6(pal.coat) || '#9e4539'), m = naMestra(hex6(pal.mane) || c), sombra = hex6(pal.coatShade), info = classe(c), km = lch(m);
+    // branco puro: creme duplo se a sombra é quente, senão tordilho claro
+    if (c === '#ffffff') { var ks = sombra ? lch(naMestra(sombra)) : null; info = ks && ks.h >= 0 && ks.h <= 100 && ks.C >= 15 ? { cr: 2, tom: 1 } : { gris: 1, tom: 0 }; }
+    var crinaNat = crinaNatural(m), crinaPreta = km.L < 30 && km.C < 15, enc = !!info.enc, g = {};
+    if (info.preto) { g.E = dom(POR_ID.E, u.E); g.A = ['a', 'a']; }
+    else if (info.gris) { g.E = dom(POR_ID.E, u.E); g.A = dom(POR_ID.A, u.A); }   // a base do tordilho não se vê: castanho, a mais comum
+    else if (info.cr === 2 ? m !== '#ffffff' && crinaNat
+      : (crinaPreta && !info.ruivo) || (!crinaNat && (info.dun || (!info.ruivo && !info.cr && u.A < 0.6)))) {
+      // crina preta = castanho; a crina elemental não diz se é alazão ou castanho: dun → castanho; o resto, 60% castanho pelo hash
+      g.E = dom(POR_ID.E, u.E); g.A = dom(POR_ID.A, r());
+    } else { g.E = ['e', 'e']; g.A = u.A < 0.3 ? ['A', 'A'] : u.A < 0.8 ? ['A', 'a'] : ['a', 'a']; }
+    g.C = info.cr === 2 ? ['C', 'C'] : info.cr === 1 ? ['n', 'C'] : ['n', 'n'];
+    g.D = info.dun ? ['n', 'D'] : ['n', 'n'];
+    g.G = info.gris ? ['n', 'G'] : ['n', 'n'];
+    g.Z = info.prata || (!enc && g.E[0] === 'E' && !info.gris && !info.cr && km.L > 70 && crinaNat) ? ['n', 'Z'] : ['n', 'n'];
+    g.F = g.E[0] === 'e' && km.L > 60 && crinaNat && !info.cr && !enc ? ['f', 'f'] : (u.F < 0.5 ? ['F', 'f'] : ['F', 'F']);
+    g.M = enc ? ['m', 'm'] : !crinaNat ? ['N', 'm'] : ['N', 'N'];   // o encanto não se esconde: crina natural = N/N
+    g.tom = info.tom == null ? 1 : info.tom;
+    return { genes: sanear(g), coat: c, mane: m };
+  }
+
+  function chaveDe(h) { return h.uid != null ? h.uid : (h.id != null ? h.id : h.name); }
+  /** Os genes de um cavalo (cópia): os dele; senão os do modelo do catálogo; senão a leitura da paleta; senão do rebanho. */
+  function genesDe(h) {
+    h = h || {};
+    var g = sanear(h.genes), cat = G.PELAGEM.catalogo || {}, chave = chaveDe(h);
+    if (g) return g;
+    if (h.templateId != null && cat[h.templateId]) g = sanear(cat[h.templateId]);
+    if (!g && h.id != null) { var id = String(h.id).replace(/-b\d+$/, ''); if (cat[id]) g = sanear(cat[id]); }
+    if (g) return g;
+    if (h.palette && typeof h.palette === 'object' && hex6(h.palette.coat)) return lerPaleta(h.palette, chave).genes;
+    return selvagem(S.mulberry32(fnv(chave) ^ 0x50454C42));
+  }
+  var fenCache = {}, fenN = 0;
+  function fenotipoDe(genes, element) {
+    var k = texto(genes) + '|' + element, f = fenCache[k];
+    if (!f) { if (fenN >= 512) { fenCache = {}; fenN = 0; } f = fenCache[k] = fenotipo(genes, element); fenN++; }
+    return f;
+  }
+  /** A receita de desenho de um cavalo: só para quem tem `genes` próprios válidos; senão null (desenhado pela palette).
+   * O mesmo objeto para os mesmos genes e elemento (não alterar). */
+  function receitaDe(h) {
+    if (!h || !h.genes) return null;
+    var g = sanear(h.genes);
+    return g ? fenotipoDe(g, h.element).receita : null;
+  }
+  /** O nome da pelagem de um cavalo (com genes próprios, do catálogo ou lidos da paleta). */
+  function nomeDe(h) { return h ? fenotipoDe(genesDe(h), h.element).nome : ''; }
+
+  var Genes = {
+    LOCI: LOCI, MUT: MUT, TONS: TONS, RAMPAS: RAMPAS, PONTAS: PONTAS, CRINA_ELEM: CRINA_ELEM,
+    sanear: sanear, validos: validos, texto: texto, selvagem: selvagem, potro: potro,
+    fenotipo: fenotipo, paletaDe: paletaDe, lerPaleta: lerPaleta, classe: classe, naMestra: naMestra,
+    genesDe: genesDe, receitaDe: receitaDe, nomeDe: nomeDe
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = Genes;
+  else root.Genes = Genes;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
 /* src/breed.js */
 /*
  * MMORPG Horse — cruzamento (protótipo descartável). Spec: docs/superpowers/specs/2026-11-06-cruzamento-design.md
@@ -4365,7 +4723,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *      de índice (garantidas, sem reposição); 1 chamada (< skillInherit) por candidata restante, na
  *      ordem égua→garanhão; corte em skillSlots; preenchimento até bornSkills: 1 chamada de índice cada.
  *   7. nome (1 chamada: índice em FOAL_NAMES)
- *   8. paleta (1 chamada t = 0,3 + 0,4·rng(), só se os dois pais têm paleta)
+ *   8. paleta (1 chamada, só se os dois pais têm paleta). Desde as pelagens genéticas (2026-12-07) o valor não é mais
+ *      usado — a antiga mistura das cores dos pais (hexMix) saiu, e a `palette` do potro é a cor de livro da pelagem dele
+ *      (passo 11) —, mas a chamada continua sendo consumida nas mesmas condições, para os passos 1 a 7 e o que vier
+ *      depois na sequência principal ficarem idênticos.
  *   9. marcas (sequência própria, mulberry32(hash2(seedBase>>>0, 0x4D410000 + breedCounter)); não muda os passos 1–8):
  *      por gene, na ordem cara, patas, corpo, 2 chamadas: 1ª < GameData.MARCAS.mutacao ⇒ mutação; 2ª com mutação é o índice
  *      uniforme na lista do gene; sem mutação, < 0,5 ⇒ gene da égua, senão do garanhão. Pai sem marcas válidas vale pelo
@@ -4374,6 +4735,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *      2 chamadas: 1ª < GameData.PORTES.mutacao ⇒ mutação; 2ª com mutação é o índice uniforme em PORTES.valores; sem mutação,
  *      < 0,5 ⇒ porte da égua, senão do garanhão. Pai sem porte válido vale pelo modelo do catálogo (templateId) ou por
  *      porteDoId(uid): hash2(hashChave(chave), 0x504F5254) → mulberry32 → 1 sorteio.
+ *  11. pelagem (sequência própria, mulberry32(hash2(seedBase>>>0, 0x50454C00 + breedCounter)); não muda os passos 1–10, vem
+ *      depois): Genes.potro(genes da égua, genes do garanhão, rng), SEMPRE 42 chamadas — por gene, na ordem de
+ *      GameData.PELAGEM.loci (E, A, C, D, G, Z, F, M), 5 chamadas: alelo da égua (< 0,5 ⇒ o 1º), alelo do garanhão, porta
+ *      da mutação (< PELAGEM.mutacao), qual alelo muda (< 0,5 ⇒ o da égua) e o alelo novo (pelas frequências do rebanho);
+ *      depois o tom, 2 chamadas: porta da mutação e o valor (com mutação floor(u·3); sem, < 0,5 ⇒ o da égua). Pai sem
+ *      `genes` válidos vale por Genes.genesDe: os fixos do modelo do catálogo (templateId ou id), senão a leitura da
+ *      paleta dele (o alelo escondido sai do hash do uid), senão genes do rebanho pelo hash. O potro guarda `genes` e a
+ *      `palette` = Genes.paletaDe(fenótipo): a cor de livro, sempre na Resurrect 64. Só desenho: nada de status ou Poder.
  * (v3: saiu o antigo passo 5, uma chamada por status para o status base; o piso de genética por
  * estrela saiu sem mudar o número de chamadas.)
  */
@@ -4384,6 +4753,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ? require('./data.js') : root.GameData;
   var S = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
     ? require('./sim.js') : root.RaceSim;
+  var GN = (typeof require === 'function' && typeof module !== 'undefined' && module.exports)
+    ? require('./genes.js') : root.Genes;
 
   var TUNING = {
     // colunas: 1 abaixo, igual, 1 acima, 2 acima (percentuais)
@@ -4535,18 +4906,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return true;
   }
 
-  var PAL_KEYS = ['coat', 'coatShade', 'mane', 'accent'];
-
-  function hexMix(a, b, t) {
-    var out = '#';
-    for (var i = 0; i < 3; i++) {
-      var ca = parseInt(a.substr(1 + i * 2, 2), 16), cb = parseInt(b.substr(1 + i * 2, 2), 16);
-      var v = Math.round(ca + (cb - ca) * t);
-      out += (v < 16 ? '0' : '') + v.toString(16);
-    }
-    return out;
-  }
-
   // Elemento do potro. Pais válidos: igual ao de sempre (1 chamada só se diferem). Um pai com
   // elemento fora de GameData.ELEMENTS: fica o do outro, sem chamada. Os dois inválidos: 1 chamada
   // escolhe entre os elementos do catálogo (ordem de Object.keys).
@@ -4665,6 +5024,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return pick < 0.5 ? porteDePai(opts.f) : porteDePai(opts.m);
   }
 
+  // ---- pelagem (spec 2026-12-07-pelagens-geneticas-design §3): os genes do potro, pela sequência própria do passo 11 ----
+  function rollGenes(opts) {
+    var r = S.mulberry32(S.hash2(opts.seedBase >>> 0, 0x50454C00 + opts.breedCounter));
+    return GN.potro(GN.genesDe(opts.f), GN.genesDe(opts.m), r);
+  }
+
   function foal(opts) {
     var f = opts.f, m = opts.m, breedCounter = opts.breedCounter;
     var rng = S.mulberry32(S.hash2(opts.seedBase >>> 0, 0xB0B0 + breedCounter));
@@ -4728,17 +5093,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // 7. nome
     var name = G.FOAL_NAMES[Math.floor(rng() * G.FOAL_NAMES.length)];
 
-    // 8. paleta
-    var palette = null;
-    if (f.palette && m.palette) {
-      var t = 0.3 + 0.4 * rng();
-      palette = {};
-      for (i = 0; i < PAL_KEYS.length; i++) palette[PAL_KEYS[i]] = hexMix(f.palette[PAL_KEYS[i]], m.palette[PAL_KEYS[i]], t);
-    } else if (f.palette || m.palette) {
-      var src = f.palette || m.palette;
-      palette = {};
-      for (i = 0; i < PAL_KEYS.length; i++) palette[PAL_KEYS[i]] = src[PAL_KEYS[i]];
-    }
+    // 8. paleta: a chamada da antiga mistura continua sendo consumida (ver o cabeçalho); a cor sai dos genes, no passo 11
+    if (f.palette && m.palette) rng();
+
+    // 11. pelagem (sequência própria): os genes do potro e a cor de livro deles
+    var genes = rollGenes(opts), palette = GN.paletaDe(GN.fenotipo(genes, element));
 
     return {
       uid: 'm' + opts.nextUid, templateId: null, name: name, especie: 'cavalo', element: element, rarity: rarity, grau: grau, sex: sex,
@@ -4746,7 +5105,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       parents: { f: { uid: f.uid || null, name: f.name }, m: { uid: m.uid || null, name: m.name } },
       born: breedCounter,
       marcas: rollMarcas(opts),
-      porte: rollPorte(opts)
+      porte: rollPorte(opts),
+      genes: genes
     };
   }
 
@@ -5275,8 +5635,22 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // ROSILHO (2026-12-07; o id "ruao"): o corpo passa para a RAMPA DO RUÃO (rampaRuao(cor da pelagem): a neutra quente
   //   da Resurrect 64 — rosilho — ou, com a pelagem preta, escura ou fria, a neutra fria — azulego), no degrau que a
   //   pelagem tem em cada pixel (luz, base, sombra, sombra funda). A cabeça (da junta neck_mid para a frente) e as
-  //   pernas de TAU_ROSILHO para baixo ficam na cor de base; a passagem são FAIXA_ROSILHO px de xadrez de 1 px por
-  //   dentro do próprio membro. Nada de pelo branco solto nem de bloco: o ruão é tom, não textura.
+  //   pernas de TAU_ROSILHO para baixo ficam na cor de base; a divisa é uma FRANJA EM DENTES (pelagens, onda 1,
+  //   2026-12-07; antes eram 3 px de xadrez de 1 px): dentes de 2 px de largura e 0 a FAIXA_ROSILHO px de altura, na
+  //   sequência fixa DENTES_ROSILHO, presos ao osso (a posição do dente é a distância ao osso, de 2 em 2 px) — desenho,
+  //   não ruído. Nada de pelo branco solto, de xadrez nem de bloco: o ruão é tom, não textura.
+  // PONTAS (pelagens genéticas, onda 1; opc.pelagem.pontas = { rampa, alto }): o "calçado" da cor das pontas (pretas no
+  //   castanho, no baio e no gateado; chocolate nos prateados; cinza no tordilho) nas 4 pernas, pela mesma junta e pelo
+  //   mesmo rótulo de perna dos calçados: do casco até tau = 2 − alto, no degrau que a pelagem tem em cada pixel. O
+  //   calçado branco fica por cima; na perna em que ele chega a menos de PONTAS_FOLGA do alto das pontas, elas não
+  //   aparecem (sobraria um fio escuro de 1 px acima da meia).
+  // RODADO (o tordilho rodado; opc.pelagem.rodado = a rampa das rodas): CARIMBOS inteiros de 4 a 8 px (FORMAS_RODA), 1
+  //   degrau acima do tom que a pelagem tem ali (a roda inteira num tom só: o degrau mais comum dos pixels dela; no
+  //   empate, o mais claro), presos a pontos fixos do (U, V) do tronco: uma grade hexagonal de passo
+  //   RODADO.passo com tremor (rodasDe(semente): rng = mulberry32(hash2(semente, 0x524F4441)), 4 chamadas por ponto —
+  //   tremor em U, tremor em V, a densidade e a forma). Como as pintas da manta: cada roda vai para o pixel do corpo
+  //   mais perto do ponto dela e só entra INTEIRA, a 1 px ou mais de outra roda. Nunca 1 px, nunca xadrez. O branco das
+  //   marcas, as pontas e o rosilho ficam por cima (cavalo rosilho não mostra as rodas).
   // CARA: estrela e listra como antes (zonas pela âncora do focinho); a frente vira a FAIXA DO CHANFRO: os pixels de cara
   //   a até FRENTE_PX px (×1,5 no 96) do perfil da frente da cabeça (o lado de cima do osso head → muzzle).
   // BRANCO em 4 tons da Resurrect 64 (BRANCOS), seguindo a luz da pelagem: malha = sombra que a pelagem tem ali (luz/base
@@ -5288,10 +5662,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // camadaPelagem(idx, w, h, ancora, marcas, semente, dados, opc) → Uint8Array (códigos PELAGEM_COD):
   //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (o pintado de antes; a manta não usa) · 6 casco escuro · 7 focinho
   //   escuro · 8 casco claro (a cor de detalhe, sob calçado) · 9 casco claro da perna de lá · 10–13 o ruão nos degraus
-  //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js).
+  //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js) · 14–17 as pontas e
+  //   18–21 as rodas do rodado, nos mesmos 4 degraus (as cores saem da receita da pelagem, Genes.fenotipo).
   //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
   //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
-  //   sombreados do sprites.js, para os tons), tomLonge }. Sem marcas, sem dados ou sem âncora: camada vazia.
+  //   sombreados do sprites.js, para os tons), tomLonge, pelagem (a receita das pelagens genéticas: só pontas e rodado
+  //   são lidos aqui) }. Sem marcas, sem dados ou sem âncora: camada vazia.
   var PERNAS = [
     { id: 0, nome: 'traseira de perto', j: ['near_hind_hip', 'near_hind_knee', 'near_hind_ankle', 'near_hind_hoof'], longe: 0, frente: 0 },
     { id: 1, nome: 'dianteira de perto', j: ['near_front_shoulder', 'near_front_elbow', 'near_front_wrist', 'near_front_hoof'], longe: 0, frente: 1 },
@@ -5309,7 +5685,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var CALCADO_BAIXO = -0.5, CALCADO_ALTO = 0.22;
   var CALCADOS = [null, [CALCADO_BAIXO, null, CALCADO_BAIXO, null], [CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO],
     [CALCADO_ALTO, null, CALCADO_ALTO, null], [CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO]];
-  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10 };
+  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10, pontas: 14, rodado: 18 };
+  var PONTAS_FOLGA = 0.25;   // em tau: o calçado branco a menos disso do alto das pontas esconde as pontas da perna
   var FRENTE_PX = 2;   // largura da faixa do chanfro (px a 64; ×1,5 no 96)
 
   function degrau01(z) { z = z < 0 ? 0 : z > 1 ? 1 : z; return z * z * (3 - 2 * z); }
@@ -5571,6 +5948,95 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // onde a perna volta à cor de base (1 = joelho/cotovelo, 2 = jarrete), onde o pescoço volta (0 = a junta neck_mid, a
   // garganta; 1 = a nuca) e a largura da passagem, em px
   var TAU_ROSILHO = 1.35, GARGANTA_ROSILHO = 0, FAIXA_ROSILHO = 3;
+  // a franja da divisa do rosilho: a altura (px, 0 a FAIXA_ROSILHO) de cada dente de 2 px de largura, em sequência fixa
+  var DENTES_ROSILHO = [0, 2, 1, 3, 0, 2, 3, 1, 0, 1, 3, 2], DENTE_LARGURA = 2;
+  function denteRosilho(lado) { return DENTES_ROSILHO[mod(Math.floor((lado + 40) / DENTE_LARGURA), DENTES_ROSILHO.length)]; }
+  // distância de (px, py) ao segmento a–b, a posição ao longo dele SEM prender (tl: < 0 antes de a, > 1 depois de b), o
+  // comprimento dele e o lado (a distância com sinal à reta do osso, em px)
+  function ossoSeg(px, py, a, b) {
+    var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1e-9, len = Math.sqrt(l2), t = ((px - a[0]) * vx + (py - a[1]) * vy) / l2;
+    var tc = t < 0 ? 0 : t > 1 ? 1 : t, dx = px - a[0] - tc * vx, dy = py - a[1] - tc * vy;
+    return { d: Math.sqrt(dx * dx + dy * dy), t: tc, tl: t, len: len, lado: (-(px - a[0]) * vy + (py - a[1]) * vx) / len };
+  }
+  // Tira os pedaços pequenos de uma máscara de classes sobre a pelagem: o grupo 4-conexo (de "na máscara" ou de "fora
+  // dela") com menos de `min` px que encosta na outra classe passa para a classe vizinha mais comum. Duas passadas.
+  function limparClasses(m, idx, w, h, min) {
+    var n = w * h, dl = [-1, 1, -w, w];
+    for (var passo = 0; passo < 2; passo++) {
+      var visto = new Uint8Array(n);
+      for (var i = 0; i < n; i++) {
+        if (!pelagem(idx[i]) || visto[i]) continue;
+        var cl = m[i] ? 1 : 0, px = [], pilha = [i], viz = {}, algum = false; visto[i] = 1;
+        while (pilha.length) {
+          var j = pilha.pop(), jx = j % w; px.push(j);
+          for (var e = 0; e < 4; e++) {
+            var q = j + dl[e];
+            if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q])) continue;
+            if ((m[q] ? 1 : 0) === cl) { if (!visto[q]) { visto[q] = 1; pilha.push(q); } } else { viz[m[q]] = (viz[m[q]] || 0) + 1; algum = true; }
+          }
+        }
+        if (px.length >= min || !algum) continue;
+        var v = 0, c = -1;
+        for (var k in viz) if (viz[k] > c) { c = viz[k]; v = +k; }
+        for (var a = 0; a < px.length; a++) m[px[a]] = v;
+      }
+    }
+  }
+
+  // RODADO: as rodas do tordilho rodado. Formas fixas de 4 a 8 px (nunca 1 px), numa grade hexagonal com tremor no
+  // (U, V) do tronco; a densidade deixa o alto do pescoço, a cabeça e o fim da garupa sem rodas.
+  var FORMAS_RODA = [
+    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
+    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],                             // 3×2
+    [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],                             // gota
+    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
+    [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]],                             // 2×3
+    [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]],             // octógono
+    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2]],             // 3×3 sem um canto
+    [[0, 0], [1, 0], [0, 1], [1, 1]]                                              // 2×2
+  ];
+  var RODADO = { passo: 0.165, tremor: 0.022, densidade: 0.92, caixa: [-0.45, 1.35, -0.6, 0.45], longe: 1.6 / 32 };
+  function densidadeRoda(u, v) { return u < -0.32 || u > 1.22 || v < -0.5 || v > 0.36 ? 0 : (u > 1.02 && v < -0.2 ? 0 : RODADO.densidade); }
+  var rodasCache = {}, rodasN = 0;
+  /** Os pontos das rodas de um cavalo: [{ u, v, forma }] em unidades do tronco, congelados pela semente. */
+  function rodasDe(semente) {
+    semente = semente >>> 0;
+    if (rodasCache[semente]) return rodasCache[semente];
+    var rng = S.mulberry32(S.hash2(semente, 0x524F4441)), pts = [], cx = RODADO.caixa, lin = 0;
+    for (var v = cx[2]; v <= cx[3]; v += RODADO.passo * 0.87, lin++) for (var u = cx[0] + (lin & 1 ? RODADO.passo / 2 : 0); u <= cx[1]; u += RODADO.passo) {
+      var r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng(), uu = u + (r1 - 0.5) * 2 * RODADO.tremor, vv = v + (r2 - 0.5) * 2 * RODADO.tremor;
+      if (r3 < densidadeRoda(uu, vv)) pts.push({ u: uu, v: vv, forma: Math.min(FORMAS_RODA.length - 1, Math.floor(r4 * FORMAS_RODA.length)) });
+    }
+    if (rodasN >= 64) { rodasCache = {}; rodasN = 0; }
+    rodasN++;
+    return (rodasCache[semente] = pts);
+  }
+  // As rodas de um quadro: cada uma vai para o pixel da zona mais perto do ponto dela (anda com o corpo em pixels
+  // inteiros e não muda de forma) e só entra inteira na zona, a 1 px ou mais de outra roda. A roda inteira fica num tom
+  // só: o degrau da pelagem (nivel(j): 0 luz … 3 sombra funda) mais comum nos pixels dela; no empate, o mais claro.
+  // → Uint8Array (0 nada · 1–4 = o degrau + 1)
+  function rodasQuadro(pts, zona, C, w, h, nivel) {
+    var n = w * h, roda = new Uint8Array(n), px = [], i, k, q, lim = RODADO.longe * RODADO.longe;
+    for (i = 0; i < n; i++) if (zona[i]) px.push(i);
+    for (q = 0; q < pts.length; q++) {
+      var p = pts[q], melhor = -1, md = lim;
+      for (k = 0; k < px.length; k++) { var j0 = px[k], d = (C.U[j0] - p.u) * (C.U[j0] - p.u) + (C.V[j0] - p.v) * (C.V[j0] - p.v); if (d < md) { md = d; melhor = j0; } }
+      if (melhor < 0) continue;
+      var x0 = melhor % w, y0 = (melhor / w) | 0, F = FORMAS_RODA[p.forma], ok = true, lista = [];
+      for (k = 0; k < F.length && ok; k++) {
+        var x = x0 + F[k][0], y = y0 + F[k][1], j = y * w + x;
+        if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !zona[j]) { ok = false; break; }
+        for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) if (roda[j + dy * w + dx]) { ok = false; break; }
+        lista.push(j);
+      }
+      if (!ok) continue;
+      var conta = [0, 0, 0, 0], nv = 0;
+      for (k = 0; k < lista.length; k++) conta[nivel(lista[k])]++;
+      for (k = 1; k < 4; k++) if (conta[k] > conta[nv]) nv = k;
+      for (k = 0; k < lista.length; k++) roda[lista[k]] = nv + 1;
+    }
+    return roda;
+  }
   function lumHex(c) { return (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255; }
   /** A rampa do ruão para uma cor de pelagem ('#rrggbb'): [luz, base, sombra, sombra funda]. */
   function rampaRuao(coat) {
@@ -5676,6 +6142,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var patas = emLista(MG.patas, marcas.patas) ? marcas.patas : 0;
     var corpo = emLista(MG.corpo, marcas.corpo) ? marcas.corpo : 'liso';
     var tomLonge = opc.tomLonge === 1 ? 1 : TOM_LONGE, sb = opc.sb || idx, fm = fatorMarcas(ancora);
+    var pel = opc.pelagem && typeof opc.pelagem === 'object' ? opc.pelagem : null;
+    var pontasAlto = pel && pel.pontas && typeof pel.pontas.alto === 'number' ? pel.pontas.alto : null, comRodas = !!(pel && pel.rodado);
     semente = semente >>> 0;
     var tom = new Int8Array(n);   // −1 nada · 0–3 o tom do branco
     for (i = 0; i < n; i++) tom[i] = -1;
@@ -5724,15 +6192,38 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     function meia(j) { return pernaMeia !== null && pernaMeia[j] >= 0; }
 
+    // ---- pontas (pelagens genéticas): o "calçado" da cor das pontas, do casco até tau = 2 − alto, nas 4 pernas; some
+    // da perna em que o calçado branco chega perto do alto delas. ponta[i]: 0 nada · 1–4 = o degrau da pelagem + 1
+    var ponta = null;
+    if (pontasAlto !== null && rot) {
+      ponta = new Uint8Array(n);
+      for (i = 0; i < n; i++) {
+        var rp = rot[i];
+        if (rp < 1 || rp > 4 || !pelagem(idx[i]) || (alto && alto[rp - 1] != null && alto[rp - 1] > pontasAlto - PONTAS_FOLGA)) continue;
+        var Pp = PERNAS[rp - 1], px0 = i % w + 0.5, py0 = ((i / w) | 0) + 0.5, sa0 = distSeg(px0, py0, J[Pp.j[1]], J[Pp.j[2]]), sc0 = distSeg(px0, py0, J[Pp.j[2]], J[Pp.j[3]]);
+        if ((sc0[0] <= sa0[0] ? 2 + sc0[1] : 1 + sa0[1]) < 2 - pontasAlto) continue;
+        var np = nivelPelo(i);
+        if (np >= 0) ponta[i] = np + 1;
+      }
+      // nada de pixel de ponta sozinho (o corte da junta pode deixar um)
+      for (var vp = 0; vp < 2; vp++) for (i = 0; i < n; i++) {
+        if (ponta[i] && !(i % w > 0 && ponta[i - 1]) && !(i % w < w - 1 && ponta[i + 1]) && !(i >= w && ponta[i - w]) && !(i < n - w && ponta[i + w])) ponta[i] = 0;
+      }
+    }
+
     // ---- corpo: malhas (pampa), manta (o "pintado") e rosilho (o "ruão"), no mapa do corpo
     var ruao = null;   // rosilho: 0 nada · 1–4 = o degrau da rampa do ruão + 1
-    if (corpo !== 'liso') {
-      var C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0), noCorpo = function (j) {
+    var C = null, noCorpo = null;
+    if (corpo !== 'liso' || comRodas) {
+      C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0);
+      noCorpo = function (j) {
         // a pelagem fora da cabeça, da canela e dos calçados; o membro de longe fica atrás do tronco
         if (!pelagem(idx[j]) || meia(j) || C.U[j] !== C.U[j]) return false;
         var pt = C.parte[j];
         return pt !== PARTE.cabeca && pt !== PARTE.canela && !(C.perna[j] >= 0 && PERNAS[C.perna[j]].longe);
       };
+    }
+    if (corpo !== 'liso') {
       // os tons do branco de uma malha (0/1 por pixel); fora (opcional) = os pixels dela que ficam na cor da pelagem (as
       // pintas da manta: não são borda, o branco em volta delas não escurece)
       var tonsMalha = function (malha, fora) {
@@ -5777,41 +6268,37 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // rosilho: a zona de BASE fica como está — a cabeça (o osso head → muzzle e o que o pescoço tem da junta neck_mid
         // para a frente: a ganacha, a testa e as orelhas) e, em cada perna, de TAU_ROSILHO para baixo (todo pixel com
         // rótulo de perna, que é a parte de baixo dela, e acima do rótulo pelo osso mais perto). O resto da pelagem vai
-        // para a rampa do ruão, no degrau que a pelagem tem ali. Passagem: nos FAIXA_ROSILHO px junto à zona de base, por
-        // dentro da pelagem e só no próprio membro (do pescoço para a cabeça, da perna para a canela — a barriga não
-        // entra), metade dos pixels fica na cor de base, em xadrez de 1 px: nada de bloco nem de pixel branco.
-        var zb = new Uint8Array(n), dist = new Uint8Array(n), fila = [], dl = [-1, 1, -w, w];   // zb: 0 corpo · 1 cabeça · 2 + perna
-        var gx = J.head[0] - J.neck_mid[0], gy = J.head[1] - J.neck_mid[1], g2 = gx * gx + gy * gy || 1e-9;
+        // para a rampa do ruão, no degrau que a pelagem tem ali. A divisa é a FRANJA EM DENTES: na garganta (ao longo do
+        // osso neck_mid → head) e em cada perna (ao longo do osso de cima dela), a zona de base avança sobre o ruão em
+        // dentes de 2 px de largura e 0 a FAIXA_ROSILHO px de altura, na ordem fixa de DENTES_ROSILHO pela distância ao
+        // osso — só no próprio membro (a barriga não entra). Depois, os pedaços com menos de MIN_PEDACO px passam para o
+        // lado vizinho: nada de xadrez, de bloco nem de pixel solto.
+        var zb = new Uint8Array(n);   // zb: 0 corpo · 1 cabeça · 2 + perna
         ruao = new Uint8Array(n);
         for (i = 0; i < n; i++) {
           if (!pelagem(idx[i])) continue;
           var pt = C.parte[i], rr = rot ? rot[i] : 0, pn = C.perna[i], cx = i % w + 0.5, cy = ((i / w) | 0) + 0.5;
-          if (pt === PARTE.cabeca || (pt === PARTE.pescoco && ((cx - J.neck_mid[0]) * gx + (cy - J.neck_mid[1]) * gy) / g2 >= GARGANTA_ROSILHO)) zb[i] = 1;
-          else if (rr >= 1 && rr <= 4) zb[i] = 1 + rr;
-          else if (pn >= 0 && (pt === PARTE.perna || pt === PARTE.canela)) {
-            var P = PERNAS[pn], sa = distSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = distSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
-            if ((sc[0] <= sa[0] ? 2 + sc[1] : 1 + sa[1]) >= TAU_ROSILHO) zb[i] = 2 + pn;
+          if (pt === PARTE.cabeca) zb[i] = 1;
+          else if (pt === PARTE.pescoco) {
+            var sg = ossoSeg(cx, cy, J.neck_mid, J.head);
+            if ((sg.tl - GARGANTA_ROSILHO) * sg.len >= -denteRosilho(sg.lado)) zb[i] = 1;
           }
-          if (zb[i]) fila.push(i);
-        }
-        var grupo = new Uint8Array(zb);
-        for (k = 0; k < fila.length; k++) {
-          var j = fila[k], jx = j % w, gr = grupo[j];
-          if (dist[j] >= FAIXA_ROSILHO) continue;
-          for (var e = 0; e < 4; e++) {
-            var q = j + dl[e];
-            if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q]) || grupo[q]) continue;
-            if (gr === 1 ? C.parte[q] !== PARTE.pescoco : !(C.perna[q] >= 0 && PERNAS[C.perna[q]].frente === PERNAS[gr - 2].frente)) continue;
-            grupo[q] = gr; dist[q] = dist[j] + 1; fila.push(q);
+          // (todo pixel com rótulo de perna é a parte de baixo dela — a zona dos calçados —: base, sem dente)
+          if (rr >= 1 && rr <= 4) zb[i] = 1 + rr;
+          else if (!zb[i] && pn >= 0 && (pt === PARTE.perna || pt === PARTE.canela)) {
+            var P = PERNAS[pn], sa = ossoSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = ossoSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
+            if (((sc.d <= sa.d ? 2 + sc.t : 1 + sa.tl) - TAU_ROSILHO) * sa.len >= -denteRosilho(sa.lado)) zb[i] = 2 + pn;
           }
         }
+        limparClasses(zb, idx, w, h, MIN_PEDACO);
+        if (rot) for (i = 0; i < n; i++) if (rot[i] >= 1 && rot[i] <= 4 && pelagem(idx[i])) zb[i] = 1 + rot[i];
         for (i = 0; i < n; i++) {
-          if (!pelagem(idx[i]) || zb[i] || (dist[i] && ((i % w + ((i / w) | 0)) & 1))) continue;   // (os calçados ficam dentro da zona de base)
+          if (!pelagem(idx[i]) || zb[i]) continue;   // (os calçados ficam dentro da zona de base)
           var nv = nivelPelo(i);
           if (nv >= 0) ruao[i] = nv + 1;
         }
-        // resto: um pedaço de ruão com menos de MIN_ILHA px (8 vizinhos) encostado na cor de base volta à cor de base (o
-        // xadrez num membro fino, um pixel de tronco perdido junto da perna); o cercado só de contorno é corpo e fica
+        // resto: um pedaço de ruão com menos de MIN_ILHA px (8 vizinhos) encostado na cor de base volta à cor de base (um
+        // dente num membro fino, um pixel de tronco perdido junto da perna); o cercado só de contorno é corpo e fica
         var visto = new Uint8Array(n);
         for (i = 0; i < n; i++) {
           if (!ruao[i] || visto[i]) continue;
@@ -5825,6 +6312,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
             }
           }
           if (toca && px.length < MIN_ILHA) for (k = 0; k < px.length; k++) ruao[px[k]] = 0;
+        }
+        // rosilho com pontas (castanho, baio, gateado…): da divisa do rosilho para baixo a perna inteira é ponta — sem
+        // isso sobrava uma faixa na cor de base entre o ruão e as pontas, que parecia uma mancha. A perna em que o
+        // calçado branco esconde as pontas continua na cor de base.
+        if (ponta) for (i = 0; i < n; i++) {
+          if (zb[i] < 2 || ponta[i] || ruao[i] || !pelagem(idx[i]) || (alto && alto[zb[i] - 2] != null && alto[zb[i] - 2] > pontasAlto - PONTAS_FOLGA)) continue;
+          var npr = nivelPelo(i);
+          if (npr >= 0) ponta[i] = npr + 1;
         }
       }
     }
@@ -5869,11 +6364,22 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
     }
 
-    // ---- saída: os tons do branco e o papel 6 (cascos e focinho)
+    // ---- rodado (pelagens genéticas): as rodas no corpo, fora do branco das marcas e das pontas; o rosilho as cobre
+    var roda = null;
+    if (comRodas && !ruao && C) {
+      var zonaRoda = new Uint8Array(n);
+      // (fora também da parte de baixo das pernas — o rótulo de perna, a zona dos calçados e das pontas)
+      for (i = 0; i < n; i++) if (noCorpo(i) && tom[i] < 0 && !(ponta && ponta[i]) && !(rot && rot[i] >= 1 && rot[i] <= 4) && nivelPelo(i) >= 0) zonaRoda[i] = 1;
+      roda = rodasQuadro(rodasDe(semente), zonaRoda, C, w, h, nivelPelo);
+    }
+
+    // ---- saída: os tons do branco, as pontas, o ruão, as rodas e o papel 6 (cascos e focinho)
     var hd2 = J.head, mz2 = J.muzzle, rc = 0.45 * troncoDe(J).L;
     for (i = 0; i < n; i++) {
       if (tom[i] >= 0) { out[i] = PELAGEM_COD.branco + tom[i]; continue; }
+      if (ponta && ponta[i]) { out[i] = PELAGEM_COD.pontas + ponta[i] - 1; continue; }
       if (ruao && ruao[i]) { out[i] = PELAGEM_COD.ruao + ruao[i] - 1; continue; }
+      if (roda && roda[i]) { out[i] = PELAGEM_COD.rodado + roda[i] - 1; continue; }
       if (idx[i] !== 6) continue;
       var rr = rot ? rot[i] : 0;
       if (rr >= 5 && rr <= 8) out[i] = alto && alto[rr - 5] != null ? (PERNAS[rr - 5].longe ? PELAGEM_COD.cascoClaroLonge : PELAGEM_COD.cascoClaro) : PELAGEM_COD.cascoEscuro;
@@ -5902,7 +6408,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     troncoDe: troncoDe, mapaCorpo: mapaCorpo, mascaraCorpo: mascaraCorpo, mascaraMalha: mascaraMalha, amostraMalha: amostraMalha, pampaDe: pampaDe,
     campoMalha: campoMalha, limparMalha: limparMalha, juntasDe: juntasDe, rotulosDe: rotulosDe, camadaPelagem: camadaPelagem,
     // manta (o "pintado") e rosilho (o "ruão")
-    MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao
+    MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao,
+    // pelagens genéticas (onda 1): a franja do rosilho, as pontas e as rodas do tordilho rodado
+    DENTES_ROSILHO: DENTES_ROSILHO, PONTAS_FOLGA: PONTAS_FOLGA, FORMAS_RODA: FORMAS_RODA, RODADO: RODADO, rodasDe: rodasDe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;
@@ -8018,6 +8526,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var IT = node ? require('./itens.js') : root.Itens;
   var GN = node ? require('./ginasio.js') : root.Ginasio;
   var AF = node ? require('./afk.js') : root.Afk;
+  var PEL = node ? require('./genes.js') : root.Genes;
 
   var E = GD.ECONOMY;
   var GE = E.gear;
@@ -8053,6 +8562,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // Parte 2b (spec 2026-11-13-cavalos-portes §3), também sem versão nova: mount.porte (GameData.PORTES.valores),
   // opcional; ausente ou inválido, o sanitize põe o da escada do Breed.porteDe (o do modelo do catálogo, senão
   // porteDoId do uid). Só desenho, como as marcas.
+  // Pelagens genéticas (spec 2026-12-07-pelagens-geneticas-design §4), também sem versão nova: mount.genes = { E: [a, b],
+  // A, C, D, G, Z, F, M, tom }, opcional e só nos potros nascidos a partir dela. Válido, fica (Genes.sanear: alelos na
+  // ordem do gene); ausente ou inválido, o campo NÃO existe — nada é calculado para pôr no lugar: cavalo sem genes é
+  // desenhado pela palette para sempre, e os genes dele só são lidos na hora de cruzar (Genes.genesDe). Só desenho.
   // v5 -> v6 (bloco 1b, crescimento livre; spec 2026-11-12-crescimento-livre §10), também em sanitize e gravado logo ao
   // abrir: todos os cavalos ficam com alloc zerado (todos os pontos devolvidos, no custo por faixa novo) e
   // mount.respecFree = true (a primeira redistribuição de cada cavalo é grátis); state.redeas = 0 (Rédeas novas, que
@@ -8334,6 +8847,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     out.alloc = RS.validAlloc(out, v6 ? m.alloc : null);   // save antigo: zerado; inválido: cortado pelo teto e pelo custo
     out.skills = validSkills(m.skills, out, dev);
     out.skillRanks = IT.sanearRanks(out.skills, m.skillRanks);   // v9; save antigo (sem o campo): tudo no rank 1
+    var genes = PEL.sanear(m.genes);   // pelagens genéticas: opcional; sem o campo (ou inválido), a montaria fica sem ele
+    if (genes) out.genes = genes;
     return out;
   }
 
@@ -10119,10 +10634,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // Cores por papel (índice 0–9) para as opções do drawHorse. As sombras da pelagem e da crina são 1 degrau abaixo na
   // rampa (Luz.degrau; guia de integração, Regra 4), para caírem nas mesmas famílias frias da sombra do chão; sem o
   // luz.js, as de antes.
+  // Pelagens genéticas (onda 1, 2026-12-07; genes.js): o.pelagem = a receita do cavalo com genes (Genes.receitaDe):
+  // { chave, coat, mane, rampa: [luz, base, sombra, sombra funda], pontas: { rampa, alto } | null, rodado: rampa | null,
+  // focinho }. Com ela, a pelagem e a crina saem da receita (a palette não é lida para as duas) e os 4 tons do corpo são
+  // os da rampa dela, em vez de degraus da Luz. Sem ela — todo cavalo sem genes —, o desenho de sempre, pela palette.
+  function pelagemDe(o) {
+    var p = o && o.pelagem;
+    return p && typeof p === 'object' && typeof p.coat === 'string' && typeof p.mane === 'string' && p.rampa && p.rampa.length === 4 ? p : null;
+  }
   function coresMolde(o) {
-    var pal = o.palette || PALETTES.neutro, Lz = luzApi();
-    var coat = pal.coat || '#a0704a', mane = corCrina(o);
-    var coatS = Lz ? Lz.degrau(naMestra(coat.toLowerCase()), -1) : pal.coatShade || shade(coat, 0.35);
+    var pal = o.palette || PALETTES.neutro, Lz = luzApi(), pel = pelagemDe(o);
+    var coat = pel ? pel.coat : pal.coat || '#a0704a', mane = corCrina(o);
+    var coatS = pel ? pel.rampa[2] : Lz ? Lz.degrau(naMestra(coat.toLowerCase()), -1) : pal.coatShade || shade(coat, 0.35);
     var maneS = Lz ? Lz.degrau(naMestra(mane.toLowerCase()), -1) : shade(mane, 0.35);
     return [null, MOLDE_CORES_FIXAS.contorno, coat, coatS, mane, maneS,
       pal.accent || '#f2ead8', o.silks || '#d8353b', MOLDE_CORES_FIXAS.pele, MOLDE_CORES_FIXAS.sela];
@@ -10187,14 +10710,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // as cores dos índices 16–19 (luz e sombra profunda da pelagem e da crina), das cores por papel já na mestra: 1 degrau
   // acima e 2 abaixo na rampa (sem o luz.js, clareada e escurecida)
-  function coresTons(cores) {
+  // (pel: a receita das pelagens genéticas — a luz e a sombra funda da pelagem são as da rampa dela)
+  function coresTons(cores, pel) {
     var Lz = luzApi();
     function t(c, n) { return Lz ? Lz.degrau(c, n) : (n > 0 ? light(c, 0.25) : shade(c, 0.55)); }
-    return [t(cores[2], 1), t(cores[2], -2), t(cores[4], 1), t(cores[4], -2)];
+    return [pel ? pel.rampa[0] : t(cores[2], 1), pel ? pel.rampa[3] : t(cores[2], -2), t(cores[4], 1), t(cores[4], -2)];
   }
   // a cor da crina (papel 4) do molde nas opções do drawHorse; o brilho da raridade escolhe a cor por ela
   function corCrina(o) {
-    var pal = o.palette || PALETTES.neutro;
+    var pal = o.palette || PALETTES.neutro, pel = pelagemDe(o);
+    if (pel) return pel.mane;
     return pal.mane || shade(pal.coat || '#a0704a', 0.5);
   }
 
@@ -10220,8 +10745,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!MK || !GD || !GD.MARCAS || !GD.JOQUEI) return null;
     var m = o.marcas && typeof o.marcas === 'object' ? o.marcas : null;
     var j = o.joquei && typeof o.joquei === 'object' ? o.joquei : null;
+    var pel = pelagemDe(o);
+    // (as pontas e as rodas da pelagem genética saem da camada das marcas: sem marcas nas opções, as de um cavalo liso)
+    if (!m && pel && (pel.pontas || pel.rodado)) m = { cara: 'nenhuma', patas: 0, corpo: 'liso' };
     if (!m && !j) return null;
-    var L = GD.MARCAS, v = { MK: MK, branco: L.branco || '#f1e9d4', marcas: null, semente: o.semente >>> 0, padrao: null, capacete: null, chave: '' };
+    var L = GD.MARCAS, v = { MK: MK, branco: L.branco || '#f1e9d4', marcas: null, semente: o.semente >>> 0, padrao: null, capacete: null, chave: '', pelagem: pel };
     if (m) {
       v.marcas = {
         cara: L.cara.indexOf(m.cara) >= 0 ? m.cara : 'nenhuma',
@@ -10246,10 +10774,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // mapa do corpo e ocupam os índices 21–27: 21–24 = o branco em 4 tons, 25 casco escuro, 26 focinho escuro, 27 casco
   // claro da perna de lá (o casco claro de perto fica no papel 6; o 12, o escuro do pintado de antes, só na camada de
   // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
-  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31];
+  // Pelagens genéticas (v.pelagem): 32–35 = a rampa das pontas e 36–39 = a das rodas do tordilho rodado.
+  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39];
   function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
-    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
+    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
@@ -10259,10 +10788,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // as cores dos índices 21–31 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro, a cor de
   // detalhe 1 degrau abaixo (o casco claro da perna de lá) e os 4 tons do rosilho, escolhidos pela cor da pelagem
   // (Marcas.rampaRuao: pelagem preta, escura ou fria → azulego)
+  // Com a receita das pelagens genéticas (pel): o focinho dela (o rosado dos cremes duplos) e os índices 32–39 — a
+  // rampa das pontas e a das rodas (sem pontas ou sem rodas, a rampa do corpo: os índices não são usados).
   var CASCO_ESCURO = '#625565', FOCINHO_ESCURO = '#3e3546';
-  function coresPelagem(cores, MK) {
+  function coresPelagem(cores, MK, pel) {
     var Lz = luzApi(), det = cores[6];
-    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
+    var lista = MK.BRANCOS.concat([CASCO_ESCURO, pel && pel.focinho ? pel.focinho : FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)], MK.rampaRuao ? MK.rampaRuao(cores[2]) : []);
+    if (!pel) return lista;
+    while (lista.length < 11) lista.push(null);
+    return lista.concat(pel.pontas && pel.pontas.rampa && pel.pontas.rampa.length === 4 ? pel.pontas.rampa : pel.rampa, pel.rodado && pel.rodado.length === 4 ? pel.rodado : pel.rampa);
   }
   // Perna de lá (decisão de 2026-12-06): o calçado da perna de longe fica 2 degraus abaixo do branco (o padrão do jogo)
   // ou 1; o modo DEV troca para comparar (Sprites.pernaDeLa). Entra na chave do cache dos moldes recoloridos.
@@ -10273,7 +10807,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // O dado da pelagem de um quadro do molde: { J, J0, rot, corpo } ou null (molde sem o dado, vista de frente/costas).
   // As juntas e os rótulos são abertos na 1ª vez; o mapa do corpo (Marcas.mapaCorpo, ~1 ms) fica num cache próprio, por
-  // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão). No parado e no retrato o
+  // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão) ou tordilho rodado (as
+  // rodas da pelagem genética ficam presas ao corpo, como as pintas da manta). No parado e no retrato o
   // mapa cobre 1 px em volta do desenho: o idle desloca a barriga e a cabeça e usa o mesmo mapa.
   var corpoCache = new Map(), CORPO_CACHE_MAX = 84;
   function dadosPelagem(nome, M, estado, quadro, v) {
@@ -10283,7 +10818,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!cru) return null;
     if (!P.J0) P.J0 = MK.juntasDe(P.cru.repouso);
     var d = P.quadros[q] || (P.quadros[q] = { J: MK.juntasDe(cru.j), J0: P.J0, rot: MK.rotulosDe(cru.rot, M.w * M.h), corpo: null });
-    if (v.marcas.corpo === 'liso') return { J: d.J, J0: d.J0, rot: d.rot, corpo: null };
+    if (v.marcas.corpo === 'liso' && !(v.pelagem && v.pelagem.rodado)) return { J: d.J, J0: d.J0, rot: d.rot, corpo: null };
     var k = nome + '|' + q, c = corpoCache.get(k);
     if (!c) {
       c = MK.mapaCorpo(MK.mascaraCorpo(indicesMolde(M, estado, quadro), M.w, M.h, ciclico(estado) ? 0 : 1), M.w, M.h, d.J, d.J0);
@@ -10348,7 +10883,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // nas vistas de frente e de costas não há marcas nem camadas do jóquei (decisão da spec: primeira versão sem marcas)
     var vista = estado === 'frente' || estado === 'costas';
     var cores = coresNaMestra(coresMolde(o)), v = vista ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    var key = nome + '|' + estado + '|' + quadro + '|' + cores.slice(2, 8).join(',') + (v ? v.chave : '') + (cl ? '|c' + cl : '') +
+    var key = nome + '|' + estado + '|' + quadro + '|' + cores.slice(2, 8).join(',') + (v ? v.chave : '') + chavePelagem(o) + (cl ? '|c' + cl : '') +
       (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
     var c = moldCache.get(key);
     if (!c) {
@@ -10362,8 +10897,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // a chave da recoloração (cores, marcas, jóquei, clima, cena), sem o molde e o quadro
   function chaveCores(o) {
     var cores = coresNaMestra(coresMolde(o)), v = visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    return cores.slice(2, 8).join(',') + (v ? v.chave : '') + (cl ? '|c' + cl : '') + (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
+    return cores.slice(2, 8).join(',') + (v ? v.chave : '') + chavePelagem(o) + (cl ? '|c' + cl : '') + (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
   }
+  // a parte da chave da receita das pelagens genéticas (a rampa, as pontas, as rodas e o focinho não estão nas cores por
+  // papel); sem receita, nada — a chave de sempre
+  function chavePelagem(o) { var pel = pelagemDe(o); return pel ? '|g' + pel.chave : ''; }
   // um mapa de papéis do molde (o do quadro, ou um montado pelo idle) pintado com as opções do drawHorse: 4 tons, marcas,
   // jóquei, LUT do clima e da cena, contraluz. Sem cache (quem chama guarda).
   // pd (opcional): o dado da pelagem híbrida do quadro (dadosPelagem); sem ele, as marcas de antes
@@ -10374,7 +10912,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // os índices e as cores de um quadro pintado (puro, sem canvas): { ind: Uint8Array, cores: [hex | null] }
   function pinturaMolde(idx, w, h, ancora, o, semVisuais, pd) {
     var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
-    var sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores);
+    var pel = pelagemDe(o), sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores, pel);
     if (cz) sb = comContraluz(sb, idx, w, h, cz.lado);
     var lut = cl ? lutFigura(cl) : null, lutC = ce ? lutFigura('cena|' + ce) : null;
     var noClima = function (lista) {
@@ -10384,7 +10922,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!v) return { ind: sb, cores: noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra) };
     if (!v.marcas) pd = null;
     return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd),
-      cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK)) : []) };
+      cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK, pel)) : []) };
   }
 
   // Monta agora, no cache dos moldes, todos os quadros recoloridos que drawHorse(…, opts) usa com estas opções
@@ -18875,7 +19413,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 (function () {
   'use strict';
 
-  var GD = window.GameData, RS = window.RaceSim, SP = window.Sprites, GR = window.Gear, FX = window.RaceFx, IT = window.Itens, CT = window.Conta, SV = window.Save, GN = window.Ginasio, AF = window.Afk, FJ = window.Forja, MP = window.Mapa, SL = window.Sala;
+  var GD = window.GameData, RS = window.RaceSim, SP = window.Sprites, GR = window.Gear, FX = window.RaceFx, IT = window.Itens, CT = window.Conta, SV = window.Save, GN = window.Ginasio, AF = window.Afk, FJ = window.Forja, MP = window.Mapa, SL = window.Sala, PEL = window.Genes;
   var telaEl = document.getElementById('tela');
   var appEl = document.getElementById('app');
   if (!GD || !RS || !SP || !GR || !FX || !IT || !SV || !GN || !AF || !telaEl) {
@@ -19840,7 +20378,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var sem = horse.uid ? chave : String(chave).replace(/-b\d+$/, '');
     return {
       marcas: marcasDe(horse.marcas, horse.templateId, chave), semente: BRD.hashChave(sem), joquei: joquei || null,
-      raridade: horse.rarity, reduzido: reduced(), porte: BRD.porteDe(horse.porte, horse.templateId, chave)
+      raridade: horse.rarity, reduzido: reduced(), porte: BRD.porteDe(horse.porte, horse.templateId, chave),
+      // pelagens genéticas (2026-12-07): só o cavalo com `genes` próprios (potro novo) tem a receita de desenho (pontas
+      // pretas, rodado, crina do fenótipo); sem genes vem null e o desenho é o da `palette`, igual ao de sempre
+      pelagem: PEL.receitaDe(horse)
     };
   }
   // copia as opções visuais (vis) para as opções de desenho (o) e devolve o
@@ -20930,6 +21471,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         a.name = tpl.name; a.element = tpl.element; a.rarity = tpl.rarity; a.sex = tpl.sex; a.grau = tpl.grau;
         a.level = devNivel(f); a.xp = 0;
         a.skills = tpl.skills.slice(); a.skillRanks = IT.sanearRanks(a.skills, devRanks(f)); a.potential = clone(tpl.potential); a.palette = clone(tpl.palette);
+        delete a.genes;   // a cor escolhida à mão vale pela palette: sem genes próprios (ao cruzar, são lidos da cor)
         a.marcas = clone(tpl.marcas);
         a.porte = tpl.porte;
         devAplicaPontos(a, tpl);
@@ -21015,24 +21557,43 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // Pelagem híbrida (2026-12-06): mais dois seletores, só desta corrida — "Marcas" (as da montaria, ou uma pelagem de
   // teste no clone: pampa com 4 calçados altos, só os 4 calçados, manta ou rosilho) e "Perna de lá" (o calçado da perna de longe 2
   // degraus abaixo do branco, o padrão do jogo, ou 1; Sprites.pernaDeLa). Ao sair da corrida a perna de lá volta a 2.
+  // Pelagens genéticas (2026-12-07): mais o seletor "Pelagem" (a cor da montaria, ou genes de teste no clone: as cores
+  // da onda 1 — castanhos, alazões, preto, cremes, gateado, prata, os 3 tordilhos e as encantadas).
   var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'],
     // pelagens de teste do clone ('' = as marcas da montaria)
     marcas: { pampa: { nome: 'Pampa + 4 calçados altos', m: { cara: 'listra', patas: 4, corpo: 'malhado' } }, calcados: { nome: 'Só 4 calçados altos', m: { cara: 'nenhuma', patas: 4, corpo: 'liso' } },
       baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } },
       // manta e rosilho (2026-12-07; o rosilho de pelagem preta ou escura sai azulego)
       manta: { nome: 'Manta + 2 calçados baixos', m: { cara: 'estrela', patas: 1, corpo: 'pintado' } }, rosilho: { nome: 'Rosilho', m: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } },
-      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } } };
+      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } },
+    // pelagens genéticas (2026-12-07): genes de teste do clone ('' = a cor da montaria); só o que difere do castanho
+    // E/E A/A sem diluição; o nome do seletor é o do jogo (Genes.fenotipo, no elemento da montaria)
+    pelagens: { castClaro: { tom: 0 }, castanho: {}, zaino: { tom: 2 }, alazClaro: { E: ['e', 'e'], tom: 0 }, alazao: { E: ['e', 'e'] }, tostado: { E: ['e', 'e'], tom: 2 },
+      crinaClara: { E: ['e', 'e'], F: ['f', 'f'] }, preto: { A: ['a', 'a'] }, palomino: { E: ['e', 'e'], C: ['n', 'C'] }, baio: { C: ['n', 'C'] },
+      cremelo: { E: ['e', 'e'], C: ['C', 'C'] }, perlino: { C: ['C', 'C'] }, gateado: { D: ['n', 'D'] }, lobuno: { A: ['a', 'a'], D: ['n', 'D'] },
+      prata: { A: ['a', 'a'], Z: ['n', 'Z'] }, ferro: { G: ['n', 'G'], tom: 2 }, rodado: { G: ['n', 'G'], tom: 1 }, tordClaro: { G: ['n', 'G'], tom: 0 },
+      crinaElem: { M: ['N', 'm'] }, encClara: { M: ['m', 'm'], tom: 0 }, encantada: { M: ['m', 'm'] }, encEscura: { M: ['m', 'm'], tom: 2 } } };
+  // os genes completos de uma pelagem de teste (null se a chave não existe)
+  function devSoloGenes(k) {
+    var o = hasOwn(DEV_SOLO.pelagens, k) ? DEV_SOLO.pelagens[k] : null, g = { tom: 1 };
+    if (!o) return null;
+    GD.PELAGEM.loci.forEach(function (l) { g[l.id] = [l.alelos[0], l.alelos[0]]; });
+    for (var c in o) if (hasOwn(o, c)) g[c] = clone(o[c]);
+    return PEL.sanear(g);
+  }
   var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
     extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
   var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
   function devSoloPref() {
-    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA, marcas: '', pernaDeLa: 2 };
+    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA, marcas: '', pernaDeLa: 2, pelagem: '' };
     return ui.dev.soloPref;
   }
   function devSoloMonta(p) {
     var h = playerHorse(), D = DEV_SOLO.distancia, seed = DEV_SOLO.seed;
     h.porte = p.porte;
     if (DEV_SOLO.marcas[p.marcas]) h.marcas = clone(DEV_SOLO.marcas[p.marcas].m);
+    var genesTeste = devSoloGenes(p.pelagem);   // só no clone: a cor de livro vai na palette, como num potro
+    if (genesTeste) { h.genes = genesTeste; h.palette = PEL.paletaDe(PEL.fenotipo(genesTeste, h.element)); }
     if (SP.pernaDeLa) SP.pernaDeLa(p.pernaDeLa === 1 ? 1 : 2);
     var cond = RS.normalizeConditions(DV.conditions({ weather: 'sol', surface: 'terra', distance: D, tracado: ['reta'] }, null), seed);
     var sim = RS.simulate({ seed: seed, conditions: cond, recordFrames: true, racers: [{ horse: h, gear: null, name: PLAYER_NAME, isPlayer: true }] });
@@ -21040,7 +21601,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var cab = clone(DEV_SOLO_CAB);
     cab.aria = 'Corrida solo de avaliação do galope: ' + h.name + ', porte ' + p.porte;
     return {
-      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, marcas: DEV_SOLO.marcas[p.marcas] ? p.marcas : '', pernaDeLa: p.pernaDeLa === 1 ? 1 : 2, pausa: false, passo: 0, cab: cab,
+      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, marcas: DEV_SOLO.marcas[p.marcas] ? p.marcas : '', pelagem: genesTeste ? p.pelagem : '', pernaDeLa: p.pernaDeLa === 1 ? 1 : 2, pausa: false, passo: 0, cab: cab,
       L: {
         counter: 0, seed: sim.seed, training: true, fee: 0, n: 1, cond: withRanges(sim.conditions), trackName: 'Pista de avaliação', regiao: null,
         racers: [{ isPlayer: true, name: PLAYER_NAME, horse: h, gear: null, silks: PLAYER_SILKS, silkIdx: -1 }],
@@ -21071,6 +21632,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return '<label class="dev-campo"><span class="rotulo">' + esc(rotulo) + '</span><select data-solo="' + campo + '">' + devOpcoes(lista, atual) + '</select></label>';
     }
     var portes = GD.PORTES.valores.map(function (p) { return [p, p === GD.PORTES.padrao ? 'Padrão' : p.charAt(0).toUpperCase() + p.slice(1)]; });
+    var L0 = S.L.racers[0].horse;   // o clone desta corrida: o elemento dá o nome das encantadas
     return '<section class="dev-solo" aria-label="Avaliação do galope (modo DEV)">' +
       '<p class="dev-solo-mostrador"><b id="solo-quadro">&nbsp;</b><span id="solo-dados">&nbsp;</span></p>' +
       seg('Ciclo', bt('solo-ciclo', 'auto', 'Automático', S.ciclo === 'auto') + bt('solo-ciclo', 'galope', 'Cruzeiro', S.ciclo === 'galope') + bt('solo-ciclo', 'esforco', 'Esforço', S.ciclo === 'esforco')) +
@@ -21081,9 +21643,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         sel('cadencia', 'Cadência', DEV_SOLO.cadencias.map(function (c) { return [c, DEV_CADENCIA_NOME[c]]; }), S.cadencia) +
         sel('grade', 'Grade', DEV_GRADE_ORDEM.map(function (i) { return [String(i), DEV_GRADE_NOME[i]]; }), String(S.grade)) +
         sel('marcas', 'Marcas', [['', 'Marcas da montaria']].concat(Object.keys(DEV_SOLO.marcas).map(function (k) { return [k, DEV_SOLO.marcas[k].nome]; })), S.marcas) +
+        sel('pelagem', 'Pelagem', [['', 'Pelagem da montaria']].concat(Object.keys(DEV_SOLO.pelagens).map(function (k) { return [k, PEL.fenotipo(devSoloGenes(k), L0.element).nome]; })), S.pelagem) +
         sel('pernadela', 'Perna de lá', [['2', 'Perna de lá: 2 degraus (padrão)'], ['1', 'Perna de lá: 1 degrau']], String(S.pernaDeLa)) +
       '</div>' +
-      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo). Marcas = uma pelagem de teste só nesta corrida (recomeça). Perna de lá = quantos degraus o calçado da perna de longe fica abaixo do branco (só aparece com calçado nas 4 patas).</p>' +
+      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo). Marcas = uma pelagem de teste só nesta corrida (recomeça). Pelagem = genes de cor de teste só nesta corrida (recomeça). Perna de lá = quantos degraus o calçado da perna de longe fica abaixo do branco (só aparece com calçado nas 4 patas).</p>' +
     '</section>';
   }
   var DEV_CADENCIA_NOME = { real: 'Real (2,0–2,6 passadas/s)', meio: 'Meio-termo (a do jogo)', natural: 'Natural', casada: 'Casada com o chão' };
@@ -21119,6 +21682,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     else if (k === 'cadencia' && DEV_SOLO.cadencias.indexOf(e.target.value) >= 0) S.cadencia = p.cadencia = e.target.value;
     else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), GRADE_PISTA, 0, 2); if (raceView) raceView.relayout(); }
     else if (k === 'marcas') { p.marcas = DEV_SOLO.marcas[e.target.value] ? e.target.value : ''; devSoloAbre(); }
+    else if (k === 'pelagem') { p.pelagem = hasOwn(DEV_SOLO.pelagens, e.target.value) ? e.target.value : ''; devSoloAbre(); }
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
@@ -21334,6 +21898,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (m.corpo !== 'liso') t.push(CORPO_ROT[m.corpo]);
     return 'Marcas: ' + (t.length ? t.join(', ') : 'nenhuma');
   }
+  // Linha "Pelagem: Castanho zaino" (ficha da Montaria, Haras e placa da vitrine): o nome da cor pelos genes do cavalo —
+  // os dele (potro novo), os fixos do modelo do catálogo ou os lidos da cor (Genes.nomeDe). Só o nome: sem previsão em %
+  // e sem tabela de genes.
+  function pelagemNome(h) { return PEL.nomeDe(h); }
+  function pelagemTexto(h) { return 'Pelagem: ' + pelagemNome(h); }
   // Linha "Porte: Robusto" (ficha da Montaria e Haras, antes da das marcas): o porte pela escada do Breed.porteDe,
   // com a mesma chave das marcas, e o nome do GameData
   function porteTexto(h) {
@@ -21802,7 +22371,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '<div class="vit-placa-nome"><span>' + esc(m.name) + sexoIconeHtml(m.sex) + '<small>#' + esc(uidNum(m.uid)) + '</small></span>' +
         (m.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>' : '') + '</div>' +
       '<div class="vit-placa-meta"><span class="vit-nv">Nv ' + esc(m.level) + '</span>' + rarityHtml(m.rarity) + estrelasHtml(m.grau) + elementHtml(m.element) +
-        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div></div>';
+        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
+      '<div class="vit-placa-pelagem">' + esc(pelagemNome(m)) + '</div></div>';
   }
   // "Ver ficha" é a ação 'montaria' (a que a linha da lista tinha); "Tornar ativa" é a ação 'ativar' de sempre. Na ativa o
   // botão continua no lugar, apagado (aria-disabled, com o motivo): a tela não pula e o foco não se perde
@@ -21816,7 +22386,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o que o leitor de tela ouve quando o cavalo da vitrine muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
-      ', ' + elementOf(m.element).name + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '. ' +
+      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '. ' +
       vitContaRotulo(vitIndice(), state.mounts.length) + '.';
   }
   // a linha da lista no Estábulo: leva o cavalo para a vitrine; a que está lá fica marcada "na cena"
@@ -24074,8 +24644,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var custoNome = ui.haras.mode === 'troca' ? 'Troca' : (P.kind === 'rent' ? 'Aluguel' : 'Registro');
     return '<section class="caixa calc" aria-labelledby="t-calc"><h2 class="titulo" id="t-calc">Calculadora</h2>' +
       '<p class="nota">' + esc(P.f.name) + ' (' + sexoHtml('f') + ') × ' + esc(P.m.name) + ' (' + sexoHtml('m') + ')</p>' +
-      '<p class="nota marcas-linha">' + esc(P.f.name + ' · ' + porteTexto(P.f) + ' · ' + marcasTexto(P.f)) + '</p>' +
-      '<p class="nota marcas-linha">' + esc(P.m.name + ' · ' + porteTexto(P.m) + ' · ' + marcasTexto(P.m)) + '</p>' +
+      '<p class="nota marcas-linha">' + esc(P.f.name + ' · ' + pelagemTexto(P.f) + ' · ' + porteTexto(P.f) + ' · ' + marcasTexto(P.f)) + '</p>' +
+      '<p class="nota marcas-linha">' + esc(P.m.name + ' · ' + pelagemTexto(P.m) + ' · ' + porteTexto(P.m) + ' · ' + marcasTexto(P.m)) + '</p>' +
       '<div class="calc-barras">' + bars + '</div>' +
       '<p class="nota calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>' +
       '<p>' + grau + '</p>' +
@@ -24664,6 +25234,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return '<section class="caixa montaria-ficha" aria-label="Ficha">' + acoes +
       '<ul class="ficha-dados">' +
         fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
+        fichaLinhaTexto(pelagemTexto(m)) +
         fichaLinhaTexto(porteTexto(m)) +
         fichaLinhaTexto(marcasTexto(m)) +
         fichaLinha('Cruzas restantes', esc(m.breedLeft)) +

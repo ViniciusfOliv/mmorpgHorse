@@ -27,6 +27,7 @@
   var IT = node ? require('./itens.js') : root.Itens;
   var GN = node ? require('./ginasio.js') : root.Ginasio;
   var AF = node ? require('./afk.js') : root.Afk;
+  var PEL = node ? require('./genes.js') : root.Genes;
 
   var E = GD.ECONOMY;
   var GE = E.gear;
@@ -62,6 +63,10 @@
   // Parte 2b (spec 2026-11-13-cavalos-portes §3), também sem versão nova: mount.porte (GameData.PORTES.valores),
   // opcional; ausente ou inválido, o sanitize põe o da escada do Breed.porteDe (o do modelo do catálogo, senão
   // porteDoId do uid). Só desenho, como as marcas.
+  // Pelagens genéticas (spec 2026-12-07-pelagens-geneticas-design §4), também sem versão nova: mount.genes = { E: [a, b],
+  // A, C, D, G, Z, F, M, tom }, opcional e só nos potros nascidos a partir dela. Válido, fica (Genes.sanear: alelos na
+  // ordem do gene); ausente ou inválido, o campo NÃO existe — nada é calculado para pôr no lugar: cavalo sem genes é
+  // desenhado pela palette para sempre, e os genes dele só são lidos na hora de cruzar (Genes.genesDe). Só desenho.
   // v5 -> v6 (bloco 1b, crescimento livre; spec 2026-11-12-crescimento-livre §10), também em sanitize e gravado logo ao
   // abrir: todos os cavalos ficam com alloc zerado (todos os pontos devolvidos, no custo por faixa novo) e
   // mount.respecFree = true (a primeira redistribuição de cada cavalo é grátis); state.redeas = 0 (Rédeas novas, que
@@ -343,6 +348,8 @@
     out.alloc = RS.validAlloc(out, v6 ? m.alloc : null);   // save antigo: zerado; inválido: cortado pelo teto e pelo custo
     out.skills = validSkills(m.skills, out, dev);
     out.skillRanks = IT.sanearRanks(out.skills, m.skillRanks);   // v9; save antigo (sem o campo): tudo no rank 1
+    var genes = PEL.sanear(m.genes);   // pelagens genéticas: opcional; sem o campo (ou inválido), a montaria fica sem ele
+    if (genes) out.genes = genes;
     return out;
   }
 

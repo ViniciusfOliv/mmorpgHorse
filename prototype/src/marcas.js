@@ -482,8 +482,22 @@
   // ROSILHO (2026-12-07; o id "ruao"): o corpo passa para a RAMPA DO RUÃO (rampaRuao(cor da pelagem): a neutra quente
   //   da Resurrect 64 — rosilho — ou, com a pelagem preta, escura ou fria, a neutra fria — azulego), no degrau que a
   //   pelagem tem em cada pixel (luz, base, sombra, sombra funda). A cabeça (da junta neck_mid para a frente) e as
-  //   pernas de TAU_ROSILHO para baixo ficam na cor de base; a passagem são FAIXA_ROSILHO px de xadrez de 1 px por
-  //   dentro do próprio membro. Nada de pelo branco solto nem de bloco: o ruão é tom, não textura.
+  //   pernas de TAU_ROSILHO para baixo ficam na cor de base; a divisa é uma FRANJA EM DENTES (pelagens, onda 1,
+  //   2026-12-07; antes eram 3 px de xadrez de 1 px): dentes de 2 px de largura e 0 a FAIXA_ROSILHO px de altura, na
+  //   sequência fixa DENTES_ROSILHO, presos ao osso (a posição do dente é a distância ao osso, de 2 em 2 px) — desenho,
+  //   não ruído. Nada de pelo branco solto, de xadrez nem de bloco: o ruão é tom, não textura.
+  // PONTAS (pelagens genéticas, onda 1; opc.pelagem.pontas = { rampa, alto }): o "calçado" da cor das pontas (pretas no
+  //   castanho, no baio e no gateado; chocolate nos prateados; cinza no tordilho) nas 4 pernas, pela mesma junta e pelo
+  //   mesmo rótulo de perna dos calçados: do casco até tau = 2 − alto, no degrau que a pelagem tem em cada pixel. O
+  //   calçado branco fica por cima; na perna em que ele chega a menos de PONTAS_FOLGA do alto das pontas, elas não
+  //   aparecem (sobraria um fio escuro de 1 px acima da meia).
+  // RODADO (o tordilho rodado; opc.pelagem.rodado = a rampa das rodas): CARIMBOS inteiros de 4 a 8 px (FORMAS_RODA), 1
+  //   degrau acima do tom que a pelagem tem ali (a roda inteira num tom só: o degrau mais comum dos pixels dela; no
+  //   empate, o mais claro), presos a pontos fixos do (U, V) do tronco: uma grade hexagonal de passo
+  //   RODADO.passo com tremor (rodasDe(semente): rng = mulberry32(hash2(semente, 0x524F4441)), 4 chamadas por ponto —
+  //   tremor em U, tremor em V, a densidade e a forma). Como as pintas da manta: cada roda vai para o pixel do corpo
+  //   mais perto do ponto dela e só entra INTEIRA, a 1 px ou mais de outra roda. Nunca 1 px, nunca xadrez. O branco das
+  //   marcas, as pontas e o rosilho ficam por cima (cavalo rosilho não mostra as rodas).
   // CARA: estrela e listra como antes (zonas pela âncora do focinho); a frente vira a FAIXA DO CHANFRO: os pixels de cara
   //   a até FRENTE_PX px (×1,5 no 96) do perfil da frente da cabeça (o lado de cima do osso head → muzzle).
   // BRANCO em 4 tons da Resurrect 64 (BRANCOS), seguindo a luz da pelagem: malha = sombra que a pelagem tem ali (luz/base
@@ -495,10 +509,12 @@
   // camadaPelagem(idx, w, h, ancora, marcas, semente, dados, opc) → Uint8Array (códigos PELAGEM_COD):
   //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (o pintado de antes; a manta não usa) · 6 casco escuro · 7 focinho
   //   escuro · 8 casco claro (a cor de detalhe, sob calçado) · 9 casco claro da perna de lá · 10–13 o ruão nos degraus
-  //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js).
+  //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js) · 14–17 as pontas e
+  //   18–21 as rodas do rodado, nos mesmos 4 degraus (as cores saem da receita da pelagem, Genes.fenotipo).
   //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
   //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
-  //   sombreados do sprites.js, para os tons), tomLonge }. Sem marcas, sem dados ou sem âncora: camada vazia.
+  //   sombreados do sprites.js, para os tons), tomLonge, pelagem (a receita das pelagens genéticas: só pontas e rodado
+  //   são lidos aqui) }. Sem marcas, sem dados ou sem âncora: camada vazia.
   var PERNAS = [
     { id: 0, nome: 'traseira de perto', j: ['near_hind_hip', 'near_hind_knee', 'near_hind_ankle', 'near_hind_hoof'], longe: 0, frente: 0 },
     { id: 1, nome: 'dianteira de perto', j: ['near_front_shoulder', 'near_front_elbow', 'near_front_wrist', 'near_front_hoof'], longe: 0, frente: 1 },
@@ -516,7 +532,8 @@
   var CALCADO_BAIXO = -0.5, CALCADO_ALTO = 0.22;
   var CALCADOS = [null, [CALCADO_BAIXO, null, CALCADO_BAIXO, null], [CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO],
     [CALCADO_ALTO, null, CALCADO_ALTO, null], [CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO]];
-  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10 };
+  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10, pontas: 14, rodado: 18 };
+  var PONTAS_FOLGA = 0.25;   // em tau: o calçado branco a menos disso do alto das pontas esconde as pontas da perna
   var FRENTE_PX = 2;   // largura da faixa do chanfro (px a 64; ×1,5 no 96)
 
   function degrau01(z) { z = z < 0 ? 0 : z > 1 ? 1 : z; return z * z * (3 - 2 * z); }
@@ -778,6 +795,95 @@
   // onde a perna volta à cor de base (1 = joelho/cotovelo, 2 = jarrete), onde o pescoço volta (0 = a junta neck_mid, a
   // garganta; 1 = a nuca) e a largura da passagem, em px
   var TAU_ROSILHO = 1.35, GARGANTA_ROSILHO = 0, FAIXA_ROSILHO = 3;
+  // a franja da divisa do rosilho: a altura (px, 0 a FAIXA_ROSILHO) de cada dente de 2 px de largura, em sequência fixa
+  var DENTES_ROSILHO = [0, 2, 1, 3, 0, 2, 3, 1, 0, 1, 3, 2], DENTE_LARGURA = 2;
+  function denteRosilho(lado) { return DENTES_ROSILHO[mod(Math.floor((lado + 40) / DENTE_LARGURA), DENTES_ROSILHO.length)]; }
+  // distância de (px, py) ao segmento a–b, a posição ao longo dele SEM prender (tl: < 0 antes de a, > 1 depois de b), o
+  // comprimento dele e o lado (a distância com sinal à reta do osso, em px)
+  function ossoSeg(px, py, a, b) {
+    var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1e-9, len = Math.sqrt(l2), t = ((px - a[0]) * vx + (py - a[1]) * vy) / l2;
+    var tc = t < 0 ? 0 : t > 1 ? 1 : t, dx = px - a[0] - tc * vx, dy = py - a[1] - tc * vy;
+    return { d: Math.sqrt(dx * dx + dy * dy), t: tc, tl: t, len: len, lado: (-(px - a[0]) * vy + (py - a[1]) * vx) / len };
+  }
+  // Tira os pedaços pequenos de uma máscara de classes sobre a pelagem: o grupo 4-conexo (de "na máscara" ou de "fora
+  // dela") com menos de `min` px que encosta na outra classe passa para a classe vizinha mais comum. Duas passadas.
+  function limparClasses(m, idx, w, h, min) {
+    var n = w * h, dl = [-1, 1, -w, w];
+    for (var passo = 0; passo < 2; passo++) {
+      var visto = new Uint8Array(n);
+      for (var i = 0; i < n; i++) {
+        if (!pelagem(idx[i]) || visto[i]) continue;
+        var cl = m[i] ? 1 : 0, px = [], pilha = [i], viz = {}, algum = false; visto[i] = 1;
+        while (pilha.length) {
+          var j = pilha.pop(), jx = j % w; px.push(j);
+          for (var e = 0; e < 4; e++) {
+            var q = j + dl[e];
+            if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q])) continue;
+            if ((m[q] ? 1 : 0) === cl) { if (!visto[q]) { visto[q] = 1; pilha.push(q); } } else { viz[m[q]] = (viz[m[q]] || 0) + 1; algum = true; }
+          }
+        }
+        if (px.length >= min || !algum) continue;
+        var v = 0, c = -1;
+        for (var k in viz) if (viz[k] > c) { c = viz[k]; v = +k; }
+        for (var a = 0; a < px.length; a++) m[px[a]] = v;
+      }
+    }
+  }
+
+  // RODADO: as rodas do tordilho rodado. Formas fixas de 4 a 8 px (nunca 1 px), numa grade hexagonal com tremor no
+  // (U, V) do tronco; a densidade deixa o alto do pescoço, a cabeça e o fim da garupa sem rodas.
+  var FORMAS_RODA = [
+    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
+    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],                             // 3×2
+    [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],                             // gota
+    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
+    [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]],                             // 2×3
+    [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]],             // octógono
+    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2]],             // 3×3 sem um canto
+    [[0, 0], [1, 0], [0, 1], [1, 1]]                                              // 2×2
+  ];
+  var RODADO = { passo: 0.165, tremor: 0.022, densidade: 0.92, caixa: [-0.45, 1.35, -0.6, 0.45], longe: 1.6 / 32 };
+  function densidadeRoda(u, v) { return u < -0.32 || u > 1.22 || v < -0.5 || v > 0.36 ? 0 : (u > 1.02 && v < -0.2 ? 0 : RODADO.densidade); }
+  var rodasCache = {}, rodasN = 0;
+  /** Os pontos das rodas de um cavalo: [{ u, v, forma }] em unidades do tronco, congelados pela semente. */
+  function rodasDe(semente) {
+    semente = semente >>> 0;
+    if (rodasCache[semente]) return rodasCache[semente];
+    var rng = S.mulberry32(S.hash2(semente, 0x524F4441)), pts = [], cx = RODADO.caixa, lin = 0;
+    for (var v = cx[2]; v <= cx[3]; v += RODADO.passo * 0.87, lin++) for (var u = cx[0] + (lin & 1 ? RODADO.passo / 2 : 0); u <= cx[1]; u += RODADO.passo) {
+      var r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng(), uu = u + (r1 - 0.5) * 2 * RODADO.tremor, vv = v + (r2 - 0.5) * 2 * RODADO.tremor;
+      if (r3 < densidadeRoda(uu, vv)) pts.push({ u: uu, v: vv, forma: Math.min(FORMAS_RODA.length - 1, Math.floor(r4 * FORMAS_RODA.length)) });
+    }
+    if (rodasN >= 64) { rodasCache = {}; rodasN = 0; }
+    rodasN++;
+    return (rodasCache[semente] = pts);
+  }
+  // As rodas de um quadro: cada uma vai para o pixel da zona mais perto do ponto dela (anda com o corpo em pixels
+  // inteiros e não muda de forma) e só entra inteira na zona, a 1 px ou mais de outra roda. A roda inteira fica num tom
+  // só: o degrau da pelagem (nivel(j): 0 luz … 3 sombra funda) mais comum nos pixels dela; no empate, o mais claro.
+  // → Uint8Array (0 nada · 1–4 = o degrau + 1)
+  function rodasQuadro(pts, zona, C, w, h, nivel) {
+    var n = w * h, roda = new Uint8Array(n), px = [], i, k, q, lim = RODADO.longe * RODADO.longe;
+    for (i = 0; i < n; i++) if (zona[i]) px.push(i);
+    for (q = 0; q < pts.length; q++) {
+      var p = pts[q], melhor = -1, md = lim;
+      for (k = 0; k < px.length; k++) { var j0 = px[k], d = (C.U[j0] - p.u) * (C.U[j0] - p.u) + (C.V[j0] - p.v) * (C.V[j0] - p.v); if (d < md) { md = d; melhor = j0; } }
+      if (melhor < 0) continue;
+      var x0 = melhor % w, y0 = (melhor / w) | 0, F = FORMAS_RODA[p.forma], ok = true, lista = [];
+      for (k = 0; k < F.length && ok; k++) {
+        var x = x0 + F[k][0], y = y0 + F[k][1], j = y * w + x;
+        if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !zona[j]) { ok = false; break; }
+        for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) if (roda[j + dy * w + dx]) { ok = false; break; }
+        lista.push(j);
+      }
+      if (!ok) continue;
+      var conta = [0, 0, 0, 0], nv = 0;
+      for (k = 0; k < lista.length; k++) conta[nivel(lista[k])]++;
+      for (k = 1; k < 4; k++) if (conta[k] > conta[nv]) nv = k;
+      for (k = 0; k < lista.length; k++) roda[lista[k]] = nv + 1;
+    }
+    return roda;
+  }
   function lumHex(c) { return (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255; }
   /** A rampa do ruão para uma cor de pelagem ('#rrggbb'): [luz, base, sombra, sombra funda]. */
   function rampaRuao(coat) {
@@ -883,6 +989,8 @@
     var patas = emLista(MG.patas, marcas.patas) ? marcas.patas : 0;
     var corpo = emLista(MG.corpo, marcas.corpo) ? marcas.corpo : 'liso';
     var tomLonge = opc.tomLonge === 1 ? 1 : TOM_LONGE, sb = opc.sb || idx, fm = fatorMarcas(ancora);
+    var pel = opc.pelagem && typeof opc.pelagem === 'object' ? opc.pelagem : null;
+    var pontasAlto = pel && pel.pontas && typeof pel.pontas.alto === 'number' ? pel.pontas.alto : null, comRodas = !!(pel && pel.rodado);
     semente = semente >>> 0;
     var tom = new Int8Array(n);   // −1 nada · 0–3 o tom do branco
     for (i = 0; i < n; i++) tom[i] = -1;
@@ -931,15 +1039,38 @@
     }
     function meia(j) { return pernaMeia !== null && pernaMeia[j] >= 0; }
 
+    // ---- pontas (pelagens genéticas): o "calçado" da cor das pontas, do casco até tau = 2 − alto, nas 4 pernas; some
+    // da perna em que o calçado branco chega perto do alto delas. ponta[i]: 0 nada · 1–4 = o degrau da pelagem + 1
+    var ponta = null;
+    if (pontasAlto !== null && rot) {
+      ponta = new Uint8Array(n);
+      for (i = 0; i < n; i++) {
+        var rp = rot[i];
+        if (rp < 1 || rp > 4 || !pelagem(idx[i]) || (alto && alto[rp - 1] != null && alto[rp - 1] > pontasAlto - PONTAS_FOLGA)) continue;
+        var Pp = PERNAS[rp - 1], px0 = i % w + 0.5, py0 = ((i / w) | 0) + 0.5, sa0 = distSeg(px0, py0, J[Pp.j[1]], J[Pp.j[2]]), sc0 = distSeg(px0, py0, J[Pp.j[2]], J[Pp.j[3]]);
+        if ((sc0[0] <= sa0[0] ? 2 + sc0[1] : 1 + sa0[1]) < 2 - pontasAlto) continue;
+        var np = nivelPelo(i);
+        if (np >= 0) ponta[i] = np + 1;
+      }
+      // nada de pixel de ponta sozinho (o corte da junta pode deixar um)
+      for (var vp = 0; vp < 2; vp++) for (i = 0; i < n; i++) {
+        if (ponta[i] && !(i % w > 0 && ponta[i - 1]) && !(i % w < w - 1 && ponta[i + 1]) && !(i >= w && ponta[i - w]) && !(i < n - w && ponta[i + w])) ponta[i] = 0;
+      }
+    }
+
     // ---- corpo: malhas (pampa), manta (o "pintado") e rosilho (o "ruão"), no mapa do corpo
     var ruao = null;   // rosilho: 0 nada · 1–4 = o degrau da rampa do ruão + 1
-    if (corpo !== 'liso') {
-      var C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0), noCorpo = function (j) {
+    var C = null, noCorpo = null;
+    if (corpo !== 'liso' || comRodas) {
+      C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0);
+      noCorpo = function (j) {
         // a pelagem fora da cabeça, da canela e dos calçados; o membro de longe fica atrás do tronco
         if (!pelagem(idx[j]) || meia(j) || C.U[j] !== C.U[j]) return false;
         var pt = C.parte[j];
         return pt !== PARTE.cabeca && pt !== PARTE.canela && !(C.perna[j] >= 0 && PERNAS[C.perna[j]].longe);
       };
+    }
+    if (corpo !== 'liso') {
       // os tons do branco de uma malha (0/1 por pixel); fora (opcional) = os pixels dela que ficam na cor da pelagem (as
       // pintas da manta: não são borda, o branco em volta delas não escurece)
       var tonsMalha = function (malha, fora) {
@@ -984,41 +1115,37 @@
         // rosilho: a zona de BASE fica como está — a cabeça (o osso head → muzzle e o que o pescoço tem da junta neck_mid
         // para a frente: a ganacha, a testa e as orelhas) e, em cada perna, de TAU_ROSILHO para baixo (todo pixel com
         // rótulo de perna, que é a parte de baixo dela, e acima do rótulo pelo osso mais perto). O resto da pelagem vai
-        // para a rampa do ruão, no degrau que a pelagem tem ali. Passagem: nos FAIXA_ROSILHO px junto à zona de base, por
-        // dentro da pelagem e só no próprio membro (do pescoço para a cabeça, da perna para a canela — a barriga não
-        // entra), metade dos pixels fica na cor de base, em xadrez de 1 px: nada de bloco nem de pixel branco.
-        var zb = new Uint8Array(n), dist = new Uint8Array(n), fila = [], dl = [-1, 1, -w, w];   // zb: 0 corpo · 1 cabeça · 2 + perna
-        var gx = J.head[0] - J.neck_mid[0], gy = J.head[1] - J.neck_mid[1], g2 = gx * gx + gy * gy || 1e-9;
+        // para a rampa do ruão, no degrau que a pelagem tem ali. A divisa é a FRANJA EM DENTES: na garganta (ao longo do
+        // osso neck_mid → head) e em cada perna (ao longo do osso de cima dela), a zona de base avança sobre o ruão em
+        // dentes de 2 px de largura e 0 a FAIXA_ROSILHO px de altura, na ordem fixa de DENTES_ROSILHO pela distância ao
+        // osso — só no próprio membro (a barriga não entra). Depois, os pedaços com menos de MIN_PEDACO px passam para o
+        // lado vizinho: nada de xadrez, de bloco nem de pixel solto.
+        var zb = new Uint8Array(n);   // zb: 0 corpo · 1 cabeça · 2 + perna
         ruao = new Uint8Array(n);
         for (i = 0; i < n; i++) {
           if (!pelagem(idx[i])) continue;
           var pt = C.parte[i], rr = rot ? rot[i] : 0, pn = C.perna[i], cx = i % w + 0.5, cy = ((i / w) | 0) + 0.5;
-          if (pt === PARTE.cabeca || (pt === PARTE.pescoco && ((cx - J.neck_mid[0]) * gx + (cy - J.neck_mid[1]) * gy) / g2 >= GARGANTA_ROSILHO)) zb[i] = 1;
-          else if (rr >= 1 && rr <= 4) zb[i] = 1 + rr;
-          else if (pn >= 0 && (pt === PARTE.perna || pt === PARTE.canela)) {
-            var P = PERNAS[pn], sa = distSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = distSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
-            if ((sc[0] <= sa[0] ? 2 + sc[1] : 1 + sa[1]) >= TAU_ROSILHO) zb[i] = 2 + pn;
+          if (pt === PARTE.cabeca) zb[i] = 1;
+          else if (pt === PARTE.pescoco) {
+            var sg = ossoSeg(cx, cy, J.neck_mid, J.head);
+            if ((sg.tl - GARGANTA_ROSILHO) * sg.len >= -denteRosilho(sg.lado)) zb[i] = 1;
           }
-          if (zb[i]) fila.push(i);
-        }
-        var grupo = new Uint8Array(zb);
-        for (k = 0; k < fila.length; k++) {
-          var j = fila[k], jx = j % w, gr = grupo[j];
-          if (dist[j] >= FAIXA_ROSILHO) continue;
-          for (var e = 0; e < 4; e++) {
-            var q = j + dl[e];
-            if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || !pelagem(idx[q]) || grupo[q]) continue;
-            if (gr === 1 ? C.parte[q] !== PARTE.pescoco : !(C.perna[q] >= 0 && PERNAS[C.perna[q]].frente === PERNAS[gr - 2].frente)) continue;
-            grupo[q] = gr; dist[q] = dist[j] + 1; fila.push(q);
+          // (todo pixel com rótulo de perna é a parte de baixo dela — a zona dos calçados —: base, sem dente)
+          if (rr >= 1 && rr <= 4) zb[i] = 1 + rr;
+          else if (!zb[i] && pn >= 0 && (pt === PARTE.perna || pt === PARTE.canela)) {
+            var P = PERNAS[pn], sa = ossoSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = ossoSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
+            if (((sc.d <= sa.d ? 2 + sc.t : 1 + sa.tl) - TAU_ROSILHO) * sa.len >= -denteRosilho(sa.lado)) zb[i] = 2 + pn;
           }
         }
+        limparClasses(zb, idx, w, h, MIN_PEDACO);
+        if (rot) for (i = 0; i < n; i++) if (rot[i] >= 1 && rot[i] <= 4 && pelagem(idx[i])) zb[i] = 1 + rot[i];
         for (i = 0; i < n; i++) {
-          if (!pelagem(idx[i]) || zb[i] || (dist[i] && ((i % w + ((i / w) | 0)) & 1))) continue;   // (os calçados ficam dentro da zona de base)
+          if (!pelagem(idx[i]) || zb[i]) continue;   // (os calçados ficam dentro da zona de base)
           var nv = nivelPelo(i);
           if (nv >= 0) ruao[i] = nv + 1;
         }
-        // resto: um pedaço de ruão com menos de MIN_ILHA px (8 vizinhos) encostado na cor de base volta à cor de base (o
-        // xadrez num membro fino, um pixel de tronco perdido junto da perna); o cercado só de contorno é corpo e fica
+        // resto: um pedaço de ruão com menos de MIN_ILHA px (8 vizinhos) encostado na cor de base volta à cor de base (um
+        // dente num membro fino, um pixel de tronco perdido junto da perna); o cercado só de contorno é corpo e fica
         var visto = new Uint8Array(n);
         for (i = 0; i < n; i++) {
           if (!ruao[i] || visto[i]) continue;
@@ -1032,6 +1159,14 @@
             }
           }
           if (toca && px.length < MIN_ILHA) for (k = 0; k < px.length; k++) ruao[px[k]] = 0;
+        }
+        // rosilho com pontas (castanho, baio, gateado…): da divisa do rosilho para baixo a perna inteira é ponta — sem
+        // isso sobrava uma faixa na cor de base entre o ruão e as pontas, que parecia uma mancha. A perna em que o
+        // calçado branco esconde as pontas continua na cor de base.
+        if (ponta) for (i = 0; i < n; i++) {
+          if (zb[i] < 2 || ponta[i] || ruao[i] || !pelagem(idx[i]) || (alto && alto[zb[i] - 2] != null && alto[zb[i] - 2] > pontasAlto - PONTAS_FOLGA)) continue;
+          var npr = nivelPelo(i);
+          if (npr >= 0) ponta[i] = npr + 1;
         }
       }
     }
@@ -1076,11 +1211,22 @@
       }
     }
 
-    // ---- saída: os tons do branco e o papel 6 (cascos e focinho)
+    // ---- rodado (pelagens genéticas): as rodas no corpo, fora do branco das marcas e das pontas; o rosilho as cobre
+    var roda = null;
+    if (comRodas && !ruao && C) {
+      var zonaRoda = new Uint8Array(n);
+      // (fora também da parte de baixo das pernas — o rótulo de perna, a zona dos calçados e das pontas)
+      for (i = 0; i < n; i++) if (noCorpo(i) && tom[i] < 0 && !(ponta && ponta[i]) && !(rot && rot[i] >= 1 && rot[i] <= 4) && nivelPelo(i) >= 0) zonaRoda[i] = 1;
+      roda = rodasQuadro(rodasDe(semente), zonaRoda, C, w, h, nivelPelo);
+    }
+
+    // ---- saída: os tons do branco, as pontas, o ruão, as rodas e o papel 6 (cascos e focinho)
     var hd2 = J.head, mz2 = J.muzzle, rc = 0.45 * troncoDe(J).L;
     for (i = 0; i < n; i++) {
       if (tom[i] >= 0) { out[i] = PELAGEM_COD.branco + tom[i]; continue; }
+      if (ponta && ponta[i]) { out[i] = PELAGEM_COD.pontas + ponta[i] - 1; continue; }
       if (ruao && ruao[i]) { out[i] = PELAGEM_COD.ruao + ruao[i] - 1; continue; }
+      if (roda && roda[i]) { out[i] = PELAGEM_COD.rodado + roda[i] - 1; continue; }
       if (idx[i] !== 6) continue;
       var rr = rot ? rot[i] : 0;
       if (rr >= 5 && rr <= 8) out[i] = alto && alto[rr - 5] != null ? (PERNAS[rr - 5].longe ? PELAGEM_COD.cascoClaroLonge : PELAGEM_COD.cascoClaro) : PELAGEM_COD.cascoEscuro;
@@ -1109,7 +1255,9 @@
     troncoDe: troncoDe, mapaCorpo: mapaCorpo, mascaraCorpo: mascaraCorpo, mascaraMalha: mascaraMalha, amostraMalha: amostraMalha, pampaDe: pampaDe,
     campoMalha: campoMalha, limparMalha: limparMalha, juntasDe: juntasDe, rotulosDe: rotulosDe, camadaPelagem: camadaPelagem,
     // manta (o "pintado") e rosilho (o "ruão")
-    MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao
+    MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao,
+    // pelagens genéticas (onda 1): a franja do rosilho, as pontas e as rodas do tordilho rodado
+    DENTES_ROSILHO: DENTES_ROSILHO, PONTAS_FOLGA: PONTAS_FOLGA, FORMAS_RODA: FORMAS_RODA, RODADO: RODADO, rodasDe: rodasDe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;

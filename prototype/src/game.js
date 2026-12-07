@@ -19,7 +19,7 @@
 (function () {
   'use strict';
 
-  var GD = window.GameData, RS = window.RaceSim, SP = window.Sprites, GR = window.Gear, FX = window.RaceFx, IT = window.Itens, CT = window.Conta, SV = window.Save, GN = window.Ginasio, AF = window.Afk, FJ = window.Forja, MP = window.Mapa, SL = window.Sala;
+  var GD = window.GameData, RS = window.RaceSim, SP = window.Sprites, GR = window.Gear, FX = window.RaceFx, IT = window.Itens, CT = window.Conta, SV = window.Save, GN = window.Ginasio, AF = window.Afk, FJ = window.Forja, MP = window.Mapa, SL = window.Sala, PEL = window.Genes;
   var telaEl = document.getElementById('tela');
   var appEl = document.getElementById('app');
   if (!GD || !RS || !SP || !GR || !FX || !IT || !SV || !GN || !AF || !telaEl) {
@@ -984,7 +984,10 @@
     var sem = horse.uid ? chave : String(chave).replace(/-b\d+$/, '');
     return {
       marcas: marcasDe(horse.marcas, horse.templateId, chave), semente: BRD.hashChave(sem), joquei: joquei || null,
-      raridade: horse.rarity, reduzido: reduced(), porte: BRD.porteDe(horse.porte, horse.templateId, chave)
+      raridade: horse.rarity, reduzido: reduced(), porte: BRD.porteDe(horse.porte, horse.templateId, chave),
+      // pelagens genéticas (2026-12-07): só o cavalo com `genes` próprios (potro novo) tem a receita de desenho (pontas
+      // pretas, rodado, crina do fenótipo); sem genes vem null e o desenho é o da `palette`, igual ao de sempre
+      pelagem: PEL.receitaDe(horse)
     };
   }
   // copia as opções visuais (vis) para as opções de desenho (o) e devolve o
@@ -2074,6 +2077,7 @@
         a.name = tpl.name; a.element = tpl.element; a.rarity = tpl.rarity; a.sex = tpl.sex; a.grau = tpl.grau;
         a.level = devNivel(f); a.xp = 0;
         a.skills = tpl.skills.slice(); a.skillRanks = IT.sanearRanks(a.skills, devRanks(f)); a.potential = clone(tpl.potential); a.palette = clone(tpl.palette);
+        delete a.genes;   // a cor escolhida à mão vale pela palette: sem genes próprios (ao cruzar, são lidos da cor)
         a.marcas = clone(tpl.marcas);
         a.porte = tpl.porte;
         devAplicaPontos(a, tpl);
@@ -2159,24 +2163,43 @@
   // Pelagem híbrida (2026-12-06): mais dois seletores, só desta corrida — "Marcas" (as da montaria, ou uma pelagem de
   // teste no clone: pampa com 4 calçados altos, só os 4 calçados, manta ou rosilho) e "Perna de lá" (o calçado da perna de longe 2
   // degraus abaixo do branco, o padrão do jogo, ou 1; Sprites.pernaDeLa). Ao sair da corrida a perna de lá volta a 2.
+  // Pelagens genéticas (2026-12-07): mais o seletor "Pelagem" (a cor da montaria, ou genes de teste no clone: as cores
+  // da onda 1 — castanhos, alazões, preto, cremes, gateado, prata, os 3 tordilhos e as encantadas).
   var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'],
     // pelagens de teste do clone ('' = as marcas da montaria)
     marcas: { pampa: { nome: 'Pampa + 4 calçados altos', m: { cara: 'listra', patas: 4, corpo: 'malhado' } }, calcados: { nome: 'Só 4 calçados altos', m: { cara: 'nenhuma', patas: 4, corpo: 'liso' } },
       baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } },
       // manta e rosilho (2026-12-07; o rosilho de pelagem preta ou escura sai azulego)
       manta: { nome: 'Manta + 2 calçados baixos', m: { cara: 'estrela', patas: 1, corpo: 'pintado' } }, rosilho: { nome: 'Rosilho', m: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } },
-      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } } };
+      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } },
+    // pelagens genéticas (2026-12-07): genes de teste do clone ('' = a cor da montaria); só o que difere do castanho
+    // E/E A/A sem diluição; o nome do seletor é o do jogo (Genes.fenotipo, no elemento da montaria)
+    pelagens: { castClaro: { tom: 0 }, castanho: {}, zaino: { tom: 2 }, alazClaro: { E: ['e', 'e'], tom: 0 }, alazao: { E: ['e', 'e'] }, tostado: { E: ['e', 'e'], tom: 2 },
+      crinaClara: { E: ['e', 'e'], F: ['f', 'f'] }, preto: { A: ['a', 'a'] }, palomino: { E: ['e', 'e'], C: ['n', 'C'] }, baio: { C: ['n', 'C'] },
+      cremelo: { E: ['e', 'e'], C: ['C', 'C'] }, perlino: { C: ['C', 'C'] }, gateado: { D: ['n', 'D'] }, lobuno: { A: ['a', 'a'], D: ['n', 'D'] },
+      prata: { A: ['a', 'a'], Z: ['n', 'Z'] }, ferro: { G: ['n', 'G'], tom: 2 }, rodado: { G: ['n', 'G'], tom: 1 }, tordClaro: { G: ['n', 'G'], tom: 0 },
+      crinaElem: { M: ['N', 'm'] }, encClara: { M: ['m', 'm'], tom: 0 }, encantada: { M: ['m', 'm'] }, encEscura: { M: ['m', 'm'], tom: 2 } } };
+  // os genes completos de uma pelagem de teste (null se a chave não existe)
+  function devSoloGenes(k) {
+    var o = hasOwn(DEV_SOLO.pelagens, k) ? DEV_SOLO.pelagens[k] : null, g = { tom: 1 };
+    if (!o) return null;
+    GD.PELAGEM.loci.forEach(function (l) { g[l.id] = [l.alelos[0], l.alelos[0]]; });
+    for (var c in o) if (hasOwn(o, c)) g[c] = clone(o[c]);
+    return PEL.sanear(g);
+  }
   var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
     extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
   var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
   function devSoloPref() {
-    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA, marcas: '', pernaDeLa: 2 };
+    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA, marcas: '', pernaDeLa: 2, pelagem: '' };
     return ui.dev.soloPref;
   }
   function devSoloMonta(p) {
     var h = playerHorse(), D = DEV_SOLO.distancia, seed = DEV_SOLO.seed;
     h.porte = p.porte;
     if (DEV_SOLO.marcas[p.marcas]) h.marcas = clone(DEV_SOLO.marcas[p.marcas].m);
+    var genesTeste = devSoloGenes(p.pelagem);   // só no clone: a cor de livro vai na palette, como num potro
+    if (genesTeste) { h.genes = genesTeste; h.palette = PEL.paletaDe(PEL.fenotipo(genesTeste, h.element)); }
     if (SP.pernaDeLa) SP.pernaDeLa(p.pernaDeLa === 1 ? 1 : 2);
     var cond = RS.normalizeConditions(DV.conditions({ weather: 'sol', surface: 'terra', distance: D, tracado: ['reta'] }, null), seed);
     var sim = RS.simulate({ seed: seed, conditions: cond, recordFrames: true, racers: [{ horse: h, gear: null, name: PLAYER_NAME, isPlayer: true }] });
@@ -2184,7 +2207,7 @@
     var cab = clone(DEV_SOLO_CAB);
     cab.aria = 'Corrida solo de avaliação do galope: ' + h.name + ', porte ' + p.porte;
     return {
-      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, marcas: DEV_SOLO.marcas[p.marcas] ? p.marcas : '', pernaDeLa: p.pernaDeLa === 1 ? 1 : 2, pausa: false, passo: 0, cab: cab,
+      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, marcas: DEV_SOLO.marcas[p.marcas] ? p.marcas : '', pelagem: genesTeste ? p.pelagem : '', pernaDeLa: p.pernaDeLa === 1 ? 1 : 2, pausa: false, passo: 0, cab: cab,
       L: {
         counter: 0, seed: sim.seed, training: true, fee: 0, n: 1, cond: withRanges(sim.conditions), trackName: 'Pista de avaliação', regiao: null,
         racers: [{ isPlayer: true, name: PLAYER_NAME, horse: h, gear: null, silks: PLAYER_SILKS, silkIdx: -1 }],
@@ -2215,6 +2238,7 @@
       return '<label class="dev-campo"><span class="rotulo">' + esc(rotulo) + '</span><select data-solo="' + campo + '">' + devOpcoes(lista, atual) + '</select></label>';
     }
     var portes = GD.PORTES.valores.map(function (p) { return [p, p === GD.PORTES.padrao ? 'Padrão' : p.charAt(0).toUpperCase() + p.slice(1)]; });
+    var L0 = S.L.racers[0].horse;   // o clone desta corrida: o elemento dá o nome das encantadas
     return '<section class="dev-solo" aria-label="Avaliação do galope (modo DEV)">' +
       '<p class="dev-solo-mostrador"><b id="solo-quadro">&nbsp;</b><span id="solo-dados">&nbsp;</span></p>' +
       seg('Ciclo', bt('solo-ciclo', 'auto', 'Automático', S.ciclo === 'auto') + bt('solo-ciclo', 'galope', 'Cruzeiro', S.ciclo === 'galope') + bt('solo-ciclo', 'esforco', 'Esforço', S.ciclo === 'esforco')) +
@@ -2225,9 +2249,10 @@
         sel('cadencia', 'Cadência', DEV_SOLO.cadencias.map(function (c) { return [c, DEV_CADENCIA_NOME[c]]; }), S.cadencia) +
         sel('grade', 'Grade', DEV_GRADE_ORDEM.map(function (i) { return [String(i), DEV_GRADE_NOME[i]]; }), String(S.grade)) +
         sel('marcas', 'Marcas', [['', 'Marcas da montaria']].concat(Object.keys(DEV_SOLO.marcas).map(function (k) { return [k, DEV_SOLO.marcas[k].nome]; })), S.marcas) +
+        sel('pelagem', 'Pelagem', [['', 'Pelagem da montaria']].concat(Object.keys(DEV_SOLO.pelagens).map(function (k) { return [k, PEL.fenotipo(devSoloGenes(k), L0.element).nome]; })), S.pelagem) +
         sel('pernadela', 'Perna de lá', [['2', 'Perna de lá: 2 degraus (padrão)'], ['1', 'Perna de lá: 1 degrau']], String(S.pernaDeLa)) +
       '</div>' +
-      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo). Marcas = uma pelagem de teste só nesta corrida (recomeça). Perna de lá = quantos degraus o calçado da perna de longe fica abaixo do branco (só aparece com calçado nas 4 patas).</p>' +
+      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo). Marcas = uma pelagem de teste só nesta corrida (recomeça). Pelagem = genes de cor de teste só nesta corrida (recomeça). Perna de lá = quantos degraus o calçado da perna de longe fica abaixo do branco (só aparece com calçado nas 4 patas).</p>' +
     '</section>';
   }
   var DEV_CADENCIA_NOME = { real: 'Real (2,0–2,6 passadas/s)', meio: 'Meio-termo (a do jogo)', natural: 'Natural', casada: 'Casada com o chão' };
@@ -2263,6 +2288,7 @@
     else if (k === 'cadencia' && DEV_SOLO.cadencias.indexOf(e.target.value) >= 0) S.cadencia = p.cadencia = e.target.value;
     else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), GRADE_PISTA, 0, 2); if (raceView) raceView.relayout(); }
     else if (k === 'marcas') { p.marcas = DEV_SOLO.marcas[e.target.value] ? e.target.value : ''; devSoloAbre(); }
+    else if (k === 'pelagem') { p.pelagem = hasOwn(DEV_SOLO.pelagens, e.target.value) ? e.target.value : ''; devSoloAbre(); }
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
@@ -2478,6 +2504,11 @@
     if (m.corpo !== 'liso') t.push(CORPO_ROT[m.corpo]);
     return 'Marcas: ' + (t.length ? t.join(', ') : 'nenhuma');
   }
+  // Linha "Pelagem: Castanho zaino" (ficha da Montaria, Haras e placa da vitrine): o nome da cor pelos genes do cavalo —
+  // os dele (potro novo), os fixos do modelo do catálogo ou os lidos da cor (Genes.nomeDe). Só o nome: sem previsão em %
+  // e sem tabela de genes.
+  function pelagemNome(h) { return PEL.nomeDe(h); }
+  function pelagemTexto(h) { return 'Pelagem: ' + pelagemNome(h); }
   // Linha "Porte: Robusto" (ficha da Montaria e Haras, antes da das marcas): o porte pela escada do Breed.porteDe,
   // com a mesma chave das marcas, e o nome do GameData
   function porteTexto(h) {
@@ -2946,7 +2977,8 @@
       '<div class="vit-placa-nome"><span>' + esc(m.name) + sexoIconeHtml(m.sex) + '<small>#' + esc(uidNum(m.uid)) + '</small></span>' +
         (m.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>' : '') + '</div>' +
       '<div class="vit-placa-meta"><span class="vit-nv">Nv ' + esc(m.level) + '</span>' + rarityHtml(m.rarity) + estrelasHtml(m.grau) + elementHtml(m.element) +
-        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div></div>';
+        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
+      '<div class="vit-placa-pelagem">' + esc(pelagemNome(m)) + '</div></div>';
   }
   // "Ver ficha" é a ação 'montaria' (a que a linha da lista tinha); "Tornar ativa" é a ação 'ativar' de sempre. Na ativa o
   // botão continua no lugar, apagado (aria-disabled, com o motivo): a tela não pula e o foco não se perde
@@ -2960,7 +2992,7 @@
   // o que o leitor de tela ouve quando o cavalo da vitrine muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
-      ', ' + elementOf(m.element).name + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '. ' +
+      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '. ' +
       vitContaRotulo(vitIndice(), state.mounts.length) + '.';
   }
   // a linha da lista no Estábulo: leva o cavalo para a vitrine; a que está lá fica marcada "na cena"
@@ -5218,8 +5250,8 @@
     var custoNome = ui.haras.mode === 'troca' ? 'Troca' : (P.kind === 'rent' ? 'Aluguel' : 'Registro');
     return '<section class="caixa calc" aria-labelledby="t-calc"><h2 class="titulo" id="t-calc">Calculadora</h2>' +
       '<p class="nota">' + esc(P.f.name) + ' (' + sexoHtml('f') + ') × ' + esc(P.m.name) + ' (' + sexoHtml('m') + ')</p>' +
-      '<p class="nota marcas-linha">' + esc(P.f.name + ' · ' + porteTexto(P.f) + ' · ' + marcasTexto(P.f)) + '</p>' +
-      '<p class="nota marcas-linha">' + esc(P.m.name + ' · ' + porteTexto(P.m) + ' · ' + marcasTexto(P.m)) + '</p>' +
+      '<p class="nota marcas-linha">' + esc(P.f.name + ' · ' + pelagemTexto(P.f) + ' · ' + porteTexto(P.f) + ' · ' + marcasTexto(P.f)) + '</p>' +
+      '<p class="nota marcas-linha">' + esc(P.m.name + ' · ' + pelagemTexto(P.m) + ' · ' + porteTexto(P.m) + ' · ' + marcasTexto(P.m)) + '</p>' +
       '<div class="calc-barras">' + bars + '</div>' +
       '<p class="nota calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>' +
       '<p>' + grau + '</p>' +
@@ -5808,6 +5840,7 @@
     return '<section class="caixa montaria-ficha" aria-label="Ficha">' + acoes +
       '<ul class="ficha-dados">' +
         fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
+        fichaLinhaTexto(pelagemTexto(m)) +
         fichaLinhaTexto(porteTexto(m)) +
         fichaLinhaTexto(marcasTexto(m)) +
         fichaLinha('Cruzas restantes', esc(m.breedLeft)) +

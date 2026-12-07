@@ -32,6 +32,7 @@ const B = require('../src/breed.js')
 const FX = require('../src/fx.js')
 const DV = require('../src/dev.js')
 const MK = require('../src/marcas.js')
+const PL = require('../src/genes.js')
 const T = S.TUNING
 const E = G.ECONOMY
 const EG = E.gear
@@ -887,6 +888,56 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
     { t: 'p', txt: `Há ${G.STARTERS.length} montarias iniciais e ${G.WILD_HORSES.length} selvagens. Todas são da espécie cavalo. As selvagens aparecem como bots nas corridas, como reprodutores de aluguel no Haras (menos as de raridade ${nomeRar('mitico')}) e ${F.vitrine.length} delas na vitrine da Expedição. As iniciais também aparecem como bots quando não são suas. Como o level dos bots é escolhido: ver Economia, Rivais da sala.` },
     { t: 'p', txt: `**Genética** (0 a 31 por status, nota C a S) aparece no jogo, na aba Status da montaria. Os status são os da base (sem pontos comprados). Os bots usam a genética do modelo e distribuem os pontos pela build fixa (ver Economia, Poder e ligas).` },
     { t: 'custom', md: montariasMd(F), html: montariasHtml(F) }
+  ])
+
+  // 9a. Pelagens (cor) -----------------------------------------------------------------------------------
+  // tudo de GameData.PELAGEM e do Genes (genes.js); gene novo sem a explicação abaixo quebra o wiki
+  const PG2 = G.PELAGEM
+  const geneFaz = {
+    E: '**E** deixa o pelo preto aparecer; **e/e** é alazão (ruivo), com a crina da cor do corpo',
+    A: 'só aparece com E: **A** prende o preto nas pontas (castanho: crina, cauda e canelas pretas); **a/a** é preto inteiro',
+    C: 'dominância incompleta: **1 cópia** clareia (palomino no alazão, baio no castanho); **2 cópias** dão cremelo, perlino ou creme fumaça',
+    D: '**1 cópia** já basta: gateado (no castanho), lobuno (no preto) ou gateado ruivo (no alazão); só a cor, sem listra',
+    G: '**1 cópia** já basta: tordilho, por cima de qualquer cor',
+    Z: '**1 cópia** já basta, e só aparece onde há preto: prata (no preto) ou crina e pontas cor de chocolate (no castanho)',
+    F: '**f/f** num alazão sem creme dá a crina clara',
+    M: 'o gene do elemento: **1 cópia** pinta a crina na cor do elemento do cavalo; **2 cópias** pintam o corpo inteiro (encantada)'
+  }
+  const tomRot = ['claro', 'médio', 'escuro']
+  if (PG2.tons !== tomRot.length) throw new Error('wiki: o número de tons da pelagem mudou (GameData.PELAGEM.tons)')
+  const geneLinha = (l) => {
+    if (!(l.id in geneFaz)) throw new Error(`wiki: gene de pelagem sem explicação "${l.id}"`)
+    return [`${l.nome} (${l.id})`, l.alelos.join(' e '), l.alelos.map((a, i) => `${a} ${pct(l.freq[i], 0)}`).join(', '), geneFaz[l.id]]
+  }
+  const pelagemHorse = (h) => {
+    if (!PL.validos(PG2.catalogo[h.id])) throw new Error(`wiki: ${h.name} sem genes de pelagem em GameData.PELAGEM.catalogo`)
+    return [h.name, nomeEl(h.element), PL.nomeDe(h)]
+  }
+  const fenTordilho = [2, 1, 0].map((t) => PL.fenotipo(Object.assign({}, PG2.catalogo['w-garoa'], { tom: t }), 'agua').nome.toLowerCase())
+  add('pelagens', 'Pelagens (cor)', 'Pelagens', [
+    { t: 'p', txt: `A pelagem é a cor do cavalo. Como as marcas e o porte, é só desenho: não entra em status, Poder, preço, aluguel nem na corrida. Cada cavalo carrega ${PG2.loci.length} genes de cor, cada um com 2 cópias (uma da égua e uma do garanhão), e um **tom** (${lista(tomRot)}). A ficha da montaria, o Haras e a placa do Estábulo mostram o nome da pelagem; o jogo não mostra os genes nem a chance de cada cor.` },
+    { t: 'h3', txt: 'Genes de cor' },
+    { t: 'tabela', cab: ['Gene', 'Cópias possíveis', 'Frequência no rebanho', 'O que faz'], linhas: PG2.loci.map(geneLinha) },
+    { t: 'h3', txt: 'Qual cor aparece' },
+    { t: 'lista', itens: [
+      `**Ordem:** tordilho vem antes de tudo; depois a encantada (2 cópias do Encanto); depois o creme em dose dupla; depois o creme simples; depois o dun; por fim a cor de base (alazão, castanho ou preto) no tom do cavalo. A prata e a crina clara entram por cima da base.`,
+      `**Tom:** o alazão sai claro, médio ou tostado; o castanho sai claro, médio ou zaino; palomino e baio escurecem no tom escuro; a encantada sai clara, média ou escura.`,
+      `**Tordilho:** o tom decide a fase, que não muda com o level: ${lista(fenTordilho)} (do mais escuro ao mais claro). O rodado tem rodas claras presas ao corpo.`,
+      `**Castanho e tordilho** têm as pontas (canelas) mais escuras que o corpo. Um calçado branco alto cobre as pontas daquela perna.`,
+      `**Crina do elemento:** com 1 cópia do Encanto o nome ganha "de crina de" e o elemento (fogo, água ou grama). Um tordilho com 2 cópias também só mostra a crina.`,
+      `Pampa, manta, rosilho, calçados e marcas da cara valem por cima de qualquer cor.`
+    ] },
+    { t: 'h3', txt: 'Herança no cruzamento' },
+    { t: 'lista', itens: [
+      `Para cada gene o potro recebe 1 das 2 cópias da égua e 1 das 2 do garanhão, ${pct(0.5, 0)} para cada cópia. Uma cor escondida (por exemplo o alazão num castanho E/e) pode aparecer no potro.`,
+      `**Mutação:** ${pct(PG2.mutacao, 0)} por gene: uma das duas cópias é sorteada de novo pela frequência do rebanho (pode sair a mesma).`,
+      `O tom vem de um dos pais, ${pct(0.5, 0)} para cada um; com ${pct(PG2.mutacao, 0)} de chance, sai um dos ${PG2.tons} tons por sorteio.`,
+      'Os sorteios da pelagem usam uma sequência própria da seed do cruzamento. O resto do potro (raridade, estrelas, genética, skills, marcas, porte) nasce igual a antes de existirem os genes de cor.',
+      'Cavalo nascido antes dos genes de cor (save antigo) continua com o desenho que tinha. Na hora de cruzar, os genes dele são os do modelo do catálogo ou, na falta dele, os lidos da cor que ele tem: o mesmo cavalo tem sempre os mesmos genes.',
+      `${nomeRar('mitico')} nunca nasce de cruzamento, com ou sem genes de cor.`
+    ] },
+    { t: 'h3', txt: 'Pelagem dos iniciais e selvagens' },
+    { t: 'tabela', cab: ['Cavalo', 'Elemento', 'Pelagem'], linhas: G.STARTERS.concat(G.WILD_HORSES).map(pelagemHorse) }
   ])
 
   // 9b. Marcas e jóquei ----------------------------------------------------------------------------------
