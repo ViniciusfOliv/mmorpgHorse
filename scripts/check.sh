@@ -44,6 +44,8 @@ fi
 step "5/8 Moldes e arte"
 node prototype/tools/moldes-test.mjs > "$SHOTS_DIR/moldes.txt" || { cat "$SHOTS_DIR/moldes.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/moldes.txt"
+node prototype/tools/pelagem-test.mjs > "$SHOTS_DIR/pelagem.txt" || { cat "$SHOTS_DIR/pelagem.txt"; exit 1; }
+tail -n 1 "$SHOTS_DIR/pelagem.txt"
 node prototype/tools/arte-check.mjs > "$SHOTS_DIR/arte.txt" || { cat "$SHOTS_DIR/arte.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/arte.txt"
 

@@ -41,9 +41,12 @@ export const jsonJs = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
 // Lote 96 (2026-12-06, spec 2026-12-04-cavalos-96): a pasta padrão passa a ser novos96/ (128×96, com o 2º ciclo
 // -esforco-0..N-1 quando o JSON tem "esforco": N). Por ora só há os 3 lisos; o sprites.js usa o liso do porte para os
 // estilos que faltarem. Os gestos de ócio (novos96/idle) ainda não existem: ficam de fora.
+// json.pelagem (2026-12-06): o dado da pelagem híbrida do molde ({ repouso, quadros }), de <pasta>/pelagem.json.
 export const DIR_MOLDES = 'assets/pixellab/novos96'
 export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
   const estilos = {}
+  let pelagem = null
+  try { if (existsSync(join(root, dir, 'pelagem.json'))) pelagem = JSON.parse(await readFile(join(root, dir, 'pelagem.json'), 'utf8')) } catch (e) { avisos.push(`pelagem.json ignorado: ${e.message}`) }
   for (const nome of await listar(root, dir)) {
     if (!/^molde-.*\.json$/.test(nome)) continue
     const mm = nome.match(/^molde-((?:esguio|padrao|robusto)-(?:chamas|ondas|folhas|lisa))\.json$/)
@@ -67,8 +70,11 @@ export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
       // passada de projeto de cada ciclo (px de arte por quadro; lote 96, receita 4): só números positivos
       const pp = Object.entries(J.passada || {}).filter(([c, v]) => (c === 'galope' || c === 'esforco') && typeof v === 'number' && v > 0)
       const passada = pp.length ? Object.fromEntries(pp) : null
+      // pelagem híbrida (2026-12-06): as juntas e os rótulos de perna de cada quadro (pelagem.json da pasta, gerado por
+      // tools/pelagem-dados.mjs); sem o arquivo (ou sem o molde nele), o jogo desenha as marcas como antes
+      const pel = pelagem && pelagem.moldes && pelagem.moldes[chave]
       estilos[chave] = {
-        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ...(passada ? { passada } : {}), ancoras: Object.assign({}, J.ancoras) },
+        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ...(passada ? { passada } : {}), ancoras: Object.assign({}, J.ancoras), ...(pel ? { pelagem: pel } : {}) },
         retrato: await dataUrl(root, png('retrato')),
         parado: await dataUrl(root, png('parado')),
         galope,

@@ -1408,7 +1408,8 @@
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
     /*@dev:inicio*/
-    if (DEV_MODE && screen !== 'corrida') ui.dev.solo = null;   // a corrida solo de avaliação do galope só vive na tela de corrida
+    // a corrida solo de avaliação do galope só vive na tela de corrida (e a perna de lá volta ao padrão do jogo)
+    if (DEV_MODE && screen !== 'corrida') { ui.dev.solo = null; if (SP.pernaDeLa) SP.pernaDeLa(2); }
     /*@dev:fim*/
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
@@ -2154,24 +2155,32 @@
   // ui.dev.solo = { L, ciclo, vel, pausa, passo, porte, cadencia, grade } enquanto a corrida solo está na tela (go() tira
   // ao sair); as escolhas ficam em ui.dev.soloPref para a próxima. Padrões: porte padrão, ciclo automático, ×1, a grade
   // do jogo (−2) e — só aqui, para o dono comparar — a cadência "real" (o jogo continua em "meio").
-  var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'] };
+  // Pelagem híbrida (2026-12-06): mais dois seletores, só desta corrida — "Marcas" (as da montaria, ou uma pelagem de
+  // teste no clone: pampa com 4 calçados altos, ou só os 4 calçados) e "Perna de lá" (o calçado da perna de longe 2
+  // degraus abaixo do branco, o padrão do jogo, ou 1; Sprites.pernaDeLa). Ao sair da corrida a perna de lá volta a 2.
+  var DEV_SOLO = { seed: 20261206, distancia: 2000, vels: [0.25, 0.5, 1], ciclos: ['auto', 'galope', 'esforco'], cadencias: ['real', 'meio', 'natural', 'casada'],
+    // pelagens de teste do clone ('' = as marcas da montaria)
+    marcas: { pampa: { nome: 'Pampa + 4 calçados altos', m: { cara: 'listra', patas: 4, corpo: 'malhado' } }, calcados: { nome: 'Só 4 calçados altos', m: { cara: 'nenhuma', patas: 4, corpo: 'liso' } },
+      baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } } } };
   var DEV_SOLO_CAB = { titulo: 'Corrida solo', linha: null, pular: 'Sair', pularFim: 'Sair', placa: '<span class="rotulo">DEV</span><span>avaliação</span>',
     extra: '<button type="button" class="btn btn--pequeno" data-acao="solo-recomecar">Recomeçar</button>' };
   var devSoloNaCarga = DEV_MODE && /[?&]solo=1(&|$)/.test(window.location.search);   // ?dev=1&solo=1: abre na carga, com os moldes prontos
   function devSoloPref() {
-    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA };
+    if (!ui.dev.soloPref) ui.dev.soloPref = { porte: GD.PORTES.padrao, ciclo: 'auto', vel: 1, cadencia: 'real', grade: GRADE_PISTA, marcas: '', pernaDeLa: 2 };
     return ui.dev.soloPref;
   }
   function devSoloMonta(p) {
     var h = playerHorse(), D = DEV_SOLO.distancia, seed = DEV_SOLO.seed;
     h.porte = p.porte;
+    if (DEV_SOLO.marcas[p.marcas]) h.marcas = clone(DEV_SOLO.marcas[p.marcas].m);
+    if (SP.pernaDeLa) SP.pernaDeLa(p.pernaDeLa === 1 ? 1 : 2);
     var cond = RS.normalizeConditions(DV.conditions({ weather: 'sol', surface: 'terra', distance: D, tracado: ['reta'] }, null), seed);
     var sim = RS.simulate({ seed: seed, conditions: cond, recordFrames: true, racers: [{ horse: h, gear: null, name: PLAYER_NAME, isPlayer: true }] });
     sim.events = sim.events.filter(function (ev) { return ev.type !== 'dado' && ev.type !== 'clima'; });
     var cab = clone(DEV_SOLO_CAB);
     cab.aria = 'Corrida solo de avaliação do galope: ' + h.name + ', porte ' + p.porte;
     return {
-      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, pausa: false, passo: 0, cab: cab,
+      porte: p.porte, ciclo: p.ciclo, vel: p.vel, cadencia: p.cadencia, grade: p.grade, marcas: DEV_SOLO.marcas[p.marcas] ? p.marcas : '', pernaDeLa: p.pernaDeLa === 1 ? 1 : 2, pausa: false, passo: 0, cab: cab,
       L: {
         counter: 0, seed: sim.seed, training: true, fee: 0, n: 1, cond: withRanges(sim.conditions), trackName: 'Pista de avaliação', regiao: null,
         racers: [{ isPlayer: true, name: PLAYER_NAME, horse: h, gear: null, silks: PLAYER_SILKS, silkIdx: -1 }],
@@ -2211,8 +2220,10 @@
         sel('porte', 'Porte', portes, S.porte) +
         sel('cadencia', 'Cadência', DEV_SOLO.cadencias.map(function (c) { return [c, DEV_CADENCIA_NOME[c]]; }), S.cadencia) +
         sel('grade', 'Grade', DEV_GRADE_ORDEM.map(function (i) { return [String(i), DEV_GRADE_NOME[i]]; }), String(S.grade)) +
+        sel('marcas', 'Marcas', [['', 'Marcas da montaria']].concat(Object.keys(DEV_SOLO.marcas).map(function (k) { return [k, DEV_SOLO.marcas[k].nome]; })), S.marcas) +
+        sel('pernadela', 'Perna de lá', [['2', 'Perna de lá: 2 degraus (padrão)'], ['1', 'Perna de lá: 1 degrau']], String(S.pernaDeLa)) +
       '</div>' +
-      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo).</p>' +
+      '<p class="nota">Teclado: P ou espaço pausa; ← e → andam 1 quadro (◀ ▶). Trocar o porte recomeça a corrida. Automático = a regra do jogo (esforço a 97% da velocidade máxima ou com a Garra). Grade = quantos degraus a pista fica mais fina que a interface (−2 é a do jogo). Marcas = uma pelagem de teste só nesta corrida (recomeça). Perna de lá = quantos degraus o calçado da perna de longe fica abaixo do branco (só aparece com calçado nas 4 patas).</p>' +
     '</section>';
   }
   var DEV_CADENCIA_NOME = { real: 'Real (2,0–2,6 passadas/s)', meio: 'Meio-termo (a do jogo)', natural: 'Natural', casada: 'Casada com o chão' };
@@ -2238,8 +2249,8 @@
     }
     devSoloSincroniza();
   }
-  // os seletores do painel: o porte recomeça a corrida (o cavalo é montado na largada); a cadência vale no quadro
-  // seguinte; a grade refaz o layout da pista
+  // os seletores do painel: o porte e as marcas de teste recomeçam a corrida (o cavalo é montado na largada); a cadência
+  // e a perna de lá valem no quadro seguinte; a grade refaz o layout da pista
   telaEl.addEventListener('change', function (e) {
     var k = e.target && e.target.getAttribute ? e.target.getAttribute('data-solo') : null, S = ui.dev.solo, p;
     if (!k || !S || ui.screen !== 'corrida') return;
@@ -2247,6 +2258,9 @@
     if (k === 'porte' && GD.PORTES.valores.indexOf(e.target.value) >= 0) { p.porte = e.target.value; devSoloAbre(); }
     else if (k === 'cadencia' && DEV_SOLO.cadencias.indexOf(e.target.value) >= 0) S.cadencia = p.cadencia = e.target.value;
     else if (k === 'grade') { S.grade = p.grade = inteiroOu(Number(e.target.value), GRADE_PISTA, 0, 2); if (raceView) raceView.relayout(); }
+    else if (k === 'marcas') { p.marcas = DEV_SOLO.marcas[e.target.value] ? e.target.value : ''; devSoloAbre(); }
+    // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
+    else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;

@@ -432,6 +432,476 @@
     return out;
   }
 
+  // ==================================================================================================================
+  // PELAGEM HÍBRIDA (2026-12-06; docs/memoria/decisoes.md e a nota de revisão da spec 2026-11-12-cavalos-marcas)
+  // ==================================================================================================================
+  // As marcas dos moldes de 96 px deixam de ser presas à sela e às linhas de baixo da perna: cada quadro tem um MAPA DO
+  // CORPO, tirado das JUNTAS do quadro (o esqueleto pedido ao PixelLab, com o registro da limpeza; no parado e no retrato,
+  // juntas anotadas à mão), e as marcas são desenhadas na coordenada do corpo, que não muda quando o cavalo se mexe.
+  // O que não depende da pelagem vem pronto do build (tools/pelagem-dados.mjs → assets/pixellab/novos96/pelagem.json,
+  // embutido no molde pela arte-embutida.mjs): as juntas de cada quadro, as de repouso e o RÓTULO de cada pixel da parte
+  // de baixo das pernas e dos cascos (de que perna ele é; o desenho decide, não o tamanho da mancha).
+  //
+  // mapaCorpo(mascara, w, h, J, J0, extra) → { U, V, parte, perna, T [, tau, dono] }   (só nos pixels com mascara[i] ≠ 0)
+  //   J, J0 = { nome da junta: [x, y] } em px do molde (as do quadro e as de repouso). Referencial do TRONCO: origem na
+  //   junta hips, eixo U para a junta chest, V perpendicular (para baixo); unidade = o comprimento do tronco. Tronco e
+  //   pescoço: (U, V) rígidos com o osso; coxa e braço: mistura suave osso ↔ tronco, levada à pose de repouso (a garupa e
+  //   a espádua são do tronco; a coxa e o braço só puxam a pele da metade de baixo deles). parte = PARTE do osso mais
+  //   perto (em raios do osso); perna = 0 traseira de perto · 1 dianteira de perto · 2 traseira de longe · 3 dianteira de
+  //   longe (a ordem das zonas), −1 fora das pernas. A coxa e o braço de LONGE só valem onde o tronco não cobre.
+  //   extra: também tau (0 quadril/espádua · 1 joelho/cotovelo · 2 jarrete/joelho da frente · 3 casco) e dono (o osso que
+  //   mais pesa: 0 tronco · 1 pescoço · 2 + perna), para o build e os testes.
+  //
+  // MALHAS (o "malhado" vira PAMPA, tobiano): máscaras CANÔNICAS desenhadas à mão no referencial do tronco (DESENHOS:
+  //   grade 72×56, 1 célula = 1/32 do tronco, célula (22, 30) = a junta do quadril; a variante A é o decalque das malhas
+  //   que o PixelLab gerou), lidas por um campo de distância com sinal e interpolação bilinear em (U, V). pampaDe(semente):
+  //   rng = mulberry32(hash2(semente, 0x50414D50)); 1 chamada escolhe a variante (A, B, C) e, por malha, 7 chamadas:
+  //   deslocamento (±0,04 e ±0,025 do tronco), escala (0,92 a 1,08), engordar a borda (±0,6 célula) e uma ondulação lenta
+  //   (amplitude 0,012 a 0,028, duas fases). semente 0 = a variante A como foi desenhada.
+  //   A malha cobre a pelagem fora da cabeça, da canela e dos calçados (o membro de longe não leva malha), e a borda é
+  //   limpa: sem pixel solto, sem furo de 1 px, sem ilha com menos de MIN_ILHA pixels.
+  // CALÇADOS (marcas.patas, os mesmos ids): CALCADOS[patas] = a altura do calçado de cada perna (null = sem): 0 nenhum ·
+  //   1 dois traseiros baixos · 2 quatro baixos · 3 dois traseiros altos · 4 quatro altos. O calçado vai do casco até
+  //   tau = 2 − altura na perna do RÓTULO do pixel (baixo: a metade de baixo da canela; alto: até pouco acima do jarrete).
+  //   A perna de lá é acinzentada: tomLonge degraus abaixo (1 ou 2; padrão TOM_LONGE = 2).
+  // PINTADO e RUÃO: o desenho de antes (pontos escuros / pelos brancos), agora em (u, v) = pixel − o meio do tronco
+  //   (hips–chest) do quadro: param de deslizar com a sela. Só no tronco, no pescoço, na coxa e no braço de perto.
+  // CARA: estrela e listra como antes (zonas pela âncora do focinho); a frente vira a FAIXA DO CHANFRO: os pixels de cara
+  //   a até FRENTE_PX px (×1,5 no 96) do perfil da frente da cabeça (o lado de cima do osso head → muzzle).
+  // BRANCO em 4 tons da Resurrect 64 (BRANCOS), seguindo a luz da pelagem: malha = sombra que a pelagem tem ali (luz/base
+  //   0 · sombra 1 · sombra funda 2) + 1 na borda de baixo/direita da malha, ou + 1 sob o jóquei/sela (até SOB_JOQUEI px)
+  //   + 1 na barriga (V > V_BARRIGA); calçado de perto 0 e de longe tomLonge, + 1 no lado de baixo/direita.
+  // CASCOS e FOCINHO (o papel 6): casco claro (a cor de detalhe) só sob calçado — o de longe 1 degrau abaixo —, casco
+  //   escuro nas outras pernas e focinho escuro.
+  //
+  // camadaPelagem(idx, w, h, ancora, marcas, semente, dados, opc) → Uint8Array (códigos PELAGEM_COD):
+  //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (pintado) · 6 casco escuro · 7 focinho escuro · 8 casco claro (a cor
+  //   de detalhe, sob calçado) · 9 casco claro da perna de lá.
+  //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
+  //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
+  //   sombreados do sprites.js, para os tons), tomLonge }. Sem marcas, sem dados ou sem âncora: camada vazia.
+  var PERNAS = [
+    { id: 0, nome: 'traseira de perto', j: ['near_hind_hip', 'near_hind_knee', 'near_hind_ankle', 'near_hind_hoof'], longe: 0, frente: 0 },
+    { id: 1, nome: 'dianteira de perto', j: ['near_front_shoulder', 'near_front_elbow', 'near_front_wrist', 'near_front_hoof'], longe: 0, frente: 1 },
+    { id: 2, nome: 'traseira de longe', j: ['far_hind_hip', 'far_hind_knee', 'far_hind_ankle', 'far_hind_hoof'], longe: 1, frente: 0 },
+    { id: 3, nome: 'dianteira de longe', j: ['far_front_shoulder', 'far_front_elbow', 'far_front_wrist', 'far_front_hoof'], longe: 1, frente: 1 }
+  ];
+  // a ordem das juntas no dado do build (pelagem.json: [x0, y0, x1, y1, …])
+  var JUNTAS = ['hips', 'chest', 'neck_base', 'neck_mid', 'head', 'muzzle'].concat(PERNAS[0].j, PERNAS[1].j, PERNAS[2].j, PERNAS[3].j);
+  var PARTE = { nada: 0, tronco: 1, pescoco: 2, cabeca: 3, coxa: 4, perna: 5, canela: 6 };   // coxa = o osso de cima (coxa ou braço)
+  // raios dos ossos em frações do tronco (a meia-largura do membro desenhado; medidos no molde padrão de 96)
+  var RAIO = { tronco: 0.50, pescoco1: 0.27, pescoco2: 0.22, cabeca: 0.17, coxaT: 0.30, coxaD: 0.24, perna: 0.13, canela: 0.10 };
+  var PESO = { coxa: [0.45, 0.95], pescoco: [0.0, 0.6] };   // o trecho do osso (0 = junta de cima) em que ele passa a mandar
+  var BRANCOS = ['#ffffff', '#c7dcd0', '#9babb2', '#7f708a'];
+  var TOM_LONGE = 2, SOB_JOQUEI = 2, V_BARRIGA = 0.16, MIN_ILHA = 8, MIN_PEDACO = 5;
+  var CALCADO_BAIXO = -0.5, CALCADO_ALTO = 0.22;
+  var CALCADOS = [null, [CALCADO_BAIXO, null, CALCADO_BAIXO, null], [CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO],
+    [CALCADO_ALTO, null, CALCADO_ALTO, null], [CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO]];
+  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9 };
+  var FRENTE_PX = 2;   // largura da faixa do chanfro (px a 64; ×1,5 no 96)
+
+  function degrau01(z) { z = z < 0 ? 0 : z > 1 ? 1 : z; return z * z * (3 - 2 * z); }
+  /** Referencial do tronco de um conjunto de juntas: { L, o, ex, ey, para(p) → [U, V], de(q) → [x, y] }. */
+  function troncoDe(J) {
+    var a = J.hips, b = J.chest, L = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) || 1e-9, ex = (b[0] - a[0]) / L, ey = (b[1] - a[1]) / L;
+    return {
+      L: L, o: a, ex: ex, ey: ey,
+      para: function (p) { return [((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / L, (-(p[0] - a[0]) * ey + (p[1] - a[1]) * ex) / L]; },
+      de: function (q) { return [a[0] + (q[0] * ex - q[1] * ey) * L, a[1] + (q[0] * ey + q[1] * ex) * L]; }
+    };
+  }
+  function ossosDe(J, J0, L) {
+    var ossos = [];
+    function osso(ja, jb, r, pt, pn, k, uv) {
+      var a = J[ja], b = J[jb], a0 = J0[ja], b0 = J0[jb], vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1e-9;
+      var l0 = Math.sqrt((b0[0] - a0[0]) * (b0[0] - a0[0]) + (b0[1] - a0[1]) * (b0[1] - a0[1])) || 1e-9;
+      var o = { ax: a[0], ay: a[1], vx: vx, vy: vy, l2: l2, len: Math.sqrt(l2), r: r * L, pt: pt, pn: pn, k: k, uv: uv, base: false,
+        longe: pn >= 0 && !!PERNAS[pn].longe, a0x: a0[0], a0y: a0[1], d0x: (b0[0] - a0[0]) / l0, d0y: (b0[1] - a0[1]) / l0, l0: l0 };
+      ossos.push(o);
+      return o;
+    }
+    osso('hips', 'chest', RAIO.tronco, PARTE.tronco, -1, 0, true);
+    osso('neck_base', 'neck_mid', RAIO.pescoco1, PARTE.pescoco, -1, 0, true).base = true;
+    osso('neck_mid', 'head', RAIO.pescoco2, PARTE.pescoco, -1, 0, true);
+    osso('head', 'muzzle', RAIO.cabeca, PARTE.cabeca, -1, 0, false);
+    for (var p = 0; p < 4; p++) {
+      var P = PERNAS[p], f = P.longe ? 0.9 : 1;   // a perna de longe é desenhada mais fina e perde o empate
+      osso(P.j[0], P.j[1], (P.frente ? RAIO.coxaD : RAIO.coxaT) * f, PARTE.coxa, P.id, 0, true);
+      osso(P.j[1], P.j[2], RAIO.perna * f, PARTE.perna, P.id, 1, false);
+      osso(P.j[2], P.j[3], RAIO.canela * f, PARTE.canela, P.id, 2, false);
+    }
+    return ossos;
+  }
+  function mapaCorpo(mascara, w, h, J, J0, extra) {
+    var n = w * h, T = troncoDe(J), T0 = troncoDe(J0), L = T.L, ossos = ossosDe(J, J0, L), nb = ossos.length, tr = ossos[0], rT = RAIO.tronco * L;
+    var parte = new Uint8Array(n), perna = new Int8Array(n), U = new Float32Array(n), V = new Float32Array(n);
+    var tau = extra ? new Float32Array(n) : null, dono = extra ? new Int8Array(n) : null, i, x, y, b;
+    for (i = 0; i < n; i++) { perna[i] = -1; U[i] = NaN; V[i] = NaN; if (extra) { tau[i] = NaN; dono[i] = -1; } }
+    var o0x = T0.o[0], o0y = T0.o[1], e0x = T0.ex, e0y = T0.ey, L0 = T0.L;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      i = y * w + x;
+      if (!mascara[i]) continue;
+      var px = x + 0.5, py = y + 0.5, best = null, bt = 0, bnd = Infinity, sU = 0, sV = 0, sW = 0, wMax = 0, wDono = -1;
+      // distância ao osso do tronco, em raios dele (a coxa e o braço de longe ficam atrás do tronco)
+      var tt = ((px - tr.ax) * tr.vx + (py - tr.ay) * tr.vy) / tr.l2; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+      var tdx = px - (tr.ax + tt * tr.vx), tdy = py - (tr.ay + tt * tr.vy), ndT = Math.sqrt(tdx * tdx + tdy * tdy) / rT;
+      for (b = 0; b < nb; b++) {
+        var o = ossos[b], rx = px - o.ax, ry = py - o.ay, t = (rx * o.vx + ry * o.vy) / o.l2, lado = (-rx * o.vy + ry * o.vx) / o.len;
+        var tc = t < 0 ? 0 : t > 1 ? 1 : t, dx = rx - tc * o.vx, dy = ry - tc * o.vy, nd = Math.sqrt(dx * dx + dy * dy) / o.r;
+        if (o.pt === PARTE.coxa && o.longe && ndT < 1 && nd < 1.25) nd = 1.25;
+        if (nd < bnd) { bnd = nd; best = o; bt = t; }
+        if (!o.uv) continue;   // (U, V) só de tronco, pescoço, coxa e braço
+        // o ponto na pose de repouso por este osso, e dele para o referencial do tronco de repouso
+        var t0 = t * o.l0, qx = o.a0x + t0 * o.d0x - lado * o.d0y - o0x, qy = o.a0y + t0 * o.d0y + lado * o.d0x - o0y;
+        var nd2 = nd * nd, wgt = 1 / (nd2 * nd2 * nd2 + 1e-3);
+        if (o.pt === PARTE.coxa) wgt *= degrau01((t - PESO.coxa[0]) / (PESO.coxa[1] - PESO.coxa[0]));
+        else if (o.base) wgt *= degrau01((t - PESO.pescoco[0]) / (PESO.pescoco[1] - PESO.pescoco[0]));
+        sU += wgt * (qx * e0x + qy * e0y) / L0; sV += wgt * (-qx * e0y + qy * e0x) / L0; sW += wgt;
+        if (wgt > wMax) { wMax = wgt; wDono = o.pt === PARTE.tronco ? 0 : o.pt === PARTE.pescoco ? 1 : 2 + o.pn; }
+      }
+      parte[i] = best.pt;
+      if (best.pn >= 0) { perna[i] = best.pn; if (extra) tau[i] = best.k + Math.max(-0.5, Math.min(1.5, bt)); }
+      U[i] = sU / sW; V[i] = sV / sW;
+      if (extra) dono[i] = wDono;
+    }
+    var out = { parte: parte, perna: perna, U: U, V: V, T: T };
+    if (extra) { out.tau = tau; out.dono = dono; }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ máscaras canônicas das malhas (dado, não fórmula)
+  // Cada item é "b:a0-a1" (linha b da grade, colunas a0..a1 inclusive). A máscara que encosta na beira da grade segue
+  // branca para fora dela, até a silhueta (a amostra repete a beira).
+  var MALHA = { RES: 32, GW: 72, GH: 56, GX: 22, GY: 30 };
+  var DESENHOS = {
+    // A: decalque do PixelLab. Garupa: meia-lua que abraça a borda de trás, com a borda de dentro recortada
+    'garupa-A': '8:0-16 9:0-17 10:0-17 11:0-18 12:0-18 13:0-19 14:0-20 15:0-20 16:0-21 17:0-22 18:0-22 19:0-21 20:0-21 21:0-19 22:0-18 ' +
+      '23:0-19 24:0-17 25:0-14 26:0-11 27:0-10 28:0-11 29:0-13 30:0-12 31:0-10 32:0-7 33:0-4',
+    // espádua: faixa que desce da cernelha na diagonal e acaba em ponta atrás do cotovelo
+    // (a borda de trás só encosta na sela lá em cima, sob a mão do jóquei; da linha 20 para baixo ela se afasta da cilha
+    // na diagonal — no esguio e no robusto a borda reta de antes acompanhava a cilha e parecia um corte)
+    'espadua-A': '5:53-54 6:52-56 7:51-57 8:50-58 9:49-59 10:48-60 11:47-60 12:46-60 13:45-60 14:44-60 15:43-59 16:42-59 17:42-58 ' +
+      '18:43-58 19:44-57 20:46-57 21:47-56 22:48-56 23:48-55 24:48-55 25:48-54 26:49-54 27:49-53 28:49-53 29:50-52 30:50-52 31:50-51',
+    // B: manta alta na garupa (escorre pelo flanco, a nádega fica na cor da pelagem) + mancha larga da espádua ao peito
+    'garupa-B': '8:4-24 9:4-25 10:4-25 11:4-26 12:5-26 13:5-27 14:5-27 15:6-28 16:6-28 17:7-28 18:8-29 19:10-29 20:11-29 21:13-29 ' +
+      '22:14-28 23:14-28 24:15-27 25:17-27 26:18-27 27:18-26 28:19-26 29:20-25 30:20-24 31:21-24 32:21-23',
+    'espadua-B': '14:47-52 15:45-55 16:44-57 17:43-58 18:42-60 19:42-61 20:41-62 21:41-63 22:41-63 23:42-64 24:42-64 25:43-63 ' +
+      '26:43-63 27:44-62 28:46-62 29:47-60 30:47-59 31:49-58 32:50-56 33:51-54',
+    // C: malhas pequenas
+    'garupa-C': '10:0-12 11:0-13 12:0-14 13:0-15 14:0-16 15:0-17 16:0-17 17:0-18 18:0-17 19:0-17 20:0-15 21:0-14 22:0-12 23:0-12 ' +
+      '24:0-10 25:0-8 26:0-7',
+    'espadua-C': '8:50-56 9:49-57 10:48-58 11:47-58 12:46-58 13:45-57 14:44-57 15:43-56 16:42-55 17:40-54 18:38-53 19:36-53 ' +
+      '20:36-51 21:36-51 22:37-50 23:39-49 24:41-49 25:43-48 26:44-47'
+  };
+  var VARIANTES = [['garupa-A', 'espadua-A'], ['garupa-B', 'espadua-B'], ['garupa-C', 'espadua-C']];
+  function gradeMalha(txt) {
+    var m = new Uint8Array(MALHA.GW * MALHA.GH), linhas = txt.split(' ');
+    for (var k = 0; k < linhas.length; k++) {
+      var p = linhas[k].split(':'), b = Number(p[0]), fx = p[1].split('-'), a0 = Number(fx[0]), a1 = Number(fx[1]);
+      for (var a = a0; a <= a1; a++) if (a >= 0 && a < MALHA.GW && b >= 0 && b < MALHA.GH) m[b * MALHA.GW + a] = 1;
+    }
+    return m;
+  }
+  // distância euclidiana ao quadrado, de cada célula, até a célula marcada mais perto (transformada exata em 2 passadas:
+  // as colunas e depois a envoltória de parábolas em cada linha — Felzenszwalb e Huttenlocher)
+  function dist2Grade(alvo, gw, gh) {
+    var INF = 1e12, n = gw * gh, g = new Float64Array(n), d = new Float64Array(n), x, y, q, k, ult;
+    for (x = 0; x < gw; x++) {
+      ult = INF;
+      for (y = 0; y < gh; y++) { ult = alvo[y * gw + x] ? 0 : ult + 1; g[y * gw + x] = ult; }
+      ult = INF;
+      for (y = gh - 1; y >= 0; y--) { ult = alvo[y * gw + x] ? 0 : ult + 1; if (ult < g[y * gw + x]) g[y * gw + x] = ult; }
+    }
+    var v = new Int32Array(gw), z = new Float64Array(gw + 1), f = new Float64Array(gw);
+    for (y = 0; y < gh; y++) {
+      for (x = 0; x < gw; x++) { var c = g[y * gw + x]; f[x] = c >= INF ? INF : c * c; }
+      k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+      for (q = 1; q < gw; q++) {
+        var s;
+        for (;;) {
+          s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+          if (s <= z[k] && k > 0) k--; else break;
+        }
+        k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+      }
+      k = 0;
+      for (q = 0; q < gw; q++) { while (z[k + 1] < q) k++; d[y * gw + q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+    }
+    return d;
+  }
+  var mascaras = {};
+  /** A máscara de um desenho: { nome, m (0/1), d (campo de distância com sinal, em células; > 0 dentro), cu, cv (centro) }. */
+  function mascaraMalha(nome) {
+    if (mascaras[nome]) return mascaras[nome];
+    var GM = MALHA, n = GM.GW * GM.GH, m = gradeMalha(DESENHOS[nome]), fora = new Uint8Array(n), i, cu = 0, cv = 0, nc = 0;
+    for (i = 0; i < n; i++) { fora[i] = m[i] ? 0 : 1; if (m[i]) { cu += i % GM.GW; cv += (i / GM.GW) | 0; nc++; } }
+    var dFora = dist2Grade(fora, GM.GW, GM.GH), dDentro = dist2Grade(m, GM.GW, GM.GH), d = new Float32Array(n);
+    for (i = 0; i < n; i++) d[i] = m[i] ? Math.sqrt(dFora[i]) - 0.5 : -(Math.sqrt(dDentro[i]) - 0.5);
+    return (mascaras[nome] = { nome: nome, m: m, d: d, cu: (cu / nc + 0.5 - GM.GX) / GM.RES, cv: (cv / nc + 0.5 - GM.GY) / GM.RES });
+  }
+  function amostraMalha(M, U, V) {
+    var GM = MALHA, x = U * GM.RES + GM.GX - 0.5, y = V * GM.RES + GM.GY - 0.5;
+    x = x < 0 ? 0 : x > GM.GW - 1.001 ? GM.GW - 1.001 : x; y = y < 0 ? 0 : y > GM.GH - 1.001 ? GM.GH - 1.001 : y;
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, i = y0 * GM.GW + x0, d = M.d;
+    return (d[i] * (1 - fx) + d[i + 1] * fx) * (1 - fy) + (d[i + GM.GW] * (1 - fx) + d[i + GM.GW + 1] * fx) * fy;
+  }
+  /** As malhas de uma semente: { semente, variante, malhas: [{ nome, M, du, dv, esc, gordo, onda, f1, f2 }] }. */
+  function pampaDe(semente, variante) {
+    semente = semente >>> 0;
+    var rng = S.mulberry32(S.hash2(semente, 0x50414D50)), v = semente === 0 ? 0 : Math.floor(rng() * VARIANTES.length);
+    if (variante != null && VARIANTES[variante]) v = variante;
+    var malhas = VARIANTES[v].map(function (nome) {
+      var m = { nome: nome, M: mascaraMalha(nome), du: 0, dv: 0, esc: 1, gordo: 0, onda: 0, f1: 0, f2: 0 };
+      if (semente === 0) return m;
+      m.du = (rng() - 0.5) * 0.08; m.dv = (rng() - 0.5) * 0.05; m.esc = 0.92 + rng() * 0.16; m.gordo = (rng() - 0.5) * 1.2;
+      m.onda = 0.012 + rng() * 0.016; m.f1 = rng() * 6.283; m.f2 = rng() * 6.283;
+      return m;
+    });
+    return { semente: semente, variante: v, malhas: malhas };
+  }
+  /** O campo de uma malha em (U, V): > 0 = branco. */
+  function campoMalha(m, U, V) {
+    var u = U - m.du, v = V - m.dv;
+    if (m.onda) { var u0 = u; u += m.onda * Math.sin(5.1 * v + m.f1); v += m.onda * Math.sin(4.3 * u0 + m.f2); }
+    u = m.M.cu + (u - m.M.cu) / m.esc; v = m.M.cv + (v - m.M.cv) / m.esc;
+    return amostraMalha(m.M, u, v) + m.gordo;
+  }
+  // Borda limpa: tira pixel solto e esporão de 1 px, fecha furo e entalhe de 1 px, apaga ilhas com menos de MIN_ILHA px.
+  function limparMalha(m, idx, w, h) {
+    var n = w * h, viz = [-1, 1, -w, w], x, y, i, k, passo;
+    for (passo = 0; passo < 3; passo++) {
+      var novo = new Uint8Array(m);
+      for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+        i = y * w + x; if (!pelagem(idx[i])) continue;
+        var nb = 0, nc = 0;
+        for (k = 0; k < 4; k++) if (pelagem(idx[i + viz[k]])) { if (m[i + viz[k]]) nb++; else nc++; }
+        if (m[i]) { if (nb === 0 || (nb === 1 && nc >= 2)) novo[i] = 0; }
+        else if (nb >= 3 && nc <= 1) novo[i] = 1;
+        else if (nc === 0 && nb >= 1) novo[i] = 1;
+      }
+      m.set(novo);
+    }
+    var visto = new Uint8Array(n);
+    for (i = 0; i < n; i++) {
+      if (!m[i] || visto[i]) continue;
+      var px = [], pilha = [i]; visto[i] = 1;
+      while (pilha.length) {
+        var j = pilha.pop(), jx = j % w; px.push(j);
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var q = j + dy * w + dx;
+          if (q >= 0 && q < n && Math.abs((q % w) - jx) <= 1 && m[q] && !visto[q]) { visto[q] = 1; pilha.push(q); }
+        }
+      }
+      if (px.length < MIN_ILHA) for (k = 0; k < px.length; k++) m[px[k]] = 0;
+    }
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { i = y * w + x; if (m[i] && !m[i - 1] && !m[i + 1] && !m[i - w] && !m[i + w]) m[i] = 0; }
+  }
+  // distância de (px, py) ao segmento a–b e a posição ao longo dele (0..1, presa)
+  function distSeg(px, py, a, b) {
+    var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1e-9, t = ((px - a[0]) * vx + (py - a[1]) * vy) / l2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var dx = px - a[0] - t * vx, dy = py - a[1] - t * vy;
+    return [Math.sqrt(dx * dx + dy * dy), t];
+  }
+  // a máscara dos pixels em que o mapa do corpo é preciso: a pelagem; com margem (o idle desloca a barriga e a cabeça
+  // 1 px), todo pixel a até `margem` de um pixel desenhado
+  function mascaraCorpo(idx, w, h, margem) {
+    var n = w * h, m = new Uint8Array(n), i, x, y;
+    if (!margem) { for (i = 0; i < n; i++) m[i] = pelagem(idx[i]) ? 1 : 0; return m; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (!idx[y * w + x]) continue;
+      for (var dy = -margem; dy <= margem; dy++) for (var dx = -margem; dx <= margem; dx++) {
+        var xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h) m[yy * w + xx] = 1;
+      }
+    }
+    return m;
+  }
+  /** As juntas de um quadro do dado do build ([x0, y0, …] na ordem de JUNTAS) → { nome: [x, y] }. */
+  function juntasDe(lista) {
+    var J = {};
+    for (var k = 0; k < JUNTAS.length; k++) J[JUNTAS[k]] = [lista[2 * k], lista[2 * k + 1]];
+    return J;
+  }
+  /** O rótulo das pernas e dos cascos de um quadro do dado do build: [salto, comprimento, valor, …] (salto = pixels sem
+   * rótulo desde o fim do trecho anterior, na ordem de leitura). */
+  function rotulosDe(rle, n) {
+    var rot = new Uint8Array(n), pos = 0;
+    for (var k = 0; k + 2 < rle.length; k += 3) {
+      pos += rle[k];
+      for (var q = 0; q < rle[k + 1] && pos + q < n; q++) rot[pos + q] = rle[k + 2];
+      pos += rle[k + 1];
+    }
+    return rot;
+  }
+
+  function camadaPelagem(idx, w, h, ancora, marcas, semente, dados, opc) {
+    var n = w * h, out = new Uint8Array(n);
+    if (!marcas || !dados || !dados.J || !dados.J0 || !ancoraValida(ancora)) return out;
+    opc = opc || {};
+    var MG = G.MARCAS, i, x, y, k, J = dados.J, rot = dados.rot || null;
+    var cara = emLista(MG.cara, marcas.cara) ? marcas.cara : 'nenhuma';
+    var patas = emLista(MG.patas, marcas.patas) ? marcas.patas : 0;
+    var corpo = emLista(MG.corpo, marcas.corpo) ? marcas.corpo : 'liso';
+    var tomLonge = opc.tomLonge === 1 ? 1 : TOM_LONGE, sb = opc.sb || idx, fm = fatorMarcas(ancora);
+    semente = semente >>> 0;
+    var tom = new Int8Array(n);   // −1 nada · 0–3 o tom do branco
+    for (i = 0; i < n; i++) tom[i] = -1;
+    function tomPelo(j) { var v = sb[j]; return v === 3 ? 1 : v === 17 ? 2 : 0; }   // luz (16) e base (2) → 0
+
+    // ---- calçados: do casco até tau = 2 − altura, na perna do rótulo do pixel
+    var alto = CALCADOS[patas] || null, pernaMeia = null;
+    if (alto && rot) {
+      pernaMeia = new Int8Array(n);
+      for (i = 0; i < n; i++) pernaMeia[i] = -1;
+      for (i = 0; i < n; i++) {
+        var r = rot[i];
+        if (r < 1 || r > 4 || alto[r - 1] == null || !(pelagem(idx[i]) || idx[i] === 1)) continue;
+        var P = PERNAS[r - 1], cx = i % w + 0.5, cy = ((i / w) | 0) + 0.5, sa = distSeg(cx, cy, J[P.j[1]], J[P.j[2]]), sc = distSeg(cx, cy, J[P.j[2]], J[P.j[3]]);
+        if ((sc[0] <= sa[0] ? 2 + sc[1] : 1 + sa[1]) >= 2 - alto[r - 1]) pernaMeia[i] = r - 1;
+      }
+      // (o corte do calçado pode deixar um resto de 1 a 4 px de uma perna encostado no calçado da outra: passa para ela)
+      for (var volta = 0; volta < 2; volta++) {
+        var visto = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (pernaMeia[i] < 0 || visto[i]) continue;
+          var pn = pernaMeia[i], px = [], pilha = [i], viz = [0, 0, 0, 0], algum = false, dl = [-1, 1, -w, w];
+          visto[i] = 1;
+          while (pilha.length) {
+            var j = pilha.pop(), jx = j % w; px.push(j);
+            for (k = 0; k < 4; k++) {
+              var q = j + dl[k];
+              if (q < 0 || q >= n || Math.abs((q % w) - jx) > 1 || pernaMeia[q] < 0) continue;
+              if (pernaMeia[q] === pn) { if (!visto[q]) { visto[q] = 1; pilha.push(q); } } else { viz[pernaMeia[q]]++; algum = true; }
+            }
+          }
+          if (px.length >= MIN_PEDACO || !algum) continue;
+          var maior = 0; for (k = 1; k < 4; k++) if (viz[k] > viz[maior]) maior = k;
+          if (alto[maior] != null) for (k = 0; k < px.length; k++) pernaMeia[px[k]] = maior;
+        }
+      }
+      for (i = 0; i < n; i++) {
+        if (pernaMeia[i] < 0) continue;
+        var pm = pernaMeia[i];
+        var esq = i % w > 0 && pernaMeia[i - 1] === pm, dir = i % w < w - 1 && pernaMeia[i + 1] === pm, cima = i >= w && pernaMeia[i - w] === pm, baixo = i < n - w && pernaMeia[i + w] === pm;
+        tom[i] = Math.min(3, (PERNAS[pm].longe ? tomLonge : 0) + ((!dir && esq) || (!baixo && cima) ? 1 : 0));
+      }
+    }
+    function meia(j) { return pernaMeia !== null && pernaMeia[j] >= 0; }
+
+    // ---- corpo: malhas (pampa), pintado e ruão, no mapa do corpo
+    if (corpo !== 'liso') {
+      var C = dados.corpo || mapaCorpo(mascaraCorpo(idx, w, h, 0), w, h, J, dados.J0), noCorpo = function (j) {
+        // a pelagem fora da cabeça, da canela e dos calçados; o membro de longe fica atrás do tronco
+        if (!pelagem(idx[j]) || meia(j) || C.U[j] !== C.U[j]) return false;
+        var pt = C.parte[j];
+        return pt !== PARTE.cabeca && pt !== PARTE.canela && !(C.perna[j] >= 0 && PERNAS[C.perna[j]].longe);
+      };
+      if (corpo === 'malhado') {
+        var pel = pampaDe(semente), malha = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!noCorpo(i)) continue;
+          for (k = 0; k < pel.malhas.length; k++) if (campoMalha(pel.malhas[k], C.U[i], C.V[i]) > 0) { malha[i] = 1; break; }
+        }
+        limparMalha(malha, idx, w, h);
+        var castanho = function (j) { return pelagem(idx[j]) && !malha[j] && !meia(j); };
+        for (i = 0; i < n; i++) {
+          if (!malha[i] || meia(i)) continue;
+          x = i % w; y = (i / w) | 0;
+          var t = tomPelo(i);
+          // borda de baixo/direita: o vizinho de baixo é da cor da pelagem, ou o da direita E o da diagonal são
+          if (y < h - 1 && (castanho(i + w) || (x < w - 1 && castanho(i + 1) && castanho(i + w + 1)))) t++;
+          else {
+            // sombra projetada do jóquei/sela: subindo na coluna, só contorno e, em até SOB_JOQUEI px de pelagem, a roupa
+            var s = 1, pl = 0;
+            while (y - s >= 0 && pl < SOB_JOQUEI) {
+              var vv = idx[i - s * w];
+              if (vv === 7 || vv === 8 || vv === 9) { t++; break; }
+              if (vv !== 1) { if (!pelagem(vv)) break; pl++; }
+              s++; if (s > SOB_JOQUEI + 3) break;
+            }
+          }
+          if (C.V[i] > V_BARRIGA) t++;
+          tom[i] = Math.min(3, t);
+        }
+      } else {
+        // pintado e ruão: o padrão de antes em (u, v) = pixel − o meio do tronco do quadro (não mais a sela)
+        var mx = Math.round((J.hips[0] + J.chest[0]) / 2), my = Math.round((J.hips[1] + J.chest[1]) / 2);
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+          i = y * w + x;
+          if (!noCorpo(i) || C.parte[i] === PARTE.perna) continue;
+          var u = Math.floor((x - mx) / fm), v = Math.floor((y - my) / fm), hh;
+          if (corpo === 'pintado') {
+            var cu = Math.floor(u / 3), cv = Math.floor(v / 3);
+            hh = S.hash2(S.hash2(semente ^ 0x50494E54, cu), cv);
+            if ((hh & 255) < 154 && u - 3 * cu === (hh >>> 8) % 3 && v - 3 * cv === (hh >>> 16) % 3) out[i] = PELAGEM_COD.escuro;
+          } else {
+            var bu = Math.floor(u / 5), bv = Math.floor(v / 2), p = (u - 5 * bu) + 5 * (v - 2 * bv);
+            hh = S.hash2(S.hash2(semente ^ 0x5255414F, bu), bv);
+            if (((hh & 1 ? 3 : 7) * p + (hh >>> 1) % 10) % 10 < 3) tom[i] = Math.min(3, 1 + tomPelo(i));
+          }
+        }
+      }
+    }
+
+    // ---- cara: estrela e listra como antes; a frente é a faixa do chanfro (pelo perfil da frente da cabeça)
+    if (cara !== 'nenhuma') {
+      var Z = zonas(idx, w, h, ancora), zona = Z.zona, brancoCara = function (j) { tom[j] = idx[j] === 2 ? 0 : 1; };
+      if (cara === 'frente') {
+        var hd = J.head, mz = J.muzzle, dxh = mz[0] - hd[0], dyh = mz[1] - hd[1], lh = Math.sqrt(dxh * dxh + dyh * dyh) || 1;
+        var nx = dyh / lh, ny = -dxh / lh, larg = emPx(FRENTE_PX, fm), faixa = new Uint8Array(n), achou = 0;
+        var em = function (xx, yy) { xx = Math.floor(xx); yy = Math.floor(yy); return xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : idx[yy * w + xx]; };
+        for (i = 0; i < n; i++) {
+          if (zona[i] !== 1) continue;
+          var fx = i % w + 0.5, fy = ((i / w) | 0) + 0.5;
+          for (k = 1; k <= larg; k++) {
+            var a = em(fx + nx * k, fy + ny * k);
+            if (pelagem(a)) continue;
+            // a borda é a da silhueta: depois do contorno, o vazio (o olho e a crina têm corpo do outro lado)
+            var b1 = em(fx + nx * (k + 1), fy + ny * (k + 1)), b2 = em(fx + nx * (k + 2), fy + ny * (k + 2));
+            if (a === 0 || (a === 1 && (b1 === 0 || (b1 === 1 && b2 === 0)))) { faixa[i] = 1; achou++; }
+            break;
+          }
+        }
+        if (achou >= 3) { for (i = 0; i < n; i++) if (faixa[i]) brancoCara(i); }
+        else for (i = 0; i < n; i++) if (zona[i] === 1) brancoCara(i);   // perfil não achado (quadro estranho): a cara toda, como antes
+      } else if (cara === 'estrela' || cara === 'listra') {
+        var ce = centroCara(zona, w, h, ancora.nose);
+        if (ce >= 0) {
+          var sx = ce % w, sy = (ce / w) | 0;
+          if (cara === 'estrela') {
+            brancoCara(ce);
+            var vz = [[1, 0], [0, 1], [-1, 0], [0, -1]], postos = 0;
+            for (k = 0; k < vz.length && postos < emPx(2, fm); k++) {
+              x = sx + vz[k][0]; y = sy + vz[k][1];
+              if (x >= 0 && y >= 0 && x < w && y < h && zona[y * w + x] === 1) { brancoCara(y * w + x); postos++; }
+            }
+          } else {
+            var ff = maisPerto(zona, w, h, ancora.nose[0], ancora.nose[1]), ffx = ff % w, ffy = (ff / w) | 0;
+            for (i = 0; i < n; i++) if (zona[i] === 1 && distSegmento2(i % w, (i / w) | 0, sx, sy, ffx, ffy) <= 0.5625 * fm * fm) brancoCara(i);
+          }
+        }
+      }
+    }
+
+    // ---- saída: os tons do branco e o papel 6 (cascos e focinho)
+    var hd2 = J.head, mz2 = J.muzzle, rc = 0.45 * troncoDe(J).L;
+    for (i = 0; i < n; i++) {
+      if (tom[i] >= 0) { out[i] = PELAGEM_COD.branco + tom[i]; continue; }
+      if (idx[i] !== 6) continue;
+      var rr = rot ? rot[i] : 0;
+      if (rr >= 5 && rr <= 8) out[i] = alto && alto[rr - 5] != null ? (PERNAS[rr - 5].longe ? PELAGEM_COD.cascoClaroLonge : PELAGEM_COD.cascoClaro) : PELAGEM_COD.cascoEscuro;
+      else if (rr === 9) out[i] = PELAGEM_COD.focinho;
+      else {
+        // pixel de detalhe sem rótulo (o idle mexe a cabeça 1 ou 2 px): perto da cabeça é focinho; senão, casco escuro
+        var qx = i % w + 0.5, qy = ((i / w) | 0) + 0.5;
+        var dm = Math.sqrt((qx - mz2[0]) * (qx - mz2[0]) + (qy - mz2[1]) * (qy - mz2[1])), dh = Math.sqrt((qx - hd2[0]) * (qx - hd2[0]) + (qy - hd2[1]) * (qy - hd2[1]));
+        out[i] = Math.min(dm, dh) < rc ? PELAGEM_COD.focinho : PELAGEM_COD.cascoEscuro;
+      }
+    }
+    return out;
+  }
+
   var Marcas = {
     LIMITES: LIMITES,
     N_FAISCAS: N_FAISCAS,
@@ -439,7 +909,12 @@
     zonas: zonas,
     camadaMarcas: camadaMarcas,
     camadaJoquei: camadaJoquei,
-    faiscas: faiscas
+    faiscas: faiscas,
+    // pelagem híbrida (lote 96): mapa do corpo por quadro, malhas desenhadas, calçados por junta, branco em 4 tons
+    PERNAS: PERNAS, JUNTAS: JUNTAS, PARTE: PARTE, RAIO: RAIO, BRANCOS: BRANCOS, TOM_LONGE: TOM_LONGE, CALCADOS: CALCADOS, PELAGEM_COD: PELAGEM_COD,
+    MALHA: MALHA, VARIANTES: VARIANTES, MIN_ILHA: MIN_ILHA, V_BARRIGA: V_BARRIGA,
+    troncoDe: troncoDe, mapaCorpo: mapaCorpo, mascaraCorpo: mascaraCorpo, mascaraMalha: mascaraMalha, amostraMalha: amostraMalha, pampaDe: pampaDe,
+    campoMalha: campoMalha, limparMalha: limparMalha, juntasDe: juntasDe, rotulosDe: rotulosDe, camadaPelagem: camadaPelagem
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;

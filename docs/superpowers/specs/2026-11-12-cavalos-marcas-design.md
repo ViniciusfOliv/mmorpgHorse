@@ -86,6 +86,24 @@ Só o jóquei deles sai da seed da sala (seção 4). A sala salva não muda.
 
 ## 3. Desenho das marcas
 
+**Revisão de 2026-12-06 (pelagem híbrida, lote de 96 px; decisão em `docs/memoria/decisoes.md`).** Nos 3 moldes de
+96 px (`novos96/`) o desenho desta seção foi trocado; **os genes, os ids, a herança e o save da seção 2 não mudam.**
+O que vale agora nesses moldes (regras de arte no `docs/arte/guia.md` §3b):
+- **zonas:** as pernas e o corpo saem do mapa do corpo de cada quadro (juntas do esqueleto + rótulo de perna por pixel,
+  no `pelagem.json` gerado pelo `pelagem-dados.mjs`), não mais das componentes abaixo da linha da barriga; a zona da
+  cara continua pela âncora do focinho;
+- **N meias → calçados:** `patas` 0 nenhum · 1 dois traseiros baixos · 2 quatro baixos · 3 dois traseiros altos · 4
+  quatro altos, cortados pela junta (não pelas 3 linhas de baixo); a perna de lá fica 2 degraus mais escura;
+- **malhado → pampa:** malhas desenhadas (3 variantes pela semente) no referencial do tronco, em vez de 2 a 4 manchas
+  presas à sela;
+- **pintado e ruão:** o mesmo desenho, preso ao meio do tronco do quadro em vez da sela;
+- **frente:** a faixa do chanfro, em vez de toda a zona da cara (estrela e listra não mudam);
+- **branco:** 4 tons da Resurrect 64 (`ffffff`, `c7dcd0`, `9babb2`, `7f708a`) em vez do creme `#f1e9d4`; cascos claros só
+  sob calçado, cascos e focinho escuros nos demais;
+- **testes:** `prototype/tools/pelagem-test.mjs` (os critérios da seção 7 sobre "relativo à sela" e "3 linhas de baixo"
+  valem só para o desenho antigo, que segue no `camadaMarcas` para moldes sem o dado da pelagem).
+O texto da interface ainda diz "N meias" (ficha, Haras, DEV); a troca do texto fica para decisão do Vinicius.
+
 Só nos desenhos do PixelLab (os moldes), em todas as telas: retrato, parado, galope e pódio.
 
 **Zonas, calculadas uma vez por quadro do molde** a partir dos papéis e das âncoras que o molde já tem:

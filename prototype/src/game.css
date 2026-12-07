@@ -1657,7 +1657,7 @@ html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(-
   .dev-solo-mostrador b { flex: none; max-width: 60%; }
   .dev-solo-mostrador span { flex: 1 1 0; }
   .dev-solo .dev-campo .rotulo { display: none; }
-  .dev-solo .dev-campos { flex: 1 1 240px; }
+  .dev-solo .dev-campos { flex: 1 1 240px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 /*@dev:fim*/
 

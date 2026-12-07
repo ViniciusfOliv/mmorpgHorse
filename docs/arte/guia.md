@@ -167,6 +167,43 @@ Técnicas aceitas, e o limite de cada uma:
 Fica fora deste caminho: o céu. O pontilhado entre as faixas existe, mas a camada de nuvens de cada região é uma imagem
 opaca que cobre o céu; céu mais rico depende dessa imagem.
 
+## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06)
+
+Vale para os moldes de 96 px (`prototype/assets/pixellab/novos96/`). Decisão e motivo em `docs/memoria/decisoes.md`
+(2026-12-06); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA"); teste: `node prototype/tools/pelagem-test.mjs`.
+
+- **A marca é do corpo, não da tela.** Cada quadro tem um mapa do corpo tirado das juntas do esqueleto (o que o
+  PixelLab devolveu no galope e no esforço; no parado e no retrato, juntas anotadas à mão em
+  `prototype/tools/pelagem-anotacoes.json`). Todo pixel de pelagem tem uma coordenada no referencial do tronco
+  (origem no quadril, eixo até o peito, unidade = o comprimento do tronco). A marca é desenhada nessa coordenada: não
+  desliza com a sela nem "nada" quando o cavalo galopa. Meta medida: a malha se afasta do tronco no máximo 1,5 px nos
+  24 quadros de galope e esforço.
+- **Malha é desenho, não ruído.** As malhas do pampa são máscaras desenhadas à mão numa grade de 72 × 56 células
+  (1 célula = 1/32 do tronco), lidas com interpolação; a semente do cavalo escolhe o desenho (A, B ou C) e o deforma
+  um pouco (deslocamento, escala, borda, ondulação lenta). Desenho novo: acrescentar uma variante em `DESENHOS` e
+  conferir nos 3 portes, nos 26 quadros. Regras da borda: sem pixel solto, sem furo de 1 px, sem ilha com menos de 8
+  px; a malha não entra na cabeça, na canela nem na perna de lá; a borda de trás da malha da espádua se afasta da
+  cilha (borda colada na cilha parece um corte reto).
+- **Branco em 4 tons** da paleta-mestra: `ffffff` (luz), `c7dcd0`, `9babb2`, `7f708a`. O tom segue a luz da pelagem:
+  parte do tom que a pelagem tem ali (base 0, sombra 1, sombra funda 2) e desce 1 degrau na borda de baixo/direita
+  da malha, sob o jóquei e a sela e na barriga. O creme `f1e9d4` das marcas antigas (fora da paleta) não é mais usado
+  nos moldes de 96.
+- **Calçados por junta.** O branco da perna vai do casco até uma altura medida na própria perna (baixo: a metade de
+  baixo da canela; alto: até pouco acima do jarrete/joelho), em qualquer pose. Tabela: 0 nenhum · 1 dois traseiros
+  baixos · 2 quatro baixos · 3 dois traseiros altos · 4 quatro altos.
+- **Perna de lá acinzentada.** O calçado da perna de longe fica 2 degraus abaixo do de perto (`TOM_LONGE`; o DEV da
+  corrida solo compara com 1). É o que separa as duas pernas quando se cruzam.
+- **Cascos e focinho.** Casco claro (a cor de detalhe do cavalo) só sob calçado, e o da perna de lá 1 degrau abaixo;
+  casco escuro (`625565`) nas pernas sem calçado; focinho escuro (`3e3546`).
+- **Pintado e ruão** mantêm o desenho de antes (pontos escuros de 1 px; pelos brancos em padrão fixo), presos ao meio
+  do tronco do quadro. **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da
+  frente da cabeça).
+- **Correção à mão quando o automático erra.** Onde o rótulo de perna de um quadro sai errado (pernas que se cruzam,
+  cascos encostados, contorno da cauda), corrige-se por retângulo na tabela `correcoes` do `pelagem-anotacoes.json` e
+  regrava-se o dado (`node prototype/tools/pelagem-dados.mjs`). Não se retoca o PNG do molde para isso.
+- **Custo.** O mapa do corpo é calculado uma vez por molde e quadro; o molde pintado, uma vez por cavalo e quadro
+  (§9: nada disso roda por quadro de tela).
+
 ## 4. Perspectiva e luz
 
 - **Vista lateral**, cavalos correndo da esquerda para a direita. O chão da pista é visto de leve de cima (as raias se

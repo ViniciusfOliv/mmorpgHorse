@@ -1062,7 +1062,7 @@
   // Chave a mais na tabela (a de um molde antigo '<estilo>') é ignorada.
   function loadMolds(tabela, pronto) {
     var geracao = ++moldesGeracao;
-    moldsOk = false; vistasOk = false; api.moldsReady = false; api.moldesVistas = false; api.moldesConjunto = null; moldes = null; moldCache.clear(); brilhoCache.clear();
+    moldsOk = false; vistasOk = false; api.moldsReady = false; api.moldesVistas = false; api.moldesConjunto = null; moldes = null; moldCache.clear(); brilhoCache.clear(); corpoCache.clear();
     if (typeof Image === 'undefined' || typeof document === 'undefined') return;   // Node: sem canvas
     var est = tabela && tabela.estilos;
     if (!est) { aviso('a tabela de moldes não tem estilos'); return; }
@@ -1121,6 +1121,8 @@
         M.ancoras = { retrato: ancoraComL(A.retrato, J.larguraUtil), parado: ancoraComL(A.parado, J.larguraUtil), galope: [] };
         for (f = 0; f < frames; f++) M.ancoras.galope.push(ancoraComL(lista[f], J.larguraUtil));
         if (comEsf) { M.ancoras.esforco = []; for (f = 0; f < frames; f++) M.ancoras.esforco.push(ancoraComL(listaE[f], J.larguraUtil)); }
+        // pelagem híbrida (lote 96): as juntas e os rótulos de perna de cada quadro, do build (ver dadosPelagem)
+        M.pelagem = J.pelagem && J.pelagem.repouso && J.pelagem.quadros ? { cru: J.pelagem, J0: null, quadros: {} } : null;
         function carrega(url, rotulo, guarda) {
           pendentes++;
           decodificaMolde(url, M.w, M.h, function (idx) { guarda(idx); fim(); },
@@ -1334,7 +1336,7 @@
         patas: L.patas.indexOf(m.patas) >= 0 ? m.patas : 0,
         corpo: L.corpo.indexOf(m.corpo) >= 0 ? m.corpo : 'liso'
       };
-      v.chave += '|m' + v.marcas.cara + ',' + v.marcas.patas + ',' + v.marcas.corpo + ',' + v.semente;
+      v.chave += '|m' + v.marcas.cara + ',' + v.marcas.patas + ',' + v.marcas.corpo + ',' + v.semente + (tomLonge !== 2 ? ',t' + tomLonge : '');
     }
     if (j) {
       v.padrao = GD.JOQUEI.padroes.indexOf(j.padrao) >= 0 ? j.padrao : 'liso';
@@ -1348,13 +1350,53 @@
   // 13–15 = camada do jóquei (1 tom 2 da seda, 2 capacete, 3 manta). As camadas não se cruzam (marcas só na
   // pelagem, jóquei só na roupa e na sela).
   // (base: os índices já sombreados, que ficam fora das camadas; as camadas saem dos papéis originais)
-  function indicesComCamadas(idx, w, h, ancora, v, base) {
-    var cm = v.marcas ? v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente) : null;
+  // Pelagem híbrida (2026-12-06; marcas.js, camadaPelagem): com o dado do quadro (pd, de dadosPelagem), as marcas saem do
+  // mapa do corpo e ocupam os índices 21–27: 21–24 = o branco em 4 tons, 25 casco escuro, 26 focinho escuro, 27 casco
+  // claro da perna de lá (o pintado continua no 12 e o casco claro de perto no papel 6). Sem o dado: a camada de antes.
+  var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27];
+  function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
+    var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
+    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
-    for (var i = 0; i < w * h; i++) out[i] = cm && cm[i] ? 9 + cm[i] : (cj && cj[i] ? 12 + cj[i] : base[i]);
+    for (var i = 0; i < w * h; i++) out[i] = cm && cm[i] ? (hib ? PELAGEM_IDX[cm[i]] : 9 + cm[i]) : (cj && cj[i] ? 12 + cj[i] : base[i]);
     return out;
+  }
+  // as cores dos índices 21–27 (todas da Resurrect 64): os 4 tons do branco, o casco escuro, o focinho escuro e a cor de
+  // detalhe 1 degrau abaixo (o casco claro da perna de lá)
+  var CASCO_ESCURO = '#625565', FOCINHO_ESCURO = '#3e3546';
+  function coresPelagem(cores, MK) {
+    var Lz = luzApi(), det = cores[6];
+    return MK.BRANCOS.concat([CASCO_ESCURO, FOCINHO_ESCURO, Lz ? Lz.degrau(det, -1) : shade(det, 0.3)]);
+  }
+  // Perna de lá (decisão de 2026-12-06): o calçado da perna de longe fica 2 degraus abaixo do branco (o padrão do jogo)
+  // ou 1; o modo DEV troca para comparar (Sprites.pernaDeLa). Entra na chave do cache dos moldes recoloridos.
+  var tomLonge = 2;
+  function pernaDeLa(n) {
+    if (n === 1 || n === 2) tomLonge = n;
+    return tomLonge;
+  }
+  // O dado da pelagem de um quadro do molde: { J, J0, rot, corpo } ou null (molde sem o dado, vista de frente/costas).
+  // As juntas e os rótulos são abertos na 1ª vez; o mapa do corpo (Marcas.mapaCorpo, ~1 ms) fica num cache próprio, por
+  // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão). No parado e no retrato o
+  // mapa cobre 1 px em volta do desenho: o idle desloca a barriga e a cabeça e usa o mesmo mapa.
+  var corpoCache = new Map(), CORPO_CACHE_MAX = 84;
+  function dadosPelagem(nome, M, estado, quadro, v) {
+    var P = M.pelagem, MK = v && v.MK;
+    if (!P || !v || !v.marcas || !MK || !MK.camadaPelagem) return null;
+    var q = ciclico(estado) ? estado + '-' + quadro : estado, cru = P.cru.quadros[q];
+    if (!cru) return null;
+    if (!P.J0) P.J0 = MK.juntasDe(P.cru.repouso);
+    var d = P.quadros[q] || (P.quadros[q] = { J: MK.juntasDe(cru.j), J0: P.J0, rot: MK.rotulosDe(cru.rot, M.w * M.h), corpo: null });
+    if (v.marcas.corpo === 'liso') return { J: d.J, J0: d.J0, rot: d.rot, corpo: null };
+    var k = nome + '|' + q, c = corpoCache.get(k);
+    if (!c) {
+      c = MK.mapaCorpo(MK.mascaraCorpo(indicesMolde(M, estado, quadro), M.w, M.h, ciclico(estado) ? 0 : 1), M.w, M.h, d.J, d.J0);
+      if (corpoCache.size >= CORPO_CACHE_MAX) corpoCache.delete(corpoCache.keys().next().value);
+      corpoCache.set(k, c);
+    }
+    return { J: d.J, J0: d.J0, rot: d.rot, corpo: c };
   }
   function coresComCamadas(cores, v) {
     var seda = cores[7], cap = v.capacete;
@@ -1417,7 +1459,7 @@
     var c = moldCache.get(key);
     if (!c) {
       var M = moldes[nome];
-      c = pintaMolde(M, indicesMolde(M, estado, quadro), ancoraMolde(M, estado, quadro), o, vista);
+      c = pintaMolde(M, indicesMolde(M, estado, quadro), ancoraMolde(M, estado, quadro), o, vista, vista ? null : dadosPelagem(nome, M, estado, quadro, v));
       moldCache.set(key, c);
       moldPorClima[cl || 'sol'] = (moldPorClima[cl || 'sol'] || 0) + 1;
     }
@@ -1430,20 +1472,25 @@
   }
   // um mapa de papéis do molde (o do quadro, ou um montado pelo idle) pintado com as opções do drawHorse: 4 tons, marcas,
   // jóquei, LUT do clima e da cena, contraluz. Sem cache (quem chama guarda).
-  function pintaMolde(M, idx, ancora, o, semVisuais) {
-    var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce), c;
-    {
-      var sb = sombreiaPelagem(idx, M.w, M.h), tons = coresTons(cores);
-      if (cz) sb = comContraluz(sb, idx, M.w, M.h, cz.lado);
-      var lut = cl ? lutFigura(cl) : null, lutC = ce ? lutFigura('cena|' + ce) : null;
-      var noClima = function (lista) {
-        return lista.map(function (x) { if (!x) return x; x = x.toLowerCase(); if (lut) x = corClima(lut, x); return lutC ? corClima(lutC, x) : x; });
-      };
-      var extra = [cz ? cz.cor : null];
-      c = v ? pintaIndices(indicesComCamadas(idx, M.w, M.h, ancora, v, sb), M.w, M.h, noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra))
-        : pintaIndices(sb, M.w, M.h, noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra));
-    }
-    return c;
+  // pd (opcional): o dado da pelagem híbrida do quadro (dadosPelagem); sem ele, as marcas de antes
+  function pintaMolde(M, idx, ancora, o, semVisuais, pd) {
+    var P = pinturaMolde(idx, M.w, M.h, ancora, o, semVisuais, pd);
+    return pintaIndices(P.ind, M.w, M.h, P.cores);
+  }
+  // os índices e as cores de um quadro pintado (puro, sem canvas): { ind: Uint8Array, cores: [hex | null] }
+  function pinturaMolde(idx, w, h, ancora, o, semVisuais, pd) {
+    var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
+    var sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores);
+    if (cz) sb = comContraluz(sb, idx, w, h, cz.lado);
+    var lut = cl ? lutFigura(cl) : null, lutC = ce ? lutFigura('cena|' + ce) : null;
+    var noClima = function (lista) {
+      return lista.map(function (x) { if (!x) return x; x = x.toLowerCase(); if (lut) x = corClima(lut, x); return lutC ? corClima(lutC, x) : x; });
+    };
+    var extra = [cz ? cz.cor : null];
+    if (!v) return { ind: sb, cores: noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra) };
+    if (!v.marcas) pd = null;
+    return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd),
+      cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK)) : []) };
   }
 
   // Monta agora, no cache dos moldes, todos os quadros recoloridos que drawHorse(…, opts) usa com estas opções
@@ -1906,6 +1953,8 @@
     // a cena guarda as mesmas opções do cavalo (só o t muda): a chave das cores sai uma vez por objeto de opções
     var cc = o.anima === 'cena' ? ccCena.get(o) : null, vista = estado === 'frente' || estado === 'costas';
     if (cc == null) { cc = '#' + chaveCores(o); if (o.anima === 'cena') ccCena.set(o, cc); }
+    // pelagem híbrida: o dado do estado (as juntas não mudam no idle; o mapa do corpo cobre 1 px em volta do desenho)
+    var pdIdle = function () { return vista ? null : dadosPelagem(nome, M, estado, 0, visuaisMolde(oP)); };
     if (o.anima === 'cena' && !r.aquecido) {
       // as cenas (poucos cavalos): os estados dos próximos segundos pintados adiantado, por um animador à parte com a
       // mesma semente (os eventos saem da RNG cosmética e do t: os mesmos do animador de verdade) — sem isso, o 1º ciclo
@@ -1918,7 +1967,7 @@
         for (var n = 0; ta < fim && r.pintados.size < 64 && n < max; ta += 1 / 14) {
           aq.agenda(ta);
           var ka = aq.monta(ta) + cc;
-          if (!r.pintados.has(ka)) { r.pintados.set(ka, pintaMolde(M, aq.mapa, M.ancoras[estado], oP, vista)); n++; }
+          if (!r.pintados.has(ka)) { r.pintados.set(ka, pintaMolde(M, aq.mapa, M.ancoras[estado], oP, vista, pdIdle())); n++; }
         }
         return ta < fim && r.pintados.size < 64;
       };
@@ -1936,7 +1985,7 @@
     if (chave !== r.chave || !r.canvas) {
       r.chave = chave; r.canvas = pronto || r.pintados.get(chave);
       if (!r.canvas) {
-        r.canvas = pintaMolde(M, r.anim.mapa, M.ancoras[estado], oP, vista);
+        r.canvas = pintaMolde(M, r.anim.mapa, M.ancoras[estado], oP, vista, pdIdle());
         if (r.pintados.size >= 96) r.pintados.delete(r.pintados.keys().next().value);   // sai o mais antigo
         r.pintados.set(chave, r.canvas);
       }
@@ -4151,6 +4200,9 @@
     limparCacheMoldes: limparCacheMoldes,
     prepararCavalo: prepararCavalo,
     passosCavalo: passosCavalo,
+    pernaDeLa: pernaDeLa,   // 1 ou 2 degraus do calçado da perna de longe (padrão 2; o modo DEV troca); devolve o valor de agora
+    _pinturaMolde: pinturaMolde,   // para testes: índices e cores de um quadro pintado, sem canvas
+    _cacheCorpo: function () { return corpoCache.size; },
     moldeCanvas: moldeCanvas,
     _cacheMoldes: cacheMoldes,
     _cacheSilhuetas: cacheSilhuetas,
