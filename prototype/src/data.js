@@ -298,11 +298,21 @@
   }
 
   // Marcas na pelagem (spec 2026-11-12-cavalos-marcas §2). Genes herdáveis (breed.js); não entram em status, Poder nem corrida.
+  // Pelagens, onda 2 (2026-12-07; spec 2026-12-07-pelagens-geneticas-design.md, "Onda 2"): os valores novos entram no FIM
+  // das listas — cara: malacara (a cara inteira branca); corpo: leopardo (corpo branco com pintas da cor da pelagem),
+  // oveiro (frame: branco horizontal nos flancos e no pescoço, sem cruzar o dorso) e salpico (splash: branco de baixo
+  // para cima). Os ids de antes não mudam e o save continua válido.
+  //   antigas: quantos valores do começo de cada lista existiam antes da onda 2 — as marcas calculadas do identificador
+  //            (Breed.marcasDoId: cavalo de save antigo, sem marcas gravadas) continuam saindo só deles, iguais às de antes;
+  //   pesos:   o peso de cada valor na MUTAÇÃO do gene, na ordem da lista (gene sem pesos: todos por igual). Corpo: liso
+  //            40, pampa 14, manta 12, rosilho 14, leopardo 5, oveiro 8, salpico 6 (soma 99; o tigrado ficou de fora).
   var MARCAS = {
-    cara: ['nenhuma', 'estrela', 'listra', 'frente'],
+    cara: ['nenhuma', 'estrela', 'listra', 'frente', 'malacara'],
     patas: [0, 1, 2, 3, 4],
-    corpo: ['liso', 'malhado', 'pintado', 'ruao'],
+    corpo: ['liso', 'malhado', 'pintado', 'ruao', 'leopardo', 'oveiro', 'salpico'],
     mutacao: 0.10,
+    antigas: { cara: 4, patas: 5, corpo: 4 },
+    pesos: { corpo: [40, 14, 12, 14, 5, 8, 6] },
     branco: '#f1e9d4'
   };
 

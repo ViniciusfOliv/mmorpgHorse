@@ -159,3 +159,73 @@ cor escolhida à mão vale pela `palette`). O wiki ganha a seção "Pelagens (co
 - O nome da pelagem de um cavalo antigo sai da leitura da cor dele; numa cor misturada pelo `hexMix` pode não bater
   com o olho.
 - Potro de pai sem `palette` também nasce com a cor de livro (antes copiava a do outro pai ou sorteava uma).
+
+## 10. Onda 2: leopardo, oveiro, salpico e malacara (2026-12-07)
+
+Escopo aprovado pelo Vinicius depois da onda 1. Feita com o Opus por falta de cota do Fable; **revisão do Fable marcada
+para 9/12**. Continua só desenho e coleção: nada de status, Poder, sala, corrida nem preço. Nenhuma geração paga,
+nenhum arquivo de imagem novo.
+
+**Genes.** Quatro valores novos de marca, no FIM das listas de `GameData.MARCAS` (os ids antigos ficam no mesmo lugar e
+o save continua válido, sem versão nova):
+
+| Gene | Valor novo (id) | Nome na interface |
+|---|---|---|
+| `cara` | `malacara` (5º) | Malacara |
+| `corpo` | `leopardo` (5º), `oveiro` (6º), `salpico` (7º) | Leopardo, Oveiro, Salpico |
+
+- **Mutação do corpo por pesos** (`GameData.MARCAS.pesos.corpo`, na ordem da lista; `Breed.marcaMutada`): liso 40,
+  pampa 14, rosilho 14, manta 12, oveiro 8, salpico 6, leopardo 5 (de 99). Cara e patas seguem uniformes (a malacara
+  sai em 1/5 das caras mutadas). Tigrado ficou fora.
+- **Os sorteios não mudaram:** o passo 9 continua com 2 chamadas por gene, na mesma sequência. Só o valor que sai de
+  uma mutação de cara ou de corpo pode ser outro. Medido em 100.000 potros de pais lisos (`genes-test`): corpo mutado
+  em 10,03%; entre os mutados, liso 40,13% · pampa 14,21% · rosilho 13,43% · manta 12,44% · oveiro 8,75% · salpico
+  6,00% · leopardo 5,03% (esperado peso/99); malacara em 2,02% dos potros.
+- **Cavalo sem marcas próprias** (save antigo; `marcasDoId`) só sorteia entre os valores antigos
+  (`GameData.MARCAS.antigas` = cara 4, patas 5, corpo 4): fica idêntico ao de antes e nunca ganha um padrão novo.
+  Os padrões novos só aparecem por mutação ou herdados de quem já tem.
+- As impressões digitais de potros do `sim-test` (400 e 200 potros) **não foram regravadas**: o teste refaz o passo 9
+  com a regra da onda 1 (`marcasOnda1`), confere que o potro de hoje tem a regra nova sobre os mesmos sorteios e
+  compara a impressão com as marcas de antes. Ela bate: prova de que só o valor das marcas mutadas mudou.
+
+**Desenho** (`prototype/src/marcas.js`, seção "ONDA 2"; mesma técnica híbrida, os 4 brancos de sempre):
+
+- **Leopardo:** o corpo inteiro branco nos 4 tons (menos o fim das canelas), com **pintas** da cor da pelagem. As
+  pintas são os carimbos inteiros da manta (`FORMAS_PINTA`, 2 a 6 px) numa grade hexagonal com tremor pela semente
+  (`leopardoDe`; semente 0 = a densidade do estudo, sem tremor). No tronco, o ponto da pinta é lido no **referencial
+  rígido do tronco** (`C.T.para`): o (U, V) perto das pernas é puxado pelos ossos delas e uma pinta presa a ele
+  andava até 10 px. Cada pinta tenta os 4 pixels mais perto (até 1,2 célula), só entra num pedaço de branco de 24 px
+  ou mais e sai inteira se isolar um pedaço de branco com menos de 8 px.
+- **Oveiro (frame):** 2 malhas horizontais de borda recortada, o flanco (desde a garupa) e o pescoço (`OVEIROS`: 3
+  desenhos A, B e C; semente 0 = A sem deformar; borda ±0,3 célula). Nenhuma cruza o dorso; o branco cai no tronco,
+  no pescoço e no braço de perto, e na coxa e nas pernas só fecha furo de 1 px (`limparMalha` com `pode`): **pernas
+  escuras**. A cara é a da malacara. É o que o separa do pampa no tamanho de jogo (pampa: malhas verticais que cruzam
+  o dorso, pernas e cara livres).
+- **Salpico (splash):** branco de baixo para cima — as 4 pernas inteiras (a zona dos calçados toda, cascos claros), a
+  coxa e o braço do ponto 0,85 do osso para baixo, a barriga e o peito abaixo de uma linha (`SALPICOS`: 3 alturas) — e
+  a cara da malacara. A limpeza vê o calçado como branco (sem faixa escura na perna).
+- **Malacara:** a zona da cara inteira branca e o focinho rosado (`fca790`, índice 40 da paleta do molde). Também é a
+  cara do oveiro e do salpico. Pedaço da cara com menos de 8 px solto do resto sai; furo de 1 px na beira fecha.
+- Por cima de qualquer cor da onda 1 (pontas, rodado, encantadas) e com calçados. A camada de reserva (moldes sem dado
+  e vistas de frente e de costas) não conhece os padrões novos: lá a malacara vale pela frente e os corpos novos ficam
+  lisos (fora do escopo).
+
+**Testes** (`pelagem-test` 28 → 38; `genes-test` 19 → 23; `sim-test` e `wiki-test` atualizados). Medidas nos 3 portes
+(padrão / esguio / robusto), 24 quadros de galope e esforço:
+
+| Padrão | Desvio × tronco, semente 0 (meta 1,5) | Outras sementes (meta 2) | Xadrez no galope (meta 6‰) |
+|---|---|---|---|
+| Leopardo (cada pinta) | 1,15 / 1,07 / 1,10 px; pescoço 1,16 / 1,07 / 1,12 | até 1,16 | 1,2 / 2,1 / 0,8‰ |
+| Oveiro (malhas do tronco) | 1,17 / 0,71 / 0,52 px; pescoço 1,08 / 0,51 / 0,95 | até 1,64 | 1,2 / 1,6 / 0,8‰ |
+| Salpico (divisa da barriga) | 1,23 / 0,47 / 0,95 px | até 1,43 | 2,2 / 2,8 / 2,3‰ |
+| Malacara | — | — | 0,9 / 1,3 / 0,6‰ |
+
+Em todos: 0 soltos, furos ou ilhas (9 sementes × 26 quadros × 3 portes); 0 trocas de perna; cores da Resurrect 64.
+Leopardo: 29.299 pintas conferidas, todas inteiras; 32 a 60 à vista por quadro; até 16% somem de um quadro para o
+outro (o vai e vem dos carimbos, como as rodas do rodado). Oveiro: o branco do tronco sobe até V = −0,21 (o dorso fica
+em −0,42). Salpico: o flanco sobe até V = −0,13 e o peito até −0,29; canela sem branco 0 px.
+
+**A confirmar com o Vinicius:** (1) as pintas do leopardo piscam um pouco no galope (somem e voltam inteiras, como as
+rodas do rodado); (2) a "cabeça branca" do salpico é a cara da malacara (o estudo também só branqueia a frente da
+cara), não a cabeça toda; (3) o tamanho das malhas do oveiro (as variantes B e C são desenho meu); (4) as pintas do
+tronco presas ao referencial rígido do tronco (não ao (U, V)), para não andarem.

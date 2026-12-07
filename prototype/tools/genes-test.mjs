@@ -7,6 +7,8 @@
 //             ficam como eram (o sim-test confere as impressões digitais de antes);
 //   catálogo  os 15 cavalos têm genes fixos coerentes com a cor de hoje, e a leitura da paleta dá a mesma pelagem;
 //   save      `genes` é opcional: válido fica (normalizado), inválido ou ausente não existe; save antigo não ganha o campo;
+//   marcas    onda 2: valores novos no fim das listas, pesos do corpo exatos (marcaMutada) e medidos em 100.000 potros;
+//             marcasDoId (cavalo sem marcas próprias) só sorteia os valores antigos, como antes;
 //   desenho   cavalo SEM genes é desenhado pixel a pixel como no commit anterior (pelagem-antigos-referencia.json);
 //             cavalo COM genes sai todo na Resurrect 64, com a rampa, a crina e as pontas da tabela da spec.
 import assert from 'node:assert'
@@ -209,6 +211,82 @@ test('pais sem genes: os do modelo do catálogo (templateId ou id), senão a lei
   // o potro de dois cavalos antigos nasce com genes e paleta de livro
   const p = B.foal({ f: mk(Object.assign({ sex: 'f' }, antigo)), m: mk({ uid: 'm9', palette: null }), seedBase: 5, breedCounter: 0, nextUid: 40 })
   assert.ok(GN.validos(p.genes)); assert.ok(p.palette && R64.has(p.palette.coat.slice(1)))
+})
+
+// ------------------------------------------------------------------------------------------------ marcas, onda 2
+// spec, seção "Onda 2": malacara (5º valor da cara) e leopardo, oveiro e salpico (5º a 7º do corpo), no FIM das listas.
+// A mutação do corpo sorteia pelos pesos (liso 40, pampa 14, rosilho 14, manta 12, oveiro 8, salpico 6, leopardo 5);
+// a da cara e a das patas seguem uniformes. Os cavalos sem marcas próprias (marcasDoId) só sorteiam entre os valores antigos.
+const PESOS_CORPO = { liso: 40, malhado: 14, ruao: 14, pintado: 12, oveiro: 8, salpico: 6, leopardo: 5 }
+test('marcas onda 2: valores novos no fim das listas, ids antigos no lugar, pesos do corpo da tabela (sem tigrado)', () => {
+  const M = GD.MARCAS
+  assert.deepStrictEqual(M.cara, ['nenhuma', 'estrela', 'listra', 'frente', 'malacara'])
+  assert.deepStrictEqual(M.patas, [0, 1, 2, 3, 4])
+  assert.deepStrictEqual(M.corpo, ['liso', 'malhado', 'pintado', 'ruao', 'leopardo', 'oveiro', 'salpico'])
+  assert.deepStrictEqual(M.antigas, { cara: 4, patas: 5, corpo: 4 })
+  assert.strictEqual(M.mutacao, 0.10)
+  assert.strictEqual(M.pesos.corpo.length, M.corpo.length)
+  const porId = {}; M.corpo.forEach((v, i) => { porId[v] = M.pesos.corpo[i] })
+  assert.deepStrictEqual(porId, PESOS_CORPO)
+  assert.ok(!M.corpo.includes('tigrado') && !M.cara.includes('tigrado'))
+  assert.ok(!M.pesos.cara && !M.pesos.patas, 'só o corpo tem pesos')
+})
+test('marcaMutada: numa grade de 99.000 sorteios u o corpo sai exatamente peso/99; cara e patas uniformes', () => {
+  const N = 99000, cont = {}, cara = {}, patas = {}
+  for (let k = 0; k < N; k++) {
+    const u = (k + 0.5) / N
+    const v = B.marcaMutada('corpo', u); cont[v] = (cont[v] || 0) + 1
+    const c = B.marcaMutada('cara', u); cara[c] = (cara[c] || 0) + 1
+    const p = B.marcaMutada('patas', u); patas[p] = (patas[p] || 0) + 1
+  }
+  for (const [v, w] of Object.entries(PESOS_CORPO)) assert.strictEqual(cont[v], w * 1000, `${v}: ${cont[v]} de ${N}`)
+  for (const v of GD.MARCAS.cara) assert.strictEqual(cara[v], N / 5, `cara ${v}: ${cara[v]}`)
+  for (const v of GD.MARCAS.patas) assert.strictEqual(patas[v], N / 5, `patas ${v}: ${patas[v]}`)
+  assert.strictEqual(B.marcaMutada('corpo', 0), 'liso'); assert.strictEqual(B.marcaMutada('corpo', 0.999999), 'salpico')
+})
+test('frequência medida: 100.000 potros de pais lisos e sem marca — corpo e cara mutados pelos pesos; o passo 9 segue com 2 sorteios por gene', () => {
+  const N = 100000, corpo = {}, corpoMut = {}, cara = {}
+  let mutCorpo = 0, mutCara = 0
+  const f = mk({ sex: 'f', uid: 'm2', marcas: { cara: 'nenhuma', patas: 0, corpo: 'liso' } }), m = mk({ marcas: { cara: 'nenhuma', patas: 0, corpo: 'liso' } })
+  for (let bc = 0; bc < N; bc++) {
+    const p = B.foal({ f, m, seedBase: 77, breedCounter: bc, nextUid: 3 })
+    // a mesma sequência do passo 9 (2 sorteios por gene): diz se o gene mutou
+    const r = RS.mulberry32(RS.hash2(77, 0x4D410000 + bc)), mc = r() < 0.1; r(); r(); r(); const mo = r() < 0.1, pick = r()
+    corpo[p.marcas.corpo] = (corpo[p.marcas.corpo] || 0) + 1
+    if (mo) { mutCorpo++; corpoMut[p.marcas.corpo] = (corpoMut[p.marcas.corpo] || 0) + 1; assert.strictEqual(p.marcas.corpo, B.marcaMutada('corpo', pick)) }
+    else assert.strictEqual(p.marcas.corpo, 'liso')
+    if (mc) { mutCara++; cara[p.marcas.cara] = (cara[p.marcas.cara] || 0) + 1 } else assert.strictEqual(p.marcas.cara, 'nenhuma')
+  }
+  const linhas = []
+  for (const [v, w] of Object.entries(PESOS_CORPO)) {
+    const esp = w / 99, med = (corpoMut[v] || 0) / mutCorpo
+    assert.ok(Math.abs(med - esp) < 0.012, `${v}: medido ${pct(med)}, esperado ${pct(esp)}`)
+    const espTotal = (v === 'liso' ? 0.9 : 0) + 0.1 * esp, medTotal = (corpo[v] || 0) / N
+    assert.ok(Math.abs(medTotal - espTotal) < 0.003, `${v} no total: ${pct(medTotal)}, esperado ${pct(espTotal)}`)
+    linhas.push(`${v} ${pct(med)} (${pct(esp)}) → ${pct(medTotal)} dos potros`)
+  }
+  for (const v of GD.MARCAS.cara) assert.ok(Math.abs((cara[v] || 0) / mutCara - 0.2) < 0.02, `cara ${v}: ${pct((cara[v] || 0) / mutCara)}`)
+  assert.ok(Math.abs(mutCorpo / N - 0.1) < 0.004, 'corpo mutado em ' + pct(mutCorpo / N))
+  medidas.pesosCorpo = `${mutCorpo} potros com o corpo mutado (${pct(mutCorpo / N)}): ` + linhas.join(' · ') +
+    ` | malacara em ${pct((cara.malacara || 0) / N)} dos potros (${pct((cara.malacara || 0) / mutCara)} das caras mutadas)`
+})
+test('marcasDoId: cavalo sem marcas próprias nunca ganha valor novo (5.000 chaves), e o resultado é o de antes da onda 2', () => {
+  const novos = new Set(['malacara', 'leopardo', 'oveiro', 'salpico'])
+  const visto = { cara: new Set(), corpo: new Set() }
+  for (let k = 0; k < 5000; k++) {
+    const m = B.marcasDoId('m' + k)
+    assert.ok(!novos.has(m.cara) && !novos.has(m.corpo), 'chave m' + k + ': ' + JSON.stringify(m))
+    visto.cara.add(m.cara); visto.corpo.add(m.corpo)
+  }
+  assert.strictEqual(visto.cara.size, 4); assert.strictEqual(visto.corpo.size, 4)
+  // a mesma conta da lista antiga (4 caras, 5 patas, 4 corpos) — o sorteio da chave não mudou
+  const antigo = (chave) => {
+    let h = 0x811c9dc5 >>> 0; const s = String(chave)
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+    const r = RS.mulberry32(h)
+    return { cara: ['nenhuma', 'estrela', 'listra', 'frente'][Math.floor(r() * 4)], patas: [0, 1, 2, 3, 4][Math.floor(r() * 5)], corpo: ['liso', 'malhado', 'pintado', 'ruao'][Math.floor(r() * 4)] }
+  }
+  for (let k = 0; k < 2000; k++) assert.deepStrictEqual(B.marcasDoId('m' + k), antigo('m' + k), 'chave m' + k)
 })
 
 // ------------------------------------------------------------------------------------------------ catálogo
@@ -438,6 +516,7 @@ console.log('\nmedidas:')
 if (medidas.castanho) console.log('  castanho (E/e A/a) × igual: ' + Object.entries(medidas.castanho).map(([k, v]) => `${pct(v)} ${k}`).join(' · '))
 if (medidas.palomino) console.log('  palomino × palomino: ' + Object.entries(medidas.palomino).map(([k, v]) => `${pct(v)} ${k}`).join(' · '))
 if (medidas.mutacao) console.log('  mutação (200.000 potros de pais puros; alelo novo visto): ' + medidas.mutacao)
+if (medidas.pesosCorpo) console.log('  marcas mutadas (100.000 potros de pais lisos; medido (esperado) → total): ' + medidas.pesosCorpo)
 if (medidas.rosilhoPontas) console.log('  rosilho com pontas: ' + medidas.rosilhoPontas)
 if (medidas.rebanho) console.log('  rebanho (100.000 potros): ' + medidas.rebanho)
 if (medidas.rebanhoExato) console.log('  população do rebanho (exata, por família): ' + medidas.rebanhoExato)

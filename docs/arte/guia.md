@@ -167,14 +167,15 @@ Técnicas aceitas, e o limite de cada uma:
 Fica fora deste caminho: o céu. O pontilhado entre as faixas existe, mas a camada de nuvens de cada região é uma imagem
 opaca que cobre o céu; céu mais rico depende dessa imagem.
 
-## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06; manta, rosilho e pelagens genéticas em 2026-12-07)
+## 3b. Marcas e pelagem do cavalo (técnica híbrida, 2026-12-06; manta, rosilho e pelagens genéticas, ondas 1 e 2, em 2026-12-07)
 
 Vale para os moldes de 96 px (`prototype/assets/pixellab/novos96/`). Decisão e motivo em `docs/memoria/decisoes.md`
 (2026-12-06 e 2026-12-07); código em `prototype/src/marcas.js` (seção "PELAGEM HÍBRIDA") e `prototype/src/genes.js`
 (as cores); testes: `node prototype/tools/pelagem-test.mjs` e `node prototype/tools/genes-test.mjs`.
 
 **Nomes.** Na interface e no wiki as pelagens têm o nome do desenho: **Pampa** (id `malhado`), **Manta** (id
-`pintado`) e **Rosilho** (id `ruao`); as patas são **calçados** ("Sem calçados", "Calçado baixo traseiro", "Calçado
+`pintado`) e **Rosilho** (id `ruao`); da onda 2, **Leopardo**, **Oveiro**, **Salpico** (ids iguais aos nomes) e, na
+cara, **Malacara**; as patas são **calçados** ("Sem calçados", "Calçado baixo traseiro", "Calçado
 baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se escreve mais "N meias"). Os ids de
 `GameData.MARCAS` e do save não mudam.
 
@@ -240,7 +241,22 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   1 px ou mais de outra roda; se o jóquei, a sela, uma marca branca ou as pontas cobrem o lugar, ela some inteira.
   Nunca uma roda de 1 px, nunca pontilhado em xadrez. Fica fora da cabeça e da parte de baixo das pernas; o rosilho
   cobre o rodado.
-- **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da frente da cabeça).
+- **Cara:** estrela e listra como antes; a frente é a faixa do chanfro (junto ao perfil da frente da cabeça). A
+  **malacara** (onda 2) é a zona da cara inteira branca, com o focinho rosado `fca790`; é também a cara do oveiro e
+  do salpico. Pedaço da cara com menos de 8 px solto do resto sai; furo de 1 px na beira fecha.
+- **Leopardo (onda 2).** O corpo inteiro nos 4 brancos (menos o fim das canelas) com pintas da cor da pelagem: os
+  mesmos carimbos inteiros da manta (`FORMAS_PINTA`), numa grade com tremor pela semente (`leopardoDe`). A pinta do
+  tronco é presa ao **referencial rígido do tronco**, não ao (U, V): perto das pernas o (U, V) é puxado pelos ossos
+  delas e a pinta andaria. Pinta só num pedaço de branco de 24 px ou mais, nunca num filete entre contornos; a pinta
+  que isola branco sai inteira. Meta medida: cada pinta a até 1,5 px do lugar (semente 0), todas inteiras. As pintas
+  somem e voltam inteiras quando o branco do quadro não as comporta (como as rodas do rodado).
+- **Oveiro (onda 2).** Branco **horizontal**: uma malha no flanco (desde a garupa) e outra no pescoço, de borda
+  recortada (`OVEIROS`, 3 desenhos; semente 0 = A sem deformar). Nunca cruza o dorso (é o que o separa do pampa, que
+  cruza), **pernas escuras** (na coxa e na perna o branco só fecha furo de 1 px) e cara branca.
+- **Salpico (onda 2).** Branco **de baixo para cima**: as 4 pernas inteiras com cascos claros, a coxa e o braço da
+  ponta para baixo, a barriga e o peito abaixo de uma linha desenhada (`SALPICOS`, 3 alturas), e a cara branca. A
+  divisa da barriga fica a até 1,5 px do lugar. A limpeza da borda vê o calçado como branco (sem faixa escura na
+  perna).
 - **Correção à mão quando o automático erra.** Onde o rótulo de perna de um quadro sai errado (pernas que se cruzam,
   cascos encostados, contorno da cauda), corrige-se por retângulo na tabela `correcoes` do `pelagem-anotacoes.json` e
   regrava-se o dado (`node prototype/tools/pelagem-dados.mjs`). Não se retoca o PNG do molde para isso.

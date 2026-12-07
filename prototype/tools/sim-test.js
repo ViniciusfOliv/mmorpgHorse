@@ -1127,14 +1127,32 @@ test('potro herda o rank do pai menos 1 (mínimo 1; o maior, se os dois têm); a
   var c2 = B.foal({ f: mk2({ sex: 'f', skills: ['sprint'] }), m: Object.assign(mk2({ skills: ['sprint'] }), { skillRanks: { sprint: 9 } }), seedBase: 31, breedCounter: 2, nextUid: 1 });
   c2.skills.forEach(function (id) { assert.strictEqual(c2.skillRanks[id], 1); });
 });
+// Pelagens, onda 2 (2026-12-07): a malacara entrou na lista da cara e a mutação do corpo passou a sortear pelos pesos
+// (GameData.MARCAS.pesos). Os sorteios do passo 9 são os MESMOS (2 por gene, da mesma sequência); só o valor que sai de
+// uma MUTAÇÃO de cara ou de corpo pode mudar. Esta função refaz o passo 9 com as listas e a regra uniforme da onda 1,
+// confere que o potro de hoje tem exatamente a regra nova sobre os mesmos sorteios e devolve as marcas que ele teria
+// antes — as impressões digitais antigas (tiradas com as marcas da onda 1) continuam valendo sem regravar nada.
+function marcasOnda1(o, novo) {
+  var LISTAS = { cara: ['nenhuma', 'estrela', 'listra', 'frente'], patas: [0, 1, 2, 3, 4], corpo: ['liso', 'malhado', 'pintado', 'ruao'] };
+  var r = S.mulberry32(S.hash2(o.seedBase >>> 0, 0x4D410000 + o.breedCounter)), out = {};
+  var pai = function (p) { return B.marcasDe(p.marcas, p.templateId, p.uid != null ? p.uid : (p.id != null ? p.id : p.name)); };
+  var mf = pai(o.f), mm = pai(o.m);
+  ['cara', 'patas', 'corpo'].forEach(function (g) {
+    var mut = r() < G.MARCAS.mutacao, pick = r(), herdado = pick < 0.5 ? mf[g] : mm[g];
+    assert.strictEqual(novo[g], mut ? B.marcaMutada(g, pick) : herdado, g);
+    out[g] = mut ? LISTAS[g][Math.floor(pick * LISTAS[g].length)] : herdado;
+  });
+  return out;
+}
 test('o rank herdado não consome a RNG: 400 potros saem iguais aos de antes da mudança (tirando o skillRanks; sem o efeito da Sorte)', semSortePP(function () {
   var els = ['fogo', 'agua', 'grama'], rars = ['comum', 'magico', 'raro', 'lendario'], ids = Object.keys(G.SKILLS), acc = [];
   for (var s = 0; s < 400; s++) {
     var mk = function (sex, q) { return { uid: sex + s, name: sex, element: els[(s + q) % 3], rarity: rars[(s >> q) % 4], grau: 1 + (s + q) % 3, sex: sex, level: 5 + (s * 7 + q) % 45,
       skills: ids.filter(function (id, i) { return (i + s + q * 3) % 5 === 0; }).slice(0, 3), skillRanks: { sprint: 4, drift: 5, arranque: 2 },
       potential: { vel: s % 32, acel: 10, man: 10, forca: 10, est: 10, garra: 10, sorte: 10 }, palette: { coat: '#c4471d', coatShade: '#7f2a0e', mane: '#ffb02e', accent: '#ffe066' } }; };
-    var c = B.foal({ f: mk('f', 0), m: mk('m', 1), seedBase: 777 + s, breedCounter: s % 9, nextUid: 5 });
+    var oc = { f: mk('f', 0), m: mk('m', 1), seedBase: 777 + s, breedCounter: s % 9, nextUid: 5 }, c = B.foal(oc);
     assert.ok(c.skillRanks && typeof c.skillRanks === 'object');
+    c.marcas = marcasOnda1(oc, c.marcas);   // onda 2: as marcas pela regra de antes (veja marcasOnda1)
     delete c.skillRanks;
     // pelagens genéticas (2026-12-07): `genes` é campo novo, de sequência própria (passo 11), e a `palette` passou a ser
     // a cor de livro deles. Antes ela era a mistura das dos pais — aqui, iguais nos dois, logo a mesma. Tirando os genes
@@ -1169,7 +1187,13 @@ test('foal: campos antigos iguais ao potro de antes (sorteios antigos intactos)'
 test('foal: 10.000 potros de pais com marcas diferentes ⇒ mutação por gene em [8,5%; 11,5%] e, sem mutação, égua em [47%; 53%]', function () {
   var f = marcasPai({ sex: 'f' }, { cara: 'nenhuma', patas: 0, corpo: 'liso' }), m = marcasPai({}, { cara: 'estrela', patas: 1, corpo: 'malhado' });
   var N = 10000, mut = { cara: 0, patas: 0, corpo: 0 }, deF = 0, semMut = 0, k;
-  var fora = { cara: 2 / 4, patas: 3 / 5, corpo: 2 / 4 }; // fração dos valores que nenhum pai tem
+  // fração da mutação que cai num valor que nenhum pai tem (onda 2: pelos pesos de B.marcaMutada — cara 3/5, patas 3/5,
+  // corpo 1 − (liso 40 + pampa 14)/99)
+  var fora = { cara: 0, patas: 0, corpo: 0 };
+  ['cara', 'patas', 'corpo'].forEach(function (g) {
+    for (var u = 0; u < 9900; u++) { var v = B.marcaMutada(g, (u + 0.5) / 9900); if (v !== f.marcas[g] && v !== m.marcas[g]) fora[g] += 1 / 9900; }
+  });
+  assert.ok(Math.abs(fora.cara - 3 / 5) < 1e-9 && Math.abs(fora.patas - 3 / 5) < 1e-9 && Math.abs(fora.corpo - 45 / 99) < 1e-9, JSON.stringify(fora));
   for (var s = 0; s < N; s++) {
     var c = B.foal({ f: f, m: m, seedBase: 77, breedCounter: s, nextUid: 1 }).marcas;
     ['cara', 'patas', 'corpo'].forEach(function (g) {
@@ -1202,15 +1226,16 @@ test('foal: pai sem marcas usa as do modelo ou marcasDoId(uid)', function () {
   var inval = mk2({ uid: 'm7', marcas: { cara: 'xx', patas: 9, corpo: 'liso' } });
   assert.deepStrictEqual(B.foal({ f: semNada, m: inval, seedBase: 3, breedCounter: 1, nextUid: 1 }).marcas, B.foal({ f: semNada, m: semNada, seedBase: 3, breedCounter: 1, nextUid: 1 }).marcas);
 });
-test('marcasDoId: determinístico, válido e cobre todos os valores em 1.000 chaves', function () {
+test('marcasDoId: determinístico, válido e cobre todos os valores ANTIGOS em 1.000 chaves (nunca os da onda 2)', function () {
   var vistos = {};
   for (var i = 0; i < 1000; i++) {
     var a = B.marcasDoId('m' + i); assert.deepStrictEqual(a, B.marcasDoId('m' + i)); assert.ok(B.marcasValidas(a));
     vistos['c' + a.cara] = vistos['p' + a.patas] = vistos['o' + a.corpo] = 1; vistos['p' + a.patas] = 1; vistos['c' + a.cara] = 1;
   }
-  G.MARCAS.cara.forEach(function (v) { assert.ok(vistos['c' + v], v); });
-  G.MARCAS.patas.forEach(function (v) { assert.ok(vistos['p' + v], 'patas ' + v); });
-  G.MARCAS.corpo.forEach(function (v) { assert.ok(vistos['o' + v], v); });
+  // onda 2: cavalo sem marcas próprias só sorteia entre os G.MARCAS.antigas primeiros valores de cada lista
+  G.MARCAS.cara.forEach(function (v, i) { assert.strictEqual(!!vistos['c' + v], i < G.MARCAS.antigas.cara, v); });
+  G.MARCAS.patas.forEach(function (v, i) { assert.strictEqual(!!vistos['p' + v], i < G.MARCAS.antigas.patas, 'patas ' + v); });
+  G.MARCAS.corpo.forEach(function (v, i) { assert.strictEqual(!!vistos['o' + v], i < G.MARCAS.antigas.corpo, v); });
   assert.ok(!B.marcasValidas({ cara: 'nenhuma', patas: '2', corpo: 'liso' }) && !B.marcasValidas(null) && !B.marcasValidas({}));
 });
 test('hashChave("") e hashChave("m1") conhecidos (FNV-1a 32 bits)', function () {
@@ -1219,7 +1244,11 @@ test('hashChave("") e hashChave("m1") conhecidos (FNV-1a 32 bits)', function () 
   assert.strictEqual(B.hashChave('m1'), 0x942e6feb);
 });
 test('MARCAS e JOQUEI no catálogo', function () {
-  assert.deepStrictEqual(G.MARCAS, { cara: ['nenhuma', 'estrela', 'listra', 'frente'], patas: [0, 1, 2, 3, 4], corpo: ['liso', 'malhado', 'pintado', 'ruao'], mutacao: 0.10, branco: '#f1e9d4' });
+  // onda 2 (2026-12-07): malacara, leopardo, oveiro e salpico no FIM das listas (os ids antigos no mesmo lugar), a
+  // quantidade de valores antigos e os pesos da mutação do corpo
+  assert.deepStrictEqual(G.MARCAS, { cara: ['nenhuma', 'estrela', 'listra', 'frente', 'malacara'], patas: [0, 1, 2, 3, 4],
+    corpo: ['liso', 'malhado', 'pintado', 'ruao', 'leopardo', 'oveiro', 'salpico'], mutacao: 0.10, antigas: { cara: 4, patas: 5, corpo: 4 },
+    pesos: { corpo: [40, 14, 12, 14, 5, 8, 6] }, branco: '#f1e9d4' });
   assert.strictEqual(G.JOQUEI.padroes.length, 6); assert.strictEqual(G.JOQUEI.capacetes.length, 8);
   assert.strictEqual(G.JOQUEI.padrao, 'liso'); assert.strictEqual(G.JOQUEI.capacete, '#f2c230');
 });
@@ -1253,8 +1282,9 @@ test('portes: sorteios antigos intactos (sem o efeito da Sorte)', semSortePP(fun
   for (var i = 1; i <= 200; i++) {
     var f = JSON.parse(JSON.stringify(cat[i % cat.length])), m = JSON.parse(JSON.stringify(cat[(i * 7 + 3) % cat.length]));
     f.sex = 'f'; m.sex = 'm'; f.level = 30; m.level = 30; f.uid = 'f' + i; m.uid = null;
-    var x = B.foal({ f: f, m: m, seedBase: i, breedCounter: i % 7, nextUid: i });
+    var ox = { f: f, m: m, seedBase: i, breedCounter: i % 7, nextUid: i }, x = B.foal(ox);
     assert.ok(B.porteValido(x.porte)); delete x.porte; delete x.skillRanks;
+    x.marcas = marcasOnda1(ox, x.marcas);   // onda 2: as marcas pela regra de antes (veja marcasOnda1)
     assert.ok(PEL.validos(x.genes)); assert.deepStrictEqual(x.palette, PEL.paletaDe(PEL.fenotipo(x.genes, x.element)));
     delete x.genes; delete x.palette; lista.push(x);
   }

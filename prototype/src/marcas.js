@@ -299,6 +299,10 @@
     var cara = emLista(M.cara, marcas.cara) ? marcas.cara : 'nenhuma';
     var patas = emLista(M.patas, marcas.patas) ? marcas.patas : 0;
     var corpo = emLista(M.corpo, marcas.corpo) ? marcas.corpo : 'liso';
+    // (onda 2 das pelagens, 2026-12-07: esta camada de reserva não conhece os valores novos — a malacara vale pela
+    // "frente" daqui, que é a zona da cara inteira, e o leopardo, o oveiro e o salpico ficam sem desenho no corpo)
+    if (cara === 'malacara') cara = 'frente';
+    if (corpo !== 'malhado' && corpo !== 'pintado' && corpo !== 'ruao') corpo = 'liso';
     semente = semente >>> 0;
     var Z = zonas(idx, w, h, ancora), zona = Z.zona, perna = Z.perna, i, x, y, k, fm = fatorMarcas(ancora);
     function branco(j) { out[j] = idx[j] === 2 ? 1 : 2; }
@@ -500,6 +504,40 @@
   //   marcas, as pontas e o rosilho ficam por cima (cavalo rosilho não mostra as rodas).
   // CARA: estrela e listra como antes (zonas pela âncora do focinho); a frente vira a FAIXA DO CHANFRO: os pixels de cara
   //   a até FRENTE_PX px (×1,5 no 96) do perfil da frente da cabeça (o lado de cima do osso head → muzzle).
+  // ONDA 2 DAS PELAGENS (2026-12-07; spec 2026-12-07-pelagens-geneticas-design.md, "Onda 2"): mais um valor de cara e
+  //   três de corpo, no fim das listas de GameData.MARCAS. Só branco nos 4 tons de sempre; nenhuma cor nova no corpo.
+  //   MALACARA (cara): a zona da cara inteira branca (a "frente" da camada de antes) e o focinho rosado.
+  //   LEOPARDO (corpo): o cavalo inteiro branco — tronco, pescoço, cabeça e pernas, as de longe também —, menos o fim
+  //     das canelas (do ponto LEOPARDO.tau do osso para baixo, pelo rótulo da perna: a quartela fica na cor da pelagem,
+  //     ou das pontas), com PINTAS da cor da pelagem pelo corpo: os carimbos inteiros da manta (FORMAS_PINTA, 2 a 6 px),
+  //     presos a pontos fixos do (U, V) numa grade hexagonal de passo LEOPARDO.passo com tremor. leopardoDe(semente):
+  //     rng = mulberry32(hash2(semente, 0x4C454F50)); fora da semente 0, 1 chamada sorteia a densidade (LEOPARDO.dens);
+  //     depois 4 chamadas por ponto da grade (tremor em U, tremor em V, a densidade e a forma). Semente 0 = a densidade
+  //     do estudo aprovado. Cada pinta tenta os LEOPARDO.tentativas pixels mais perto do ponto dela (a até LEOPARDO.longe
+  //     células) no tronco, no pescoço ou na coxa e no braço de perto e só entra INTEIRA no branco, sem encostar em outra
+  //     nem na beira dele, e só num pedaço de branco de LEOPARDO.pedaco px ou mais (nunca num filete entre contornos).
+  //     No tronco o ponto é lido no referencial RÍGIDO do tronco (C.T.para), não no (U, V): perto das pernas o (U, V) é
+  //     puxado pelos ossos delas e uma pinta presa a ele andava até 10 px; assim ela anda no máximo ~1 px. Depois,
+  //     a pinta que deixa um pedaço de branco com menos de MIN_ILHA px isolado sai inteira. O tordilho rodado
+  //     leopardo não mostra as rodas.
+  //   OVEIRO (corpo; frame): malhas HORIZONTAIS de borda recortada no flanco e no pescoço, em máscaras canônicas como as
+  //     da pampa (OVEIROS: 3 desenhos, cada um com 2 malhas: o flanco e o pescoço) — nenhuma chega à linha do dorso
+  //     nem desce a perna. O branco cai no tronco, no pescoço e no braço de perto; na coxa e nas pernas ele só fecha
+  //     furo de 1 px (limparMalha com `pode`), para a perna ficar escura.
+  //     oveiroDe(semente): rng = mulberry32(hash2(semente, 0x4F564549)); 1 chamada escolhe o desenho e 7 por malha a
+  //     deformam (deslocamento ±0,03 e ±0,012 do tronco — pouco na vertical, para não chegar ao dorso —, escala 0,94 a
+  //     1,06, borda ±0,3 célula, ondulação 0,008 a 0,018 e duas fases). Semente 0 = o desenho A sem deformar. A cara é
+  //     a da malacara (o que separa o oveiro da pampa no tamanho de jogo: cara branca e pernas escuras).
+  //   SALPICO (corpo; splash): o branco "de baixo para cima" — as 4 pernas inteiras (a zona dos calçados toda, como um
+  //     calçado sem fim, com os cascos claros; acima dela, a perna e a canela; a coxa e o braço só do ponto SALPICO_TAU
+  //     do osso para baixo), a barriga e o peito abaixo de uma LINHA desenhada em máscara canônica (SALPICOS: 3 alturas)
+  //     — e a cara da malacara. A limpeza (limparMalha) vê o calçado como branco, para não abrir faixa escura na perna.
+  //     salpicoDe(semente): rng = mulberry32(hash2(semente, 0x53414C50)); 1 chamada escolhe a linha e 7 a deformam
+  //     (deslocamento ±0,04 e ±0,02, escala 0,97 a 1,03, borda ±0,5 célula, ondulação 0,008 a 0,02 e duas fases).
+  //     Semente 0 = a linha A.
+  //   TONS do branco do leopardo e do salpico (tonsMalha com `membros`): no tronco, no pescoço, na coxa e no braço de
+  //     perto, a sombra que a pelagem tem ali + 1 na borda de baixo/direita ou sob o jóquei, + 1 na barriga (só no
+  //     tronco); na perna, a regra do calçado: a de perto nos tons 0 e 1, o membro de longe em tomLonge e tomLonge + 1.
   // BRANCO em 4 tons da Resurrect 64 (BRANCOS), seguindo a luz da pelagem: malha = sombra que a pelagem tem ali (luz/base
   //   0 · sombra 1 · sombra funda 2) + 1 na borda de baixo/direita da malha, ou + 1 sob o jóquei/sela (até SOB_JOQUEI px)
   //   + 1 na barriga (V > V_BARRIGA); calçado de perto 0 e de longe tomLonge, + 1 no lado de baixo/direita.
@@ -510,7 +548,8 @@
   //   0 nada · 1–4 branco nos tons 0–3 · 5 escuro (o pintado de antes; a manta não usa) · 6 casco escuro · 7 focinho
   //   escuro · 8 casco claro (a cor de detalhe, sob calçado) · 9 casco claro da perna de lá · 10–13 o ruão nos degraus
   //   0–3 da rampa (luz, base, sombra, sombra funda; as cores saem de rampaRuao no sprites.js) · 14–17 as pontas e
-  //   18–21 as rodas do rodado, nos mesmos 4 degraus (as cores saem da receita da pelagem, Genes.fenotipo).
+  //   18–21 as rodas do rodado, nos mesmos 4 degraus (as cores saem da receita da pelagem, Genes.fenotipo) · 22 o
+  //   focinho rosado (sob a cara branca da malacara, do oveiro e do salpico).
   //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
   //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
   //   sombreados do sprites.js, para os tons), tomLonge, pelagem (a receita das pelagens genéticas: só pontas e rodado
@@ -532,7 +571,8 @@
   var CALCADO_BAIXO = -0.5, CALCADO_ALTO = 0.22;
   var CALCADOS = [null, [CALCADO_BAIXO, null, CALCADO_BAIXO, null], [CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO, CALCADO_BAIXO],
     [CALCADO_ALTO, null, CALCADO_ALTO, null], [CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO, CALCADO_ALTO]];
-  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10, pontas: 14, rodado: 18 };
+  var PELAGEM_COD = { branco: 1, escuro: 5, cascoEscuro: 6, focinho: 7, cascoClaro: 8, cascoClaroLonge: 9, ruao: 10, pontas: 14, rodado: 18, focinhoRosa: 22 };
+  var FOCINHO_ROSA = '#fca790';   // o focinho sob a cara branca (Resurrect 64)
   var PONTAS_FOLGA = 0.25;   // em tau: o calçado branco a menos disso do alto das pontas esconde as pontas da perna
   var FRENTE_PX = 2;   // largura da faixa do chanfro (px a 64; ×1,5 no 96)
 
@@ -645,6 +685,29 @@
     { nome: 'manta-C', pintas: [[8, 20, 0], [13, 19, 1], [18, 20, 0], [11, 22, 1], [15, 22, 0], [21, 19, 2], [7, 23, 1]] }
   ];
   var PINTA_LONGE = 1.5;   // a pinta só é desenhada se o pixel mais perto do ponto dela está a até PINTA_LONGE células
+  // ---- onda 2 das pelagens: oveiro (frame) e salpico (splash) em máscaras canônicas; o leopardo não tem máscara
+  // OVEIRO: malhas horizontais de borda recortada. 1 = o flanco (da garupa, sobre a coxa, até atrás do cotovelo: a
+  // malha começa lá atrás porque o (U, V) da frente da coxa é puxado pelo osso dela e uma borda ali andaria), 2 = o
+  // pescoço. Nenhuma passa da linha 21 para cima no tronco (o dorso fica na cor da pelagem) nem desce a perna.
+  //@oveiro
+  DESENHOS['oveiro-A1'] = '24:16-30 25:13-36 26:11-40 27:10-42 28:8-43 29:9-45 30:10-48 31:9-45 32:9-47 33:11-44 34:12-45 35:15-46 36:18-44 37:22-41 38:27-36';
+  DESENHOS['oveiro-A2'] = '10:62-66 11:57-70 12:57-68 13:59-70 14:56-71 15:57-69 16:59-69 17:61-67';
+  DESENHOS['oveiro-B1'] = '24:29-43 25:25-47 26:18-52 27:19-50 28:15-53 29:17-56 30:19-52 31:15-55 32:17-52 33:19-55 34:17-51 35:23-46 36:29-42';
+  DESENHOS['oveiro-B2'] = '9:59-69 10:58-69 11:57-71 12:57-71 13:57-69 14:57-71 15:57-70 16:57-71 17:59-67';
+  DESENHOS['oveiro-C1'] = '26:19-26 27:17-27 28:14-29 29:17-31 30:15-28 31:14-29 32:16-30 33:16-27 34:20-25';
+  DESENHOS['oveiro-C2'] = '13:59-66 14:56-66 15:57-68 16:58-67 17:58-65';
+  //@/oveiro
+  var OVEIROS = [['oveiro-A1', 'oveiro-A2'], ['oveiro-B1', 'oveiro-B2'], ['oveiro-C1', 'oveiro-C2']];
+  // SALPICO: tudo o que fica abaixo de uma linha (a máscara segue branca para fora da grade, para baixo e para os lados):
+  // A = a barriga e o peito; B = a linha alta (meio do flanco, o peito até a base do pescoço); C = a linha baixa.
+  //@salpico
+  DESENHOS['salpico-A'] = '25:67-71 26:65-71 27:60-71 28:58-71 29:55-71 30:52-71 31:51-71 32:12-15 32:29-34 32:48-71 33:10-18 33:27-37 33:46-71 34:8-71 35:6-71 36:0-71 37:0-71 38:0-71 39:0-71 40:0-71 41:0-71 42:0-71 43:0-71 44:0-71 45:0-71 46:0-71 47:0-71 48:0-71 49:0-71 50:0-71 51:0-71 52:0-71 53:0-71 54:0-71 55:0-71';
+  DESENHOS['salpico-B'] = '21:57-60 22:56-62 22:69-71 23:54-71 24:53-71 25:52-71 26:51-71 27:32-34 27:50-71 28:10-15 28:29-37 28:49-71 29:8-17 29:27-39 29:49-71 30:7-21 30:24-42 30:46-71 31:5-71 32:3-71 33:0-71 34:0-71 35:0-71 36:0-71 37:0-71 38:0-71 39:0-71 40:0-71 41:0-71 42:0-71 43:0-71 44:0-71 45:0-71 46:0-71 47:0-71 48:0-71 49:0-71 50:0-71 51:0-71 52:0-71 53:0-71 54:0-71 55:0-71';
+  DESENHOS['salpico-C'] = '30:59-62 30:71-71 31:57-71 32:56-71 33:55-71 34:6-8 34:23-24 34:40-41 34:54-71 35:3-11 35:20-28 35:37-45 35:53-71 36:0-71 37:0-71 38:0-71 39:0-71 40:0-71 41:0-71 42:0-71 43:0-71 44:0-71 45:0-71 46:0-71 47:0-71 48:0-71 49:0-71 50:0-71 51:0-71 52:0-71 53:0-71 54:0-71 55:0-71';
+  //@/salpico
+  var SALPICOS = ['salpico-A', 'salpico-B', 'salpico-C'], SALPICO_PERNAS = [1, 1, 1, 1], SALPICO_TAU = 0.85;   // (calçado de altura 1 = a zona toda)
+  // LEOPARDO: a grade das pintas no (U, V) e até onde o branco desce a canela (tau: 2 = jarrete/joelho, 3 = casco)
+  var LEOPARDO = { passo: 0.18, tremor: 0.035, densidade: 0.9, dens: [0.72, 0.96], caixa: [-0.8, 2.05, -1.3, 0.9], tau: 2.35, tentativas: 4, rigido: true, longe: 1.2, pedaco: 24 };
   function gradeMalha(txt) {
     var m = new Uint8Array(MALHA.GW * MALHA.GH), linhas = txt.split(' ');
     for (var k = 0; k < linhas.length; k++) {
@@ -734,6 +797,43 @@
     }
     return { semente: semente, variante: v, malha: m, pintas: pintas };
   }
+  // uma malha deformada pela semente (7 chamadas de rng), nos limites de `lim` = [du, dv, escala, gordo, onda0, onda1]
+  function malhaDe(nome, rng, lim) {
+    var m = { nome: nome, M: mascaraMalha(nome), du: 0, dv: 0, esc: 1, gordo: 0, onda: 0, f1: 0, f2: 0 };
+    if (!rng) return m;
+    m.du = (rng() - 0.5) * 2 * lim[0]; m.dv = (rng() - 0.5) * 2 * lim[1]; m.esc = 1 - lim[2] + rng() * 2 * lim[2]; m.gordo = (rng() - 0.5) * 2 * lim[3];
+    m.onda = lim[4] + rng() * (lim[5] - lim[4]); m.f1 = rng() * 6.283; m.f2 = rng() * 6.283;
+    return m;
+  }
+  /** As malhas do oveiro de uma semente: { semente, variante, malhas } (como pampaDe). */
+  function oveiroDe(semente, variante) {
+    semente = semente >>> 0;
+    var rng = S.mulberry32(S.hash2(semente, 0x4F564549)), v = semente === 0 ? 0 : Math.floor(rng() * OVEIROS.length);
+    if (variante != null && OVEIROS[variante]) v = variante;
+    return { semente: semente, variante: v, malhas: OVEIROS[v].map(function (nome) { return malhaDe(nome, semente === 0 ? null : rng, [0.03, 0.012, 0.06, 0.3, 0.008, 0.018]); }) };
+  }
+  /** A linha do salpico de uma semente: { semente, variante, malha }. */
+  function salpicoDe(semente, variante) {
+    semente = semente >>> 0;
+    var rng = S.mulberry32(S.hash2(semente, 0x53414C50)), v = semente === 0 ? 0 : Math.floor(rng() * SALPICOS.length);
+    if (variante != null && SALPICOS[variante]) v = variante;
+    return { semente: semente, variante: v, malha: malhaDe(SALPICOS[v], semente === 0 ? null : rng, [0.04, 0.02, 0.03, 0.5, 0.008, 0.02]) };
+  }
+  var leopCache = {}, leopN = 0;
+  /** As pintas do leopardo de uma semente: { semente, densidade, pintas: [{ u, v, forma }] } em unidades do tronco. */
+  function leopardoDe(semente) {
+    semente = semente >>> 0;
+    if (leopCache[semente]) return leopCache[semente];
+    var rng = S.mulberry32(S.hash2(semente, 0x4C454F50)), L = LEOPARDO, cx = L.caixa, pts = [], lin = 0;
+    var dens = semente === 0 ? L.densidade : L.dens[0] + rng() * (L.dens[1] - L.dens[0]);
+    for (var v = cx[2]; v <= cx[3]; v += L.passo * 0.87, lin++) for (var u = cx[0] + (lin & 1 ? L.passo / 2 : 0); u <= cx[1]; u += L.passo) {
+      var r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng();
+      if (r3 < dens) pts.push({ u: u + (r1 - 0.5) * 2 * L.tremor, v: v + (r2 - 0.5) * 2 * L.tremor, forma: Math.min(FORMAS_PINTA.length - 1, Math.floor(r4 * FORMAS_PINTA.length)) });
+    }
+    if (leopN >= 64) { leopCache = {}; leopN = 0; }
+    leopN++;
+    return (leopCache[semente] = { semente: semente, densidade: dens, pintas: pts });
+  }
   /** (U, V) do corpo → a coordenada na máscara de uma malha (desfaz o deslocamento, a ondulação e a escala); em `para`. */
   function coordMalha(m, U, V, para) {
     var u = U - m.du, v = V - m.dv;
@@ -752,37 +852,96 @@
   // toda na manta, sem encostar na beira dela (viraria um entalhe) nem em outra pinta, e sem deixar um pixel branco
   // sozinho entre ela e o contorno. Devolve Uint8Array (1 = pinta).
   function pintasManta(mt, manta, C, idx, w, h) {
-    var n = w * h, pinta = new Uint8Array(n), px = [], i, k, q, c = [0, 0], dl = [-1, 1, -w, w];
+    var n = w * h, pinta = new Uint8Array(n), px = [], i, k, c = [0, 0];
     for (i = 0; i < n; i++) if (manta[i]) px.push(i);
-    var cu = new Float32Array(px.length), cv = new Float32Array(px.length), lim = PINTA_LONGE / MALHA.RES;
+    var cu = new Float32Array(px.length), cv = new Float32Array(px.length);
     for (k = 0; k < px.length; k++) { coordMalha(mt.malha, C.U[px[k]], C.V[px[k]], c); cu[k] = c[0]; cv[k] = c[1]; }
-    for (q = 0; q < mt.pintas.length; q++) {
-      var p = mt.pintas[q], melhor = -1, md = lim * lim;
-      for (k = 0; k < px.length; k++) { var d = (cu[k] - p.u) * (cu[k] - p.u) + (cv[k] - p.v) * (cv[k] - p.v); if (d < md) { md = d; melhor = k; } }
-      if (melhor < 0) continue;
-      var x0 = px[melhor] % w, y0 = (px[melhor] / w) | 0, F = FORMAS_PINTA[p.forma] || FORMAS_PINTA[0], ok = true, lista = [];
-      for (k = 0; k < F.length && ok; k++) {
-        var x = x0 + F[k][0], y = y0 + F[k][1], j = y * w + x;
-        if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !manta[j]) { ok = false; break; }
-        for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) {
-          var v = j + dy * w + dx;
-          if (pinta[v] || ((dx === 0 || dy === 0) && pelagem(idx[v]) && !manta[v])) { ok = false; break; }
+    return carimbar(mt.pintas, px, cu, cv, manta, idx, w, h, pinta);
+  }
+  // As pintas do leopardo num quadro: as mesmas regras, com o ponto de cada pinta direto no (U, V) do corpo. `zona` = os
+  // pixels brancos em que o (U, V) vale (tronco, pescoço, coxa e braço de perto): só neles uma pinta se prende; o
+  // carimbo inteiro tem de caber no branco (`branco`).
+  function pintasLeopardo(lp, branco, zona, C, idx, w, h) {
+    var n = w * h, pinta = new Uint8Array(n), px = [], i, k;
+    for (i = 0; i < n; i++) if (zona[i] && branco[i]) px.push(i);
+    var cu = new Float32Array(px.length), cv = new Float32Array(px.length);
+    var T = LEOPARDO.rigido ? C.T : null, q = [0, 0];
+    for (k = 0; k < px.length; k++) {
+      if (T && C.parte[px[k]] === PARTE.tronco) { q = T.para([px[k] % w + 0.5, ((px[k] / w) | 0) + 0.5]); cu[k] = q[0]; cv[k] = q[1]; }
+      else { cu[k] = C.U[px[k]]; cv[k] = C.V[px[k]]; }
+    }
+    // (só em pedaço de branco com LEOPARDO.pedaco px ou mais — num filete entre contornos o resto viraria ilha —, e o
+    // carimbo inteiro na zona: nunca entra na perna nem na cabeça)
+    var grande = new Uint8Array(n), vg = new Uint8Array(n), dg = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+    for (i = 0; i < n; i++) {
+      if (!branco[i] || vg[i]) continue;
+      var gp = [], pg = [i]; vg[i] = 1;
+      while (pg.length) {
+        var jg = pg.pop(); gp.push(jg);
+        for (var eg = 0; eg < 8; eg++) { var qg = jg + dg[eg]; if (qg >= 0 && qg < n && Math.abs((qg % w) - (jg % w)) <= 1 && branco[qg] && !vg[qg]) { vg[qg] = 1; pg.push(qg); } }
+      }
+      if (gp.length >= LEOPARDO.pedaco) for (k = 0; k < gp.length; k++) if (zona[gp[k]]) grande[gp[k]] = 1;
+    }
+    carimbar(lp.pintas, px, cu, cv, grande, idx, w, h, pinta, LEOPARDO.tentativas, LEOPARDO.longe);
+    // a pinta que separa do resto um pedaço de branco com menos de MIN_ILHA px (num pescoço fino) sai inteira
+    for (var volta = 0; volta < 3; volta++) {
+      var vb = new Uint8Array(n), tira = [];
+      for (i = 0; i < n; i++) {
+        if (!branco[i] || pinta[i] || vb[i]) continue;
+        var gb = [], pb = [i]; vb[i] = 1;
+        while (pb.length) {
+          var jb = pb.pop(); gb.push(jb);
+          for (var eb = 0; eb < 8; eb++) { var qb = jb + dg[eb]; if (qb >= 0 && qb < n && Math.abs((qb % w) - (jb % w)) <= 1 && branco[qb] && !pinta[qb] && !vb[qb]) { vb[qb] = 1; pb.push(qb); } }
         }
-        lista.push(j);
+        if (gb.length < MIN_ILHA) for (k = 0; k < gb.length; k++) for (var ea = 0; ea < 8; ea++) { var qa = gb[k] + dg[ea]; if (qa >= 0 && qa < n && pinta[qa]) tira.push(qa); }
       }
-      if (!ok) continue;
-      for (k = 0; k < lista.length; k++) pinta[lista[k]] = 1;
-      // o branco em volta não pode ficar sem vizinho branco
-      for (k = 0; k < lista.length && ok; k++) for (var e = 0; e < 4 && ok; e++) {
-        var b = lista[k] + dl[e];
-        if (!manta[b] || pinta[b]) continue;
-        var nb = 0;
-        for (var g = 0; g < 4; g++) if (manta[b + dl[g]] && !pinta[b + dl[g]]) nb++;
-        if (!nb) ok = false;
-      }
-      if (!ok) for (k = 0; k < lista.length; k++) pinta[lista[k]] = 0;
+      if (!tira.length) break;
+      while (tira.length) { var jt = tira.pop(); if (!pinta[jt]) continue; pinta[jt] = 0; for (var et = 0; et < 8; et++) { var qt = jt + dg[et]; if (qt >= 0 && qt < n && pinta[qt]) tira.push(qt); } }
     }
     return pinta;
+  }
+  // O miolo das pintas: cada ponto de `pintas` ({ u, v, forma }) vai para o pixel candidato (px[k], de coordenada
+  // (cu[k], cv[k])) mais perto dele, a até PINTA_LONGE células, e o carimbo só entra inteiro em `manta`. Escreve em `pinta`.
+  function carimbar(pintas, px, cu, cv, manta, idx, w, h, pinta, tentativas, longe) {
+    var k, q, dl = [-1, 1, -w, w], lim = (longe > 0 ? longe : PINTA_LONGE) / MALHA.RES, nt = tentativas > 1 ? tentativas : 1;
+    for (q = 0; q < pintas.length; q++) {
+      var p = pintas[q], cand = [], md = lim * lim;
+      // os nt pixels candidatos mais perto do ponto (a manta: só o mais perto)
+      for (k = 0; k < px.length; k++) {
+        var d = (cu[k] - p.u) * (cu[k] - p.u) + (cv[k] - p.v) * (cv[k] - p.v);
+        if (d >= md) continue;
+        var c = cand.length; while (c > 0 && cand[c - 1][0] > d) c--;
+        if (c < nt) { cand.splice(c, 0, [d, k]); if (cand.length > nt) cand.pop(); if (cand.length === nt) md = cand[nt - 1][0]; }
+      }
+      for (var t = 0; t < cand.length; t++) if (carimbo(p, px[cand[t][1]], manta, idx, w, h, pinta, dl)) break;
+    }
+    return pinta;
+  }
+  // um carimbo da pinta p com o canto em j0: só entra inteiro (veja carimbar); devolve se entrou
+  function carimbo(p, j0, manta, idx, w, h, pinta, dl) {
+    var k;
+    var x0 = j0 % w, y0 = (j0 / w) | 0, F = FORMAS_PINTA[p.forma] || FORMAS_PINTA[0], ok = true, lista = [];
+    for (k = 0; k < F.length && ok; k++) {
+      var x = x0 + F[k][0], y = y0 + F[k][1], j = y * w + x;
+      if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || !manta[j]) { ok = false; break; }
+      for (var dy = -1; dy <= 1 && ok; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var v = j + dy * w + dx;
+        if (pinta[v] || ((dx === 0 || dy === 0) && pelagem(idx[v]) && !manta[v])) { ok = false; break; }
+      }
+      lista.push(j);
+    }
+    if (!ok) return false;
+    for (k = 0; k < lista.length; k++) pinta[lista[k]] = 1;
+    // o branco em volta não pode ficar sem vizinho branco
+    for (k = 0; k < lista.length && ok; k++) for (var e = 0; e < 4 && ok; e++) {
+      var b = lista[k] + dl[e];
+      if (!manta[b] || pinta[b]) continue;
+      var nb = 0;
+      for (var g = 0; g < 4; g++) if (manta[b + dl[g]] && !pinta[b + dl[g]]) nb++;
+      if (!nb) ok = false;
+    }
+    if (!ok) for (k = 0; k < lista.length; k++) pinta[lista[k]] = 0;
+    return ok;
   }
 
   // ROSILHO (o "ruão"): o corpo na rampa do ruão (a pelagem com pelos brancos misturados, dessaturada), a cabeça e as
@@ -894,7 +1053,9 @@
     return [R[k + 1], R[k], R[k - 1], R[k - 2]];
   }
   // Borda limpa: tira pixel solto e esporão de 1 px, fecha furo e entalhe de 1 px, apaga ilhas com menos de MIN_ILHA px.
-  function limparMalha(m, idx, w, h) {
+  // pode (opcional; onda 2): só ali o branco pode crescer (fechar furo ou entalhe; com 2, só fechar furo de 1 px) — o
+  // oveiro não vaza para a perna
+  function limparMalha(m, idx, w, h, pode) {
     var n = w * h, viz = [-1, 1, -w, w], x, y, i, k, passo;
     for (passo = 0; passo < 3; passo++) {
       var novo = new Uint8Array(m);
@@ -903,6 +1064,7 @@
         var nb = 0, nc = 0;
         for (k = 0; k < 4; k++) if (pelagem(idx[i + viz[k]])) { if (m[i + viz[k]]) nb++; else nc++; }
         if (m[i]) { if (nb === 0 || (nb === 1 && nc >= 2)) novo[i] = 0; }
+        else if (pode && (!pode[i] || (pode[i] === 2 && !(nc === 0 && nb >= 2)))) continue;
         else if (nb >= 3 && nc <= 1) novo[i] = 1;
         else if (nc === 0 && nb >= 1) novo[i] = 1;
       }
@@ -988,6 +1150,8 @@
     var cara = emLista(MG.cara, marcas.cara) ? marcas.cara : 'nenhuma';
     var patas = emLista(MG.patas, marcas.patas) ? marcas.patas : 0;
     var corpo = emLista(MG.corpo, marcas.corpo) ? marcas.corpo : 'liso';
+    // (onda 2: a cara inteira branca — a malacara — vem também com o oveiro e com o salpico, que são padrões de cara branca)
+    var caraBranca = cara === 'malacara' || corpo === 'oveiro' || corpo === 'salpico';
     var tomLonge = opc.tomLonge === 1 ? 1 : TOM_LONGE, sb = opc.sb || idx, fm = fatorMarcas(ancora);
     var pel = opc.pelagem && typeof opc.pelagem === 'object' ? opc.pelagem : null;
     var pontasAlto = pel && pel.pontas && typeof pel.pontas.alto === 'number' ? pel.pontas.alto : null, comRodas = !!(pel && pel.rodado);
@@ -1000,7 +1164,8 @@
     function nivelPelo(j) { var v = sb[j]; return v === 16 ? 0 : v === 2 ? 1 : v === 3 ? 2 : v === 17 ? 3 : -1; }
 
     // ---- calçados: do casco até tau = 2 − altura, na perna do rótulo do pixel
-    var alto = CALCADOS[patas] || null, pernaMeia = null;
+    // (salpico: as 4 pernas brancas inteiras — a zona dos calçados toda, com os tons e os cascos claros do calçado)
+    var alto = corpo === 'salpico' ? SALPICO_PERNAS : CALCADOS[patas] || null, pernaMeia = null;
     if (alto && rot) {
       pernaMeia = new Int8Array(n);
       for (i = 0; i < n; i++) pernaMeia[i] = -1;
@@ -1073,7 +1238,10 @@
     if (corpo !== 'liso') {
       // os tons do branco de uma malha (0/1 por pixel); fora (opcional) = os pixels dela que ficam na cor da pelagem (as
       // pintas da manta: não são borda, o branco em volta delas não escurece)
-      var tonsMalha = function (malha, fora) {
+      // membros (onda 2: leopardo e salpico, em que o branco pega as pernas): a barriga só escurece no tronco, e a perna
+      // segue a regra do calçado, para a de lá nunca se confundir com a de cá — a perna de perto (o rótulo dela, ou o que
+      // é de perna pelo osso) fica nos tons 0 e 1, o membro de longe em tomLonge e tomLonge + 1
+      var tonsMalha = function (malha, fora, membros) {
         var castanho = function (j) { return pelagem(idx[j]) && !malha[j] && !meia(j); };
         for (var a = 0; a < n; a++) {
           if (!malha[a] || meia(a) || (fora && fora[a])) continue;
@@ -1090,7 +1258,13 @@
               s++; if (s > SOB_JOQUEI + 3) break;
             }
           }
-          if (C.V[a] > V_BARRIGA) t++;
+          if (!membros) { if (C.V[a] > V_BARRIGA) t++; }
+          else {
+            var ra = rot ? rot[a] : 0, pa = C.parte[a];
+            if (ra >= 1 && ra <= 4 ? PERNAS[ra - 1].longe : C.perna[a] >= 0 && PERNAS[C.perna[a]].longe) t = tomLonge + (t > 0 ? 1 : 0);
+            else if ((ra >= 1 && ra <= 4) || pa === PARTE.perna || pa === PARTE.canela) t = t > 0 ? 1 : 0;
+            else if (pa === PARTE.tronco && C.V[a] > V_BARRIGA) t++;
+          }
           tom[a] = Math.min(3, t);
         }
       };
@@ -1111,6 +1285,78 @@
         gruposPequenos(idx, w, h, function (a) { return !manta[a] && !meia(a); }, function (a) { return !!manta[a]; }, MIN_ILHA,
           function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) manta[px[a]] = 1; });
         tonsMalha(manta, pintasManta(mt, manta, C, idx, w, h));
+      } else if (corpo === 'oveiro') {
+        // oveiro (frame): como a pampa, com as malhas horizontais dele (o dorso e as pernas ficam fora das máscaras)
+        // (só no tronco e no pescoço: a coxa e o braço de perto passam por cima do flanco na cor da pelagem)
+        var ov = oveiroDe(semente), mo = new Uint8Array(n), po = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!pelagem(idx[i]) || meia(i) || (rot && rot[i] >= 1 && rot[i] <= 4) || C.parte[i] === PARTE.cabeca) continue;
+          // (fora do tronco e do pescoço de perto — a coxa, o braço, o alto da perna, o membro de longe —: só para fechar
+          // um furo de 1 px, que no meio do branco pareceria sujeira)
+          // (o braço de perto — a coxa da dianteira de perto — leva a malha do flanco, como no estudo aprovado; a coxa de
+          // trás não: ela passa na frente da malha na cor da pelagem)
+          var bracoPerto = C.parte[i] === PARTE.coxa && C.perna[i] === 1;
+          if (!noCorpo(i) || (C.parte[i] !== PARTE.tronco && C.parte[i] !== PARTE.pescoco && !bracoPerto)) { po[i] = 2; continue; }
+          po[i] = 1;
+          for (k = 0; k < ov.malhas.length; k++) if (campoMalha(ov.malhas[k], C.U[i], C.V[i]) > 0) { mo[i] = 1; break; }
+        }
+        limparMalha(mo, idx, w, h, po);
+        tonsMalha(mo, null);
+      } else if (corpo === 'salpico') {
+        // salpico (splash): abaixo da linha da máscara no tronco, no pescoço, na coxa e no braço (os de longe também), e
+        // tudo o que é de perna pelo osso, acima da zona dos calçados (que já é branca inteira: alto = SALPICO_PERNAS)
+        var sp = salpicoDe(semente), ms = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!pelagem(idx[i]) || meia(i) || C.U[i] !== C.U[i]) continue;
+          var ps = C.parte[i];
+          if (ps === PARTE.cabeca) continue;
+          if (ps === PARTE.coxa) {
+            // a coxa e o braço: do fim do osso de cima (SALPICO_TAU) para baixo, como a perna; a linha não vale neles
+            var Ps = PERNAS[C.perna[i]], ts = distSeg(i % w + 0.5, ((i / w) | 0) + 0.5, J[Ps.j[0]], J[Ps.j[1]])[1];
+            if (ts >= SALPICO_TAU) ms[i] = 1;
+          } else if (ps === PARTE.perna || ps === PARTE.canela || campoMalha(sp.malha, C.U[i], C.V[i]) > 0) ms[i] = 1;
+        }
+        // (a limpeza vê o calçado como branco: senão raspa a perna entre os pixels da zona dos calçados)
+        for (i = 0; i < n; i++) if (meia(i)) ms[i] = 1;
+        limparMalha(ms, idx, w, h);
+        for (i = 0; i < n; i++) if (meia(i)) ms[i] = 0;
+        gruposPequenos(idx, w, h, function (a) { return !ms[a] && !meia(a); }, function (a) { return !!ms[a] || meia(a); }, MIN_ILHA,
+          function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) ms[px[a]] = 1; });
+        // (o bolso fechado junto do calçado não pode virar ilha: o pedaço de branco — salpico e calçado juntos, 8
+        // vizinhos — com menos de MIN_ILHA px perde o branco do salpico)
+        var vsp = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!ms[i] || vsp[i]) continue;
+          var gs = [], pss = [i]; vsp[i] = 1;
+          while (pss.length) {
+            var js = pss.pop(), xs = js % w; gs.push(js);
+            for (var dys = -1; dys <= 1; dys++) for (var dxs = -1; dxs <= 1; dxs++) {
+              var qs = js + dys * w + dxs;
+              if (qs >= 0 && qs < n && Math.abs((qs % w) - xs) <= 1 && !vsp[qs] && pelagem(idx[qs]) && (ms[qs] || meia(qs))) { vsp[qs] = 1; pss.push(qs); }
+            }
+          }
+          if (gs.length < MIN_ILHA) for (k = 0; k < gs.length; k++) ms[gs[k]] = 0;
+        }
+        tonsMalha(ms, null, true);
+      } else if (corpo === 'leopardo') {
+        // leopardo: toda a pelagem branca, menos o fim das canelas (pelo rótulo da perna, de LEOPARDO.tau para baixo), e
+        // as pintas da cor da pelagem presas ao (U, V) onde ele vale (tronco, pescoço, coxa e braço de perto)
+        var lp = leopardoDe(semente), ml = new Uint8Array(n), zl = new Uint8Array(n);
+        for (i = 0; i < n; i++) {
+          if (!pelagem(idx[i]) || meia(i)) continue;
+          var rl = rot ? rot[i] : 0;
+          if (rl >= 1 && rl <= 4) {
+            var Pl = PERNAS[rl - 1], lx = i % w + 0.5, ly = ((i / w) | 0) + 0.5, sal = distSeg(lx, ly, J[Pl.j[1]], J[Pl.j[2]]), scl = distSeg(lx, ly, J[Pl.j[2]], J[Pl.j[3]]);
+            if ((scl[0] <= sal[0] ? 2 + scl[1] : 1 + sal[1]) >= LEOPARDO.tau) continue;
+          }
+          ml[i] = 1;
+          var pl = C.parte[i];
+          if (C.U[i] === C.U[i] && !(rl >= 1 && rl <= 4) && (pl === PARTE.tronco || pl === PARTE.pescoco || (pl === PARTE.coxa && !PERNAS[C.perna[i]].longe))) zl[i] = 1;
+        }
+        limparMalha(ml, idx, w, h);
+        gruposPequenos(idx, w, h, function (a) { return !ml[a] && !meia(a); }, function (a) { return !!ml[a]; }, MIN_ILHA,
+          function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) ml[px[a]] = 1; });
+        tonsMalha(ml, pintasLeopardo(lp, ml, zl, C, idx, w, h), true);
       } else {
         // rosilho: a zona de BASE fica como está — a cabeça (o osso head → muzzle e o que o pescoço tem da junta neck_mid
         // para a frente: a ganacha, a testa e as orelhas) e, em cada perna, de TAU_ROSILHO para baixo (todo pixel com
@@ -1172,9 +1418,41 @@
     }
 
     // ---- cara: estrela e listra como antes; a frente é a faixa do chanfro (pelo perfil da frente da cabeça)
-    if (cara !== 'nenhuma') {
+    if (cara !== 'nenhuma' || caraBranca) {
       var Z = zonas(idx, w, h, ancora), zona = Z.zona, brancoCara = function (j) { tom[j] = idx[j] === 2 ? 0 : 1; };
-      if (cara === 'frente') {
+      if (caraBranca) {
+        // malacara: a zona da cara inteira; o pedaço de menos de MIN_ILHA px (8 vizinhos) que ela solta longe do resto
+        // do branco — um pixel do queixo que o quadro separa da cara — volta à cor da pelagem
+        var mc = new Uint8Array(n), vc = new Uint8Array(n);
+        for (i = 0; i < n; i++) if (zona[i] === 1 && pelagem(idx[i])) { brancoCara(i); mc[i] = 1; }
+        for (i = 0; i < n; i++) {
+          if (!mc[i] || vc[i]) continue;
+          var gc = [], pc = [i], so = true; vc[i] = 1;
+          while (pc.length) {
+            var jc = pc.pop(), xc = jc % w; gc.push(jc); if (!mc[jc]) so = false;
+            for (var ey = -1; ey <= 1; ey++) for (var ex = -1; ex <= 1; ex++) {
+              var qc = jc + ey * w + ex;
+              if (qc >= 0 && qc < n && Math.abs((qc % w) - xc) <= 1 && !vc[qc] && tom[qc] >= 0 && pelagem(idx[qc])) { vc[qc] = 1; pc.push(qc); }
+            }
+          }
+          if (so && gc.length < MIN_ILHA) for (k = 0; k < gc.length; k++) tom[gc[k]] = -1;
+        }
+        // o pixel dela que só encosta no branco na diagonal (solto) também volta
+        for (var vs = 0; vs < 2; vs++) for (i = 0; i < n; i++) {
+          if (!mc[i] || tom[i] < 0) continue;
+          var nv = 0;
+          for (k = 0; k < 4; k++) { var qv = i + (k === 0 ? -1 : k === 1 ? 1 : k === 2 ? -w : w); if (qv >= 0 && qv < n && pelagem(idx[qv]) && tom[qv] >= 0) nv++; }
+          if (!nv) tom[i] = -1;
+        }
+        // e o furo de 1 px na beira dela (pelagem sem branco com toda a pelagem em volta branca: entre a cara e a malha do
+        // pescoço do oveiro, por exemplo) fecha
+        for (i = 0; i < n; i++) {
+          if (tom[i] >= 0 || !pelagem(idx[i]) || meia(i)) continue;
+          var fb = 0, fc = 0;
+          for (k = 0; k < 4; k++) { var qf = i + (k === 0 ? -1 : k === 1 ? 1 : k === 2 ? -w : w); if (qf < 0 || qf >= n || !pelagem(idx[qf])) continue; if (tom[qf] >= 0) fb++; else fc++; }
+          if (!fc && fb >= 2) brancoCara(i);
+        }
+      } else if (cara === 'frente') {
         var hd = J.head, mz = J.muzzle, dxh = mz[0] - hd[0], dyh = mz[1] - hd[1], lh = Math.sqrt(dxh * dxh + dyh * dyh) || 1;
         var nx = dyh / lh, ny = -dxh / lh, larg = emPx(FRENTE_PX, fm), faixa = new Uint8Array(n), achou = 0;
         var em = function (xx, yy) { xx = Math.floor(xx); yy = Math.floor(yy); return xx < 0 || yy < 0 || xx >= w || yy >= h ? 0 : idx[yy * w + xx]; };
@@ -1213,7 +1491,7 @@
 
     // ---- rodado (pelagens genéticas): as rodas no corpo, fora do branco das marcas e das pontas; o rosilho as cobre
     var roda = null;
-    if (comRodas && !ruao && C) {
+    if (comRodas && !ruao && corpo !== 'leopardo' && C) {
       var zonaRoda = new Uint8Array(n);
       // (fora também da parte de baixo das pernas — o rótulo de perna, a zona dos calçados e das pontas)
       for (i = 0; i < n; i++) if (noCorpo(i) && tom[i] < 0 && !(ponta && ponta[i]) && !(rot && rot[i] >= 1 && rot[i] <= 4) && nivelPelo(i) >= 0) zonaRoda[i] = 1;
@@ -1230,12 +1508,12 @@
       if (idx[i] !== 6) continue;
       var rr = rot ? rot[i] : 0;
       if (rr >= 5 && rr <= 8) out[i] = alto && alto[rr - 5] != null ? (PERNAS[rr - 5].longe ? PELAGEM_COD.cascoClaroLonge : PELAGEM_COD.cascoClaro) : PELAGEM_COD.cascoEscuro;
-      else if (rr === 9) out[i] = PELAGEM_COD.focinho;
+      else if (rr === 9) out[i] = caraBranca ? PELAGEM_COD.focinhoRosa : PELAGEM_COD.focinho;
       else {
         // pixel de detalhe sem rótulo (o idle mexe a cabeça 1 ou 2 px): perto da cabeça é focinho; senão, casco escuro
         var qx = i % w + 0.5, qy = ((i / w) | 0) + 0.5;
         var dm = Math.sqrt((qx - mz2[0]) * (qx - mz2[0]) + (qy - mz2[1]) * (qy - mz2[1])), dh = Math.sqrt((qx - hd2[0]) * (qx - hd2[0]) + (qy - hd2[1]) * (qy - hd2[1]));
-        out[i] = Math.min(dm, dh) < rc ? PELAGEM_COD.focinho : PELAGEM_COD.cascoEscuro;
+        out[i] = Math.min(dm, dh) < rc ? (caraBranca ? PELAGEM_COD.focinhoRosa : PELAGEM_COD.focinho) : PELAGEM_COD.cascoEscuro;
       }
     }
     return out;
@@ -1257,7 +1535,9 @@
     // manta (o "pintado") e rosilho (o "ruão")
     MANTAS: MANTAS, FORMAS_PINTA: FORMAS_PINTA, mantaDe: mantaDe, coordMalha: coordMalha, RUAO: RUAO, TAU_ROSILHO: TAU_ROSILHO, GARGANTA_ROSILHO: GARGANTA_ROSILHO, FAIXA_ROSILHO: FAIXA_ROSILHO, rampaRuao: rampaRuao,
     // pelagens genéticas (onda 1): a franja do rosilho, as pontas e as rodas do tordilho rodado
-    DENTES_ROSILHO: DENTES_ROSILHO, PONTAS_FOLGA: PONTAS_FOLGA, FORMAS_RODA: FORMAS_RODA, RODADO: RODADO, rodasDe: rodasDe
+    DENTES_ROSILHO: DENTES_ROSILHO, PONTAS_FOLGA: PONTAS_FOLGA, FORMAS_RODA: FORMAS_RODA, RODADO: RODADO, rodasDe: rodasDe,
+    // pelagens, onda 2: leopardo, oveiro (frame), salpico (splash) e a malacara
+    OVEIROS: OVEIROS, SALPICOS: SALPICOS, LEOPARDO: LEOPARDO, FOCINHO_ROSA: FOCINHO_ROSA, oveiroDe: oveiroDe, salpicoDe: salpicoDe, leopardoDe: leopardoDe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;

@@ -942,10 +942,19 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
 
   // 9b. Marcas e jóquei ----------------------------------------------------------------------------------
   const MC = G.MARCAS, JQ = G.JOQUEI
-  const caraRot = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' }
+  const caraRot = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca', malacara: 'malacara (a cara inteira branca)' }
   // (os ids de GameData.MARCAS são os de sempre — malhado, pintado, ruao e patas 0–4; o nome é o do desenho de hoje)
-  const corpoRot = { liso: 'liso', malhado: 'pampa (malhas brancas grandes)', pintado: 'manta (branco na garupa, com pintas da cor da pelagem)', ruao: 'rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem)' }
+  const corpoRot = { liso: 'liso', malhado: 'pampa (malhas brancas grandes)', pintado: 'manta (branco na garupa, com pintas da cor da pelagem)', ruao: 'rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem)',
+    leopardo: 'leopardo (corpo branco com pintas redondas da cor da pelagem)',
+    oveiro: 'oveiro (branco de lado nos flancos e no pescoço, sem cruzar o dorso; pernas escuras; cara branca)',
+    salpico: 'salpico (branco de baixo para cima: barriga, pernas e peito; cara branca)' }
   const calcadoRot = ['sem calçados', 'calçado baixo traseiro', 'calçado baixo nos quatro', 'calçado alto traseiro', 'calçado alto nos quatro']
+  const pesosCorpo = (() => {
+    const p = MC.pesos && MC.pesos.corpo
+    if (!p || p.length !== MC.corpo.length) throw new Error('wiki: MARCAS.pesos.corpo fora do tamanho da lista')
+    const tot = p.reduce((a, b) => a + b, 0)
+    return lista(MC.corpo.map((v, i) => [v, p[i]]).sort((a, b) => b[1] - a[1]).map(([v, w]) => `${corpoRot[v].split(' (')[0]} ${pct(w / tot, 1)}`))
+  })()
   const marcaRot = (tab, id) => { if (!(id in tab)) throw new Error(`wiki: valor de marca desconhecido "${id}"`); return tab[id] }
   const brilhoCiclo = numDe('src/sprites.js', /var BRILHO_CICLO = ([\d.]+);/, 'BRILHO_CICLO (ciclo do brilho da crina)')
   const efeitoRar = (id) => {
@@ -971,7 +980,8 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
     ] },
     { t: 'h3', txt: 'Herança no cruzamento' },
     { t: 'lista', itens: [
-      `Cada gene (cara, patas, corpo, nessa ordem) vem de um dos pais, ${pct(0.5, 0)} para cada um (égua ou garanhão), com ${pct(MC.mutacao, 0)} de chance de **mutação**: o gene vira um valor qualquer da lista, com a mesma chance para todos.`,
+      `Cada gene (cara, patas, corpo, nessa ordem) vem de um dos pais, ${pct(0.5, 0)} para cada um (égua ou garanhão), com ${pct(MC.mutacao, 0)} de chance de **mutação**: o gene vira um valor qualquer da lista. Na cara e nas patas todos os valores têm a mesma chance; no corpo, a chance segue os pesos ${pesosCorpo}.`,
+      'Leopardo, oveiro, salpico e malacara só aparecem por mutação ou herdados de quem já tem. Cavalo sem marcas próprias (save antigo) nunca ganha um deles.',
       'Os sorteios das marcas usam uma sequência própria da seed do cruzamento. O resto do potro (raridade, estrelas, genética, skills) nasce igual a antes de existirem marcas.',
       'Cavalo sem marcas válidas (save antigo) vale pelas marcas do modelo do catálogo ou, na falta dele, por marcas calculadas do identificador dele: o mesmo cavalo tem sempre as mesmas marcas.',
       `${nomeRar('mitico')} nunca nasce de cruzamento, com ou sem marcas. A ficha da montaria e o Haras mostram a linha "Marcas: …".`

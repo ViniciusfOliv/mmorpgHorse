@@ -229,12 +229,17 @@ confere(/<span class="el el--geral"><img /.test(a.html), 'skills gerais sem o í
   for (const v of G.MARCAS.cara) confere(sec.includes(v === 'frente' ? 'frente branca' : v), `seção Marcas sem o valor de cara "${v}"`)
   // (2026-12-07: os ids de GameData.MARCAS não mudam; o wiki mostra o nome do desenho — pampa, manta, rosilho e os calçados)
   const CALCADOS = ['sem calçados', 'calçado baixo traseiro', 'calçado baixo nos quatro', 'calçado alto traseiro', 'calçado alto nos quatro']
-  const CORPOS = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' }
+  // (onda 2, 2026-12-07: leopardo, oveiro e salpico no corpo e a malacara na cara, com os pesos da mutação do corpo)
+  const CORPOS = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho', leopardo: 'leopardo', oveiro: 'oveiro', salpico: 'salpico' }
   confere(G.MARCAS.patas.length === CALCADOS.length && G.MARCAS.corpo.every((v) => v in CORPOS), 'as listas de patas e de corpo do data.js mudaram: atualize os nomes do wiki')
   confere(sec.includes(`| Patas (calçados brancos) | ${CALCADOS.slice(0, -1).join(', ')} e ${CALCADOS[CALCADOS.length - 1]} |`), 'seção Marcas sem a lista dos calçados')
   confere(!/\bmeias?\b/.test(sec), 'a seção Marcas ainda fala em "meias"')
   for (const v of G.MARCAS.corpo) confere(new RegExp(`\\| Corpo \\|[^\\n]*${CORPOS[v]}`).test(sec), `seção Marcas sem o valor de corpo "${v}"`)
   confere(sec.includes('10% de chance de **mutação**'), 'seção Marcas sem os 10% de mutação')
+  {
+    const p = G.MARCAS.pesos.corpo, tot = p.reduce((a, b) => a + b, 0)
+    G.MARCAS.corpo.forEach((v, i) => confere(sec.includes(`${CORPOS[v]} ${(100 * p[i] / tot).toFixed(1).replace('.', ',')}%`), `seção Marcas sem o peso da mutação do corpo "${v}"`))
+  }
   for (const p of G.JOQUEI.padroes) confere(sec.includes(p), `seção Marcas sem o padrão de jóquei "${p}"`)
   for (const c of G.JOQUEI.capacetes) confere(sec.includes(G.JOQUEI.nomes[c]), `seção Marcas sem o nome do capacete ${G.JOQUEI.nomes[c]}`)
   confere(sec.includes(`o capacete inicial é ${G.JOQUEI.nomes[G.JOQUEI.capacete]}`), 'seção Marcas sem o nome do capacete inicial')

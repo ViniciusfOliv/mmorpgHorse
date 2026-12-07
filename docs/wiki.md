@@ -880,13 +880,14 @@ Marcas, jóquei e brilho da raridade são só desenho: não entram em status, Po
 
 | Gene | Valores | Quantos |
 | --- | --- | ---: |
-| Cara | nenhuma, estrela, listra e frente branca | 4 |
+| Cara | nenhuma, estrela, listra, frente branca e malacara (a cara inteira branca) | 5 |
 | Patas (calçados brancos) | sem calçados, calçado baixo traseiro, calçado baixo nos quatro, calçado alto traseiro e calçado alto nos quatro | 5 |
-| Corpo | liso, pampa (malhas brancas grandes), manta (branco na garupa, com pintas da cor da pelagem) e rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem) | 4 |
+| Corpo | liso, pampa (malhas brancas grandes), manta (branco na garupa, com pintas da cor da pelagem), rosilho (corpo com pelos brancos misturados; cabeça e canelas na cor da pelagem), leopardo (corpo branco com pintas redondas da cor da pelagem), oveiro (branco de lado nos flancos e no pescoço, sem cruzar o dorso; pernas escuras; cara branca) e salpico (branco de baixo para cima: barriga, pernas e peito; cara branca) | 7 |
 
 ### Herança no cruzamento
 
-- Cada gene (cara, patas, corpo, nessa ordem) vem de um dos pais, 50% para cada um (égua ou garanhão), com 10% de chance de **mutação**: o gene vira um valor qualquer da lista, com a mesma chance para todos.
+- Cada gene (cara, patas, corpo, nessa ordem) vem de um dos pais, 50% para cada um (égua ou garanhão), com 10% de chance de **mutação**: o gene vira um valor qualquer da lista. Na cara e nas patas todos os valores têm a mesma chance; no corpo, a chance segue os pesos liso 40,4%, pampa 14,1%, rosilho 14,1%, manta 12,1%, oveiro 8,1%, salpico 6,1% e leopardo 5,1%.
+- Leopardo, oveiro, salpico e malacara só aparecem por mutação ou herdados de quem já tem. Cavalo sem marcas próprias (save antigo) nunca ganha um deles.
 - Os sorteios das marcas usam uma sequência própria da seed do cruzamento. O resto do potro (raridade, estrelas, genética, skills) nasce igual a antes de existirem marcas.
 - Cavalo sem marcas válidas (save antigo) vale pelas marcas do modelo do catálogo ou, na falta dele, por marcas calculadas do identificador dele: o mesmo cavalo tem sempre as mesmas marcas.
 - Mítico nunca nasce de cruzamento, com ou sem marcas. A ficha da montaria e o Haras mostram a linha "Marcas: …".

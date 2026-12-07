@@ -1773,7 +1773,8 @@
     // marcas da montaria (parte 2a), com nomes sem símbolos. Os ids do save não mudam (malhado, pintado, ruao; patas 0–4):
     // só o nome mostrado segue o desenho de hoje — pampa, manta, rosilho e os calçados (CALCADO_ROT)
     var MARCA_NOMES = { nenhuma: 'Sem marca', estrela: 'Estrela', listra: 'Listra', frente: 'Frente branca',
-      liso: 'Liso', malhado: 'Pampa', pintado: 'Manta', ruao: 'Rosilho' };
+      malacara: 'Malacara', liso: 'Liso', malhado: 'Pampa', pintado: 'Manta', ruao: 'Rosilho',
+      leopardo: 'Leopardo', oveiro: 'Oveiro', salpico: 'Salpico' };
     var marcaOpts = function (gene) {
       return GD.MARCAS[gene].map(function (v) {
         return [String(v), gene === 'patas' ? CALCADO_ROT[v] || String(v) : MARCA_NOMES[v] || String(v)];
@@ -2171,7 +2172,10 @@
       baixos: { nome: 'Pampa + 4 calçados baixos', m: { cara: 'estrela', patas: 2, corpo: 'malhado' } },
       // manta e rosilho (2026-12-07; o rosilho de pelagem preta ou escura sai azulego)
       manta: { nome: 'Manta + 2 calçados baixos', m: { cara: 'estrela', patas: 1, corpo: 'pintado' } }, rosilho: { nome: 'Rosilho', m: { cara: 'nenhuma', patas: 0, corpo: 'ruao' } },
-      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } } },
+      rosilhoAltos: { nome: 'Rosilho + 4 calçados altos', m: { cara: 'frente', patas: 4, corpo: 'ruao' } },
+      // onda 2 (2026-12-07): leopardo, oveiro, salpico e malacara
+      leopardo: { nome: 'Leopardo', m: { cara: 'nenhuma', patas: 0, corpo: 'leopardo' } }, oveiro: { nome: 'Oveiro', m: { cara: 'nenhuma', patas: 0, corpo: 'oveiro' } },
+      salpico: { nome: 'Salpico', m: { cara: 'nenhuma', patas: 0, corpo: 'salpico' } }, malacara: { nome: 'Malacara + 2 calçados baixos', m: { cara: 'malacara', patas: 1, corpo: 'liso' } } },
     // pelagens genéticas (2026-12-07): genes de teste do clone ('' = a cor da montaria); só o que difere do castanho
     // E/E A/A sem diluição; o nome do seletor é o do jogo (Genes.fenotipo, no elemento da montaria)
     pelagens: { castClaro: { tom: 0 }, castanho: {}, zaino: { tom: 2 }, alazClaro: { E: ['e', 'e'], tom: 0 }, alazao: { E: ['e', 'e'] }, tostado: { E: ['e', 'e'], tom: 2 },
@@ -2493,8 +2497,8 @@
   // Linha "Marcas: ..." (ficha da Montaria e Haras): nomes em português, sem símbolos
   // (2026-12-07: os ids de marcas.corpo e marcas.patas são os de sempre; o nome mostrado é o do desenho de hoje — o
   // malhado é a pampa, o pintado é a manta, o ruão é o rosilho, e patas 0–4 são os calçados da tabela do marcas.js)
-  var CARA_ROT = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca' };
-  var CORPO_ROT = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho' };
+  var CARA_ROT = { nenhuma: 'nenhuma', estrela: 'estrela', listra: 'listra', frente: 'frente branca', malacara: 'malacara' };
+  var CORPO_ROT = { liso: 'liso', malhado: 'pampa', pintado: 'manta', ruao: 'rosilho', leopardo: 'leopardo', oveiro: 'oveiro', salpico: 'salpico' };
   var CALCADO_ROT = ['Sem calçados', 'Calçado baixo traseiro', 'Calçado baixo nos quatro', 'Calçado alto traseiro', 'Calçado alto nos quatro'];
   // só o que existe (cara, patas, corpo); sem marca nenhuma: "Marcas: nenhuma"
   function marcasTexto(h) {

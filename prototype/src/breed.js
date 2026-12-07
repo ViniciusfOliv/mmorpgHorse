@@ -53,9 +53,15 @@
  *      (passo 11) —, mas a chamada continua sendo consumida nas mesmas condições, para os passos 1 a 7 e o que vier
  *      depois na sequência principal ficarem idênticos.
  *   9. marcas (sequência própria, mulberry32(hash2(seedBase>>>0, 0x4D410000 + breedCounter)); não muda os passos 1–8):
- *      por gene, na ordem cara, patas, corpo, 2 chamadas: 1ª < GameData.MARCAS.mutacao ⇒ mutação; 2ª com mutação é o índice
- *      uniforme na lista do gene; sem mutação, < 0,5 ⇒ gene da égua, senão do garanhão. Pai sem marcas válidas vale pelo
- *      modelo do catálogo (templateId) ou por marcasDoId(uid): FNV-1a 32 bits da chave (hashChave) → mulberry32 → 3 sorteios.
+ *      por gene, na ordem cara, patas, corpo, 2 chamadas: 1ª < GameData.MARCAS.mutacao ⇒ mutação; 2ª com mutação escolhe
+ *      o valor na lista do gene (marcaMutada: pelos pesos de GameData.MARCAS.pesos[gene], na ordem da lista — o valor k
+ *      sai se u · soma < peso acumulado até k —; gene sem pesos: o índice uniforme floor(u · tamanho)); sem mutação,
+ *      < 0,5 ⇒ gene da égua, senão do garanhão. Pai sem marcas válidas vale pelo modelo do catálogo (templateId) ou por
+ *      marcasDoId(uid): FNV-1a 32 bits da chave (hashChave) → mulberry32 → 3 sorteios, cada um só entre os valores de
+ *      antes da onda 2 das pelagens (GameData.MARCAS.antigas): o cavalo antigo sem marcas gravadas não muda de desenho.
+ *      (Onda 2, 2026-12-07: a lista da cara ganhou a malacara e a do corpo o leopardo, o oveiro e o salpico, com pesos no
+ *      corpo. O número de chamadas é o mesmo — 2 por gene —; só muda o valor que sai num potro COM mutação na cara ou no
+ *      corpo. As patas e todo potro sem mutação ficam idênticos.)
  *  10. porte (sequência própria, mulberry32(hash2(seedBase>>>0, 0x504F0000 + breedCounter)); não muda os passos 1–9, vem depois):
  *      2 chamadas: 1ª < GameData.PORTES.mutacao ⇒ mutação; 2ª com mutação é o índice uniforme em PORTES.valores; sem mutação,
  *      < 0,5 ⇒ porte da égua, senão do garanhão. Pai sem porte válido vale pelo modelo do catálogo (templateId) ou por
@@ -283,11 +289,14 @@
     return true;
   }
 
+  // (só entre os valores de antes da onda 2 das pelagens — GameData.MARCAS.antigas —: as marcas calculadas do
+  // identificador de um cavalo antigo são as de sempre; os padrões novos só nascem de cruzamento ou vêm gravados)
   function marcasDoId(chave) {
-    var r = S.mulberry32(hashChave(chave)), out = {}, i, lista;
+    var r = S.mulberry32(hashChave(chave)), out = {}, i, lista, n, A = G.MARCAS.antigas || {};
     for (i = 0; i < MARCA_GENES.length; i++) {
       lista = G.MARCAS[MARCA_GENES[i]];
-      out[MARCA_GENES[i]] = lista[Math.floor(r() * lista.length)];
+      n = A[MARCA_GENES[i]] > 0 && A[MARCA_GENES[i]] <= lista.length ? A[MARCA_GENES[i]] : lista.length;
+      out[MARCA_GENES[i]] = lista[Math.floor(r() * n)];
     }
     return out;
   }
@@ -309,14 +318,24 @@
   }
   function marcasDePai(p) { return marcasDe(p.marcas, p.templateId, p.uid != null ? p.uid : (p.id != null ? p.id : p.name)); }
 
+  // O valor de um gene de marca que sofreu mutação, para o sorteio u em [0, 1): pelos pesos de GameData.MARCAS.pesos[gene]
+  // (na ordem da lista do gene); gene sem pesos (ou com a tabela de outro tamanho): o índice uniforme, como sempre foi.
+  function marcaMutada(g, u) {
+    var lista = G.MARCAS[g], pesos = G.MARCAS.pesos && G.MARCAS.pesos[g], i, total = 0, acum = 0;
+    if (!pesos || pesos.length !== lista.length) return lista[Math.floor(u * lista.length)];
+    for (i = 0; i < pesos.length; i++) total += pesos[i];
+    for (i = 0; i < pesos.length; i++) { acum += pesos[i]; if (u * total < acum) return lista[i]; }
+    return lista[lista.length - 1];
+  }
+
   function rollMarcas(opts) {
     var r = S.mulberry32(S.hash2(opts.seedBase >>> 0, 0x4D410000 + opts.breedCounter));
-    var mf = marcasDePai(opts.f), mm = marcasDePai(opts.m), out = {}, i, g, lista, mut, pick;
+    var mf = marcasDePai(opts.f), mm = marcasDePai(opts.m), out = {}, i, g, mut, pick;
     for (i = 0; i < MARCA_GENES.length; i++) {
-      g = MARCA_GENES[i]; lista = G.MARCAS[g];
+      g = MARCA_GENES[i];
       mut = r() < G.MARCAS.mutacao;
       pick = r();
-      out[g] = mut ? lista[Math.floor(pick * lista.length)] : (pick < 0.5 ? mf[g] : mm[g]);
+      out[g] = mut ? marcaMutada(g, pick) : (pick < 0.5 ? mf[g] : mm[g]);
     }
     return out;
   }
@@ -462,6 +481,7 @@
     skillCandidates: skillCandidates,
     hashChave: hashChave,
     marcasDoId: marcasDoId,
+    marcaMutada: marcaMutada,
     marcasDe: marcasDe,
     marcasValidas: marcasValidas,
     porteValido: porteValido,
