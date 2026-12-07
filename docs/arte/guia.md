@@ -206,10 +206,25 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
 - **Manta (appaloosa).** Branco sobre a garupa, pendurado no dorso: uma máscara da mesma grade das malhas
   (`manta-A`, `B` ou `C` em `DESENHOS`; a semente escolhe e deforma um pouco; a semente 0 é a `A` sem deformar), com
   os mesmos 4 tons de branco e as mesmas regras de borda. As **pintas** são da cor da pelagem e nascem inteiras:
-  cada uma é um carimbo de forma fixa (2 a 6 px, `FORMAS_PINTA`) preso a um ponto da máscara; ela só é desenhada se
-  cabe toda dentro do branco, sem encostar na borda da manta nem em outra pinta e sem deixar um pixel branco
-  isolado. Pinta não é furo: fica a 1 px ou mais da borda. Se o jóquei ou a sela cobrem o ponto, a pinta some
-  inteira (não aparece meia pinta). A manta não entra na cabeça, no pescoço nem na canela.
+  cada uma é um carimbo de forma fixa (3 a 7 px, irregular, `FORMAS_PINTA`) preso a um ponto da máscara; ela só é
+  desenhada se cabe toda dentro do branco (tenta os 4 pixels mais perto do ponto), sem encostar na borda da manta
+  nem em outra pinta e sem deixar um pixel branco isolado; a pinta que isola um pedaço pequeno de branco sai inteira
+  (o mesmo pós-passe do leopardo: nada de ilha). Pinta não é furo: fica a 1 px ou mais da borda. Se o jóquei ou a
+  sela cobrem o ponto, a pinta some inteira (não aparece meia pinta). A manta não entra na cabeça, no pescoço nem na
+  canela.
+- **Pintas irregulares e borda suave (2026-12-07; manta e leopardo).** As formas das pintas e das rodas são
+  **desenhadas à mão** e irregulares — ovais de cantos cortados, feijão, gota, a dupla (duas pintas encostadas) e os
+  espelhos delas —: **nenhuma enche a própria caixa** (nada de retângulo cheio) e **nenhuma é a cruz "+" simétrica**.
+  O carimbo fica centrado no ponto da pinta (a origem é o pixel da forma mais perto do centro dela). Os índices 0–6 de
+  `FORMAS_PINTA` guardam o papel das formas de antes (a manta tem pontos postos à mão). **O branco em volta da pinta
+  agora escurece, mas só no degrau** (substitui a regra "o branco em volta das pintas não escurece"): o pixel branco
+  com 2 ou mais vizinhos em cruz na pinta — o canto cortado, o dente da dupla — ganha 1 tom intermediário, um branco
+  mais escuro da paleta-mestra (`9babb2`/`7f708a` a partir do `ffffff`/`c7dcd0`). **Nunca o anel inteiro** (isso é
+  pillow shading). O tom faz parte do carimbo: entra e sai com a pinta. Escolha pelo valor: **2 degraus** abaixo do
+  branco do lugar nas pelagens escuras, **1 degrau** nas claras (palomino, baio, cremelo: base com luminância acima de
+  0,5 — 2 degraus ficariam "sujos"), e o tom tem de ficar **entre** o branco do lugar e a pinta (mais claro que ela);
+  sem lugar, nada (o cremelo fica sem). Constantes em `BORDA_SUAVE`. O rodado não leva borda suave; as manchas
+  grandes (pampa, oveiro, salpico) também não.
 - **Rosilho.** Não é textura: é a pelagem trocada de rampa. O corpo (tronco, pescoço, coxas e pernas até o
   jarrete/joelho) usa uma rampa neutra de 4 tons da paleta-mestra, no mesmo degrau de luz que a pelagem tinha ali;
   a cabeça (do focinho até a garganta) e as canelas ficam na cor de base. Rampas (luz, base, sombra, sombra funda):
@@ -235,7 +250,7 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   pelagem tem ali. O calçado branco fica por cima; se ele chega a menos de 0,25 do alto das pontas
   (`PONTAS_FOLGA`), as pontas daquela perna não aparecem (não sobra uma tira escura entre o branco e o corpo). Num
   rosilho com pontas, a perna inteira da divisa do rosilho para baixo é ponta. Sem pixel de ponta solto.
-- **Rodado (tordilho médio).** Rodas claras **inteiras**: cada uma é um carimbo de forma fixa (4 a 8 px,
+- **Rodado (tordilho médio).** Rodas claras **inteiras**: cada uma é um carimbo de forma fixa (5 a 9 px, irregular,
   `FORMAS_RODA`), 1 degrau acima do tom do corpo e de um tom só, preso a um ponto fixo do referencial do tronco
   (grade com tremor, pela semente do cavalo: `rodasDe`). A roda só é desenhada se cabe toda na pelagem do corpo, a
   1 px ou mais de outra roda; se o jóquei, a sela, uma marca branca ou as pontas cobrem o lugar, ela some inteira.
@@ -249,7 +264,8 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   tronco é presa ao **referencial rígido do tronco**, não ao (U, V): perto das pernas o (U, V) é puxado pelos ossos
   delas e a pinta andaria. Pinta só num pedaço de branco de 24 px ou mais, nunca num filete entre contornos; a pinta
   que isola branco sai inteira. Meta medida: cada pinta a até 1,5 px do lugar (semente 0), todas inteiras. As pintas
-  somem e voltam inteiras quando o branco do quadro não as comporta (como as rodas do rodado).
+  somem e voltam inteiras quando o branco do quadro não as comporta (como as rodas do rodado), com a borda suave
+  junto.
 - **Oveiro (onda 2).** Branco **horizontal**: uma malha no flanco (desde a garupa) e outra no pescoço, de borda
   recortada (`OVEIROS`, 3 desenhos; semente 0 = A sem deformar). Nunca cruza o dorso (é o que o separa do pampa, que
   cruza), **pernas escuras** (na coxa e na perna o branco só fecha furo de 1 px) e cara branca.

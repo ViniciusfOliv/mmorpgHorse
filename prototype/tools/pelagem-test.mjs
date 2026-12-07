@@ -9,7 +9,7 @@
 //   cores    todo pixel pintado é da Resurrect 64 (castanho, preto e baio × todas as marcas × sol, chuva e noite).
 // Manta e rosilho (2026-12-07; o "pintado" e o "ruão" de antes, com os mesmos ids):
 //   manta    o centro da manta não sai mais de 1,5 px do lugar (relativo ao tronco) nos 24 quadros; cada pinta fica a até
-//            1,5 px do ponto dela no corpo, tem 2 px ou mais e a forma do carimbo; 0 soltos, 0 furos de 1 px, 0 ilhas;
+//            1,5 px do ponto dela no corpo, tem de 3 a 7 px e a forma do carimbo; 0 soltos, 0 furos de 1 px, 0 ilhas;
 //            nada de branco na cabeça, na canela nem no membro de longe;
 //   rosilho  a massa do corpo não sai do lugar (relativo ao tronco); a divisa com a cor de base fica a até 1,5 px da
 //            linha das juntas (garganta e meio da perna) e a mistura só existe na faixa de passagem; 0 pixels soltos e
@@ -18,12 +18,12 @@
 // Pelagens genéticas, onda 1 (2026-12-07):
 //   franja   a divisa do rosilho é a franja em dentes (no lugar do xadrez de 1 px): xadrez ≤ 6‰ dos pixels de pelagem
 //            (células 2×2 do tipo ab/ba na imagem pintada, a medida do estudo B) e nenhum pixel solto dos dois lados;
-//   rodado   as rodas do tordilho rodado são carimbos INTEIROS de 4 a 8 px com a forma de FORMAS_RODA, a 1 px ou mais
+//   rodado   as rodas do tordilho rodado são carimbos INTEIROS de 5 a 9 px com a forma de FORMAS_RODA, a 1 px ou mais
 //            uma da outra, presas ao ponto delas no corpo (até RODADO.longe), 1 degrau acima da pelagem; nunca 1 px,
 //            nunca xadrez (≤ 6‰); o branco das marcas e as pontas ficam por cima.
 // Pelagens, onda 2 (2026-12-07), nos 3 portes, em galope e esforço, sobre as cores da onda 1:
 //   leopardo cada pinta fica parada em relação ao tronco (ou ao pescoço, à coxa e ao braço): ≤ 1,5 px com a semente 0 e
-//            ≤ 2 px com as outras; pintas INTEIRAS (a forma do carimbo, 2 a 6 px); 0 soltos, furos ou ilhas; até 22%
+//            ≤ 2 px com as outras; pintas INTEIRAS (a forma do carimbo, 3 a 7 px); 0 soltos, furos ou ilhas; até 22%
 //            das pintas somem de um quadro para o seguinte (o vai e vem dos carimbos, como as rodas do rodado);
 //   oveiro   cada malha (flanco e pescoço) parada em relação ao tronco (≤ 1,5 / ≤ 2 px); não cruza o dorso; pernas
 //            escuras (branco na perna só para fechar furo de 1 px); cara branca; 0 soltos, furos ou ilhas;
@@ -32,6 +32,15 @@
 //            (os do calçado da onda 1 não contam: são os mesmos do calçado alto nos quatro);
 //   malacara a zona da cara inteira branca (fora dela, só furo fechado); 0 soltos, furos ou ilhas;
 //   todos    0 trocas de perna; xadrez ≤ 6‰; cores da Resurrect 64.
+// Pintas irregulares e borda suave (2026-12-07):
+//   formas   as bibliotecas FORMAS_PINTA (3 a 7 px) e FORMAS_RODA (5 a 9 px) só têm formas irregulares desenhadas à mão:
+//            nenhuma enche a própria caixa, nenhuma é simétrica nos dois espelhos (a cruz "+", o quadrado, o octógono),
+//            todas inteiras (4 vizinhos), sem repetir, e o pixel de origem (o mais perto do ponto) é da forma; na
+//            manta, os índices 0–6 guardam o papel de antes (os pontos postos à mão);
+//   borda    a borda suave do leopardo e da manta: 1 tom do branco, só no pixel branco com 2 ou mais vizinhos em cruz
+//            na pinta (o degrau, o canto cortado) — nunca o anel inteiro, nunca longe de uma pinta do quadro (entra e sai
+//            com ela) —, entre o branco do lugar e a pinta pelo valor (2 degraus nas pelagens escuras, 1 nas claras);
+//            nenhuma outra marca muda.
 import assert from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -327,7 +336,41 @@ function pintasDe(Q, cam) {
   }
   return lista
 }
-test('manta: semente 0 = o desenho A sem deformar; a mesma semente dá a mesma manta; as 3 mantas aparecem; pintas de 2 px ou mais', () => {
+// ---- as bibliotecas de formas (pintas irregulares, 2026-12-07)
+// a forma normalizada (o canto de cima à esquerda em 0,0), a caixa dela e os dois espelhos
+const normF = (F) => { const x0 = Math.min(...F.map((p) => p[0])), y0 = Math.min(...F.map((p) => p[1])); return F.map(([x, y]) => `${x - x0},${y - y0}`).sort().join(' ') }
+const caixaF = (F) => { const xs = F.map((p) => p[0]), ys = F.map((p) => p[1]); return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1] }
+const espelhoX = (F) => F.map(([x, y]) => [-x, y]), espelhoY = (F) => F.map(([x, y]) => [x, -y])
+function inteira(F) {
+  const tem = new Set(F.map((p) => p.join(','))), visto = new Set([F[0].join(',')]), pilha = [F[0]]
+  while (pilha.length) { const [x, y] = pilha.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (tem.has(k) && !visto.has(k)) { visto.add(k); pilha.push([x + dx, y + dy]) } } }
+  return visto.size === F.length
+}
+function confereBiblioteca(nome, L, min, max) {
+  const vistas = new Set()
+  L.forEach((F, k) => {
+    const onde = `${nome}[${k}] (${normF(F)})`, [cw, ch] = caixaF(F)
+    assert.ok(F.length >= min && F.length <= max, `${onde}: ${F.length} px (esperado de ${min} a ${max})`)
+    assert.ok(F.length < cw * ch, `${onde}: enche a própria caixa ${cw}×${ch}`)
+    assert.ok(!(normF(espelhoX(F)) === normF(F) && normF(espelhoY(F)) === normF(F)), `${onde}: simétrica nos dois espelhos (a cruz, o quadrado, o octógono)`)
+    assert.ok(inteira(F), `${onde}: não é inteira (4 vizinhos)`)
+    assert.ok(F.some(([x, y]) => x === 0 && y === 0), `${onde}: o pixel de origem não é da forma`)
+    assert.ok(!vistas.has(normF(F)), `${onde}: repetida`); vistas.add(normF(F))
+  })
+}
+test('formas: FORMAS_PINTA (3 a 7 px) e FORMAS_RODA (5 a 9 px) só têm formas irregulares — nenhuma enche a caixa, nenhuma é a cruz simétrica —, inteiras, sem repetir, com a origem na forma; os índices da manta guardam o papel', () => {
+  confereBiblioteca('FORMAS_PINTA', Marcas.FORMAS_PINTA, 3, 7)
+  confereBiblioteca('FORMAS_RODA', Marcas.FORMAS_RODA, 5, 9)
+  // a cruz "+" de 5 px não está em nenhuma das duas
+  const cruz = normF([[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]])
+  for (const F of Marcas.FORMAS_PINTA.concat(Marcas.FORMAS_RODA)) assert.notStrictEqual(normF(F), cruz, 'a cruz simétrica')
+  // os papéis dos índices que a manta põe à mão (MANTAS): 0 a redonda, 1 e 3 deitadas, 2 e 5 em pé, 3 maior que 1, 5 maior que 2
+  const [w0, h0] = caixaF(Marcas.FORMAS_PINTA[0]), [w1, h1] = caixaF(Marcas.FORMAS_PINTA[1]), [w2, h2] = caixaF(Marcas.FORMAS_PINTA[2]), [w3, h3] = caixaF(Marcas.FORMAS_PINTA[3]), [w5, h5] = caixaF(Marcas.FORMAS_PINTA[5])
+  assert.ok(Math.abs(w0 - h0) <= 1 && w1 > h1 && w3 > h3 && h2 > w2 && h5 > w5, 'o papel dos índices 0–5 da manta')
+  assert.ok(Marcas.FORMAS_PINTA[3].length > Marcas.FORMAS_PINTA[1].length && Marcas.FORMAS_PINTA[5].length > Marcas.FORMAS_PINTA[2].length, 'as grandes (3, 5) maiores que as pequenas (1, 2)')
+  for (const D of Marcas.MANTAS) for (const p of D.pintas) assert.ok(p[2] >= 0 && p[2] <= 6, `${D.nome}: índice ${p[2]} fora dos papéis 0–6`)
+})
+test('manta: semente 0 = o desenho A sem deformar; a mesma semente dá a mesma manta; as 3 mantas aparecem; pintas de 3 px ou mais', () => {
   const a = Marcas.mantaDe(4242), b = Marcas.mantaDe(4242)
   assert.deepStrictEqual(JSON.stringify([a.variante, a.malha.du, a.malha.dv, a.malha.esc, a.pintas]), JSON.stringify([b.variante, b.malha.du, b.malha.dv, b.malha.esc, b.pintas]))
   const z = Marcas.mantaDe(0)
@@ -335,7 +378,7 @@ test('manta: semente 0 = o desenho A sem deformar; a mesma semente dá a mesma m
   assert.deepStrictEqual(z.pintas.map((p) => [Math.round(p.u * MALHA.RES + MALHA.GX - 0.5), Math.round(p.v * MALHA.RES + MALHA.GY - 0.5), p.forma]), Marcas.MANTAS[0].pintas)
   const vs = new Set(); for (let s = 1; s <= 40; s++) vs.add(Marcas.mantaDe(s).variante)
   assert.strictEqual(vs.size, Marcas.MANTAS.length)
-  for (const F of Marcas.FORMAS_PINTA) assert.ok(F.length >= 2, 'forma de pinta com 1 px')
+  for (const F of Marcas.FORMAS_PINTA) assert.ok(F.length >= 3, 'forma de pinta com menos de 3 px')
   for (const D of Marcas.MANTAS) {
     const M = Marcas.mascaraMalha(D.nome)
     assert.ok(D.pintas.length >= 5, `${D.nome}: ${D.pintas.length} pintas`)
@@ -357,20 +400,18 @@ test('manta: o centro da manta fica a até 1,5 px do lugar (relativo ao tronco) 
     assert.ok(pior <= (sem === 0 ? 1.5 : 2), `semente ${sem}, ${porte}/${ciclo}: desvio de ${pior.toFixed(2)} px`)
   }
 })
-test('manta: cada pinta é um carimbo inteiro (2 a 6 px), fica a até 1,5 px do ponto dela no corpo e o desenho aprovado tem 5 ou mais à vista em todo quadro', () => {
-  const formas = new Set(Marcas.FORMAS_PINTA.map((F) => F.map((p) => p.join(',')).sort().join(' ')))
-  const norm = (px) => { const x0 = Math.min(...px.map((j) => j % W)), y0 = Math.min(...px.map((j) => (j / W) | 0)); return px.map((j) => `${j % W - x0},${((j / W) | 0) - y0}`).sort().join(' ') }
-  const conhecidas = new Set([...formas].map((f) => norm(f.split(' ').map((p) => { const [x, y] = p.split(',').map(Number); return y * W + x }))))
+test('manta: cada pinta é um carimbo inteiro (3 a 7 px), fica a até 1,5 px do ponto dela no corpo e o desenho aprovado tem 5 ou mais à vista em todo quadro', () => {
+  const norm = (px) => normF(px.map((j) => [j % W, (j / W) | 0])), conhecidas = new Set(Marcas.FORMAS_PINTA.map(normF))
   let pior = 0, menos = Infinity, mais = 0
   for (const sem of SEMENTES) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
     const Q = quadro(porte, q), cam = camada(Q, MANTA, sem), mt = Marcas.mantaDe(sem), c = [0, 0], ps = pintasDe(Q, cam)
     if (/-/.test(q)) { mais = Math.max(mais, ps.length); if (sem === 0) menos = Math.min(menos, ps.length) }
     assert.ok(ps.length <= mt.pintas.length, `semente ${sem} ${porte}/${q}: ${ps.length} pintas (a manta tem ${mt.pintas.length})`)
     for (const px of ps) {
-      assert.ok(px.length >= 2, `semente ${sem} ${porte}/${q}: pinta de 1 px em ${px[0] % W},${(px[0] / W) | 0}`)
+      assert.ok(px.length >= 3 && px.length <= 7, `semente ${sem} ${porte}/${q}: pinta de ${px.length} px em ${px[0] % W},${(px[0] / W) | 0}`)
       assert.ok(conhecidas.has(norm(px)), `semente ${sem} ${porte}/${q}: pinta fora das formas (${norm(px)}) em ${px[0] % W},${(px[0] / W) | 0}`)
-      // o canto do carimbo (o 1º pixel da forma) na coordenada da máscara × o ponto mais perto da lista
-      const F = Marcas.FORMAS_PINTA.find((f) => norm(f.map((p) => p[1] * W + p[0])) === norm(px)), x0 = Math.min(...px.map((j) => j % W)), y0 = Math.min(...px.map((j) => (j / W) | 0))
+      // a origem do carimbo (o [0, 0] da forma) na coordenada da máscara × o ponto mais perto da lista
+      const F = Marcas.FORMAS_PINTA.find((f) => normF(f) === norm(px)), x0 = Math.min(...px.map((j) => j % W)), y0 = Math.min(...px.map((j) => (j / W) | 0))
       const fx0 = Math.min(...F.map((p) => p[0])), fy0 = Math.min(...F.map((p) => p[1])), anc = (y0 - fy0) * W + x0 - fx0
       Marcas.coordMalha(mt.malha, Q.corpo.U[anc], Q.corpo.V[anc], c)
       let d = Infinity; for (const p of mt.pintas) d = Math.min(d, Math.hypot(c[0] - p.u, c[1] - p.v) * Q.T.L)
@@ -585,7 +626,7 @@ const RD = Marcas.PELAGEM_COD.rodado, PT = Marcas.PELAGEM_COD.pontas, roda = (c)
 const G_RODADO = { E: ['E', 'E'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'G'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 1 }
 const REC_RODADO = Genes.fenotipo(G_RODADO, 'agua').receita, LISO = { cara: 'nenhuma', patas: 0, corpo: 'liso' }
 const camRodado = (Q, marcas, semente) => Marcas.camadaPelagem(Q.idx, W, H, Q.anc, marcas, semente, Q, { sb: Sprites.sombreiaPelagem(Q.idx, W, H), pelagem: REC_RODADO })
-const FORMAS = Marcas.FORMAS_RODA.map((F) => F.map(([x, y]) => x + ',' + y).sort().join(' '))
+const FORMAS = Marcas.FORMAS_RODA.map(normF)
 /** as rodas de uma camada: [{ px, x0, y0, forma (índice em FORMAS_RODA ou −1) }], pelos grupos de 8 vizinhos */
 function rodasDe(cam) {
   const visto = new Uint8Array(W * H), out = []
@@ -601,10 +642,10 @@ function rodasDe(cam) {
   }
   return out
 }
-test('rodado: a receita do tordilho rodado traz as rodas 1 degrau acima da pelagem; as formas têm de 4 a 8 px; a mesma semente dá as mesmas rodas', () => {
+test('rodado: a receita do tordilho rodado traz as rodas 1 degrau acima da pelagem; as formas têm de 5 a 9 px; a mesma semente dá as mesmas rodas', () => {
   assert.deepStrictEqual(REC_RODADO.rodado, ['#c7dcd0', '#9babb2', '#7f708a', '#625565'])
   assert.deepStrictEqual(REC_RODADO.rodado.slice(1), REC_RODADO.rampa.slice(0, 3), 'cada tom da roda é o degrau acima do tom da pelagem')
-  for (const F of Marcas.FORMAS_RODA) assert.ok(F.length >= 4 && F.length <= 8 && Math.min(...F.map((p) => p[0])) === 0 && Math.min(...F.map((p) => p[1])) === 0, 'forma de ' + F.length + ' px')
+  for (const F of Marcas.FORMAS_RODA) assert.ok(F.length >= 5 && F.length <= 9, 'forma de ' + F.length + ' px')
   assert.deepStrictEqual(Marcas.rodasDe(77), Marcas.rodasDe(77))
   assert.notDeepStrictEqual(Marcas.rodasDe(77), Marcas.rodasDe(78))
   for (const s of SEMENTES) {
@@ -617,15 +658,16 @@ test('rodado: a receita do tordilho rodado traz as rodas 1 degrau acima da pelag
   assert.strictEqual(rodasDe(camada(Q, LISO, 5)).length, 0)
   for (const tom of [0, 2]) { const r = Genes.fenotipo({ ...G_RODADO, tom }, 'agua').receita; assert.strictEqual(r.rodado, null); assert.strictEqual(rodasDe(Marcas.camadaPelagem(Q.idx, W, H, Q.anc, LISO, 5, Q, { pelagem: r })).length, 0) }
 })
-test('rodado: cada roda é um carimbo inteiro de 4 a 8 px, a 1 px ou mais das outras, presa ao ponto dela no corpo, no degrau da pelagem (24 quadros + parado + retrato, 3 portes, 9 sementes)', () => {
+test('rodado: cada roda é um carimbo inteiro de 5 a 9 px, a 1 px ou mais das outras, presa ao ponto dela no corpo, no degrau da pelagem (24 quadros + parado + retrato, 3 portes, 9 sementes)', () => {
   let menos = Infinity, mais = 0, longe = 0, total = 0
   for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) for (const s of SEMENTES) {
     const Q = quadro(porte, q), sb = Sprites.sombreiaPelagem(Q.idx, W, H), cam = camRodado(Q, LISO, s), rs = rodasDe(cam), pts = Marcas.rodasDe(s)
     for (const r of rs) {
       assert.ok(r.forma >= 0, `${porte}/${q}, semente ${s}: roda de ${r.px.length} px em ${r.x0},${r.y0} não é um carimbo inteiro`)
-      assert.ok(r.px.length >= 4 && r.px.length <= 8)
-      // presa ao corpo: o pixel de origem do carimbo está a até RODADO.longe (unidades do tronco) de um ponto da grade
-      const a = r.y0 * W + r.x0, U = Q.corpo.U[a], V = Q.corpo.V[a]; let d = Infinity
+      assert.ok(r.px.length >= 5 && r.px.length <= 9)
+      // presa ao corpo: o pixel de origem do carimbo (o [0, 0] da forma) está a até RODADO.longe (unidades do tronco) de
+      // um ponto da grade
+      const F = Marcas.FORMAS_RODA[r.forma], a = (r.y0 - Math.min(...F.map((c) => c[1]))) * W + r.x0 - Math.min(...F.map((c) => c[0])), U = Q.corpo.U[a], V = Q.corpo.V[a]; let d = Infinity
       for (const p of pts) d = Math.min(d, Math.hypot(p.u - U, p.v - V))
       assert.ok(d <= Marcas.RODADO.longe + 1e-6, `${porte}/${q}, semente ${s}: roda em ${r.x0},${r.y0} a ${(d * 32).toFixed(2)} células do ponto dela`)
       longe = Math.max(longe, d * Q.T.L)
@@ -660,7 +702,8 @@ test('rodado: nunca xadrez (≤ 6‰ da pelagem no galope dos 3 portes); o branc
   for (const porte of PORTES) for (const q of ['galope-0', 'galope-5', 'esforco-9', 'parado']) for (const s of [0, 3, 12345]) {
     const Q2 = quadro(porte, q), so = camRodado(Q2, LISO, s)
     for (const marcas of [{ cara: 'frente', patas: 4, corpo: 'malhado' }, { cara: 'listra', patas: 2, corpo: 'pintado' }]) {
-      const sem = Marcas.camadaPelagem(Q2.idx, W, H, Q2.anc, marcas, s, Q2, { sb: Sprites.sombreiaPelagem(Q2.idx, W, H) }), com = camRodado(Q2, marcas, s)
+      // (com os tons da pelagem do rodado nas duas: a borda suave da manta sai deles)
+      const sem = Marcas.camadaPelagem(Q2.idx, W, H, Q2.anc, marcas, s, Q2, { sb: Sprites.sombreiaPelagem(Q2.idx, W, H), tons: REC_RODADO.rampa }), com = camRodado(Q2, marcas, s)
       for (let i = 0; i < W * H; i++) {
         if (branco(sem[i])) assert.strictEqual(com[i], sem[i], `${porte}/${q}: o branco das marcas mudou com as rodas em ${i % W},${(i / W) | 0}`)
         if (roda(com[i])) assert.ok(!branco(sem[i]) && !(Q2.rot[i] >= 1 && Q2.rot[i] <= 4), `${porte}/${q}: roda sobre o branco ou na canela`)
@@ -781,7 +824,7 @@ function piorDesvio(porte, ciclo, grade, uv) {
 // das pernas é puxado pelos ossos delas, e uma pinta presa a ele escorregaria até 10 px); no pescoço, na coxa e no braço,
 // o (U, V)
 const coordLeo = (Q, i) => Q.corpo.parte[i] === PARTE.tronco ? Q.T.para([i % W + 0.5, ((i / W) | 0) + 0.5]) : [Q.corpo.U[i], Q.corpo.V[i]]
-const FORMAS_P = Marcas.FORMAS_PINTA.map((F) => F.map(([x, y]) => x + ',' + y).sort().join(' '))
+const FORMAS_P = Marcas.FORMAS_PINTA.map(normF)
 /** as pintas de um leopardo: os grupos (4 vizinhos) de pelagem sem branco, fora das canelas e sem encostar nelas, que
  * encostam no branco:
  * [{ px, x0, y0, forma (índice em FORMAS_PINTA ou −1) }] */
@@ -837,7 +880,7 @@ test('onda 2: as máscaras novas (oveiro e salpico) têm o campo de distância e
   for (const m of [LEOPARDO, OVEIRO, SALPICO]) { assert.deepStrictEqual(camada(Q, m, 77), camada(Q, m, 77)); assert.notDeepStrictEqual(camada(Q, m, 77), camada(Q, m, 78), m.corpo + ': a semente não muda o desenho') }
 })
 // ---- leopardo
-test('leopardo: o cavalo inteiro branco, menos o fim das canelas; cada pinta é um carimbo inteiro (2 a 6 px) a até 1,5 px do ponto dela no corpo; 0 soltos, 0 furos, 0 ilhas (24 quadros + parado + retrato, 3 portes, 9 sementes)', () => {
+test('leopardo: o cavalo inteiro branco, menos o fim das canelas; cada pinta é um carimbo inteiro (3 a 7 px) a até 1,5 px do ponto dela no corpo; 0 soltos, 0 furos, 0 ilhas (24 quadros + parado + retrato, 3 portes, 9 sementes)', () => {
   const L = medidas2.leopardo; L.pior = 0; L.menos = Infinity; L.mais = 0; L.total = 0; L.bordas = 0; L.canela = 0; L.cobre = 1
   const ZONA = (Q, i) => { const pt = Q.corpo.parte[i]; return pt === PARTE.tronco || pt === PARTE.pescoco || (pt === PARTE.coxa && !PERNAS[Q.corpo.perna[i]].longe) }
   for (const sem of SEMENTES) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
@@ -1132,6 +1175,108 @@ test('onda 2 na pintura: nunca xadrez (≤ 6‰ no galope dos 3 portes); o focin
   assert.deepStrictEqual([...fora], [])
 })
 
+// ------------------------------------------------------------------------------------------------ borda suave (2026-12-07)
+// O tom da borda suave sai da pelagem (opc.tons = [luz, base, sombra, sombra funda]); a pinta, no pixel, é o degrau que
+// a pelagem tem ali (o sombreado do sprites.js). opc.bordaSuave = false: a camada sem ela, para comparar.
+const lumC = (c) => (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5, 7), 16)) / 255
+const nivelSb = (v) => (v === 16 ? 0 : v === 2 ? 1 : v === 3 ? 2 : v === 17 ? 3 : 1)
+const G0 = { E: ['E', 'E'], A: ['A', 'A'], C: ['n', 'n'], D: ['n', 'n'], G: ['n', 'n'], Z: ['n', 'n'], F: ['F', 'F'], M: ['N', 'N'], tom: 1 }
+const PELAGENS_AA = {
+  castanho: G0, preto: { ...G0, A: ['a', 'a'] }, alazao: { ...G0, E: ['e', 'e'] }, palomino: { ...G0, E: ['e', 'e'], C: ['n', 'C'] },
+  baio: { ...G0, C: ['n', 'C'] }, cremelo: { ...G0, E: ['e', 'e'], C: ['C', 'C'] }, lobuno: { ...G0, A: ['a', 'a'], D: ['n', 'D'] }
+}
+const recAA = (nome) => Genes.fenotipo(PELAGENS_AA[nome], 'fogo').receita
+const camAA = (Q, m, s, rec, borda) => Marcas.camadaPelagem(Q.idx, W, H, Q.anc, m, s, Q, { sb: sbDe(Q), pelagem: rec, tons: rec.rampa, bordaSuave: borda })
+// as pintas de um quadro (o conjunto dos pixels): as do leopardo (fora das canelas) ou as da manta
+const pintasAA = (Q, m, cam) => { const s = new Set(); for (const p of m.corpo === 'leopardo' ? pintasLeopardo(Q, cam).map((p) => p.px) : pintasDe(Q, cam)) for (const j of p) s.add(j); return s }
+const medidas3 = { aa: {} }
+// compara a camada com e sem a borda suave num quadro: devolve { aa, degraus, pintas, anel } e confere as regras pixel a
+// pixel (só degrau, só branco que escurece, entre o branco e a pinta pelo valor, o passo da pelagem)
+function confereBorda(Q, m, s, rec, onde) {
+  const com = camAA(Q, m, s, rec, true), sem = camAA(Q, m, s, rec, false), pinta = pintasAA(Q, m, com), sb = sbDe(Q)
+  const passo = lumC(rec.rampa[1]) > Marcas.BORDA_SUAVE.claro ? 1 : 2, r = { aa: 0, semAA: 0, passos: [0, 0, 0], pintas: 0, comAA: 0, anel: 0 }
+  for (let i = 0; i < W * H; i++) {
+    assert.strictEqual(branco(com[i]), branco(sem[i]), `${onde}: a borda suave mudou o desenho (branco × pinta) em ${i % W},${(i / W) | 0}`)
+    const viz = [-1, 1, -W, W].filter((d) => pinta.has(i + d))
+    if (com[i] === sem[i]) {
+      // o degrau que ficou sem borda: só quando nenhum tom do passo cabe entre o branco e a pinta (ou o branco já é o 4º)
+      if (branco(sem[i]) && viz.length >= 2) {
+        r.semAA++
+        const Lp = Math.max(...viz.map((d) => lumC(rec.rampa[nivelSb(sb[i + d])])))
+        for (let t = sem[i]; t <= Math.min(3, sem[i] - 1 + passo); t++) assert.ok(lumC(BRANCOS[t]) <= Lp + Marcas.BORDA_SUAVE.folga, `${onde}: degrau sem borda suave em ${i % W},${(i / W) | 0} (cabia ${BRANCOS[t]})`)
+      }
+      continue
+    }
+    r.aa++
+    assert.ok(branco(com[i]) && com[i] > sem[i], `${onde}: a borda suave não é um branco mais escuro em ${i % W},${(i / W) | 0}`)
+    assert.ok(viz.length >= 2, `${onde}: borda suave fora do degrau (${viz.length} vizinho em cruz na pinta) em ${i % W},${(i / W) | 0}`)
+    assert.ok(com[i] - sem[i] <= passo, `${onde}: ${com[i] - sem[i]} degraus (o passo desta pelagem é ${passo})`)
+    r.passos[com[i] - sem[i]]++
+    const Lp = Math.max(...viz.map((d) => lumC(rec.rampa[nivelSb(sb[i + d])])))
+    assert.ok(lumC(BRANCOS[com[i] - 1]) > Lp && lumC(BRANCOS[com[i] - 1]) < lumC(BRANCOS[sem[i] - 1]), `${onde}: o tom ${BRANCOS[com[i] - 1]} não fica entre o branco ${BRANCOS[sem[i] - 1]} e a pinta em ${i % W},${(i / W) | 0}`)
+  }
+  // nunca o anel inteiro: por pinta, os pixels brancos em volta (em cruz) × os que levam a borda
+  const visto = new Set()
+  for (const j0 of pinta) {
+    if (visto.has(j0)) continue
+    const px = [j0], anel = new Set(); visto.add(j0)
+    for (let k = 0; k < px.length; k++) for (const d of [-1, 1, -W, W]) { const q = px[k] + d; if (pinta.has(q)) { if (!visto.has(q)) { visto.add(q); px.push(q) } } else if (branco(com[q])) anel.add(q) }
+    let n = 0; for (const q of anel) if (com[q] !== sem[q]) n++
+    r.pintas++; if (n) r.comAA++
+    assert.ok(n < anel.size, `${onde}: a borda suave fecha o anel inteiro da pinta em ${j0 % W},${(j0 / W) | 0} (${n} de ${anel.size})`)
+    r.anel = Math.max(r.anel, n / anel.size)
+  }
+  return r
+}
+test('borda suave: só no leopardo e na manta — 1 tom do branco no degrau da pinta (2+ vizinhos em cruz nela), nunca o anel inteiro, entra e sai com a pinta do quadro; nenhuma outra marca muda (24 quadros + parado + retrato, 3 portes, 4 sementes)', () => {
+  const rec = recAA('castanho')
+  for (const m of [LEOPARDO, MANTA]) {
+    const A = { aa: 0, semAA: 0, pintas: 0, comAA: 0, anel: 0, passos: [0, 0, 0] }
+    for (const s of [0, 1, 5, 12345]) for (const porte of PORTES) for (const q of [...todosQuadros(), 'parado', 'retrato']) {
+      const r = confereBorda(quadro(porte, q), m, s, rec, `${m.corpo} semente ${s} ${porte}/${q}`)
+      A.aa += r.aa; A.semAA += r.semAA; A.pintas += r.pintas; A.comAA += r.comAA; A.anel = Math.max(A.anel, r.anel); for (let k = 0; k < 3; k++) A.passos[k] += r.passos[k]
+    }
+    medidas3.aa[m.corpo] = A
+    assert.ok(A.aa > 0 && A.comAA / A.pintas >= 0.5, `${m.corpo}: só ${A.comAA} de ${A.pintas} pintas com borda suave`)
+  }
+  // as outras marcas e o rodado: a camada é a mesma com e sem a borda suave
+  const rd = Genes.fenotipo(G_RODADO, 'agua').receita
+  for (const porte of PORTES) for (const q of ['galope-0', 'galope-7', 'esforco-4', 'parado']) for (const m of [LISO, PAMPA, ROSILHO, OVEIRO, SALPICO, MALACARA, { cara: 'estrela', patas: 4, corpo: 'liso' }]) {
+    const Q = quadro(porte, q)
+    for (const r of [rec, rd]) assert.deepStrictEqual(camAA(Q, m, 3, r, true), camAA(Q, m, 3, r, false), `${m.corpo}/${m.cara} ${porte}/${q}: a borda suave mexeu em outra marca`)
+  }
+})
+test('borda suave: o tom pelo valor — 2 degraus nas pelagens escuras, 1 nas claras (pinta acima de BORDA_SUAVE.claro), sempre entre o branco do lugar e a pinta; o cremelo fica sem; a pintura do jogo usa os tons da pelagem, com e sem genes', () => {
+  medidas3.passos = {}
+  for (const nome of Object.keys(PELAGENS_AA)) {
+    const rec = recAA(nome), claro = lumC(rec.rampa[1]) > Marcas.BORDA_SUAVE.claro, P = [0, 0, 0]
+    for (const m of [LEOPARDO, MANTA]) for (const porte of PORTES) for (const q of ['galope-0', 'galope-5', 'esforco-2', 'esforco-9', 'parado']) for (const s of [0, 7]) {
+      const r = confereBorda(quadro(porte, q), m, s, rec, `${nome} ${m.corpo} semente ${s} ${porte}/${q}`)
+      for (let k = 0; k < 3; k++) P[k] += r.passos[k]
+    }
+    medidas3.passos[nome] = { claro, um: P[1], dois: P[2] }
+    if (nome === 'cremelo') assert.strictEqual(P[1] + P[2], 0, 'cremelo: a pinta é mais clara que todo branco escurecido (sem borda)')
+    else if (claro) assert.ok(P[1] > 0 && P[2] === 0, `${nome} (clara): ${P[1]} de 1 degrau e ${P[2]} de 2`)
+    else assert.ok(P[2] > P[1], `${nome} (escura): ${P[1]} de 1 degrau e ${P[2]} de 2`)
+  }
+  for (const nome of ['castanho', 'preto', 'alazao']) assert.ok(!medidas3.passos[nome].claro, nome + ' é escura')
+  for (const nome of ['palomino', 'baio', 'cremelo']) assert.ok(medidas3.passos[nome].claro, nome + ' é clara')
+  // na pintura do jogo: com genes, o branco pintado é o da camada com os tons da receita; sem genes (palette), o passo
+  // sai da cor da pelagem da palette (castanho: até 2 degraus; palomino: 1)
+  const Q = quadro('padrao', 'galope-3'), pd = dadosDe(Q, false), joq = { padrao: 'liso', capacete: null }
+  for (const nome of ['castanho', 'palomino']) {
+    const f = Genes.fenotipo(PELAGENS_AA[nome], 'fogo'), rec = f.receita, cam = camAA(Q, LEOPARDO, 0, rec, true)
+    const P = Sprites._pinturaMolde(Q.idx, W, H, Q.anc, { palette: Genes.paletaDe(f), pelagem: rec, silks: '#d8353b', marcas: LEOPARDO, semente: 0, joquei: joq }, false, pd)
+    for (let i = 0; i < W * H; i++) if (branco(cam[i])) assert.strictEqual(P.ind[i], 20 + cam[i], `${nome}: o branco da pintura difere da camada em ${i % W},${(i / W) | 0}`)
+  }
+  for (const [nome, coat, max] of [['castanho antigo', '#7a4a2a', 2], ['palomino antigo', '#fbb954', 1]]) {
+    const P = Sprites._pinturaMolde(Q.idx, W, H, Q.anc, { palette: { coat, accent: '#f2e6c8' }, silks: '#d8353b', marcas: LEOPARDO, semente: 0, joquei: joq }, false, pd)
+    const sem = Marcas.camadaPelagem(Q.idx, W, H, Q.anc, LEOPARDO, 0, Q, { sb: sbDe(Q), bordaSuave: false }), conta = [0, 0, 0]
+    for (let i = 0; i < W * H; i++) if (branco(sem[i])) { const d = P.ind[i] - 20 - sem[i]; assert.ok(d >= 0 && d <= max, `${nome}: ${d} degraus em ${i % W},${(i / W) | 0}`); conta[d]++ }
+    assert.ok(conta[max] > 0, `${nome}: nenhuma borda de ${max} degrau(s)`)
+  }
+})
+
 // ------------------------------------------------------------------------------------------------ custo
 {
   const o = { palette: PELOS.castanho, mane: '#2e222f', silks: '#d8353b', marcas: { cara: 'listra', patas: 4, corpo: 'malhado' }, semente: 5, joquei: { padrao: 'liso', capacete: null } }
@@ -1159,6 +1304,9 @@ test('onda 2 na pintura: nunca xadrez (≤ 6‰ no galope dos 3 portes); o focin
   console.log(`oveiro: desvio máx das malhas do tronco × tronco (semente 0) ${por(O.desvio)}; da malha do pescoço × pescoço ${por(O.pescoco)} (outras sementes: até ${(O.sementes || 0).toFixed(2)} px); soltos + furos + ilhas ${O.bordas}; o branco do tronco sobe até V = ${(O.dorso == null ? 0 : O.dorso).toFixed(2)} (dorso em −0,42); px no membro de longe até ${O.longe}; xadrez ${pm(X.oveiro)}`)
   console.log(`salpico: deslocamento máx da divisa da barriga × tronco (semente 0) ${por(S.desvio)} (outras sementes: até ${(S.sementes || 0).toFixed(2)} px); soltos + furos + ilhas ${S.bordas}; px de canela sem branco até ${S.perna} (do alto da perna, junto da coxa, até ${S.alto}); trocas de tom entre perna de perto e de longe ${S.trocas}; o branco sobe no flanco até V = ${(S.topo == null ? 0 : S.topo).toFixed(2)} e no peito até V = ${(S.peito == null ? 0 : S.peito).toFixed(2)}; xadrez ${pm(X.salpico)}`)
   console.log(`malacara: px de cara branca por quadro de ${M.menos} a ${M.mais}; px da cara tirados por ficarem soltos até ${M.tirados}; xadrez ${pm(X.malacara)}`)
+  const A = medidas3.aa, aa = (m) => m ? `${m.aa} px em ${m.comAA} de ${m.pintas} pintas (${(m.aa / Math.max(1, m.comAA)).toFixed(1)} px por pinta com borda; no máximo ${(100 * m.anel).toFixed(0)}% do anel)` : '—'
+  const ps = medidas3.passos ? Object.entries(medidas3.passos).map(([k, v]) => `${k} ${v.claro ? 'clara' : 'escura'} ${v.um}×1/${v.dois}×2`).join(', ') : '—'
+  console.log(`borda suave (castanho, 4 sementes): leopardo ${aa(A.leopardo)}; manta ${aa(A.pintado)}; degraus por pelagem ${ps}`)
 }
 console.log(`\n${count - fails}/${count} ok`)
 process.exitCode = fails ? 1 : 0

@@ -1369,10 +1369,12 @@
   // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
   // Pelagens genéticas (v.pelagem): 32–35 = a rampa das pontas e 36–39 = a das rodas do tordilho rodado.
   // Pelagens, onda 2 (malacara, oveiro, salpico): 40 = o focinho rosado sob a cara branca.
+  // Pintas irregulares (2026-12-07): tonsPelo = os 4 tons da pelagem [luz, base, sombra, sombra funda], antes do clima e
+  // da cena — a borda suave das pintas do leopardo e da manta escolhe o tom do branco pelo valor deles.
   var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40];
-  function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
+  function indicesComCamadas(idx, w, h, ancora, v, base, pd, tonsPelo) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
-    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
+    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem, tons: tonsPelo }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
@@ -1518,7 +1520,7 @@
     var extra = [cz ? cz.cor : null];
     if (!v) return { ind: sb, cores: noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra) };
     if (!v.marcas) pd = null;
-    return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd),
+    return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd, [tons[0], cores[2], cores[3], tons[1]]),
       cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK, pel)) : []) };
   }
 

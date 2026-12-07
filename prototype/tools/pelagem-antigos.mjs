@@ -11,6 +11,9 @@
 // O rosilho (marcas.corpo = 'ruao') fica FORA desta referência pixel a pixel: a divisa dele mudou de propósito na mesma
 // entrega (franja em dentes no lugar do xadrez; o pelagem-test confere o desenho novo). Os cavalos do catálogo com
 // rosilho entram aqui com o corpo liso, para a cor, a cara, os calçados e a crina deles continuarem conferidos.
+// Pintas irregulares e borda suave (2026-12-07): os 6 cavalos com manta (marcas.corpo = 'pintado': w-faisca, w-mandacaru,
+// w-fogareu, o rival w-faisca-b2 e os potros antigos m3 e m31) mudaram de propósito — a forma das pintas e a borda suave
+// — e só os hashes deles foram regravados (campo `regravado`); os outros 19 seguem os do commit 18f80bbe.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

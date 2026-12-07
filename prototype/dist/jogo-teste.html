@@ -5662,10 +5662,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   rng = mulberry32(hash2(semente, 0x4D414E54)); 1 chamada escolhe a manta e 7 a deformam (deslocamento ±0,03 e
   //   ±0,02 do tronco, escala 0,94 a 1,06, borda ±0,6 célula, ondulação 0,010 a 0,022 e duas fases); depois 4 chamadas
   //   por pinta (1 em 6 some, anda até 1 célula, 1 em 4 troca de forma). semente 0 = a manta A como foi desenhada.
-  //   As PINTAS são carimbos de forma fixa (FORMAS_PINTA, 2 a 6 px, nunca 1): cada uma vai para o pixel da manta mais
-  //   perto do ponto dela no corpo e só entra inteira (pintasManta). Borda limpa como a das malhas, e o resto de
-  //   pelagem com menos de MIN_ILHA px entre a manta e o contorno é fechado. Os 4 tons do branco, como nas malhas (o
-  //   branco em volta das pintas não escurece: pinta não é borda).
+  //   As PINTAS são carimbos de forma fixa (FORMAS_PINTA, 3 a 7 px, irregulares; os índices 0–6 guardam o papel dos
+  //   pontos postos à mão): cada uma tem a origem no pixel da manta mais perto do ponto dela no corpo e só entra
+  //   inteira (pintasManta); a que isola um pedaço de branco com menos de MIN_ILHA px sai inteira (tirarIlhas, o
+  //   pós-passe do leopardo). Borda limpa como a das malhas, e o resto de pelagem com menos de MIN_ILHA px entre a manta
+  //   e o contorno é fechado. Os 4 tons do branco, como nas malhas; em volta das pintas, só a BORDA SUAVE nos degraus.
+  // PINTAS IRREGULARES E BORDA SUAVE (2026-12-07; manta e leopardo; feito com o Opus, entra na revisão do Fable de
+  //   9/12): FORMAS_PINTA e FORMAS_RODA são bibliotecas de formas desenhadas à mão (carimboDe: '#' = pinta) — ovais de
+  //   cantos cortados, feijão, gota, a dupla e os espelhos delas —, sem retângulo cheio e sem a cruz "+"; o espelho sai
+  //   do MESMO sorteio da forma (mais entradas na lista), as chamadas de rng não mudam. O carimbo tem a ORIGEM no pixel
+  //   da forma mais perto do centro dela (a pinta fica centrada no ponto). BORDA SUAVE (bordaSuave, só no leopardo e na
+  //   manta; o rodado não tem): 1 tom do branco no pixel branco com 2 ou mais vizinhos em cruz na pinta (o degrau), nunca
+  //   o anel inteiro; 2 degraus abaixo do branco do lugar nas pelagens escuras, 1 nas claras (BORDA_SUAVE.claro), e só
+  //   se ficar mais claro que a pinta ali. opc.tons = os 4 tons da pelagem (o sprites.js manda); opc.bordaSuave = false
+  //   desliga (para comparar).
   // ROSILHO (2026-12-07; o id "ruao"): o corpo passa para a RAMPA DO RUÃO (rampaRuao(cor da pelagem): a neutra quente
   //   da Resurrect 64 — rosilho — ou, com a pelagem preta, escura ou fria, a neutra fria — azulego), no degrau que a
   //   pelagem tem em cada pixel (luz, base, sombra, sombra funda). A cabeça (da junta neck_mid para a frente) e as
@@ -5678,7 +5688,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   mesmo rótulo de perna dos calçados: do casco até tau = 2 − alto, no degrau que a pelagem tem em cada pixel. O
   //   calçado branco fica por cima; na perna em que ele chega a menos de PONTAS_FOLGA do alto das pontas, elas não
   //   aparecem (sobraria um fio escuro de 1 px acima da meia).
-  // RODADO (o tordilho rodado; opc.pelagem.rodado = a rampa das rodas): CARIMBOS inteiros de 4 a 8 px (FORMAS_RODA), 1
+  // RODADO (o tordilho rodado; opc.pelagem.rodado = a rampa das rodas): CARIMBOS inteiros de 5 a 9 px (FORMAS_RODA), 1
   //   degrau acima do tom que a pelagem tem ali (a roda inteira num tom só: o degrau mais comum dos pixels dela; no
   //   empate, o mais claro), presos a pontos fixos do (U, V) do tronco: uma grade hexagonal de passo
   //   RODADO.passo com tremor (rodasDe(semente): rng = mulberry32(hash2(semente, 0x524F4441)), 4 chamadas por ponto —
@@ -5692,7 +5702,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   MALACARA (cara): a zona da cara inteira branca (a "frente" da camada de antes) e o focinho rosado.
   //   LEOPARDO (corpo): o cavalo inteiro branco — tronco, pescoço, cabeça e pernas, as de longe também —, menos o fim
   //     das canelas (do ponto LEOPARDO.tau do osso para baixo, pelo rótulo da perna: a quartela fica na cor da pelagem,
-  //     ou das pontas), com PINTAS da cor da pelagem pelo corpo: os carimbos inteiros da manta (FORMAS_PINTA, 2 a 6 px),
+  //     ou das pontas), com PINTAS da cor da pelagem pelo corpo: os carimbos inteiros da manta (FORMAS_PINTA, 3 a 7 px),
   //     presos a pontos fixos do (U, V) numa grade hexagonal de passo LEOPARDO.passo com tremor. leopardoDe(semente):
   //     rng = mulberry32(hash2(semente, 0x4C454F50)); fora da semente 0, 1 chamada sorteia a densidade (LEOPARDO.dens);
   //     depois 4 chamadas por ponto da grade (tremor em U, tremor em V, a densidade e a forma). Semente 0 = a densidade
@@ -5701,8 +5711,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //     nem na beira dele, e só num pedaço de branco de LEOPARDO.pedaco px ou mais (nunca num filete entre contornos).
   //     No tronco o ponto é lido no referencial RÍGIDO do tronco (C.T.para), não no (U, V): perto das pernas o (U, V) é
   //     puxado pelos ossos delas e uma pinta presa a ele andava até 10 px; assim ela anda no máximo ~1 px. Depois,
-  //     a pinta que deixa um pedaço de branco com menos de MIN_ILHA px isolado sai inteira. O tordilho rodado
-  //     leopardo não mostra as rodas.
+  //     a pinta que deixa um pedaço de branco com menos de MIN_ILHA px isolado sai inteira (tirarIlhas), e as que
+  //     ficam ganham a borda suave nos degraus. O tordilho rodado leopardo não mostra as rodas.
   //   OVEIRO (corpo; frame): malhas HORIZONTAIS de borda recortada no flanco e no pescoço, em máscaras canônicas como as
   //     da pampa (OVEIROS: 3 desenhos, cada um com 2 malhas: o flanco e o pescoço) — nenhuma chega à linha do dorso
   //     nem desce a perna. O branco cai no tronco, no pescoço e no braço de perto; na coxa e nas pernas ele só fecha
@@ -5735,8 +5745,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   //   focinho rosado (sob a cara branca da malacara, do oveiro e do salpico).
   //   dados = { J, J0, rot, corpo } (rot: Uint8Array w·h com 0 nada · 1–4 perna + 1 na zona dos calçados · 5–8 casco da
   //   perna − 5 · 9 focinho; corpo: o mapaCorpo do quadro, opcional — quem chama guarda); opc = { sb (os índices
-  //   sombreados do sprites.js, para os tons), tomLonge, pelagem (a receita das pelagens genéticas: só pontas e rodado
-  //   são lidos aqui) }. Sem marcas, sem dados ou sem âncora: camada vazia.
+  //   sombreados do sprites.js, para os tons), tomLonge, pelagem (a receita das pelagens genéticas: pontas, rodado e,
+  //   sem tons, a rampa), tons ([luz, base, sombra, sombra funda] da pelagem, para a borda suave), bordaSuave (false
+  //   desliga) }. Sem marcas, sem dados ou sem âncora: camada vazia.
   var PERNAS = [
     { id: 0, nome: 'traseira de perto', j: ['near_hind_hip', 'near_hind_knee', 'near_hind_ankle', 'near_hind_hoof'], longe: 0, frente: 0 },
     { id: 1, nome: 'dianteira de perto', j: ['near_front_shoulder', 'near_front_elbow', 'near_front_wrist', 'near_front_hoof'], longe: 0, frente: 1 },
@@ -5855,19 +5866,43 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var VARIANTES = [['garupa-A', 'espadua-A'], ['garupa-B', 'espadua-B'], ['garupa-C', 'espadua-C']];
   // MANTAS (appaloosa, o "pintado"): o branco pendurado no dorso, sobre a garupa. A máscara sobe até a beira de cima da
   // grade (a linha do dorso é a da silhueta) e a beira de baixo é desenhada em lóbulos. As PINTAS são dado também:
-  // [coluna, linha, forma] na mesma grade (o canto de cima à esquerda da pinta), a 2 células ou mais da beira da manta.
+  // [coluna, linha, forma] na mesma grade (a origem do carimbo; até 2026-12-07 era o canto de cima à esquerda), com a
+  // pinta inteira a 1,5 célula ou mais da beira da manta e sem encostar em outra (com as formas irregulares, 2026-12-07,
+  // 3 pontos de cada manta andaram 1 célula: na A 10,24 → 9,24, 6,26 → 5,25 e 7,29 → 6,29; na B 26,28 → 27,28 e
+  // 25,29 → 24,30; na C 13,19 → 12,19, 18,20 → 18,19 e 7,23 → 7,22).
   DESENHOS['manta-A'] = '0:0-31 1:0-31 2:0-31 3:0-31 4:0-31 5:0-31 6:0-31 7:0-31 8:0-31 9:0-31 10:0-31 11:0-31 12:0-31 13:0-31 14:0-31 15:0-31 16:0-31 17:0-31 18:0-31 19:0-31 20:0-31 21:0-31 22:0-31 23:0-31 24:0-30 25:0-30 26:0-29 27:0-29 28:0-28 29:0-27 30:0-9 30:13-21 30:24-27 31:0-8 31:14-20 31:25-26 32:5-7 32:14-20 33:15-19 34:16-18';
   DESENHOS['manta-B'] = '0:0-42 1:0-42 2:0-42 3:0-42 4:0-42 5:0-42 6:0-42 7:0-42 8:0-42 9:0-42 10:0-42 11:0-42 12:0-42 13:0-42 14:0-42 15:0-42 16:0-42 17:0-42 18:0-42 19:0-42 20:0-41 21:0-41 22:0-41 23:0-40 24:0-40 25:0-40 26:0-38 27:0-32 27:36-38 28:0-32 29:0-29 30:0-29 31:0-17 31:21-29 32:0-17 32:24-26 33:0-16 33:24-26 34:0-16 35:9-12';
   DESENHOS['manta-C'] = '0:0-25 1:0-25 2:0-25 3:0-25 4:0-25 5:0-25 6:0-25 7:0-25 8:0-25 9:0-25 10:0-25 11:0-25 12:0-25 13:0-25 14:0-25 15:0-25 16:0-25 17:0-25 18:0-25 19:0-25 20:0-25 21:0-23 22:0-23 23:4-20 24:4-20 25:7-10 25:14-17 26:14-17';
-  // formas das pintas (px a partir do canto de cima à esquerda): nenhuma tem 1 px só (pixel solto não é pinta)
-  var FORMAS_PINTA = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
-    [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [1, 1], [2, 1]]];
+  // Um carimbo desenhado à mão ('#' = pinta, '|' = linha nova) → [[dx, dy], …] em volta do pixel de ORIGEM: o pixel da
+  // forma mais perto do centro dela (o carimbo é posto com a origem no pixel mais perto do ponto da pinta, então a pinta
+  // fica centrada no ponto, não pendurada nele pelo canto). Pintas irregulares (2026-12-07).
+  function carimboDe(arte) {
+    var ls = arte.split('|'), F = [], mx = 0, my = 0, k, o = 0, od = Infinity;
+    for (var y = 0; y < ls.length; y++) for (var x = 0; x < ls[y].length; x++) if (ls[y][x] === '#') { F.push([x, y]); mx += x; my += y; }
+    mx /= F.length; my /= F.length;
+    for (k = 0; k < F.length; k++) { var d = (F[k][0] - mx) * (F[k][0] - mx) + (F[k][1] - my) * (F[k][1] - my); if (d < od - 1e-9) { od = d; o = k; } }
+    var ox = F[o][0], oy = F[o][1];
+    return F.map(function (c) { return [c[0] - ox, c[1] - oy]; });
+  }
+  // FORMAS DAS PINTAS (manta e leopardo; pintas irregulares, 2026-12-07): de 3 a 7 px, desenhadas à mão — ovais de cantos
+  // cortados, feijão, gota e a dupla (duas pintas encostadas); nenhuma enche a própria caixa e nenhuma é a cruz "+".
+  // Os índices 0–6 guardam o PAPEL das formas de antes, porque a manta tem pontos postos à mão (MANTAS): 0 a redonda (era
+  // 2×2), 1 a deitada pequena (2×1), 2 a em pé pequena (1×2), 3 a deitada grande (3×2), 4 o canto (o L de 3 px), 5 a em pé
+  // grande (2×3; a gota em pé), 6 o feijão (o S de 4 px). Depois, 7 a dupla, 8 o pontinho e 9–17 os ESPELHOS (na
+  // horizontal) de 0–8: o espelho sai do mesmo sorteio da forma (o índice; mais entradas na lista), sem chamada nova de
+  // rng. Média de 4,8 px por forma (antes 3,9): a quantidade de pintas por quadro cai pouco.
+  var ARTE_PINTA = ['.##|###', '##.|.##', '#.|##|.#', '.###|###.', '##|#.', '.#|##|##', '.##|##.|##.', '##..|###.|..##', '#.|##'];
+  function espelhoArte(a) { return a.split('|').map(function (l) { return l.split('').reverse().join(''); }).join('|'); }
+  var FORMAS_PINTA = ARTE_PINTA.concat(ARTE_PINTA.map(espelhoArte)).map(carimboDe);
   var MANTAS = [
-    { nome: 'manta-A', pintas: [[8, 20, 0], [13, 19, 1], [18, 21, 0], [23, 19, 2], [10, 24, 3], [16, 25, 0], [22, 24, 0], [26, 22, 1], [6, 26, 1], [12, 27, 2], [17, 29, 1], [25, 26, 2], [7, 29, 2]] },
-    { nome: 'manta-B', pintas: [[8, 20, 0], [14, 19, 3], [20, 21, 0], [25, 19, 1], [10, 24, 0], [16, 25, 4], [23, 25, 0], [7, 29, 3], [13, 30, 0], [19, 27, 1], [26, 28, 0], [10, 32, 1], [25, 29, 2], [5, 25, 2]] },
-    { nome: 'manta-C', pintas: [[8, 20, 0], [13, 19, 1], [18, 20, 0], [11, 22, 1], [15, 22, 0], [21, 19, 2], [7, 23, 1]] }
+    { nome: 'manta-A', pintas: [[8, 20, 0], [13, 19, 1], [18, 21, 0], [23, 19, 2], [9, 24, 3], [16, 25, 0], [22, 24, 0], [26, 22, 1], [5, 25, 1], [12, 27, 2], [17, 29, 1], [25, 26, 2], [6, 29, 2]] },
+    { nome: 'manta-B', pintas: [[8, 20, 0], [14, 19, 3], [20, 21, 0], [25, 19, 1], [10, 24, 0], [16, 25, 4], [23, 25, 0], [7, 29, 3], [13, 30, 0], [19, 27, 1], [27, 28, 0], [10, 32, 1], [24, 30, 2], [5, 25, 2]] },
+    { nome: 'manta-C', pintas: [[8, 20, 0], [12, 19, 1], [18, 19, 0], [11, 22, 1], [15, 22, 0], [21, 19, 2], [7, 22, 1]] }
   ];
   var PINTA_LONGE = 1.5;   // a pinta só é desenhada se o pixel mais perto do ponto dela está a até PINTA_LONGE células
+  // quantos pixels (os mais perto do ponto, a até PINTA_LONGE células) a pinta da manta tenta, como LEOPARDO.tentativas:
+  // com as formas irregulares (maiores), só o mais perto deixava 16% das pintas de fora (pintas irregulares, 2026-12-07)
+  var MANTA_TENTATIVAS = 4;
   // ---- onda 2 das pelagens: oveiro (frame) e salpico (splash) em máscaras canônicas; o leopardo não tem máscara
   // OVEIRO: malhas horizontais de borda recortada. 1 = o flanco (da garupa, sobre a coxa, até atrás do cotovelo: a
   // malha começa lá atrás porque o (U, V) da frente da coxa é puxado pelo osso dela e uma borda ali andaria), 2 = o
@@ -6030,16 +6065,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     coordMalha(m, U, V, coordTmp);
     return amostraMalha(m.M, coordTmp[0], coordTmp[1]) + m.gordo;
   }
-  // As pintas de uma manta num quadro: cada pinta é um CARIMBO de forma fixa (FORMAS_PINTA), posto no pixel da manta
-  // mais perto do ponto dela na máscara — anda com o corpo em pixels inteiros e não muda de forma. Só entra inteira:
-  // toda na manta, sem encostar na beira dela (viraria um entalhe) nem em outra pinta, e sem deixar um pixel branco
-  // sozinho entre ela e o contorno. Devolve Uint8Array (1 = pinta).
+  // As pintas de uma manta num quadro: cada pinta é um CARIMBO de forma fixa (FORMAS_PINTA), com a origem no pixel da
+  // manta mais perto do ponto dela na máscara — anda com o corpo em pixels inteiros e não muda de forma. Só entra
+  // inteira: toda na manta, sem encostar na beira dela (viraria um entalhe) nem em outra pinta, e sem deixar um pixel
+  // branco sozinho entre ela e o contorno; se não cabe, tenta o pixel seguinte (até MANTA_TENTATIVAS). Depois, como no leopardo, a pinta que isola um pedaço pequeno de branco sai
+  // inteira (tirarIlhas; pintas irregulares, 2026-12-07). Devolve Uint8Array (1 = pinta).
   function pintasManta(mt, manta, C, idx, w, h) {
     var n = w * h, pinta = new Uint8Array(n), px = [], i, k, c = [0, 0];
     for (i = 0; i < n; i++) if (manta[i]) px.push(i);
     var cu = new Float32Array(px.length), cv = new Float32Array(px.length);
     for (k = 0; k < px.length; k++) { coordMalha(mt.malha, C.U[px[k]], C.V[px[k]], c); cu[k] = c[0]; cv[k] = c[1]; }
-    return carimbar(mt.pintas, px, cu, cv, manta, idx, w, h, pinta);
+    carimbar(mt.pintas, px, cu, cv, manta, idx, w, h, pinta, MANTA_TENTATIVAS);
+    tirarIlhas(pinta, manta, w, h);
+    return pinta;
   }
   // As pintas do leopardo num quadro: as mesmas regras, com o ponto de cada pinta direto no (U, V) do corpo. `zona` = os
   // pixels brancos em que o (U, V) vale (tronco, pescoço, coxa e braço de perto): só neles uma pinta se prende; o
@@ -6066,7 +6104,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (gp.length >= LEOPARDO.pedaco) for (k = 0; k < gp.length; k++) if (zona[gp[k]]) grande[gp[k]] = 1;
     }
     carimbar(lp.pintas, px, cu, cv, grande, idx, w, h, pinta, LEOPARDO.tentativas, LEOPARDO.longe);
-    // a pinta que separa do resto um pedaço de branco com menos de MIN_ILHA px (num pescoço fino) sai inteira
+    tirarIlhas(pinta, branco, w, h);
+    return pinta;
+  }
+  // O pós-passe das pintas (leopardo e manta): a pinta que separa do resto um pedaço de branco com menos de MIN_ILHA px
+  // (num pescoço fino, num canto da manta) sai inteira — até 3 voltas. Escreve em `pinta`.
+  function tirarIlhas(pinta, branco, w, h) {
+    var n = w * h, i, k, dg = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
     for (var volta = 0; volta < 3; volta++) {
       var vb = new Uint8Array(n), tira = [];
       for (i = 0; i < n; i++) {
@@ -6081,10 +6125,39 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (!tira.length) break;
       while (tira.length) { var jt = tira.pop(); if (!pinta[jt]) continue; pinta[jt] = 0; for (var et = 0; et < 8; et++) { var qt = jt + dg[et]; if (qt >= 0 && qt < n && pinta[qt]) tira.push(qt); } }
     }
-    return pinta;
+  }
+  // BORDA SUAVE das pintas (leopardo e manta; pintas irregulares, 2026-12-07): 1 tom intermediário só nos DEGRAUS — o
+  // pixel branco com 2 ou mais vizinhos em cruz na pinta (o canto cortado do carimbo, o dente da dupla) —, nunca o anel
+  // inteiro em volta (nada de pillow shading). O tom faz parte do carimbo: sai do `pinta` final do quadro (depois do
+  // pós-passe), então entra e sai com ele. O tom é um branco mais escuro da Resurrect 64 (BRANCOS), escolhido pelo
+  // VALOR: BORDA_SUAVE.passo[0] (2) degraus abaixo do branco do lugar nas pelagens escuras e passo[1] (1) nas claras (a
+  // base da pelagem com luminância acima de BORDA_SUAVE.claro: palomino, baio, cremelo — 2 degraus ficariam "sujos"),
+  // no máximo o 4º branco; e só se ficar MAIS CLARO que a pinta ali (o degrau da pelagem dos vizinhos dela, + folga):
+  // senão volta 1 degrau, e sem lugar, nada (o cremelo fica sem). tons = [luz, base, sombra, sombra funda] da
+  // pelagem (opc.tons; sem eles, a rampa da receita; sem nada, uma pelagem escura). Escreve em `tom`.
+  var BORDA_SUAVE = { claro: 0.5, passo: [2, 1], folga: 0.04 };
+  function bordaSuave(tom, pinta, malha, w, h, nivel, tons) {
+    var n = w * h, dl = [-1, 1, -w, w], Lt = tons ? tons.map(lumHex) : null, a, e, muda = [];
+    var passo = Lt && Lt[1] > BORDA_SUAVE.claro ? BORDA_SUAVE.passo[1] : BORDA_SUAVE.passo[0];
+    for (a = w; a < n - w; a++) {
+      if (tom[a] < 0 || !malha[a] || pinta[a]) continue;
+      var nv = 0, Lp = 0;
+      for (e = 0; e < 4; e++) {
+        var b = a + dl[e];
+        if (!pinta[b]) continue;
+        nv++;
+        if (Lt) { var nb = nivel(b); Lp = Math.max(Lp, Lt[nb >= 0 ? nb : 1]); }
+      }
+      if (nv < 2) continue;
+      var t = tom[a], t2 = Math.min(3, t + passo);
+      while (t2 > t && lumHex(BRANCOS[t2]) <= Lp + BORDA_SUAVE.folga) t2--;
+      if (t2 > t) muda.push(a, t2);
+    }
+    for (e = 0; e < muda.length; e += 2) tom[muda[e]] = muda[e + 1];
   }
   // O miolo das pintas: cada ponto de `pintas` ({ u, v, forma }) vai para o pixel candidato (px[k], de coordenada
-  // (cu[k], cv[k])) mais perto dele, a até PINTA_LONGE células, e o carimbo só entra inteiro em `manta`. Escreve em `pinta`.
+  // (cu[k], cv[k])) mais perto dele, a até PINTA_LONGE células — a ORIGEM do carimbo vai nele —, e o carimbo só entra
+  // inteiro em `manta`. Escreve em `pinta`.
   function carimbar(pintas, px, cu, cv, manta, idx, w, h, pinta, tentativas, longe) {
     var k, q, dl = [-1, 1, -w, w], lim = (longe > 0 ? longe : PINTA_LONGE) / MALHA.RES, nt = tentativas > 1 ? tentativas : 1;
     for (q = 0; q < pintas.length; q++) {
@@ -6100,7 +6173,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     return pinta;
   }
-  // um carimbo da pinta p com o canto em j0: só entra inteiro (veja carimbar); devolve se entrou
+  // um carimbo da pinta p com a origem em j0: só entra inteiro (veja carimbar); devolve se entrou
   function carimbo(p, j0, manta, idx, w, h, pinta, dl) {
     var k;
     var x0 = j0 % w, y0 = (j0 / w) | 0, F = FORMAS_PINTA[p.forma] || FORMAS_PINTA[0], ok = true, lista = [];
@@ -6172,18 +6245,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
   }
 
-  // RODADO: as rodas do tordilho rodado. Formas fixas de 4 a 8 px (nunca 1 px), numa grade hexagonal com tremor no
-  // (U, V) do tronco; a densidade deixa o alto do pescoço, a cabeça e o fim da garupa sem rodas.
-  var FORMAS_RODA = [
-    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
-    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],                             // 3×2
-    [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],                             // gota
-    [[0, 0], [1, 0], [0, 1], [1, 1]],                                             // 2×2
-    [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]],                             // 2×3
-    [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]],             // octógono
-    [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2]],             // 3×3 sem um canto
-    [[0, 0], [1, 0], [0, 1], [1, 1]]                                              // 2×2
-  ];
+  // RODADO: as rodas do tordilho rodado. Formas irregulares desenhadas à mão (pintas irregulares, 2026-12-07), de 5 a 8
+  // px (o teto do teste é 9): o oval inclinado, o oval deitado, a gota, a gota virada, a pequena, a redonda torta e a
+  // dupla, e os espelhos delas
+  // (o espelho sai do mesmo sorteio da forma). Numa grade hexagonal com tremor no (U, V) do tronco; a densidade deixa o
+  // alto do pescoço, a cabeça e o fim da garupa sem rodas.
+  var ARTE_RODA = ['.##|###|##.', '.##.|####|##..', '##.|###|.#.', '.#.|###|##.', '##.|###', '.##|###|.##', '##..|###.|..##|..#.'];
+  var FORMAS_RODA = ARTE_RODA.concat(ARTE_RODA.map(espelhoArte)).map(carimboDe);
   var RODADO = { passo: 0.165, tremor: 0.022, densidade: 0.92, caixa: [-0.45, 1.35, -0.6, 0.45], longe: 1.6 / 32 };
   function densidadeRoda(u, v) { return u < -0.32 || u > 1.22 || v < -0.5 || v > 0.36 ? 0 : (u > 1.02 && v < -0.2 ? 0 : RODADO.densidade); }
   var rodasCache = {}, rodasN = 0;
@@ -6200,7 +6268,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     rodasN++;
     return (rodasCache[semente] = pts);
   }
-  // As rodas de um quadro: cada uma vai para o pixel da zona mais perto do ponto dela (anda com o corpo em pixels
+  // As rodas de um quadro: cada uma (a origem do carimbo) vai para o pixel da zona mais perto do ponto dela (anda com o corpo em pixels
   // inteiros e não muda de forma) e só entra inteira na zona, a 1 px ou mais de outra roda. A roda inteira fica num tom
   // só: o degrau da pelagem (nivel(j): 0 luz … 3 sombra funda) mais comum nos pixels dela; no empate, o mais claro.
   // → Uint8Array (0 nada · 1–4 = o degrau + 1)
@@ -6338,6 +6406,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var tomLonge = opc.tomLonge === 1 ? 1 : TOM_LONGE, sb = opc.sb || idx, fm = fatorMarcas(ancora);
     var pel = opc.pelagem && typeof opc.pelagem === 'object' ? opc.pelagem : null;
     var pontasAlto = pel && pel.pontas && typeof pel.pontas.alto === 'number' ? pel.pontas.alto : null, comRodas = !!(pel && pel.rodado);
+    // a borda suave das pintas (leopardo e manta): os 4 tons da pelagem (opc.tons; sem eles, a rampa da receita)
+    var tonsPele = opc.tons && opc.tons.length === 4 ? opc.tons : pel && pel.rampa && pel.rampa.length === 4 ? pel.rampa : null, suave = opc.bordaSuave !== false;
     semente = semente >>> 0;
     var tom = new Int8Array(n);   // −1 nada · 0–3 o tom do branco
     for (i = 0; i < n; i++) tom[i] = -1;
@@ -6420,7 +6490,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     if (corpo !== 'liso') {
       // os tons do branco de uma malha (0/1 por pixel); fora (opcional) = os pixels dela que ficam na cor da pelagem (as
-      // pintas da manta: não são borda, o branco em volta delas não escurece)
+      // pintas da manta e do leopardo: não são borda — o branco em volta delas não ganha a sombra da borda; o que elas
+      // ganham é a borda suave, só nos degraus, depois: bordaSuave)
       // membros (onda 2: leopardo e salpico, em que o branco pega as pernas): a barriga só escurece no tronco, e a perna
       // segue a regra do calçado, para a de lá nunca se confundir com a de cá — a perna de perto (o rótulo dela, ou o que
       // é de perna pelo osso) fica nos tons 0 e 1, o membro de longe em tomLonge e tomLonge + 1
@@ -6467,7 +6538,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // bolso: um resto de pelagem com menos de MIN_ILHA px entre a manta e o contorno pareceria uma pinta torta — fecha
         gruposPequenos(idx, w, h, function (a) { return !manta[a] && !meia(a); }, function (a) { return !!manta[a]; }, MIN_ILHA,
           function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) manta[px[a]] = 1; });
-        tonsMalha(manta, pintasManta(mt, manta, C, idx, w, h));
+        var pm = pintasManta(mt, manta, C, idx, w, h);
+        tonsMalha(manta, pm);
+        if (suave) bordaSuave(tom, pm, manta, w, h, nivelPelo, tonsPele);
       } else if (corpo === 'oveiro') {
         // oveiro (frame): como a pampa, com as malhas horizontais dele (o dorso e as pernas ficam fora das máscaras)
         // (só no tronco e no pescoço: a coxa e o braço de perto passam por cima do flanco na cor da pelagem)
@@ -6539,7 +6612,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         limparMalha(ml, idx, w, h);
         gruposPequenos(idx, w, h, function (a) { return !ml[a] && !meia(a); }, function (a) { return !!ml[a]; }, MIN_ILHA,
           function (px, toca) { if (toca) for (var a = 0; a < px.length; a++) ml[px[a]] = 1; });
-        tonsMalha(ml, pintasLeopardo(lp, ml, zl, C, idx, w, h), true);
+        var pl2 = pintasLeopardo(lp, ml, zl, C, idx, w, h);
+        tonsMalha(ml, pl2, true);
+        if (suave) bordaSuave(tom, pl2, ml, w, h, nivelPelo, tonsPele);
       } else {
         // rosilho: a zona de BASE fica como está — a cabeça (o osso head → muzzle e o que o pescoço tem da junta neck_mid
         // para a frente: a ganacha, a testa e as orelhas) e, em cada perna, de TAU_ROSILHO para baixo (todo pixel com
@@ -6720,7 +6795,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // pelagens genéticas (onda 1): a franja do rosilho, as pontas e as rodas do tordilho rodado
     DENTES_ROSILHO: DENTES_ROSILHO, PONTAS_FOLGA: PONTAS_FOLGA, FORMAS_RODA: FORMAS_RODA, RODADO: RODADO, rodasDe: rodasDe,
     // pelagens, onda 2: leopardo, oveiro (frame), salpico (splash) e a malacara
-    OVEIROS: OVEIROS, SALPICOS: SALPICOS, LEOPARDO: LEOPARDO, FOCINHO_ROSA: FOCINHO_ROSA, oveiroDe: oveiroDe, salpicoDe: salpicoDe, leopardoDe: leopardoDe
+    OVEIROS: OVEIROS, SALPICOS: SALPICOS, LEOPARDO: LEOPARDO, FOCINHO_ROSA: FOCINHO_ROSA, oveiroDe: oveiroDe, salpicoDe: salpicoDe, leopardoDe: leopardoDe,
+    // pintas irregulares e borda suave (2026-12-07)
+    BORDA_SUAVE: BORDA_SUAVE, carimboDe: carimboDe
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;
@@ -11086,10 +11163,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // antes). 28–31 = a rampa do rosilho (o "ruão": luz, base, sombra, sombra funda). Sem o dado: a camada de antes.
   // Pelagens genéticas (v.pelagem): 32–35 = a rampa das pontas e 36–39 = a das rodas do tordilho rodado.
   // Pelagens, onda 2 (malacara, oveiro, salpico): 40 = o focinho rosado sob a cara branca.
+  // Pintas irregulares (2026-12-07): tonsPelo = os 4 tons da pelagem [luz, base, sombra, sombra funda], antes do clima e
+  // da cena — a borda suave das pintas do leopardo e da manta escolhe o tom do branco pelo valor deles.
   var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40];
-  function indicesComCamadas(idx, w, h, ancora, v, base, pd) {
+  function indicesComCamadas(idx, w, h, ancora, v, base, pd, tonsPelo) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
-    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
+    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem, tons: tonsPelo }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
@@ -11235,7 +11314,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var extra = [cz ? cz.cor : null];
     if (!v) return { ind: sb, cores: noClima(cores.concat([null, null, null, null, null, null], tons)).concat(extra) };
     if (!v.marcas) pd = null;
-    return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd),
+    return { ind: indicesComCamadas(idx, w, h, ancora, v, sb, pd, [tons[0], cores[2], cores[3], tons[1]]),
       cores: noClima(coresNaMestra(coresComCamadas(cores, v)).concat(tons)).concat(extra, pd ? noClima(coresPelagem(cores, v.MK, pel)) : []) };
   }
 
