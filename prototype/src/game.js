@@ -271,22 +271,6 @@
     });
   }
   carregarRegioes();
-  // Auras de tipo em tira animada (window.__AURAS, embutidas pelo build; piloto PixelLab no Cerrado, 2026-12-08): uma Image
-  // por tipo; o RaceFx recebe a tabela já e usa cada tira quando a imagem chega (até lá, a aura por código)
-  function carregarAuras() {
-    var m = window.__AURAS;
-    if (typeof Image !== 'function' || !m || typeof m !== 'object' || !FX.setAuras) return;
-    var tab = {};
-    ['fogo', 'agua', 'grama'].forEach(function (el) {
-      var a = hasOwn(m, el) && m[el];
-      if (!a || typeof a.src !== 'string') return;
-      var img = new Image();
-      img.src = a.src;
-      tab[el] = { img: img, w: a.w, h: a.h, n: a.n, fps: a.fps, ax: a.ax, ay: a.ay };
-    });
-    FX.setAuras(tab);
-  }
-  carregarAuras();
   // a animação ambiente das regiões na corrida (ambiente.js, etapa 5): o Sprites pede ao motor uma região viva por clima
   if (window.Ambiente && SP.setAmbiente) SP.setAmbiente(function (id, imgs, lut, opts) {
     if (!window.Ambiente.REGIOES_VIVAS[id]) return null;
@@ -6970,6 +6954,8 @@
       wind: ventoDaSala(L)   // só visual (RaceFx.wind da seed, ou o forçado no DEV)
     };
     for (i = 0; i < n; i++) self.gallop[i] = i * 1.7;
+    self.taxaAura = [];   // a cadência do galope por segundo do relógio das auras (simT / ts), para as auras ao vivo
+    for (i = 0; i < n; i++) self.taxaAura.push(0);
     var medCav = SP.medidasPista ? SP.medidasPista() : { altura: SP.FOOT_Y + 1, nariz: 20, cauda: 38 };
     FX.ajustaCamera(medCav);
     self.modoG = [];   // o ciclo de cada raia (galope de cruzeiro ou de esforço), só visual
@@ -7542,9 +7528,11 @@
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
       var tagsR = [], tagsL = [], badges = [], youTag = null, vis = [];
       // 1º passo: a geometria de cada cavalo (âncoras, pés, caixa) e as auras de tipo. As auras vão TODAS antes do primeiro
-      // cavalo (piloto PixelLab no Cerrado, 2026-12-08): nenhuma cobre cavalo nenhum — nem o próprio (patas, cascos e jóquei
-      // por cima), nem o de outra raia (onde se sobrepõem, a aura fica atrás)
-      var geo = [];
+      // cavalo (2026-12-08): nenhuma cobre cavalo nenhum — nem o próprio (patas, cascos e jóquei por cima), nem o de outra
+      // raia (onde se sobrepõem, a aura fica atrás). Ao vivo (escolha do Vinicius em 2026-12-08): partículas a partir da forma
+      // do quadro do molde (Sprites.auraDoCavalo), na velocidade do chão sob o cavalo e no nível da postura; a cota de
+      // partículas de cada uma (FX.cotasAura: ≤ 150 no total) sai depois de saber quantas auras há no quadro
+      var geo = [], pedidosAura = [];
       for (var j = 0; j < n; j++) {
         var r = L.racers[j];
         var standing = self.phase === 'contagem' || st.speed[j] < 0.4;
@@ -7577,12 +7565,23 @@
           // aura da skill de tipo enquanto o cavalo está no terço dela; relógio = segundos de apresentação (simT / ts),
           // deslocado por raia (P0 de 2026-12-07: no grão do mundo e no meio entre a garupa e o focinho, FX.auraNoCavalo)
           auraP = self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null ? FX.auraNoCavalo(an, x, feetY, FX.GRAO * S) : null;
-          if (auraP && FX.drawTypeAura(ctx, tipoTerco[j].el, auraP.x, auraP.y, auraP.escala, self.simT / ts + j * 0.37, red)) {
-            FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el, x: auraP.x, y: auraP.y, escala: auraP.escala });
+          if (auraP) {
+            auraP.viva = red || standing ? null : { forma: SP.auraDoCavalo ? SP.auraDoCavalo(x, y, cavalo) : null, vChao: st.speed[j] * ts * ppm,
+              taxa: self.taxaAura ? self.taxaAura[j] : 0, nivel: FX.nivelPostura(self.postura[j]), cam: self.camPx, max: 0, semente: j, usadas: 0 };
+            pedidosAura.push({ j: j, p: auraP });
           }
         }
-        geo.push({ standing: standing, ciclo: ciclo, an: an, meioX: meioX, hoofM: hoofM, lift: lift, arcoJ: arcoJ, feetY: feetY, y: y, x: x, cavalo: cavalo, caixaCav: caixaCav });
+        geo.push({ standing: standing, ciclo: ciclo, an: an, meioX: meioX, hoofM: hoofM, lift: lift, arcoJ: arcoJ, feetY: feetY, y: y, x: x, cavalo: cavalo, caixaCav: caixaCav, aura: null });
       }
+      var cotas = FX.cotasAura(pedidosAura.map(function (pa) { return pa.j === me; }));
+      pedidosAura.forEach(function (pa, k) {
+        var jA = pa.j, aP = pa.p, el = tipoTerco[jA].el;
+        if (aP.viva) aP.viva.max = cotas[k];
+        if (FX.drawTypeAura(ctx, el, aP.x, aP.y, aP.escala, self.simT / ts + jA * 0.37, red, aP.viva)) {
+          FX._stats.tipoAuras.push({ racer: jA, element: el, x: aP.x, y: aP.y, escala: aP.escala });
+          geo[jA].aura = aP;
+        }
+      });
       // 2º passo: cada cavalo e o que é dele, de cima para baixo
       for (j = 0; j < n; j++) {
         var r = L.racers[j], G0 = geo[j];
@@ -7633,6 +7632,8 @@
         }
         if (gl) SP.drawHorseSilhouette(ctx, x, y, cavalo, gl.cor, gl.alpha);
         SP.drawHorse(ctx, x, y, cavalo);
+        // a camada da frente da aura (os brilhos do pelo molhado da Água): logo depois do próprio cavalo, só no pelo dele
+        if (G0.aura && G0.aura.viva) FX.drawTypeAuraFrente(ctx, tipoTerco[j].el, G0.aura.viva, self.simT / ts + j * 0.37, red);
         FX._stats.ordemContato.push('h' + j);
         // contato da raia logo depois do cavalo dela: sulcos e torrões presos ao chão sobre a linha dos cascos, só na faixa
         // do cavalo (segue o relevo e o arco dele), atrás dos cavalos das raias de baixo (Regra 7)
@@ -8087,6 +8088,7 @@
       if (!self.winnerSeen && self.simT >= tWin) { self.winnerSeen = true; if (!reduced()) self.flash = 0.3; }
       if (self.flash > 0) self.flash = Math.max(0, self.flash - dtReal);
       self.slowK = slowK;
+      var relK = self.phase === 'corrida' ? self.mult * slowK : self.phase === 'fim' ? self.mult * 0.5 : 0;
       if (!self.crossed && self.simT >= fTime[me]) {
         self.crossed = true;
         hud.anuncio.textContent = 'Você cruzou a linha em ' + (rankOf[me] + 1) + 'º lugar.';
@@ -8130,6 +8132,8 @@
         if (j === me) self.taxaG = taxa;   // quadros do ciclo por segundo do cavalo do jogador (o mostrador e o passo da corrida solo)
         /*@dev:fim*/
         self.gallop[j] += dtReal * taxa;
+        // as auras de tipo correm no relógio simT / ts (que anda relK por segundo real): a cadência nesse relógio
+        self.taxaAura[j] = relK > 0 ? taxa / relK : 0;
       }
       /*@dev:inicio*/
       // corrida solo, passo de 1 quadro: a fase das pernas vai para o meio do quadro vizinho (exatamente 1 quadro do molde)

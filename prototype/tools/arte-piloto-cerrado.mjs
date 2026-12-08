@@ -1,4 +1,4 @@
-// prototype/tools/arte-piloto-cerrado.mjs — node prototype/tools/arte-piloto-cerrado.mjs [--previa <pasta>]
+// prototype/tools/arte-piloto-cerrado.mjs — node prototype/tools/arte-piloto-cerrado.mjs [--auras <pasta>]
 // O que entrou no jogo do piloto PixelLab no Cerrado (2026-12-08; docs/memoria/decisoes.md): a arquibancada s9102 e as
 // tiras das auras de tipo (PixelLab /vfx, "lite"), a partir dos brutos já quantizados do piloto, guardados em
 // prototype/assets/arte/raw/piloto-cerrado/ (nenhuma geração nova; sem rede). Só desenho; reprodutível.
@@ -8,7 +8,9 @@
 //          estrutura fica transparente; debaixo do piso, o mato e os vãos viram a sombra fechada (2e222f);
 //       2. torcida legível no nublado: as cores das pessoas (não o fundo escuro, a parede nem os pilares) sobem um
 //          degrau da rampa, na paleta do Cerrado — no nublado elas caem de volta perto do que eram no sol.
-//   Auras -> assets/arte/auras/<fogo|agua|grama>.png + auras.json ({ w, h, n, fps, ax, ay }: quadro, nº de quadros,
+//   Auras (APOSENTADAS em 2026-12-08: o jogo desenha as auras de tipo ao vivo, fx.js drawTypeAura; as tiras não vão mais
+//   para o build. Só com --auras <pasta>, para rever o que foi o piloto; os brutos ficam em raw/piloto-cerrado/)
+//     -> <pasta>/<fogo|agua|grama>.png + auras.json ({ w, h, n, fps, ax, ay }: quadro, nº de quadros,
 //     quadros por segundo e o pé do cavalo na tira, em pixels do efeito). Paleta Resurrect 64, alfa binário. Ajustes:
 //       - teto: nada acima de TETO[el] pixels do efeito sobre a linha dos cascos (o jóquei fica bem acima; fx-test);
 //         piso: nada mais de PISO px abaixo dela (não cai na raia de baixo);
@@ -204,13 +206,15 @@ export function aura(el, tira, meta) {
 }
 
 async function main() {
-  const a = process.argv.slice(2), previa = a[0] === '--previa' ? a[1] : null;
+  const a = process.argv.slice(2);
   const arq = arquibancada(decodePng(fs.readFileSync(path.join(RAW, 'arquibancada-s9102.png'))));
   const dArq = path.join(ARTE, 'camadas', 'arquibancada-pixellab-s9102.png');
   fs.writeFileSync(dArq, encodePng(arq));
   const c = conferir(arq, REGIOES.cerrado);
   console.log(`  arquibancada ${arq.width}×${arq.height}: fora ${c.fora}, alfa ${c.alfa} -> ${path.relative(ARTE, dArq)}`);
-  const metas = JSON.parse(fs.readFileSync(path.join(RAW, 'auras.json'), 'utf8')), dir = path.join(ARTE, 'auras'), saida = {};
+  const iA = a.indexOf('--auras'), dir = iA >= 0 ? a[iA + 1] : null;
+  if (!dir) return;
+  const metas = JSON.parse(fs.readFileSync(path.join(RAW, 'auras.json'), 'utf8')), saida = {};
   fs.mkdirSync(dir, { recursive: true });
   for (const el of ['fogo', 'agua', 'grama']) {
     const r = aura(el, decodePng(fs.readFileSync(path.join(RAW, `aura-${el}.png`))), metas[el]);
@@ -220,6 +224,5 @@ async function main() {
     console.log(`  aura ${el}: ${r.meta.w}×${r.meta.h} × ${r.meta.n} quadros, ${r.meta.fps} q/s, pé (${r.meta.ax}, ${r.meta.ay}); fora ${k.fora}, alfa ${k.alfa}`);
   }
   fs.writeFileSync(path.join(dir, 'auras.json'), JSON.stringify({ _doc: 'Tiras das auras de tipo (piloto PixelLab no Cerrado, 2026-12-08; tools/arte-piloto-cerrado.mjs). w × h = um quadro; n quadros lado a lado; fps; (ax, ay) = o pé do cavalo na tira (o meio entre garupa e focinho, na linha dos cascos), em pixels do efeito (× RaceFx.GRAO na pista). teto = px do efeito acima dos cascos.', teto: TETO, ...saida }, null, 1) + '\n');
-  if (previa) fs.mkdirSync(previa, { recursive: true });
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) await main();

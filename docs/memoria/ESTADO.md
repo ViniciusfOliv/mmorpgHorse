@@ -1,9 +1,13 @@
 # Estado do projeto
 
+**Auras de tipo ao vivo (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha do Vinicius
+sobre os esboços: Fogo A "chaminhas", Água A "molhado e gotas" (mais gotas e maiores para o celular) e Grama v1 "trilha que
+brota", em partículas desenhadas na hora no `fx.js` (grão 2, R64, `fillRect` agrupado por cor, ≤ 150 partículas por
+quadro); as tiras do PixelLab saíram do jogo (brutos em `raw/piloto-cerrado/`). Ver `decisoes.md` e o guia de arte.
+
 **Piloto PixelLab no Cerrado (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha cega do
 Vinicius: fundo e piso atuais ficam; entram a arquibancada s9102 (torcida mais clara, base limpa) e as auras de fogo, água e
-grama em tira animada (um `drawImage` por cavalo, desenhadas antes de todos os cavalos: 0 px sobre jóquei, patas ou outro
-cavalo). Sem geração nova (59 gerações do piloto). Processamento em `tools/arte-piloto-cerrado.mjs`; evidências no scratchpad
+grama em tira animada (depois trocadas pelas auras ao vivo, acima). Sem geração nova (59 gerações do piloto). Processamento em `tools/arte-piloto-cerrado.mjs`; evidências no scratchpad
 (`integracao-piloto/`); o ui-test segue com as 11 falhas conhecidas do ramo. Ver `decisoes.md`.
 
 **P0 de cenário e clima (2026-12-07, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** efeitos do clima no grão 2,

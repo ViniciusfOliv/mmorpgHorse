@@ -3959,120 +3959,197 @@ test('B: céu e horizonte visíveis no PC 1920 × 1080 e no celular 390 × 844 @
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Auras de tipo em tira animada (piloto PixelLab no Cerrado, 2026-12-08): o caminho da tira (RaceFx.setAuras), as tiras de
-// verdade (assets/arte/auras/) abaixo do jóquei nos 3 portes e a ordem da pista (as auras antes de todo cavalo)
-section('auras em tira (piloto PixelLab no Cerrado)');
-var DIR_AURAS = require('path').join(ARTE, 'auras'), MAN_AURAS = JSON.parse(require('fs').readFileSync(require('path').join(DIR_AURAS, 'auras.json'), 'utf8'));
-function imgFalsa(w, h) { return { complete: true, naturalWidth: w, width: w, height: h }; }
-function tabFalsa(pronta) {
-  var t = {};
-  ['fogo', 'agua', 'grama'].forEach(function (el) {
-    var m = MAN_AURAS[el], im = imgFalsa(m.w * m.n, m.h);
-    if (!pronta) { im.complete = false; im.naturalWidth = 0; }
-    t[el] = { img: im, w: m.w, h: m.h, n: m.n, fps: m.fps, ax: m.ax, ay: m.ay };
+// Auras de tipo AO VIVO (escolha do Vinicius em 2026-12-08: Fogo A, Água A, Grama v1; as tiras do PixelLab foram
+// aposentadas). A forma de cada quadro sai dos moldes de verdade (Sprites.formaAura nos PNG do lote 96, nos 3 portes, nos
+// dois ciclos e nos quadros da ponte, gerados como o build gera: tools/ponte-postura.mjs)
+section('auras de tipo ao vivo (partículas)');
+var PATH_V = require('path'), FS_V = require('fs'), SPV = require('../src/sprites.js');
+var PP_V = require('./ponte-postura.mjs'), PNG_V = require('./png.mjs');
+var DIR96V = PATH_V.join(__dirname, '..', 'assets', 'pixellab', 'novos96'), PEL96V = JSON.parse(FS_V.readFileSync(PATH_V.join(DIR96V, 'pelagem.json'), 'utf8')).moldes;
+var moldesV = {};
+function moldeV(porte) {
+  if (moldesV[porte]) return moldesV[porte];
+  var J = JSON.parse(FS_V.readFileSync(PATH_V.join(DIR96V, 'molde-' + porte + '-lisa.json'), 'utf8')), pel = PEL96V[porte + '-lisa'];
+  var Q = {}, D = { w: J.w, h: J.h, quadros: {} }, foot = 0;
+  ['galope', 'esforco'].forEach(function (c) {
+    for (var i = 0; i < 12; i++) {
+      var d = PNG_V.decodePng(FS_V.readFileSync(PATH_V.join(DIR96V, 'molde-' + porte + '-lisa-' + c + '-' + i + '.png'))), idx = new Uint8Array(J.w * J.h);
+      for (var k = 0; k < idx.length; k++) idx[k] = d.rgba[k * 4 + 3] < 128 ? 0 : Math.round(d.rgba[k * 4] / 25);
+      var q = pel.quadros[c + '-' + i], a = J.ancoras[c + '-' + i];
+      Q[c + '-' + i] = { idx: idx, j: q.j, ancora: a };
+      D.quadros[c + '-' + i] = { idx: idx, j: q.j, rot: PP_V.rotulosDe(q.rot, J.w * J.h) };
+      foot = Math.max(foot, a.footY);
+    }
   });
-  return t;
+  var P = PP_V.pontesDoMolde(D);
+  PP_V.SENTIDOS.forEach(function (s) { P[s].forEach(function (q, k) { Q['ponte-' + s + '-' + k] = { idx: q.idx, j: q.j, ancora: q.ancora }; }); });
+  return (moldesV[porte] = { J: J, Q: Q, foot: foot });
 }
-function auraTira(el, x, y, S, t, red) {
+var formasV = {};
+function formaV(porte, chave) {
+  var k = porte + '|' + chave;
+  if (formasV[k]) return formasV[k];
+  var M = moldeV(porte), q = M.Q[chave];
+  return (formasV[k] = SPV.formaAura(q.idx, M.J.w, M.J.h, M.foot, q.ancora, q.j));
+}
+var CHAVES_V = [];
+['galope', 'esforco'].forEach(function (c) { for (var i = 0; i < 12; i++) CHAVES_V.push(c + '-' + i); });
+['ida', 'volta'].forEach(function (s) { for (var i = 0; i < 5; i++) CHAVES_V.push('ponte-' + s + '-' + i); });
+// a "viva" que a tela monta para um cavalo cujo molde tem o canto em (ox, oy) (S = 1: célula = 2 px = o grão)
+function vivaV(porte, chave, o) {
+  o = o || {};
+  var G = formaV(porte, chave), M = moldeV(porte), ox = o.ox != null ? o.ox : 300, oy = o.oy != null ? o.oy : 200;
+  var ciclo = /^esforco/.test(chave) ? 'esforco' : 'galope', q = +chave.split('-').pop();
+  return {
+    forma: { G: G, ox: ox, oy: oy + G.off, cel: 2, pe: oy + M.foot + 1, F: 12, GF: 6, fase: (q % 12) + 0.5, nome: porte, estado: ciclo, ciclo: ciclo,
+      em: function (d) { return formaV(porte, ciclo + '-' + (((Math.floor(q - d) % 12) + 12) % 12)); },
+      pousos: function (fq) { return fq % 3 === 0 ? [G.cw >> 1, (G.cw >> 1) - 8] : []; } },
+    vChao: o.vChao != null ? o.vChao : 190, taxa: o.taxa != null ? o.taxa : 13, nivel: o.nivel || 0, cam: o.cam != null ? o.cam : 1001,
+    max: o.max != null ? o.max : FX.AURA_VIVA.porCavalo, semente: o.semente || 0, usadas: 0
+  };
+}
+function desenhaV(el, V, t, red) {
   var c = ctxFalso(), antes = Math.random;
   Math.random = function () { throw new Error('Math.random na aura'); };
-  try { c.ok = FX.drawTypeAura(c, el, x, y, S, t, red); } finally { Math.random = antes; }
+  try {
+    FX.resetStats(true);
+    c.ok = FX.drawTypeAura(c, el, 0, 0, FX.GRAO, t, !!red, V);
+    c.tras = c.rects.length; c.nTras = FX._stats.particulasAura;
+    c.nFrente = FX.drawTypeAuraFrente(c, el, V, t, !!red);
+    c.part = FX._stats.particulasAura;
+  } finally { Math.random = antes; }
   return c;
 }
-test('aura em tira: um drawImage por cavalo, quadro ⌊t·fps⌋ mod n, escala inteira, pé no meio do cavalo e nos cascos', function () {
-  FX.setAuras(tabFalsa(true));
-  try {
-    var x = 300, feetY = 400, pos = FX.auraNoCavalo(AN96, x, feetY, FX.GRAO), meio = x + (AN96.rear[0] + AN96.nose[0]) / 2;
-    ['fogo', 'agua', 'grama'].forEach(function (el) {
-      var m = MAN_AURAS[el], vistos = {};
-      for (var t = 0; t < 2; t += 0.037) {
-        FX.resetStats(true);
-        var c = auraTira(el, pos.x, pos.y, pos.escala, t, false);
-        assert.strictEqual(c.ok, true, el);
-        assert.strictEqual(c.rects.length, 0, el + ': nada de fillRect com a tira');
-        assert.strictEqual(c.imgs.length, 1, el + ': um drawImage');
-        assert.strictEqual(FX._stats.auras, 1); assert.strictEqual(FX._stats.aurasTira, 1);
-        var a = c.imgs[0].args, q = Math.floor(t * m.fps) % m.n;
-        assert.strictEqual(FX.quadroDaTira(FX._tirasAura[el], t), q);
-        assert.deepStrictEqual(a.slice(1, 5), [q * m.w, 0, m.w, m.h], el + ' t=' + t.toFixed(3) + ': o quadro ' + q);
-        assert.deepStrictEqual(a.slice(7, 9), [m.w * pos.escala, m.h * pos.escala], el + ': escala inteira (o grão)');
-        a.slice(1, 9).forEach(function (v) { assert.ok(Number.isInteger(v), el + ': coordenada inteira ' + v); });
-        assert.ok(Math.abs(a[5] + m.ax * pos.escala - meio) <= 1, el + ': o pé no meio entre garupa e focinho');
-        assert.strictEqual(a[6] + m.ay * pos.escala, feetY, el + ': o pé na linha dos cascos');
-        vistos[q] = 1;
+var R64V = {}; Object.keys(R64).forEach(function (h) { R64V['#' + h] = 1; });
+test('ao vivo: só fillRect de cor da Resurrect 64, opacos, em células inteiras do grão (o fogo e a água presos ao cavalo, a grama ao chão)', function () {
+  ['fogo', 'agua', 'grama'].forEach(function (el) {
+    ['esguio', 'padrao', 'robusto'].forEach(function (porte) {
+      [0, 0.41, 1.37, 2.9].forEach(function (t) {
+        var V = vivaV(porte, 'galope-' + Math.floor(t * 5) % 12, { nivel: t > 2 ? 1 : 0 }), c = desenhaV(el, V, t);
+        assert.strictEqual(c.ok, true);
+        assert.strictEqual(c.imgs.length, 0, el + ': nada de drawImage');
+        assert.ok(c.rects.length > 0, el + ' ' + porte + ' t=' + t + ': desenhou');
+        c.rects.forEach(function (r) {
+          assert.ok(R64V[r.cor], el + ': cor fora da R64 ' + r.cor);
+          assert.strictEqual(r.a, 1, el + ': alfa binário');
+          [r.x, r.y, r.w, r.h].forEach(function (v) { assert.ok(Number.isInteger(v), el + ': coordenada inteira ' + v); });
+          assert.ok(r.w % FX.GRAO === 0 && r.h === FX.GRAO, el + ': célula do grão ' + JSON.stringify(r));
+          var x0 = el === 'grama' ? r.x + V.cam : r.x - V.forma.ox;
+          assert.strictEqual(((x0 % FX.GRAO) + FX.GRAO) % FX.GRAO, 0, el + ': fora da grade ' + JSON.stringify(r));
+          assert.strictEqual(((r.y - V.forma.oy) % FX.GRAO + FX.GRAO) % FX.GRAO, 0, el + ': fora da grade em y');
+        });
+      });
+    });
+  });
+});
+test('ao vivo: determinístico (hash da partícula, relógio e fase do galope, sem Math.random) e anima', function () {
+  ['fogo', 'agua', 'grama'].forEach(function (el) {
+    var a = desenhaV(el, vivaV('padrao', 'galope-3'), 5.55), b = desenhaV(el, vivaV('padrao', 'galope-3'), 5.55), c = desenhaV(el, vivaV('padrao', el === 'grama' ? 'galope-4' : 'galope-3'), 5.62);   // (a grama anda com a fase do galope)
+    assert.deepStrictEqual(a.rects, b.rects, el + ': o mesmo instante, o mesmo desenho');
+    assert.notDeepStrictEqual(a.rects, c.rects, el + ': o desenho anda');
+    var r1 = desenhaV(el, vivaV('padrao', 'galope-3', { semente: 1 }), 5.55);
+    assert.notDeepStrictEqual(a.rects, r1.rects, el + ': cada raia com o seu sorteio');
+  });
+});
+test('ao vivo: agrupado por cor (um fillStyle por cor, corridas da mesma cor juntas) e as partículas contadas', function () {
+  ['fogo', 'agua'].forEach(function (el) {
+    var c = desenhaV(el, vivaV('robusto', 'esforco-5', { nivel: 1 }), 3.3), vistas = [], troca = 0;
+    c.rects.slice(0, c.tras).forEach(function (r, i) { if (!i || r.cor !== c.rects[i - 1].cor) { troca++; vistas.push(r.cor); } });
+    assert.strictEqual(troca, new Set(vistas).size, el + ': cada cor uma vez só');
+    assert.ok(c.nTras > 5, el + ': partículas ' + c.nTras);
+    assert.ok(FX._stats.auraRects >= c.tras, 'auraRects');
+  });
+});
+test('ao vivo: os brilhos da Água (camada da frente) só no pelo, longe do jóquei, da sela e do contorno, nunca nas patas', function () {
+  var total = 0;
+  ['esguio', 'padrao', 'robusto'].forEach(function (porte) {
+    var M = moldeV(porte), w = M.J.w, h = M.J.h;
+    CHAVES_V.forEach(function (chave) {
+      var G = formaV(porte, chave), idx = M.Q[chave].idx;
+      for (var i = 0; i < G.brilho.length; i += 2) {
+        var cx = G.brilho[i], cy = G.brilho[i + 1];
+        assert.ok(cy < G.cy + 2, porte + ' ' + chave + ': brilho abaixo do corpo (patas) em ' + cx + ',' + cy);
+        for (var py = G.off + 2 * cy - 6; py < G.off + 2 * cy + 8; py++) for (var px = 2 * cx - 6; px < 2 * cx + 8; px++) {
+          if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          var v = idx[py * w + px], dentro = px >= 2 * cx && px < 2 * cx + 2 && py >= G.off + 2 * cy && py < G.off + 2 * cy + 2;
+          if (dentro) assert.ok(v >= 2 && v <= 4, porte + ' ' + chave + ': brilho sobre o papel ' + v + ' (só pelagem e crina)');
+          assert.ok(v < 7, porte + ' ' + chave + ': brilho a menos de 4 células do jóquei/sela (papel ' + v + ')');
+        }
+        total++;
       }
-      assert.strictEqual(Object.keys(vistos).length, m.n, el + ': passa pelos ' + m.n + ' quadros');
-      // determinístico e sem sorteio: o mesmo t, o mesmo quadro; t negativo não quebra
-      assert.deepStrictEqual(auraTira(el, 0, 0, 2, 5.55, false).imgs, auraTira(el, 0, 0, 2, 5.55, false).imgs);
-      var neg = auraTira(el, 0, 0, 2, -0.3, false).imgs[0].args[1];
-      assert.ok(neg >= 0 && neg < m.n * m.w, el + ': t negativo dá um quadro válido');
+      // e o que a frente desenha sai só dessas células
+      [0.3, 1.1, 2.6].forEach(function (t) {
+        var V = vivaV(porte, chave, { nivel: 1 }), c = ctxFalso(), ok = {};
+        for (var k = 0; k < G.brilho.length; k += 2) ok[G.brilho[k] + ',' + G.brilho[k + 1]] = 1;
+        FX.drawTypeAuraFrente(c, 'agua', V, t, false);
+        c.rects.forEach(function (r) {
+          assert.strictEqual(r.cor, '#ffffff');
+          for (var x = r.x; x < r.x + r.w; x += 2) assert.ok(ok[(x - V.forma.ox) / 2 + ',' + (r.y - V.forma.oy) / 2], 'brilho fora do pelo ' + JSON.stringify(r));
+        });
+      });
     });
-  } finally { FX.setAuras({}); FX.resetStats(true); }
+  });
+  assert.ok(total > 300, 'há brilhos possíveis nos quadros (' + total + ')');
+  ['fogo', 'grama'].forEach(function (el) { assert.strictEqual(FX.drawTypeAuraFrente(ctxFalso(), el, vivaV('padrao', 'galope-0'), 1, false), 0, el + ': sem camada da frente'); });
 });
-test('aura em tira: movimento reduzido, tira carregando ou tipo sem tira caem no desenho por código', function () {
-  FX.setAuras(tabFalsa(true));
-  try {
-    ['fogo', 'agua', 'grama'].forEach(function (el) {
-      var r = auraTira(el, 100, 60, 2, 1.2, true);
-      assert.strictEqual(r.imgs.length, 0, el + ': reduzido sem tira'); assert.ok(r.rects.length >= 2 && r.rects.length <= 8, el + ': só o contorno');
-    });
-    FX.setAuras({ fogo: tabFalsa(true).fogo, neutro: tabFalsa(true).agua, agua: { img: imgFalsa(8, 8), w: 0, h: 8, n: 1, fps: 1, ax: 0, ay: 0 } });
-    assert.deepStrictEqual(Object.keys(FX._tirasAura), ['fogo'], 'só elementos com aura e tiras válidas');
-    assert.strictEqual(auraTira('agua', 100, 60, 2, 1, false).imgs.length, 0, 'água sem tira: por código');
-    assert.ok(auraTira('agua', 100, 60, 2, 1, false).rects.length > 4);
-    FX.setAuras(tabFalsa(false));
-    var c = auraTira('fogo', 100, 60, 2, 1, false);
-    assert.strictEqual(c.imgs.length, 0, 'imagem ainda carregando: por código'); assert.ok(c.rects.length > 4);
-    assert.strictEqual(FX.drawTypeAura(ctxFalso(), 'neutro', 0, 0, 2, 0, false), false);
-  } finally { FX.setAuras({}); FX.resetStats(true); }
-});
-// as tiras de verdade: Resurrect 64, alfa binário, o tamanho do manifesto e nada acima do teto nem abaixo do piso
-var TIRAS = {};
-['fogo', 'agua', 'grama'].forEach(function (el) { TIRAS[el] = pngPx(require('path').join(DIR_AURAS, el + '.png')); });
-function linhasOpacas(el, q) {
-  var m = MAN_AURAS[el], c = TIRAS[el], W = c.w || c.width, ys = [];
-  for (var y = 0; y < m.h; y++) for (var x = q * m.w; x < (q + 1) * m.w; x++) if (c.px[(y * W + x) * 4 + 3]) { ys.push(y); break; }
-  return ys;
-}
-test('tiras das auras: tamanho do manifesto, só Resurrect 64, alfa binário, dentro do teto e do piso', function () {
-  ['fogo', 'agua', 'grama'].forEach(function (el) {
-    var m = MAN_AURAS[el], c = TIRAS[el], W = c.w || c.width, H = c.h || c.height, fora = {}, parcial = 0;
-    assert.strictEqual(W, m.w * m.n, el + ': largura = n quadros'); assert.strictEqual(H, m.h, el + ': altura');
-    for (var i = 0; i < c.px.length; i += 4) {
-      if (c.px[i + 3] && c.px[i + 3] !== 255) parcial++;
-      if (c.px[i + 3]) { var h = [c.px[i], c.px[i + 1], c.px[i + 2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); if (!R64[h]) fora[h] = 1; }
+test('ao vivo: a Grama fica no chão (tufos de até 5 células, bem abaixo do jóquei) e o Fogo nasce do contorno de cima', function () {
+  ['esguio', 'padrao', 'robusto'].forEach(function (porte) {
+    var M = moldeV(porte), minSela = 1e9;
+    CHAVES_V.forEach(function (ch) { minSela = Math.min(minSela, M.Q[ch].ancora.footY - M.Q[ch].ancora.saddle[1]); });
+    for (var t = 0; t < 3; t += 0.13) {
+      var V = vivaV(porte, 'galope-' + Math.floor(t * 9) % 12, { nivel: 1 }), c = desenhaV('grama', V, t);
+      c.rects.forEach(function (r) {
+        assert.ok(V.forma.pe - r.y <= 6 * FX.GRAO, porte + ': grama a ' + (V.forma.pe - r.y) + ' px do chão');
+        assert.ok(V.forma.pe - r.y + 10 < minSela, porte + ': grama perto da sela');
+        assert.ok(r.y + r.h <= V.forma.pe, porte + ': grama abaixo da linha dos cascos');
+      });
     }
-    assert.strictEqual(parcial, 0, el + ': alfa binário'); assert.deepStrictEqual(Object.keys(fora), [], el + ': cores fora da Resurrect 64');
-    for (var q = 0; q < m.n; q++) {
-      var ys = linhasOpacas(el, q);
-      assert.ok(ys.length, el + ' quadro ' + q + ' vazio');
-      assert.ok(m.ay - ys[0] <= MAN_AURAS.teto[el], el + ' quadro ' + q + ': sobe ' + (m.ay - ys[0]) + ' px acima dos cascos (teto ' + MAN_AURAS.teto[el] + ')');
-      assert.ok(ys[ys.length - 1] - m.ay <= 2, el + ' quadro ' + q + ': desce ' + (ys[ys.length - 1] - m.ay) + ' px abaixo dos cascos');
-    }
-  });
-});
-test('tiras das auras: nunca sobem até o jóquei, nos 3 portes, nos dois ciclos (e na ponte, que fica entre eles)', function () {
-  // a sela (onde o jóquei senta; as botas descem até ~10 px abaixo dela) acima da linha dos cascos, em px da pista, em
-  // todo quadro de galope e de esforço dos moldes de 96 (a ponte de postura interpola entre os dois ciclos: fica no meio)
-  var DIRM = require('path').join(__dirname, '..', 'assets', 'pixellab', 'novos96'), BOTA = 10, minSela = 1e9;
-  ['esguio', 'padrao', 'robusto'].forEach(function (p) {
-    var J = JSON.parse(require('fs').readFileSync(require('path').join(DIRM, 'molde-' + p + '-lisa.json'), 'utf8')), n = 0;
-    Object.keys(J.ancoras).forEach(function (k) {
-      if (!/^(galope|esforco)-\d+$/.test(k)) return;
-      var a = J.ancoras[k]; n++; minSela = Math.min(minSela, a.footY - a.saddle[1]);
+    CHAVES_V.forEach(function (ch) {
+      var G = formaV(porte, ch);
+      assert.ok(G.nEmite > 10, porte + ' ' + ch + ': de onde as chamas nascem');
+      for (var i = 0; i < G.nEmite * 2; i += 2) assert.ok(G.anel[i + 1] < G.cy - 1 && !G.m[G.anel[i + 1] * G.cw + G.anel[i]], 'emissão no contorno de cima');
+      assert.ok(G.gotas.length >= 10, porte + ' ' + ch + ': de onde as gotas saem');
     });
-    assert.strictEqual(n, 24, p + ': 12 de galope + 12 de esforço');
   });
-  ['fogo', 'agua', 'grama'].forEach(function (el) {
-    var topo = MAN_AURAS.teto[el] * FX.GRAO;
-    assert.ok(topo + BOTA < minSela, el + ': a aura sobe até ' + topo + ' px; o jóquei começa a ' + (minSela - BOTA));
-  });
-  // a grama em especial: as folhas (que subiam até 67 px do efeito) ficam abaixo da barriga — metade da altura da sela
-  var maxG = 0; for (var q = 0; q < MAN_AURAS.grama.n; q++) maxG = Math.max(maxG, MAN_AURAS.grama.ay - linhasOpacas('grama', q)[0]);
-  assert.ok(maxG * FX.GRAO <= minSela / 2, 'grama: folhas até ' + maxG * FX.GRAO + ' px, sela a ' + minSela);
 });
-test('pista: todas as auras de tipo antes do primeiro cavalo (nunca cobrem patas, jóquei nem o cavalo de outra raia)', function () {
-  var g = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'game.js'), 'utf8');
+test('ao vivo: intensidade menor no cruzeiro que no esforço, e a ponte no meio', function () {
+  ['fogo', 'agua', 'grama'].forEach(function (el) {
+    var soma = [0, 0, 0];
+    [0, 0.5, 1].forEach(function (nv, k) {
+      for (var t = 0; t < 4.8; t += 0.1) soma[k] += desenhaV(el, vivaV('padrao', 'galope-' + Math.floor(t * 7) % 12, { nivel: nv }), t).part;
+    });
+    assert.ok(soma[0] < soma[1] && soma[1] < soma[2], el + ': cruzeiro ' + soma[0] + ', ponte ' + soma[1] + ', esforço ' + soma[2]);
+  });
+});
+test('ao vivo: orçamento — com 8 cavalos de aura, ≤ 150 partículas por quadro no total (o jogador com a cota cheia)', function () {
+  var cot = FX.cotasAura([false, false, false, false, false, false, true, false]);
+  assert.strictEqual(cot[6], FX.AURA_VIVA.porCavalo);
+  assert.ok(cot.reduce(function (a, b) { return a + b; }, 0) <= FX.AURA_VIVA.orcamento, JSON.stringify(cot));
+  assert.deepStrictEqual(FX.cotasAura([true]), [FX.AURA_VIVA.porCavalo]);
+  var pior = 0, els = ['agua', 'fogo', 'agua', 'grama', 'agua', 'fogo', 'agua', 'agua'], portes = ['esguio', 'padrao', 'robusto'];
+  for (var t = 0; t < 6; t += 0.07) {
+    var soma = 0;
+    for (var j = 0; j < 8; j++) {
+      var V = vivaV(portes[j % 3], 'esforco-' + (j * 5 + Math.floor(t * 9)) % 12, { nivel: 1, max: cot[j], semente: j });
+      soma += desenhaV(els[j], V, t + j * 0.37).part;
+      assert.ok(V.usadas <= cot[j], 'a cota de cada cavalo');
+    }
+    pior = Math.max(pior, soma);
+  }
+  assert.ok(pior <= FX.AURA_VIVA.orcamento && pior > 60, 'pior quadro: ' + pior + ' partículas');
+  // um cavalo só, sem corte: a cota cheia nunca passa
+  for (var t2 = 0; t2 < 4; t2 += 0.05) assert.ok(desenhaV('agua', vivaV('robusto', 'esforco-' + Math.floor(t2 * 9) % 12, { nivel: 1 }), t2).part <= FX.AURA_VIVA.porCavalo);
+});
+test('ao vivo: movimento reduzido fica no contorno parado de antes (sem partículas, sem a camada da frente)', function () {
+  ['fogo', 'agua', 'grama'].forEach(function (el) {
+    var a = desenhaV(el, vivaV('padrao', 'galope-2'), 0.5, true), b = desenhaV(el, vivaV('padrao', 'galope-9'), 3.1, true);
+    assert.deepStrictEqual(a.rects, b.rects, el + ': parado');
+    assert.ok(a.rects.length >= 2 && a.rects.length <= 8, el + ': só o contorno');
+    assert.strictEqual(a.part, 0); assert.strictEqual(a.nFrente, 0);
+  });
+});
+test('pista: as auras antes do primeiro cavalo; a camada da frente logo depois do próprio cavalo (nunca no jóquei, no VOCÊ nem em outro cavalo)', function () {
+  var g = FS_V.readFileSync(PATH_V.join(__dirname, '..', 'src', 'game.js'), 'utf8');
   var passo1 = g.indexOf('// 1º passo: a geometria de cada cavalo'), passo2 = g.indexOf('// 2º passo: cada cavalo e o que é dele');
   assert.ok(passo1 > 0 && passo2 > passo1, 'os dois passos do desenho dos cavalos');
   var aura = g.indexOf('FX.drawTypeAura(ctx', passo1), cavalo = g.indexOf('SP.drawHorse(ctx, x, y, cavalo)', passo2);
@@ -4081,6 +4158,18 @@ test('pista: todas as auras de tipo antes do primeiro cavalo (nunca cobrem patas
   assert.strictEqual(g.slice(0, passo1).indexOf('SP.drawHorse(ctx, x, y, cavalo)'), -1, 'nenhum cavalo antes das auras');
   assert.strictEqual(g.indexOf('FX.drawTypeAura(', aura + 1), -1, 'só uma chamada de aura');
   assert.strictEqual(g.slice(passo1, passo2).indexOf('SP.drawHorse'), -1, 'nenhum cavalo no 1º passo');
+  var frente = g.indexOf('FX.drawTypeAuraFrente(ctx', passo2), marca = g.indexOf("FX._stats.ordemContato.push('h' + j)", passo2);
+  assert.ok(frente > cavalo && frente < marca, 'a frente logo depois do próprio cavalo, antes do resto da raia');
+  assert.strictEqual(g.indexOf('FX.drawTypeAuraFrente(', frente + 1), -1, 'só uma chamada da frente');
+  assert.ok(g.indexOf('youTag = {', passo2) > frente && g.indexOf('box(yb.x, yb.y', passo2) > frente, 'o VOCÊ por cima');
+  assert.ok(/FX\.cotasAura\(/.test(g.slice(passo1, passo2)), 'as cotas do orçamento antes de desenhar');
+});
+test('tiras do PixelLab aposentadas: fora do build e dos assets do jogo; os brutos ficam no raw', function () {
+  var raiz = PATH_V.join(__dirname, '..');
+  assert.ok(!FS_V.existsSync(PATH_V.join(raiz, 'assets', 'arte', 'auras')), 'assets/arte/auras saiu');
+  assert.strictEqual(FS_V.readFileSync(PATH_V.join(raiz, 'build.mjs'), 'utf8').indexOf('__AURAS'), -1, 'o build não embute tiras');
+  assert.ok(!/setAuras|__AURAS/.test(FS_V.readFileSync(PATH_V.join(raiz, 'src', 'game.js'), 'utf8')), 'o jogo não carrega tiras');
+  ['aura-fogo.png', 'aura-agua.png', 'aura-grama.png', 'auras.json'].forEach(function (a) { assert.ok(FS_V.existsSync(PATH_V.join(ARTE, 'raw', 'piloto-cerrado', a)), a + ' no raw'); });
 });
 test('auraNoCavalo: com as âncoras de qualquer quadro (galope, esforço, ponte) o pé fica no meio do corpo e nos cascos', function () {
   [{ rear: [4, 48], nose: [117, 37] }, { rear: [10, 48], nose: [115, 28] }, { rear: [7.5, 45], nose: [118.5, 30] }].forEach(function (an) {

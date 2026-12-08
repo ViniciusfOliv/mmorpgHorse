@@ -204,13 +204,19 @@
  *     de 2×2 com sombra escura e um pixel verde, subindo atrás; Água = onda alta atrás
  *     do casco de trás (crista que sobe e desce, espuma), marolas e gotas. No máximo 30 fillRect (AURA.max).
  *     Elemento sem skill de tipo (neutro, geral, desconhecido): false, nada desenhado.
- *     Tira (piloto PixelLab no Cerrado, 2026-12-08): com a tira do tipo carregada (RaceFx.setAuras) e fora do
- *     reduzido, a aura é UM drawImage do quadro quadroDaTira(tira, t) = ⌊t · fps⌋ mod n (só do relógio), em escala inteira
- *     (escala = o grão), com o pé da tira (ax, ay) no meio entre garupa e focinho, na linha dos cascos; conta em
- *     _stats.aurasTira. As tiras não sobem mais que o teto delas acima dos cascos (bem abaixo do jóquei) e a tela desenha
- *     TODAS as auras antes do primeiro cavalo: nenhuma cobre patas, cascos, jóquei nem o cavalo de outra raia.
- *   RaceFx.setAuras({ el: { img, w, h, n, fps, ax, ay } }) — as tiras (window.__AURAS do build; a tela cria as Image).
- *   RaceFx.quadroDaTira(tira, t) -> o quadro (0..n−1) da tira no instante t.
+ *     Ao vivo (escolha do Vinicius em 2026-12-08; aposentou as tiras do PixelLab): com viva = { forma (Sprites.auraDoCavalo
+ *     do quadro que vai ser desenhado), vChao (px do canvas por segundo de t que o chão anda sob o cavalo), taxa (fase do
+ *     galope, no ciclo do código, por segundo de t), nivel (0 cruzeiro … 1 esforço; a ponte no meio), cam (px que a câmera
+ *     andou: a grama presa ao chão), max (a cota de partículas, cotasAura), semente (a raia) } e fora do reduzido, a aura
+ *     são partículas no grão das auras (célula = 2 px do molde): Fogo A (chaminhas do contorno de cima, borda que tremula),
+ *     Água A (gotas da garupa, da crina, da cauda e dos cascos em apoio, risco, arco e respingo no chão) e Grama v1 (tufo
+ *     por pisada e trilha clara presa ao chão). Só fillRect de cor sólida da R64 agrupados por cor; conta em
+ *     _stats.aurasVivas, _stats.particulasAura e _stats.auraRects; viva.usadas = as partículas da camada de trás.
+ *   RaceFx.drawTypeAuraFrente(ctx, elemento, viva, t, reduzido) -> partículas: a camada da frente, logo depois do próprio
+ *     cavalo (só a Água: os brilhos do pelo molhado, no topo do dorso, da garupa e do pescoço, nunca no jóquei, na sela ou
+ *     no contorno); dentro da mesma cota (viva.max − viva.usadas).
+ *   RaceFx.cotasAura(lista) -> [cota]: lista[j] = é o cavalo do jogador; o jogador até AURA_VIVA.porCavalo (50), os rivais
+ *     dividem o resto de AURA_VIVA.orcamento (150 partículas por quadro, guia §9) por igual.
  *   RaceFx.drawNature(ctx, o) — natureza por clima, função de o.t (segundos reais), do índice e da seed
  *     (nada sorteado com estado). o = { weather, wind, t, W, H, P, laneTop, trackBottom, reduced, seed,
  *     cam, camada, lift, surface }: W×H e P em px do canvas; cam = px que a câmera andou (respingos presos ao chão);
@@ -931,7 +937,7 @@
     return { pingos: 0, respingos: 0, relampago: 0, raios: 0, calor: 0, nevoa: 0, nevoaFrente: 0, sombras: 0, folhas: 0, poeiraCascos: 0 };
   }
   var stats = { dados: 0, faixaDado: false, faixaDadoLinhas: [], faixaDadoCaixa: null, baloes: 0, particulas: 0, msQuadro: 0, quadros: 0, placas: [], faixaSkill: '', caixasBaloes: [], caixasCavalos: [], caixasEtiquetas: [],
-    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, aurasTira: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
+    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, aurasVivas: 0, particulasAura: 0, auraRects: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
     ordemContato: [], cascoCoberto: null, cascoJogador: null };
   var JANELA_MS = 60, amostras = [], somaMs = 0, intervalos = [], ultimoQuadro = null;
   // intervalo real entre quadros (mediana e p95 da janela), calculado só quando alguém lê
@@ -942,7 +948,7 @@
   } });
   function beginFrame() {
     stats.dados = 0; stats.faixaDado = false; stats.faixaDadoLinhas = []; stats.faixaDadoCaixa = null; stats.baloes = 0; stats.particulas = 0; stats.placas = []; stats.faixaSkill = ''; stats.caixasBaloes = []; stats.caixasCavalos = []; stats.caixasEtiquetas = [];
-    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.aurasTira = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
+    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.aurasVivas = 0; stats.particulasAura = 0; stats.auraRects = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
     stats.ordemContato = []; stats.cascoCoberto = null; stats.cascoJogador = null;
   }
   function endFrame(ms, agora) {
@@ -1456,39 +1462,276 @@
   // (x, y) = canto do sprite em px do canvas (o mesmo de Sprites.drawHorse), escala = px do canvas por pixel
   // de arte, t = relógio (segundos de apresentação; a tela soma um deslocamento por raia). Em reduzido, só o
   // contorno. true se desenhou (e conta em _stats.auras); elemento sem skill de tipo: false, nada desenhado.
-  // Tiras das auras (piloto PixelLab no Cerrado, 2026-12-08; window.__AURAS do build, prototype/assets/arte/auras/): a aura
-  // de cada tipo vira uma tira animada (PixelLab /vfx, quantizada na Resurrect 64 e ajustada em tools/arte-piloto-cerrado.mjs),
-  // no lugar dos retângulos por código. setAuras({ el: { img, w, h, n, fps, ax, ay } }): img = a tira (n quadros w × h lado a
-  // lado), (ax, ay) = o pé do cavalo na tira (o meio entre garupa e focinho, na linha dos cascos), em pixels do efeito. Tipo
-  // sem tira (ou com a imagem ainda carregando) e o movimento reduzido ficam no desenho por código.
-  var tirasAura = {};
-  function setAuras(m) {
-    tirasAura = {};
-    Object.keys(m || {}).forEach(function (el) {
-      var A = m[el];
-      if (!Object.prototype.hasOwnProperty.call(AURA_DESENHO, el) || !A || !A.img) return;
-      if (!(A.w > 0 && A.h > 0 && A.n > 0 && A.fps > 0) || !isFinite(A.ax) || !isFinite(A.ay)) return;
-      tirasAura[el] = { img: A.img, w: A.w | 0, h: A.h | 0, n: A.n | 0, fps: +A.fps, ax: A.ax | 0, ay: A.ay | 0 };
-    });
+  // Auras de tipo AO VIVO (escolha do Vinicius em 2026-12-08, a partir dos esboços procedurais: Fogo A "chaminhas", Água A
+  // "molhado e gotas" — os dois discretos — e Grama v1 "trilha que brota"; aposentam as tiras do PixelLab). Partículas
+  // desenhadas a cada quadro no grão das auras (célula = 2 px do molde = FX.GRAO px da pista), a partir da forma do quadro
+  // do molde que está na tela (Sprites.auraDoCavalo: silhueta, anel em volta dela, topo do pelo, juntas, cascos em apoio).
+  // Nada sorteado com estado: cada partícula i nasce no laço de AURA_VIVA.N quadros do esboço (15 q/s) pelo hash dela e da
+  // raia, e a idade sai do relógio; o ponto de onde nasce é a forma do quadro do molde de quando nasceu (a fase do galope
+  // menos a idade × a cadência). O que fica no ar anda para trás em relação ao cavalo (escala pela velocidade do chão); o
+  // que toca o chão (respingo, tufo, trilha) fica preso a ele, na velocidade real da pista (viva.vChao). Intensidade: o
+  // ganho vai do cruzeiro ao esforço pelo nível da postura (0 a 1; a ponte fica no meio). Cada célula é pintada numa grade
+  // (a última por cima, como nos esboços) e a grade sai em fillRect agrupados por cor, com as células vizinhas da mesma cor
+  // numa linha juntas. Orçamento (guia §9): ≤ AURA_VIVA.orcamento partículas por quadro somando todos os cavalos
+  // (cotasAura: o jogador até porCavalo; os rivais dividem o resto por igual, com a densidade das emissões reduzida na
+  // mesma proporção). Contam como partícula: chaminha, gota, respingo, brilho, tufo e terrão; a borda das chamas e a trilha
+  // da grama são faixas (fillRect, sem contar).
+  var AURA_VIVA = {
+    qps: 15, N: 24,
+    esq: 66, dir: 14, cima: 26, baixo: 4,
+    orcamento: 150, porCavalo: 50, chaoRef: 6,
+    fogo: { np: 72, vida: [6, 12], vx: [1.6, 3.2], vy: [0.4, 1.1], menor: 0.15, ganho: [0.75, 1.15], esperado: 34, borda: 0.42, borda2: 0.55 },
+    // Água: no esboço (72 gotas de 1 célula) ficou sutil demais no celular — 96 gotas por laço, metade delas de 2 × 2, as
+    // pequenas em gota de 1 × 2, risco de 4 células ao soltar, respingo de 5 e brilho um pouco mais frequente
+    agua: { np: 96, vida: [7, 13], vx: [1.6, 3.4], vy: [0.6, 1.6], grav: 0.28, grande: 0.5, brilho: [0.64, 0.58], ganho: [0.75, 1.15], esperado: 50 },
+    grama: { vida: 10, trilha: 46, ganho: [0.85, 1.2], esperado: 24 }
+  };
+  // as cores (Resurrect 64): índice na grade → hex
+  var COR_VIVA = ['', '#fbff86', '#f9c22b', '#f79617', '#fb6b1d', '#e83b3b', '#b33831', '#6e2727', '#ffffff', '#8fd3ff', '#4d9be6', '#91db69', '#cddf6c'];
+  var V_AM = 1, V_OU = 2, V_LJ = 3, V_LR = 4, V_VM = 5, V_VE = 6, V_BR = 7, V_BC = 8, V_AC = 9, V_AZ = 10, V_VC = 11, V_VL = 12;
+  // a chaminha por tamanho: [dx, dy, papel] (0 = ponta, para trás e para cima; 1 = corpo; 2 = núcleo)
+  var CHAMA = [null,
+    [[0, 0, 1]],
+    [[-1, -1, 0], [0, 0, 2], [1, 0, 1], [0, 1, 1]],
+    [[-1, -1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 2], [0, -1, 1], [-1, 0, 1]],
+    [[-2, -2, 0], [-1, -1, 1], [0, -1, 1], [-1, 0, 1], [0, 0, 2], [1, 0, 1], [0, 1, 1], [1, 1, 2], [2, 1, 1], [1, 2, 1], [0, 2, 1], [-2, 0, 0], [0, -2, 0]]];
+  // [ponta, corpo, núcleo] conforme a chaminha envelhece: o núcleo de fbff86 a f9c22b… e a ponta de fb6b1d a b33831
+  var CHAMA_COR = [[V_LR, V_OU, V_AM], [V_VM, V_LJ, V_OU], [V_VE, V_LR, V_LJ], [V_VE, V_VM, V_LR], [V_BR, V_VE, V_VM]];
+  var TUFO_ALT = [2, 3, 4, 5, 5, 5, 4, 3, 2, 1], TUFO_LAMINAS = [[-3, -2], [-1, 0], [1, -1], [3, -2]];
+  var GW = (AURA_VIVA.esq + 64 + AURA_VIVA.dir + 3) & ~3, GH = AURA_VIVA.cima + 48 + AURA_VIVA.baixo;
+  var grade = new Uint8Array(GW * GH), grade32 = new Uint32Array(grade.buffer), corridas = new Int32Array(GW * GH), porCor = new Int32Array(GW * GH), contaCor = new Int32Array(COR_VIVA.length), baseCor = new Int32Array(COR_VIVA.length);
+  var gX = 0, gY = 0, gCel = 2, gR0 = 0, gR1 = -1, gC0 = 0, gC1 = -1;
+  function gradeInicia(x0, y0, cel) { gX = x0; gY = y0; gCel = cel; gR0 = GH; gR1 = -1; gC0 = GW; gC1 = -1; }
+  // pinta a célula (x, y) (células a partir do canto da grade do cavalo; fração arredonda)
+  function pinta(x, y, cor) {
+    var c = Math.round(x) + AURA_VIVA.esq, r = Math.round(y) + AURA_VIVA.cima;
+    if (c < 0 || r < 0 || c >= GW || r >= GH) return;
+    grade[r * GW + c] = cor;
+    if (r < gR0) gR0 = r; if (r > gR1) gR1 = r; if (c < gC0) gC0 = c; if (c > gC1) gC1 = c;
   }
-  function tiraDe(elemento) {
-    var A = Object.prototype.hasOwnProperty.call(tirasAura, elemento) ? tirasAura[elemento] : null;
-    if (!A) return null;
-    var im = A.img;
-    return im.complete === false || !(im.naturalWidth || im.width) ? null : A;
+  function vazia(x, y) {
+    var c = Math.round(x) + AURA_VIVA.esq, r = Math.round(y) + AURA_VIVA.cima;
+    return c < 0 || r < 0 || c >= GW || r >= GH || !grade[r * GW + c];
   }
-  // o quadro da tira no instante t (segundos de apresentação): só do relógio, nada de sorteio
-  function quadroDaTira(A, t) { var q = Math.floor((isFinite(t) ? t : 0) * A.fps) % A.n; return q < 0 ? q + A.n : q; }
-  function drawTypeAura(ctx, elemento, x, y, escala, t, reduzido) {
+  // a grade para o canvas: as corridas de células iguais numa linha, agrupadas por cor (um fillStyle por cor); limpa a grade
+  function gradeDesenha(ctx) {
+    if (gR1 < 0) return 0;
+    var nC = 0, r, c, i, k, W4 = GW >> 2, c4a = gC0 >> 2, c4b = gC1 >> 2;
+    for (k = 0; k < contaCor.length; k++) contaCor[k] = 0;
+    for (r = gR0; r <= gR1; r++) {
+      // de 4 em 4 células (a grade é quase toda vazia); a linha volta a zero no caminho
+      for (var c4 = c4a; c4 <= c4b; c4++) {
+        if (!grade32[r * W4 + c4]) continue;
+        var cFim = (c4 << 2) + 3;
+        for (c = c4 << 2; c <= cFim; c++) {
+          var v = grade[r * GW + c];
+          if (!v) continue;
+          var c0 = c;
+          while (c + 1 < GW && grade[r * GW + c + 1] === v) { c++; }
+          corridas[nC++] = (v << 26) | (r << 16) | (c0 << 8) | (c - c0 + 1);
+          contaCor[v]++;
+          if (c > cFim) { c4 = c >> 2; cFim = (c4 << 2) + 3; }
+        }
+      }
+      grade.fill(0, r * GW + (c4a << 2), r * GW + Math.min(GW, (c4b << 2) + 4 + GW));
+    }
+    // por cor (contagem): um fillStyle por cor, as corridas dela em seguida
+    var soma = 0;
+    for (k = 1; k < contaCor.length; k++) { baseCor[k] = soma; soma += contaCor[k]; }
+    for (i = 0; i < nC; i++) { var cor = corridas[i] >>> 26; porCor[baseCor[cor]++] = corridas[i]; }
+    var ant = 0;
+    for (i = 0; i < nC; i++) {
+      var q = porCor[i], cq = q >>> 26;
+      if (cq !== ant) { ctx.fillStyle = COR_VIVA[cq]; ant = cq; }
+      ctx.fillRect(gX + (((q >>> 8) & 255) - AURA_VIVA.esq) * gCel, gY + (((q >>> 16) & 1023) - AURA_VIVA.cima) * gCel, (q & 255) * gCel, gCel);
+    }
+    stats.auraRects += nC;
+    return nC;
+  }
+  // ruído de valor 2D (suave, sem estado) e o ruído que corre (duas oitavas), como os esboços
+  function hash3(a, b, s) { return hash(Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(s | 0, 1442695041)); }
+  function ruido(X, Y, s) {
+    var ix = Math.floor(X), iy = Math.floor(Y), fx = X - ix, fy = Y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hash3(ix, iy, s), b = hash3(ix + 1, iy, s), c = hash3(ix, iy + 1, s), d = hash3(ix + 1, iy + 1, s);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  }
+  function corre(X, Y, s) { return ruido(X, Y, s) * 0.65 + ruido(X * 2 + 3.1, Y * 2 + 1.7, s + 11) * 0.35; }
+  function hp(i, k, sem) { return hash(Math.imul(i + 1, 2654435761) ^ Math.imul(k + 7, 40503) ^ Math.imul(sem + 3, 2246822519)); }
+  // os sorteios fixos de cada partícula (vida, nascimento, ponto, velocidades…) por raia, calculados uma vez: hpTab(sem)[i·10 + k]
+  var HP_N = 128, hpTabs = {};
+  function hpTab(sem) {
+    var T = hpTabs[sem];
+    if (T) return T;
+    T = new Float32Array(HP_N * 10);
+    for (var i = 0; i < HP_N; i++) for (var k = 0; k < 10; k++) T[i * 10 + k] = hp(i, k, sem);
+    return (hpTabs[sem] = T);
+  }
+  // a borda das chamas muda no ritmo dos esboços (15 q/s): por raia, a última borda calculada (forma e quadro do esboço)
+  // é repetida enquanto os dois não mudam
+  var bordaMemo = {};
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  // cotas por cavalo: lista[j] = true se é o do jogador. O jogador fica com até porCavalo; os rivais dividem o resto
+  function cotasAura(lista) {
+    var A = AURA_VIVA, n = lista.length, eu = lista.indexOf(true), out = [];
+    var minha = eu >= 0 ? Math.min(A.porCavalo, A.orcamento) : 0, rivais = n - (eu >= 0 ? 1 : 0);
+    var cada = rivais ? Math.min(A.porCavalo, Math.floor((A.orcamento - minha) / rivais)) : 0;
+    for (var j = 0; j < n; j++) out.push(lista[j] ? minha : cada);
+    return out;
+  }
+  function spViva() { var SP = sp(); return SP && SP.formaAuraEm ? SP : null; }
+  // a camada de trás (antes de todos os cavalos). Devolve as partículas desenhadas
+  function auraViva(ctx, el, V, t) {
+    var A = AURA_VIVA, P = A[el], f = V.forma, G = f.G, cel = f.cel, SP = spViva();
+    var u = t * A.qps, nv = clamp01(+V.nivel || 0), g = P.ganho[0] + (P.ganho[1] - P.ganho[0]) * nv;
+    var max = V.max >= 0 ? V.max : A.porCavalo, sem = V.semente | 0, n = 0;
+    var vg = (+V.vChao > 0 ? V.vChao : 0) / (cel * A.qps);                                     // células do chão por quadro do esboço
+    var kv = Math.max(0.6, Math.min(1.4, vg / A.chaoRef));
+    var ritmo = +V.taxa > 0 ? V.taxa * f.F / f.GF / A.qps : 0;                                  // quadros do molde por quadro do esboço
+    var dens = Math.min(1, max / P.esperado), N = A.N, T = hpTab(sem), i, k;
+    // (forma.em e forma.pousos: os mesmos dados sem o Sprites, para os testes no Node)
+    function forma(idade) { return ritmo > 0 ? (f.em ? f.em(idade * ritmo) : SP ? SP.formaAuraEm(f, idade * ritmo) : G) || G : G; }
+    if (el === 'grama') {
+      // presa ao chão do mundo: a grade no grão do mundo (a coluna 0 numa célula inteira do chão)
+      var cam = +V.cam || 0, wc = Math.round((f.ox + cam) / cel), gx0 = Math.round(wc * cel - cam), dx0 = (f.ox - gx0) / cel;
+      gradeInicia(gx0, f.oy, cel);
+      var chao = G.chao, x1 = -1, xr = 1e9;
+      for (i = 0; i < G.cascos.length; i++) { x1 = Math.max(x1, G.cascos[i]); xr = Math.min(xr, G.cascos[i]); }
+      if (x1 < 0) { x1 = Math.round(G.cw * 0.55); xr = Math.round(G.cw * 0.3); }
+      // trilha verde clara que se desfaz para trás (sem a faixa escura do esboço). No jogo o gramado já tem pintas 91db69:
+      // a linha da trilha vai no tom mais claro (cddf6c) e as pintas de cima no 91db69
+      // cheia entre os cascos no chão e se desfazendo nas Lt células atrás do casco de trás
+      var Lt = Math.round(P.trilha * g);
+      for (var x = x1; x >= xr - Lt; x--) {
+        var kk = Math.max(0, xr - x) / Lt, wx = (wc + x) / 3;
+        if (ruido(wx, 0.5, 31) > 0.25 + 0.7 * kk) pinta(x, chao, V_VL);
+        if (ruido(wx, 2.5, 32) > 0.55 + 0.45 * kk) pinta(x, chao - 1, V_VC);
+      }
+      // um tufo por pisada (os pousos do ciclo, Sprites.pousosAura): cresce, deita para trás com o vento e murcha
+      // a vida do tufo encolhe quando o chão corre mais que o dos esboços (6 células por quadro): ele fica nos mesmos ~60
+      // células atrás do casco em vez de sumir longe do cavalo; a forma (cresce, deita, murcha) segue a idade relativa
+      var vida = P.vida * g * Math.max(0.5, Math.min(1, A.chaoRef / Math.max(vg, 1e-6)));
+      if (ritmo > 0 && (SP || f.pousos)) for (var fq = 0; fq < f.F && n < max; fq++) {
+        var ps = f.pousos ? f.pousos(fq) : SP.pousosAura(f, fq);
+        if (!ps.length) continue;
+        var d0 = ((f.fase - fq) % f.F + f.F) % f.F;
+        for (var vez = 0; n < max; vez++) {
+          var a = (d0 + vez * f.F) / ritmo;
+          if (a >= vida) break;
+          for (var h = 0; h < ps.length && n < max; h++) {
+            var tx = ps[h] + dx0 - vg * a, sd = fq * 7 + h * 13 + sem, ai = Math.floor(a * 10 / vida);
+            if (hp(sd, 4, sem) > Math.min(1, g) * dens) continue;   // no cruzeiro (e no corte do orçamento) pula alguns tufos
+            var alt = TUFO_ALT[Math.min(ai, 9)], deita = ai >= 4 ? 1 : 0;
+            for (var l = 0; l < 4; l++) {
+              var ldx = TUFO_LAMINAS[l][0], hh = alt + TUFO_LAMINAS[l][1];
+              for (var yy = 0; yy < hh; yy++) {
+                var topo = yy === hh - 1;
+                pinta(tx + ldx - (deita && yy >= 2 ? 1 : 0), chao - yy, topo ? ((sd + ldx + 3) % 3 === 0 ? V_AM : V_VL) : yy === 0 ? V_VC : V_VL);
+              }
+            }
+            n++;
+            if (ai <= 1 && n < max) { pinta(tx - 2 - ai, chao - 2 - ai, V_VL); pinta(tx + 2, chao - 3, V_VC); n++; }
+          }
+        }
+      }
+      gradeDesenha(ctx);
+      return n;
+    }
+    gradeInicia(f.ox, f.oy, cel);
+    if (el === 'fogo') {
+      // a borda de 1 célula que tremula na metade de cima (a chaminha nasce do corpo)
+      var uq = Math.floor(u), bm = bordaMemo[sem];
+      if (!bm || bm.G !== G || bm.uq !== uq) {
+        bm = bordaMemo[sem] || (bordaMemo[sem] = { G: null, uq: 0, n: 0, c: new Int16Array(1024) });
+        bm.G = G; bm.uq = uq; bm.n = 0;
+        for (i = 0; i < G.anel.length && bm.n < 1021; i += 2) {
+          var bx = G.anel[i], by = G.anel[i + 1];
+          if (corre(bx / 1.5 + uq * 40 / 24, by / 3 + uq * 16 / 24, 5) > P.borda) {
+            var baixo = !G.m[(by + 1) * G.cw + bx] && corre(bx / 1.5 + uq * 40 / 24, (by + 1) / 3 + uq * 16 / 24, 6) > P.borda2;
+            bm.c[bm.n++] = bx; bm.c[bm.n++] = by; bm.c[bm.n++] = baixo ? 1 : 0;
+          }
+        }
+      }
+      for (i = 0; i < bm.n; i += 3) pinta(bm.c[i], bm.c[i + 1], V_LR);
+      for (i = 0; i < bm.n; i += 3) if (bm.c[i + 2] && vazia(bm.c[i], bm.c[i + 1] + 1)) pinta(bm.c[i], bm.c[i + 1] + 1, V_VM);
+      var PN = Math.min(HP_N, Math.round(P.np * (g > 1 ? g : Math.sqrt(g)) * dens));
+      for (i = 0; i < PN && n < max; i++) {
+        var vidaF = P.vida[0] + Math.floor(T[i * 10 + 1] * (P.vida[1] - P.vida[0] + 1));
+        var s = Math.floor(i * N / PN) + Math.floor(T[i * 10 + 9] * 3), idade = ((u - s) % N + N) % N;
+        if (idade >= vidaF) continue;
+        var Gb = forma(idade), ne = Gb.nEmite;
+        if (!ne) continue;
+        var e = Math.floor(T[i * 10 + 2] * ne) * 2, x0 = Gb.anel[e], y0 = Gb.anel[e + 1];
+        var vx = -(P.vx[0] + T[i * 10 + 3] * (P.vx[1] - P.vx[0])) * kv, vy = -(P.vy[0] + T[i * 10 + 4] * (P.vy[1] - P.vy[0]));
+        var px = x0 + vx * idade, py = y0 + vy * idade, kq = idade / vidaF;
+        var tam = kq < 0.2 ? 4 : kq < 0.45 ? 3 : kq < 0.75 ? 2 : 1;
+        if (T[i * 10 + 5] < P.menor) tam = Math.max(1, tam - 1);
+        var pal = CHAMA_COR[Math.min(4, Math.floor(kq * 5))], forma1 = CHAMA[tam];
+        for (k = 0; k < forma1.length; k++) pinta(px + forma1[k][0], py + forma1[k][1], pal[forma1[k][2]]);
+        n++;
+      }
+    } else {
+      var PA = Math.min(HP_N, Math.round(P.np * (g > 1 ? g : Math.sqrt(g)) * dens)), ch = G.chao, gr = P.grav;
+      for (i = 0; i < PA && n < max; i++) {
+        var vidaA = P.vida[0] + Math.floor(T[i * 10 + 1] * (P.vida[1] - P.vida[0] + 1));
+        var sA = Math.floor(i * N / PA) + Math.floor(T[i * 10 + 9] * 3), id = ((u - sA) % N + N) % N;
+        if (id >= vidaA) continue;
+        var Ga = forma(id), np2 = Ga.gotas.length >> 1;
+        if (!np2) continue;
+        var ea = Math.floor(T[i * 10 + 2] * np2) * 2, ax = Ga.gotas[ea], ay = Ga.gotas[ea + 1];
+        var avx = -(P.vx[0] + T[i * 10 + 3] * (P.vx[1] - P.vx[0])) * kv, avy = -(P.vy[0] + T[i * 10 + 4] * (P.vy[1] - P.vy[0]));
+        var gx = ax + avx * id, gy = ay + avy * id + gr * id * id / 2;
+        if (gy >= ch) {
+          // tocou o chão: o respingo, preso a ele, por 2 quadros do esboço
+          var aL = ay >= ch ? 0 : (-avy + Math.sqrt(avy * avy + 2 * gr * (ch - ay))) / gr;
+          if (id - aL < 2) {
+            var sx = ax + avx * aL - vg * (id - aL);
+            pinta(sx - 2, ch, V_AC); pinta(sx - 1, ch, V_BC); pinta(sx + 1, ch, V_BC); pinta(sx + 2, ch, V_AC); pinta(sx, ch - 1, V_AC);
+            n++;
+          }
+          continue;
+        }
+        if (id <= 1) { pinta(gx, gy, V_BC); pinta(gx + 1, gy, V_AC); pinta(gx + 2, gy, V_AZ); pinta(gx + 3, gy, V_AZ); }   // borrifo: risco
+        else if (T[i * 10 + 6] < P.grande && id / vidaA < 0.6) { pinta(gx, gy, V_BC); pinta(gx + 1, gy, V_AC); pinta(gx, gy + 1, V_AC); pinta(gx + 1, gy + 1, V_AZ); }
+        else { pinta(gx, gy, (i + Math.floor(id)) % 3 ? V_BC : V_AC); pinta(gx, gy + 1, V_AZ); }
+        n++;
+      }
+    }
+    gradeDesenha(ctx);
+    return n;
+  }
+  // a camada da frente (logo depois do próprio cavalo): os brilhos do pelo molhado da Água, 1 a 2 células brancas que
+  // piscam no topo do dorso, da garupa e do pescoço — só em células de pelagem ou crina, longe do jóquei e da sela e
+  // nunca no contorno (Sprites.formaAura, brilho). Devolve as partículas (brilhos) desenhadas; os outros tipos, 0
+  function drawTypeAuraFrente(ctx, elemento, viva, t, reduzido) {
+    if (!ctx || reduzido || elemento !== 'agua' || !viva || !viva.forma) return 0;
+    var A = AURA_VIVA, f = viva.forma, B = f.G.brilho, cel = f.cel, u = (isFinite(t) ? t : 0) * A.qps;
+    var nv = clamp01(+viva.nivel || 0), lim = A.agua.brilho[0] + (A.agua.brilho[1] - A.agua.brilho[0]) * nv;
+    var max = Math.max(0, (viva.max >= 0 ? viva.max : A.porCavalo) - (viva.usadas | 0)), n = 0, run = -1, ry = -1, rx1 = -1;
+    ctx.fillStyle = COR_VIVA[V_BC];
+    function fecha() { if (run >= 0) { ctx.fillRect(f.ox + run * cel, f.oy + ry * cel, (rx1 - run + 1) * cel, cel); stats.auraRects++; run = -1; } }
+    for (var i = 0; i < B.length && n < max; i += 2) {
+      var x = B[i], y = B[i + 1], aceso = corre(x / 2, y / 2 + u / 2, 61 + (viva.semente | 0)) > lim;
+      // o brilho de 2 células ao longo do dorso: a célula à esquerda de uma acesa também acende
+      var prox = i + 2 < B.length && B[i + 3] === y && B[i + 2] === x + 1 && corre((x + 1) / 2, y / 2 + u / 2, 61 + (viva.semente | 0)) > lim;
+      if (!aceso && !prox) continue;
+      if (run >= 0 && ry === y && rx1 === x - 1) rx1 = x;
+      else { fecha(); run = x; rx1 = x; ry = y; }
+      if (aceso) n++;
+    }
+    fecha();
+    stats.particulasAura += n;
+    viva.usadas = (viva.usadas | 0) + n;
+    return n;
+  }
+  function drawTypeAura(ctx, elemento, x, y, escala, t, reduzido, viva) {
     var desenho = AURA_DESENHO[elemento];
     if (!ctx || !desenho || !Object.prototype.hasOwnProperty.call(AURA_DESENHO, elemento)) return false;
     var S = escala > 0 ? escala : 1, tt = isFinite(t) ? t : 0;
-    var A = reduzido ? null : tiraDe(elemento);
-    if (A) {
-      // o pé da tira no meio da caixa da aura (AURA_MEIO) e na linha logo abaixo dos cascos; escala inteira, sem suavizar
-      var q = quadroDaTira(A, tt), cx = x + AURA_MEIO * S, pe = y + (AURA.chao + 1) * S;
-      ctx.drawImage(A.img, q * A.w, 0, A.w, A.h, Math.round(cx - A.ax * S), Math.round(pe - A.ay * S), A.w * S, A.h * S);
-      stats.auras++; stats.aurasTira++;
+    if (!reduzido && viva && viva.forma && viva.forma.G) {
+      var n = auraViva(ctx, elemento, viva, tt);
+      viva.usadas = n;
+      stats.auras++; stats.aurasVivas++; stats.particulasAura += n;
       return true;
     }
     function R(dx, dy, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x + dx * S, y + dy * S, w * S, h * S); }
@@ -2205,9 +2448,10 @@
     skillBannerLayout: skillBannerLayout,
     drawSkillAura: drawSkillAura,
     drawTypeAura: drawTypeAura,
-    setAuras: setAuras,
-    quadroDaTira: quadroDaTira,
-    get _tirasAura() { return tirasAura; },
+    drawTypeAuraFrente: drawTypeAuraFrente,
+    cotasAura: cotasAura,
+    AURA_VIVA: AURA_VIVA,
+    COR_VIVA: COR_VIVA,
     drawNature: drawNature,
     drawFogFront: drawFogFront,
     drawHoofDust: drawHoofDust, drawPoeiraPouso: drawPoeiraPouso, POUSO_S: POUSO_S,

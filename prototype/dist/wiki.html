@@ -2987,6 +2987,126 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     return { quadro: q, S: L.S, pe: L.pe, xs: P.cascos[q].map(tela), pousos: P.pousos[q].map(tela), passada: P.passada, quadros: M.frames };
   }
 
+  // ===================================================================
+  // FORMA DO CAVALO PARA AS AURAS DE TIPO AO VIVO (escolha do Vinicius em 2026-12-08: fogo A, água A, grama v1; o fx.js
+  // drawTypeAura desenha as partículas por quadro a partir daqui)
+  // ===================================================================
+  // formaAura(idx, w, h, foot, ancora, juntas) — pura: o quadro do molde (índices de papel w × h) visto no grão das auras
+  // (AURA_CEL = 2 px do molde por célula; a linha dos cascos, foot = a footY do ciclo, cai na borda de baixo de uma linha de
+  // células: off = (foot + 1) mod 2 px de deslocamento no topo). Devolve, em células a partir do canto (0, off) do molde:
+  //   cw × ch, m (silhueta: célula com algum pixel ≠ 0), cy (linha média da silhueta), chao (a linha das células dos cascos),
+  //   anel (pares x, y: células vazias encostadas na silhueta, 8 vizinhos, acima de cy + 4: a borda das chamas; as nEmite
+  //   primeiras, acima de cy − 1, são de onde elas nascem), brilho (pares: o topo das massas do pelo acima de cy + 2 — dorso, garupa, pescoço; nunca as patas — em células só de pelagem ou crina,
+  //   papéis 2 a 4, sem contorno, a mais de 3 células do jóquei e da sela, papéis 7 a 9), gotas (pares: garupa, base e meio do
+  //   pescoço 3 células acima das juntas, a ponta da cauda e os cascos em apoio; sem juntas, a cauda e o anel) e cascos (x
+  //   das células dos cascos no chão do quadro) e patas (x, y em px do molde das 4 juntas dos cascos; [] sem juntas).
+  var AURA_CEL = 2, AURA_JUNTAS_GOTA = [0, 2, 3], AURA_CASCOS = [9, 13, 17, 21];
+  function formaAura(idx, w, h, foot, ancora, juntas) {
+    var C = AURA_CEL, off = (foot + 1) % C, cw = Math.ceil(w / C), ch = Math.ceil((h - off) / C), n = cw * ch;
+    var bits = new Uint16Array(n), m = new Uint8Array(n), x, y, i, cx, cy;
+    for (y = off; y < h; y++) for (x = 0; x < w; x++) {
+      var v = idx[y * w + x] | 0, c = ((y - off) / C | 0) * cw + (x / C | 0);
+      bits[c] |= 1 << v;
+    }
+    var somaY = 0, nM = 0;
+    for (i = 0; i < n; i++) if (bits[i] & ~1) { m[i] = 1; somaY += (i / cw) | 0; nM++; }
+    var cyM = nM ? somaY / nM : ch / 2;
+    var PELO = (1 << 2) | (1 << 3) | (1 << 4), JQ = (1 << 7) | (1 << 8) | (1 << 9);
+    function em(xx, yy) { return xx >= 0 && yy >= 0 && xx < cw && yy < ch; }
+    function pelo(xx, yy) { return em(xx, yy) && (bits[yy * cw + xx] & PELO) !== 0; }
+    function estrito(xx, yy) { var b = em(xx, yy) ? bits[yy * cw + xx] : 0; return b !== 0 && (b & ~PELO) === 0; }
+    function pertoJq(xx, yy) {
+      for (var dy = -3; dy <= 3; dy++) for (var dx = -3; dx <= 3; dx++) if (em(xx + dx, yy + dy) && (bits[(yy + dy) * cw + xx + dx] & JQ)) return true;
+      return false;
+    }
+    var anel = [], resto = [], brilho = [], gotas = [], cascos = [], patas = [];
+    for (cy = 0; cy < ch; cy++) for (cx = 0; cx < cw; cx++) {
+      i = cy * cw + cx;
+      if (!m[i]) {
+        if (cy >= cyM + 4) continue;
+        var viz = false;
+        for (var dy2 = -1; dy2 <= 1 && !viz; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) if (em(cx + dx2, cy + dy2) && m[(cy + dy2) * cw + cx + dx2]) { viz = true; break; }
+        if (viz) (cy < cyM - 1 ? anel : resto).push(cx, cy);
+      } else if (cy < cyM + 2 && estrito(cx, cy) && pelo(cx - 1, cy) && pelo(cx + 1, cy) && pelo(cx, cy - 1) && pelo(cx, cy + 1) && !pelo(cx, cy - 2) && !pertoJq(cx, cy)) {
+        brilho.push(cx, cy);
+      }
+    }
+    var nEmite = anel.length / 2;
+    anel = anel.concat(resto);
+    var chao = Math.floor((foot + 1 - off) / C) - 1;
+    function cel(px, py) { return [Math.floor(px / C), Math.floor((py - off) / C)]; }
+    if (juntas && juntas.length >= 44) {
+      AURA_JUNTAS_GOTA.forEach(function (k) { var p = cel(juntas[2 * k], juntas[2 * k + 1]); gotas.push(p[0], p[1] - 3); });
+    }
+    if (ancora && ancora.rear) { var r = cel(ancora.rear[0], ancora.rear[1]); gotas.push(r[0], r[1], r[0] + 3, r[1] - 1); }
+    if (juntas && juntas.length >= 44) {
+      AURA_CASCOS.forEach(function (k) { var p = cel(juntas[2 * k], juntas[2 * k + 1]); patas.push(juntas[2 * k], juntas[2 * k + 1]); if (juntas[2 * k + 1] >= 80 * h / 96) gotas.push(p[0], p[1]); });
+    } else for (i = 0; i < anel.length && gotas.length < 16; i += 8) gotas.push(anel[i], anel[i + 1]);
+    var noChao = cascosNoChao(idx, w, h, ancora && isFinite(ancora.footY) ? ancora.footY : foot);
+    for (i = 0; i < noChao.length; i++) cascos.push(Math.floor(noChao[i] / C));
+    return { cw: cw, ch: ch, off: off, m: m, cy: cyM, chao: chao, anel: anel, nEmite: nEmite, brilho: brilho, gotas: gotas, cascos: cascos, patas: patas, foot: foot };
+  }
+  // a forma de um quadro de um molde (cache no próprio molde: some com ele no loadMolds)
+  function formaDoQuadro(M, estado, q) {
+    var F = M._forma || (M._forma = {}), L = F[estado] || (F[estado] = []);
+    if (L[q]) return L[q];
+    var P = M.pelagem && M.pelagem.cru && M.pelagem.cru.quadros[estado + '-' + q];
+    return (L[q] = formaAura(M[estado][q], M.w, M.h, M.estados[estado].footY, M.ancoras[estado][q], P && P.j));
+  }
+  // auraDoCavalo(x, y, opts): a forma do quadro que o drawHorse(ctx, x, y, opts) desenha agora, já na tela, ou null (sem
+  // moldes, ou o cavalo parado). { G, ox, oy: o canto da célula (0, 0) em px do canvas, cel: px do canvas por célula,
+  // pe: a linha logo abaixo dos cascos, F: quadros do ciclo, fase: a fase contínua (0 … F) no ciclo, GF: o ciclo do código,
+  // nome, estado, ciclo (opts.ciclo), dentro (o quadro de agora é da ponte) }. formaAuraEm(f, d): a forma de d quadros do
+  // molde atrás (de onde nasceu uma partícula); na ponte, antes da janela dela, o ciclo de origem.
+  function auraDoCavalo(x, y, opts) {
+    if (!moldsOk || !opts) return null;
+    var estado = estadoMolde(opts);
+    if (!estado || !ciclico(estado)) return null;
+    var k = Math.max(1, Math.round(opts.scale || 1)), nome = chaveMolde(opts.element, opts.porte), M = moldes[nome];
+    if (!M || !M[estado]) return null;
+    var q = quadroDe(M, estado, opts.frame), L = layoutMolde(nome, estado, Math.round(x), Math.round(y), k, opts.quadro);
+    var G = formaDoQuadro(M, estado, q), GF = GALLOP.length;
+    return { G: G, ox: L.ox, oy: L.oy + G.off * L.S, cel: AURA_CEL * L.S, pe: L.pe, F: M.frames, GF: GF,
+      fase: mod(Number(opts.frame) || 0, GF) * M.frames / GF, nome: nome, estado: estado, ciclo: opts.ciclo, dentro: ePonte(estado) };
+  }
+  function kPonte(M, f) { return mod(Math.floor(f.fase) - M.ponte.inicio, M.frames); }
+  function formaAuraEm(f, d) {
+    if (!f || !(d > 0)) return f ? f.G : null;
+    var M = moldes && moldes[f.nome];
+    if (!M) return f.G;
+    var q = Math.min(M.frames - 1, Math.floor(mod(f.fase - d, M.frames))), estado = f.estado;
+    if (f.dentro && M.ponte) {
+      // na ponte: os quadros dela até o começo da janela; antes, o ciclo de origem
+      var passos = mod(Math.floor(f.fase) - q, M.frames), kAgora = kPonte(M, f);
+      if (passos <= kAgora) q = kAgora - passos;
+      else estado = f.ciclo === 'ponte-ida' ? 'galope' : 'esforco';
+    }
+    if (!M[estado] || !M[estado][q]) return f.G;
+    return formaDoQuadro(M, estado, q);
+  }
+  // os x (células, do canto do molde) dos cascos que pousam no quadro q do ciclo de onde o quadro de agora sai (a grama:
+  // um tufo por pisada; na ponte, o ciclo-fonte do quadro, PONTE_FONTE): pelas juntas dos 4 cascos, o casco que chega a
+  // até 7 px da linha do chão neste quadro e não estava lá no anterior, ou andou mais de 6 px desde ele (como nos esboços:
+  // o casco de apoio que corre para trás vai deixando tufos — a trilha que brota).
+  // Sem juntas, os pousos medidos nos pixels (passadaMolde)
+  var AURA_POUSO = 7;
+  function pousosAura(f, q) {
+    var M = f && moldes && moldes[f.nome];
+    if (!M) return [];
+    var c = f.dentro && M.ponte ? (PONTE_FONTE[f.ciclo] || [])[Math.min(M.ponte.quadros - 1, kPonte(M, f))] || 'galope' : f.estado;
+    if (!M[c]) c = 'galope';
+    var qq = mod(q, M.frames), memo = M._pousos || (M._pousos = {}), L = memo[c] || (memo[c] = []);
+    if (L[qq]) return L[qq];
+    var G = formaDoQuadro(M, c, qq), G0 = formaDoQuadro(M, c, mod(qq - 1, M.frames)), out = [];
+    if (G.patas.length === 8 && G0.patas.length === 8) {
+      for (var k = 0; k < 4; k++) {
+        var x = G.patas[2 * k], y = G.patas[2 * k + 1], x0 = G0.patas[2 * k], y0 = G0.patas[2 * k + 1], lim = G.foot - AURA_POUSO;
+        if (y >= lim && (y0 < lim || Math.abs(x0 - x) > 6)) out.push(Math.floor(x / AURA_CEL));
+      }
+    } else (passadaMolde(M, c).pousos[qq] || []).forEach(function (px) { out.push(Math.floor(px / AURA_CEL)); });
+    return (L[qq] = out);
+  }
+
   // Contato da raia (Regra 7): sulcos e torrões na cor do chão sobre a linha dos cascos de uma raia, presos ao chão
   // (paralaxe 1,0), desenhados logo depois do cavalo dela (atrás dos das raias de baixo). Um padrão de 128 px de arte que
   // se repete, com torrões de 1 a 3 px de altura em ~1/4 das colunas: cobrem o casco só às vezes (uniforme vira barra).
@@ -4950,7 +5070,7 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
 
   var api = {
     HORSE_W: HORSE_W, HORSE_H: HORSE_H, GALLOP_FRAMES: GALLOP.length, FOOT_Y: FOOT_Y, MOLDE_CORES_FIXAS: MOLDE_CORES_FIXAS,
-    pixelsSombra: pixelsSombra, IdleMolde: IdleMolde, passoLeitura: passoLeitura, passadaDe: passadaDe, cascosNoChao: cascosNoChao, contatoGalope: contatoGalope, medidasPista: medidasPista, cascosNaTela: cascosNaTela, drawContatoRaia: drawContatoRaia, drawSombraCerca: drawSombraCerca, contatoEm: contatoEm, imagemNaCena: imagemNaCena, sombreiaPelagem: sombreiaPelagem, coresTons: coresTons, chaoDaImagem: chaoDaImagem, corDoPiso: corDoPiso, corDoChaoEm: corDoChaoEm, drawSombraPes: drawSombraPes, drawTufosFrente: drawTufosFrente,
+    pixelsSombra: pixelsSombra, IdleMolde: IdleMolde, passoLeitura: passoLeitura, passadaDe: passadaDe, cascosNoChao: cascosNoChao, contatoGalope: contatoGalope, medidasPista: medidasPista, cascosNaTela: cascosNaTela, formaAura: formaAura, auraDoCavalo: auraDoCavalo, formaAuraEm: formaAuraEm, pousosAura: pousosAura, AURA_CEL: AURA_CEL, drawContatoRaia: drawContatoRaia, drawSombraCerca: drawSombraCerca, contatoEm: contatoEm, imagemNaCena: imagemNaCena, sombreiaPelagem: sombreiaPelagem, coresTons: coresTons, chaoDaImagem: chaoDaImagem, corDoPiso: corDoPiso, corDoChaoEm: corDoChaoEm, drawSombraPes: drawSombraPes, drawTufosFrente: drawTufosFrente,
     // pontos úteis em pixels nativos (multiplique pela escala): traseira p/ rastro, focinho, sela.
     // Com moldes, use anchorsFor(element, scale, estado): mesmas unidades, já convertidas.
     ANCHORS: ANCHORS,

@@ -20,7 +20,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lerMoldes, lerIcones, lerIconesTam, lerMarca, lerTreinadores, lerArenas, lerTelas, lerRegioes, lerMapaMundo, lerAuras, jsonJs } from './tools/arte-embutida.mjs'
+import { lerMoldes, lerIcones, lerIconesTam, lerMarca, lerTreinadores, lerArenas, lerTelas, lerRegioes, lerMapaMundo, jsonJs } from './tools/arte-embutida.mjs'
 import { htmlFolhaIcones } from './tools/folha-icones.mjs'
 import { ICONES_NOVOS, ANTIGOS } from './tools/icones-catalogo.mjs'
 import { gravarWiki } from './tools/wiki.mjs'
@@ -92,8 +92,6 @@ const arteJs = [
   `window.__OFL = ${jsonJs('Nunito\n\n' + await read('assets/fontes/OFL-nunito.txt') + '\n\n— — —\n\nGalmuri\n\n' + await read('assets/fontes/OFL-galmuri.txt'))};`,
   // as camadas das 5 regiões na corrida (paralaxe; a pista, as cercas e as placas são de código)
   `window.__REGIOES = ${jsonJs(await lerRegioes(ROOT))};`,
-  // as tiras das auras de tipo na corrida (piloto PixelLab no Cerrado, 2026-12-08; o fx.js desenha por código o que faltar)
-  `window.__AURAS = ${jsonJs(await lerAuras(ROOT))};`,
   // os glifos da Galmuri para o texto do canvas (tools/fonte-glifos.mjs; o sprites.js lê o mesmo arquivo no Node)
   `window.__GLIFOS = ${jsonJs(JSON.parse(await read('assets/fontes/galmuri-glifos.json')))};`
 ].join('\n')

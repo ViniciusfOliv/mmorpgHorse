@@ -204,3 +204,8 @@ vê esses ícones: entram na declaração de IA como os outros do lote `icones2`
   origem do `regioes.json`, final em `cerrado/arquibancada.png` pelo `arte-regioes.mjs --finalizar cerrado`) e
   `prototype/assets/arte/auras/{fogo,agua,grama}.png` + `auras.json` (teto, rastro curto, bolas menores; Resurrect 64).
 - **No jogo?** **Sim** (arquibancada do Cerrado e auras de tipo na corrida) — entra na declaração de IA.
+- **Auras aposentadas (2026-12-08, mesmo dia):** as tiras `prototype/assets/arte/auras/{fogo,agua,grama}.png` + `auras.json`
+  saíram do jogo e do build (`arte-embutida.mjs` não embute mais `window.__AURAS`); as auras agora são partículas desenhadas
+  por código no `fx.js` (escolha do Vinicius sobre os esboços procedurais). Os brutos ficam em `raw/piloto-cerrado/`
+  (`aura-*.png`, `auras.json`) como registro; o `arte-piloto-cerrado.mjs` só refaz as tiras com `--auras <pasta>`.
+  **No jogo?** Só a arquibancada s9102. Sem geração e sem custo.
