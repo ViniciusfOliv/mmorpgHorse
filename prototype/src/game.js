@@ -7465,8 +7465,10 @@
       self.ppmArt = self.camT0 ? FX.camSuaviza(self.ppmArt, alvo, dtc) : alvo;
       self.camT0 = true;
       var ppmA = self.ppmArt, visM = Wa / ppmA;
-      // na largada (todos juntos) a linha fica a 30 % da tela, como antes; depois o jogador no meio
-      return Math.max(-0.3 * visM, FX.camEsquerda(p, ppmA, Wa));
+      // na largada (todos juntos) a linha fica a 30 % da tela, como antes, mas nunca tão à esquerda que a cauda do jogador
+      // saia da tela (lote 96: o cavalo tem ~120 px de arte do focinho à cauda, e a 360 px de largura 30 % da tela são ~108;
+      // RaceFx.CAMERA.cauda é o focinho → a cauda, medido do molde); depois o jogador no meio
+      return Math.max(-Math.max(0.3 * Wa, FX.CAMERA.cauda + FX.CAMERA.borda) / ppmA, FX.camEsquerda(p, ppmA, Wa));
     }
 
     function draw(st, order) {
