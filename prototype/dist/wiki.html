@@ -536,7 +536,8 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
  *     nos postes e placas "CURVA" presas à cerca a cada 40 m. O chamador soma o mesmo deslocamento no y dos
  *     cavalos. Sem fx.js, a pista fica reta. curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da
  *     pista ou, na Grade 2, o amplia até kHud (o y dos cavalos usa o mesmo fator). hillScale (padrão 1) multiplica a
- *     altura das subidas (hillLiftAt, 4º argumento) e grao (padrão 1) engrossa a hachura delas; placaFonte 'g11' põe as
+ *     altura das subidas (hillLiftAt, 4º argumento) e grao (padrão 1) engrossa a hachura delas (só sem a região:
+ *     com ela a subida não tem hachura, desde 2026-12-08); placaFonte 'g11' põe as
  *     placas do mundo na fonte de 11 px no pixel da pista (senão g7); hudCaixa { w, h } (pixels da pista) tira o sol
  *     de baixo do HUD. mundo (inteiro, padrão 1): o grão do cenário, em pixels de arte (decisão B de 2026-12-07: o jogo
  *     manda RaceFx.GRAO = 2): camadas, cerca, piso, raias, placas e primeiro plano são desenhados com pixel = pixel ×
@@ -3884,16 +3885,20 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     return { passo: step, org: mod(Math.round(hx), step), ini: x0 + (fr >= 0.5 || fr === 0 ? 1 : 0), fim: x1 + (fr >= 0.5 ? 1 : 0) };
   }
   // padrões (por P) de 10P × 10P: listras inteiras (3P de largura) e só a 1ª coluna de pixel de cada listra
+  // (só no desenho por código, sem a região: com a região a subida não tem hachura — pedido do Vinicius, 2026-12-08)
   var hachuraPadroes = {};
-  // cor: com a região, a listra é sólida, num tom da mestra (sem o branco a 7%)
-  function hachuraPadrao(ctx, P, coluna, cor) {
-    var k = P + (coluna ? 'c' : 'l') + (cor || ''), p = hachuraPadroes[k];
+  var HACHURA_BRANCA = { cor: 'rgba(255,255,255,0.07)', largura: 3, passo: 10 };
+  // o padrão da subida num piso e clima: null com a região (sem hachura; a escada escura de antes não volta — fx-test);
+  // sem ela, as listras brancas a 7% (3 células a cada 10). Piso e clima ficam na assinatura para quem quiser variar.
+  function hachuraDaSubida(surface, clima, comRegiao) { return comRegiao ? null : HACHURA_BRANCA; }
+  function hachuraPadrao(ctx, P, coluna) {
+    var k = P + (coluna ? 'c' : 'l'), p = hachuraPadroes[k];
     if (p) return p;
     var step = 10 * P, c = makeCanvas(step, step), g = c.getContext('2d');
-    g.fillStyle = cor || 'rgba(255,255,255,0.07)';
+    g.fillStyle = HACHURA_BRANCA.cor;
     for (var r = 0; r < 10; r++) {
       if (coluna) g.fillRect(r * P, r * P, 1, P);
-      else for (var q = 0; q < (cor ? 1 : 3); q++) g.fillRect(((r + q) % 10) * P, r * P, P, P);   // sólida: listra de 1 px
+      else for (var q = 0; q < HACHURA_BRANCA.largura; q++) g.fillRect(((r + q) % 10) * P, r * P, P, P);
     }
     return (hachuraPadroes[k] = ctx.createPattern(c, 'repeat'));
   }
@@ -3906,18 +3911,18 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
   // origem deslocada custavam até 20 ms por quadro numa subida num celular com GPU (S24 FE, 2026-11-24; no contêiner,
   // sem GPU, quase nada). padrao = true: o jeito antigo (o ui-test compara os dois); sem document, o padrão.
   var hachuraTiras = {};
-  function hachuraTira(P, coluna, cor, w, alt) {
-    var step = 10 * P, k = P + (coluna ? 'c' : 'l') + (cor || '') + '|' + alt, c = hachuraTiras[k];
+  function hachuraTira(P, coluna, w, alt) {
+    var step = 10 * P, k = P + (coluna ? 'c' : 'l') + '|' + alt, c = hachuraTiras[k];
     if (c && c.width >= w + step) return c;
     c = makeCanvas(w + step, alt);
-    var g = c.getContext('2d'); g.fillStyle = hachuraPadrao(g, P, coluna, cor); g.fillRect(0, 0, c.width, alt);
+    var g = c.getContext('2d'); g.fillStyle = hachuraPadrao(g, P, coluna); g.fillRect(0, 0, c.width, alt);
     return (hachuraTiras[k] = c);
   }
-  function hachura(ctx, h, y, alt, P, cor, padrao) {
+  function hachura(ctx, h, y, alt, P, padrao) {
     var L = 3 * P, m0 = h.ini + L - 1, m1 = h.fim, j, step = 10 * P;
     var imagem = !padrao && typeof document !== 'undefined' && !!ctx.canvas, Wc = imagem ? ctx.canvas.width : 0;
-    var lis = imagem ? hachuraTira(P, false, cor, Wc, alt) : hachuraPadrao(ctx, P, false, cor);
-    var col = imagem ? hachuraTira(P, true, cor, Wc, alt) : hachuraPadrao(ctx, P, true, cor);
+    var lis = imagem ? hachuraTira(P, false, Wc, alt) : hachuraPadrao(ctx, P, false);
+    var col = imagem ? hachuraTira(P, true, Wc, alt) : hachuraPadrao(ctx, P, true);
     function faixa(pat, dx, xa, xb) {
       if (xb <= xa) return;
       var ox = h.org + dx;
@@ -4692,9 +4697,14 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     // o.grao (inteiro, padrão 1): a hachura em células de grao × grao pixels de arte. Na Grade 2 o jogo manda o grão
     // das partículas (FX.GRAO = 2): com 1 px de arte (0,67 px de CSS no celular) a listra virava um chuvisco cinza
     var PH = (o.grao > 1 ? Math.round(o.grao) : 1) * P;
-    if (hills.length && o.hachura !== 'padrao' && typeof document !== 'undefined') {
-      var corHa = RG ? K(SC.dark) : null;
-      hachuraTira(PH, false, corHa, W, trackH); hachuraTira(PH, true, corHa, W, trackH);
+    // Com a região, a subida NÃO tem hachura (pedido do Vinicius, 2026-12-08: "Remova esse serrilhado"). A listra de 1
+    // célula em diagonal, no tom escuro do piso (SC.dark no clima: a cor do contato da sombra, ou o contorno 2e222f na
+    // chuva; ΔL* de −18 a −45 do chão), lia como uma escada de pixels escuros atravessando a pista. A subida fica dita
+    // pelo relevo (a pista e os cavalos sobem em degraus), pelas linhas amarelas de início e fim, pela placa ▲SUBIDA e
+    // pelo minimapa. Sem a região (desenho por código), a hachura branca a 7% de antes.
+    var semHa = o.semHachura || !hachuraDaSubida(surface, clima, !!RG);
+    if (hills.length && !semHa && o.hachura !== 'padrao' && typeof document !== 'undefined') {
+      hachuraTira(PH, false, W, trackH); hachuraTira(PH, true, W, trackH);
     }
     for (var hi = 0; hi < hills.length; hi++) {
       var a = sx(hills[hi][0]), bb = sx(hills[hi][1]);
@@ -4703,7 +4713,7 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
       if (x1 > x0) {
         if (!RG) { ctx.fillStyle = 'rgba(40,20,10,0.22)'; ctx.fillRect(x0, laneTop, x1 - x0, trackH); }
         // hachura diagonal ancorada no mundo
-        if (!o.semHachura) hachura(ctx, hachuraFaixa(x0, x1, camPx, PH), laneTop, trackH, PH, RG ? K(SC.dark) : null, o.hachura === 'padrao');
+        if (!semHa) hachura(ctx, hachuraFaixa(x0, x1, camPx, PH), laneTop, trackH, PH, o.hachura === 'padrao');
       }
       // linhas amarelas de início/fim
       ctx.fillStyle = '#f9c22b';
@@ -4993,7 +5003,7 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     alturaPlaca: alturaPlaca, _drawBoard: drawBoard,
     espelhoCamadas: function (v) { if (v != null) ESPELHO_CAMADAS = !!v; return ESPELHO_CAMADAS; },
     _camadaRepetida: camadaRepetida, _camadaColunas: camadaColunas,
-    _hachuraFaixa: hachuraFaixa,
+    _hachuraFaixa: hachuraFaixa, hachuraDaSubida: hachuraDaSubida,
     _hachura: hachura,
     hillShape: hillShape,
     HILL_AMP: HILL_AMP,

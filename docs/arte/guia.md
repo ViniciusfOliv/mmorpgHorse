@@ -93,6 +93,18 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   - **Relevo**: a subida (`hillLiftAt`, escala `k`) e o arco da curva (`arcoK` até `k`) sobem `k` vezes mais em pixels
     da pista: na tela, a mesma altura de antes (a do P0; com o cenário no grão 2 a amplitude não dobra). Os degraus são
     múltiplos do grão (`Sprites.passoGrao`): a cerca, o piso e os pés dos cavalos sobem juntos.
+  - **Hachura da subida: não existe com a região** (pedido do Vinicius, 2026-12-08, "Remova esse serrilhado"). A
+    listra diagonal de 1 célula (grão 2) no tom escuro do piso (`SC.dark` no clima: a cor do contato da sombra, ou o
+    contorno `#2e222f` na chuva; ΔL* de −18 a −45 do chão) se tocava só pelas quinas e lia como uma escada de pixels
+    escuros atravessando a pista. A subida é dita pelo **relevo** (a pista, a cerca e os cavalos sobem em degraus), pelas
+    **linhas amarelas tracejadas** de início e fim, pela placa **SUBIDA/FIM** na cerca, pela etiqueta **▲SUBIDA** do HUD
+    e pelo trecho amarelo do minimapa. Regra: nada de padrão diagonal de células soltas sobre o piso, e nunca o tom da
+    sombra (1 ou 2 degraus abaixo do chão) como desenho do piso. `Sprites.hachuraDaSubida(piso, clima, comRegiao)` dá
+    `null` com a região (o fx-test confere em todo piso e clima); sem ela (desenho por código), as listras brancas a 7%
+    de antes (3 células a cada 10). Estudada e recusada: faixas largas 1 degrau acima na rampa do piso (ΔL* +12 a +17,5,
+    30% da pista; disputa com as manchas claras e os cavalos, e some na areia no sol e na névoa).
+    A linha **azul-clara tracejada** vertical é a marca de início/fim de **curva** (`#8fd3ff`), intencional, como a
+    amarela da subida.
   - **Altura**: o que é medido "na tela" (a altura do HUD, o piso da raia, o teto da cena) vale `k` vezes em pixels da
     pista, e a cena ocupa na tela a mesma altura de antes. **Raia (decisão R3 do Vinicius, 2026-12-07):** de 13 × `k`
     (12 × `k` no compacto) até o teto **26 × (1 + (k − 1) / 2)** px da pista (`RaceFx.tetoRaia`): 39 no celular em pé e

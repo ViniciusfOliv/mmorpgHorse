@@ -1528,6 +1528,19 @@ test('hachura das subidas: os limites (org, ini, fim) dão os mesmos retângulos
   assert.strictEqual(casos, 4000);
 });
 
+test('hachura das subidas (pedido do Vinicius, 2026-12-08): com a região, nenhuma célula no padrão; sem ela, só o branco translúcido, mais claro que o chão', function () {
+  ['grama', 'terra', 'areia'].forEach(function (piso) {
+    ['sol', 'nublado', 'chuva', 'nevoa'].forEach(function (cl) {
+      var h = SPR.hachuraDaSubida(piso, cl, true);
+      // a escada de células escuras (SC.dark no clima: ΔL* de −18 a −45 do chão) não volta: nenhuma célula, de cor nenhuma
+      assert.strictEqual(h, null, piso + '/' + cl + ': com a região a subida não tem hachura');
+      var b = SPR.hachuraDaSubida(piso, cl, false);
+      assert.ok(b && /^rgba\(255,\s*255,\s*255,\s*0?\.0\d\)$/.test(b.cor), piso + '/' + cl + ': sem a região, branco translúcido fraco (' + (b && b.cor) + ')');
+      assert.ok(b.largura >= 3 && b.passo === 10, 'listra larga (≥ 3 células) a cada 10: nada de célula solta em diagonal');
+    });
+  });
+});
+
 test('hachura das subidas: a pintura com padrão (fillRect + translate) cobre os mesmos pixels do laço antigo, uma vez cada', function () {
   function mod(a, n) { return ((a % n) + n) % n; }
   // contexto falso: grava fillRect, translate e fillStyle; o padrão guarda o canvas do ladrilho
