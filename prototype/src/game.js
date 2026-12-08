@@ -6958,6 +6958,10 @@
     FX.ajustaCamera(medCav);
     self.modoG = [];   // o ciclo de cada raia (galope de cruzeiro ou de esforço), só visual
     for (i = 0; i < n; i++) self.modoG.push({ modo: 'galope', t: 0 });
+    // o DESENHO da troca (ponte entre as posturas, 2026-12-07; RaceFx.posturaGalope): espera a suspensão do ciclo e passa
+    // pelos quadros-ponte; o modo acima continua decidindo quando (só desenho)
+    self.postura = [];
+    for (i = 0; i < n; i++) self.postura.push({ ciclo: 'galope', ponte: null, k: -1, q: -1 });
     // as camadas da região nos climas que trocam a paleta, pré-desenhadas na largada (uma virada de clima não custa um quadro)
     SP.prepararRegiao(regiaoDaPista(L), ['nublado', 'chuva', 'nevoa']);
     var climasDaCorrida = [L.cond.weather];
@@ -6986,6 +6990,8 @@
       var v = opcoesVisuais(r.horse, null), c = SP.contatoGalope(r.horse.element, v.porte), e = SP.contatoGalope(r.horse.element, v.porte, 'esforco');
       return c ? { galope: { passada: c.passada, quadros: c.cascos.length }, esforco: { passada: e.passada, quadros: e.cascos.length } } : null;
     });
+    // a ponte entre as posturas do molde de cada corredor ({ inicio, quadros, frames }; null sem ela: troca seca)
+    var pontes = L.racers.map(function (r) { return SP.ponteMolde ? SP.ponteMolde(r.horse.element, opcoesVisuais(r.horse, null).porte) : null; });
     var poeiras = L.racers.map(function () { return { q: -1, lista: [] }; });
     var visuais = L.racers.map(function (r, q) {
       var v = visuaisDaCorrida(L, q);
@@ -7523,7 +7529,7 @@
         var r = L.racers[j];
         var standing = self.phase === 'contagem' || st.speed[j] < 0.4;
         // âncoras do sprite por código ou do molde (convertidas): o focinho é sempre o mesmo NOSE
-        var ciclo = self.modoG[j].modo;
+        var ciclo = FX.posturaCiclo(self.postura[j]);   // 'galope', 'esforco' ou um quadro da ponte ('ponte-ida'/'ponte-volta')
         var an = SP.anchorsFor(r.horse.element, S, standing ? 'parado' : ciclo, visuais[j].porte);
         // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
         var meioX = an.saddle ? an.saddle[0] : 20;
@@ -8003,7 +8009,8 @@
     function soloMostra(st) {
       if (!soloQuadroEl || !soloDadosEl) return;
       var modo = self.modoG[me].modo, parado = self.phase === 'contagem' || st.speed[me] < 0.4, v = st.speed[me], gj = garraDe[me];
-      var nome = modo === 'esforco' ? 'ESFORÇO' : 'CRUZEIRO', arq = (modo === 'esforco' ? 'esforco-' : 'galope-') + soloQuadro();
+      var pst = self.postura[me], nome = pst.ponte ? 'PONTE ' + (pst.ponte === 'ida' ? 'cruzeiro → esforço' : 'esforço → cruzeiro') + ' ' + (pst.k + 1) + '/5' : modo === 'esforco' ? 'ESFORÇO' : 'CRUZEIRO';
+      var arq = pst.ponte ? 'ponte-' + pst.ponte + '-' + pst.k : (pst.ciclo === 'esforco' ? 'esforco-' : 'galope-') + soloQuadro();
       var a = parado ? 'Parado (largada)' : 'Quadro ' + soloQuadro() + ' · ' + nome + (solo.ciclo === 'auto' ? ' (automático)' : ' (fixo)') + ' · ' + arq;
       var b = v.toFixed(1).replace('.', ',') + ' m/s (' + (vMaxRaia[me] > 0 ? Math.round(100 * v / vMaxRaia[me]) : 0) + '% da máxima) · ' +
         (parado ? '0' : ((self.taxaG || 0) / SP.GALLOP_FRAMES).toFixed(2).replace('.', ',')) + ' passadas/s · ' + Math.round(100 * clamp(st.pos[me] / D, 0, 1)) + '% da pista' +
@@ -8073,6 +8080,8 @@
       /*@dev:inicio*/
       if (solo) cad = solo.cadencia;   // a corrida solo tem a própria escolha (padrão: real)
       /*@dev:fim*/
+      // a cadência "casada" de um ciclo ({ passada, quadros }) a vTela px de arte por segundo (null sem passada)
+      function casadaDe(pj, vTela) { return pj && pj.passada > 0 ? (vTela / pj.passada) * (SP.GALLOP_FRAMES / pj.quadros) : null; }
       for (var j = 0; j < n; j++) {
         // o galope de esforço: a regra de velocidade (97% / 94% da máxima da raia) ou a Garra ativa (só desenho)
         var gj = garraDe[j];
@@ -8080,11 +8089,15 @@
         /*@dev:inicio*/
         if (solo && solo.ciclo !== 'auto') self.modoG[j] = { modo: solo.ciclo, t: self.modoG[j].t };   // corrida solo: ciclo fixo
         /*@dev:fim*/
-        var pj = passadas[j] && passadas[j][self.modoG[j].modo], nat = GALOPE_QPS * (st.speed[j] / 17) * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
-        var cas = pj && pj.passada > 0 ? (st.speed[j] * ts * self.mult * slowK * self.ppmArt / pj.passada) * (SP.GALLOP_FRAMES / pj.quadros) : null;
+        // a cadência segue o DESENHO (o nível da postura na tela: 0 cruzeiro, 1 esforço, entre os dois na ponte), e não o
+        // modo: o ritmo vai de um ciclo ao outro ao longo da ponte, sem o degrau de ~16% da troca seca
+        var nvP = FX.nivelPostura(self.postura[j]), pjs = passadas[j], nat = GALOPE_QPS * (st.speed[j] / 17) * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
+        var vTela = st.speed[j] * ts * self.mult * slowK * self.ppmArt;
+        var cG = pjs ? casadaDe(pjs.galope, vTela) : null, cE = pjs ? casadaDe(pjs.esforco, vTela) : null;
+        var cas = cG === null ? null : cE === null ? cG : cG + (cE - cG) * nvP;
         var taxa = cas === null || cad === 'natural' ? nat : cad === 'casada' ? cas : Math.sqrt(nat * cas);
         /*@dev:inicio*/
-        if (cad === 'real') taxa = FX.passadasReais(st.speed[j], self.modoG[j].modo === 'esforco') * SP.GALLOP_FRAMES * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
+        if (cad === 'real') taxa = FX.passadasReais(st.speed[j], nvP) * SP.GALLOP_FRAMES * (self.mult > 1 ? 1.3 : 1) * Math.max(0.35, slowK);
         if (j === me) self.taxaG = taxa;   // quadros do ciclo por segundo do cavalo do jogador (o mostrador e o passo da corrida solo)
         /*@dev:fim*/
         self.gallop[j] += dtReal * taxa;
@@ -8097,6 +8110,11 @@
         if (self.gallop[me] < 0) self.gallop[me] += GFs * 1000;
       }
       /*@dev:fim*/
+      // a postura na tela de cada raia, no quadro do molde que vai ser desenhado (a ponte espera a suspensão)
+      for (var jp = 0; jp < n; jp++) {
+        var rp = L.racers[jp], qP = pontes[jp] ? SP.quadroCiclo(rp.horse.element, visuais[jp].porte, self.gallop[jp]) : null;
+        self.postura[jp] = FX.posturaGalope(self.postura[jp], self.modoG[jp].modo, qP === null ? 0 : qP, qP === null ? null : pontes[jp]);
+      }
       // narração
       while (self.phase !== 'contagem' && feedPtr < feedEvents.length && feedEvents[feedPtr].t <= self.simT && !esperaRevelacao(feedEvents[feedPtr])) pushFeed(feedEvents[feedPtr++]);
       var order = ranking(st, self.simT);

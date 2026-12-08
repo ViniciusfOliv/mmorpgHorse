@@ -3486,6 +3486,118 @@ test('cadência real: só cresce com a velocidade e desce abaixo de 6 m/s (não 
   assert.strictEqual(P(NaN, false), P(0, false));
 });
 
+// ponte entre as posturas (2026-12-07): o desenho da troca cruzeiro ↔ esforço espera a suspensão (q = 9) e passa por 5
+// quadros com ação sobreposta; a cadência vai de um ritmo ao outro junto; reversão no meio volta pela ponte
+var INFO_PONTE = { inicio: 9, quadros: 5, frames: 12 };
+// roda a máquina de postura: q0 = quadro inicial, passos = [{ alvo, n (quadros do molde), dq (avanço por tique) }]
+function rodaPostura(q0, passos, e) {
+  var P = FX.posturaGalope, fase = q0, L = [];
+  e = e || P(null, 'galope', q0, INFO_PONTE);
+  passos.forEach(function (p) {
+    var dq = p.dq || 0.5;
+    for (var t = 0; t < p.n / dq - 1e-9; t++) {
+      fase += dq;
+      var q = Math.floor(fase + 1e-9) % 12;
+      e = P(e, p.alvo, q, INFO_PONTE);
+      L.push({ q: q, ciclo: FX.posturaCiclo(e), k: e.k, nivel: FX.nivelPostura(e), alvo: p.alvo });
+    }
+  });
+  return { e: e, L: L };
+}
+test('ponte: os níveis da ação sobreposta (corpo, pescoço liderando, jóquei atrasado; na volta o jóquei sobe primeiro)', function () {
+  var N = FX.PONTE_NIVEIS;
+  assert.deepStrictEqual(N.ida.map(function (n) { return n[0]; }), [0.12, 0.32, 0.55, 0.78, 0.94]);
+  N.ida.forEach(function (n, k) { assert.ok(n[1] >= n[0] && n[2] <= n[0], 'ida ' + k); if (k) assert.ok(n[0] > N.ida[k - 1][0] && n[1] >= N.ida[k - 1][1] && n[2] >= N.ida[k - 1][2], 'ida sobe ' + k); });
+  assert.strictEqual(N.ida[0][1], 0.25); assert.strictEqual(N.ida[4][1], 1); assert.strictEqual(N.ida[0][2], 0); assert.strictEqual(N.ida[4][2], 0.88);
+  N.volta.forEach(function (n, k) { assert.ok(n[2] <= n[0], 'volta ' + k + ': o jóquei se ergue antes do corpo'); if (k) assert.ok(n[0] < N.volta[k - 1][0], 'volta desce ' + k); });
+});
+test('ponte: a troca só começa quando a fase chega à suspensão (q = 9) e passa pelos 5 quadros, nas fases 9, 10, 11, 0 e 1', function () {
+  // o modo muda no quadro 3: o desenho fica no cruzeiro até o 9
+  var r = rodaPostura(2.2, [{ alvo: 'esforco', n: 20 }]);
+  var pr = r.L.findIndex(function (x) { return x.ciclo !== 'galope'; });
+  assert.strictEqual(r.L[pr].q, 9); assert.strictEqual(r.L[pr].ciclo, 'ponte-ida'); assert.strictEqual(r.L[pr].k, 0);
+  var vistos = []; r.L.forEach(function (x) { if (x.ciclo === 'ponte-ida' && vistos.indexOf(x.k) < 0) vistos.push(x.k); });
+  assert.deepStrictEqual(vistos, [0, 1, 2, 3, 4]);
+  r.L.forEach(function (x) { if (x.ciclo === 'ponte-ida') assert.strictEqual(x.q, (9 + x.k) % 12); });
+  assert.strictEqual(r.e.ciclo, 'esforco'); assert.strictEqual(r.e.ponte, null);
+  var dep = r.L.findIndex(function (x) { return x.ciclo === 'esforco'; });
+  assert.strictEqual(r.L[dep].q, 2, 'depois da ponte, o esforço segue da fase 2');
+  // e a volta, também do 9
+  var v = rodaPostura(2.2, [{ alvo: 'galope', n: 20 }], r.e);
+  var pv = v.L.findIndex(function (x) { return x.ciclo !== 'esforco'; });
+  assert.strictEqual(v.L[pv].q, 9); assert.strictEqual(v.L[pv].ciclo, 'ponte-volta');
+  assert.strictEqual(v.e.ciclo, 'galope');
+});
+test('ponte: o modo pedido já na suspensão começa no quadro 0 da ponte; pedido no meio da janela espera o próximo 9', function () {
+  var P = FX.posturaGalope, e = P(null, 'galope', 9, INFO_PONTE);
+  e = P(e, 'esforco', 9, INFO_PONTE); assert.strictEqual(FX.posturaCiclo(e), 'ponte-ida'); assert.strictEqual(e.k, 0);
+  var f = P(null, 'galope', 10, INFO_PONTE);
+  f = P(f, 'esforco', 11, INFO_PONTE); assert.strictEqual(FX.posturaCiclo(f), 'galope', 'no 11 não começa (só no 9)');
+  f = P(f, 'esforco', 0, INFO_PONTE); assert.strictEqual(FX.posturaCiclo(f), 'galope');
+});
+test('ponte: cadência alta que pula o 9 entra na ponte pelo quadro em que caiu, nunca no meio da janela por pedido atrasado', function () {
+  var P = FX.posturaGalope, e = P(P(null, 'galope', 8, INFO_PONTE), 'esforco', 8, INFO_PONTE);
+  e = P(e, 'esforco', 10, INFO_PONTE);
+  assert.strictEqual(FX.posturaCiclo(e), 'ponte-ida'); assert.strictEqual(e.k, 1);
+});
+test('ponte: sem ponte no molde (info null) a troca é a de antes, na hora', function () {
+  var e = FX.posturaGalope(null, 'galope', 3, null);
+  e = FX.posturaGalope(e, 'esforco', 4, null);
+  assert.strictEqual(FX.posturaCiclo(e), 'esforco');
+});
+test('ponte: reversão no meio volta pela ponte a partir do quadro atual, sem travar e sem quadro fora da fase', function () {
+  var N = FX.PONTE_NIVEIS;
+  for (var kRev = 0; kRev < 5; kRev++) {
+    // ida até o quadro kRev e o modo volta ao cruzeiro
+    var r = rodaPostura(8.2, [{ alvo: 'esforco', n: 1 + kRev }, { alvo: 'galope', n: 30 }]);
+    var ant = null, niveis = [];
+    r.L.forEach(function (x) {
+      if (x.ciclo.indexOf('ponte') === 0) assert.strictEqual(x.q, (9 + x.k) % 12, 'kRev ' + kRev + ': quadro da ponte fora da fase');
+      var trio = x.ciclo === 'galope' ? [0, 0, 0] : x.ciclo === 'esforco' ? [1, 1, 1] : N[x.ciclo.slice(6)][x.k];
+      if (ant && (x.q !== ant.q)) {
+        var pulo = Math.max(Math.abs(trio[0] - ant.t[0]), Math.abs(trio[1] - ant.t[1]), Math.abs(trio[2] - ant.t[2]));
+        assert.ok(pulo <= 0.5 + 1e-9 || (ant.c === 'ponte-ida' && x.c === 'esforco') || (ant.c === 'ponte-volta' && x.c === 'galope'), 'kRev ' + kRev + ': pulo de ' + pulo + ' de ' + ant.c + ' para ' + x.ciclo);
+      }
+      ant = { q: x.q, t: trio, c: x.ciclo }; niveis.push(x.nivel);
+    });
+    assert.strictEqual(r.e.ciclo, 'galope', 'kRev ' + kRev + ': termina no cruzeiro'); assert.strictEqual(r.e.ponte, null);
+  }
+  // reversão cedo (no quadro 2 da ida, nível 0,55): desce pelo quadro 3 da volta (0,22) e pelo 4 (0,06)
+  var c = rodaPostura(8.2, [{ alvo: 'esforco', n: 3 }, { alvo: 'galope', n: 6 }]);
+  var seq = []; c.L.forEach(function (x) { var s = x.ciclo + (x.k >= 0 ? x.k : ''); if (seq[seq.length - 1] !== s) seq.push(s); });
+  assert.deepStrictEqual(seq.slice(0, 7), ['galope', 'ponte-ida0', 'ponte-ida1', 'ponte-ida2', 'ponte-volta3', 'ponte-volta4', 'galope']);
+  // reversão tarde (no quadro 3, 0,78): termina a ida e volta pela ponte na próxima suspensão
+  var t = rodaPostura(8.2, [{ alvo: 'esforco', n: 4 }, { alvo: 'galope', n: 20 }]);
+  var s2 = []; t.L.forEach(function (x) { var s = x.ciclo + (x.k >= 0 ? x.k : ''); if (s2[s2.length - 1] !== s) s2.push(s); });
+  assert.deepStrictEqual(s2.slice(0, 8), ['galope', 'ponte-ida0', 'ponte-ida1', 'ponte-ida2', 'ponte-ida3', 'ponte-ida4', 'esforco', 'ponte-volta0']);
+});
+test('ponte: ida e volta rápidas (histerese com os 0,7 s mínimos, várias cadências) nunca travam nem saem da fase', function () {
+  [0.2, 0.5, 1, 1.6].forEach(function (dq) {
+    var passos = [];
+    for (var i = 0; i < 12; i++) passos.push({ alvo: i % 2 ? 'galope' : 'esforco', n: 3 + (i * 5) % 11, dq: dq });
+    passos.push({ alvo: 'galope', n: 40, dq: dq });
+    var r = rodaPostura(0.3, passos);
+    r.L.forEach(function (x) { if (x.ciclo.indexOf('ponte') === 0) assert.strictEqual(x.q, (9 + x.k) % 12, 'dq ' + dq); });
+    assert.strictEqual(FX.posturaCiclo(r.e), 'galope', 'dq ' + dq + ': assenta no cruzeiro');
+  });
+});
+test('ponte: passo para trás (corrida solo) antes do começo desfaz a ponte', function () {
+  var P = FX.posturaGalope, e = P(P(null, 'galope', 8, INFO_PONTE), 'esforco', 9, INFO_PONTE);
+  assert.strictEqual(FX.posturaCiclo(e), 'ponte-ida');
+  e = P(e, 'esforco', 8, INFO_PONTE);
+  assert.strictEqual(FX.posturaCiclo(e), 'galope');
+});
+test('ponte: a cadência vai de um ritmo ao outro ao longo da ponte, sem degrau maior que 5% (era 16%)', function () {
+  // o ritmo do esforço na cadência "meio" é ~16% mais lento (a passada maior); taxa = lerp pelo nível do corpo
+  var r = rodaPostura(8.2, [{ alvo: 'esforco', n: 12 }, { alvo: 'galope', n: 24 }]), taxa = function (nv) { return 1 + (0.84 - 1) * nv; };
+  var maior = 0;
+  for (var i = 1; i < r.L.length; i++) maior = Math.max(maior, Math.abs(taxa(r.L[i].nivel) / taxa(r.L[i - 1].nivel) - 1));
+  assert.ok(maior <= 0.05, 'degrau de ' + (100 * maior).toFixed(1) + '%');
+  assert.ok(Math.abs(FX.passadasReais(16, 0.5) - (FX.passadasReais(16, false) + FX.passadasReais(16, true)) / 2) < 1e-9, 'real: o nível no meio dá o ritmo do meio');
+  assert.strictEqual(FX.passadasReais(16, 1), FX.passadasReais(16, true));
+  assert.strictEqual(FX.passadasReais(16, 0), FX.passadasReais(16, false));
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Clima e efeitos na escala do cavalo de 96 px (P0 de cenário e clima, 2026-12-07). Na Grade 2 a pista tem 2 px do
 // aparelho por pixel de arte no celular em pé; os efeitos foram desenhados para a caixa 40×32 do cavalo antigo e ficaram

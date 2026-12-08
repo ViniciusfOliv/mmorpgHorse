@@ -9,6 +9,11 @@ continuam na tela do PC (o fundo desce junto quando não cabe, `Sprites.fundoNaT
 P0; raia de 13 × k até 26 × (1 + (k − 1) / 2) (celular 39, PC 33). Folhas antes × depois no scratchpad
 (`cenario-b-r3/`); o ui-test segue com as 11 falhas conhecidas do ramo.
 
+**Ponte cruzeiro ↔ esforço (2026-12-07, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** a troca de postura do
+galope espera a suspensão e passa por 5 quadros gerados no build (ação sobreposta: cabeça na frente, jóquei atrás), com
+cadência interpolada e reversão pela ponte; só desenho, referências iguais. Saltos de focinho na troca de 13–18 px para 3–5 px
+(ver `decisoes.md`). Pendente: revisão visual do Fable.
+
 **Auditoria e Fase 1 (2026-11-25, sessão local, que agora coordena):** auditoria da Fase 0 em `docs/auditoria/` e
 roadmap adaptado (proposta) em `docs/roadmap.md`. Decisões D1–D9 tomadas (`decisoes.md`). Na `main`: T1 (LF), T2
 (moldes-test no Windows) e T3 (Playwright em `prototype/tools`); o `check.sh` completo passa no Windows — instale uma

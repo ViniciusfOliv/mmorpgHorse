@@ -2032,6 +2032,62 @@
     return { modo: modo, t: t };
   }
 
+  // ---- ponte entre as posturas (2026-12-07, aprovada pelo Vinicius): o DESENHO da troca cruzeiro ↔ esforço ----
+  // O modo (modoGalope, acima) decide como antes; o desenho espera a fase do ciclo chegar à suspensão (q = inicio, 9 no
+  // ciclo de 12) e passa por quadros-ponte gerados no build (tools/ponte-postura.mjs; Sprites.ponteMolde), presos às
+  // fases inicio … inicio + quadros − 1. PONTE_NIVEIS = [corpo, pescoço/cabeça, jóquei] de cada quadro (0 = cruzeiro,
+  // 1 = esforço), os mesmos do build (o cavalos96-test confere): na ida a cabeça lidera e o jóquei atrasa; na volta o
+  // jóquei se ergue primeiro.
+  // estado = { ciclo: 'galope'|'esforco' (o ciclo de onde a ponte saiu, ou o da tela), ponte: null|'ida'|'volta', k, q }
+  // alvo = o modo de agora; q = o quadro do molde na tela (Sprites.quadroCiclo); info = { inicio, quadros, frames } ou
+  // null (sem ponte: troca seca, como antes). Puro: devolve um estado novo.
+  // Reversão no meio da ponte (o modo voltou antes de ela acabar): no próximo quadro o desenho desfaz pelo quadro da ponte
+  // do outro sentido naquela fase, se ele fica entre o de agora e a origem e nenhum dos 3 níveis pula mais que
+  // PONTE_REVERTE (0,5); senão vai direto ao ciclo de origem, se o pulo cabe; senão termina a ponte e volta na próxima
+  // suspensão (nunca trava nem mostra um quadro fora da fase). Passo para trás (passo a passo da corrida solo) antes do
+  // começo da ponte a desfaz.
+  var PONTE_NIVEIS = {
+    ida: [[0.12, 0.25, 0], [0.32, 0.5, 0.15], [0.55, 0.75, 0.4], [0.78, 0.92, 0.65], [0.94, 1, 0.88]],
+    volta: [[0.88, 0.9, 0.75], [0.68, 0.78, 0.45], [0.45, 0.7, 0.2], [0.22, 0.5, 0.05], [0.06, 0.22, 0]]
+  };
+  var PONTE_REVERTE = 0.5;
+  function modN(a, n) { return ((a % n) + n) % n; }
+  function difNivel(a, b) { return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])); }
+  function posturaGalope(estado, alvo, q, info) {
+    alvo = alvo === 'esforco' ? 'esforco' : 'galope';
+    q = q | 0;
+    var e = estado || {}, ciclo = e.ciclo === 'esforco' ? 'esforco' : 'galope';
+    if (!info || !(info.quadros > 0) || !(info.frames > 0)) return { ciclo: alvo, ponte: null, k: -1, q: q };
+    var F = info.frames, n = info.quadros, d = modN(q - info.inicio, F), qAnt = e.q >= 0 ? e.q : q;
+    var tras = modN(q - qAnt, F) > F / 2, dAnt = modN(qAnt - info.inicio, F);
+    if (e.ponte === 'ida' || e.ponte === 'volta') {
+      var destino = e.ponte === 'ida' ? 'esforco' : 'galope', k = e.k | 0;
+      if (tras && d >= n) return { ciclo: ciclo, ponte: null, k: -1, q: q };                // voltou para antes da ponte
+      if (d >= n || (!tras && d < k)) ciclo = destino;                                        // a ponte acabou
+      else {
+        if (alvo !== destino && !tras && d !== k) {
+          var atual = PONTE_NIVEIS[e.ponte][k], oposta = e.ponte === 'ida' ? 'volta' : 'ida', cand = PONTE_NIVEIS[oposta][d];
+          var entre = oposta === 'volta' ? cand[0] <= atual[0] : cand[0] >= atual[0];
+          if (entre && difNivel(atual, cand) <= PONTE_REVERTE) return { ciclo: destino, ponte: oposta, k: d, q: q };
+          var orig = ciclo === 'esforco' ? [1, 1, 1] : [0, 0, 0];
+          if (difNivel(atual, orig) <= PONTE_REVERTE) return { ciclo: ciclo, ponte: null, k: -1, q: q };
+        }
+        return { ciclo: ciclo, ponte: e.ponte, k: d, q: q };
+      }
+    }
+    // a troca começa na suspensão: no quadro inicio, ou ao entrar na janela da ponte vindo de fora (cadência alta pulou o 9)
+    if (alvo !== ciclo && (d === 0 || (d < n && dAnt >= n && !tras))) return { ciclo: ciclo, ponte: ciclo === 'galope' ? 'ida' : 'volta', k: d, q: q };
+    return { ciclo: ciclo, ponte: null, k: -1, q: q };
+  }
+  // o estado do drawHorse (opts.ciclo): 'galope', 'esforco', 'ponte-ida' ou 'ponte-volta'
+  function posturaCiclo(estado) { return estado && estado.ponte ? 'ponte-' + estado.ponte : estado && estado.ciclo === 'esforco' ? 'esforco' : 'galope'; }
+  // o nível do corpo na tela (0 = cruzeiro, 1 = esforço): a cadência vai de um ritmo ao outro junto com a ponte
+  function nivelPostura(estado) {
+    if (!estado) return 0;
+    if (estado.ponte && PONTE_NIVEIS[estado.ponte] && PONTE_NIVEIS[estado.ponte][estado.k]) return PONTE_NIVEIS[estado.ponte][estado.k][0];
+    return estado.ciclo === 'esforco' ? 1 : 0;
+  }
+
   // ---- cadência "real" do galope (revisão do galope, 2026-12-06; em avaliação: o jogo ainda usa a "meio") ----
   // Passadas (ciclos completos do galope) por segundo de tela, como um cavalo de corrida de verdade: 2,25 a 14 m/s,
   // +0,035 por m/s, presa entre 2,0 e 2,6; 5% a mais no ciclo de esforço. Um cavalo real ganha velocidade alongando a
@@ -2040,14 +2096,16 @@
   // devagar na simulação) o ritmo desce junto com a velocidade, até 40%, para o cavalo não galopar no lugar.
   // v = m/s da simulação; esforco = o ciclo de esforço está na tela. Pura.
   var CADENCIA_REAL = { base: 2.25, porMs: 0.035, vRef: 14, min: 2.0, max: 2.6, esforco: 1.05, vCheia: 6, lento: 0.4 };
+  // esforco também pode ser o nível da postura (0 a 1; RaceFx.nivelPostura): o ritmo vai de um ciclo ao outro na ponte
   function passadasReais(v, esforco) {
-    var C = CADENCIA_REAL, x = Number(v) || 0;
-    var p = Math.max(C.min, Math.min(C.max, C.base + C.porMs * (x - C.vRef))) * (esforco ? C.esforco : 1);
+    var C = CADENCIA_REAL, x = Number(v) || 0, nv = typeof esforco === 'number' ? Math.max(0, Math.min(1, esforco)) : esforco ? 1 : 0;
+    var p = Math.max(C.min, Math.min(C.max, C.base + C.porMs * (x - C.vRef))) * (1 + (C.esforco - 1) * nv);
     return p * Math.max(C.lento, Math.min(1, x / C.vCheia));
   }
 
   var RaceFx = {
     modoGalope: modoGalope, GALOPE_TROCA: GALOPE_TROCA, ajustaCamera: ajustaCamera,
+    posturaGalope: posturaGalope, posturaCiclo: posturaCiclo, nivelPostura: nivelPostura, PONTE_NIVEIS: PONTE_NIVEIS, PONTE_REVERTE: PONTE_REVERTE,
     passadasReais: passadasReais, CADENCIA_REAL: CADENCIA_REAL,
     DADO: DADO,
     CAMERA: CAMERA,

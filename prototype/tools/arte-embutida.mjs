@@ -22,8 +22,9 @@ import { readFile, readdir } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { decodePng, encodePng } from './png.mjs'
+import { decodePng, encodePng, encodeGray } from './png.mjs'
 import { REGIOES as PALETAS, quantizar, rgbDe } from './arte-paleta.mjs'
+import { PONTE, SENTIDOS, pontesDoMolde, rotulosDe } from './ponte-postura.mjs'
 
 export const dataUrl = async (root, rel) => 'data:image/png;base64,' + (await readFile(join(root, rel))).toString('base64')
 const listar = async (root, rel) => (existsSync(join(root, rel)) ? (await readdir(join(root, rel))).sort() : [])
@@ -42,6 +43,14 @@ export const jsonJs = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
 // -esforco-0..N-1 quando o JSON tem "esforco": N). Por ora só há os 3 lisos; o sprites.js usa o liso do porte para os
 // estilos que faltarem. Os gestos de ócio (novos96/idle) ainda não existem: ficam de fora.
 // json.pelagem (2026-12-06): o dado da pelagem híbrida do molde ({ repouso, quadros }), de <pasta>/pelagem.json.
+// PNG de papéis (cinza = papel × 25; alfa < 128 = vazio) → índices, ou null se o tamanho não bater
+function lerIdx(buf, w, h) {
+  const d = decodePng(buf)
+  if (d.width !== w || d.height !== h) return null
+  const o = new Uint8Array(w * h)
+  for (let i = 0; i < o.length; i++) o[i] = d.rgba[i * 4 + 3] < 128 ? 0 : Math.min(9, Math.round(d.rgba[i * 4] / 25))
+  return o
+}
 export const DIR_MOLDES = 'assets/pixellab/novos96'
 export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
   const estilos = {}
@@ -72,13 +81,35 @@ export async function lerMoldes(root, avisos = [], dir = DIR_MOLDES) {
       const passada = pp.length ? Object.fromEntries(pp) : null
       // pelagem híbrida (2026-12-06): as juntas e os rótulos de perna de cada quadro (pelagem.json da pasta, gerado por
       // tools/pelagem-dados.mjs); sem o arquivo (ou sem o molde nele), o jogo desenha as marcas como antes
-      const pel = pelagem && pelagem.moldes && pelagem.moldes[chave]
+      let pel = pelagem && pelagem.moldes && pelagem.moldes[chave]
+      const ancorasJ = Object.assign({}, J.ancoras)
+      // a ponte entre as posturas (2026-12-07, tools/ponte-postura.mjs): com os dois ciclos de 12 e as juntas da pelagem,
+      // 5 quadros por sentido, gerados aqui (não a cada desenho) e embutidos como os outros; as âncoras e o dado da pelagem
+      // dos quadros novos vão junto ('ponte-ida-0' … 'ponte-volta-4')
+      let ponte = null, ponteJson = null
+      if (pel && nEsf === frames && frames === 12) {
+        const D = { w: J.w, h: J.h, quadros: {} }
+        for (const c of ['galope', 'esforco']) for (let i = 0; i < frames; i++) {
+          const q = pel.quadros[c + '-' + i], idx = lerIdx(await readFile(join(root, png(c + '-' + i))), J.w, J.h)
+          if (!q || !idx) throw new Error('ponte: sem o quadro ou as juntas de ' + c + '-' + i)
+          D.quadros[c + '-' + i] = { idx, j: q.j, rot: rotulosDe(q.rot, J.w * J.h) }
+        }
+        const P = pontesDoMolde(D), quadrosPel = Object.assign({}, pel.quadros)
+        ponte = {}
+        for (const s of SENTIDOS) {
+          ponte[s] = P[s].map((q) => 'data:image/png;base64,' + encodeGray({ width: J.w, height: J.h, data: Uint8Array.from(q.idx, (v) => v * 25) }).toString('base64'))
+          P[s].forEach((q, k) => { ancorasJ['ponte-' + s + '-' + k] = q.ancora; quadrosPel['ponte-' + s + '-' + k] = { j: q.j, rot: q.rot } })
+        }
+        pel = Object.assign({}, pel, { quadros: quadrosPel })
+        ponteJson = { inicio: PONTE.inicio, quadros: PONTE.quadros }
+      }
       estilos[chave] = {
-        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ...(passada ? { passada } : {}), ancoras: Object.assign({}, J.ancoras), ...(pel ? { pelagem: pel } : {}) },
+        json: { estilo: chave, w: J.w, h: J.h, footY: J.footY, frames, ...(nEsf ? { esforco: nEsf } : {}), larguraUtil: J.larguraUtil, ...(passada ? { passada } : {}), ancoras: ancorasJ, ...(pel ? { pelagem: pel } : {}), ...(ponteJson ? { ponte: ponteJson } : {}) },
         retrato: await dataUrl(root, png('retrato')),
         parado: await dataUrl(root, png('parado')),
         galope,
         ...(nEsf ? { esforco } : {}),
+        ...(ponte ? { ponte } : {}),
         gestos: await lerGestos(root, chave, dir)
       }
     } catch (e) {

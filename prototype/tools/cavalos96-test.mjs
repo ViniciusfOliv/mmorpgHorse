@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { cicloGalope, angulo, noChao, passadaDosQuadros, MODOS, PATAS } from './galope-esqueleto.mjs';
 import { tirarSombra, margens, RIG, LADO, TELA, encaixar, recortar, foraDaTela, juntasLargas, aplicarRepete, classificar, criteriosCiclo, cascosGerados, LIMITES } from './pixellab-cavalos96.mjs';
 import { decodePng } from './png.mjs';
@@ -270,6 +271,119 @@ for (const porte of ['padrao', 'esguio', 'robusto']) test(`moldes do jogo: galop
   const fc = fidelidade(E.cruzeiro);
   assert.ok(fc.recolhida && fc.recolhida.ok, `cruzeiro: suspensão ${fc.recolhida && fc.recolhida.valor}`);
   assert.ok(J.passada.galope > 8 && J.passada.esforco > J.passada.galope * 1.2, JSON.stringify(J.passada));
+});
+
+// ---- ponte entre as posturas (2026-12-07; tools/ponte-postura.mjs, embutida pelo build em arte-embutida.mjs) ----
+const { lerMoldes } = await import('./arte-embutida.mjs');
+const { PONTE, residuos } = await import('./ponte-postura.mjs');
+const reqC = createRequire(import.meta.url), Marcas = reqC('../src/marcas.js'), FXp = reqC('../src/fx.js');
+const TAB = (await lerMoldes(path.join(AQUI, '..'))).estilos;
+const W96 = 128, H96 = 96;
+const idxUrl = (u) => { const d = decodePng(Buffer.from(u.split(',')[1], 'base64')), o = new Uint8Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = d.rgba[i * 4 + 3] < 128 ? 0 : Math.round(d.rgba[i * 4] / 25); return o; };
+// um quadro do molde embutido: 'galope-3', 'esforco-9', 'ponte-ida-2' …
+function quadroP(porte, q) {
+  const e = TAB[porte + '-lisa'], m = q.match(/^(galope|esforco|ponte-ida|ponte-volta)-(\d+)$/), lista = m[1].startsWith('ponte') ? e.ponte[m[1].slice(6)] : e[m[1]];
+  return { idx: idxUrl(lista[+m[2]]), anc: { ...e.json.ancoras[q], larguraUtil: e.json.larguraUtil }, pel: e.json.pelagem.quadros[q], J0: Marcas.juntasDe(e.json.pelagem.repouso) };
+}
+// medidas de um quadro: o focinho (a ponta do cavalo mais à frente acima do peito, sem o jóquei: o pixel mais à direita
+// e, nele, o mais alto), o topo da cabeça (colunas ≥ 100, sem o jóquei) e o topo do jóquei
+function medidas(Q) {
+  let cab = 1e9, joq = 1e9, nx = -1, ny = 0;
+  const peito = Q.pel.j[3];   // y do peito (chest)
+  for (let i = 0; i < Q.idx.length; i++) {
+    const v = Q.idx[i], x = i % W96, y = (i / W96) | 0;
+    if (!v) continue;
+    if (v === 7 || v === 8) { joq = Math.min(joq, y); continue; }
+    if (x >= 100) cab = Math.min(cab, y);
+    if (y < peito && x > nx) { nx = x; ny = y; }
+  }
+  return { nx, ny, cab, joq };
+}
+// a troca na tela: 2 quadros antes, a ponte (fases 9 a 1) e 2 depois; "antes" = a troca seca no mesmo ponto
+const TROCAS = { ida: ['galope', 'esforco'], volta: ['esforco', 'galope'] };
+const seqTroca = (s) => [TROCAS[s][0] + '-7', TROCAS[s][0] + '-8', ...[0, 1, 2, 3, 4].map((k) => `ponte-${s}-${k}`), TROCAS[s][1] + '-2', TROCAS[s][1] + '-3'];
+const seqSeca = (s) => [TROCAS[s][0] + '-7', TROCAS[s][0] + '-8', ...[9, 10, 11, 0, 1, 2, 3].map((q) => TROCAS[s][1] + '-' + q)];
+const saltos = (porte, seq) => { const M = seq.map((q) => medidas(quadroP(porte, q))); return M.slice(1).map((m, k) => ({ focinho: Math.max(Math.abs(m.nx - M[k].nx), Math.abs(m.ny - M[k].ny)), cab: Math.abs(m.cab - M[k].cab), joq: Math.abs(m.joq - M[k].joq) })); };
+const maxDe = (L, c) => Math.max(...L.map((x) => x[c]));
+test('ponte: o build embute 5 quadros por sentido em cada porte, com âncoras, juntas e rótulos (e os níveis são os do jogo)', () => {
+  assert.strictEqual(PONTE.inicio, 9); assert.strictEqual(PONTE.quadros, 5);
+  assert.deepStrictEqual(PONTE.niveis.ida, FXp.PONTE_NIVEIS.ida); assert.deepStrictEqual(PONTE.niveis.volta, FXp.PONTE_NIVEIS.volta);
+  for (const porte of ['esguio', 'padrao', 'robusto']) {
+    const e = TAB[porte + '-lisa'];
+    assert.deepStrictEqual(e.json.ponte, { inicio: 9, quadros: 5 }, porte);
+    for (const s of ['ida', 'volta']) {
+      assert.strictEqual(e.ponte[s].length, 5, porte + ' ' + s);
+      e.ponte[s].forEach((u, k) => {
+        const d = decodePng(Buffer.from(u.split(',')[1], 'base64'));
+        assert.ok(d.width === W96 && d.height === H96, porte + ' ' + s + k);
+        for (let i = 0; i < d.width * d.height; i++) assert.ok(d.rgba[i * 4] % 25 === 0 && d.rgba[i * 4] <= 225, 'papel fora da escala de cinza');
+        const q = 'ponte-' + s + '-' + k;
+        assert.ok(e.json.ancoras[q] && e.json.ancoras[q].nose && e.json.ancoras[q].footY > 0, 'âncora ' + q);
+        assert.strictEqual(e.json.pelagem.quadros[q].j.length, 44, 'juntas ' + q);
+        assert.ok(e.json.pelagem.quadros[q].rot.length > 0, 'rótulos ' + q);
+      });
+    }
+  }
+});
+const medidasPonte = {};
+// O próprio galope já move o focinho de 4 a 6 px entre quadros vizinhos (a cabeça sobe e desce no ciclo): a ponte não pode
+// saltar mais que o maior passo natural dos dois ciclos daquele porte; a troca seca saltava 9 a 15.
+const natural = (porte, c) => saltos(porte, Array.from({ length: 13 }, (_, i) => c + '-' + (i % 12)));
+test('ponte: na troca o focinho e a cabeça não saltam mais que o maior passo do próprio galope (a troca seca salta 9 ou mais); a cabeça até 5 px e o jóquei até 4', () => {
+  for (const porte of ['esguio', 'padrao', 'robusto']) for (const s of ['ida', 'volta']) {
+    const dep = saltos(porte, seqTroca(s)), ant = saltos(porte, seqSeca(s)), nat = [...natural(porte, 'galope'), ...natural(porte, 'esforco')];
+    medidasPonte[porte + ' ' + s] = { antes: { focinho: maxDe(ant, 'focinho'), cabeca: maxDe(ant, 'cab'), joquei: maxDe(ant, 'joq') }, depois: { focinho: maxDe(dep, 'focinho'), cabeca: maxDe(dep, 'cab'), joquei: maxDe(dep, 'joq') } };
+    assert.ok(maxDe(ant, 'focinho') >= 9, porte + ' ' + s + ': a troca seca já não saltava? ' + maxDe(ant, 'focinho'));
+    assert.ok(maxDe(dep, 'focinho') <= maxDe(nat, 'focinho'), porte + ' ' + s + ': focinho salta ' + JSON.stringify(dep.map((x) => x.focinho)) + ' (galope até ' + maxDe(nat, 'focinho') + ')');
+    assert.ok(maxDe(dep, 'cab') <= Math.max(5, maxDe(nat, 'cab')), porte + ' ' + s + ': cabeça salta ' + JSON.stringify(dep.map((x) => x.cab)) + ' (galope até ' + maxDe(nat, 'cab') + ')');
+    // a mediana dos saltos do focinho fica em até 4 px (na volta a cabeça sobe ~18 px em 6 passos: 3 de média é o piso)
+    const med = dep.map((x) => x.focinho).sort((x, y) => x - y)[dep.length >> 1];
+    assert.ok(med <= 4, porte + ' ' + s + ': mediana ' + med);
+    assert.ok(maxDe(dep, 'joq') <= 4, porte + ' ' + s + ': jóquei salta ' + JSON.stringify(dep.map((x) => x.joq)));
+  }
+  if (process.env.PONTE_MEDIDAS) {
+    const nt = {}; for (const porte of ['esguio', 'padrao', 'robusto']) for (const c of ['galope', 'esforco']) { const L = natural(porte, c); nt[porte + ' ' + c] = { focinho: maxDe(L, 'focinho'), cabeca: maxDe(L, 'cab'), joquei: maxDe(L, 'joq') }; }
+    console.log(JSON.stringify({ troca: medidasPonte, natural: nt }));
+  }
+});
+test('ponte: os quadros ficam na caixa dos dois ciclos (±2 px) e com os cascos acima da linha do chão do ciclo', () => {
+  for (const porte of ['esguio', 'padrao', 'robusto']) {
+    const A = TAB[porte + '-lisa'].json.ancoras, cic = Object.keys(A).filter((k) => /^(galope|esforco)-/.test(k)).map((k) => A[k]);
+    const x0 = Math.min(...cic.map((a) => a.bbox.x)), x1 = Math.max(...cic.map((a) => a.bbox.x + a.bbox.w)), y0 = Math.min(...cic.map((a) => a.bbox.y)), foot = Math.max(...cic.map((a) => a.footY));
+    for (const s of ['ida', 'volta']) for (let k = 0; k < 5; k++) {
+      const a = A['ponte-' + s + '-' + k];
+      assert.ok(a.bbox.x >= x0 - 2 && a.bbox.x + a.bbox.w <= x1 + 2 && a.bbox.y >= y0 - 2 && a.footY <= foot, porte + ' ' + s + k + ': ' + JSON.stringify(a.bbox) + ' foot ' + a.footY);
+    }
+  }
+});
+test('ponte: mapa do corpo válido e as marcas (manta, pampa, leopardo) presas à pelagem em todos os quadros da ponte', () => {
+  const MARCAS = [{ cara: 'estrela', patas: 2, corpo: 'pintado' }, { cara: 'listra', patas: 4, corpo: 'malhado' }, { cara: 'nenhuma', patas: 0, corpo: 'leopardo' }];
+  for (const porte of ['esguio', 'padrao', 'robusto']) for (const s of ['ida', 'volta']) for (let k = 0; k < 5; k++) {
+    const q = 'ponte-' + s + '-' + k, Q = quadroP(porte, q), J = Marcas.juntasDe(Q.pel.j), rot = Marcas.rotulosDe(Q.pel.rot, W96 * H96);
+    const corpo = Marcas.mapaCorpo(Marcas.mascaraCorpo(Q.idx, W96, H96, 0), W96, H96, J, Q.J0, true);
+    let pel = 0;
+    for (let i = 0; i < Q.idx.length; i++) if (Q.idx[i] === 2 || Q.idx[i] === 3) { pel++; assert.ok(Number.isFinite(corpo.U[i]) && Number.isFinite(corpo.V[i]), porte + ' ' + q + ': U/V em ' + i); }
+    for (let i = 0; i < rot.length; i++) if (rot[i]) assert.ok(Q.idx[i] === 1 || Q.idx[i] === 2 || Q.idx[i] === 3 || Q.idx[i] === 6, porte + ' ' + q + ': rótulo de perna fora do cavalo');
+    // a mesma fase nos dois ciclos dá a faixa do branco esperado
+    const fase = (9 + k) % 12, ref = ['galope', 'esforco'].map((c) => quadroP(porte, c + '-' + fase));
+    for (const mc of MARCAS) {
+      const brancos = (QQ, JJ, rr) => { const cam = Marcas.camadaPelagem(QQ.idx, W96, H96, QQ.anc, mc, 3, { J: JJ, J0: QQ.J0, rot: rr, corpo: Marcas.mapaCorpo(Marcas.mascaraCorpo(QQ.idx, W96, H96, 0), W96, H96, JJ, QQ.J0) }, {}); let n = 0; for (let i = 0; i < cam.length; i++) if (cam[i] >= 1 && cam[i] <= 4 && mc.corpo !== 'liso') { n++; assert.ok(QQ.idx[i] !== 0 && QQ.idx[i] !== 7 && QQ.idx[i] !== 8, porte + ' ' + q + ' ' + mc.corpo + ': branco fora do cavalo'); } return n; };
+      const nq = brancos(Q, J, rot), nr = ref.map((R) => brancos(R, Marcas.juntasDe(R.pel.j), Marcas.rotulosDe(R.pel.rot, W96 * H96)));
+      assert.ok(nq >= 0.6 * Math.min(...nr) && nq <= 1.4 * Math.max(...nr), porte + ' ' + q + ' ' + mc.corpo + ': ' + nq + ' px de branco (ciclos: ' + nr + ')');
+    }
+    assert.ok(pel > 1000, porte + ' ' + q + ': só ' + pel + ' px de pelagem');
+  }
+});
+test('ponte: limpeza — nenhum pixel solto e não mais furos e costuras de 1 px que os quadros-fonte', () => {
+  for (const porte of ['esguio', 'padrao', 'robusto']) {
+    const fonte = ['galope', 'esforco'].flatMap((c) => Array.from({ length: 12 }, (_, i) => residuos(quadroP(porte, c + '-' + i).idx, W96, H96)));
+    const lim = { furos: Math.max(...fonte.map((r) => r.furos)), costuras: Math.max(...fonte.map((r) => r.costuras)) };
+    for (const s of ['ida', 'volta']) for (let k = 0; k < 5; k++) {
+      const r = residuos(quadroP(porte, 'ponte-' + s + '-' + k).idx, W96, H96);
+      assert.strictEqual(r.soltos, 0, porte + ' ' + s + k + ': pixel solto');
+      assert.ok(r.furos <= lim.furos + 2 && r.costuras <= lim.costuras + 1, porte + ' ' + s + k + ': ' + JSON.stringify(r) + ' (fonte até ' + JSON.stringify(lim) + ')');
+    }
+  }
 });
 
 console.log(`\n${count - fails}/${count} ok`);

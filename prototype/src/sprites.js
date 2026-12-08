@@ -951,8 +951,9 @@
   var moldesGeracao = 0;   // descarta um carregamento antigo se loadMolds for chamado de novo
   var CORTE_MAX = 0.1;     // fração da altura do bbox que pode ser cortada no topo de um quadro de altura fixa
   // 128×96×4 = 48 KB por entrada (lote 96; eram 16 KB a 64×64); o teto em bytes é só uma rede de segurança (go() limpa ao
-  // trocar de tela): uma corrida de 8 cavalos com o parado e os dois ciclos de 12 é ~9,6 MB por clima, até 4 climas
-  var moldCache = new LruCanvasCache(40 * 1024 * 1024), moldPorClima = {};
+  // trocar de tela): uma corrida de 8 cavalos com o parado, os dois ciclos de 12 e os 2 × 5 quadros da ponte entre as
+  // posturas (2026-12-07; eram 25 quadros, 9,6 MB) é ~13,4 MB por clima, até 4 climas (o teto era 40 MB)
+  var moldCache = new LruCanvasCache(56 * 1024 * 1024), moldPorClima = {};
   var sombraCache = new LruCanvasCache(12 * 1024 * 1024);   // sombras dos moldes por quadro, chão e vista (sombraMolde)
   LruCanvasCache.prototype.clear = function () { this.map.clear(); this.bytes = 0; };
   // máscaras da crina para o brilho da raridade (recortadas na crina: poucos KB cada); fora do moldCache, que o
@@ -973,7 +974,19 @@
     return moldes && !moldes[ch] ? p + '-lisa' : ch;
   }
   // os dois ciclos do galope (cruzeiro = 'galope', 'esforco'): N quadros na mesma fase
-  function ciclico(estado) { return estado === 'galope' || estado === 'esforco'; }
+  // e a ponte entre eles (2026-12-07, tools/ponte-postura.mjs): 'ponte-ida' (cruzeiro → esforço) e 'ponte-volta', com
+  // M.ponte.quadros quadros cada, presos às fases M.ponte.inicio … do ciclo (o quadro k é a fase inicio + k)
+  function ePonte(estado) { return estado === 'ponte-ida' || estado === 'ponte-volta'; }
+  function ciclico(estado) { return estado === 'galope' || estado === 'esforco' || ePonte(estado); }
+  // o quadro de um estado cíclico na fase `frame` (contador do código): no galope e no esforço, quadroGalope; na ponte,
+  // o quadro k da fase (fora da janela da ponte, o mais perto: 0 ou o último)
+  function quadroDe(M, estado, frame) {
+    var q = quadroGalope(M, frame);
+    if (!ePonte(estado) || !M.ponte) return q;
+    return Math.min(mod(q - M.ponte.inicio, M.frames), M.ponte.quadros - 1);
+  }
+  // a fase está na janela da ponte?
+  function naPonte(M, frame) { return !!M.ponte && mod(quadroGalope(M, frame) - M.ponte.inicio, M.frames) < M.ponte.quadros; }
   // as 12 chaves dos moldes (porte × estilo)
   function chavesPortes() {
     var out = [];
@@ -1133,6 +1146,21 @@
         M.ancoras = { retrato: ancoraComL(A.retrato, J.larguraUtil), parado: ancoraComL(A.parado, J.larguraUtil), galope: [] };
         for (f = 0; f < frames; f++) M.ancoras.galope.push(ancoraComL(lista[f], J.larguraUtil));
         if (comEsf) { M.ancoras.esforco = []; for (f = 0; f < frames; f++) M.ancoras.esforco.push(ancoraComL(listaE[f], J.larguraUtil)); }
+        // a ponte entre as posturas (opcional): uma âncora ou um quadro que falhe tira só a ponte (a troca fica seca)
+        var P0 = J.ponte, nP = P0 ? P0.quadros | 0 : 0;
+        M.ponte = null;
+        if (comEsf && nP > 0 && e.ponte && ['ida', 'volta'].every(function (s) { return Array.isArray(e.ponte[s]) && e.ponte[s].length === nP; })) {
+          try {
+            var ancP = {};
+            ['ida', 'volta'].forEach(function (s) {
+              var l = [];
+              for (var k = 0; k < nP; k++) { var a = A['ponte-' + s + '-' + k]; refEstado([a]); l.push(ancoraComL(a, J.larguraUtil)); }
+              ancP[s] = l;
+            });
+            M.ponte = { inicio: mod(P0.inicio | 0, frames), quadros: nP };
+            ['ida', 'volta'].forEach(function (s) { M['ponte-' + s] = []; M.ancoras['ponte-' + s] = ancP[s]; M.estados['ponte-' + s] = refCiclo; });
+          } catch (xP) { avisa(nome + ': ponte entre as posturas desligada (' + xP.message + ')'); M.ponte = null; }
+        }
         // pelagem híbrida (lote 96): as juntas e os rótulos de perna de cada quadro, do build (ver dadosPelagem)
         M.pelagem = J.pelagem && J.pelagem.repouso && J.pelagem.quadros ? { cru: J.pelagem, J0: null, quadros: {} } : null;
         function carrega(url, rotulo, guarda) {
@@ -1159,6 +1187,13 @@
         });
         e.galope.forEach(function (url, q) { carrega(url, 'galope-' + q, function (idx) { M.galope[q] = idx; }); });
         if (comEsf) e.esforco.forEach(function (url, q) { carrega(url, 'esforco-' + q, function (idx) { M.esforco[q] = idx; }); });
+        if (M.ponte) ['ida', 'volta'].forEach(function (s) {
+          e.ponte[s].forEach(function (url, q) {
+            pendentes++;
+            decodificaMolde(url, M.w, M.h, function (idx) { if (M.ponte) M['ponte-' + s][q] = idx; fim(); },
+              function (m) { if (M.ponte) avisa(nome + ': ponte entre as posturas desligada (ponte-' + s + '-' + q + ': ' + m + ')'); M.ponte = null; fim(); });
+          });
+        });
         // gestos do idle (PixelLab): opcionais; um quadro que falhe tira só o gesto dele
         M.gestos = {};
         Object.keys(e.gestos || {}).forEach(function (g) {
@@ -1184,7 +1219,10 @@
     if (o.jockey === false) return o.idle ? 'retrato' : null;
     if (o.idle) return 'parado';
     // o.ciclo === 'esforco' (corrida, regra 97/94 do game.js): o 2º ciclo, se o molde tiver
-    return o.ciclo === 'esforco' && moldes && moldes[chaveMolde(o.element, o.porte)].esforco ? 'esforco' : 'galope';
+    var M = moldes && moldes[chaveMolde(o.element, o.porte)];
+    // a ponte (opts.ciclo 'ponte-ida'/'ponte-volta', RaceFx.posturaGalope): só na janela dela; fora, o ciclo de destino
+    if (ePonte(o.ciclo) && M && M.esforco) return M.ponte && naPonte(M, o.frame) ? o.ciclo : o.ciclo === 'ponte-ida' ? 'esforco' : 'galope';
+    return o.ciclo === 'esforco' && M && M.esforco ? 'esforco' : 'galope';
   }
 
   // Paleta-mestra (guia de arte §3, etapa 1b): toda cor de cavalo pintada sai da Resurrect 64. O dado do cavalo (o hex do
@@ -1421,7 +1459,8 @@
   // molde e quadro, e só é calculado para cavalo com marca no corpo (malhado, pintado, ruão) ou tordilho rodado (as
   // rodas da pelagem genética ficam presas ao corpo, como as pintas da manta). No parado e no retrato o
   // mapa cobre 1 px em volta do desenho: o idle desloca a barriga e a cabeça e usa o mesmo mapa.
-  var corpoCache = new Map(), CORPO_CACHE_MAX = 84;
+  // (o teto cobre os 3 portes × 36 quadros: 12 + 12 do galope, 10 da ponte, o parado e o retrato; eram 84 antes da ponte)
+  var corpoCache = new Map(), CORPO_CACHE_MAX = 112;
   function dadosPelagem(nome, M, estado, quadro, v) {
     var P = M.pelagem, MK = v && v.MK;
     if (!P || !v || !v.marcas || !MK || !MK.camadaPelagem) return null;
@@ -1558,6 +1597,10 @@
       feitos[estado] = true;
       var quadros = ciclico(estado) ? M.frames : 1;
       for (var q = 0; q < quadros; q++) passos.push(moldeRecolorido.bind(null, nome, estado, q, opts));
+      // com o esforço, a ponte entre as posturas também (a corrida não recolore no meio: o cache não cresce)
+      if (estado === 'esforco' && M.ponte) ['ponte-ida', 'ponte-volta'].forEach(function (ep) {
+        for (var k = 0; k < M.ponte.quadros; k++) passos.push(moldeRecolorido.bind(null, nome, ep, k, opts));
+      });
     });
     return passos;
   }
@@ -2039,7 +2082,7 @@
   function drawHorseMolde(ctx, x, y, o, estado) {
     var k = Math.max(1, Math.round(o.scale || 1));
     var nome = chaveMolde(o.element, o.porte), M = moldes[nome];
-    var quadro = ciclico(estado) ? quadroGalope(M, o.frame) : 0;
+    var quadro = ciclico(estado) ? quadroDe(M, estado, o.frame) : 0;
     x = Math.round(x); y = Math.round(y);
     var L = layoutMolde(nome, estado, x, y, k, o.quadro);
     crisp(ctx);
@@ -2088,7 +2131,7 @@
     var estado = moldsOk ? estadoMolde(opts) : null, key;
     if (estado) {
       var nome = chaveMolde(opts.element, opts.porte);
-      key = 'm|' + nome + '|' + estado + '|' + (ciclico(estado) ? quadroGalope(moldes[nome], opts.frame) : 0);
+      key = 'm|' + nome + '|' + estado + '|' + (ciclico(estado) ? quadroDe(moldes[nome], estado, opts.frame) : 0);
     } else {
       key = 'c|' + opts.element + '|' + mod(Math.floor(opts.frame || 0), GALLOP.length) + '|' + (opts.idle ? 1 : 0);
     }
@@ -2209,7 +2252,7 @@
     var ox = caixa.x - ref.esq * S, oy = caixa.y + caixa.h - (ref.footY + 1) * S;
     return {
       u: S, galope: ciclico(estado), rear: [ox + ref.rear[0] * S, oy + ref.rear[1] * S],
-      molde: { nome: nome, estado: estado, quadro: ciclico(estado) ? quadroGalope(M, o.frame) : 0, ox: ox, oy: oy, S: S }
+      molde: { nome: nome, estado: estado, quadro: ciclico(estado) ? quadroDe(M, estado, o.frame) : 0, ox: ox, oy: oy, S: S }
     };
   }
 
@@ -2404,13 +2447,35 @@
     if (projeto > 0) P.passada = projeto;
     return (memo[c] = P);
   }
+  // o ciclo de onde sai o quadro de agora (na ponte, o do quadro-fonte da deformação: o nível do corpo ≤ 0,5 é o
+  // cruzeiro), para os cascos e a poeira
+  function cicloFonte(M, opts) {
+    if (!M.esforco) return 'galope';
+    if (ePonte(opts.ciclo)) {
+      if (!M.ponte || !naPonte(M, opts.frame)) return opts.ciclo === 'ponte-ida' ? 'esforco' : 'galope';
+      var k = quadroDe(M, opts.ciclo, opts.frame), n = PONTE_FONTE[opts.ciclo];
+      return n && n[k] ? n[k] : 'galope';
+    }
+    return opts.ciclo === 'esforco' ? 'esforco' : 'galope';
+  }
+  // o ciclo-fonte de cada quadro da ponte (o nível do corpo dos quadros, tools/ponte-postura.mjs: ida 0,12 0,32 0,55 0,78
+  // 0,94; volta 0,88 0,68 0,45 0,22 0,06)
+  var PONTE_FONTE = { 'ponte-ida': ['galope', 'galope', 'esforco', 'esforco', 'esforco'], 'ponte-volta': ['esforco', 'esforco', 'galope', 'galope', 'galope'] };
+  // a ponte de um molde ({ inicio, quadros, frames }, ou null sem ela ou sem moldes): RaceFx.posturaGalope
+  function ponteMolde(element, porte) {
+    if (!moldsOk) return null;
+    var M = moldes[chaveMolde(element, porte)];
+    return M && M.ponte ? { inicio: M.ponte.inicio, quadros: M.ponte.quadros, frames: M.frames } : null;
+  }
+  // o quadro do ciclo do molde na fase `frame` (o mesmo do drawHorse), ou null sem moldes
+  function quadroCiclo(element, porte, frame) { return moldsOk ? quadroGalope(moldes[chaveMolde(element, porte)], frame) : null; }
   // a passada e os quadros de pouso do galope (null sem moldes) e, com x/y/opts do drawHorse (corrida, sem quadro), os
   // x de tela dos cascos no chão do quadro de agora
   function contatoGalope(element, porte, ciclo) { return moldsOk ? passadaMolde(moldes[chaveMolde(element, porte)], ciclo) : null; }
   function cascosNaTela(x, y, opts) {
     if (!moldsOk) return null;
     var k = Math.max(1, Math.round(opts.scale || 1)), nome = chaveMolde(opts.element, opts.porte), M = moldes[nome];
-    var ciclo = opts.ciclo === 'esforco' && M.esforco ? 'esforco' : 'galope';
+    var ciclo = cicloFonte(M, opts);
     var q = quadroGalope(M, opts.frame), L = layoutMolde(nome, ciclo, Math.round(x), Math.round(y), k, opts.quadro);
     var P = passadaMolde(M, ciclo), tela = function (cx) { return L.ox + Math.round(cx) * L.S; };
     return { quadro: q, S: L.S, pe: L.pe, xs: P.cascos[q].map(tela), pousos: P.pousos[q].map(tela), passada: P.passada, quadros: M.frames };
@@ -4391,7 +4456,7 @@
     moldsReady: false,
     moldesConjunto: null,   // 'portes' (os 12 moldes ligados) ou null (ver loadMolds)
     loadMolds: loadMolds,
-    anchorsFor: anchorsFor,
+    anchorsFor: anchorsFor, ponteMolde: ponteMolde, quadroCiclo: quadroCiclo,
     escalaMoldeCompativel: escalaMoldeCompativel,
     limparCacheMoldes: limparCacheMoldes,
     prepararCavalo: prepararCavalo,

@@ -418,6 +418,25 @@ celular em pé, as 4 faixas esticam até 3× e mais duas faixas da mesma camada 
   quase uma tela por segundo: os cavalos parecem em velocidade máxima e o cenário passa rápido. Só a tela muda: a pista
   continua com os mesmos metros e a corrida com o mesmo tempo (pedido do Vinicius, 2026-11-20).
 - **Galope a ~2,3 passadas por segundo**: 21 quadros por segundo no ciclo de 9 do molde (x2 dobra os dois).
+- **Troca de postura cruzeiro ↔ esforço com ponte** (aprovada pelo Vinicius em 2026-12-07; só desenho). O modo continua
+  decidido como antes (`RaceFx.modoGalope`: 97 % / 94 % da máxima da raia, Garra, mínimo de 0,7 s); o desenho
+  (`RaceFx.posturaGalope`) espera a fase chegar à **suspensão (q = 9)** e passa por **5 quadros-ponte**, presos às fases
+  9, 10, 11, 0 e 1, antes de seguir o outro ciclo na fase 2. Os quadros saem do build (`prototype/tools/ponte-postura.mjs`,
+  chamado pela `arte-embutida.mjs`), nunca a cada desenho: deformação dos **papéis** do molde guiada pelas 22 juntas da
+  pelagem (interpoladas e gravadas no quadro novo, então o mapa do corpo e as marcas casam), com o jóquei como peça rígida
+  (gira até 18° em volta do quadril e vai ao centróide interpolado). **Ação sobreposta** (corpo / pescoço e cabeça /
+  jóquei, 0 = cruzeiro, 1 = esforço): ida 0,12/0,25/0 · 0,32/0,5/0,15 · 0,55/0,75/0,4 · 0,78/0,92/0,65 · 0,94/1/0,88 (a
+  cabeça lidera, o jóquei atrasa); volta 0,88/0,9/0,75 · 0,68/0,78/0,45 · 0,45/0,7/0,2 · 0,22/0,5/0,05 · 0,06/0,22/0 (o
+  jóquei se ergue primeiro; a cabeça sobe por último, porque nas fases 9 a 11 o próprio esforço já a ergue ~7 px). A
+  cadência vai do ritmo de um ciclo ao do outro pelo nível do corpo (sem o degrau de ~16 % da troca seca). Reversão no
+  meio da ponte: desfaz pelo quadro do outro sentido naquela fase ou volta direto ao ciclo de origem, se nenhum dos 3
+  níveis pula mais que 0,5; senão termina a ponte e volta na próxima suspensão. **Limpeza** por vizinhança: costura de
+  1 px entre pelagem (vazio com pelagem dos dois lados) vira pelagem; grupo solto com menos de 8 px sai (pixel e traço de
+  rédea soltos); pelagem encostada no vazio ganha contorno. A linha do lombo escondida pelo jóquei é a reta entre as
+  colunas vizinhas. **O que sobrou** (folha `folha-ponte-<porte>.png` das evidências): 0 a 7 furos de 1 px por quadro,
+  como nos quadros-fonte (até 6); 0 pixels soltos; 0 costuras; 1 a 3 px do contorno do rosto ou da mão do jóquei que
+  encostam na crina ficam com o cavalo (não vão com o jóquei). Medidas (salto por quadro na troca, antes → depois):
+  focinho 13–18 → 3–5 px (o próprio galope chega a 4–6), topo da cabeça 10–16 → 2–5, topo do jóquei 4–11 → 3–4.
 - Paralaxe (fração da câmera): nuvens 0,04 (mais um vento lento), horizonte 0,1, meio 0,3, arquibancada 0,75, pista 1,
   primeiro plano 1,25. Partículas de poeira acompanham (rastro mais longo que hoje).
 
