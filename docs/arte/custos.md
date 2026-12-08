@@ -50,3 +50,16 @@ aviso antes de passar dos 200); Retro Diffusion **US$ 5** de saldo, com gasto pr
   crédito avulso. Se o PixelLab fizer também as camadas de cenário, somam-se ~1.500 gerações (~3.850 no total).
 - Cavalos e jóqueis: **zero** (os 12 moldes ficam; muda só a escala e a paleta, por código).
 - Não entram: sons e músicas (ElevenLabs ou o gerador do PixelLab, outra frente), animações novas dos treinadores.
+
+## Gasto real: piloto PixelLab no Cerrado (2026-12-08)
+
+| O que | Ferramenta | Gerações | US$ |
+|---|---|---|---|
+| 3 horizontes e 3 meios Pixen (1 cada) | PixelLab `/create-image-pixen` | 6 | 0 |
+| horizonte e meio Pro (10 cada) | PixelLab `/generate-image-v2` | 20 | 0 |
+| 2 arquibancadas Pro (10 cada) | PixelLab `/generate-image-v2` | 20 | 0 |
+| 3 auras de tipo (1 cada) | PixelLab `/vfx` (lite) | 3 | 0 |
+| carimbos de piso | PixelLab `/create-1-direction-object` | 10 | 0 |
+| **Total** | cota do plano (saldo **2327 → 2268**) | **59** | **0** (nada avulso; Retro Diffusion US$ 0) |
+
+Entraram no jogo a arquibancada s9102 e as três auras (escolha cega do Vinicius); o resto fica como registro do piloto.

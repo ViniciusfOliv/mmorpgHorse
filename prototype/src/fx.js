@@ -204,6 +204,13 @@
  *     de 2×2 com sombra escura e um pixel verde, subindo atrás; Água = onda alta atrás
  *     do casco de trás (crista que sobe e desce, espuma), marolas e gotas. No máximo 30 fillRect (AURA.max).
  *     Elemento sem skill de tipo (neutro, geral, desconhecido): false, nada desenhado.
+ *     Tira (piloto PixelLab no Cerrado, 2026-12-08): com a tira do tipo carregada (RaceFx.setAuras) e fora do
+ *     reduzido, a aura é UM drawImage do quadro quadroDaTira(tira, t) = ⌊t · fps⌋ mod n (só do relógio), em escala inteira
+ *     (escala = o grão), com o pé da tira (ax, ay) no meio entre garupa e focinho, na linha dos cascos; conta em
+ *     _stats.aurasTira. As tiras não sobem mais que o teto delas acima dos cascos (bem abaixo do jóquei) e a tela desenha
+ *     TODAS as auras antes do primeiro cavalo: nenhuma cobre patas, cascos, jóquei nem o cavalo de outra raia.
+ *   RaceFx.setAuras({ el: { img, w, h, n, fps, ax, ay } }) — as tiras (window.__AURAS do build; a tela cria as Image).
+ *   RaceFx.quadroDaTira(tira, t) -> o quadro (0..n−1) da tira no instante t.
  *   RaceFx.drawNature(ctx, o) — natureza por clima, função de o.t (segundos reais), do índice e da seed
  *     (nada sorteado com estado). o = { weather, wind, t, W, H, P, laneTop, trackBottom, reduced, seed,
  *     cam, camada, lift, surface }: W×H e P em px do canvas; cam = px que a câmera andou (respingos presos ao chão);
@@ -924,7 +931,7 @@
     return { pingos: 0, respingos: 0, relampago: 0, raios: 0, calor: 0, nevoa: 0, nevoaFrente: 0, sombras: 0, folhas: 0, poeiraCascos: 0 };
   }
   var stats = { dados: 0, faixaDado: false, faixaDadoLinhas: [], faixaDadoCaixa: null, baloes: 0, particulas: 0, msQuadro: 0, quadros: 0, placas: [], faixaSkill: '', caixasBaloes: [], caixasCavalos: [], caixasEtiquetas: [],
-    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
+    faixaLugar: '', faixaLugarCaixa: null, natureza: novaNatureza(), ventoHud: '', minimapa: false, auras: 0, aurasTira: 0, tipoAuras: [], tercos: 0, climaPista: '', camadas: [],
     ordemContato: [], cascoCoberto: null, cascoJogador: null };
   var JANELA_MS = 60, amostras = [], somaMs = 0, intervalos = [], ultimoQuadro = null;
   // intervalo real entre quadros (mediana e p95 da janela), calculado só quando alguém lê
@@ -935,7 +942,7 @@
   } });
   function beginFrame() {
     stats.dados = 0; stats.faixaDado = false; stats.faixaDadoLinhas = []; stats.faixaDadoCaixa = null; stats.baloes = 0; stats.particulas = 0; stats.placas = []; stats.faixaSkill = ''; stats.caixasBaloes = []; stats.caixasCavalos = []; stats.caixasEtiquetas = [];
-    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
+    stats.faixaLugar = ''; stats.faixaLugarCaixa = null; stats.natureza = novaNatureza(); stats.ventoHud = ''; stats.minimapa = false; stats.auras = 0; stats.aurasTira = 0; stats.tipoAuras = []; stats.tercos = 0; stats.climaPista = ''; stats.camadas = [];
     stats.ordemContato = []; stats.cascoCoberto = null; stats.cascoJogador = null;
   }
   function endFrame(ms, agora) {
@@ -1449,10 +1456,41 @@
   // (x, y) = canto do sprite em px do canvas (o mesmo de Sprites.drawHorse), escala = px do canvas por pixel
   // de arte, t = relógio (segundos de apresentação; a tela soma um deslocamento por raia). Em reduzido, só o
   // contorno. true se desenhou (e conta em _stats.auras); elemento sem skill de tipo: false, nada desenhado.
+  // Tiras das auras (piloto PixelLab no Cerrado, 2026-12-08; window.__AURAS do build, prototype/assets/arte/auras/): a aura
+  // de cada tipo vira uma tira animada (PixelLab /vfx, quantizada na Resurrect 64 e ajustada em tools/arte-piloto-cerrado.mjs),
+  // no lugar dos retângulos por código. setAuras({ el: { img, w, h, n, fps, ax, ay } }): img = a tira (n quadros w × h lado a
+  // lado), (ax, ay) = o pé do cavalo na tira (o meio entre garupa e focinho, na linha dos cascos), em pixels do efeito. Tipo
+  // sem tira (ou com a imagem ainda carregando) e o movimento reduzido ficam no desenho por código.
+  var tirasAura = {};
+  function setAuras(m) {
+    tirasAura = {};
+    Object.keys(m || {}).forEach(function (el) {
+      var A = m[el];
+      if (!Object.prototype.hasOwnProperty.call(AURA_DESENHO, el) || !A || !A.img) return;
+      if (!(A.w > 0 && A.h > 0 && A.n > 0 && A.fps > 0) || !isFinite(A.ax) || !isFinite(A.ay)) return;
+      tirasAura[el] = { img: A.img, w: A.w | 0, h: A.h | 0, n: A.n | 0, fps: +A.fps, ax: A.ax | 0, ay: A.ay | 0 };
+    });
+  }
+  function tiraDe(elemento) {
+    var A = Object.prototype.hasOwnProperty.call(tirasAura, elemento) ? tirasAura[elemento] : null;
+    if (!A) return null;
+    var im = A.img;
+    return im.complete === false || !(im.naturalWidth || im.width) ? null : A;
+  }
+  // o quadro da tira no instante t (segundos de apresentação): só do relógio, nada de sorteio
+  function quadroDaTira(A, t) { var q = Math.floor((isFinite(t) ? t : 0) * A.fps) % A.n; return q < 0 ? q + A.n : q; }
   function drawTypeAura(ctx, elemento, x, y, escala, t, reduzido) {
     var desenho = AURA_DESENHO[elemento];
     if (!ctx || !desenho || !Object.prototype.hasOwnProperty.call(AURA_DESENHO, elemento)) return false;
     var S = escala > 0 ? escala : 1, tt = isFinite(t) ? t : 0;
+    var A = reduzido ? null : tiraDe(elemento);
+    if (A) {
+      // o pé da tira no meio da caixa da aura (AURA_MEIO) e na linha logo abaixo dos cascos; escala inteira, sem suavizar
+      var q = quadroDaTira(A, tt), cx = x + AURA_MEIO * S, pe = y + (AURA.chao + 1) * S;
+      ctx.drawImage(A.img, q * A.w, 0, A.w, A.h, Math.round(cx - A.ax * S), Math.round(pe - A.ay * S), A.w * S, A.h * S);
+      stats.auras++; stats.aurasTira++;
+      return true;
+    }
     function R(dx, dy, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x + dx * S, y + dy * S, w * S, h * S); }
     auraContorno(R, elemento);
     if (!reduzido) desenho(R, tt);
@@ -2167,6 +2205,9 @@
     skillBannerLayout: skillBannerLayout,
     drawSkillAura: drawSkillAura,
     drawTypeAura: drawTypeAura,
+    setAuras: setAuras,
+    quadroDaTira: quadroDaTira,
+    get _tirasAura() { return tirasAura; },
     drawNature: drawNature,
     drawFogFront: drawFogFront,
     drawHoofDust: drawHoofDust, drawPoeiraPouso: drawPoeiraPouso, POUSO_S: POUSO_S,

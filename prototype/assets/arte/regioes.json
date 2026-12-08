@@ -31,7 +31,7 @@
         "emenda": true
       },
       "arquibancada": {
-        "origem": "camadas/arquibancada-rd-core-s7601-1.png",
+        "origem": "camadas/arquibancada-pixellab-s9102.png",
         "recorte": "opaco",
         "emenda": false
       }

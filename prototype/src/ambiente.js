@@ -1686,13 +1686,14 @@
     });
   }
   // --- torcida: grupos de 3 colunas pulam 1 px; a "ola" atravessa a arquibancada a cada ~9 s (a crista sobe 2 px);
-  // conf: { y: [y0, y1], grupo, fundo: cores da estrutura que não pulam }
+  // conf: { y: [y0, y1], grupo, fundo: cores da estrutura que não pulam, exclui: caixas [x0, y0, x1, y1) que não pulam
+  // (os pilares e o corrimão da arquibancada do piloto PixelLab no Cerrado, 2026-12-08) }
   function torcidaViva(M, conf, pre) {
     var GR = conf.grupo || 3, fundo = conf.fundo || [], grupos = [];
     for (var gx = 0; gx * GR < M.w; gx++) {
       var cx = M.caixa('torcida', gx * GR, conf.y[0] - 2, gx * GR + GR, conf.y[1] + 2, { gx: gx, pula: 0,
         desloc: function (x, y, c, t, v) { v[0] = 0; v[1] = c.pula; } });
-      cx.n = M.marca({ x0: cx.x0, x1: cx.x1, y0: conf.y[0], y1: conf.y[1] + 1, id: cx.id }, function (x, y, h) { return fundo.indexOf(h) < 0; }, true);
+      cx.n = M.marca({ x0: cx.x0, x1: cx.x1, y0: conf.y[0], y1: conf.y[1] + 1, id: cx.id }, function (x, y, h) { return fundo.indexOf(h) < 0 && !dentroDe(conf.exclui, x, y); }, true);
       cx.chave = function (c) { return c.pula; };
       grupos.push(cx);
     }

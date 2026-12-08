@@ -1,0 +1,38 @@
+{
+ "fogo": {
+  "w": 93,
+  "h": 59,
+  "n": 8,
+  "fps": 12,
+  "ax": 53,
+  "ay": 43,
+  "fora": 0,
+  "alfa": 0,
+  "bytes": 3344,
+  "corridaMedianaPistaPx": 2
+ },
+ "agua": {
+  "w": 42,
+  "h": 21,
+  "n": 8,
+  "fps": 12,
+  "ax": 55,
+  "ay": 18,
+  "fora": 0,
+  "alfa": 0,
+  "bytes": 1180,
+  "corridaMedianaPistaPx": 2
+ },
+ "grama": {
+  "w": 113,
+  "h": 80,
+  "n": 8,
+  "fps": 10,
+  "ax": 58,
+  "ay": 67,
+  "fora": 0,
+  "alfa": 0,
+  "bytes": 3437,
+  "corridaMedianaPistaPx": 2
+ }
+}

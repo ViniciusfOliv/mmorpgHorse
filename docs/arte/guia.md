@@ -395,6 +395,21 @@ Efeitos: desenhados em pixels de arte, com cores da paleta e quadros inteiros (s
 grade. Partículas são retângulos de 1 a 2 px **do grão** (na pista da Grade 2, o grão é 2 px da pista: §2). Nada de
 `Math.random` (hashes da seed e do tempo, como hoje).
 
+**Auras de tipo em tira** (piloto PixelLab no Cerrado, escolha cega do Vinicius em 2026-12-08): Fogo, Água e Grama são
+tiras animadas do PixelLab `/vfx` (8 quadros, 10–12 q/s), quantizadas na Resurrect 64 com alfa binário e ajustadas por
+código em `prototype/tools/arte-piloto-cerrado.mjs` (finais em `prototype/assets/arte/auras/` + `auras.json`). Regras:
+- **um `drawImage` por cavalo**, escala inteira = o grão (2), o pé da tira no meio entre garupa e focinho, na linha dos
+  cascos; o quadro é ⌊t · fps⌋ mod n, só do relógio da corrida (nada de sorteio); funciona com qualquer âncora (3 portes,
+  galope, esforço e a ponte de postura);
+- **teto e piso**: nada acima de 14 (Fogo), 16 (Água) ou 11 (Grama) pixels do efeito sobre os cascos (28/32/22 px da
+  pista; a sela fica a ≥ 45) e nada a mais de 2 abaixo deles. A Grama teve as folhas rebaixadas (subiam 67);
+- **ordem**: a tela desenha **todas** as auras antes do primeiro cavalo: patas, cascos e jóquei ficam por cima, e onde a
+  aura de uma raia de baixo encosta no cavalo de cima ela fica atrás dele;
+- **Fogo**: rastro 35% mais curto e com a ponta afinada (meia altura +1 px a cada 3 colunas); as bolas nos cascos 1 px
+  menores de cada lado e um degrau menos brilhantes; o branco do miolo vira amarelo;
+- **movimento reduzido**, tira ainda carregando ou tipo sem tira: o desenho por código de antes (o contorno no chão).
+O `fx-test` confere o caminho da tira, o teto contra a sela dos moldes e a ordem da pista.
+
 Clima no cenário (P0 de 2026-12-07): no nublado e na chuva o **céu continua de dia** (LUT própria do céu no `luz.js`,
 `ceu-nublado` 0 degrau e `ceu-chuva` −1, tinta neutra-fria: cinzas da paleta com L* ≥ 35; a LUT do clima levava o azul a
 #323353, um céu de noite). O **sol** fica acima da faixa das nuvens e fora da caixa do HUD. A **névoa** é de bancos altos

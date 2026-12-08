@@ -271,6 +271,22 @@
     });
   }
   carregarRegioes();
+  // Auras de tipo em tira animada (window.__AURAS, embutidas pelo build; piloto PixelLab no Cerrado, 2026-12-08): uma Image
+  // por tipo; o RaceFx recebe a tabela já e usa cada tira quando a imagem chega (até lá, a aura por código)
+  function carregarAuras() {
+    var m = window.__AURAS;
+    if (typeof Image !== 'function' || !m || typeof m !== 'object' || !FX.setAuras) return;
+    var tab = {};
+    ['fogo', 'agua', 'grama'].forEach(function (el) {
+      var a = hasOwn(m, el) && m[el];
+      if (!a || typeof a.src !== 'string') return;
+      var img = new Image();
+      img.src = a.src;
+      tab[el] = { img: img, w: a.w, h: a.h, n: a.n, fps: a.fps, ax: a.ax, ay: a.ay };
+    });
+    FX.setAuras(tab);
+  }
+  carregarAuras();
   // a animação ambiente das regiões na corrida (ambiente.js, etapa 5): o Sprites pede ao motor uma região viva por clima
   if (window.Ambiente && SP.setAmbiente) SP.setAmbiente(function (id, imgs, lut, opts) {
     if (!window.Ambiente.REGIOES_VIVAS[id]) return null;
@@ -7525,6 +7541,10 @@
       FX.drawNature(ctx, natO);
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
       var tagsR = [], tagsL = [], badges = [], youTag = null, vis = [];
+      // 1º passo: a geometria de cada cavalo (âncoras, pés, caixa) e as auras de tipo. As auras vão TODAS antes do primeiro
+      // cavalo (piloto PixelLab no Cerrado, 2026-12-08): nenhuma cobre cavalo nenhum — nem o próprio (patas, cascos e jóquei
+      // por cima), nem o de outra raia (onde se sobrepõem, a aura fica atrás)
+      var geo = [];
       for (var j = 0; j < n; j++) {
         var r = L.racers[j];
         var standing = self.phase === 'contagem' || st.speed[j] < 0.4;
@@ -7552,18 +7572,27 @@
         // caixa do que vai ser desenhado (molde ou código): o corte nas bordas e o monitor de câmera usam ela,
         // então a cauda do molde (que passa do x do sprite) não some de uma vez na borda
         var caixaCav = SP.horseBox(x, y, cavalo);
+        var auraP = null;
+        if (caixaCav.x <= W - 2 * S && caixaCav.x + caixaCav.w >= 2 * S) {
+          // aura da skill de tipo enquanto o cavalo está no terço dela; relógio = segundos de apresentação (simT / ts),
+          // deslocado por raia (P0 de 2026-12-07: no grão do mundo e no meio entre a garupa e o focinho, FX.auraNoCavalo)
+          auraP = self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null ? FX.auraNoCavalo(an, x, feetY, FX.GRAO * S) : null;
+          if (auraP && FX.drawTypeAura(ctx, tipoTerco[j].el, auraP.x, auraP.y, auraP.escala, self.simT / ts + j * 0.37, red)) {
+            FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el, x: auraP.x, y: auraP.y, escala: auraP.escala });
+          }
+        }
+        geo.push({ standing: standing, ciclo: ciclo, an: an, meioX: meioX, hoofM: hoofM, lift: lift, arcoJ: arcoJ, feetY: feetY, y: y, x: x, cavalo: cavalo, caixaCav: caixaCav });
+      }
+      // 2º passo: cada cavalo e o que é dele, de cima para baixo
+      for (j = 0; j < n; j++) {
+        var r = L.racers[j], G0 = geo[j];
+        var standing = G0.standing, ciclo = G0.ciclo, an = G0.an, meioX = G0.meioX, hoofM = G0.hoofM, lift = G0.lift, arcoJ = G0.arcoJ;
+        var feetY = G0.feetY, y = G0.y, x = G0.x, cavalo = G0.cavalo, caixaCav = G0.caixaCav;
         if (j === me) self.playerRect = { x: caixaCav.x, y: caixaCav.y, w: caixaCav.w, h: caixaCav.h, W: W, H: H };
         // fora da tela: a seta (layoutTags) com o meio na altura do corpo do cavalo
         var dmJ = j === me ? null : st.pos[j] - p;   // a distância até o jogador (a seta dele mesmo, na foto de chegada, vai sem)
         if (caixaCav.x > W - 2 * S) { tagsR.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
         if (caixaCav.x + caixaCav.w < 2 * S) { tagsL.push({ j: j, y: Math.round(caixaCav.y + caixaCav.h / 2), dm: dmJ }); continue; }
-        // aura da skill de tipo enquanto o cavalo está no terço dela (antes do anel e do cavalo: não cobre nada);
-        // relógio = segundos de apresentação (simT / ts), deslocado por raia
-        // (P0 de 2026-12-07: no grão do mundo e no meio entre a garupa e o focinho, FX.auraNoCavalo; era a caixa 40×32 1:1)
-        var auraP = self.phase !== 'contagem' && FX.typeZone(tipoTerco[j], st.pos[j]) != null ? FX.auraNoCavalo(an, x, feetY, FX.GRAO * S) : null;
-        if (auraP && FX.drawTypeAura(ctx, tipoTerco[j].el, auraP.x, auraP.y, auraP.escala, self.simT / ts + j * 0.37, red)) {
-          FX._stats.tipoAuras.push({ racer: j, element: tipoTerco[j].el, x: auraP.x, y: auraP.y, escala: auraP.escala });
-        }
         if (j === me) {
           // anel dourado no chão sob os cascos do jogador
           // centrado na sela, com a largura proporcional ao corpo (no sprite por código: x + 8 a x + 32, como antes)

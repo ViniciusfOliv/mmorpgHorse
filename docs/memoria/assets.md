@@ -186,3 +186,21 @@ vê esses ícones: entram na declaração de IA como os outros do lote `icones2`
 | 2026-11-24 | `desafio/entrada/<molde>-papeis.png` → `raw/desafio-bakeoff/meshy-<molde>.glb` (+ miniatura, json) e `desafio/bakeoff/meshy-<molde>-dir0..7.png`, `-8dir.png`, `-papeis-dir0..7.png` para os 10 moldes esguio-{chamas,folhas,lisa,ondas}, padrao-{folhas,lisa,ondas}, robusto-{chamas,lisa,ondas} | **Meshy AI** image-to-3d a partir de cada molde em cores puras por papel; lote rodado por um laço com piso de saldo (`--lote papeis`, `--lote meshy --entrada entrada/<molde>-papeis.png --nome <molde>`, render `arte-desafio-render.mjs 54 --glb <molde> --papeis`) | lote por molde (opção A), confirmado pelo Vinicius neste chat ("Seguir com os 10"); **300 créditos Meshy (375 → 75)**, nenhuma falha; com o Ipê, 330 dos 360 do teto | — | Não (amostra; entra no jogo pela spec) |
 | 2026-11-24 | `desafio/entrada/padrao-chamas-papeis.png` → `raw/desafio-bakeoff/meshy-padrao-chamas.glb` e `desafio/bakeoff/meshy-padrao-chamas-*.png` | **Meshy AI**, mesmo método do lote (Brasa refeita pelos papéis) | confirmado pelo Vinicius neste chat; **30 créditos Meshy (75 → 45)**; lote completo: 360 | — | Não (amostra; entra no jogo pela spec) |
 | 2026-11-24 | `prototype/assets/arte/desafio/vistas/vista-<molde>-frente.png`, `-costas.png` (24, 64 × 64 em papéis) e `vistas-3d.json` | derivados sem custo dos renders do lote do **Meshy AI** (`meshy-<molde>-papeis-dir1/dir5.png`): recorte para a grade dos moldes e âncoras deslocadas, `arte-desafio-moldes.mjs` | **entram no jogo** (cena de desafio, bloco B do plano do mapa): o cavalo de frente (oponente) e de costas (o nosso), recolorido como os moldes | — | **Sim** (cavalos 3D gerados por IA, renderizados em pixel) |
+
+## 2026-12-08 — Piloto PixelLab no Cerrado (arquibancada e auras de tipo)
+- **Ferramenta:** PixelLab API v2, plano Tier 1 (cota do plano). Endpoints: `/create-image-pixen` (horizontes e meios
+  candidatos, 384 × 96 e 384 × 112, seeds 9201–9203 e 9211–9213), `/generate-image-v2` (Pro, com a camada atual como
+  `style_image` e a paleta do Cerrado como `target_palette`: arquibancada 384 × 112 seeds **9101** e **9102**, horizonte
+  9221, meio 9231), `/vfx` (`artist: lite`, `game_pack`, com o cavalo do jogo em grão 2 como `sprite`: auras
+  `galope-aura-fogo`, `-agua`, `-grama`) e `/create-1-direction-object` (carimbos de piso, 32 px). Pedidos completos
+  (sem os base64) em `prototype/assets/arte/raw/piloto-cerrado/gasto.json`.
+- **Custo:** **59 gerações** da cota (saldo 2327 → 2268), **US$ 0** de crédito avulso, **US$ 0** de Retro Diffusion.
+- **Escolha (cega, Vinicius, 2026-12-08):** o fundo (horizonte e meio) e o piso atuais ficam; **entram a arquibancada
+  s9102** e as **três auras** (rastro e bolas de fogo, cúpula de água, cipó e folhas). Os outros candidatos (horizontes,
+  meios, arquibancada s9101, carimbos de piso) ficam fora do jogo e do repositório (scratchpad do piloto).
+- **No repositório:** os brutos quantizados que entraram (`raw/piloto-cerrado/arquibancada-s9102.png`,
+  `aura-{fogo,agua,grama}.png`, `auras.json`) e os finais refeitos sem rede por `prototype/tools/arte-piloto-cerrado.mjs`:
+  `prototype/assets/arte/camadas/arquibancada-pixellab-s9102.png` (base limpa, torcida um degrau mais clara para o nublado;
+  origem do `regioes.json`, final em `cerrado/arquibancada.png` pelo `arte-regioes.mjs --finalizar cerrado`) e
+  `prototype/assets/arte/auras/{fogo,agua,grama}.png` + `auras.json` (teto, rastro curto, bolas menores; Resurrect 64).
+- **No jogo?** **Sim** (arquibancada do Cerrado e auras de tipo na corrida) — entra na declaração de IA.

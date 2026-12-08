@@ -720,19 +720,23 @@
         "minPx": 6
       },
       "torcida": {
+        "_doc": "arquibancada do piloto PixelLab (s9102, 2026-12-08): fundo = o escuro de trás, a parede e os bancos; exclui = os 3 pilares e o corrimão da escada (não pulam com a torcida)",
         "y": [
-          40,
+          41,
           70
         ],
         "grupo": 3,
         "fundo": [
-          "9e4539",
-          "694f62",
+          "2e222f",
+          "3e3546",
           "6e2727",
-          "966c6c",
-          "ab947a",
-          "4c3e24",
-          "3e3546"
+          "4c3e24"
+        ],
+        "exclui": [
+          [121, 41, 128, 71],
+          [231, 41, 239, 71],
+          [289, 41, 298, 71],
+          [0, 50, 30, 71]
         ]
       }
     },

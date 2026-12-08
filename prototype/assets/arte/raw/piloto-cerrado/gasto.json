@@ -1,0 +1,355 @@
+{
+ "_doc": "Piloto PixelLab no Cerrado (2026-12-08): as 59 gerações (saldo 2327 -> 2268, US$ 0). Base64 das entradas omitido. Entraram no jogo: B-arquibancada-s9102 e C-aura-fogo/agua/grama (ver arte-piloto-cerrado.mjs).",
+ "total": 59,
+ "chamadas": [
+  {
+   "id": "A-horizonte-pixen-s9201",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:13:54.381Z",
+   "parametros": {
+    "description": "distant flat-topped plateaus (chapadas) with steep reddish sandstone cliffs on the horizon, hazy blue-violet atmospheric distance, low contrast, small crisp details, one long continuous horizontal band across the whole width, flat bottom edge, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 96
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9201
+   }
+  },
+  {
+   "id": "D-carimbos",
+   "elemento": "D",
+   "endpoint": "/create-1-direction-object",
+   "geracoes": 10,
+   "inicio": "2026-12-08T02:14:44.582Z",
+   "parametros": {
+    "description": "tiny flat ground decal for a racetrack seen from a low side angle, pixel art, no outline, no shadow, small and simple",
+    "size": 32,
+    "view": "sidescroller",
+    "target_palette": {
+     "name": "Cerrado (Resurrect 64)",
+     "cores": 32
+    },
+    "item_descriptions": [
+     "small tuft of dry golden grass",
+     "small tuft of green grass with two blades",
+     "clump of short green grass with a tiny yellow flower",
+     "three small reddish pebbles",
+     "one flat grey stone half buried in dirt",
+     "cluster of tiny brown pebbles",
+     "two horseshoe hoof prints pressed in red dirt",
+     "single horseshoe hoof print in red dirt",
+     "small muddy rain puddle reflecting blue sky",
+     "shallow flat puddle with a muddy rim",
+     "scuffed patch of loose red dirt clods",
+     "small dry fallen leaf and twig"
+    ]
+   }
+  },
+  {
+   "id": "A-horizonte-pixen-s9202",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:17:30.815Z",
+   "parametros": {
+    "description": "distant flat-topped plateaus (chapadas) with steep reddish sandstone cliffs on the horizon, hazy blue-violet atmospheric distance, low contrast, small crisp details, one long continuous horizontal band across the whole width, flat bottom edge, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 96
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9202
+   }
+  },
+  {
+   "id": "A-horizonte-pixen-s9203",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:18:14.842Z",
+   "parametros": {
+    "description": "distant flat-topped plateaus (chapadas) with steep reddish sandstone cliffs on the horizon, hazy blue-violet atmospheric distance, low contrast, small crisp details, one long continuous horizontal band across the whole width, flat bottom edge, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 96
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9203
+   }
+  },
+  {
+   "id": "A-meio-pixen-s9211",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:19:21.386Z",
+   "parametros": {
+    "description": "a continuous row of Brazilian cerrado vegetation seen from the side: short twisted trees with thick corky bark and rounded canopies, small individual leaf clusters, two yellow flowering ipe trees, one buriti palm, dry golden grass along the bottom, one long continuous horizontal band across the whole width, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9211
+   }
+  },
+  {
+   "id": "A-meio-pixen-s9212",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:19:39.700Z",
+   "parametros": {
+    "description": "a continuous row of Brazilian cerrado vegetation seen from the side: short twisted trees with thick corky bark and rounded canopies, small individual leaf clusters, two yellow flowering ipe trees, one buriti palm, dry golden grass along the bottom, one long continuous horizontal band across the whole width, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9212
+   }
+  },
+  {
+   "id": "A-meio-pixen-s9213",
+   "elemento": "A",
+   "endpoint": "/create-image-pixen",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:20:00.605Z",
+   "parametros": {
+    "description": "a continuous row of Brazilian cerrado vegetation seen from the side: short twisted trees with thick corky bark and rounded canopies, small individual leaf clusters, two yellow flowering ipe trees, one buriti palm, dry golden grass along the bottom, one long continuous horizontal band across the whole width, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "view": "side",
+    "outline": "lineless",
+    "detail": "highly detailed",
+    "seed": 9213
+   }
+  },
+  {
+   "id": "B-arquibancada-s9101",
+   "elemento": "B",
+   "endpoint": "/generate-image-v2",
+   "geracoes": 10,
+   "inicio": "2026-12-08T02:20:29.694Z",
+   "parametros": {
+    "description": "a long wooden racecourse grandstand in the Brazilian cerrado seen exactly from the side: white and red striped roof on wooden posts, three rows of benches packed full with a small colorful cheering crowd (people about 6 pixels tall, waving arms, straw hats), little flags on the roof, simple readable shapes, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "seed": 9101,
+    "style_image": {
+     "image": {
+      "type": "base64",
+      "base64": "<base64 omitido: 11710 bytes, sha256 06dd0f1918411e86>",
+      "format": "png"
+     },
+     "size": {
+      "width": 358,
+      "height": 88
+     }
+    },
+    "style_options": {
+     "color_palette": false,
+     "outline": true,
+     "detail": true,
+     "shading": true
+    },
+    "target_palette": {
+     "name": "Cerrado (Resurrect 64)",
+     "cores": 32
+    }
+   }
+  },
+  {
+   "id": "B-arquibancada-s9102",
+   "elemento": "B",
+   "endpoint": "/generate-image-v2",
+   "geracoes": 10,
+   "inicio": "2026-12-08T02:21:06.365Z",
+   "parametros": {
+    "description": "a long wooden racecourse grandstand in the Brazilian cerrado seen exactly from the side: white and red striped roof on wooden posts, three rows of benches packed full with a small colorful cheering crowd (people about 6 pixels tall, waving arms, straw hats), little flags on the roof, simple readable shapes, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "seed": 9102,
+    "style_image": {
+     "image": {
+      "type": "base64",
+      "base64": "<base64 omitido: 11710 bytes, sha256 06dd0f1918411e86>",
+      "format": "png"
+     },
+     "size": {
+      "width": 358,
+      "height": 88
+     }
+    },
+    "style_options": {
+     "color_palette": false,
+     "outline": true,
+     "detail": true,
+     "shading": true
+    },
+    "target_palette": {
+     "name": "Cerrado (Resurrect 64)",
+     "cores": 32
+    }
+   }
+  },
+  {
+   "id": "C-aura-fogo",
+   "elemento": "C",
+   "endpoint": "/vfx",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:22:11.784Z",
+   "parametros": {
+    "description": "a short looping fire aura for a galloping racehorse seen from the side: small flames licking up from the hooves along the ground and trailing behind the horse, orange, yellow and red, a few embers, stays low near the hooves and behind the horse, never over the rider, 6 to 8 frames, seamless loop, crisp pixel art, no soft glow",
+    "sprite": {
+     "type": "base64",
+     "base64": "<base64 omitido: 709 bytes, sha256 e636c723d99ee36b>",
+     "format": "png"
+    },
+    "sprite_frames": 1,
+    "artist": "lite",
+    "name": "galope-aura-fogo",
+    "game_pack": true
+   }
+  },
+  {
+   "id": "C-aura-agua",
+   "elemento": "C",
+   "endpoint": "/vfx",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:22:55.089Z",
+   "parametros": {
+    "description": "a short looping water aura for a galloping racehorse seen from the side: a curling splash wave rising behind the hind hooves and small droplets trailing behind, blue, light blue and white foam, stays low near the hooves and behind the horse, never over the rider, 6 to 8 frames, seamless loop, crisp pixel art, no soft glow",
+    "sprite": {
+     "type": "base64",
+     "base64": "<base64 omitido: 709 bytes, sha256 e636c723d99ee36b>",
+     "format": "png"
+    },
+    "sprite_frames": 1,
+    "artist": "lite",
+    "name": "galope-aura-agua",
+    "game_pack": true
+   }
+  },
+  {
+   "id": "C-aura-grama",
+   "elemento": "C",
+   "endpoint": "/vfx",
+   "geracoes": 1,
+   "inicio": "2026-12-08T02:23:26.601Z",
+   "parametros": {
+    "description": "a short looping nature aura for a galloping racehorse seen from the side: dark roots and green vines curling along the ground under the hooves and small green and yellow leaves swirling up behind the horse, stays low near the hooves and behind the horse, never over the rider, 6 to 8 frames, seamless loop, crisp pixel art, no soft glow",
+    "sprite": {
+     "type": "base64",
+     "base64": "<base64 omitido: 709 bytes, sha256 e636c723d99ee36b>",
+     "format": "png"
+    },
+    "sprite_frames": 1,
+    "artist": "lite",
+    "name": "galope-aura-grama",
+    "game_pack": true
+   }
+  },
+  {
+   "id": "A-horizonte-pro-s9221",
+   "elemento": "A",
+   "endpoint": "/generate-image-v2",
+   "geracoes": 10,
+   "inicio": "2026-12-08T02:24:17.370Z",
+   "parametros": {
+    "description": "distant flat-topped plateaus (chapadas) with steep reddish sandstone cliffs on the horizon, hazy blue-violet atmospheric distance, low contrast, small crisp details, one long continuous horizontal band across the whole width, flat bottom edge, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 96
+    },
+    "no_background": true,
+    "seed": 9221,
+    "style_image": {
+     "image": {
+      "type": "base64",
+      "base64": "<base64 omitido: 11221 bytes, sha256 f72ec0f3e7d94ce2>",
+      "format": "png"
+     },
+     "size": {
+      "width": 384,
+      "height": 91
+     }
+    },
+    "style_options": {
+     "color_palette": false,
+     "outline": true,
+     "detail": true,
+     "shading": true
+    },
+    "target_palette": {
+     "name": "Cerrado (Resurrect 64)",
+     "cores": 32
+    }
+   }
+  },
+  {
+   "id": "A-meio-pro-s9231",
+   "elemento": "A",
+   "endpoint": "/generate-image-v2",
+   "geracoes": 10,
+   "inicio": "2026-12-08T02:25:22.660Z",
+   "parametros": {
+    "description": "a continuous row of Brazilian cerrado vegetation seen from the side: short twisted trees with thick corky bark and rounded canopies, small individual leaf clusters, two yellow flowering ipe trees, one buriti palm, dry golden grass along the bottom, one long continuous horizontal band across the whole width, empty sky above, 2D side-scrolling game parallax background layer, side view, Brazilian cerrado savanna, late afternoon sunlight from the upper left, no text",
+    "image_size": {
+     "width": 384,
+     "height": 112
+    },
+    "no_background": true,
+    "seed": 9231,
+    "style_image": {
+     "image": {
+      "type": "base64",
+      "base64": "<base64 omitido: 15281 bytes, sha256 40d68ce357b06636>",
+      "format": "png"
+     },
+     "size": {
+      "width": 384,
+      "height": 112
+     }
+    },
+    "style_options": {
+     "color_palette": false,
+     "outline": true,
+     "detail": true,
+     "shading": true
+    },
+    "target_palette": {
+     "name": "Cerrado (Resurrect 64)",
+     "cores": 32
+    }
+   }
+  }
+ ]
+}

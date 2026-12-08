@@ -15,6 +15,8 @@
 //                              névoa da distância, como na amostra)
 //   lerMapaMundo(root)      -> { terreno, ginasios: { fogo, agua, grama } }  (window.__MAPA_MUNDO: a ilha 256×384 e os
 //                              ginásios 64×64 do mapa-múndi, spec 2026-11-24-mapa-ginasios §3.1; sem algum, {})
+//   lerAuras(root)          -> { fogo|agua|grama: { src, w, h, n, fps, ax, ay } }  (window.__AURAS: as tiras das auras de
+//                              tipo, assets/arte/auras/ + auras.json; piloto PixelLab no Cerrado, 2026-12-08; sem algum, fica de fora)
 //   jsonJs(v)               -> JSON seguro dentro de <script> (nada de "<" literal)
 // root = a pasta prototype/. Arquivo de arte ausente nunca falha: a parte correspondente fica vazia
 // (o molde inválido vira um aviso em `avisos`) e quem usa cai no desenho por código / no texto.
@@ -221,6 +223,22 @@ export async function lerMarca(root) {
   if (existsSync(join(root, mini))) {
     const m = await readFile(join(root, mini)), [mw, mh] = tamPng(m)
     Object.assign(out, { mini: 'data:image/png;base64,' + m.toString('base64'), miniW: mw, miniH: mh })
+  }
+  return out
+}
+
+// As tiras das auras de tipo (piloto PixelLab no Cerrado, 2026-12-08; tools/arte-piloto-cerrado.mjs): assets/arte/auras/
+// <el>.png + o quadro, a contagem, o fps e o pé de cada uma em auras.json. Tipo sem PNG ou sem entrada válida fica de fora
+// (o fx.js desenha a aura dele por código).
+export const DIR_AURAS = 'assets/arte/auras'
+export async function lerAuras(root) {
+  const man = join(root, DIR_AURAS, 'auras.json'), out = {}
+  if (!existsSync(man)) return out
+  const J = JSON.parse(await readFile(man, 'utf8'))
+  for (const el of ['fogo', 'agua', 'grama']) {
+    const m = J[el], png = join(DIR_AURAS, el + '.png')
+    if (!m || !existsSync(join(root, png)) || ![m.w, m.h, m.n, m.fps].every((v) => v > 0)) continue
+    out[el] = { src: await dataUrl(root, png), w: m.w, h: m.h, n: m.n, fps: m.fps, ax: m.ax, ay: m.ay }
   }
   return out
 }

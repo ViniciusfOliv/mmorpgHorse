@@ -1,5 +1,11 @@
 # Estado do projeto
 
+**Piloto PixelLab no Cerrado (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha cega do
+Vinicius: fundo e piso atuais ficam; entram a arquibancada s9102 (torcida mais clara, base limpa) e as auras de fogo, água e
+grama em tira animada (um `drawImage` por cavalo, desenhadas antes de todos os cavalos: 0 px sobre jóquei, patas ou outro
+cavalo). Sem geração nova (59 gerações do piloto). Processamento em `tools/arte-piloto-cerrado.mjs`; evidências no scratchpad
+(`integracao-piloto/`); o ui-test segue com as 11 falhas conhecidas do ramo. Ver `decisoes.md`.
+
 **P0 de cenário e clima (2026-12-07, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** efeitos do clima no grão 2,
 aura de tipo do tamanho do cavalo de 96 px, céu de dia no nublado e na chuva, sol à vista, névoa em bancos, chuva no orçamento,
 placas no pixel da pista, hachura legível, subida e curva com a altura de antes e camadas sem repetição na tela (ver
