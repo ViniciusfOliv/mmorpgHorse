@@ -6799,10 +6799,11 @@
     var pisoCor = (GD.SURFACES[L.cond.surface] || {}).color || C.palha;
     var silksCores = L.racers.map(function (r) { return r.silks; });
     // (o fator lay.arcoK encolhe o arco quando falta espaço acima da raia 1, como o maxLift das subidas)
-    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia)
+    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia; e nunca
+    // menores que o grão do mundo, FX.GRAO, e múltiplos dele: a cerca e o piso sobem no grão, decisão B de 2026-12-07)
     function arcoArt(m) {
       if (!curves.length) return 0;
-      var k = self.lay.arcoK, passo = k > 1 ? Math.round(k) : 1;
+      var k = self.lay.arcoK, passo = SP.passoGrao(k, FX.GRAO);
       return Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * k / passo) * passo || 0;
     }
     // clima em cada instante: o inicial, trocado por cada evento 'clima' (Dado da Sorte) já ocorrido
@@ -7054,20 +7055,16 @@
       var mini = compact ? null : miniCaixa(hudW);
       var hudH = compact ? 15 : Math.max(20 + n, mini.y + mini.h + 2);
       var hudHP = Math.ceil(hudH * kH);   // a altura do HUD em pixels da pista
-      // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 de cima do teto do topo (a altura da
-      // cena fica a mesma quando o topo está no teto)
-      var bottom = compact ? 8 : 22;
-      var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
-      var minTop = hudHP + faixaCena;
-      // a raia tem na tela a altura de sempre (13 a 26 pixels da interface; 12 no compacto): em pixels da pista, kH vezes
-      // (o chão repete o ladrilho e cobre a altura)
-      var raiaMin = Math.round((compact ? 12 : 13) * kH), raiaMax = Math.round(26 * kH);
-      var lane = clamp(Math.floor((artH - bottom - minTop) / n), raiaMin, raiaMax);
-      // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário +
-      // 62 + capim, vezes kH). O cenário não estica: as camadas ficam presas ao topo da pista e o que sobra em cima é céu
-      // (Sprites.ceuRegiao enche até o topo com a 1ª faixa). Com kH = 1 é o minTop + 62 de sempre
-      var topMax = Math.round((hudH + faixaCena + 62 + bottom) * kH) - bottom;
-      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, topMax));
+      // a raia e o topo da pista (RaceFx.raiasDaPista): o capim do primeiro plano embaixo (22 de arte, 8 no compacto), o
+      // mínimo de cenário entre o HUD e a pista (30, 12 no compacto), a raia de 13 × kH (12 no compacto) até o teto do R3,
+      // 26 × (1 + (kH − 1) / 2) (decisão do Vinicius, 2026-12-07: era 26 × kH, celular 52 e PC 39; agora 39 e 33). A raia
+      // tem na tela a altura de sempre vezes kH até esse teto (o chão repete o ladrilho e cobre a altura). O teto do topo: a
+      // cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário + 62 + capim, vezes kH),
+      // mais o que as raias perderam para o R3 (vira cenário em cima). O cenário não estica: as camadas ficam presas ao topo
+      // da pista (ou descem juntas quando não cabem: Sprites.fundoNaTela) e o que sobra em cima é céu. O topo fica num
+      // múltiplo do grão do mundo (o cenário é desenhado nele, FX.GRAO)
+      var RP = FX.raiasDaPista({ artH: artH, hudH: hudH, hudHP: hudHP, kH: kH, n: n, compact: compact, grao: FX.GRAO });
+      var bottom = RP.bottom, lane = RP.lane, top = RP.top;
       var H = top + n * lane + bottom;
       // lay mistura as duas grades, e cada campo diz a sua: artW, artH, hudH e mini são do HUD (pixels de arte da
       // interface; é neles que o HUD, as faixas, os balões e as etiquetas são arranjados); laneArt, laneTopArt, maxLift,
@@ -7100,7 +7097,9 @@
       // 2026-12-07). Com a pista mais fina que a interface (kH > 1), na fonte de 11 px em vez da de 7 (a letra fica do
       // tamanho de antes sem ampliar o pixel); placaK (o inteiro mais perto de kH, a ampliação de antes) fica só para medir
       self.placaK = Math.max(1, Math.round(kH));
-      self.placaFonte = kH > 1 ? 'g11' : 'g7';
+      // (decisão B de 2026-12-07: o cenário no grão do mundo, FX.GRAO; a placa vai nele com a Galmuri7 e as medidas de
+      // sempre, o dobro da de antes, como a cerca. A g11 no pixel 1 fica para a pista sem o grão)
+      self.placaFonte = kH > 1 && !(FX.GRAO > 1) ? 'g11' : 'g7';
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -7498,12 +7497,15 @@
         curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
         // P0 de 2026-12-07: placas no pixel da pista (fonte de 11 px na Grade 2), a subida kH vezes mais alta, a hachura
         // no grão das partículas e o sol fora da caixa do HUD
-        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa
+        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa,
+        // decisão B (Vinicius, 2026-12-07): o cenário (camadas, cerca, piso e placas) no grão do mundo, FX.GRAO px da pista
+        // por pixel de arte, como os efeitos; o cavalo fica no pixel da pista (S)
+        mundo: FX.GRAO
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
       // a sombra da cerca de trás sobre a raia de cima (Regra 7)
-      SP.drawSombraCerca(ctx, W, laneTop, self.camPx, S, chaoPista);
+      SP.drawSombraCerca(ctx, W, laneTop, self.camPx, FX.GRAO * S, chaoPista);   // no grão do mundo, como a cerca
       // natureza, camada de trás (calor, respingos, névoa do fundo): antes dos cavalos. lift acompanha o
       // relevo das subidas e o arco das curvas (os respingos e o calor ficam no chão levantado)
       var natO = {
@@ -7512,7 +7514,7 @@
         weather: clima, wind: self.wind, t: tr, W: W, H: H, P: FX.GRAO * S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
         reduced: red, seed: L.seed, cam: self.camPx, camada: 'tras', surface: L.cond.surface,
         paleta: !!SP.regiaoPronta(regiaoDaPista(L)),   // cenário da região: o clima já está na paleta, sem véus translúcidos
-        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud) + arcoArt(m)) * S; } : null
+        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud, FX.GRAO) + arcoArt(m)) * S; } : null
       };
       FX.drawNature(ctx, natO);
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
@@ -7526,7 +7528,7 @@
         // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
         var meioX = an.saddle ? an.saddle[0] : 20;
         var hoofM = st.pos[j] - (an.nose[0] - meioX) / self.ppmArt;
-        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud) * S : 0;
+        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud, FX.GRAO) * S : 0;
         // na curva a raia sobe com a cerca (RaceFx.curveOffset no meio do cavalo, como as colunas da pista)
         var arcoJ = arcoArt(hoofM);
         var feetY = laneTop + (j + 1) * laneH - 3 * S - lift - arcoJ * S;
@@ -7826,9 +7828,23 @@
           // preso à borda, um balão mais velho pode voltar para cima do anterior do mesmo cavalo (e cobrir o fim do nome
           // no de texto): então ele e os mais velhos ficam de fora
           if (ant && (bate(r, ant) || r.x < ant.x)) break;
+          // sem lugar livre na faixa da raia (o pelotão junto, numa tela estreita), o balão nunca fica por cima do "◀VOCÊ" nem
+          // das faixas e plaquinhas (obst): vai para o lugar livre delas mais perto, mesmo cruzando a caixa de outro cavalo; sem
+          // nenhum, ele e os mais velhos ficam de fora neste quadro (decisão B + R3, 2026-12-07: com o cenário no grão 2 o arco e
+          // a subida andam em degraus de 2 px e o pelotão muda de lugar em 1 px, o que já bastava para cair aqui)
+          if (self.voceRect && bate(r, self.voceRect)) {
+            var livreO = null;
+            for (var cxo = minX; cxo <= lay.artW - r.w; cxo += 2) {
+              var tentaO = { x: cxo, y: r.y, w: r.w, h: r.h };
+              if (obst.some(function (ob) { return bate(tentaO, ob); })) continue;
+              if (livreO == null || Math.abs(cxo - bx) < Math.abs(livreO - bx)) livreO = cxo;
+            }
+            if (livreO == null) break;
+            r.x = livreO; r.aperto = true;
+          }
           if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
           if (FX.drawBalloon(hctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
-            FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
+            FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1, aperto: !!r.aperto });
           }
           bx = r.x + r.w + 2; ant = r;
         }
@@ -7865,7 +7881,7 @@
       var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
         var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
-        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud) : 0) + arcoArt(hoof);
+        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud, FX.GRAO) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
       var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);

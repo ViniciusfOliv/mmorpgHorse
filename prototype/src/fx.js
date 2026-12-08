@@ -227,7 +227,11 @@
  *     ventania, ≤ 150 partículas por quadro (guia §9). Na corrida, P = RaceFx.GRAO (2 px da pista por pixel de efeito).
  *   RaceFx.GRAO — o grão do mundo: pixels da pista por pixel de efeito (2: o cavalo do lote 96 tem o dobro da caixa 40×32
  *     para a qual os efeitos foram desenhados). A tela passa GRAO como P da natureza e S da poeira, do rastro, das
- *     partículas de skill e da aura de tipo.
+ *     partículas de skill e da aura de tipo. O cenário da corrida (camadas, cerca, piso e placas) também é desenhado no
+ *     grão (Sprites.drawTrack, o.mundo; decisão B do Vinicius, 2026-12-07); o cavalo fica no pixel da pista.
+ *   RaceFx.tetoRaia(kH) -> o teto da altura da raia (px da pista): 26 × (1 + (kH − 1) / 2) (R3, 2026-12-07).
+ *   RaceFx.raiasDaPista({ artH, hudH, hudHP, kH, n, compact, grao }) -> { lane, top, bottom, minTop, laneR1 }: a altura da
+ *     raia e o topo da pista na tela da corrida (o layout do game.js); o topo num múltiplo de grao.
  *   RaceFx.auraNoCavalo(an, x, feetY, grao) -> { x, y, escala }: onde a aura de tipo vai em volta do cavalo: o meio da
  *     caixa da aura (x 23, entre a garupa 8 e o focinho 38 do desenho antigo) no meio entre an.rear e an.nose, a linha do
  *     chão (AURA.chao) terminando nos cascos (feetY), cada pixel da aura com grao pixels da pista. Sem âncoras: o meio da
@@ -1466,6 +1470,30 @@
   // natureza, o S da poeira, do rastro, das partículas de skill e da aura de tipo): retângulos de 2 px da pista (guia §8:
   // partículas de 1 a 2 px), 4 px do aparelho no celular (1,33 px de CSS, o tamanho da grade 4 de antes).
   var GRAO = 2;
+  // Raias e topo da pista (layout da tela da corrida; decisão R3 do Vinicius, 2026-12-07). kH = pixels da pista por pixel
+  // do HUD. O teto da raia era 26 × kH (a raia de 26 px da interface): com o cavalo de 96 a raia ficava alta demais (celular
+  // 52, PC 39). R3: teto de 26 × (1 + (kH − 1) / 2) (celular 39, PC 33); o piso (13 × kH, 12 × kH no compacto) fica. O que
+  // a raia perde vira cenário acima da pista (a cena fica da mesma altura: o teto do topo sobe n × o que a raia perdeu).
+  // O topo fica num múltiplo do grão do mundo (GRAO): o cenário, desenhado no grão, encosta na pista sem meia linha
+  function tetoRaia(kH) { return Math.round(26 * (1 + ((kH > 1 ? kH : 1) - 1) / 2)); }
+  // o = { artH, hudH, hudHP, kH, n, compact, grao? } (pixels da pista, menos hudH, do HUD) -> { lane, top, bottom, minTop, laneR1 }
+  function raiasDaPista(o) {
+    var kH = o.kH > 0 ? o.kH : 1, n = o.n, compact = !!o.compact, g = o.grao > 1 ? Math.round(o.grao) : 1;
+    // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 no compacto
+    var bottom = compact ? 8 : 22;
+    var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
+    var minTop = o.hudHP + faixaCena;
+    var raiaMin = Math.round((compact ? 12 : 13) * kH);
+    // a raia de antes (R1: até 26 × kH) e a de agora (R3), nunca abaixo do piso
+    var laneR1 = Math.min(Math.max(Math.floor((o.artH - bottom - minTop) / n), raiaMin), Math.round(26 * kH));
+    var lane = Math.max(raiaMin, Math.min(laneR1, tetoRaia(kH)));
+    // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário + 62 +
+    // capim, vezes kH), mais o que as raias perderam para o R3 (a cena não encolhe: sobra cenário em cima)
+    var topMax = Math.round((o.hudH + faixaCena + 62 + bottom) * kH) - bottom + n * (laneR1 - lane);
+    var top = Math.max(minTop, Math.min(o.artH - bottom - n * lane, topMax));
+    if (top % g) top = top - (top % g) >= minTop ? top - (top % g) : top + g - (top % g);
+    return { lane: lane, top: top, bottom: bottom, minTop: minTop, laneR1: laneR1, faixaCena: faixaCena };
+  }
   // Tetos por tela em unidades de P (W/P × H/P). Orçamento do guia §9 (≤ 150 partículas por quadro, os pingos contam):
   // pingos + respingos + folhas da ventania = 110 + 22 + 18 = 150 (eram 240 + 48 + 18 = 306, com pingos de 1 px).
   var NATUREZA = {
@@ -2069,6 +2097,8 @@
     POEIRA: POEIRA,
     AURA: AURA,
     GRAO: GRAO,
+    tetoRaia: tetoRaia,
+    raiasDaPista: raiasDaPista,
     auraNoCavalo: auraNoCavalo,
     // desenho
     drawDice: drawDice,

@@ -9726,7 +9726,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *     pista ou, na Grade 2, o amplia até kHud (o y dos cavalos usa o mesmo fator). hillScale (padrão 1) multiplica a
  *     altura das subidas (hillLiftAt, 4º argumento) e grao (padrão 1) engrossa a hachura delas; placaFonte 'g11' põe as
  *     placas do mundo na fonte de 11 px no pixel da pista (senão g7); hudCaixa { w, h } (pixels da pista) tira o sol
- *     de baixo do HUD.
+ *     de baixo do HUD. mundo (inteiro, padrão 1): o grão do cenário, em pixels de arte (decisão B de 2026-12-07: o jogo
+ *     manda RaceFx.GRAO = 2): camadas, cerca, piso, raias, placas e primeiro plano são desenhados com pixel = pixel ×
+ *     mundo; laneTop, laneH, hillMaxLift, hudH, hudCaixa, curveScale e hillScale continuam em pixels de arte (o arco e a
+ *     subida têm na tela a altura de antes, em degraus de passoGrao(…, mundo)). Quando as camadas no grão não cabem acima
+ *     da pista, o fundo desce junto (fundoNaTela): o céu e o horizonte continuam na tela.
+ *   Sprites.passoGrao(escala, grao) -> o degrau (px de arte) do arco e da subida: round(escala) (≥ 1) arredondado para
+ *     cima até um múltiplo de grao.
+ *   Sprites.fundoNaTela(lt, { h, topo }, { h, topo, pos }) -> { dH, dM }: quanto (pixels do cenário) o horizonte (com as
+ *     nuvens e o sol) e o meio descem quando o céu acima da pista (lt) é baixo para eles (o PC deitado com o cenário no
+ *     grão 2); topo = a 1ª linha do desenho da camada (10% opaca), pos = posicao.meio da região.
  *     regiao: id de window.__REGIOES já passado ao setRegioes (cerrado, varzea, planalto, sertao, litoral): o fundo vira
  *     as camadas da região (céu em faixas, nuvens, horizonte, meio, arquibancada, faixa de grama) e o chão de dentro
  *     fica para o primeiro plano; sem ela, o cenário por código.
@@ -12937,12 +12946,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // cenário, 2026-12-07: com o cavalo de 96 px, 24 px de arte viravam um degrau baixo). Com escala > 1 a altura anda em
   // degraus de round(escala) pixels (o pixel da interface): o relevo tem o mesmo número de degraus de antes (cada degrau
   // é um trecho de colunas copiado; com degraus de 1 px o quadro passava do teto de chamadas)
-  function hillLiftAt(m, hills, maxLift, escala) {
+  // grao (opcional, padrão 1): o degrau nunca é menor que o grão do cenário e é múltiplo dele (passoGrao; decisão B de
+  // 2026-12-07: a pista é desenhada no grão 2 e sobe nele, e os cavalos acompanham com o mesmo degrau)
+  function passoGrao(escala, grao) {
+    var g = grao > 1 ? Math.round(grao) : 1, p = escala > 1 ? Math.round(escala) : 1;
+    return Math.ceil(p / g) * g;
+  }
+  function hillLiftAt(m, hills, maxLift, escala, grao) {
     if (!hills) return 0;
     for (var i = 0; i < hills.length; i++) {
       var a = hills[i][0], b = hills[i][1];
       if (m > a && m < b) {
-        var amp = hillAmp(a, b) * (escala > 0 ? escala : 1), passo = escala > 1 ? Math.round(escala) : 1;
+        var amp = hillAmp(a, b) * (escala > 0 ? escala : 1), passo = passoGrao(escala, grao);
         if (maxLift != null) amp = Math.min(amp, maxLift);
         var v = Math.round(amp * hillShape(m, a, b) / passo) * passo;
         return v > amp ? v - passo : v;
@@ -13428,36 +13443,84 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     return { x: x, y: y, frente: frente };
   }
+  // Fundo que não cabe (decisão B de 2026-12-07: o cenário no grão 2 tem o dobro da altura). Presas ao topo da pista, as
+  // camadas pedem até ~125 pixels do cenário de céu acima da pista para o horizonte; no PC deitado (lt ~73) o céu e o
+  // horizonte saíam por cima da tela e o meio enchia tudo. Conta pelo desenho de cada camada (topo = a 1ª linha com 10% de
+  // pixels opacos, topoOpaco): quando o do horizonte fica acima de CEU_MIN, ele (com as nuvens e o sol) desce até lá (dH) e
+  // o meio desce (dM) até o desenho dele começar na metade (FATIA_HZ) da faixa entre CEU_MIN e a faixa de grama (lt − 16):
+  // os morros em cima, as árvores embaixo, o céu por cima de tudo. As camadas não esticam nem mudam de ordem; o pé delas
+  // fica escondido atrás da grama e da pista. Nunca sobem; com céu bastante (o celular em pé), nada muda.
+  // hz = { h, topo }, me = { h, topo, pos } (pixels do cenário; pos = posicao.meio da região)
+  var CEU_MIN = 16, FATIA_HZ = 0.5;
+  function fundoNaTela(lt, hz, me) {
+    var hzTopo = lt - 32 - hz.h + (hz.topo || 0);
+    if (hzTopo >= CEU_MIN) return { dH: 0, dM: 0 };
+    var meTopo = lt + 26 + (me.pos || 0) - me.h + (me.topo || 0), alvoM = CEU_MIN + Math.round((lt - 16 - CEU_MIN) * FATIA_HZ);
+    return { dH: CEU_MIN - hzTopo, dM: Math.max(0, alvoM - meTopo) };
+  }
+  // a 1ª linha da imagem com pelo menos 10% dos pixels opacos (alfa > 128); guardada na imagem (o alfa é o mesmo em
+  // todos os climas: camadasNoClima só troca as cores). Sem canvas que leia pixels, 0
+  function topoOpaco(img) {
+    if (img.__topoOpaco != null) return img.__topoOpaco;
+    var topo = 0;
+    try {
+      var c = makeCanvas(img.width, img.height), g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      var d = g.getImageData(0, 0, img.width, img.height).data;
+      for (var y = 0; y < img.height; y++) {
+        var n = 0;
+        for (var x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3] > 128) n++;
+        if (n >= 0.1 * img.width) { topo = y; break; }
+      }
+    } catch (e) { topo = 0; }
+    try { img.__topoOpaco = topo; } catch (e) { /* imagem congelada: conta de novo */ }
+    return topo;
+  }
+  // o sol no céu baixo do fundo descido (fundoNaTela): o topo do desenho do horizonte em yHz; o sol encosta nele (o pé, 6
+  // linhas, atrás dos morros), por cima das nuvens (elas desceram junto: atrás delas sobrava só a borda) e fora da caixa do
+  // HUD (à direita dela)
+  function solBaixo(yHz, Wa, hud) {
+    var x = SOL_X, y = Math.max(0, yHz - SOL_LADO + 6);
+    if (hud && hud.h > 0 && x < hud.w && y < hud.h && hud.w + 8 + SOL_LADO <= Wa - 4) x = hud.w + 8;
+    return { x: x, y: y, frente: true };
+  }
   // o fundo da região: céu, sol, nuvens, horizonte e meio (a arquibancada e a faixa de grama vêm depois, com o arco)
   // viv: a região viva (regiaoViva) ou null: as camadas paradas
   // hud = { w, h } (pixels de arte da pista): a caixa do HUD no canto de cima à esquerda (o sol foge dela)
   function fundoRegiao(ctx, RG, W, laneTop, camArt, t, weather, vento, P, viv, hud) {
     var lt = Math.round(laneTop / P), cm = camadasNoClima(RG, weather), Wa = Math.ceil(W / P);
-    ctx.drawImage(ceuRegiao(weather, lt), 0, 0, W, lt * P);
+    var hz = viv ? viv.camada('horizonte') : cm.horizonte, me = viv ? viv.camada('meio') : cm.meio;
+    // sem lugar para as camadas acima da pista, o horizonte (com o céu, as nuvens e o sol) e o meio descem (fundoNaTela);
+    // ltN = o "chão" do céu: as faixas, as nuvens e o sol contam a partir dele
+    var hzTopo = topoOpaco(cm.horizonte);
+    var FN = fundoNaTela(lt, { h: hz.height, topo: hzTopo }, { h: me.height, topo: topoOpaco(cm.meio), pos: (RG.posicao || {}).meio }), ltN = lt + FN.dH;
+    ctx.drawImage(ceuRegiao(weather, ltN), 0, 0, 4, lt, 0, 0, W, lt * P);
     if (viv) viv.espelho = ESPELHO_CAMADAS;
     var dN = camArt * 0.04 - vento.dir * t * 3 * (vento.k.nuvem || 1);
     // céu alto (o celular em pé): mais faixas da mesma camada de nuvens acima da de sempre, mais lentas, deslocadas meia
     // camada e espelhadas, para o céu ter o que olhar (P0 de 2026-12-07; sem arte nova). Só onde ficam abaixo do HUD
     for (var nk = 1; nk <= 2; nk++) {
-      var yN = lt - NUVENS_TOPO - 46 * nk;
+      var yN = ltN - NUVENS_TOPO - 46 * nk;
       if (yN + 18 <= (hud ? hud.h : 0)) break;
       camadaRepetida(ctx, cm.nuvens, dN * (1 - 0.3 * nk) + 192 * nk, yN * P, W, P, nk === 1);
     }
     // o sol à esquerda, acima das nuvens e fora do HUD (solNoCeu); vivo, o halo gira (4 quadros de 25 px, mesmo centro)
-    var sol = weather === 'sol' ? solNoCeu(lt, Wa, hud) : null;
+    // (com o fundo descido, o céu é a faixa acima do horizonte: o sol fica nela, com o pé atrás dos morros)
+    var sol = weather === 'sol' ? (FN.dH ? solBaixo(lt - 32 - hz.height + hzTopo + FN.dH, Wa, hud) : solNoCeu(lt, Wa, hud)) : null;
     function desenhaSol() { if (viv) ctx.drawImage(viv.quadroSol(t), sol.x * P, sol.y * P, 25 * P, 25 * P); else ctx.drawImage(solDaRegiao(), (sol.x + 1) * P, (sol.y + 1) * P, 23 * P, 23 * P); }
     if (sol && !sol.frente) desenhaSol();
-    if (viv) { viv.nuvens(ctx, dN, (lt - NUVENS_TOPO) * P, W, P); viv.desenha('ceu', ctx, P, 0, lt - 128, Wa, camArt); }
-    else camadaRepetida(ctx, cm.nuvens, dN, (lt - NUVENS_TOPO) * P, W, P, espelha('nuvens'));
+    if (viv) { viv.nuvens(ctx, dN, (ltN - NUVENS_TOPO) * P, W, P); viv.desenha('ceu', ctx, P, 0, ltN - 128, Wa, camArt); }
+    else camadaRepetida(ctx, cm.nuvens, dN, (ltN - NUVENS_TOPO) * P, W, P, espelha('nuvens'));
     if (sol && sol.frente) desenhaSol();
-    statsCeu.sol = sol; statsCeu.lt = lt;
-    var hz = viv ? viv.camada('horizonte') : cm.horizonte, yH = lt - 32 - hz.height, eH = espelha('horizonte');
+    var yH = lt - 32 - hz.height + FN.dH, eH = espelha('horizonte');
+    statsCeu.sol = sol; statsCeu.lt = lt; statsCeu.P = P; statsCeu.dH = FN.dH; statsCeu.dM = FN.dM; statsCeu.yH = yH;
     var xH = -mod(Math.floor(camArt * 0.1), (eH ? 2 : 1) * hz.width);
     if (viv) viv.desenha('antesHorizonte', ctx, P, xH, yH, Wa, camArt);
     camadaRepetida(ctx, hz, camArt * 0.1, yH * P, W, P, eH);
     if (viv) viv.desenha('horizonte', ctx, P, xH, yH, Wa, camArt);
     if (weather === 'nevoa') ctx.drawImage(veuNevoa(Math.ceil(W / P), lt), 0, 0, Math.ceil(W / P) * P, (lt + 10) * P);
-    var me = viv ? viv.camada('meio') : cm.meio, yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0), eM = espelha('meio');
+    var yM = lt + 26 - me.height + ((RG.posicao || {}).meio || 0) + FN.dM, eM = espelha('meio');
+    statsCeu.yM = yM;
     camadaRepetida(ctx, me, camArt * 0.3, yM * P, W, P, eM);
     if (viv) viv.desenha('meio', ctx, P, -mod(Math.floor(camArt * 0.3), (eM ? 2 : 1) * me.width), yM, Wa, camArt);
   }
@@ -13471,7 +13534,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var lanes = o.lanes || 6, laneH = o.laneH || 24, laneTop = o.laneTop || Math.round(Hh * 0.35);
     var ppm = Math.max(0.05, o.pxPerMeter || 4), cam = o.cameraX || 0, t = o.t || 0;
     var weather = skyKey(o.weather || 'sol'), surface = o.surface || 'grama';
-    var P = o.pixel || Math.max(1, Math.round(laneH / 12));
+    // Pb = o pixel de arte (o da pista e dos cavalos); P = o do cenário: Pb × o.mundo (decisão B de 2026-12-07: o jogo
+    // manda o grão dos efeitos, 2). O arco, a subida e o HUD (o.hudH, o.hudCaixa) são medidos em Pb
+    var Pb = o.pixel || Math.max(1, Math.round(laneH / 12)), mundo = o.mundo > 1 ? Math.round(o.mundo) : 1, P = Pb * mundo;
     var trackH = lanes * laneH, trackBottom = laneTop + trackH;
     // camPx: quanto o cenário já rolou, em pixels (texturas, cercas, camadas da região). Com a câmera que muda de escala
     // (o zoom da corrida), o jogo manda o rolar acumulado (o.camPx): cam × ppm daria um salto no fundo a cada mudança de ppm
@@ -13488,7 +13553,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // com uma subida na tela, a pista inteira vai para a tela à parte e é colada no fim com o relevo (compoeRelevo)
     var alvoRel = null, liftCol = null;
     if ((o.hills || []).length && o.hillRelief !== false && o.relevo !== 'copia' && typeof document !== 'undefined' && document.createElement) {
-      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift, o.hillScale) * P; };
+      liftCol = function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, o.hills, o.hillMaxLift, o.hillScale, mundo) * Pb; };
       for (var xq = 0; xq < W; xq += P) if (liftCol(xq) > 0) { alvoRel = ctx; ctx = telaFora(W, Hh); break; }
     }
     crisp(ctx);
@@ -13516,7 +13581,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var dtv = viv.tAnt == null ? 1 / 60 : Math.min(0.1, Math.max(0, t - viv.tAnt));
       viv.tAnt = t; viv.atualiza(t, dtv, o.wind);
     }
-    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv, o.hudCaixa || null);
+    // (a caixa do HUD vem em Pb: no cenário, em pixels dele)
+    var hudC = o.hudCaixa ? { w: Math.ceil(o.hudCaixa.w / mundo), h: Math.ceil(o.hudCaixa.h / mundo) } : null;
+    if (RG) fundoRegiao(ctx, RG, W, laneTop, camArt, t, clima, vento, P, viv, hudC);
 
     // --- céu em faixas (sem a região: o cenário por código de antes)
     var sky = SKY[weather] || SKY.sol;
@@ -13584,8 +13651,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // o.curveScale (≥ 0, padrão 1) encolhe o arco quando falta espaço acima da pista (como hillMaxLift) e, na Grade 2,
     // passa de 1 (até kHud) para o arco ter na tela a altura de antes
     // (acima de 1, o arco anda em degraus de round(curveScale) pixels, como a subida: o mesmo número de trechos de antes)
-    var escArco = o.curveScale >= 0 ? +o.curveScale : 1, passoArco = escArco > 1 ? Math.round(escArco) : 1;
-    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco) / passoArco) * passoArco || 0 : 0; }
+    // Com o cenário no grão (o.mundo), o arco é medido em Pb (a mesma altura na tela de antes), em degraus de passoGrao
+    // (múltiplos do grão), e arcoEm devolve pixels do cenário (P): o resto do desenho multiplica por P como antes
+    var escArco = o.curveScale >= 0 ? +o.curveScale : 1, passoArco = passoGrao(escArco, mundo);
+    function arcoEm(m, k) { return arco ? Math.round(-FXc.curveOffsetTela(curves, m, camTela) * (k * escArco) / passoArco) * passoArco / mundo || 0 : 0; }
     // trechos de colunas com a mesma subida: [xa, xb, dy em pixels de arte]
     function trechosArco(k) {
       var out = [], xa = 0, dyA = null;
@@ -13916,7 +13985,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // o HUD é uma barra da largura toda e a cerca de trás fica colada nele; no largo são placas soltas). topoPlaca: o topo
     // desenhado, com a borda
     var hudH = o.hudH || 0;
-    function placaLivre(top) { return topoPlaca(top) / P >= hudH; }
+    function placaLivre(top) { return topoPlaca(top) / Pb >= hudH; }
     placasCurva = [];
     for (var c2 = 0; c2 < curves.length; c2++) {
       var ka = sx(curves[c2][0]), kb = sx(curves[c2][1]);
@@ -13929,20 +13998,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var mpx = sx(mp), mtop = laneTop - U(12) - dyX(mpx);
         if (!placaLivre(mtop)) continue;
         placa(mpx, mtop, 'CURVA', '#8fd3ff', '#2e222f');
-        placasCurva.push({ tipo: 'cerca', m: mp, y: topoPlaca(mtop) / P });
+        placasCurva.push({ tipo: 'cerca', m: mp, y: topoPlaca(mtop) / Pb });
       }
       if (ka > -40 * PB && ka < W + 40 * PB) {
         if (placaLivre(laneTop - U(26))) {   // sem placa, sem o poste (não fica um poste pelado)
           ctx.fillStyle = '#484a77'; ctx.fillRect(ka, laneTop - U(16), PB, U(16));
           placa(ka, laneTop - U(26), 'CURVA', '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'inicio', m: c2a, y: topoPlaca(laneTop - U(26)) / P });
+          placasCurva.push({ tipo: 'inicio', m: c2a, y: topoPlaca(laneTop - U(26)) / Pb });
         }
       }
       if (kb > -40 * PB && kb < W + 40 * PB) {
         if (placaLivre(laneTop - U(22))) {
           ctx.fillStyle = '#484a77'; ctx.fillRect(kb, laneTop - U(12), PB, U(12));
           placa(kb, laneTop - U(22), 'FIM', '#8fd3ff', '#2e222f');
-          placasCurva.push({ tipo: 'fim', m: c2b, y: topoPlaca(laneTop - U(22)) / P });
+          placasCurva.push({ tipo: 'fim', m: c2b, y: topoPlaca(laneTop - U(22)) / Pb });
         }
       }
     }
@@ -13975,7 +14044,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // --- relevo das subidas: copia as colunas da faixa (da cerca externa para baixo) para cima
     if (alvoRel) { compoeRelevo(alvoRel, ctx.canvas, W, Hh, laneTop - 8 * P, P, liftCol, innerC); ctx = alvoRel; }
     else if (hills.length && o.hillRelief !== false) {
-      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift, o.hillScale) * P; }, innerC);
+      deslocaFaixa(ctx, W, Hh, laneTop - 8 * P, P, function (x) { return hillLiftAt(cam + (x + P / 2) / ppm, hills, o.hillMaxLift, o.hillScale, mundo) * Pb; }, innerC);
     }
     pf('relevo');
   }
@@ -14043,7 +14112,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     hillLiftAt: hillLiftAt,
     // P0 do cenário e do clima (2026-12-07): o céu da região de dia em todo clima, o sol fora das nuvens e do HUD, as
     // camadas que alternam com a cópia espelhada e as placas numa escala de pixel só (o fx-test e o ui-test conferem)
-    coresDoCeu: coresDoCeu, faixasDoCeu: faixasDoCeu, solNoCeu: solNoCeu, statsCeu: function () { return statsCeu; },
+    coresDoCeu: coresDoCeu, faixasDoCeu: faixasDoCeu, solNoCeu: solNoCeu, solBaixo: solBaixo, fundoNaTela: fundoNaTela, passoGrao: passoGrao, CEU_MIN: CEU_MIN, statsCeu: function () { return statsCeu; },
     alturaPlaca: alturaPlaca, _drawBoard: drawBoard,
     espelhoCamadas: function (v) { if (v != null) ESPELHO_CAMADAS = !!v; return ESPELHO_CAMADAS; },
     _camadaRepetida: camadaRepetida, _camadaColunas: camadaColunas,
@@ -17774,7 +17843,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *     ventania, ≤ 150 partículas por quadro (guia §9). Na corrida, P = RaceFx.GRAO (2 px da pista por pixel de efeito).
  *   RaceFx.GRAO — o grão do mundo: pixels da pista por pixel de efeito (2: o cavalo do lote 96 tem o dobro da caixa 40×32
  *     para a qual os efeitos foram desenhados). A tela passa GRAO como P da natureza e S da poeira, do rastro, das
- *     partículas de skill e da aura de tipo.
+ *     partículas de skill e da aura de tipo. O cenário da corrida (camadas, cerca, piso e placas) também é desenhado no
+ *     grão (Sprites.drawTrack, o.mundo; decisão B do Vinicius, 2026-12-07); o cavalo fica no pixel da pista.
+ *   RaceFx.tetoRaia(kH) -> o teto da altura da raia (px da pista): 26 × (1 + (kH − 1) / 2) (R3, 2026-12-07).
+ *   RaceFx.raiasDaPista({ artH, hudH, hudHP, kH, n, compact, grao }) -> { lane, top, bottom, minTop, laneR1 }: a altura da
+ *     raia e o topo da pista na tela da corrida (o layout do game.js); o topo num múltiplo de grao.
  *   RaceFx.auraNoCavalo(an, x, feetY, grao) -> { x, y, escala }: onde a aura de tipo vai em volta do cavalo: o meio da
  *     caixa da aura (x 23, entre a garupa 8 e o focinho 38 do desenho antigo) no meio entre an.rear e an.nose, a linha do
  *     chão (AURA.chao) terminando nos cascos (feetY), cada pixel da aura com grao pixels da pista. Sem âncoras: o meio da
@@ -19013,6 +19086,30 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // natureza, o S da poeira, do rastro, das partículas de skill e da aura de tipo): retângulos de 2 px da pista (guia §8:
   // partículas de 1 a 2 px), 4 px do aparelho no celular (1,33 px de CSS, o tamanho da grade 4 de antes).
   var GRAO = 2;
+  // Raias e topo da pista (layout da tela da corrida; decisão R3 do Vinicius, 2026-12-07). kH = pixels da pista por pixel
+  // do HUD. O teto da raia era 26 × kH (a raia de 26 px da interface): com o cavalo de 96 a raia ficava alta demais (celular
+  // 52, PC 39). R3: teto de 26 × (1 + (kH − 1) / 2) (celular 39, PC 33); o piso (13 × kH, 12 × kH no compacto) fica. O que
+  // a raia perde vira cenário acima da pista (a cena fica da mesma altura: o teto do topo sobe n × o que a raia perdeu).
+  // O topo fica num múltiplo do grão do mundo (GRAO): o cenário, desenhado no grão, encosta na pista sem meia linha
+  function tetoRaia(kH) { return Math.round(26 * (1 + ((kH > 1 ? kH : 1) - 1) / 2)); }
+  // o = { artH, hudH, hudHP, kH, n, compact, grao? } (pixels da pista, menos hudH, do HUD) -> { lane, top, bottom, minTop, laneR1 }
+  function raiasDaPista(o) {
+    var kH = o.kH > 0 ? o.kH : 1, n = o.n, compact = !!o.compact, g = o.grao > 1 ? Math.round(o.grao) : 1;
+    // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 no compacto
+    var bottom = compact ? 8 : 22;
+    var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
+    var minTop = o.hudHP + faixaCena;
+    var raiaMin = Math.round((compact ? 12 : 13) * kH);
+    // a raia de antes (R1: até 26 × kH) e a de agora (R3), nunca abaixo do piso
+    var laneR1 = Math.min(Math.max(Math.floor((o.artH - bottom - minTop) / n), raiaMin), Math.round(26 * kH));
+    var lane = Math.max(raiaMin, Math.min(laneR1, tetoRaia(kH)));
+    // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário + 62 +
+    // capim, vezes kH), mais o que as raias perderam para o R3 (a cena não encolhe: sobra cenário em cima)
+    var topMax = Math.round((o.hudH + faixaCena + 62 + bottom) * kH) - bottom + n * (laneR1 - lane);
+    var top = Math.max(minTop, Math.min(o.artH - bottom - n * lane, topMax));
+    if (top % g) top = top - (top % g) >= minTop ? top - (top % g) : top + g - (top % g);
+    return { lane: lane, top: top, bottom: bottom, minTop: minTop, laneR1: laneR1, faixaCena: faixaCena };
+  }
   // Tetos por tela em unidades de P (W/P × H/P). Orçamento do guia §9 (≤ 150 partículas por quadro, os pingos contam):
   // pingos + respingos + folhas da ventania = 110 + 22 + 18 = 150 (eram 240 + 48 + 18 = 306, com pingos de 1 px).
   var NATUREZA = {
@@ -19616,6 +19713,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     POEIRA: POEIRA,
     AURA: AURA,
     GRAO: GRAO,
+    tetoRaia: tetoRaia,
+    raiasDaPista: raiasDaPista,
     auraNoCavalo: auraNoCavalo,
     // desenho
     drawDice: drawDice,
@@ -25538,10 +25637,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var pisoCor = (GD.SURFACES[L.cond.surface] || {}).color || C.palha;
     var silksCores = L.racers.map(function (r) { return r.silks; });
     // (o fator lay.arcoK encolhe o arco quando falta espaço acima da raia 1, como o maxLift das subidas)
-    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia)
+    // (com arcoK > 1, na Grade 2, em degraus de round(arcoK) px, como o Sprites.drawTrack: os pés seguem a raia; e nunca
+    // menores que o grão do mundo, FX.GRAO, e múltiplos dele: a cerca e o piso sobem no grão, decisão B de 2026-12-07)
     function arcoArt(m) {
       if (!curves.length) return 0;
-      var k = self.lay.arcoK, passo = k > 1 ? Math.round(k) : 1;
+      var k = self.lay.arcoK, passo = SP.passoGrao(k, FX.GRAO);
       return Math.round(-FX.curveOffsetTela(curves, m, self.camTela) * k / passo) * passo || 0;
     }
     // clima em cada instante: o inicial, trocado por cada evento 'clima' (Dado da Sorte) já ocorrido
@@ -25789,20 +25889,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var mini = compact ? null : miniCaixa(hudW);
       var hudH = compact ? 15 : Math.max(20 + n, mini.y + mini.h + 2);
       var hudHP = Math.ceil(hudH * kH);   // a altura do HUD em pixels da pista
-      // embaixo da pista, o capim do primeiro plano (drawTrackFront): 22 de arte, 8 de cima do teto do topo (a altura da
-      // cena fica a mesma quando o topo está no teto)
-      var bottom = compact ? 8 : 22;
-      var faixaCena = compact ? 12 : 30;   // o mínimo de cenário entre o HUD e a pista
-      var minTop = hudHP + faixaCena;
-      // a raia tem na tela a altura de sempre (13 a 26 pixels da interface; 12 no compacto): em pixels da pista, kH vezes
-      // (o chão repete o ladrilho e cobre a altura)
-      var raiaMin = Math.round((compact ? 12 : 13) * kH), raiaMax = Math.round(26 * kH);
-      var lane = clamp(Math.floor((artH - bottom - minTop) / n), raiaMin, raiaMax);
-      // o teto do topo: a cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário +
-      // 62 + capim, vezes kH). O cenário não estica: as camadas ficam presas ao topo da pista e o que sobra em cima é céu
-      // (Sprites.ceuRegiao enche até o topo com a 1ª faixa). Com kH = 1 é o minTop + 62 de sempre
-      var topMax = Math.round((hudH + faixaCena + 62 + bottom) * kH) - bottom;
-      var top = Math.max(minTop, Math.min(artH - bottom - n * lane, topMax));
+      // a raia e o topo da pista (RaceFx.raiasDaPista): o capim do primeiro plano embaixo (22 de arte, 8 no compacto), o
+      // mínimo de cenário entre o HUD e a pista (30, 12 no compacto), a raia de 13 × kH (12 no compacto) até o teto do R3,
+      // 26 × (1 + (kH − 1) / 2) (decisão do Vinicius, 2026-12-07: era 26 × kH, celular 52 e PC 39; agora 39 e 33). A raia
+      // tem na tela a altura de sempre vezes kH até esse teto (o chão repete o ladrilho e cobre a altura). O teto do topo: a
+      // cena inteira tem na tela, no máximo, a altura que tinha na grade da interface (HUD + cenário + 62 + capim, vezes kH),
+      // mais o que as raias perderam para o R3 (vira cenário em cima). O cenário não estica: as camadas ficam presas ao topo
+      // da pista (ou descem juntas quando não cabem: Sprites.fundoNaTela) e o que sobra em cima é céu. O topo fica num
+      // múltiplo do grão do mundo (o cenário é desenhado nele, FX.GRAO)
+      var RP = FX.raiasDaPista({ artH: artH, hudH: hudH, hudHP: hudHP, kH: kH, n: n, compact: compact, grao: FX.GRAO });
+      var bottom = RP.bottom, lane = RP.lane, top = RP.top;
       var H = top + n * lane + bottom;
       // lay mistura as duas grades, e cada campo diz a sua: artW, artH, hudH e mini são do HUD (pixels de arte da
       // interface; é neles que o HUD, as faixas, os balões e as etiquetas são arranjados); laneArt, laneTopArt, maxLift,
@@ -25835,7 +25931,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // 2026-12-07). Com a pista mais fina que a interface (kH > 1), na fonte de 11 px em vez da de 7 (a letra fica do
       // tamanho de antes sem ampliar o pixel); placaK (o inteiro mais perto de kH, a ampliação de antes) fica só para medir
       self.placaK = Math.max(1, Math.round(kH));
-      self.placaFonte = kH > 1 ? 'g11' : 'g7';
+      // (decisão B de 2026-12-07: o cenário no grão do mundo, FX.GRAO; a placa vai nele com a Galmuri7 e as medidas de
+      // sempre, o dobro da de antes, como a cerca. A g11 no pixel 1 fica para a pista sem o grão)
+      self.placaFonte = kH > 1 && !(FX.GRAO > 1) ? 'g11' : 'g7';
       cv.width = self.W * sTela; cv.height = self.H * sTela;
       cv.style.width = (self.W * sTela / r) + 'px';
       cv.style.height = (self.H * sTela / r) + 'px';
@@ -26233,12 +26331,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         curveScale: lay.arcoK, regiao: regiaoDaPista(L), vivo: !red, hudH: lay.compact ? lay.hudHPista : 0,   // V3: placas de curva fora do HUD (a barra inteira só no compacto)
         // P0 de 2026-12-07: placas no pixel da pista (fonte de 11 px na Grade 2), a subida kH vezes mais alta, a hachura
         // no grão das partículas e o sol fora da caixa do HUD
-        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa
+        placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: lay.hudCaixa,
+        // decisão B (Vinicius, 2026-12-07): o cenário (camadas, cerca, piso e placas) no grão do mundo, FX.GRAO px da pista
+        // por pixel de arte, como os efeitos; o cavalo fica no pixel da pista (S)
+        mundo: FX.GRAO
       });
       // (a cerquinha com o varal sai dentro do cenário, com a região pronta; anotada para o ui-test conferir a ordem)
       if (SP.regiaoPronta(regiaoDaPista(L))) FX._stats.camadas.push('varal');
       // a sombra da cerca de trás sobre a raia de cima (Regra 7)
-      SP.drawSombraCerca(ctx, W, laneTop, self.camPx, S, chaoPista);
+      SP.drawSombraCerca(ctx, W, laneTop, self.camPx, FX.GRAO * S, chaoPista);   // no grão do mundo, como a cerca
       // natureza, camada de trás (calor, respingos, névoa do fundo): antes dos cavalos. lift acompanha o
       // relevo das subidas e o arco das curvas (os respingos e o calor ficam no chão levantado)
       var natO = {
@@ -26247,7 +26348,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         weather: clima, wind: self.wind, t: tr, W: W, H: H, P: FX.GRAO * S, laneTop: laneTop, trackBottom: laneTop + n * laneH,
         reduced: red, seed: L.seed, cam: self.camPx, camada: 'tras', surface: L.cond.surface,
         paleta: !!SP.regiaoPronta(regiaoDaPista(L)),   // cenário da região: o clima já está na paleta, sem véus translúcidos
-        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud) + arcoArt(m)) * S; } : null
+        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return (SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud, FX.GRAO) + arcoArt(m)) * S; } : null
       };
       FX.drawNature(ctx, natO);
       var poeira = clima !== 'chuva' && (L.cond.surface === 'terra' || L.cond.surface === 'areia');
@@ -26261,7 +26362,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // o meio do corpo (a sela): o relevo e o arco da curva são lidos nele
         var meioX = an.saddle ? an.saddle[0] : 20;
         var hoofM = st.pos[j] - (an.nose[0] - meioX) / self.ppmArt;
-        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud) * S : 0;
+        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud, FX.GRAO) * S : 0;
         // na curva a raia sobe com a cerca (RaceFx.curveOffset no meio do cavalo, como as colunas da pista)
         var arcoJ = arcoArt(hoofM);
         var feetY = laneTop + (j + 1) * laneH - 3 * S - lift - arcoJ * S;
@@ -26561,9 +26662,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           // preso à borda, um balão mais velho pode voltar para cima do anterior do mesmo cavalo (e cobrir o fim do nome
           // no de texto): então ele e os mais velhos ficam de fora
           if (ant && (bate(r, ant) || r.x < ant.x)) break;
+          // sem lugar livre na faixa da raia (o pelotão junto, numa tela estreita), o balão nunca fica por cima do "◀VOCÊ" nem
+          // das faixas e plaquinhas (obst): vai para o lugar livre delas mais perto, mesmo cruzando a caixa de outro cavalo; sem
+          // nenhum, ele e os mais velhos ficam de fora neste quadro (decisão B + R3, 2026-12-07: com o cenário no grão 2 o arco e
+          // a subida andam em degraus de 2 px e o pelotão muda de lugar em 1 px, o que já bastava para cair aqui)
+          if (self.voceRect && bate(r, self.voceRect)) {
+            var livreO = null;
+            for (var cxo = minX; cxo <= lay.artW - r.w; cxo += 2) {
+              var tentaO = { x: cxo, y: r.y, w: r.w, h: r.h };
+              if (obst.some(function (ob) { return bate(tentaO, ob); })) continue;
+              if (livreO == null || Math.abs(cxo - bx) < Math.abs(livreO - bx)) livreO = cxo;
+            }
+            if (livreO == null) break;
+            r.x = livreO; r.aperto = true;
+          }
           if (r.x !== bx) baloesAgora[chaveB] = r.x - bx;
           if (FX.drawBalloon(hctx, r.x * S, r.y * S, S, item, t, q, q ? null : linhas)) {
-            FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1 });
+            FX._stats.caixasBaloes.push({ racer: item.racer, kind: item.kind, tipo: !!item.typeSkill, texto: q ? '' : linhas ? linhas.join(' ') : (item.nomeCurto || ''), rank: item.rank || 0, dourado: FX.rankMax(item), pilha: q, x: r.x, y: r.y, w: r.w, h: r.h, y0: y0, y1: y1, aperto: !!r.aperto });
           }
           bx = r.x + r.w + 2; ant = r;
         }
@@ -26600,7 +26715,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var vp = v.pista || v, sobeMin = vp.sobe, sobeMax = vp.sobe;
       for (var t = t0; t <= t1 + 1e-9; t += dt) {
         var hoof = sample(t).pos[me] - (vp.an.nose[0] - 20) / self.ppmArt;
-        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud) : 0) + arcoArt(hoof);
+        var sobe = Math.round(SP.hillLiftAt ? SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud, FX.GRAO) : 0) + arcoArt(hoof);
         sobeMin = Math.min(sobeMin, sobe); sobeMax = Math.max(sobeMax, sobe);
       }
       var acima = paraHudCima(sobeMax - vp.sobe), curso = paraHudCima(sobeMax - sobeMin);

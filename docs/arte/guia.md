@@ -68,19 +68,37 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
     depois da cópia da pista, com a transformação inteira `s` e coordenadas inteiras (nunca reamostrado). O que vem do
     mundo (a caixa de cada cavalo, o focinho, a faixa da raia) é dividido por `k` e arredondado para o pixel do HUD, e
     todo o arranjo (balões que desviam, "◀VOCÊ" como obstáculo, faixas em cima ou no pé) é feito em pixels do HUD.
+  - **Cenário no grão do mundo** (decisão B do Vinicius, 2026-12-07; substitui o "cenário no pixel da pista" do P0 do
+    mesmo dia): as camadas de fundo (céu, nuvens, horizonte, meio, arquibancada, faixa de grama, cerquinha com o varal),
+    a cerca de trás e a de dentro com a sombra dela, o piso e as divisórias das raias, as placas e o primeiro plano são
+    desenhados com **pixel = `RaceFx.GRAO` = 2 px da pista** (o mesmo grão dos efeitos, abaixo). **O cavalo continua no
+    pixel da pista (1).** Medidas na pista: a cerca de trás tem 16 px da pista (8 de arte × 2; era 8) contra ~86 do cavalo
+    com jóquei, e a torcida da arquibancada fica com ~12 a 14 px por pessoa (era 6 a 7). Os mesmos assets servem: só o
+    pixel do cenário dobra. No código: `mundo` do `Sprites.drawTrack` (o jogo manda `FX.GRAO`); `laneTop`, `laneH`, o HUD,
+    o arco e a subida continuam medidos no pixel da pista.
+  - **Céu e horizonte sempre na tela.** Presas ao topo da pista, as camadas no grão 2 pedem até ~125 pixels do cenário
+    acima da pista para o horizonte; no PC deitado (1920 × 1080: 73) o céu e o horizonte saíam por cima. Quando o desenho
+    do horizonte (a 1ª linha com 10% opaca) fica acima de 16 pixels do cenário do topo, ele desce até lá, com as nuvens e
+    o sol (o sol vai por cima das nuvens, encostado nos morros e fora do HUD), e o meio desce até o desenho dele começar
+    na metade da faixa entre esse céu e a faixa de grama (`Sprites.fundoNaTela`). Nada estica nem troca de ordem; o pé das
+    camadas fica atrás da grama e da pista. Com céu bastante (o celular em pé), as camadas ficam no lugar de sempre.
   - **Placas do mundo** (distância, CURVA, SUBIDA/FIM, LARGADA, CHEGADA e o poste de chegada): continuam pintadas no
-    cenário, atrás dos cavalos, **no pixel da pista** (uma escala de pixel só no plano da pista, §7; P0 de 2026-12-07:
-    ampliadas `round(k)` vezes, no PC viravam um 3º tamanho de pixel). Com `k > 1` a letra é a Galmuri11 Bold no tamanho
-    nativo (11 px; antes, a Galmuri7 ampliada) e as medidas da placa e do poste crescem na mesma proporção (×1,6), com
-    contorno e detalhes de 1 px.
+    cenário, atrás dos cavalos, no pixel do cenário (uma escala de pixel só por plano). Com o grão 2 a placa é a de
+    sempre (Galmuri7, medidas de sempre) com o pixel dobrado, como a cerca. (No P0 de 2026-12-07, com o cenário no pixel
+    da pista, a letra era a Galmuri11 Bold no tamanho nativo com as medidas ×1,6: continua no `drawTrack` para a pista
+    sem o grão, `placaFonte: 'g11'`.)
   - **Grão dos efeitos do mundo** (P0 de 2026-12-07): pingos, respingos, folhas, névoa, aura de tipo, rastro, poeira e a
     hachura da subida usam `RaceFx.GRAO = 2` pixels da pista por pixel do efeito (a escala do cavalo de 96 px em relação
     à caixa 40 × 32 antiga). Com 1 px da pista, no celular eles ficavam com 0,67 px de CSS (some na tela).
   - **Relevo**: a subida (`hillLiftAt`, escala `k`) e o arco da curva (`arcoK` até `k`) sobem `k` vezes mais em pixels
-    da pista: na tela, a mesma altura de antes.
-  - **Altura**: o que é medido "na tela" (a altura do HUD, a raia de 13 a 26, o teto da cena) vale `k` vezes em pixels
-    da pista, e a cena ocupa na tela a mesma altura de antes. O cenário não estica: as camadas ficam presas ao topo da
-    pista e o que sobra em cima é céu.
+    da pista: na tela, a mesma altura de antes (a do P0; com o cenário no grão 2 a amplitude não dobra). Os degraus são
+    múltiplos do grão (`Sprites.passoGrao`): a cerca, o piso e os pés dos cavalos sobem juntos.
+  - **Altura**: o que é medido "na tela" (a altura do HUD, o piso da raia, o teto da cena) vale `k` vezes em pixels da
+    pista, e a cena ocupa na tela a mesma altura de antes. **Raia (decisão R3 do Vinicius, 2026-12-07):** de 13 × `k`
+    (12 × `k` no compacto) até o teto **26 × (1 + (k − 1) / 2)** px da pista (`RaceFx.tetoRaia`): 39 no celular em pé e
+    33 no PC 1920 × 1080 (eram 52 e 39, a raia de 26 da interface × `k`, alta demais para o cavalo de 96). O que a raia
+    perde vira cenário acima da pista (o teto do topo sobe `n` × a perda; `RaceFx.raiasDaPista`), e o topo da pista fica
+    num múltiplo do grão. O cenário não estica: o que sobra em cima é céu.
   - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaFonte`,
     `hillScale` e `grao` do `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
@@ -354,7 +372,7 @@ Operator e Press Start 2P em `docs/arte/fontes-comparacao.png` (renderizadas no 
 | Camada de paralaxe | 384 de largura (emenda invisível nas pontas), altura livre | | mais larga que a tela (≤ 288): basta uma cópia e meia por quadro. Na Grade 2 a tela tem 560 a 585 px da pista: as cópias alternam direta e espelhada (período 768; P0 de 2026-12-07), e nada de luz ou texto que denuncie o espelho na arte nova das camadas |
 | Painel 9-fatias | cantos 8 × 8, bordas de 1 a 4 px | | peças recortadas por script, cantos nunca esticados |
 | Botão | altura mínima = 48 px CSS em pixels de arte, arredondada para cima | | 32 px de arte a 1,5 CSS; 36 a 1,33 |
-| Raia | 20 a 24 de altura | | o cavalo (41 a 47) ocupa duas raias; raias de baixo cobrem as de cima |
+| Raia | 20 a 24 de altura | | o cavalo (41 a 47) ocupa duas raias; raias de baixo cobrem as de cima. Na pista da Grade 2 (cavalo de 96): 13 × k até 26 × (1 + (k − 1) / 2) px da pista (R3, §2) |
 
 ## 8. Efeitos e texto na pista
 

@@ -7421,7 +7421,7 @@ try {
     // com a raia alta o bastante (s.linhasBalao = 2), em duas; com a raia baixa, o nome curto de sempre
     const vigiaBaloes = (pg) => pg.evaluate(() => {
       const s = window.__galope.race._state, FX = window.RaceFx, me = window.__galope.ui.lobby.playerIdx
-      const w = window.__baloesVigia = { vistos: 0, inteirosLongos: 0, ruins: 0, ex: [], linhas: s.linhasBalao, lane: s.lay.laneArt, pilhas: 0, cobertos: 0, foraDaPista: 0, exCobre: null }
+      const w = window.__baloesVigia = { vistos: 0, inteirosLongos: 0, ruins: 0, ex: [], linhas: s.linhasBalao, lane: s.lay.laneArt, laneHud: s.lay.laneHud, h2: FX.BALAO.h2, pilhas: 0, cobertos: 0, foraDaPista: 0, exCobre: null }
       const cruza = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
       const tick = () => {
         if (!window.__galope.race) return
@@ -7542,7 +7542,11 @@ try {
         await confereLugar(pg, label, '5º LUGAR')
         const bv = await pg.evaluate(() => window.__baloesVigia)
         notes[label + '-baloes'] = bv
-        if (bv.linhas !== (baixa ? 1 : 2)) problems.push(`[${label}] nome da skill nos balões em ${bv.linhas} linha(s) com raias de ${bv.lane} (esperado ${baixa ? 1 : 2})`)
+        // duas linhas só com a raia de BALAO.h2 + 3 pixels do HUD ou mais (spec 3c §5). Com o R3 (decisão do Vinicius,
+        // 2026-12-07: raia até 26 × (1 + (k − 1) / 2) px da pista) a raia de 360 × 780 @2 (k 1,5) tem 33 px da pista = 22 do
+        // HUD: o nome vai numa linha (antes, 39 = 26 do HUD, em duas)
+        const linhasEsp = baixa ? 1 : bv.laneHud >= bv.h2 + 3 ? 2 : 1
+        if (bv.linhas !== linhasEsp) problems.push(`[${label}] nome da skill nos balões em ${bv.linhas} linha(s) com raias de ${bv.lane} (${bv.laneHud} do HUD; esperado ${linhasEsp})`)
         if (!bv.vistos || bv.ruins) problems.push(`[${label}] plaquinhas de skill dos rivais: ${bv.ruins} de ${bv.vistos} com o texto errado, ex.: ${JSON.stringify(bv.ex)}`)
         if (!baixa && !bv.inteirosLongos) problems.push(`[${label}] nenhuma plaquinha de rival com o nome inteiro de uma skill de duas palavras que antes era abreviada (${JSON.stringify(bv)})`)
         if (bv.cobertos || bv.foraDaPista) problems.push(`[${label}] plaquinhas: ${bv.cobertos} quadros com um balão mais velho por cima de um mais novo do mesmo cavalo e ${bv.foraDaPista} fora da pista, ex.: ${JSON.stringify(bv.exCobre)}`)
@@ -9222,7 +9226,7 @@ try {
         st.caixasBaloes.forEach((b) => {
           g.baloesTipos[b.kind] = (g.baloesTipos[b.kind] || 0) + 1
           if (b.tipo) g.baloesTipo = (g.baloesTipo || 0) + 1
-          if (voce && cruza(b, voce)) g.cobriuVoce++
+          if (voce && cruza(b, voce)) { g.cobriuVoce++; g.exVoce = g.exVoce || { balao: b, voce, simT: +r._state.simT.toFixed(2), lane: r._state.lay.laneHud } }
           if (b.x < 0 || b.x + b.w > r._state.lay.artW) g.foraDaPista++
           if (b.pilha !== 0) {
             // um balão mais velho não fica por cima de um mais novo do mesmo cavalo (o de texto tem o nome inteiro)
@@ -9236,7 +9240,10 @@ try {
           // (Grade 2: os balões são do HUD e as caixas dos cavalos, da pista; kHud pixels da pista = 1 do HUD)
           const kH = r._state.kHud || 1
           const o = st.caixasCavalos.map((c) => ({ racer: c.racer, x: c.x / kH, y: c.y / kH, w: c.w / kH, h: c.h / kH, arco: c.arco })).find((c) => c.racer !== b.racer && cruza(b, c))
-          if (o) { g.cruzaOutro++; g.exemplo = g.exemplo || { balao: b, cavalo: o, simT: r._state.simT } }
+          // (decisão B + R3, 2026-12-07: sem nenhum lugar livre na faixa da raia, o jogo marca o balão com aperto e o põe no
+          // lugar livre do "◀VOCÊ" e das faixas mais perto, mesmo cruzando a caixa de outro cavalo: o ◀VOCÊ vem primeiro)
+          if (o && b.aperto) g.apertos = (g.apertos || 0) + 1
+          else if (o) { g.cruzaOutro++; g.exemplo = g.exemplo || { balao: b, cavalo: o, simT: r._state.simT } }
         })
         requestAnimationFrame(tick)
       }
@@ -9291,8 +9298,11 @@ try {
         if (!g.baloesTipo) problems.push(`[${label}] skills: a Labareda (skill de tipo) não ganhou balão`)
         if (g.forasDaRaia) problems.push(`[${label}] skills: balão fora da faixa vertical da própria raia em ${g.forasDaRaia} quadro(s)`)
         if (g.cruzaOutro) problems.push(`[${label}] skills: balão cruzou a caixa de outro cavalo em ${g.cruzaOutro} quadro(s) ${JSON.stringify(g.exemplo)}`)
-        if (g.cobriuVoce) problems.push(`[${label}] skills: balão cobriu o "◀VOCÊ" em ${g.cobriuVoce} quadro(s)`)
+        if (g.cobriuVoce) problems.push(`[${label}] skills: balão cobriu o "◀VOCÊ" em ${g.cobriuVoce} quadro(s), ex.: ${JSON.stringify(g.exVoce)}`)
         if (g.cobreNovo || g.foraDaPista) problems.push(`[${label}] skills: balão mais velho por cima de um mais novo do mesmo cavalo em ${g.cobreNovo} quadro(s) e balão fora da pista em ${g.foraDaPista} ${JSON.stringify(g.exCobre)}`)
+        // o aperto é exceção (pelotão junto numa tela estreita): no máximo 10% dos quadros gravados
+        notes['skills-' + label].apertos = g.apertos || 0
+        if ((g.apertos || 0) > 0.1 * g.quadros) problems.push(`[${label}] skills: balão no aperto (cruzando outro cavalo para não cobrir o ◀VOCÊ) em ${g.apertos} de ${g.quadros} quadros`)
         if (!g.baloesTipos.skill) problems.push(`[${label}] skills: nenhum balão de skill posicionado ${JSON.stringify(g.baloesTipos)}`)
         notes['skills-' + label + '-corrida'] = g
         if (extra && extra.reducedMotion === 'reduce' && g.partMax !== 0) problems.push(`[${label}] skills: movimento reduzido com ${g.partMax} partículas`)
@@ -15773,8 +15783,9 @@ try {
           const cvEl = document.getElementById('pista'), g = cvEl.getContext('2d'), S = s.sTela || s.S, top = Math.round(s.lay.laneTopArt * S)
           const y0 = Math.max(0, top - 44 * S), w = cvEl.width, d = g.getImageData(0, y0, w, top - y0).data
           const ppm = cam ? w / (2 * cam.meia) : 1
-          // P0 de cenário (2026-12-07): na Grade 2 o arco vai até kHud (arcoK > 1) e anda em degraus de round(arcoK) px
-          const passoA = arcoK > 1 ? Math.round(arcoK) : 1
+          // P0 de cenário (2026-12-07): na Grade 2 o arco vai até kHud (arcoK > 1) e anda em degraus de round(arcoK) px; com o
+          // cenário no grão do mundo (decisão B, 2026-12-07), degraus múltiplos dele (Sprites.passoGrao)
+          const passoA = window.Sprites.passoGrao ? window.Sprites.passoGrao(arcoK, FXr.GRAO || 1) : arcoK > 1 ? Math.round(arcoK) : 1
           const esperado = (xCanvas) => cam ? Math.round(-FXr.curveOffsetTela(curvasD, cam.c - cam.meia + xCanvas / ppm, cam) * arcoK / passoA) * passoA || 0 : 0
           const px = (x, y) => { const i = ((y - y0) * w + x) * 4; return [d[i], d[i + 1], d[i + 2]] }
           const conta = new Map(), porColuna = []
@@ -15782,9 +15793,11 @@ try {
           for (let x = Math.floor(S / 2); x < (fx.reta ? Math.floor(w * 0.4) : w); x += 3 * S) {
             colunas++
             let achou = null
-            // só até 12 px de arte acima de onde a cerca deve estar nesta coluna: mais alto que isso é o jóquei ou a seda
-            // de um cavalo da raia 1 (com a câmera a 12 px/m o pelotão passa por cima da cerca), não o trilho
-            const ate = Math.max(y0, top - (Math.max(0, esperado(Math.floor(x / S) * S + S / 2)) + 12) * S)
+            // só até 8 pixels da cerca (6 até o trilho + 2) acima de onde ela deve estar nesta coluna: mais alto que isso é o
+            // jóquei ou a seda de um cavalo da raia 1 (com a câmera a 12 px/m o pelotão passa por cima da cerca), não o trilho.
+            // A cerca é desenhada no grão do mundo (decisão B de 2026-12-07: 16 px de arte; eram 12 no pixel 1)
+            const PC = (window.RaceFx.GRAO || 1)
+            const ate = Math.max(y0, top - (Math.max(0, esperado(Math.floor(x / S) * S + S / 2)) + 8 * PC) * S)
             for (let y = top - 1; y - S >= ate; y--) {
               const a = px(x, y), b = px(x, y - S)
               if (Math.min(...a) >= 200 && Math.max(...a) - Math.min(...a) <= 40 && a.every((v, i) => v - b[i] >= 90)) { conta.set(y, (conta.get(y) || 0) + 1); achou = y; break }

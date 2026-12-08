@@ -3688,7 +3688,8 @@ test('subida e curva: a escala kHud multiplica a altura do morro e o teto contin
   assert.strictEqual(SPC.hillLiftAt(pico, hills, null, 0), h1, 'escala inválida: 1');
   // o jogo manda curveScale até kHud e o teto do arco cresce junto (layout: CURVA.tela × kH)
   var txt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'sprites.js'), 'utf8');
-  assert.ok(/var escArco = o\.curveScale >= 0 \? \+o\.curveScale : 1, passoArco = escArco > 1 \? Math\.round\(escArco\) : 1;/.test(txt), 'drawTrack aceita curveScale > 1, em degraus');
+  // (decisão B de 2026-12-07: os degraus são passoGrao(curveScale, mundo), múltiplos do grão do cenário)
+  assert.ok(/var escArco = o\.curveScale >= 0 \? \+o\.curveScale : 1, passoArco = passoGrao\(escArco, mundo\);/.test(txt), 'drawTrack aceita curveScale > 1, em degraus');
   var gtxt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'game.js'), 'utf8');
   assert.ok(/arcoK: clamp\([^\n]*Math\.round\(FX\.CURVA\.tela \* kH\)\)/.test(gtxt), 'layout: arcoK até kH');
   assert.ok(/maxLift: clamp\(top - hudHP - 12, 4, Math\.round\(24 \* kH\)\)/.test(gtxt), 'layout: teto da subida × kH');
@@ -3741,6 +3742,95 @@ test('região viva acompanha o espelho: o rotor, a fumaça e as nuvens com perí
   assert.ok(/x \+ 767 - MR\.x - hw/.test(txt), 'rotor na cópia espelhada');
   assert.ok(/var xe = x \+ 767 - 2 \* p\.o\[k\]/.test(txt), 'partículas na cópia espelhada');
   assert.ok(/rep\(ctx, s\.nuvemAlta, desloc \* 0\.6, y, W, P_, s\.espelho\)/.test(txt), 'nuvens vivas');
+});
+
+section('cenário no grão do mundo e raia R3 (decisões B e R3 do Vinicius, 2026-12-07)');
+// as medidas das telas de referência (lidas no navegador no HEAD 3355f4a4): HUD de 58 px de arte da interface; PC 1920 × 1080
+// @1 (pista de 2 px, HUD de 3: kH 1,5, 399 de altura) e celular 390 × 844 @3 (pista de 2, HUD de 4: kH 2, ≥ 708 de altura)
+var TELAS_REF = {
+  pc: { artH: 399, hudH: 58, hudHP: 87, kH: 1.5, n: 7 },
+  cel: { artH: 708, hudH: 58, hudHP: 116, kH: 2, n: 7 }
+};
+// o desenho das camadas das regiões (altura, 1ª linha com 10% opaca; posicao.meio), medido nas imagens do build
+var CAMADAS_REF = {
+  cerrado: { hz: { h: 91, topo: 24 }, me: { h: 112, topo: 11, pos: 0 } },
+  varzea: { hz: { h: 52, topo: 0 }, me: { h: 112, topo: 9, pos: 28 } },
+  planalto: { hz: { h: 70, topo: 0 }, me: { h: 112, topo: 25, pos: 0 } },
+  sertao: { hz: { h: 58, topo: 21 }, me: { h: 112, topo: 12, pos: 0 } },
+  litoral: { hz: { h: 96, topo: 22 }, me: { h: 112, topo: 6, pos: 0 } }
+};
+test('R3: teto da raia = 26 × (1 + (k − 1) / 2) (celular 39, PC 33; kH 1: 26)', function () {
+  assert.strictEqual(FX.tetoRaia(1), 26);
+  assert.strictEqual(FX.tetoRaia(1.5), 33);
+  assert.strictEqual(FX.tetoRaia(2), 39);
+  assert.strictEqual(FX.tetoRaia(3), 52);
+  assert.strictEqual(FX.tetoRaia(0), 26, 'kH inválido: 1');
+});
+test('R3 nas telas de referência: raia 33 no PC e 39 no celular; o que a raia perde vira cenário (a cena não encolhe)', function () {
+  var pc = FX.raiasDaPista(Object.assign({ grao: FX.GRAO }, TELAS_REF.pc)), cel = FX.raiasDaPista(Object.assign({ grao: FX.GRAO }, TELAS_REF.cel));
+  assert.strictEqual(pc.lane, 33, 'PC: ' + JSON.stringify(pc));
+  assert.strictEqual(cel.lane, 39, 'celular: ' + JSON.stringify(cel));
+  assert.strictEqual(pc.laneR1, 37, 'PC antes (R1): 37');
+  assert.strictEqual(cel.laneR1, 52, 'celular antes (R1): 52');
+  // o topo sobe n × o que a raia perdeu (PC 118 → 146, celular 322 → 413, num múltiplo do grão: 412)
+  assert.strictEqual(pc.top, 146, 'PC: topo');
+  assert.strictEqual(cel.top, 412, 'celular: topo');
+  [pc, cel].forEach(function (r, i) {
+    var T = i ? TELAS_REF.cel : TELAS_REF.pc;
+    assert.strictEqual(r.top % FX.GRAO, 0, 'topo no grão');
+    assert.ok(r.top + T.n * r.lane + r.bottom <= T.artH, 'cabe na tela');
+    assert.ok(r.top >= r.minTop, 'abaixo do HUD');
+  });
+});
+test('R3: o mínimo da raia continua (13 × kH; 12 × kH no compacto) e o teto nunca passa da raia de antes', function () {
+  var baixa = FX.raiasDaPista({ artH: 200, hudH: 58, hudHP: 87, kH: 1.5, n: 7, grao: 2 });
+  assert.strictEqual(baixa.lane, Math.round(13 * 1.5), 'tela baixa: o piso');
+  var comp = FX.raiasDaPista({ artH: 150, hudH: 15, hudHP: 30, kH: 2, n: 8, compact: true, grao: 2 });
+  assert.strictEqual(comp.lane, 24, 'compacto: 12 × kH');
+  for (var aH = 250; aH <= 900; aH += 37) [1, 1.5, 2].forEach(function (k) {
+    var r = FX.raiasDaPista({ artH: aH, hudH: 58, hudHP: Math.ceil(58 * k), kH: k, n: 7, grao: 2 });
+    assert.ok(r.lane <= Math.max(FX.tetoRaia(k), Math.round(13 * k)) && r.lane <= r.laneR1, aH + ' kH ' + k + ': ' + JSON.stringify(r));
+    assert.ok(r.lane >= Math.round(13 * k), 'piso');
+  });
+});
+test('B: o cenário no grão do mundo (2× o pixel da pista), o arco e a subida na altura de antes, em degraus do grão', function () {
+  assert.strictEqual(FX.GRAO, 2);
+  var gtxt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'game.js'), 'utf8');
+  var stxt = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'sprites.js'), 'utf8');
+  assert.ok(/\n\s+mundo: FX\.GRAO\n\s+\}\);/.test(gtxt), 'a tela manda o grão do mundo ao drawTrack');
+  assert.ok(/var Pb = o\.pixel \|\| [^\n]*, mundo = o\.mundo > 1 \? Math\.round\(o\.mundo\) : 1, P = Pb \* mundo;/.test(stxt), 'drawTrack: P = pixel × mundo');
+  assert.ok(/SP\.drawSombraCerca\(ctx, W, laneTop, self\.camPx, FX\.GRAO \* S, chaoPista\)/.test(gtxt), 'a sombra da cerca no grão da cerca');
+  assert.ok(/self\.placaFonte = kH > 1 && !\(FX\.GRAO > 1\) \? 'g11' : 'g7';/.test(gtxt), 'placa no grão: Galmuri7 com as medidas de sempre');
+  assert.ok(/raiasDaPista\(\{ artH: artH, hudH: hudH, hudHP: hudHP, kH: kH, n: n, compact: compact, grao: FX\.GRAO \}\)/.test(gtxt), 'o layout usa o R3');
+  // degraus do arco e da subida: round(escala), para cima até um múltiplo do grão
+  assert.strictEqual(SPC.passoGrao(1, 2), 2); assert.strictEqual(SPC.passoGrao(1.5, 2), 2); assert.strictEqual(SPC.passoGrao(2, 2), 2);
+  assert.strictEqual(SPC.passoGrao(3, 2), 4); assert.strictEqual(SPC.passoGrao(1.5, 1), 2); assert.strictEqual(SPC.passoGrao(0.7, 1), 1);
+  var hills = [[100, 400]], pico = 100 + 300 * 0.9 - 1;
+  for (var mm = 101; mm < 400; mm += 7) assert.strictEqual(SPC.hillLiftAt(mm, hills, null, 1, 2) % 2, 0, 'subida no grão em ' + mm);
+  assert.ok(Math.abs(SPC.hillLiftAt(pico, hills, null, 1.5, 2) - SPC.hillLiftAt(pico, hills, null, 1.5)) <= 0, 'kH 1,5: a mesma altura de antes');
+  // os pés dos cavalos (arcoArt) e a pista (arcoEm) no mesmo degrau
+  assert.ok(/passo = SP\.passoGrao\(k, FX\.GRAO\)/.test(gtxt), 'arcoArt no degrau da pista');
+  ['SP.hillLiftAt(m, hills, lay.maxLift, lay.kHud, FX.GRAO)', 'SP.hillLiftAt(hoofM, hills, lay.maxLift, lay.kHud, FX.GRAO)', 'SP.hillLiftAt(hoof, hills, lay.maxLift, lay.kHud, FX.GRAO)'].forEach(function (k) {
+    assert.ok(gtxt.indexOf(k) >= 0, 'subida dos cavalos no grão: ' + k);
+  });
+});
+test('B: céu e horizonte visíveis no PC 1920 × 1080 e no celular 390 × 844 @3, nas 5 regiões', function () {
+  ['pc', 'cel'].forEach(function (tela) {
+    var r = FX.raiasDaPista(Object.assign({ grao: FX.GRAO }, TELAS_REF[tela])), lt = r.top / FX.GRAO;
+    Object.keys(CAMADAS_REF).forEach(function (reg) {
+      var C = CAMADAS_REF[reg], F = SPC.fundoNaTela(lt, C.hz, C.me), nome = tela + ' ' + reg + ' ' + JSON.stringify(F);
+      var hzTopo = lt - 32 - C.hz.h + C.hz.topo + F.dH, meTopo = lt + 26 + C.me.pos - C.me.h + C.me.topo + F.dM;
+      assert.ok(F.dH >= 0 && F.dM >= 0, nome + ': as camadas nunca sobem');
+      assert.ok(hzTopo >= SPC.CEU_MIN, nome + ': céu acima do horizonte (' + hzTopo + ' linhas do cenário)');
+      // (no lugar de sempre o desenho é o da arte: no sertão o meio já começa acima dos morros e eles aparecem nos vãos)
+      if (F.dH) assert.ok(meTopo - hzTopo >= 12, nome + ': o horizonte aparece acima do meio (' + (meTopo - hzTopo) + ')');
+      assert.ok(meTopo <= lt - 16 - 8, nome + ': o meio aparece acima da faixa de grama (topo em ' + meTopo + ', grama em ' + (lt - 16) + ')');
+      if (tela === 'cel') assert.deepStrictEqual(F, { dH: 0, dM: 0 }, nome + ': com céu bastante, as camadas no lugar de sempre');
+    });
+  });
+  // o sol no céu baixo: inteiro na tela, por cima das nuvens, encostado no horizonte e fora do HUD
+  var s = SPC.solBaixo(16, 280, { w: 88, h: 44 });
+  assert.ok(s.y >= 0 && s.x >= 88 && s.x + 25 <= 280 && s.frente, JSON.stringify(s));
 });
 
 console.log('\n' + count + ' testes, ' + fails + ' falhas');
