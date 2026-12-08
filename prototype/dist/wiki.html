@@ -1522,14 +1522,21 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     return c;
   }
 
-  // âncora de um quadro deslocada (dx, dy) px: os pontos, a caixa e a linha dos cascos
+  // âncora de um quadro deslocada (dx, dy) px: os pontos, a caixa e a linha dos cascos, e as peças do idle das vistas de
+  // frente e de costas (âncoras explícitas: orelhas, crina e cauda em [x0, y0, x1, y1], respira em [x0, x1, y], olho em
+  // pares x, y). Sem as peças deslocadas, a vista de 64 posta no quadro de 128×96 animava um lugar vazio do quadro e
+  // ficava parada na cena do desafio (lote 96, e88e70ff)
   function desloca(a, dx, dy) {
     var c = {};
+    var num = function (v) { return Array.isArray(v) && v.every(function (n) { return isFinite(n); }); };
     for (var k in a) {
       if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
       var v = a[k];
       if (k === 'footY') c[k] = v + dy;
       else if (k === 'bbox' && v) c[k] = { x: v.x + dx, y: v.y + dy, w: v.w, h: v.h };
+      else if ((k === 'orelhas' || k === 'crina' || k === 'cauda') && num(v) && v.length === 4) c[k] = [v[0] + dx, v[1] + dy, v[2] + dx, v[3] + dy];
+      else if (k === 'respira' && num(v) && v.length === 3) c[k] = [v[0] + dx, v[1] + dx, v[2] + dy];
+      else if (k === 'olho' && num(v) && v.length % 2 === 0) c[k] = v.map(function (n, i) { return n + (i % 2 ? dy : dx); });
       else if (Array.isArray(v) && v.length === 2 && isFinite(v[0]) && isFinite(v[1])) c[k] = [v[0] + dx, v[1] + dy];
       else c[k] = v;
     }
@@ -5102,6 +5109,7 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     moldeCanvas: moldeCanvas,
     _cacheMoldes: cacheMoldes,
     _cacheSilhuetas: cacheSilhuetas,
+    _desloca: desloca,   // para testes: a âncora de uma vista posta no quadro do molde
     _layoutMolde: layoutTeste,
     _quadroGalope: quadroGalopeTeste,
     _corBrilho: corBrilho,   // para testes: a cor do brilho da crina (cor da raridade, crina, alfa de pico)

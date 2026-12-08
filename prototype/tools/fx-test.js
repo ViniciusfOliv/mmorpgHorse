@@ -4180,5 +4180,21 @@ test('auraNoCavalo: com as âncoras de qualquer quadro (galope, esforço, ponte)
   });
 });
 
+test('vistas de frente e de costas no quadro do molde: as peças do idle andam junto com o desenho (lote 96)', function () {
+  // a vista de 64×64 entra centrada no quadro de 128×96 (dx 32, dy 32): orelhas, crina e cauda [x0, y0, x1, y1], respira
+  // [x0, x1, y] e olho em pares; sem isso o idle mexia num lugar vazio e a cena do desafio ficava parada
+  var a = { footY: 61, bbox: { x: 11, y: 4, w: 42, h: 58 }, olho: [20, 10, 40, 10], orelhas: [27, 5, 34, 8], crina: [40, 7, 45, 13], respira: [17, 43, 35], cauda: [12, 26, 19, 51], nose: [31, 7], rear: [16, 39] };
+  var d = SPR._desloca(a, 32, 32);
+  assert.deepStrictEqual(d.orelhas, [59, 37, 66, 40]);
+  assert.deepStrictEqual(d.crina, [72, 39, 77, 45]);
+  assert.deepStrictEqual(d.cauda, [44, 58, 51, 83]);
+  assert.deepStrictEqual(d.respira, [49, 75, 67]);
+  assert.deepStrictEqual(d.olho, [52, 42, 72, 42]);
+  assert.deepStrictEqual(d.nose, [63, 39]);
+  assert.strictEqual(d.footY, 93);
+  assert.deepStrictEqual(d.bbox, { x: 43, y: 36, w: 42, h: 58 });
+  assert.deepStrictEqual(SPR._desloca({ olho: [] }, 32, 32).olho, []);
+});
+
 console.log('\n' + count + ' testes, ' + fails + ' falhas');
 process.exit(fails ? 1 : 0);
