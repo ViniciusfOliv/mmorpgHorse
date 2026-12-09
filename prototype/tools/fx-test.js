@@ -4241,5 +4241,32 @@ test('bustosPodio: corta 30% da traseira e fica com 62% da altura; sem espaço, 
   assert.deepStrictEqual([apertado[1].x, apertado[1].w], [70, 30]);
 });
 
+section('foto de chegada (decisão de 2026-12-08, versão C híbrida)');
+test('fotoChegada: limiar de 0,10 s nos centésimos; abre na Foto com a chegada apertada, senão no Pódio', function () {
+  assert.strictEqual(FX.FOTO_CHEGADA.apertada, 0.10);
+  assert.ok(FX.FOTO_CHEGADA.congelaS > 0 && FX.FOTO_CHEGADA.congelaS <= 0.4, 'o clique congela no máximo ~0,4 s');
+  var ord = [2, 0, 1, 3];
+  function t(dif) { return [50 + dif, 52, 50, 53]; }   // 1º = raia 2 (50 s), 2º = raia 0
+  var r = FX.fotoChegada(ord, t(0.02), 3);
+  assert.deepStrictEqual([r.vencedor, r.segundo, r.dif, r.apertada, r.linha, r.aba], [2, 0, 0.02, true, true, 'foto']);
+  r = FX.fotoChegada(ord, t(0.0949), 3);   // 0,09 nos centésimos: ainda apertada
+  assert.deepStrictEqual([r.dif, r.aba], [0.09, 'foto']);
+  r = FX.fotoChegada(ord, t(0.0951), 3);   // 0,10: já não é
+  assert.deepStrictEqual([r.dif, r.apertada, r.linha, r.aba], [0.1, false, false, 'podio']);
+  r = FX.fotoChegada(ord, t(0.5), 3);
+  assert.deepStrictEqual([r.dif, r.aba], [0.5, 'podio']);
+});
+test('fotoChegada: o jogador no lance (1º ou 2º, < 0,10 s do vencedor) abre na Foto; fora do top 2, só a regra da chegada', function () {
+  var ord = [2, 0, 1, 3], tempos = [50.04, 52, 50, 53];
+  assert.strictEqual(FX.fotoChegada(ord, tempos, 0).noLance, true, 'o 2º a 0,04 s');
+  assert.strictEqual(FX.fotoChegada(ord, tempos, 2).noLance, true, 'o vencedor da chegada apertada');
+  assert.strictEqual(FX.fotoChegada(ord, tempos, 1).noLance, false, 'o 3º nunca está no lance');
+  assert.strictEqual(FX.fotoChegada(ord, tempos, 1).aba, 'foto', 'mas a chegada apertada abre na Foto para todos');
+  var longe = [50.3, 52, 50, 53];
+  assert.deepStrictEqual([FX.fotoChegada(ord, longe, 2).noLance, FX.fotoChegada(ord, longe, 2).aba], [false, 'podio'], 'vencer folgado: Pódio');
+  var so = FX.fotoChegada([0], [40], 0);
+  assert.deepStrictEqual([so.vencedor, so.segundo, so.dif, so.aba, so.linha], [0, null, null, 'podio', false], 'um corredor só');
+});
+
 console.log('\n' + count + ' testes, ' + fails + ' falhas');
 process.exit(fails ? 1 : 0);

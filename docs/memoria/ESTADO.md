@@ -1,14 +1,19 @@
 # Estado do projeto
 
+**Pódio em busto, passada nos pixels e foto de chegada (2026-12-08, Opus; revisão do Fable em 9/12):** decisões do
+Vinicius sobre as prévias. Ramo `fix/ui-falhas`: pódio em busto (o `resultado` volta a passar) e a passada do galope de
+novo medida nos pixels (o `escala` mede o número real de quadros, 12 s, limite 2,0 justificado). Ramo `feat/foto-chegada`
+(a partir do `fix/ui-falhas`): a foto de chegada C híbrida na sala (clique de 0,4 s na corrida, chave "Pódio | Foto" no
+resultado, bloco `foto-chegada` no ui-test). Falta: ginásio e AFK com a foto (depois). Ver `decisoes.md` e o guia de arte §8c.
+
 **Falhas conhecidas do ui-test (2026-12-08, ramo `fix/ui-falhas`, Opus):** das 11, 9 blocos voltaram a passar. Defeitos
 reais corrigidos (só desenho): a cauda do jogador saía da tela na largada a 360 px (câmera: a linha fica a 30 % da tela ou
 a `CAMERA.cauda` do focinho; fluxo-pequeno, portes, ginasio-corrida) e os cavalos de frente e de costas da cena do desafio
 pararam de animar (o `desloca` não movia as peças do idle das vistas no quadro de 128×96; ambiente). Testes velhos pelo
 lote 96 (e88e70ff) atualizados: retratos 96 × 92 e 104, vitrine 2×, cache das silhuetas 16 MB, molde 128 × 96, alturas do
 Estábulo com a parcela do retrato e da linha da pelagem, a barra presa a 1280 e o balão da skill nova sob o mouse.
-**Esperam decisão do Vinicius** (os blocos seguem falhando): `resultado` (o pódio a 224 px de arte não cabe 3 cavalos de 96
-sem se sobrepor; desde e88e70ff) e `escala` (na cadência "casada" do DEV o casco patina 3,7 px por quadro desde que a
-passada passou a ser a do esqueleto, 239fa645; era 0,6 com a passada medida nos pixels). Opções no relatório do ramo.
+Os outros dois (`resultado` e `escala`) foram resolvidos pelas decisões do Vinicius de 2026-12-08 (pódio em busto e
+passada medida nos pixels; ver acima).
 
 **Auras de tipo ao vivo (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha do Vinicius
 sobre os esboços: Fogo A "chaminhas", Água A "molhado e gotas" (mais gotas e maiores para o celular) e Grama v1 "trilha que

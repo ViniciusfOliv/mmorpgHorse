@@ -1413,6 +1413,20 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .podio-nomes div { display: block; min-width: 0; font-family: var(--fonte-7); font-size: var(--t-7); color: var(--texto-2); line-height: var(--lh-7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* o dono: legenda (Galmuri7) */
 .podio-nomes b { display: block; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podio-nomes .voce b { color: var(--ouro); }
+/* foto de chegada (decisão de 2026-12-08, versão C híbrida): a chave "Pódio | Foto" no canto de cima do palco (alvo de
+   44 px), a foto por cima do pódio, do mesmo tamanho (o pódio fica invisível embaixo e segura a altura: a página não
+   cresce), pixel art em escala inteira, e a legenda creme fora da imagem, no lugar dos nomes */
+.podio-palco--chave { position: relative; }
+.podio-chave { position: absolute; top: 10px; left: 0; z-index: 1; display: flex; }
+.podio-chave .opcao { min-height: 44px; min-width: 44px; padding: 0 4px; font-size: var(--t-7); line-height: 1; }
+.podio-palco--chave-linha .podio-chave { position: static; align-self: flex-start; }
+.podio-palco--foto > canvas[data-podio], .podio-palco--foto > .podio-nomes { visibility: hidden; }
+.foto-chegada { position: absolute; left: 0; right: 0; top: 10px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.foto-chegada canvas { display: block; }
+.foto-legenda { display: flex; justify-content: space-between; gap: 8px; box-sizing: border-box; max-width: 100%; padding: 3px 8px; background: #fff4d6; color: var(--tinta); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); white-space: nowrap; overflow: hidden; }
+.foto-legenda span { overflow: hidden; text-overflow: ellipsis; }
+.foto-legenda b { color: var(--tinta); }
+.foto-legenda .foto-dif b { color: #b2272b; }
 .manchete { font-family: var(--fonte-display); font-size: var(--t-m); line-height: calc(var(--px) * 20); color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
 .manchete em { font-style: normal; color: var(--ouro); }
 /* entrada, prêmio e resultado numa linha que quebra (3c §8); o saldo ao lado do XP, com o friso de antes em cima */

@@ -46,7 +46,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
-  'resultado', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
+  'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo', 'estabulo-vitrine', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
@@ -8537,6 +8537,133 @@ try {
       } finally {
         await pg.context().close()
       }
+    }
+  }
+
+  // ---------------- foto de chegada (decisão do Vinicius de 2026-12-08, versão C híbrida) ----------------
+  // A chave "Pódio | Foto" no palco do resultado da sala: alvo ≥ 44 px, aria-pressed, abre na aba certa (seed 23: 0,26 s
+  // entre o 1º e o 2º, Pódio; seed 147: 0,02 s com o jogador em 2º, Foto com a linha vermelha), a foto existe com a
+  // corrida pulada, em escala inteira, com aria-label descritivo e a legenda fora da imagem, e a página não cresce. Na
+  // corrida assistida, o clique congela ≤ FOTO_CHEGADA.congelaS (a simulação não anda); com movimento reduzido, nada congela
+  if (quer('foto-chegada')) {
+    const SEED_FOLGADA = 23, SEED_APERTADA = 147, BASE_FOTO = 7
+    const armaFoto = async (pg, seed) => {
+      await pg.waitForSelector('#t-estabulo')
+      await pg.evaluate((b) => { window.__galope.state.seedBase = b }, BASE_FOTO)
+      await devArmar(pg, { seed })
+      await abrirSala(pg)
+      await pg.waitForFunction(([sd, b]) => { const G = window.__galope; return !!G.ui.lobby && G.ui.lobby.seed === sd && G.state.seedBase === b }, [seed, BASE_FOTO], { timeout: 5000 })
+      await pg.getByRole('button', { name: /^Largar/ }).click()
+      await pg.waitForSelector('#pista')
+    }
+    const lePalco = (pg) => pg.evaluate(() => {
+      const G = window.__galope, f = G.ui.fotoChegada, palco = document.querySelector('.podio-palco')
+      const bts = [...document.querySelectorAll('[data-acao="podio-aba"]')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.id, pressed: b.getAttribute('aria-pressed'), w: r.width, h: r.height } })
+      const cv = document.querySelector('canvas[data-foto]'), pod = document.querySelector('canvas[data-podio]'), lg = document.querySelector('.foto-legenda')
+      const rc = cv && cv.getBoundingClientRect(), rl = lg && lg.getBoundingClientRect(), rp = palco.getBoundingClientRect()
+      let vermelho = null
+      if (cv && f && f.foto && f.foto.focinhoX != null) {
+        const d = cv.getContext('2d').getImageData(f.foto.focinhoX, cv.height - 2, 1, 1).data
+        vermelho = d[0] === 232 && d[1] === 59 && d[2] === 59
+      }
+      return {
+        bts, doc: document.documentElement.scrollHeight, palcoH: rp.height, dpr: window.devicePixelRatio,
+        podioVisivel: pod ? getComputedStyle(pod).visibility : null,
+        foto: cv ? { w: cv.width, h: cv.height, cssW: rc.width, cssH: rc.height, top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right, aria: cv.getAttribute('aria-label'), role: cv.getAttribute('role') } : null,
+        palco: { top: rp.top, bottom: rp.bottom, left: rp.left, right: rp.right },
+        legenda: lg ? { top: rl.top, bottom: rl.bottom, txt: lg.textContent } : null, vermelho,
+        ms: f && f.medidas, venc: G.ui.lobby.racers[G.ui.lobby.sim.finishOrder[0]].horse.name
+      }
+    })
+    const confereFoto = (label, p, linha) => {
+      if (!p.foto) { problems.push(`[${label}] foto: a aba Foto não mostrou o canvas`); return }
+      const esc = p.foto.cssW * p.dpr / p.foto.w, escH = p.foto.cssH * p.dpr / p.foto.h
+      if (Math.abs(esc - Math.round(esc)) > 0.01 || Math.abs(escH - esc) > 0.01 || esc < 1) problems.push(`[${label}] foto: escala não inteira (${esc.toFixed(3)} × ${escH.toFixed(3)})`)
+      if (p.foto.role !== 'img' || !/^Foto de chegada: /.test(p.foto.aria || '') || !p.foto.aria.includes(p.venc)) problems.push(`[${label}] foto: aria-label sem o vencedor (${p.foto.aria})`)
+      if (!p.legenda || p.legenda.top < p.foto.bottom - 0.5 || !p.legenda.txt.includes(p.venc) || !/\+\d,\d\d s/.test(p.legenda.txt)) problems.push(`[${label}] foto: legenda fora do lugar ou sem o vencedor e a diferença (${JSON.stringify(p.legenda)})`)
+      if (p.legenda && p.legenda.bottom > p.palco.bottom + 0.5) problems.push(`[${label}] foto: a legenda passa do palco (${p.legenda.bottom} > ${p.palco.bottom})`)
+      if (p.foto.left < p.palco.left - 0.5 || p.foto.right > p.palco.right + 0.5) problems.push(`[${label}] foto: sai do palco na largura`)
+      if (p.podioVisivel !== 'hidden') problems.push(`[${label}] foto: o pódio embaixo devia ficar invisível (${p.podioVisivel})`)
+      if (linha !== p.vermelho) problems.push(`[${label}] foto: linha vermelha no focinho ${p.vermelho ? 'presente' : 'ausente'} (esperado ${linha ? 'presente' : 'ausente'})`)
+      if (linha && !/apertada/.test(p.foto.aria)) problems.push(`[${label}] foto: aria-label da chegada apertada sem "apertada"`)
+    }
+    const confereChave = (label, p, aba) => {
+      if (p.bts.length !== 2) { problems.push(`[${label}] chave Pódio | Foto: ${p.bts.length} botões`); return }
+      p.bts.forEach((b) => { if (b.w < 44 || b.h < 44) problems.push(`[${label}] chave: botão ${b.id} com ${b.w.toFixed(1)}×${b.h.toFixed(1)} (< 44)`) })
+      const ap = p.bts.filter((b) => b.pressed === 'true').map((b) => b.id)
+      if (ap.length !== 1 || ap[0] !== aba) problems.push(`[${label}] chave: aria-pressed em ${ap.join(',') || 'nenhum'} (esperado ${aba})`)
+      if (p.bts.some((b) => b.pressed !== 'true' && b.pressed !== 'false')) problems.push(`[${label}] chave: aria-pressed ausente`)
+    }
+    for (const [vp, nomeVp] of [[{ width: 360, height: 780 }, '360'], [{ width: 1280, height: 800 }, '1280']]) {
+      // chegada folgada, corrida pulada: abre no Pódio; a Foto existe e a página não cresce
+      let label = `foto-chegada-${nomeVp}-folgada`
+      let pg = await newPage(browser, vp, label, { query: '?dev=1' })
+      try {
+        await armaFoto(pg, SEED_FOLGADA)
+        await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
+        await pg.waitForSelector('#t-resultado'); await sleep(300)
+        const a = await lePalco(pg)
+        confereChave(label, a, 'podio')
+        if (a.foto) problems.push(`[${label}] a chegada folgada abriu na Foto`)
+        await pg.locator('[data-acao="podio-aba"][data-id="foto"]').click()
+        await pg.waitForSelector('canvas[data-foto]'); await sleep(200)
+        const b = await lePalco(pg)
+        confereChave(label, b, 'foto'); confereFoto(label, b, false)
+        if (Math.abs(b.doc - a.doc) > 0.5 || Math.abs(b.palcoH - a.palcoH) > 0.5) problems.push(`[${label}] a página cresceu com a Foto (${a.doc} → ${b.doc}, palco ${a.palcoH} → ${b.palcoH})`)
+        if (!b.ms || b.ms.length !== 1) problems.push(`[${label}] a foto devia ser desenhada uma vez (${JSON.stringify(b.ms)})`)
+        await pg.locator('[data-acao="podio-aba"][data-id="podio"]').click(); await sleep(150)
+        await pg.locator('[data-acao="podio-aba"][data-id="foto"]').click(); await sleep(150)
+        const c = await lePalco(pg)
+        if (!c.ms || c.ms.length !== 1) problems.push(`[${label}] voltar à Foto redesenhou a imagem (${JSON.stringify(c.ms)}): devia vir do cache`)
+        console.log(`  ${label}: foto ${b.foto && b.foto.w}×${b.foto && b.foto.h} em ${b.ms && b.ms[0]} ms`)
+      } catch (e) { problems.push(`[${label}] ${e.message}`) }
+      await pg.context().close()
+      // chegada apertada com o jogador no lance, corrida pulada: abre na Foto, com a linha vermelha
+      label = `foto-chegada-${nomeVp}-apertada`
+      pg = await newPage(browser, vp, label, { query: '?dev=1' })
+      try {
+        await armaFoto(pg, SEED_APERTADA)
+        await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
+        await pg.waitForSelector('#t-resultado'); await pg.waitForSelector('canvas[data-foto]'); await sleep(200)
+        const a = await lePalco(pg)
+        confereChave(label, a, 'foto'); confereFoto(label, a, true)
+      } catch (e) { problems.push(`[${label}] ${e.message}`) }
+      await pg.context().close()
+    }
+    // a corrida assistida: o clique congela até FOTO_CHEGADA.congelaS (a simulação parada); com movimento reduzido, não
+    for (const reduzido of [false, true]) {
+      const label = `foto-chegada-clique${reduzido ? '-reduzido' : ''}`
+      const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
+      try {
+        await armaFoto(pg, SEED_APERTADA)
+        await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida', null, { timeout: 8000 })
+        await pg.evaluate(() => {
+          const G = window.__galope, sim = G.ui.lobby.sim, s = G.race._state
+          s.simT = sim.finishTimes[sim.finishOrder[0]] - 0.15; s.last = 0
+        })
+        const amostras = []
+        const t0 = Date.now()
+        while (Date.now() - t0 < 4000) {
+          const a = await pg.evaluate(() => { const s = window.__galope.race && window.__galope.race._state, c = window.RaceFx._stats.cliqueFoto; return s ? { simT: s.simT, congela: s.congela || 0, flash: s.flash, c: c && { ...c } } : null })
+          if (!a) break
+          amostras.push(a)
+          if (a.c && a.congela <= 0 && amostras.length > 3) break
+          await sleep(20)
+        }
+        const ult = amostras[amostras.length - 1] || {}, c = ult.c
+        if (!c) problems.push(`[${label}] o clique da foto não aconteceu no cruzamento do 1º`)
+        else if (reduzido) {
+          if (c.congela !== 0 || c.parado > 0) problems.push(`[${label}] movimento reduzido congelou a corrida (${JSON.stringify(c)})`)
+          if (amostras.some((a) => a.flash > 0)) problems.push(`[${label}] movimento reduzido com clarão`)
+        } else {
+          if (!(c.congela > 0 && c.congela <= 0.4)) problems.push(`[${label}] o clique devia congelar até 0,4 s (${c.congela})`)
+          if (!(c.parado > 0.2 && c.parado < 0.7)) problems.push(`[${label}] o clique ficou parado ${c.parado} s (esperado ~0,4)`)
+          const parado = amostras.filter((a) => a.congela > 0)
+          if (parado.length >= 2 && parado[parado.length - 1].simT !== parado[0].simT) problems.push(`[${label}] a simulação andou durante o clique (${parado[0].simT} → ${parado[parado.length - 1].simT})`)
+        }
+        if (c && c.n !== 1) problems.push(`[${label}] o clique aconteceu ${c.n} vezes`)
+      } catch (e) { problems.push(`[${label}] ${e.message}`) }
+      await pg.context().close()
     }
   }
 

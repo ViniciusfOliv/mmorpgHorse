@@ -907,6 +907,23 @@ vento, clima, tempo, velocidade e minimapa, faixa de ordem em células com o nú
 vizinhos, narração com horário e chip da raia, botões grandes). O padrão novo troca o pixel (`--px`), a paleta e a
 fonte, não o que a tela mostra nem onde (decisão do Vinicius, 2026-11-20, ao comparar a amostra).
 
+## 8c. Pódio e foto de chegada (decisão do Vinicius, 2026-12-08)
+
+**Pódio em busto:** o 1º inteiro no centro; o 2º e o 3º só em busto (a frente do cavalo, sem 30 % da traseira, 62 % da
+altura), o 3º espelhado, olhando para o centro. Tudo em 224 pixels de arte no máximo, 1:1 na grade da interface, sem
+nada se sobrepor e com a altura de antes (`RaceFx.bustosPodio`).
+
+**Foto de chegada (versão C híbrida), só na sala (corrida valendo e treino; ginásio e AFK depois):** o quadro da pista
+**sem HUD** no instante em que o 1º cruza a linha, redesenhado da simulação (existe também com a corrida pulada), na grade
+da pista do aparelho e em escala inteira, sem suavização. A linha de chegada fica a 62 % da largura e a janela pega o 1º e o
+2º inteiros (da cabeça aos cascos), com a placa CHEGADA inteira. Com o 1º e o 2º a menos de 0,10 s, uma linha vermelha de
+1 px no focinho do 1º. A legenda é uma faixa creme **fora** da imagem: "Vencedor vence · 2º +0,02 s" (com dois nomes
+iguais, o chip da raia na frente). No palco do resultado, a chave "Pódio | Foto" (≥ 44 px, `aria-pressed`) no canto de
+cima; abre na Foto com a chegada apertada (< 0,10 s) ou o jogador no lance, senão no Pódio; a foto fica por cima do
+pódio, do mesmo tamanho (a página não cresce), e é desenhada uma vez só (~6 ms). Na corrida assistida, o clique: o quadro
+fica parado até 0,4 s com o visor (quatro cantos) e "CLIQUE!" na fonte pixel; o clarão e a câmera lenta de antes ficam.
+Com movimento reduzido, nada congela e nada pisca a mais. Regra e limiar: `RaceFx.fotoChegada` e `FOTO_CHEGADA`.
+
 ## 9. Orçamento de desempenho (por quadro, celular médio, 60 qps)
 
 | Item | Limite |

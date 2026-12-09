@@ -1463,6 +1463,20 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .podio-nomes div { display: block; min-width: 0; font-family: var(--fonte-7); font-size: var(--t-7); color: var(--texto-2); line-height: var(--lh-7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* o dono: legenda (Galmuri7) */
 .podio-nomes b { display: block; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podio-nomes .voce b { color: var(--ouro); }
+/* foto de chegada (decisão de 2026-12-08, versão C híbrida): a chave "Pódio | Foto" no canto de cima do palco (alvo de
+   44 px), a foto por cima do pódio, do mesmo tamanho (o pódio fica invisível embaixo e segura a altura: a página não
+   cresce), pixel art em escala inteira, e a legenda creme fora da imagem, no lugar dos nomes */
+.podio-palco--chave { position: relative; }
+.podio-chave { position: absolute; top: 10px; left: 0; z-index: 1; display: flex; }
+.podio-chave .opcao { min-height: 44px; min-width: 44px; padding: 0 4px; font-size: var(--t-7); line-height: 1; }
+.podio-palco--chave-linha .podio-chave { position: static; align-self: flex-start; }
+.podio-palco--foto > canvas[data-podio], .podio-palco--foto > .podio-nomes { visibility: hidden; }
+.foto-chegada { position: absolute; left: 0; right: 0; top: 10px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.foto-chegada canvas { display: block; }
+.foto-legenda { display: flex; justify-content: space-between; gap: 8px; box-sizing: border-box; max-width: 100%; padding: 3px 8px; background: #fff4d6; color: var(--tinta); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); white-space: nowrap; overflow: hidden; }
+.foto-legenda span { overflow: hidden; text-overflow: ellipsis; }
+.foto-legenda b { color: var(--tinta); }
+.foto-legenda .foto-dif b { color: #b2272b; }
 .manchete { font-family: var(--fonte-display); font-size: var(--t-m); line-height: calc(var(--px) * 20); color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
 .manchete em { font-style: normal; color: var(--ouro); }
 /* entrada, prêmio e resultado numa linha que quebra (3c §8); o saldo ao lado do XP, com o friso de antes em cima */
@@ -18179,6 +18193,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *     2026-12-08): { corte, w, h, x, espelhado } em px do canvas, múltiplos de k; cada busto sem PODIO_BUSTO.traseira da
  *     caixa (30%) e com PODIO_BUSTO.altura dela (62%), centrado do seu lado do 1º (g1 = { x, w }), nunca dentro da caixa
  *     do 1º nem fora do canvas (se não couber, corta mais da traseira); o 3º espelhado.
+ *   RaceFx.fotoChegada(ordem, tempos, eu) -> { vencedor, segundo, dif, apertada, noLance, aba, linha }: a foto de chegada
+ *     (decisão de 2026-12-08, versão C híbrida). dif = 2º − 1º nos centésimos; apertada = dif < FOTO_CHEGADA.apertada (0,10
+ *     s); noLance = o jogador no top 2 com essa diferença; aba = 'foto' (apertada ou no lance) ou 'podio'; linha = a linha
+ *     vermelha no focinho do 1º. FOTO_CHEGADA = { apertada, congelaS (0,4 s de clique na corrida), linha (0,62 da largura) }.
  *   RaceFx.drawFogFront(ctx, o) — faixas de névoa na frente dos cavalos (só weather 'nevoa').
  *   RaceFx.drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
  *     Mapa da pista (sala de largada): o traçado em escala única para caber em box = { x, y, w, h, P } (pixels
@@ -18881,6 +18899,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       x = Math.max(de, Math.min(ate - w, x));
       return { corte: corte, w: w, h: Math.max(k, Math.round(b.h * PODIO_BUSTO.altura / k) * k), x: x, espelhado: i === 1 };
     });
+  }
+
+  // Foto de chegada (decisão do Vinicius, 2026-12-08: versão C híbrida). apertada: a diferença (s) abaixo da qual a
+  // chegada é "no lance" (a foto abre primeiro e ganha a linha vermelha no focinho do 1º); congelaS: o máximo que a
+  // corrida assistida fica parada no clique; linha: onde fica a linha de chegada na foto (fração da largura)
+  var FOTO_CHEGADA = { apertada: 0.10, congelaS: 0.4, linha: 0.62 };
+  // fotoChegada(ordem, tempos, eu) -> { vencedor, segundo, dif, apertada, noLance, aba, linha }: o que a tela de resultado
+  // mostra da chegada. dif = tempo do 2º menos o do 1º em segundos, nos centésimos da tabela (null com um só corredor);
+  // apertada = dif < FOTO_CHEGADA.apertada; noLance = o jogador (eu) no 1º ou no 2º com essa diferença abaixo do limiar
+  // (fica contido na apertada: a regra escrita como o Vinicius pediu); aba = 'foto' se apertada ou noLance, senão
+  // 'podio'; linha = desenhar a linha vermelha no focinho do 1º (a mesma condição da apertada)
+  function fotoChegada(ordem, tempos, eu) {
+    var v = ordem && ordem.length ? ordem[0] : null, s2 = ordem && ordem.length > 1 ? ordem[1] : null;
+    var cent = function (x) { return Math.round(x * 100) / 100; };
+    var dif = v == null || s2 == null ? null : cent(Math.max(0, tempos[s2] - tempos[v]));
+    var apertada = dif != null && dif < FOTO_CHEGADA.apertada;
+    var noLance = dif != null && (eu === v || eu === s2) && cent(Math.max(0, tempos[eu] - tempos[v])) < FOTO_CHEGADA.apertada && apertada;
+    return { vencedor: v, segundo: s2, dif: dif, apertada: apertada, noLance: noLance, aba: apertada || noLance ? 'foto' : 'podio', linha: apertada };
   }
 
   // ===========================================================================
@@ -20349,7 +20385,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     camEsquerda: camEsquerda,
     camSuaviza: camSuaviza,
     // puras
-    bustosPodio: bustosPodio, PODIO_BUSTO: PODIO_BUSTO,
+    bustosPodio: bustosPodio, PODIO_BUSTO: PODIO_BUSTO, fotoChegada: fotoChegada, FOTO_CHEGADA: FOTO_CHEGADA,
     timeline: timeline,
     skillIcon: skillIcon,
     nomeCurto: nomeCurto,
@@ -23102,7 +23138,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (ui.screen === 'corrida') {
       if (raceView) raceView.destroy();
       var cor = corridaAtual();
-      raceView = createRaceView(cor.L, telaEl, cor.fim, cor.cab.pularFim);
+      raceView = createRaceView(cor.L, telaEl, cor.fim, cor.cab.pularFim, { foto: !!cor.foto });
     }
     if (devHooks) devHooks.render();
     afkLaco();   // o laço do treino AFK (só nas telas dele) e a medição da chance
@@ -27326,7 +27362,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (av) return { L: av.L, cab: av.cab, fim: afkFimDaCorrida, voltar: afkSai };
     var L = ui.lobby;
     return {
-      L: L, fim: function () { go('resultado'); }, voltar: function () { if (raceView) raceView.skip(); else go('resultado'); },
+      L: L, fim: function () { go('resultado'); }, voltar: function () { if (raceView) raceView.skip(); else go('resultado'); }, foto: true,
       cab: !L ? null : { titulo: L.trackName, aria: 'Corrida em ' + L.trackName, linha: null, pular: 'Pular para o resultado', pularFim: 'Ver resultado', extra: '',
         placa: L.training ? '<span class="rotulo">Treino</span>' : '<span class="rotulo">Pote</span>' + ouroHtml(L.fee * L.n) }
     };
@@ -27431,8 +27467,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (fila.length) window.setTimeout(fatia, 0);
   }
 
-  function createRaceView(L, root, fim, fimTxt) {
+  // opcoes.foto: a corrida da sala (valendo ou treino) tem foto de chegada (o clique na corrida e a aba Foto do resultado)
+  function createRaceView(L, root, fim, fimTxt, opcoes) {
     var sim = L.sim, n = L.n, D = L.cond.distance, hills = L.cond.hills;
+    var comFoto = !!(opcoes && opcoes.foto), fotoFases = null;
     var blocks = L.cond.blocks;
     // curvas (só visual): o traçado de cima do minimapa e quanto a raia sobe (pixels de arte inteiros, ≥ 0)
     // no metro m — o mesmo arredondamento do Sprites.drawTrack, então o cavalo fica em cima das linhas da raia.
@@ -27589,6 +27627,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return null;
     }
     FX.resetStats(true);
+    FX._stats.cliqueFoto = null;
     var self = {
       simT: 0, tReal: 0, last: 0, mult: 1, phase: 'contagem', count: reduced() ? 1.2 : 2.4,
       gallop: new Array(n), S: 2, W: 0, H: 0, done: false, endTimer: 0,
@@ -28115,6 +28154,109 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return Math.max(-Math.max(0.3 * Wa, FX.CAMERA.cauda + FX.CAMERA.borda) / ppmA, FX.camEsquerda(p, ppmA, Wa));
     }
 
+    // o visor e o "CLIQUE!" do quadro da foto de chegada (pixels do HUD, na fonte pixel dele): quatro cantos brancos
+    // com borda escura dentro da pista e o "CLIQUE!" logo abaixo da etiqueta "FOTO DE CHEGADA"
+    function desenhaClique(lay) {
+      var y0 = lay.hudH + 18, y1 = lay.artH - 6, x0 = 6, x1 = lay.artW - 6, a = 10;
+      if (y1 - y0 < 3 * a) y0 = Math.max(2, y1 - 3 * a);
+      [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(function (q) {
+        var hx = q[2] > 0 ? q[0] : q[0] - a, vy = q[3] > 0 ? q[1] : q[1] - a;
+        box(hx, q[3] > 0 ? q[1] : q[1] - 2, a, 2, C.texto, C.sombra);
+        box(q[2] > 0 ? q[0] : q[0] - 2, vy, 2, a, C.texto, C.sombra);
+      });
+      var tx = 'CLIQUE!', cw = tw(tx, 'g11'), cx = Math.round(lay.artW / 2), by = y0 + 2;
+      box(cx - Math.round(cw / 2) - 4, by, cw + 8, 16, C.texto, C.sombra);
+      text(tx, cx, by + 3, C.tinta, 'g11', 'center');
+    }
+
+    // ---- Foto de chegada (decisão do Vinicius em 2026-12-08, versão C híbrida): o quadro da pista SEM o HUD no instante
+    // em que o 1º cruza a linha (t = finishTimes do vencedor), redesenhado da simulação num canvas de Wf × Hf pixels da
+    // pista, para a aba Foto do resultado. Existe mesmo quando a corrida foi pulada: as posições e a ordem são as da
+    // simulação; as pernas são as que a tela mostrava no instante (fotoFases) ou, sem ele, uma fase fixa por raia. A
+    // câmera põe a linha a FOTO_CHEGADA.linha da largura, com o pixel de perto (PPM_ARTE); as raias são as da corrida
+    // (self.lay) e a foto é uma janela da altura Hf nelas: com o 1º e o 2º inteiros (da cabeça aos cascos) quando cabem,
+    // senão o 1º; o resto da altura vai para o cenário de cima. O poste de chegada nunca passa do topo da janela
+    // (Sprites.drawTrack), então a placa CHEGADA fica inteira. Com a chegada apertada, uma linha vermelha de 1 px no
+    // focinho do 1º. Só desenho: nada da simulação, do resultado nem do save muda, e a imagem não é guardada (a tela de
+    // resultado desenha uma vez e guarda o canvas). Devolve { cv, ms, focinhoX, laneTop, yo, caixas: [{ racer, x, y, w, h }] }
+    function fotoDe(Wf, Hf) {
+      var t0 = window.performance.now();
+      var cvF = document.createElement('canvas'); cvF.width = Wf; cvF.height = Hf;
+      var c = cvF.getContext('2d'); c.imageSmoothingEnabled = false;
+      var st = sample(tWin), info = FX.fotoChegada(sim.finishOrder, fTime, me), ppm = PPM_ARTE;
+      var cam = D - FX.FOTO_CHEGADA.linha * Wf / ppm, camPx = cam * ppm, lay = self.lay;
+      var laneH = lay.laneArt, maxLift = lay.maxLift, arcoK = lay.arcoK, bottom = 22;
+      var camTelaF = { c: cam + Wf / ppm / 2, meia: Wf / ppm / 2 };
+      function arcoF(m) {
+        if (!curves.length) return 0;
+        var passo = SP.passoGrao(arcoK, FX.GRAO);
+        return Math.round(-FX.curveOffsetTela(curves, m, camTelaF) * arcoK / passo) * passo || 0;
+      }
+      var clima = climaMostrado(tWin), regiao = regiaoDaPista(L), red = reduced(), tF = tWin / ts;
+      var chao = SP.corDoPiso(L.cond.surface, clima, regiao);
+      // 1º passo: cada cavalo nas raias da corrida (y a partir do topo da raia 1 = 0)
+      var geo = [];
+      for (var j = 0; j < n; j++) {
+        var r = L.racers[j], vj = visuais[j];
+        var ciclo = fotoFases ? fotoFases.ciclo[j] : (st.speed[j] >= 0.97 * vMaxRaia[j] ? 'esforco' : 'galope');
+        var an = SP.anchorsFor(r.horse.element, 1, ciclo, vj.porte), meioX = an.saddle ? an.saddle[0] : 20;
+        var hoofM = st.pos[j] - (an.nose[0] - meioX) / ppm;
+        var lift = SP.hillLiftAt ? SP.hillLiftAt(hoofM, hills, maxLift, lay.kHud, FX.GRAO) : 0;
+        var feet = (j + 1) * laneH - 3 - lift - arcoF(hoofM);
+        var cavalo = comVisuais({
+          palette: r.horse.palette, element: r.horse.element, frame: fotoFases ? fotoFases.fase[j] : j * 1.7 + tWin * GALOPE_QPS,
+          ciclo: ciclo, scale: 1, silks: r.silks, t: tF, idle: false, chao: chao, clima: clima, anima: false
+        }, vj);
+        cavalo.reduzido = red;
+        var x = Math.round((st.pos[j] - cam) * ppm - an.nose[0]), y = feet - (SP.FOOT_Y + 1);
+        geo.push({ j: j, x: x, y: y, feet: feet, an: an, cavalo: cavalo, caixa: SP.horseBox(x, y, cavalo) });
+      }
+      // a janela: o 1º e o 2º inteiros, com 4 px sob os cascos; sem lugar para os dois, o 1º
+      function faixa(lista) {
+        var a = Infinity, b = -Infinity;
+        lista.forEach(function (g) { if (!g) return; a = Math.min(a, g.caixa.y); b = Math.max(b, g.feet + 4); });
+        return { a: a, b: b };
+      }
+      var fx2 = faixa([geo[info.vencedor], info.segundo != null ? geo[info.segundo] : null]);
+      if (fx2.b - fx2.a > Hf) fx2 = faixa([geo[info.vencedor]]);
+      var yo = Math.round(fx2.b - Hf);   // o pé da janela no pé de quem importa: a sobra vai para o cenário de cima
+      if (fx2.a < yo) yo = Math.round(fx2.a);   // (sem lugar nem para o 1º inteiro: a cabeça antes dos cascos)
+      var laneTop = -yo;   // o topo da raia 1 na foto
+      var natAntes = FX._stats.natureza;   // a foto não entra nos contadores do quadro da corrida
+      FX._stats.natureza = JSON.parse(JSON.stringify(natAntes || {}));
+      SP.drawTrack(c, {
+        width: Wf, height: Hf, cameraX: cam, pxPerMeter: ppm, camPx: camPx, lanes: n, laneTop: laneTop, laneH: laneH,
+        surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
+        t: tF, weather: clima, pixel: 1, highlightLane: me, hillMaxLift: maxLift, wind: self.wind, curveScale: arcoK,
+        regiao: regiao, vivo: false, hudH: 0, placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: null, mundo: FX.GRAO
+      });
+      SP.drawSombraCerca(c, Wf, laneTop, camPx, FX.GRAO, chao);
+      var natO = {
+        weather: clima, wind: self.wind, t: tF, W: Wf, H: Hf, P: FX.GRAO, laneTop: laneTop, trackBottom: laneTop + n * laneH,
+        reduced: red, seed: L.seed, cam: camPx, camada: 'tras', surface: L.cond.surface, paleta: !!SP.regiaoPronta(regiao),
+        lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return SP.hillLiftAt(m, hills, maxLift, lay.kHud, FX.GRAO) + arcoF(m); } : null
+      };
+      FX.drawNature(c, natO);
+      var caixas = [], focinhoX = null;
+      geo.forEach(function (g) {
+        var y = g.y + laneTop, cx = { x: g.caixa.x, y: g.caixa.y + laneTop, w: g.caixa.w, h: g.caixa.h };
+        if (g.j === info.vencedor) focinhoX = g.x + Math.round(g.an.nose[0]);
+        if (cx.x > Wf || cx.x + cx.w < 0 || cx.y > Hf || cx.y + cx.h < 0) return;
+        SP.drawHorse(c, g.x, y, g.cavalo);
+        SP.drawContatoRaia(c, cx.x - 4, cx.x + cx.w + 4, g.feet + laneTop, camPx, 1, chao);
+        caixas.push({ racer: g.j, x: cx.x, y: cx.y, w: cx.w, h: cx.h, pe: g.feet + laneTop });
+      });
+      SP.drawTrackFront(c);
+      natO.camada = 'frente';
+      FX.drawNature(c, natO);
+      FX.drawFogFront(c, natO);
+      FX._stats.natureza = natAntes;
+      // a linha do focinho do 1º (a que o juiz põe na foto de verdade), só na chegada apertada: das raias até o pé da foto
+      if (info.linha && focinhoX != null) { var ly = Math.max(0, laneTop - 12); c.fillStyle = '#e83b3b'; c.fillRect(focinhoX, ly, 1, Hf - ly); }
+      return { cv: cvF, ms: window.performance.now() - t0, focinhoX: focinhoX, laneTop: laneTop, yo: yo, caixas: caixas, W: Wf, H: Hf, bottom: bottom };
+    }
+    if (comFoto) ui.fotoChegada = { L: L, desenha: fotoDe, foto: null };
+
     function draw(st, order) {
       var S = self.S, W = self.W, H = self.H, lay = self.lay;
       var p = st.pos[me];
@@ -28368,6 +28510,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       } else if (dItem) {
         FX.drawDiceBanner(hctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
       }
+      if (self.fotoAgora && !reduced()) desenhaClique(lay);
       if (lCaixa) FX.drawPlaceBanner(hctx, lCaixa, self.lugar.cor, S);
       if (self.phase !== 'contagem') drawSkillsNaPista(vis, youTag, dItem, dCaixa, foto, lCaixa);
       if (self.phase === 'contagem') {
@@ -28699,6 +28842,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     function frame(now) {
       var dtReal = self.last ? Math.min(0.1, (now - self.last) / 1000) : 0;
       self.last = now;
+      // o clique da foto de chegada: a tela fica parada no quadro do instante (com o clarão, o visor e o "CLIQUE!") até
+      // FOTO_CHEGADA.congelaS de tempo real; nada anda (simulação, pernas, cenário) e nada é redesenhado
+      if (self.congela > 0) {
+        self.congela -= dtReal;
+        if (FX._stats.cliqueFoto) FX._stats.cliqueFoto.parado += dtReal;
+        return;
+      }
       /*@dev:inicio*/
       // corrida solo: a velocidade de reprodução vale para tudo (corrida, pernas, cenário); em pausa o tempo para, e um
       // passo anda o que dura 1 quadro do galope de agora (para a frente) ou volta o relógio da corrida esse tanto (para
@@ -28731,7 +28881,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // a faixa do lugar fica os 2,5 s inteiros mesmo quando o jogador é dos últimos a cruzar ("Ver resultado" pula)
         if (self.endTimer <= 0 && !self.done && !(self.lugar && self.tReal < self.lugar.ate)) { self.done = true; fim(); return; }
       }
-      if (!self.winnerSeen && self.simT >= tWin) { self.winnerSeen = true; if (!reduced()) self.flash = 0.3; }
+      if (!self.winnerSeen && self.simT >= tWin) { self.winnerSeen = true; if (!reduced()) self.flash = 0.3; if (comFoto) self.fotoAgora = true; }
       if (self.flash > 0) self.flash = Math.max(0, self.flash - dtReal);
       self.slowK = slowK;
       var relK = self.phase === 'corrida' ? self.mult * slowK : self.phase === 'fim' ? self.mult * 0.5 : 0;
@@ -28808,6 +28958,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // fez, antes de pintar o HUD por cima)
       if (!hudDireto) vctx.drawImage(buf, 0, 0, cv.width, cv.height);
       FX.endFrame(window.performance.now() - tDes, now);
+      // o quadro em que o 1º cruzou a linha (foto de chegada): guarda as pernas de cada raia para a foto sair igual ao que
+      // foi visto e, fora do movimento reduzido, congela a tela (o "CLIQUE!" já foi desenhado no draw)
+      if (self.fotoAgora) {
+        self.fotoAgora = false;
+        fotoFases = { fase: self.gallop.slice(), ciclo: self.postura.map(function (pp) { return FX.posturaCiclo(pp); }) };
+        var congela = reduced() ? 0 : FX.FOTO_CHEGADA.congelaS;
+        FX._stats.cliqueFoto = { simT: self.simT, congela: congela, parado: 0, n: (FX._stats.cliqueFoto ? FX._stats.cliqueFoto.n : 0) + 1 };
+        self.congela = congela;
+      }
       /*@dev:inicio*/
       if (solo) soloMostra(st);
       /*@dev:fim*/
@@ -28972,10 +29131,84 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
     };
     item.draw(0);
-    vivo(item, cv);
+    var naFoto = !!palco && palco.classList.contains('podio-palco--foto');
+    if (!naFoto) vivo(item, cv);   // com a foto na frente, o pódio fica parado embaixo (só ocupa o lugar)
+    if (palco) chaveDoPalco(palco, cv, podio, H, k);
+    if (naFoto) setupFoto(palco, cv, H, k);
+  }
+  // a chave "Pódio | Foto" fica no canto de cima, à esquerda, por cima do palco, se não cobrir nenhum cavalo (nem a seta
+  // do jogador acima dele); senão vai numa linha própria acima do pódio
+  function chaveDoPalco(palco, cv, podio, H, k) {
+    var ch = palco.querySelector('.podio-chave');
+    if (!ch) return;
+    var rc = ch.getBoundingClientRect(), rv = cv.getBoundingClientRect(), seta = PODIO_SETA * k / dpr();
+    var cobre = podio.some(function (c) {
+      var x = rv.left + c.x, y = rv.top + c.y - seta;
+      return rc.left < x + c.w && x < rc.right && rc.top < y + c.h + seta && y < rc.bottom;
+    });
+    if (cobre) palco.classList.add('podio-palco--chave-linha');
+  }
+  // a foto de chegada no lugar do pódio: Wf × Hf pixels da pista (a grade da pista deste aparelho, a da corrida), da
+  // largura do palco e da altura do canvas do pódio, desenhada UMA vez pela corrida (ui.fotoChegada.desenha) e guardada
+  // no ui (só a imagem do tamanho de agora; nada vai para o save). Depois de desenhar, os moldes da corrida saem do cache
+  function setupFoto(palco, cvPodio, H, k) {
+    var fc = ui.fotoChegada, el = palco.querySelector('canvas[data-foto]'), fig = palco.querySelector('.foto-chegada');
+    if (!fc || !el || !fig) return;
+    var r = dpr(), menos = GRADE_PISTA;
+    /*@dev:inicio*/
+    if (DEV_MODE) menos = ui.dev.grade;
+    /*@dev:fim*/
+    var s = gradeDaPista(k, menos);
+    var Wf = Math.max(1, Math.floor(palco.clientWidth * r / s + 1e-6)), Hf = Math.max(1, Math.floor(H * k / s + 1e-6)), chave = Wf + 'x' + Hf;
+    if (!fc.foto || fc.foto.chave !== chave) {
+      var f = fc.desenha(Wf, Hf);
+      f.chave = chave; fc.foto = f;
+      fc.medidas = (fc.medidas || []).concat([Math.round(f.ms * 100) / 100]);
+      SP.limparCacheMoldes();
+    }
+    el.width = Wf; el.height = Hf;
+    el.style.width = (Wf * s / r) + 'px'; el.style.height = (Hf * s / r) + 'px';
+    var g = el.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(fc.foto.cv, 0, 0);
+    fig.style.top = cvPodio.offsetTop + 'px';
+    var leg = fig.querySelector('.foto-legenda');
+    if (leg) leg.style.width = el.style.width;
   }
 
   var RESULTADO_ABAS = [{ id: 'chegada', rotulo: 'Chegada' }, { id: 'momentos', rotulo: 'Momentos' }];
+  // o palco do resultado: o pódio e, com a foto de chegada da corrida (ui.fotoChegada, da sala), a chave "Pódio | Foto"
+  // (botões ≥ 44 px com aria-pressed, no canto de cima do palco) e a foto no lugar do pódio, do mesmo tamanho (o pódio fica
+  // invisível embaixo: a página não cresce), com a legenda creme fora da imagem. Abre na Foto quando a chegada é apertada
+  // ou o jogador está no lance (RaceFx.fotoChegada), senão no Pódio; o clique na chave manda (ui.podioAba)
+  function abaDoPalco(L) {
+    var fc = ui.fotoChegada && ui.fotoChegada.L === L ? ui.fotoChegada : null;
+    if (!fc) return null;
+    return ui.podioAba === 'foto' || ui.podioAba === 'podio' ? ui.podioAba : FX.fotoChegada(L.sim.finishOrder, L.sim.finishTimes, L.playerIdx).aba;
+  }
+  function palcoHtml(L, names) {
+    var aba = abaDoPalco(L), sim = L.sim, info = FX.fotoChegada(sim.finishOrder, sim.finishTimes, L.playerIdx);
+    var podio = '<canvas data-podio="1" role="img" aria-label="Pódio com os três primeiros"' + (aba === 'foto' ? ' aria-hidden="true"' : '') + '></canvas>' +
+      '<div class="podio-nomes"' + (aba === 'foto' ? ' aria-hidden="true"' : '') + '>' + names + '</div>';
+    if (!aba) return '<div class="podio-palco">' + podio + '</div>';
+    // o nome do cavalo; com dois do mesmo nome no lance, o dono junto (a tabela os separa pela raia)
+    var igual = info.segundo != null && L.racers[info.vencedor].horse.name === L.racers[info.segundo].horse.name;
+    var curto = function (ri) { return (igual ? laneChip(L.racers[ri], ri, 'raia--mini') : '') + esc(L.racers[ri].horse.name); };
+    var nome = function (ri) { var r = L.racers[ri]; return r.horse.name + (r.isPlayer ? ' (você)' : igual ? ' (' + r.name + ')' : ''); };
+    var difTxt = info.dif == null ? '' : '+' + info.dif.toFixed(2).replace('.', ',') + ' s';
+    var chave = '<div class="podio-chave" role="group" aria-label="Pódio ou foto de chegada">' + [['podio', 'Pódio'], ['foto', 'Foto']].map(function (b) {
+      return '<button type="button" class="btn opcao opcao--centro" data-acao="podio-aba" data-id="' + b[0] + '" aria-pressed="' + (aba === b[0]) + '">' + b[1] + '</button>';
+    }).join('') + '</div>';
+    var foto = '';
+    if (aba === 'foto') {
+      var aria = 'Foto de chegada: ' + nome(info.vencedor) + ' cruza a linha em 1º' +
+        (info.segundo != null ? '; ' + nome(info.segundo) + ' chega ' + info.dif.toFixed(2).replace('.', ',') + ' s depois' : '') +
+        (info.linha ? ', chegada apertada (linha vermelha no focinho do vencedor)' : '') + '.';
+      foto = '<figure class="foto-chegada"><canvas data-foto="1" role="img" aria-label="' + esc(aria) + '"></canvas>' +
+        '<figcaption class="foto-legenda" aria-hidden="true"><span class="foto-vence"><b>' + curto(info.vencedor) + '</b> vence</span>' +
+        (info.segundo != null ? '<span class="foto-dif">' + curto(info.segundo) + ' <b>' + esc(difTxt) + '</b></span>' : '') + '</figcaption></figure>';
+    }
+    return '<div class="podio-palco podio-palco--chave' + (aba === 'foto' ? ' podio-palco--foto' : '') + '">' + chave + podio + foto + '</div>';
+  }
   function renderResultado() {
     var L = ui.lobby, R = ui.result, sim = L.sim;
     var order = sim.finishOrder, winT = sim.finishTimes[order[0]];
@@ -29086,7 +29319,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
     return '<section class="tela" aria-labelledby="t-resultado">' +
       '<header class="topo topo--fixo"><span class="logo-mini">' + esc(L.trackName) + '</span><span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
-      '<div class="podio-palco"><canvas data-podio="1" role="img" aria-label="Pódio com os três primeiros"></canvas><div class="podio-nomes">' + names + '</div></div>' +
+      palcoHtml(L, names) +
       '<section class="caixa resultado-caixa"><h1 class="manchete" id="t-resultado" tabindex="-1" data-foco>' + head + '</h1>' +
         (sub ? '<p class="sub">' + sub + '</p>' : '') + balanco +
         '<div class="resultado-xp"><div class="tela-cabeca"><span class="rotulo">Experiência ' + '<span class="mais">+' + R.xpGain + ' XP</span>' + (R.training ? ' (treino: metade)' : '') + '</span>' +
@@ -29131,6 +29364,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (DEV_MODE) ui.devNext = null;
     ui.result = resL;
     ui.resultAba = 'chegada';   // cada resultado novo abre na aba Chegada
+    ui.podioAba = null;         // e o palco no Pódio ou na Foto pela regra da chegada (RaceFx.fotoChegada)
     ui.lobby = L;
     if (fundo) {
       ui.pareoPronto = true;
@@ -29445,6 +29679,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
       case 'equipar-tela':            // "Equipar" da aba Correr e da largada
         goMontaria(id, 'equip'); break;
+      case 'podio-aba':               // Pódio | Foto do palco do resultado
+        if (ui.screen !== 'resultado' || (id !== 'podio' && id !== 'foto')) break;
+        ui.podioAba = id;
+        rerenderKeepScroll(); break;
       case 'resultado-aba':           // Chegada | Momentos do resultado
         if (ui.screen !== 'resultado' || !RESULTADO_ABAS.some(function (a) { return a.id === id; })) break;
         ui.resultAba = id;

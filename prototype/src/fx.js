@@ -253,6 +253,10 @@
  *     2026-12-08): { corte, w, h, x, espelhado } em px do canvas, múltiplos de k; cada busto sem PODIO_BUSTO.traseira da
  *     caixa (30%) e com PODIO_BUSTO.altura dela (62%), centrado do seu lado do 1º (g1 = { x, w }), nunca dentro da caixa
  *     do 1º nem fora do canvas (se não couber, corta mais da traseira); o 3º espelhado.
+ *   RaceFx.fotoChegada(ordem, tempos, eu) -> { vencedor, segundo, dif, apertada, noLance, aba, linha }: a foto de chegada
+ *     (decisão de 2026-12-08, versão C híbrida). dif = 2º − 1º nos centésimos; apertada = dif < FOTO_CHEGADA.apertada (0,10
+ *     s); noLance = o jogador no top 2 com essa diferença; aba = 'foto' (apertada ou no lance) ou 'podio'; linha = a linha
+ *     vermelha no focinho do 1º. FOTO_CHEGADA = { apertada, congelaS (0,4 s de clique na corrida), linha (0,62 da largura) }.
  *   RaceFx.drawFogFront(ctx, o) — faixas de névoa na frente dos cavalos (só weather 'nevoa').
  *   RaceFx.drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
  *     Mapa da pista (sala de largada): o traçado em escala única para caber em box = { x, y, w, h, P } (pixels
@@ -955,6 +959,24 @@
       x = Math.max(de, Math.min(ate - w, x));
       return { corte: corte, w: w, h: Math.max(k, Math.round(b.h * PODIO_BUSTO.altura / k) * k), x: x, espelhado: i === 1 };
     });
+  }
+
+  // Foto de chegada (decisão do Vinicius, 2026-12-08: versão C híbrida). apertada: a diferença (s) abaixo da qual a
+  // chegada é "no lance" (a foto abre primeiro e ganha a linha vermelha no focinho do 1º); congelaS: o máximo que a
+  // corrida assistida fica parada no clique; linha: onde fica a linha de chegada na foto (fração da largura)
+  var FOTO_CHEGADA = { apertada: 0.10, congelaS: 0.4, linha: 0.62 };
+  // fotoChegada(ordem, tempos, eu) -> { vencedor, segundo, dif, apertada, noLance, aba, linha }: o que a tela de resultado
+  // mostra da chegada. dif = tempo do 2º menos o do 1º em segundos, nos centésimos da tabela (null com um só corredor);
+  // apertada = dif < FOTO_CHEGADA.apertada; noLance = o jogador (eu) no 1º ou no 2º com essa diferença abaixo do limiar
+  // (fica contido na apertada: a regra escrita como o Vinicius pediu); aba = 'foto' se apertada ou noLance, senão
+  // 'podio'; linha = desenhar a linha vermelha no focinho do 1º (a mesma condição da apertada)
+  function fotoChegada(ordem, tempos, eu) {
+    var v = ordem && ordem.length ? ordem[0] : null, s2 = ordem && ordem.length > 1 ? ordem[1] : null;
+    var cent = function (x) { return Math.round(x * 100) / 100; };
+    var dif = v == null || s2 == null ? null : cent(Math.max(0, tempos[s2] - tempos[v]));
+    var apertada = dif != null && dif < FOTO_CHEGADA.apertada;
+    var noLance = dif != null && (eu === v || eu === s2) && cent(Math.max(0, tempos[eu] - tempos[v])) < FOTO_CHEGADA.apertada && apertada;
+    return { vencedor: v, segundo: s2, dif: dif, apertada: apertada, noLance: noLance, aba: apertada || noLance ? 'foto' : 'podio', linha: apertada };
   }
 
   // ===========================================================================
@@ -2423,7 +2445,7 @@
     camEsquerda: camEsquerda,
     camSuaviza: camSuaviza,
     // puras
-    bustosPodio: bustosPodio, PODIO_BUSTO: PODIO_BUSTO,
+    bustosPodio: bustosPodio, PODIO_BUSTO: PODIO_BUSTO, fotoChegada: fotoChegada, FOTO_CHEGADA: FOTO_CHEGADA,
     timeline: timeline,
     skillIcon: skillIcon,
     nomeCurto: nomeCurto,
