@@ -7476,7 +7476,7 @@
 
     // o visor e o "CLIQUE!" do quadro da foto de chegada (pixels do HUD, na fonte pixel dele): quatro cantos brancos
     // com borda escura dentro da pista e o "CLIQUE!" logo abaixo da etiqueta "FOTO DE CHEGADA"
-    function desenhaClique(lay) {
+    function desenhaClique(lay, cxC, byC) {
       var y0 = lay.hudH + 18, y1 = lay.artH - 6, x0 = 6, x1 = lay.artW - 6, a = 10;
       if (y1 - y0 < 3 * a) y0 = Math.max(2, y1 - 3 * a);
       [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(function (q) {
@@ -7484,9 +7484,46 @@
         box(hx, q[3] > 0 ? q[1] : q[1] - 2, a, 2, C.texto, C.sombra);
         box(q[2] > 0 ? q[0] : q[0] - 2, vy, 2, a, C.texto, C.sombra);
       });
-      var tx = 'CLIQUE!', cw = tw(tx, 'g11'), cx = Math.round(lay.artW / 2), by = y0 + 2;
+      var tx = 'CLIQUE!', cw = tw(tx, 'g11'), cx = cxC != null ? cxC : Math.round(lay.artW / 2), by = byC != null ? byC : y0 + 2;
       box(cx - Math.round(cw / 2) - 4, by, cw + 8, 16, C.texto, C.sombra);
       text(tx, cx, by + 3, C.tinta, 'g11', 'center');
+    }
+
+    // O lugar da etiqueta "FOTO DE CHEGADA" (bw × 11) e, no clique, do "CLIQUE!" (16 de altura, logo abaixo dela), em
+    // pixels do HUD (revisão A2, 9.6: no centro do topo ela cobria a placa nos celulares 720p e, no PC, o jóquei e o
+    // cavalo do 1º). Candidatos, nesta ordem: à esquerda sob o HUD, no centro (o de antes), à direita sob o HUD e no pé
+    // do visor; fica o 1º que não encosta nos 3 primeiros cavalos, na placa CHEGADA, nas etiquetas "Nº" e no "◀VOCÊ".
+    // Nenhum livre: o centro. Devolve { x, y, cx } (x, y: canto da etiqueta; cx: o meio do grupo)
+    function lugarFoto(bw, clique, vis, order, youTag, cam, ppm, hudDireto, laneTop) {
+      var lay = self.lay, S = self.S, cwC = tw('CLIQUE!', 'g11') + 8, gw = clique ? Math.max(bw, cwC) : bw, gh = clique ? 17 + 16 : 11;
+      var obst = caixasPista.slice();
+      var top3 = order ? order.slice(0, 3) : [];
+      vis.forEach(function (v) {
+        if (top3.indexOf(v.j) < 0) return;
+        obst.push({ x: v.caixa.x / S, y: v.caixa.y / S, w: v.caixa.w / S, h: v.caixa.h / S });
+      });
+      if (youTag) { var yb = youTagBox(youTag); obst.push({ x: yb.x, y: yb.y, w: yb.w, h: YOU_H }); }
+      // a placa CHEGADA (do topo até a cerca, ~64 px em volta do poste): a linha e o topo da pista convertidos para o HUD
+      var hud = function (v) { return (hudDireto ? paraHud(v) : v) / S; };
+      var fxH = hud((L.cond.distance - cam) * ppm), ltH = hud(laneTop);
+      if (fxH > -40 && fxH < lay.artW + 40) obst.push({ x: fxH - 32, y: lay.hudH, w: 64, h: Math.max(0, ltH - lay.hudH) });
+      // a margem de lado passa do canto do visor do clique (desenhaClique: x 6 a 16), com ou sem o clique: assim a
+      // etiqueta não pula de lugar quando o CLIQUE! aparece
+      var y1 = lay.hudH + 3, ms = 18;
+      var cands = [
+        { cx: ms + gw / 2, y: y1 },
+        { cx: lay.artW / 2, y: y1 },
+        { cx: lay.artW - ms - gw / 2, y: y1 },
+        { cx: lay.artW / 2, y: lay.artH - 8 - gh }
+      ];
+      function bate(c) {
+        var gx = Math.round(c.cx - gw / 2), r = { x: gx - 1, y: c.y - 1, w: gw + 2, h: gh + 2 };
+        return obst.some(function (o) { return o && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h; });
+      }
+      var esc = cands[1];
+      for (var i = 0; i < cands.length; i++) if (!bate(cands[i])) { esc = cands[i]; break; }
+      var cx = Math.round(esc.cx);
+      return { x: Math.round(cx - bw / 2), y: esc.y, cx: cx };
     }
 
     // ---- Foto de chegada (decisão do Vinicius em 2026-12-08, versão C híbrida): o quadro da pista SEM o HUD no instante
@@ -7528,8 +7565,11 @@
           ciclo: ciclo, scale: 1, silks: r.silks, t: tF, idle: false, chao: chao, clima: clima, anima: false
         }, vj);
         cavalo.reduzido = red;
-        var x = Math.round((st.pos[j] - cam) * ppm - an.nose[0]), y = feet - (SP.FOOT_Y + 1);
-        geo.push({ j: j, x: x, y: y, feet: feet, an: an, cavalo: cavalo, caixa: SP.horseBox(x, y, cavalo) });
+        // o focinho do quadro desenhado (revisão A2, 9.1): a âncora é a mediana do ciclo, e o quadro desvia até 5 px dela;
+        // sem somar o desvio, numa chegada de 0,01 s a foto podia mostrar o 2º na frente do 1º
+        var dq = SP.narizQuadro ? SP.narizQuadro(r.horse.element, vj.porte, ciclo, cavalo.frame, 1) : 0;
+        var x = Math.round((st.pos[j] - cam) * ppm - an.nose[0] - dq), y = feet - (SP.FOOT_Y + 1);
+        geo.push({ j: j, x: x, y: y, feet: feet, an: an, dq: dq, cavalo: cavalo, caixa: SP.horseBox(x, y, cavalo) });
       }
       // a janela: o 1º e o 2º inteiros, com 4 px sob os cascos; sem lugar para os dois, o 1º
       function faixa(lista) {
@@ -7544,11 +7584,13 @@
       var laneTop = -yo;   // o topo da raia 1 na foto
       var natAntes = FX._stats.natureza;   // a foto não entra nos contadores do quadro da corrida
       FX._stats.natureza = JSON.parse(JSON.stringify(natAntes || {}));
+      var chegadaDepois = {};
       SP.drawTrack(c, {
         width: Wf, height: Hf, cameraX: cam, pxPerMeter: ppm, camPx: camPx, lanes: n, laneTop: laneTop, laneH: laneH,
         surface: L.cond.surface, finishM: D, hills: hills, curves: curves, distanceMarkersEvery: D <= 1000 ? 100 : 200,
         t: tF, weather: clima, pixel: 1, highlightLane: me, hillMaxLift: maxLift, wind: self.wind, curveScale: arcoK,
-        regiao: regiao, vivo: false, hudH: 0, placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: null, mundo: FX.GRAO
+        regiao: regiao, vivo: false, hudH: 0, placaFonte: self.placaFonte, hillScale: lay.kHud, grao: FX.GRAO, hudCaixa: null, mundo: FX.GRAO,
+        chegadaDepois: chegadaDepois
       });
       SP.drawSombraCerca(c, Wf, laneTop, camPx, FX.GRAO, chao);
       var natO = {
@@ -7557,10 +7599,11 @@
         lift: hills.length || curves.length ? function (px) { var m = cam + px / ppm; return SP.hillLiftAt(m, hills, maxLift, lay.kHud, FX.GRAO) + arcoF(m); } : null
       };
       FX.drawNature(c, natO);
-      var caixas = [], focinhoX = null;
+      var caixas = [], focinhoX = null, narizes = [];
       geo.forEach(function (g) {
         var y = g.y + laneTop, cx = { x: g.caixa.x, y: g.caixa.y + laneTop, w: g.caixa.w, h: g.caixa.h };
-        if (g.j === info.vencedor) focinhoX = g.x + Math.round(g.an.nose[0]);
+        narizes[g.j] = g.x + Math.round(g.an.nose[0] + g.dq);   // a coluna da ponta do focinho desenhado
+        if (g.j === info.vencedor) focinhoX = narizes[g.j];
         if (cx.x > Wf || cx.x + cx.w < 0 || cx.y > Hf || cx.y + cx.h < 0) return;
         SP.drawHorse(c, g.x, y, g.cavalo);
         SP.drawContatoRaia(c, cx.x - 4, cx.x + cx.w + 4, g.feet + laneTop, camPx, 1, chao);
@@ -7571,9 +7614,43 @@
       FX.drawNature(c, natO);
       FX.drawFogFront(c, natO);
       FX._stats.natureza = natAntes;
+      // a placa CHEGADA sem poste (a janela subiu: revisão A2, 9.4) vai por cima dos cavalos, no alto, logo à direita da
+      // linha de chegada, onde nada passa no instante da foto
+      var placaF = null;
+      if (chegadaDepois.adiada) {
+        // candidatos, nesta ordem: no tamanho de pixel da pista da foto (ad.P, o da placa no poste) à direita e à esquerda
+        // da linha, depois na metade do tamanho, à direita e à esquerda; fica o 1º inteiro na foto, a ≥ 4 px da borda do ▼
+        // (que vai até 5 px de cada lado da linha) e sem encostar em cavalo nenhum. Nenhum livre: sem placa (o quadriculado e a linha marcam a chegada)
+        var ad = chegadaDepois.adiada, F11 = ad.fonte === 'g11', linhaX = focinhoX != null ? focinhoX : ad.x;
+        var cands = [];
+        [ad.P || 1, Math.max(1, Math.floor((ad.P || 1) / 2))].forEach(function (Pp, i) {
+          if (i && Pp === (ad.P || 1)) return;
+          var w = (SP.measureText('CHEGADA', 1, F11 ? 'g11' : 'g7') + 2 * (F11 ? 3 : 2)) * Pp, h = SP.alturaPlaca(F11 ? 'g11' : 'g7') * Pp;
+          var pe = F11 ? Math.round(9 * 1.6) * Pp : 9 * Pp, topo = 2 * Pp + (F11 ? h - pe : 2 * Pp);
+          [linhaX + 10 + w / 2, linhaX - 10 - w / 2].forEach(function (cx) { cands.push({ cx: cx, topo: topo, P: Pp, pe: pe, w: w, h: h }); });
+        });
+        var livre = function (k) {
+          var x = Math.round(k.cx - k.w / 2) - k.P, y = 2 * k.P - k.P, w = k.w + 2 * k.P, h = k.h + 2 * k.P;
+          if (x < 0 || x + w > Wf) return false;
+          if (x < linhaX + 9 && linhaX - 9 < x + w) return false;
+          return !caixas.some(function (b) { return x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h; });
+        };
+        for (var ip = 0; ip < cands.length && !placaF; ip++) {
+          var k = cands[ip];
+          if (livre(k)) placaF = SP._drawBoard(c, k.cx, k.topo, 'CHEGADA', k.P, '#2e222f', '#ffffff', ad.fonte, k.pe);
+        }
+      }
       // a linha do focinho do 1º (a que o juiz põe na foto de verdade), só na chegada apertada: das raias até o pé da foto
-      if (info.linha && focinhoX != null) { var ly = Math.max(0, laneTop - 12); c.fillStyle = '#e83b3b'; c.fillRect(focinhoX, ly, 1, Hf - ly); }
-      return { cv: cvF, ms: window.performance.now() - t0, focinhoX: focinhoX, laneTop: laneTop, yo: yo, caixas: caixas, W: Wf, H: Hf, bottom: bottom };
+      // (revisão A2, 9.2: 1 px some no celular de densidade 3 e no chão de terra/grama) 2 px de vermelho com contorno
+      // escuro de 1 px de cada lado, nas colunas do focinho (focinhoX − 1 e focinhoX), e um ▼ vermelho com contorno no topo
+      if (info.linha && focinhoX != null) {
+        var ly = Math.max(0, laneTop - 12);
+        c.fillStyle = '#2e222f'; c.fillRect(focinhoX - 2, ly, 4, Hf - ly);
+        c.fillStyle = '#e83b3b'; c.fillRect(focinhoX - 1, ly, 2, Hf - ly);
+        [10, 10, 8, 6, 4].forEach(function (w, i) { c.fillStyle = '#2e222f'; c.fillRect(focinhoX - w / 2, ly + i, w, 1); });
+        [8, 6, 4, 2].forEach(function (w, i) { c.fillStyle = '#e83b3b'; c.fillRect(focinhoX - w / 2, ly + 1 + i, w, 1); });
+      }
+      return { cv: cvF, ms: window.performance.now() - t0, focinhoX: focinhoX, narizes: narizes, placa: placaF, laneTop: laneTop, yo: yo, caixas: caixas, W: Wf, H: Hf, bottom: bottom };
     }
     if (comFoto) ui.fotoChegada = { L: L, desenha: fotoDe, foto: null };
 
@@ -7823,14 +7900,15 @@
       if (dItem) drawDadosNaPista(dItem, vis, youTag, dCaixa);
       drawHud(st, order);
       if (foto) {
-        var bt = 'FOTO DE CHEGADA', bw = tw(bt) + 5, bx2 = Math.round(lay.artW / 2 - bw / 2), by2 = lay.hudH + 3;
-        caixasPista.push({ x: bx2 - 1, y: by2 - 1, w: bw + 2, h: 13 });
-        box(bx2, by2, bw, 11, C.sombra, C.ouro);
-        text(bt, bx2 + 3, by2 + 2, C.ouro);
+        var bt = 'FOTO DE CHEGADA', bw = tw(bt) + 5, clq = self.fotoAgora && !reduced();
+        var lf = lugarFoto(bw, clq, vis, order, youTag, cam, ppm, hudDireto, laneTop);
+        caixasPista.push({ x: lf.x - 1, y: lf.y - 1, w: bw + 2, h: 13 });
+        box(lf.x, lf.y, bw, 11, C.sombra, C.ouro);
+        text(bt, lf.x + 3, lf.y + 2, C.ouro);
+        if (clq) desenhaClique(lay, lf.cx, lf.y + 17);
       } else if (dItem) {
         FX.drawDiceBanner(hctx, dItem, L.racers, lay, S, self.simT, reduced(), me, lugarDado.embaixo, dCaixa);
       }
-      if (self.fotoAgora && !reduced()) desenhaClique(lay);
       if (lCaixa) FX.drawPlaceBanner(hctx, lCaixa, self.lugar.cor, S);
       if (self.phase !== 'contagem') drawSkillsNaPista(vis, youTag, dItem, dCaixa, foto, lCaixa);
       if (self.phase === 'contagem') {

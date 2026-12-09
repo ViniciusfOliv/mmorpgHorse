@@ -1127,6 +1127,7 @@
         for (var est in E) if (Object.prototype.hasOwnProperty.call(E, est)) alturaMaxEstado[est] = Math.max(alturaMaxEstado[est] || 0, E[est].altura);
       });
       moldes = novos; api.moldesConjunto = 'portes'; moldsOk = true; api.moldsReady = true; vistasOk = comVistas; api.moldesVistas = comVistas;
+      if (comVistas) aqueceVistas();
       if (typeof pronto === 'function') pronto();
     }
     try {
@@ -1188,7 +1189,7 @@
               var dx = (M.w - w0) >> 1, dy = M.h - h0, a = desloca(A[vq], dx, dy), novo = new Array(M.w * M.h);
               for (var i = 0; i < novo.length; i++) novo[i] = 0;
               for (var y = 0; y < h0; y++) for (var x = 0; x < w0; x++) novo[(y + dy) * M.w + x + dx] = idx[y * w0 + x];
-              M.estados[vq] = refDe(vq, [a]); M.ancoras[vq] = ancoraComL(a, J.larguraUtil); M[vq] = novo;
+              M.estados[vq] = refDe(vq, [a]); M.ancoras[vq] = ancoraComL(a, J.larguraUtil); M[vq] = novo; M.vistaDx = dx; M.vistaDy = dy;
             } catch (x2) { if (!vistaRuim) vistaRuim = nome + '/' + vq + ': ' + x2.message; }
             fim();
           }, function (m) { if (!vistaRuim) vistaRuim = nome + '/' + vq + ': ' + m; fim(); });
@@ -1432,7 +1433,9 @@
   var PELAGEM_IDX = [0, 21, 22, 23, 24, 12, 25, 26, 6, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40];
   function indicesComCamadas(idx, w, h, ancora, v, base, pd, tonsPelo) {
     var hib = !!(v.marcas && pd && v.MK.camadaPelagem);
-    var cm = !v.marcas ? null : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem, tons: tonsPelo }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
+    // (pd.vista: o dado de uma vista de frente ou de costas — a camada por região, com os mesmos códigos da pelagem híbrida)
+    var cm = !v.marcas ? null : hib && pd.vista ? v.MK.camadaVista(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, pelagem: v.pelagem })
+      : hib ? v.MK.camadaPelagem(idx, w, h, ancora, v.marcas, v.semente, pd, { sb: base, tomLonge: tomLonge, pelagem: v.pelagem, tons: tonsPelo }) : v.MK.camadaMarcas(idx, w, h, ancora, v.marcas, v.semente);
     var cj = v.padrao ? v.MK.camadaJoquei(idx, w, h, ancora, v.padrao) : null;
     var out = new Uint8Array(w * h);
     base = base || idx;
@@ -1537,16 +1540,53 @@
     }
     return out;
   }
+  // Vistas de frente e de costas (cena do desafio): as marcas e a pelagem genética entram por uma camada própria, por
+  // região (Marcas.camadaVista; 2026-12-09, no lugar do "sem marcas nas vistas" da 1ª versão). As camadas do jóquei (o
+  // padrão da seda, o capacete) continuam de fora. null = a vista de sempre, byte a byte: cavalo liso sem pontas nem rodas, molde
+  // sem tabela de regiões (os 9 estilos desligados), ou sem o marcas.js.
+  function visuaisVista(o, nome) {
+    var v = visuaisMolde(o);
+    if (!v || !v.marcas || !v.MK.camadaVista || !v.MK.VISTAS || !v.MK.VISTAS[nome]) return null;
+    var m = v.marcas, pel = v.pelagem;
+    if (m.cara === 'nenhuma' && !m.patas && m.corpo === 'liso' && !(pel && (pel.pontas || pel.rodado))) return null;
+    v.padrao = null; v.capacete = null; v.chave = '|v' + m.cara + ',' + m.patas + ',' + m.corpo + ',' + v.semente;
+    return v;
+  }
+  // o dado das marcas de uma vista (o lugar do dadosPelagem do perfil): o molde, a vista, onde ela entra no quadro e o
+  // mapa parado dela (as pintas são escolhidas nele: não piscam com o idle)
+  function dadosVista(nome, M, estado, v) {
+    return v && v.marcas ? { vista: estado, molde: nome, dx: M.vistaDx | 0, dy: M.vistaDy | 0, ref: M[estado] } : null;
+  }
+  // Aquece a camada das marcas das vistas depois da carga dos moldes, em tempo ocioso (uma vista por tarefa): a 1ª
+  // chamada da Marcas.camadaVista, ainda sem o código compilado, custava ~1,7 ms por cavalo dentro do toque em "Desafiar"
+  // (fluidez, 2026-12-09). Só no navegador; não pinta nada nem toca nos caches de desenho.
+  function aqueceVistas() {
+    var MK = marcasApi(), M0 = moldes;
+    if (!MK || !MK.camadaVista || !MK.VISTAS || !M0 || typeof window === 'undefined' || typeof document === 'undefined' || typeof window.setTimeout !== 'function') return;
+    var fila = [];
+    Object.keys(MK.VISTAS).forEach(function (nome) { ['frente', 'costas'].forEach(function (vq) { if (M0[nome] && M0[nome][vq]) fila.push([nome, vq]); }); });
+    var AQ = [{ cara: 'frente', patas: 4, corpo: 'malhado' }, { cara: 'nenhuma', patas: 0, corpo: 'leopardo' }], volta = 0;
+    var depois = function (fn) { if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 2000 }); else window.setTimeout(fn, 50); };
+    var passo = function () {
+      if (moldes !== M0 || volta >= fila.length * AQ.length) return;
+      var it = fila[volta % fila.length], M = M0[it[0]], idx = M[it[1]];
+      try {
+        MK.camadaVista(idx, M.w, M.h, M.ancoras[it[1]], AQ[(volta / fila.length) | 0], 0, { vista: it[1], molde: it[0], dx: M.vistaDx | 0, dy: M.vistaDy | 0, ref: idx }, { sb: sombreiaPelagem(idx, M.w, M.h) });
+      } catch (x) { return; }
+      volta++;
+      depois(passo);
+    };
+    if (fila.length) depois(passo);
+  }
   function moldeRecolorido(nome, estado, quadro, o) {
-    // nas vistas de frente e de costas não há marcas nem camadas do jóquei (decisão da spec: primeira versão sem marcas)
     var vista = estado === 'frente' || estado === 'costas';
-    var cores = coresNaMestra(coresMolde(o)), v = vista ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
+    var cores = coresNaMestra(coresMolde(o)), v = vista ? visuaisVista(o, nome) : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
     var key = nome + '|' + estado + '|' + quadro + '|' + cores.slice(2, 8).join(',') + (v ? v.chave : '') + chavePelagem(o) + (cl ? '|c' + cl : '') +
       (ce ? '|s' + ce + (cz ? ',' + cz.lado : '') : '');
     var c = moldCache.get(key);
     if (!c) {
       var M = moldes[nome];
-      c = pintaMolde(M, indicesMolde(M, estado, quadro), ancoraMolde(M, estado, quadro), o, vista, vista ? null : dadosPelagem(nome, M, estado, quadro, v));
+      c = pintaMolde(M, indicesMolde(M, estado, quadro), ancoraMolde(M, estado, quadro), o, vista, vista ? dadosVista(nome, M, estado, v) : dadosPelagem(nome, M, estado, quadro, v));
       moldCache.set(key, c);
       moldPorClima[cl || 'sol'] = (moldPorClima[cl || 'sol'] || 0) + 1;
     }
@@ -1568,8 +1608,9 @@
     return pintaIndices(P.ind, M.w, M.h, P.cores);
   }
   // os índices e as cores de um quadro pintado (puro, sem canvas): { ind: Uint8Array, cores: [hex | null] }
+  // semVisuais: as vistas de frente e de costas — sem as camadas do jóquei; com o dado da vista (pd.vista), as marcas dela
   function pinturaMolde(idx, w, h, ancora, o, semVisuais, pd) {
-    var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? null : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
+    var cores = coresNaMestra(coresMolde(o)), v = semVisuais ? (pd && pd.vista ? visuaisVista(o, pd.molde) : null) : visuaisMolde(o), cl = climaDoCavalo(o), ce = cenaDoCavalo(o), cz = contraluzDe(o, ce);
     var pel = pelagemDe(o), sb = sombreiaPelagem(idx, w, h), tons = coresTons(cores, pel);
     if (cz) sb = comContraluz(sb, idx, w, h, cz.lado);
     var lut = cl ? lutFigura(cl) : null, lutC = ce ? lutFigura('cena|' + ce) : null;
@@ -2042,13 +2083,12 @@
       idleRegistro.set(k, r);
     } else if (idleRegistro.size > 1) { idleRegistro.delete(k); idleRegistro.set(k, r); }   // usado agora: vai para o fim da fila
     var t = Number(o.t) || 0;
-    // sem marcas nas vistas de frente e de costas (decisão do Vinicius para a v1 da cena de desafio nova)
-    var oP = IDLE_GESTOS_ESTADO[estado] ? Object.assign({}, o, { marcas: null }) : o;
+    var oP = o;
     // a cena guarda as mesmas opções do cavalo (só o t muda): a chave das cores sai uma vez por objeto de opções
     var cc = o.anima === 'cena' ? ccCena.get(o) : null, vista = estado === 'frente' || estado === 'costas';
     if (cc == null) { cc = '#' + chaveCores(o); if (o.anima === 'cena') ccCena.set(o, cc); }
     // pelagem híbrida: o dado do estado (as juntas não mudam no idle; o mapa do corpo cobre 1 px em volta do desenho)
-    var pdIdle = function () { return vista ? null : dadosPelagem(nome, M, estado, 0, visuaisMolde(oP)); };
+    var pdIdle = function () { return vista ? dadosVista(nome, M, estado, visuaisVista(oP, nome)) : dadosPelagem(nome, M, estado, 0, visuaisMolde(oP)); };
     if (o.anima === 'cena' && !r.aquecido) {
       // as cenas (poucos cavalos): os estados dos próximos segundos pintados adiantado, por um animador à parte com a
       // mesma semente (os eventos saem da RNG cosmética e do t: os mesmos do animador de verdade) — sem isso, o 1º ciclo
@@ -2395,6 +2435,30 @@
       });
     });
     return m;
+  }
+  // O focinho de um quadro do galope ou do esforço (foto de chegada, revisão A2 9.1): a ponta do focinho medida nos pixels
+  // do quadro (a coluna mais à direita do cavalo nas linhas nose.y ± 2, a até 6 px da âncora do quadro; a âncora do
+  // robusto em esforço erra 1–2 px em alguns quadros) menos o focinho de referência do estado (a mediana que o
+  // anchorsFor usa), nas mesmas unidades. Somado ao nose do anchorsFor dá o focinho desenhado. 0 sem molde ou fora dos
+  // dois ciclos. Medida guardada no molde (M._nariz), uma vez por quadro.
+  function narizQuadro(element, porte, estado, frame, scale, comY) {
+    if (!moldsOk || (estado !== 'galope' && estado !== 'esforco')) return comY ? [0, 0] : 0;
+    var M = moldes[chaveMolde(element, porte)];
+    var est = estado === 'esforco' && M.esforco ? 'esforco' : 'galope', q = quadroDe(M, est, frame);
+    var cache = M._nariz || (M._nariz = {}), ch = est + q, px = cache[ch];
+    var a = M.ancoras[est][q], ny = Math.round(a.nose[1]);
+    if (px == null) {
+      var idx = M[est][q], w = M.w, nx = Math.round(a.nose[0]);
+      px = -1;
+      for (var y = Math.max(0, ny - 2); y <= Math.min(M.h - 1, ny + 2); y++) {
+        for (var x = Math.min(w - 1, nx + 6); x >= Math.max(0, nx - 6) && x > px; x--) if (idx[y * w + x] > 0) { px = x; break; }
+      }
+      if (px < 0) px = nx;
+      cache[ch] = px;
+    }
+    var k = scale > 0 ? Math.max(1, Math.round(scale)) : 0, r = k ? moldScale(k) / k : 40 / moldesLref;
+    var dx = (px - M.estados[est].nose[0]) * r;
+    return comY ? [dx, (ny - M.estados[est].nose[1]) * r] : dx;   // comY (testes): também a linha do focinho do quadro
   }
   function anchorsFor(element, scale, estado, porte) {
     if (!moldsOk) return ANCHORS;
@@ -4528,7 +4592,12 @@
       placa(sx0, laneTop - U(24), 'LARGADA', '#4d65b4', '#ffffff');
     }
     // poste de chegada + faixa quadriculada (contorno de 1 px; as medidas em U)
-    if (fx > -60 * PB && fx < W + 60 * PB) {
+    // o.chegadaDepois (foto de chegada, revisão A2 9.4): com menos de U(20) de poste (a janela da foto subiu e o poste
+    // ficaria dentro da pista ou num toco), o poste, o disco, a bandeira e a placa não são desenhados aqui (ficariam
+    // sobre a pista, atrás dos cavalos); o objeto recebe { x, pe, fonte, P } para quem chamou desenhar a placa depois
+    var semPoste = o.chegadaDepois && laneTop - Math.max(U(22), laneTop - U(40)) < U(20);
+    if (o.chegadaDepois) o.chegadaDepois.adiada = semPoste && fx > -60 * PB && fx < W + 60 * PB ? { x: fx + U(1), pe: U(9), fonte: FONTE_PL, P: P } : null;
+    if (!semPoste && fx > -60 * PB && fx < W + 60 * PB) {
       var postTop = Math.max(U(22), laneTop - U(40));
       ctx.fillStyle = '#2e222f'; ctx.fillRect(fx - P, postTop - P, U(2) + 2 * P, laneTop - postTop + P);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(fx, postTop, U(2), laneTop - postTop);
@@ -4592,7 +4661,7 @@
     moldsReady: false,
     moldesConjunto: null,   // 'portes' (os 12 moldes ligados) ou null (ver loadMolds)
     loadMolds: loadMolds,
-    anchorsFor: anchorsFor, ponteMolde: ponteMolde, quadroCiclo: quadroCiclo,
+    anchorsFor: anchorsFor, narizQuadro: narizQuadro, ponteMolde: ponteMolde, quadroCiclo: quadroCiclo,
     escalaMoldeCompativel: escalaMoldeCompativel,
     limparCacheMoldes: limparCacheMoldes,
     prepararCavalo: prepararCavalo,

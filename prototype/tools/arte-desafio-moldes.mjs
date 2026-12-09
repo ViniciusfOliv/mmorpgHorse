@@ -7,11 +7,18 @@
 // com as âncoras deslocadas no formato dos outros estados (footY, bbox { x, y, w, h }) mais as peças do idle combinadas com
 // a frente 1 (olho, orelhas, crina, respira, cauda). Fora de assets/pixellab: os moldes do PixelLab (os JSONs e os PNGs que o
 // pixellab-moldes.mjs refaz byte a byte) não mudam; o arte-embutida.mjs junta as duas coisas na carga.
-// Uso: node prototype/tools/arte-desafio-moldes.mjs
+// 2026-12-09 (marcas nas vistas): nos 3 moldes ligados (os -lisa), a tabela Marcas.VISTAS (src/marcas.js, em px da vista)
+// corrige os papéis que o Meshy errou no jóquei — joquei.pele: pelagem (2, 3) → pele (8); joquei.seda: pelagem → seda (7);
+// joquei.sedaCrina: crina (4, 5) → seda (7) — e o olho da âncora (de frente, 1 × 2 px) entra como contorno (1). Os papéis
+// do bakeoff não mudam: a correção é só nesta saída, e roda de novo igual.
+// Uso: node prototype/tools/arte-desafio-ancoras.mjs && node prototype/tools/arte-desafio-moldes.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ } from './pixellab-comum.mjs';
+import { createRequire } from 'node:module';
 import { decodePng, encodeGray } from './png.mjs';
+
+const TABELA = createRequire(import.meta.url)('../src/marcas.js').VISTAS;
 
 const B = path.join(RAIZ, 'prototype', 'assets', 'arte', 'desafio', 'bakeoff'), OUT = path.join(RAIZ, 'prototype', 'assets', 'arte', 'desafio', 'vistas');
 fs.mkdirSync(OUT, { recursive: true });
@@ -34,8 +41,13 @@ for (const m of MOLDES) {
       g[Y * LADO + X] = im.rgba[i];
     }
     if (perdidos) throw new Error(`${m} ${v}: ${perdidos} pixels fora da grade de 64 × 64`);
+    const A = anc[m][v], bb = caixa(A.bbox), T = TABELA[m] && TABELA[m][v];
+    if (T) {
+      const troca = (lista, de, para) => (lista || []).forEach((c) => { for (let y = c[1]; y <= c[3]; y++) for (let x = c[0]; x <= c[2]; x++) if (de.includes(g[y * LADO + x] / 25)) g[y * LADO + x] = para * 25; });
+      troca(T.joquei.pele, [2, 3], 8); troca(T.joquei.seda, [2, 3], 7); troca(T.joquei.sedaCrina, [4, 5], 7);
+      for (let k = 0; k < A.olho.length; k += 2) g[(A.olho[k + 1] + DY) * LADO + A.olho[k] + DX] = 25;
+    }
     fs.writeFileSync(path.join(OUT, `vista-${m}-${v}.png`), encodeGray({ width: LADO, height: LADO, data: g }));
-    const A = anc[m][v], bb = caixa(A.bbox);
     const r = { footY: A.footY + DY, bbox: { x: bb[0], y: bb[1], w: bb[2] - bb[0], h: bb[3] - bb[1] }, olho: [], orelhas: caixa(A.orelhas),
       crina: caixa(A.crina), respira: [A.respira[0] + DX, A.respira[1] + DX, A.respira[2] + DY] };
     for (let k = 0; k < A.olho.length; k += 2) r.olho.push(A.olho[k] + DX, A.olho[k + 1] + DY);

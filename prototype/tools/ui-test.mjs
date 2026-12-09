@@ -47,7 +47,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
-  'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'ajuda', 'acabamento', 'celular', 'crescimento',
+  'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo', 'estabulo-vitrine', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
@@ -8572,7 +8572,9 @@ try {
         foto: cv ? { w: cv.width, h: cv.height, cssW: rc.width, cssH: rc.height, top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right, aria: cv.getAttribute('aria-label'), role: cv.getAttribute('role') } : null,
         palco: { top: rp.top, bottom: rp.bottom, left: rp.left, right: rp.right },
         legenda: lg ? { top: rl.top, bottom: rl.bottom, txt: lg.textContent } : null, vermelho,
-        ms: f && f.medidas, venc: G.ui.lobby.racers[G.ui.lobby.sim.finishOrder[0]].horse.name
+        ms: f && f.medidas, venc: G.ui.lobby.racers[G.ui.lobby.sim.finishOrder[0]].horse.name,
+        placa: f && f.foto ? f.foto.placa : null, caixas: f && f.foto ? f.foto.caixas : null, fotoW: f && f.foto ? f.foto.W : null, focX: f && f.foto ? f.foto.focinhoX : null,
+        narizes: f && f.foto && f.foto.narizes ? G.ui.lobby.sim.finishOrder.slice(0, 3).map((j) => f.foto.narizes[j]) : null
       }
     })
     const confereFoto = (label, p, linha) => {
@@ -8586,6 +8588,12 @@ try {
       if (p.podioVisivel !== 'hidden') problems.push(`[${label}] foto: o pódio embaixo devia ficar invisível (${p.podioVisivel})`)
       if (linha !== p.vermelho) problems.push(`[${label}] foto: linha vermelha no focinho ${p.vermelho ? 'presente' : 'ausente'} (esperado ${linha ? 'presente' : 'ausente'})`)
       if (linha && !/apertada/.test(p.foto.aria)) problems.push(`[${label}] foto: aria-label da chegada apertada sem "apertada"`)
+      // a placa CHEGADA adiada (sem poste) cabe inteira na foto e fica a ≥ 4 px da borda do ▼ (que vai 5 px para cada lado da linha)
+      if (p.placa && (p.placa.x - 1 < 0 || p.placa.x + p.placa.w + 1 > p.fotoW || (p.focX != null && p.placa.x - 1 < p.focX + 9 && p.focX - 9 < p.placa.x + p.placa.w + 1))) problems.push(`[${label}] foto: placa CHEGADA cortada ou sobre a linha (${JSON.stringify(p.placa)}, foto ${p.fotoW}, linha ${p.focX})`)
+      if (p.placa && p.caixas && p.caixas.some((b) => p.placa.x - 1 < b.x + b.w && b.x < p.placa.x + p.placa.w + 1 && p.placa.y - 1 < b.y + b.h && b.y < p.placa.y + p.placa.h + 1)) problems.push(`[${label}] foto: placa CHEGADA sobre um cavalo (${JSON.stringify(p.placa)})`)
+      // a ordem dos focinhos desenhados é a oficial (revisão A2, 9.1): o 1º nunca atrás do 2º, nem o 2º atrás do 3º
+      if (!p.narizes || p.narizes.some((x) => !Number.isFinite(x))) problems.push(`[${label}] foto: sem os focinhos desenhados (${JSON.stringify(p.narizes)})`)
+      else if (p.narizes[0] < p.narizes[1] || p.narizes[1] < p.narizes[2]) problems.push(`[${label}] foto: focinhos fora da ordem oficial (${p.narizes.join(', ')})`)
     }
     const confereChave = (label, p, aba) => {
       if (p.bts.length !== 2) { problems.push(`[${label}] chave Pódio | Foto: ${p.bts.length} botões`); return }
@@ -8593,6 +8601,42 @@ try {
       const ap = p.bts.filter((b) => b.pressed === 'true').map((b) => b.id)
       if (ap.length !== 1 || ap[0] !== aba) problems.push(`[${label}] chave: aria-pressed em ${ap.join(',') || 'nenhum'} (esperado ${aba})`)
       if (p.bts.some((b) => b.pressed !== 'true' && b.pressed !== 'false')) problems.push(`[${label}] chave: aria-pressed ausente`)
+    }
+    // o focinho da foto é o do quadro desenhado (revisão A2, 9.1): em cada porte, elemento, ciclo e quadro, a ponta do
+    // focinho nos pixels (a coluna mais à direita do cavalo nas linhas do focinho) = x + anchorsFor.nose + narizQuadro
+    {
+      const label = 'foto-chegada-focinho'
+      const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
+      try {
+        await pg.waitForSelector('#t-estabulo')
+        const r = await pg.evaluate(() => {
+          const SP = window.Sprites, erros = [], vistos = new Set()
+          if (typeof SP.narizQuadro !== 'function') return { erros: ['Sprites.narizQuadro não existe'], n: 0 }
+          const cv = document.createElement('canvas'); cv.width = 360; cv.height = 240
+          const c = cv.getContext('2d'); c.imageSmoothingEnabled = false
+          let n = 0
+          for (const el of ['fogo', 'agua', 'grama', 'neutro']) for (const porte of ['esguio', 'padrao', 'robusto']) for (const ciclo of ['galope', 'esforco']) {
+            for (let f = 0; f < 6; f += 0.25) {
+              const chave = el + porte + ciclo + SP._quadroGalope(el, f, porte)
+              if (vistos.has(chave)) continue
+              vistos.add(chave); n++
+              const x = 100, y = 120, an = SP.anchorsFor(el, 1, ciclo, porte)
+              c.clearRect(0, 0, cv.width, cv.height)
+              SP.drawHorse(c, x, y, { palette: SP.PALETTES[el], element: el, porte, frame: f, ciclo, scale: 1, shadow: false, silks: '#d8353b', t: 0, anima: false })
+              const nq = SP.narizQuadro(el, porte, ciclo, f, 1, true), esperado = x + Math.round(an.nose[0] + nq[0]), ny = y + Math.round(an.nose[1] + nq[1])
+              const d = c.getImageData(0, 0, cv.width, cv.height).data
+              let real = -1
+              for (let yy = ny - 2; yy <= ny + 2; yy++) for (let xx = esperado + 8; xx >= esperado - 8; xx--) if (d[(yy * cv.width + xx) * 4 + 3] > 0) { real = Math.max(real, xx); break }
+              if (real !== esperado) erros.push(`${el}/${porte}/${ciclo}/fase ${f}: focinho nos pixels em ${real}, a conta dá ${esperado}`)
+            }
+          }
+          return { erros, n }
+        })
+        r.erros.slice(0, 12).forEach((e) => problems.push(`[${label}] ${e}`))
+        if (r.erros.length > 12) problems.push(`[${label}] … e mais ${r.erros.length - 12}`)
+        console.log(`  ${label}: ${r.n} quadros, ${r.erros.length} fora`)
+      } catch (e) { problems.push(`[${label}] ${e.message}`) }
+      await pg.context().close()
     }
     for (const [vp, nomeVp] of [[{ width: 360, height: 780 }, '360'], [{ width: 1280, height: 800 }, '1280']]) {
       // chegada folgada, corrida pulada: abre no Pódio; a Foto existe e a página não cresce
@@ -11148,6 +11192,63 @@ try {
         await sleep(300)
         confereRetratos(await espiado(pg), top3.map((j) => esperados[j]), label + ' (pódio)', (d) => d.quadro && d.idle)
         await espia(pg, false)
+      } catch (e) {
+        problems.push(`${label}: ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // ---- marcas nas vistas de frente e de costas (cena do desafio; 2026-12-09): no jogo montado, com os moldes de verdade ----
+    // O cavalo como a cena o desenha (Sprites.drawHorse com vista, quadro 128 × 100). Nos 3 portes, de frente e de costas:
+    // o leopardo difere do liso e tem branco puro; cada marca do corpo muda o desenho; a cor da pelagem não aparece mais no
+    // jóquei (trocar a pelagem não mexe em pixel que a seda pinta, e a seda cobre o tronco do jóquei do esguio); o idle
+    // (anima 'cena') não faz as pintas piscarem.
+    if (quer('vistas-marcas')) {
+      const label = 'vistas-marcas'
+      const pg = await newPage(browser, { width: 360, height: 780 }, label)
+      try {
+        const r = await pg.evaluate(() => {
+          const S = window.Sprites, PEL = { a: { coat: '#b8562c', coatShade: '#7e321c', mane: '#3e3546', accent: '#f6e9cf' }, b: { coat: '#3e3546', coatShade: '#2e222f', mane: '#3e3546', accent: '#f6e9cf' } }
+          const des = (porte, vista, x) => {
+            const c = document.createElement('canvas'); c.width = 128; c.height = 100
+            const o = Object.assign({ element: 'fogo', porte, palette: PEL.a, jockey: true, silks: '#3b7dd8', marcas: null, semente: 12345, joquei: { padrao: 'liso', capacete: null }, raridade: 'comum',
+              scale: 1, idle: true, shadow: false, vista, t: 0.5, quadro: { topo: -1e6, base: 96, grade: 1, centro: 64 } }, x || {})
+            S.drawHorse(c.getContext('2d'), 44, 60, o)
+            return c.getContext('2d').getImageData(0, 0, 128, 100).data
+          }
+          const dif = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) n++; return n }
+          const brancos = (a) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] === 255 && a[i + 1] === 255 && a[i + 2] === 255) n++; return n }
+          const out = []
+          for (const porte of ['esguio', 'padrao', 'robusto']) for (const vista of ['frente', 'costas']) {
+            const liso = des(porte, vista), M = (m) => Object.assign({ cara: 'nenhuma', patas: 0, corpo: 'liso' }, m)
+            const leo = des(porte, vista, { marcas: M({ corpo: 'leopardo' }) })
+            const x = { porte, vista, px: dif(liso, new Uint8ClampedArray(liso.length)), leoDif: dif(liso, leo), leoBrancos: brancos(leo), lisoBrancos: brancos(liso), marcas: {} }
+            for (const corpo of ['malhado', 'pintado', 'ruao', 'oveiro', 'salpico']) x.marcas[corpo] = dif(liso, des(porte, vista, { marcas: M({ corpo }) }))
+            x.marcas.patas4 = dif(liso, des(porte, vista, { marcas: M({ patas: 4 }) }))
+            x.marcas.malacara = dif(liso, des(porte, vista, { marcas: M({ cara: 'malacara' }) }))
+            // o jóquei: os pixels que mudam com a seda e os que mudam com a pelagem não se misturam
+            const seda2 = des(porte, vista, { silks: '#d8353b' }), pelo2 = des(porte, vista, { palette: PEL.b })
+            let seda = 0, mistura = 0
+            for (let i = 0; i < liso.length; i += 4) { const s = liso[i] !== seda2[i] || liso[i + 1] !== seda2[i + 1] || liso[i + 2] !== seda2[i + 2]; if (s) { seda++; if (liso[i] !== pelo2[i] || liso[i + 1] !== pelo2[i + 1] || liso[i + 2] !== pelo2[i + 2]) mistura++ } }
+            x.seda = seda; x.mistura = mistura
+            // o idle da cena: 12 instantes em 6 s — o branco do leopardo quase não muda de tamanho (as pintas não piscam)
+            const ns = []
+            for (let k = 0; k < 12; k++) ns.push(brancos(des(porte, vista, { marcas: M({ corpo: 'leopardo' }), anima: 'cena', t: k * 0.5 })))
+            x.idleMin = Math.min(...ns); x.idleMax = Math.max(...ns)
+            out.push(x)
+          }
+          return out
+        })
+        for (const x of r) {
+          const onde = `${label}: ${x.porte} de ${x.vista}`
+          if (x.px < 900) problems.push(`${onde}: a vista não desenhou (${x.px} px)`)
+          if (x.leoDif < 300 || x.leoBrancos - x.lisoBrancos < 100) problems.push(`${onde}: leopardo igual ao liso (${x.leoDif} px diferentes, ${x.leoBrancos} brancos, ${x.lisoBrancos} no liso)`)
+          for (const [k, n] of Object.entries(x.marcas)) if (n < (k === 'malacara' ? (x.vista === 'frente' ? 30 : 0) : 20)) problems.push(`${onde}: ${k} mudou só ${n} px`)
+          if (x.vista === 'costas' && x.marcas.malacara !== 0) problems.push(`${onde}: de costas a cara não aparece, e a malacara mudou ${x.marcas.malacara} px`)
+          if (x.mistura) problems.push(`${onde}: ${x.mistura} px mudam com a seda E com a pelagem`)
+          if (x.seda < (x.porte === 'esguio' ? 110 : 60)) problems.push(`${onde}: a seda pinta só ${x.seda} px (o tronco do jóquei está na cor do cavalo?)`)
+          if (x.idleMax - x.idleMin > 40) problems.push(`${onde}: o branco do leopardo vai de ${x.idleMin} a ${x.idleMax} px no idle (as pintas piscam?)`)
+        }
       } catch (e) {
         problems.push(`${label}: ` + e.message)
       } finally {

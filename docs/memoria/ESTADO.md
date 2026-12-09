@@ -1,5 +1,14 @@
 # Estado do projeto
 
+**Revisão do Fable do lote de 7–9/12 e primeiras correções (2026-12-09, ramo `feat/foto-e-marcas`):** as revisões A1
+(cavalos e movimento), A2 (cenário, clima, efeitos, foto) e a prévia da entrada (parte 1) estão publicadas como artefatos.
+Feito neste ramo, escolha do Vinicius "foto e marcas primeiro": (1) foto de chegada corrigida — focinho do quadro desenhado
+(`Sprites.narizQuadro`; o 2º nunca à frente do 1º), linha de 2 px com contorno e ▼, placa CHEGADA por colisão quando o poste
+não tem altura, etiqueta e CLIQUE! por colisão, linha a 72 %; (2) marcas nas vistas da cena do desafio, versão A (ver
+`decisoes.md`). Pendente para o Vinicius: os demais achados das revisões (passada rápida demais, pintas piscando, variantes
+fracas do oveiro/salpico, auras, enquadramento no PC, guia.md duplicado), as escolhas da entrada (parte 1) e as 8 perguntas,
+incluindo o defeito do AFK que rende ~90 % em vez de 70 % (mexe na simulação).
+
 **Pódio em busto, passada nos pixels e foto de chegada (2026-12-08, Opus; revisão do Fable em 9/12):** decisões do
 Vinicius sobre as prévias. Ramo `fix/ui-falhas`: pódio em busto (o `resultado` volta a passar) e a passada do galope de
 novo medida nos pixels (o `escala` mede o número real de quadros, 12 s, limite 2,0 justificado). Ramo `feat/foto-chegada`

@@ -1594,6 +1594,348 @@
     return out;
   }
 
+  // =====================================================================================================================
+  // MARCAS NAS VISTAS DE FRENTE E DE COSTAS (cena do desafio; 2026-12-09) — camadaVista
+  // As vistas (Meshy, 64 × 64) não têm esqueleto nem rótulo de perna: a camada é uma máscara simples por região, feita à
+  // mão, por molde e por vista. Só os 3 moldes ligados (os -lisa) têm tabela; molde sem tabela fica sem marcas na vista.
+  // Tudo em px da VISTA (64 × 64); quem chama diz onde a vista entra no quadro do molde (dados.dx, dados.dy).
+  //   joquei: caixas [x0, y0, x1, y1] (inclusive) com pixels do JÓQUEI que o Meshy entregou com papel de cavalo — pele:
+  //           pelagem que é rosto e nuca; seda: pelagem que é o tronco (o esguio); sedaCrina: crina que são as pernas (o
+  //           esguio). O arte-desafio-moldes.mjs lê esta tabela e grava o papel certo nos PNGs (8, 7 e 7): o jogo já
+  //           recebe o jóquei com a seda e a pele dele, e nenhuma marca cai em cima;
+  //   cabeca: polígono · focinho: [cx, cy, r] · chanfro: [[x, y], [x, y]] (da testa ao focinho) · estrela: [x, y]
+  //           (de costas a cara não aparece: sem chanfro, a marca da cara não desenha nada);
+  //   pernas: { r: caixa, tras, longe, baixo: y do calçado baixo, alto: y do calçado alto (o joelho / jarrete) };
+  //   pampa:  faixas [xa, ya, xb, yb, meia-largura] que descem do dorso (começam acima dele: a malha CRUZA o dorso);
+  //   manta:  elipse [cx, cy, rx, ry] na garupa · oveiro: elipses no flanco (não cruzam o dorso) · salpico: y da divisa;
+  //   olho:   pares x, y (1 × 2 px, só de frente) — o arte-desafio-ancoras.mjs os põe na âncora e o
+  //           arte-desafio-moldes.mjs os desenha no PNG (contorno).
+  // Mudou a tabela do jóquei ou o olho: node prototype/tools/arte-desafio-ancoras.mjs && node prototype/tools/arte-desafio-moldes.mjs
+  // Saída: os MESMOS códigos da camadaPelagem (PELAGEM_COD), para o sprites.js pintar com as mesmas cores.
+  var VISTAS = {
+    'padrao-lisa': {
+      frente: {
+        joquei: { pele: [[27, 4, 36, 14]] },
+        cabeca: [[11, 11], [20, 12], [21, 23], [17, 26], [15, 28], [14, 33], [7, 31], [7, 23], [10, 18]],
+        focinho: [10.5, 28.5, 2.3], chanfro: [[15, 19], [10, 27]], estrela: [15, 20],
+        pernas: [{ r: [19, 41, 24, 60], tras: false, longe: false, baixo: 51, alto: 46 },
+          { r: [25, 41, 29, 60], tras: false, longe: false, baixo: 52, alto: 46 },
+          { r: [37, 41, 41, 56], tras: true, longe: true, baixo: 48, alto: 44 },
+          { r: [42, 41, 47, 56], tras: true, longe: true, baixo: 49, alto: 44 }],
+        pampa: [[24, 19, 22, 40, 3.6], [44, 16, 42, 37, 3.6]], manta: [45, 25, 7, 6], oveiro: [[41, 31, 5, 3.5], [22, 29, 3, 3.5]], salpico: 35,
+        olho: [17, 21, 17, 22]
+      },
+      costas: {
+        joquei: { pele: [[28, 4, 36, 13]] },
+        cabeca: [[43, 4], [52, 4], [55, 15], [55, 21], [47, 22], [43, 16]],
+        pernas: [{ r: [17, 44, 21, 59], tras: true, longe: false, baixo: 52, alto: 47 },
+          { r: [22, 44, 27, 61], tras: true, longe: false, baixo: 53, alto: 48 },
+          { r: [36, 40, 39, 56], tras: false, longe: true, baixo: 50, alto: 45 },
+          { r: [40, 40, 46, 57], tras: false, longe: true, baixo: 51, alto: 45 }],
+        pampa: [[26, 18.5, 24, 38.5, 4.2], [45, 18, 43, 37, 2.4]], manta: [26, 28, 9, 6], oveiro: [[28, 34, 6, 3.5], [44, 27, 2.5, 4]], salpico: 38
+      }
+    },
+    'esguio-lisa': {
+      frente: {
+        joquei: { pele: [[28, 9, 34, 12]], seda: [[27, 4, 38, 20]], sedaCrina: [[29, 21, 42, 32]] },
+        cabeca: [[13, 12], [21, 12], [22, 20], [20, 25], [18, 28], [17, 31], [11, 30], [11, 23], [13, 17]],
+        focinho: [13.5, 27, 2.2], chanfro: [[17, 18], [13, 26]], estrela: [17, 19],
+        pernas: [{ r: [21, 40, 25, 60], tras: false, longe: false, baixo: 49, alto: 44 },
+          { r: [26, 40, 31, 60], tras: false, longe: false, baixo: 49, alto: 44 },
+          { r: [39, 39, 47, 58], tras: true, longe: true, baixo: 46, alto: 42 }],
+        pampa: [[26, 20, 24, 39, 3], [43, 15, 41, 34, 3]], manta: [44, 24, 6, 5], oveiro: [[40, 30, 4, 3], [24, 30, 2.5, 3]], salpico: 34,
+        olho: [19, 20, 19, 21]
+      },
+      costas: {
+        joquei: { seda: [[25, 4, 35, 22]], sedaCrina: [[30, 25, 38, 32]] },
+        cabeca: [[42, 4], [49, 4], [52, 13], [53, 20], [46, 22], [41, 15]],
+        pernas: [{ r: [17, 46, 25, 60], tras: true, longe: false, baixo: 51, alto: 47 },
+          { r: [32, 39, 36, 57], tras: true, longe: false, baixo: 47, alto: 43 },
+          { r: [38, 38, 43, 57], tras: false, longe: true, baixo: 47, alto: 43 }],
+        pampa: [[25, 20, 23, 39, 4.2], [41, 17, 39, 36, 2]], manta: [25, 29, 9, 5.5], oveiro: [[26, 35, 6, 3.5], [40, 26, 2, 4]], salpico: 38,
+      }
+    },
+    'robusto-lisa': {
+      frente: {
+        joquei: { pele: [[23, 4, 34, 13]] },
+        cabeca: [[10, 9], [18, 10], [19, 18], [21, 25], [18, 28], [15, 29], [14, 33], [6, 31], [6, 23], [9, 17]],
+        focinho: [9.5, 28, 2.4], chanfro: [[14, 18], [9, 26]], estrela: [14, 19],
+        pernas: [{ r: [20, 42, 30, 60], tras: false, longe: false, baixo: 50, alto: 45 },
+          { r: [38, 42, 48, 58], tras: true, longe: true, baixo: 45, alto: 42 }],
+        pampa: [[25, 20, 23, 41, 3.6], [45, 16, 43, 37, 3.6]], manta: [46, 24, 7, 5], oveiro: [[43, 31, 5, 3.5], [23, 31, 3, 3.5]], salpico: 36,
+        olho: [16, 21, 16, 22]
+      },
+      costas: {
+        joquei: { pele: [[28, 4, 36, 12]] },
+        cabeca: [[45, 3], [53, 4], [57, 14], [57, 21], [49, 22], [44, 15]],
+        pernas: [{ r: [18, 46, 26, 61], tras: true, longe: false, baixo: 52, alto: 48 },
+          { r: [34, 42, 44, 58], tras: false, longe: true, baixo: 47, alto: 43 }],
+        pampa: [[26, 19, 24, 40, 4.8], [43, 17, 41, 36, 2]], manta: [25, 29, 10, 6], oveiro: [[28, 36, 7, 4], [42, 26, 2, 4]], salpico: 39
+      }
+    }
+  };
+  var VISTA_LADO = 64;       // o lado das vistas (arte-desafio-moldes.mjs)
+  var VISTA_TOM_LONGE = 1;   // a perna de lá nas vistas: 1 tom abaixo (no perfil são 2; aqui as pernas ficam a 1 px uma da outra)
+  var VISTA_RODAS = { passo: 6, tremor: 1 };      // as rodas do tordilho rodado: mais juntas que as pintas pedem (7 lia-se pouco no celular)
+  var VISTA_PINTAS = { passo: 5, tremor: 1.2 };   // a grade das pintas do leopardo e da manta (versão A da prévia)
+  var vistaRegioes = {};
+  // a tabela de uma vista posta no quadro do molde (somado o deslocamento); null sem tabela
+  function regiaoVista(molde, vista, dx, dy) {
+    var T = VISTAS[molde] && VISTAS[molde][vista];
+    if (!T) return null;
+    var k = molde + '|' + vista + '|' + dx + '|' + dy, R = vistaRegioes[k];
+    if (R) return R;
+    var pt = function (p) { return [p[0] + dx, p[1] + dy]; }, el = function (e) { return [e[0] + dx, e[1] + dy, e[2], e[3]]; };
+    R = { cabeca: T.cabeca.map(pt), focinho: T.focinho ? [T.focinho[0] + dx, T.focinho[1] + dy, T.focinho[2]] : null,
+      chanfro: T.chanfro ? T.chanfro.map(pt) : null, estrela: T.estrela ? pt(T.estrela) : null,
+      pernas: T.pernas.map(function (p) { return { r: [p.r[0] + dx, p.r[1] + dy, p.r[2] + dx, p.r[3] + dy], tras: p.tras, longe: p.longe, baixo: p.baixo + dy, alto: p.alto + dy }; }),
+      pampa: T.pampa.map(function (f) { return [f[0] + dx, f[1] + dy, f[2] + dx, f[3] + dy, f[4]]; }), manta: el(T.manta), oveiro: T.oveiro.map(el), salpico: T.salpico + dy };
+    vistaRegioes[k] = R;
+    return R;
+  }
+  function naCaixa(c, x, y) { return x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]; }
+  function noPoligono(P, x, y) {
+    var d = false, px = x + 0.5, py = y + 0.5;
+    for (var a = 0, b = P.length - 1; a < P.length; b = a++) {
+      var xa = P[a][0] + 0.5, ya = P[a][1] + 0.5, xb = P[b][0] + 0.5, yb = P[b][1] + 0.5;
+      if ((ya > py) !== (yb > py) && px < (xb - xa) * (py - ya) / (yb - ya) + xa) d = !d;
+    }
+    return d;
+  }
+  // as partes de uma vista, por lugar (o papel do pixel não entra): 1 tronco (com o pescoço) · 2 cabeça · 10 + k = a
+  // perna k da tabela. A caixa das orelhas da âncora (com 1 px de folga à esquerda: o gesto da orelha anda 1 px) é cabeça.
+  // Só depende do molde, da vista e da âncora: o mapa fica guardado com a região e é preenchido aos poucos, só nos
+  // lugares que algum quadro pede (0 = ainda não calculado) — parteVista.
+  function partesVista(w, h, R, ancora) {
+    var o = ancora && ancora.orelhas, ko = (o ? o.join(',') : '') + '|' + w + '|' + h;
+    if (!R.partes || R.partesDe !== ko) { R.partes = new Uint8Array(w * h); R.partesDe = ko; R.orelhas = o || null; }
+    return R.partes;
+  }
+  function parteVista(R, PX, i, x, y) {
+    var v = PX[i];
+    if (v) return v;
+    var o = R.orelhas;
+    v = 1;
+    if (noPoligono(R.cabeca, x, y) || (o && x >= o[0] - 1 && x < o[2] && y >= o[1] && y < o[3])) v = 2;
+    for (var k = 0; v === 1 && k < R.pernas.length; k++) if (naCaixa(R.pernas[k].r, x, y)) v = 10 + k;
+    return (PX[i] = v);
+  }
+  // elipse de borda recortada (2 ondas lentas presas à semente): desenho, não ruído
+  function naElipse(e, x, y, f1, f2, esc) {
+    var dx = (x + 0.5 - e[0]) / (e[2] * esc), dy = (y + 0.5 - e[1]) / (e[3] * esc), r = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
+    return r <= 1 + 0.16 * Math.sin(2 * a + f1) + 0.10 * Math.sin(3 * a + f2);
+  }
+  // faixa do pampa: a até meia-largura do eixo (xa, ya)–(xb, yb), com a borda em onda lenta ao longo do eixo
+  function naFaixa(f, x, y, f1, esc) {
+    var ax = f[0] + 0.5, ay = f[1] + 0.5, bx = f[2] + 0.5, by = f[3] + 0.5, px = x + 0.5, py = y + 0.5;
+    var ux = bx - ax, uy = by - ay, L2 = ux * ux + uy * uy, t = L2 ? ((px - ax) * ux + (py - ay) * uy) / L2 : 0;
+    if (t < 0) return false;                       // acima do começo não há faixa (o começo fica acima do dorso)
+    var tt = t > 1 ? 1 : t, qx = ax + ux * tt - px, qy = ay + uy * tt - py, d = Math.sqrt(qx * qx + qy * qy), s = Math.sqrt(L2) * t;
+    var lado = (px - ax) * uy - (py - ay) * ux > 0 ? 1 : -1;
+    return d <= f[4] * esc + 0.9 * Math.sin(s * 0.55 + f1 + lado * 1.3) + 0.45 * Math.sin(s * 1.3 + f1 * 2);
+  }
+  /**
+   * A camada das marcas numa vista de frente ou de costas (cena do desafio).
+   * dados = { vista: 'frente' | 'costas', molde, dx, dy (onde a vista de 64 entra no quadro), ref (o mapa parado da vista:
+   * as pintas e as rodas são escolhidas nele e só recortadas no quadro do idle, para não piscarem com a respiração) }.
+   * opc = { sb (o mapa sombreado, para o tom do branco), pelagem (a receita genética: pontas e rodas) }.
+   * Regras: leopardo = corpo, cabeça e pernas brancos com pintas inteiras (FORMAS_PINTA) no tronco e no alto das pernas;
+   * manta = elipse na garupa com pintas; pampa = faixas que cruzam o dorso; oveiro = malhas no flanco e cara branca;
+   * salpico = barriga e pernas brancas e cara branca; rosilho = tronco e alto das pernas na rampa do ruão, cabeça e
+   * canelas na cor de base (como no perfil); pontas (a receita) nas canelas; rodas do tordilho rodado (FORMAS_RODA) no
+   * tronco, 1 degrau acima da pelagem; calçados por perna (1 e 3 só as de trás); a perna de longe 1 tom abaixo;
+   * o tom do branco segue a sombra do molde, sem o pontilhado (moda 3 × 3). Mesmos códigos da camadaPelagem.
+   */
+  // A parte fixa de um cavalo numa vista (não muda com o estado do idle): o branco pela geometria em cada lugar (geo: 0 =
+  // ainda não calculado, 1 = pelagem, 2 = branco; preenchido só onde algum quadro tem pelagem — brancoVista), e as pintas e
+  // as rodas escolhidas no mapa parado. Guardada por molde, vista, marcas, semente e rodas (os
+  // últimos VISTA_FIXOS_MAX): a cena aquece até 64 estados do idle por cavalo, e refazer isto a cada estado custava
+  // ~0,6 ms por estado (a troca "Desafiar → cena" passava do teto da fluidez). vistaContas: quantas vezes cada parte rodou.
+  var vistaFixos = new Map(), VISTA_FIXOS_MAX = 16, vistaContas = { fixos: 0, camadas: 0 }; var vistaRasc = null;
+  // limpeza do branco: o pixel branco sem vizinho branco e o furo de 1 px (pelagem cercada de branco)
+  function limpaVista(m, I, w, n, x0, y0, x1, y1) {
+    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+      var j = y * w + x, v = I[j];
+      if (v !== 2 && v !== 3) continue;
+      var nb = 0, nc = 0, t;
+      t = j - 1; if (t >= 0 && (I[t] === 2 || I[t] === 3)) { if (m[t]) nb++; else nc++; }
+      t = j + 1; if (t < n && (I[t] === 2 || I[t] === 3)) { if (m[t]) nb++; else nc++; }
+      t = j - w; if (t >= 0 && (I[t] === 2 || I[t] === 3)) { if (m[t]) nb++; else nc++; }
+      t = j + w; if (t < n && (I[t] === 2 || I[t] === 3)) { if (m[t]) nb++; else nc++; }
+      if (m[j] && !nb && nc) m[j] = 0; else if (!m[j] && !nc && nb >= 2) m[j] = 1;
+    }
+  }
+  function fixosVista(w, h, ancora, R, PX, cara, patas, corpo, semente, comRodas, dados, ref, x0, y0, x1, y1) {
+    var ch = dados.molde + '|' + dados.vista + '|' + (dados.dx | 0) + '|' + (dados.dy | 0) + '|' + w + '|' + h + '|' + cara + '|' + patas + '|' + corpo + '|' + semente + '|' + (comRodas ? 1 : 0);
+    var F = vistaFixos.get(ch);
+    if (F && F.ref === ref && F.partes === PX) return F;
+    vistaContas.fixos++;
+    var n = w * h, i, x, y;
+    var caraBranca = cara === 'malacara' || corpo === 'oveiro' || corpo === 'salpico';
+    var rng = S.mulberry32(S.hash2(semente, dados.vista === 'frente' ? 0x56465245 : 0x56434F53));
+    var f1 = rng() * 6.283, f2 = rng() * 6.283, esc = 0.9 + rng() * 0.25, dxs = Math.round((rng() - 0.5) * 3), dys = Math.round((rng() - 0.5) * 2);
+    var g1 = rng() * 6.283, g2 = rng() * 6.283;
+    void dys;
+    var niv = patas === 1 || patas === 2 ? 'baixo' : patas >= 3 ? 'alto' : null, soTras = patas === 1 || patas === 3;
+    // ---- o branco (0/1) pela geometria: vale para qualquer mapa (o parado e o do idle)
+    function brancoEm(parte, x, y) {
+      var perna = parte >= 10 ? R.pernas[parte - 10] : null;
+      if (perna) {
+        if (corpo === 'salpico' || corpo === 'leopardo') return 1;
+        if (niv && (!soTras || perna.tras) && y >= perna[niv]) return 1;
+        return 0;
+      }
+      if (parte === 2) {
+        if (corpo === 'leopardo') return 1;
+        if (!R.chanfro) return 0;   // de costas a cara não aparece
+        if (caraBranca) return 1;
+        var c = R.chanfro, d2 = distSegmento2(x + 0.5, y + 0.5, c[0][0] + 0.5, c[0][1] + 0.5, c[1][0] + 0.5, c[1][1] + 0.5);
+        if (cara === 'frente') return d2 <= 2.9 ? 1 : 0;
+        if (cara === 'listra') return d2 <= 0.7 ? 1 : 0;
+        if (cara === 'estrela') { var ex = x - R.estrela[0], ey = y - R.estrela[1]; return (ex === 0 && (ey === 0 || ey === 1)) || (ex === 1 && ey === 0) ? 1 : 0; }   // 3 px em L, nunca a cruz
+        return 0;
+      }
+      // tronco e pescoço
+      if (corpo === 'leopardo') return 1;
+      if (corpo === 'malhado') { for (var a = 0; a < R.pampa.length; a++) if (naFaixa(R.pampa[a], x - dxs, y, f1 + a * 2.1, esc)) return 1; return 0; }
+      if (corpo === 'pintado') return naElipse(R.manta, x, y, f1, f2, 0.95 + (esc - 0.9) * 0.4) ? 1 : 0;
+      if (corpo === 'oveiro') { for (var b = 0; b < R.oveiro.length; b++) if (naElipse(R.oveiro[b], x - dxs, y, g1 + b * 2, g2 + b, esc)) return 1; return 0; }
+      if (corpo === 'salpico') return y >= R.salpico + Math.round(1.2 * Math.sin(x * 0.9 + g1)) ? 1 : 0;
+      return 0;
+    }
+    var geo = new Uint8Array(n);
+    var temBranco = corpo !== 'liso' && corpo !== 'ruao' || !!niv || (cara !== 'nenhuma' && !!R.chanfro);
+    function brancoVista(i, x, y) { var g = geo[i]; if (!g) g = geo[i] = temBranco && brancoEm(parteVista(R, PX, i, x, y), x, y) ? 2 : 1; return g === 2; }
+    // ---- pintas (leopardo e manta) e rodas (rodado): escolhidas no mapa parado, inteiras, a 1 px da borda e das outras
+    function carimbos(zona, lista, passo, tremor) {
+      var m = new Uint8Array(n), bb = ancora && ancora.bbox ? ancora.bbox : { x: 0, y: 0, w: w, h: h }, r2 = S.mulberry32(S.hash2(semente, 0x50494E54)), lin = 0, tem = false;
+      for (var gy = bb.y + 2; gy < bb.y + bb.h; gy += passo, lin++) for (var gx = bb.x + 2 + (lin % 2 ? passo / 2 : 0); gx < bb.x + bb.w; gx += passo) {
+        var cx = Math.round(gx + (r2() - 0.5) * 2 * tremor), cy = Math.round(gy + (r2() - 0.5) * 2 * tremor), Fm = lista[Math.floor(r2() * lista.length)], ok = true;
+        for (var a = 0; a < Fm.length && ok; a++) {
+          var px = cx + Fm[a][0], py = cy + Fm[a][1];
+          if (px < 1 || py < 1 || px >= w - 1 || py >= h - 1) { ok = false; break; }
+          for (var oy = -1; oy <= 1 && ok; oy++) for (var ox = -1; ox <= 1; ox++) {
+            var t = (py + oy) * w + px + ox;
+            if (m[t] || (!(ox && oy) && !zona[t])) { ok = false; break; }   // encosta em outra pinta, ou sai da zona (em cruz)
+          }
+        }
+        if (ok) { tem = true; for (a = 0; a < Fm.length; a++) m[(cy + Fm[a][1]) * w + cx + Fm[a][0]] = 1; }
+      }
+      return tem ? m : null;
+    }
+    var pinta = null, roda = null, zona, comPintas = corpo === 'leopardo' || corpo === 'pintado', comRoda = comRodas && corpo !== 'ruao' && corpo !== 'leopardo';
+    if (comPintas || comRoda) {
+      // o branco do mapa parado, já limpo (como o de um quadro): as zonas das pintas e das rodas saem dele
+      var br0 = new Uint8Array(n);
+      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { i = y * w + x; if (pelagem(ref[i]) && brancoVista(i, x, y)) br0[i] = 1; }
+      limpaVista(br0, ref, w, n, x0, y0, x1, y1);
+      if (comPintas) {
+        zona = new Uint8Array(n);
+        for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { i = y * w + x; if (br0[i] && pelagem(ref[i]) && (PX[i] === 1 || (corpo === 'leopardo' && PX[i] >= 10 && y < R.pernas[PX[i] - 10].alto))) zona[i] = 1; }
+        pinta = carimbos(zona, FORMAS_PINTA, VISTA_PINTAS.passo, VISTA_PINTAS.tremor);
+      }
+      if (comRoda) {
+        zona = new Uint8Array(n);
+        for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { i = y * w + x; if (pelagem(ref[i]) && !br0[i] && parteVista(R, PX, i, x, y) === 1) zona[i] = 1; }
+        roda = carimbos(zona, FORMAS_RODA, VISTA_RODAS.passo, VISTA_RODAS.tremor);
+      }
+    }
+    F = { ref: ref, partes: PX, branco: brancoVista, temBranco: temBranco, pinta: pinta, roda: roda, niv: niv, soTras: soTras, caraBranca: caraBranca };
+    while (vistaFixos.size >= VISTA_FIXOS_MAX) vistaFixos.delete(vistaFixos.keys().next().value);
+    vistaFixos.set(ch, F);
+    return F;
+  }
+  function camadaVista(idx, w, h, ancora, marcas, semente, dados, opc) {
+    var n = w * h, out = new Uint8Array(n);
+    var R = dados ? regiaoVista(dados.molde, dados.vista, dados.dx | 0, dados.dy | 0) : null;
+    if (!marcas || !R) return out;
+    opc = opc || {};
+    vistaContas.camadas++;
+    var MG = G.MARCAS, i, k, x, y;
+    var cara = emLista(MG.cara, marcas.cara) ? marcas.cara : 'nenhuma';
+    var patas = emLista(MG.patas, marcas.patas) ? marcas.patas : 0;
+    var corpo = emLista(MG.corpo, marcas.corpo) ? marcas.corpo : 'liso';
+    var sb = opc.sb || idx, ref = dados.ref && dados.ref.length === n ? dados.ref : idx;
+    var pel = opc.pelagem && typeof opc.pelagem === 'object' ? opc.pelagem : null;
+    var pontasAlto = pel && pel.pontas && typeof pel.pontas.alto === 'number' ? pel.pontas.alto : null, comRodas = !!(pel && pel.rodado);
+    semente = semente >>> 0;
+    // a caixa da vista no quadro (64 × 64 a partir de dx, dy): fora dela não há cavalo
+    var x0 = Math.max(0, dados.dx | 0), y0 = Math.max(0, dados.dy | 0), x1 = Math.min(w, (dados.dx | 0) + VISTA_LADO), y1 = Math.min(h, (dados.dy | 0) + VISTA_LADO);
+    var PX = partesVista(w, h, R, ancora);
+    var F = fixosVista(w, h, ancora, R, PX, cara, patas, corpo, semente, comRodas, dados, ref, x0, y0, x1, y1);
+    var branco = F.branco, pinta = F.pinta, roda = F.roda, niv = F.niv, soTras = F.soTras, caraBranca = F.caraBranca, v;
+    // ---- o branco deste quadro: o da geometria nos pixels de pelagem, e a limpeza
+    // (br, tom, de, fila e marca são rascunhos do módulo, zerados a cada chamada: nada disso sai daqui)
+    var br = null;
+    if (F.temBranco) {
+      if (!vistaRasc || vistaRasc.n !== n) vistaRasc = { n: n, br: new Uint8Array(n), tom: new Uint8Array(n), de: new Uint8Array(n), marca: new Uint8Array(n), fila: new Int32Array(n), prox: new Int32Array(n), muda: new Int32Array(n) };
+      br = vistaRasc.br; br.fill(0);
+      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { i = y * w + x; v = idx[i]; if ((v === 2 || v === 3) && branco(i, x, y)) br[i] = 1; }
+      limpaVista(br, idx, w, n, x0, y0, x1, y1);
+    }
+    // ---- o tom do branco: a sombra do molde sem o pontilhado do 3D — a moda dos tons em 3 × 3, só entre pixels brancos
+    // da mesma perna, ou do corpo (tronco e cabeça juntos); empate: fica o tom do pixel. Até 4 passadas: cada uma tira o
+    // que a anterior deixou solto. (tom e de guardam tom + 1; 0 = sem branco.) Da 2ª passada em diante só se revê quem
+    // tem um vizinho que mudou na anterior: para os outros a conta daria o mesmo.
+    var tom = null;
+    if (br) {
+      tom = vistaRasc.tom; tom.fill(0);
+      var de = vistaRasc.de, marca = vistaRasc.marca, fila = vistaRasc.fila, prox = vistaRasc.prox, muda = vistaRasc.muda, nf = 0, nm, np, troca;
+      var c0, c1, c2, q, cl, t, o, ox, oy, f, melhor, cm, xa, xb, ya, yb, yy;
+      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { i = y * w + x; if (br[i]) { v = sb[i]; tom[i] = v === 3 ? 2 : v === 17 ? 3 : 1; fila[nf++] = i; } }
+      de.set(tom); marca.fill(0);
+      for (var passada = 1; nf && passada <= 4; passada++) {
+        nm = 0;
+        for (f = 0; f < nf; f++) {
+          i = fila[f]; o = de[i]; x = i % w; y = (i - x) / w;
+          cl = PX[i] >= 10 ? PX[i] : 1; c0 = c1 = c2 = 0;
+          xa = x > 0 ? -1 : 0; xb = x < w - 1 ? 1 : 0; ya = y > 0 ? -1 : 0; yb = y < h - 1 ? 1 : 0;
+          for (oy = ya; oy <= yb; oy++) for (ox = xa; ox <= xb; ox++) {
+            q = i + oy * w + ox; t = de[q];
+            if (t && (PX[q] >= 10 ? PX[q] : 1) === cl) { if (t === 1) c0++; else if (t === 2) c1++; else c2++; }
+          }
+          melhor = o; cm = o === 1 ? c0 : o === 2 ? c1 : c2;
+          if (c0 > cm) { melhor = 1; cm = c0; }
+          if (c1 > cm) { melhor = 2; cm = c1; }
+          if (c2 > cm) { melhor = 3; cm = c2; }
+          if (melhor !== o) { tom[i] = melhor; muda[nm++] = i; }
+        }
+        // a fila da próxima passada: os brancos em volta de quem mudou
+        np = 0;
+        for (f = 0; f < nm; f++) {
+          i = muda[f]; x = i % w; y = (i - x) / w;
+          for (oy = -1; oy <= 1; oy++) { yy = y + oy; if (yy < 0 || yy >= h) continue; for (ox = -1; ox <= 1; ox++) { if (x + ox < 0 || x + ox >= w) continue; q = i + oy * w + ox; if (br[q] && marca[q] !== passada) { marca[q] = passada; prox[np++] = q; } } }
+        }
+        for (f = 0; f < nm; f++) de[muda[f]] = tom[muda[f]];
+        troca = fila; fila = prox; prox = troca; nf = np;
+      }
+    }
+    // ---- saída
+    var fo = R.focinho, ruao = corpo === 'ruao', nv, perna, pt;
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      i = y * w + x; v = idx[i];
+      if (v !== 2 && v !== 3) continue;
+      pt = PX[i] || parteVista(R, PX, i, x, y); perna = pt >= 10 ? R.pernas[pt - 10] : null;
+      if (br && br[i]) {
+        if (pinta && pinta[i]) continue;   // a pinta fica na cor da pelagem
+        if (pt === 2 && fo && (corpo === 'leopardo' || caraBranca) && (x + 0.5 - fo[0]) * (x + 0.5 - fo[0]) + (y + 0.5 - fo[1]) * (y + 0.5 - fo[1]) <= fo[2] * fo[2]) {
+          out[i] = caraBranca ? PELAGEM_COD.focinhoRosa : PELAGEM_COD.focinho; continue;
+        }
+        k = tom[i] - 1 + (perna && perna.longe ? VISTA_TOM_LONGE : 0);
+        // a borda de baixo da malha (o vizinho de baixo é pelagem sem branco) desce 1 tom
+        if (!perna && i + w < n && (idx[i + w] === 2 || idx[i + w] === 3) && !br[i + w]) k++;
+        out[i] = PELAGEM_COD.branco + Math.min(3, k);
+        continue;
+      }
+      v = sb[i]; nv = v === 16 ? 0 : v === 2 ? 1 : v === 3 ? 2 : v === 17 ? 3 : -1;
+      if (nv < 0) continue;
+      if (pontasAlto !== null && perna && y >= (pontasAlto >= 0.2 ? perna.alto : perna.baixo) && !(niv === 'alto' && (!soTras || perna.tras))) { out[i] = PELAGEM_COD.pontas + nv; continue; }
+      if (ruao && (pt === 1 || (perna && y < perna.alto))) { out[i] = PELAGEM_COD.ruao + nv; continue; }
+      if (roda && roda[i]) out[i] = PELAGEM_COD.rodado + nv;
+    }
+    return out;
+  }
+
   var Marcas = {
     LIMITES: LIMITES,
     N_FAISCAS: N_FAISCAS,
@@ -1614,7 +1956,9 @@
     // pelagens, onda 2: leopardo, oveiro (frame), salpico (splash) e a malacara
     OVEIROS: OVEIROS, SALPICOS: SALPICOS, LEOPARDO: LEOPARDO, FOCINHO_ROSA: FOCINHO_ROSA, oveiroDe: oveiroDe, salpicoDe: salpicoDe, leopardoDe: leopardoDe,
     // pintas irregulares e borda suave (2026-12-07)
-    BORDA_SUAVE: BORDA_SUAVE, carimboDe: carimboDe
+    BORDA_SUAVE: BORDA_SUAVE, carimboDe: carimboDe,
+    // marcas nas vistas de frente e de costas (cena do desafio; 2026-12-09)
+    VISTAS: VISTAS, VISTA_TOM_LONGE: VISTA_TOM_LONGE, VISTA_PINTAS: VISTA_PINTAS, VISTA_RODAS: VISTA_RODAS, camadaVista: camadaVista, vistaContas: vistaContas
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Marcas;

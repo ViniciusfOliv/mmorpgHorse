@@ -3412,6 +3412,47 @@ test('as âncoras das vistas: dentro da caixa do cavalo, com as peças do idle c
     assert.strictEqual('cauda' in A, v === 'costas', `${ch} ${v}: cauda só nas costas`);
   }
 });
+// 2026-12-09 (marcas nas vistas): nos 3 moldes ligados, o Meshy entregou pedaços do jóquei com papel de cavalo (o rosto e a
+// nuca como pelagem; no esguio, o tronco como pelagem e as pernas como crina), as orelhas caíam no jóquei e não havia olho.
+// A tabela Marcas.VISTAS diz onde; o arte-desafio-ancoras.mjs e o arte-desafio-moldes.mjs a leem e gravam os PNGs e o JSON.
+test('vistas dos 3 moldes ligados: o jóquei com a seda e a pele dele (nada de pelagem nem de crina nas caixas do jóquei)', () => {
+  const T = Mc().VISTAS;
+  assert.ok(T, 'Marcas.VISTAS');
+  for (const p of ['esguio', 'padrao', 'robusto']) for (const v of ['frente', 'costas']) {
+    const ch = `${p}-lisa`, R = T[ch][v], d = decodePng(fs.readFileSync(path.join(DV, `vista-${ch}-${v}.png`)));
+    const papel = (x, y) => Math.round(d.rgba[(y * 64 + x) * 4] / 25);
+    const cada = (lista, f) => (lista || []).forEach((c) => { for (let y = c[1]; y <= c[3]; y++) for (let x = c[0]; x <= c[2]; x++) f(x, y); });
+    let seda = 0, pele = 0;
+    cada(R.joquei.pele, (x, y) => { assert.ok(![2, 3].includes(papel(x, y)), `${ch} ${v}: pelagem no rosto do jóquei em ${x},${y}`); if (papel(x, y) === 8) pele++; });
+    cada(R.joquei.seda, (x, y) => { assert.ok(![2, 3].includes(papel(x, y)), `${ch} ${v}: pelagem no tronco do jóquei em ${x},${y}`); if (papel(x, y) === 7) seda++; });
+    cada(R.joquei.sedaCrina, (x, y) => assert.ok(![4, 5].includes(papel(x, y)), `${ch} ${v}: crina na perna do jóquei em ${x},${y}`));
+    if (R.joquei.pele) assert.ok(pele >= 3, `${ch} ${v}: só ${pele} px de pele`);
+    if (p === 'esguio') assert.ok(seda >= 60, `${ch} ${v}: só ${seda} px de seda no tronco do jóquei`);
+  }
+});
+test('vistas dos 3 moldes ligados: as orelhas são as do cavalo (na cabeça, fora do jóquei) e, de frente, o olho tem 1 × 2 px de contorno dentro da cabeça', () => {
+  const T = Mc().VISTAS, V = JSON.parse(fs.readFileSync(path.join(DV, 'vistas-3d.json'), 'utf8')).moldes;
+  const noPol = (P, x, y) => { let dd = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const xa = P[a][0] + 0.5, ya = P[a][1] + 0.5, xb = P[b][0] + 0.5, yb = P[b][1] + 0.5; if ((ya > y + 0.5) !== (yb > y + 0.5) && x + 0.5 < (xb - xa) * (y + 0.5 - ya) / (yb - ya) + xa) dd = !dd; } return dd; };
+  for (const p of ['esguio', 'padrao', 'robusto']) for (const v of ['frente', 'costas']) {
+    const ch = `${p}-lisa`, R = T[ch][v], A = V[ch][v], d = decodePng(fs.readFileSync(path.join(DV, `vista-${ch}-${v}.png`)));
+    const papel = (x, y) => Math.round(d.rgba[(y * 64 + x) * 4] / 25), o = A.orelhas;
+    assert.ok(o && o[2] - o[0] >= 3 && o[2] - o[0] <= 8 && o[3] - o[1] >= 2 && o[3] - o[1] <= 4, `${ch} ${v}: caixa das orelhas ${JSON.stringify(o)}`);
+    let pelo = 0, naCabeca = 0;
+    for (let y = o[1]; y < o[3]; y++) for (let x = o[0]; x < o[2]; x++) {
+      for (const k of ['pele', 'seda', 'sedaCrina']) for (const c of R.joquei[k] || []) assert.ok(!(x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]), `${ch} ${v}: orelhas em cima do jóquei (${x},${y})`);
+      if (papel(x, y) === 2 || papel(x, y) === 3) { pelo++; if (noPol(R.cabeca, x, y) || noPol(R.cabeca, x, y + 1) || noPol(R.cabeca, x, y + 2)) naCabeca++; }
+    }
+    assert.ok(pelo >= 4 && naCabeca >= pelo - 2, `${ch} ${v}: ${pelo} px de pelo nas orelhas, ${naCabeca} na cabeça`);
+    if (v === 'costas') { assert.deepStrictEqual(A.olho, [], `${ch} costas: de costas não há olho`); continue; }
+    assert.ok(A.olho.length === 4 && A.olho[0] === A.olho[2] && A.olho[3] === A.olho[1] + 1, `${ch} frente: olho ${JSON.stringify(A.olho)} (esperado 1 × 2)`);
+    for (let k = 0; k < 4; k += 2) {
+      assert.strictEqual(papel(A.olho[k], A.olho[k + 1]), 1, `${ch} frente: o olho em ${A.olho[k]},${A.olho[k + 1]} não é contorno`);
+      assert.ok(noPol(R.cabeca, A.olho[k], A.olho[k + 1]), `${ch} frente: olho fora da cabeça`);
+    }
+    // o olho fica dentro da cabeça, não na silhueta: nada vazio em volta dele
+    for (let k = 0; k < 4; k += 2) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) assert.ok(papel(A.olho[k] + a, A.olho[k + 1] + b) > 0, `${ch} frente: olho na borda da cabeça`);
+  }
+});
 await testA('o lerMoldes junta as vistas nos 12 estilos, e com uma faltando não junta nenhuma (com aviso)', async () => {
   const PROTO = path.join(DIR, '..', '..'), av = [];
   const T = await lerMoldesVistas(PROTO, av, 'assets/pixellab');   // os 12 de 64 (a regra das vistas vale para qualquer pasta)

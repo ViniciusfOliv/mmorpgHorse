@@ -316,6 +316,15 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   regrava-se o dado (`node prototype/tools/pelagem-dados.mjs`). Não se retoca o PNG do molde para isso.
 - **Custo.** O mapa do corpo é calculado uma vez por molde e quadro; o molde pintado, uma vez por cavalo e quadro
   (§9: nada disso roda por quadro de tela).
+- **Vistas de frente e de costas (cena do desafio; 2026-12-09).** As vistas do Meshy (64 × 64) não têm esqueleto: as
+  marcas entram por uma **máscara por região feita à mão**, por molde e por vista (`Marcas.VISTAS` e
+  `Marcas.camadaVista`; só os 3 moldes ligados têm tabela), com os mesmos códigos e as mesmas cores do perfil. Pintas
+  inteiras de `FORMAS_PINTA` em grade de 5 px, escolhidas no mapa parado (não piscam com o idle); pampa em **faixas que
+  cruzam o dorso**; rosilho como no perfil (cabeça e canelas na cor de base); calçados por perna, com a perna de longe
+  **1 tom** abaixo (no perfil são 2); o tom do branco segue a sombra do molde **sem o pontilhado do 3D** (moda 3 × 3);
+  rodas do rodado em grade de 6 px; estrela de 3 px em L; de costas a cara não aparece. O jóquei (seda e pele), o olho
+  (1 × 2 px, só de frente) e as orelhas dessas vistas saem da mesma tabela, por ferramenta
+  (`arte-desafio-ancoras.mjs` e depois `arte-desafio-moldes.mjs`): não se retoca o PNG da vista à mão.
 
 ## 4. Perspectiva e luz
 
@@ -749,6 +758,15 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   regrava-se o dado (`node prototype/tools/pelagem-dados.mjs`). Não se retoca o PNG do molde para isso.
 - **Custo.** O mapa do corpo é calculado uma vez por molde e quadro; o molde pintado, uma vez por cavalo e quadro
   (§9: nada disso roda por quadro de tela).
+- **Vistas de frente e de costas (cena do desafio; 2026-12-09).** As vistas do Meshy (64 × 64) não têm esqueleto: as
+  marcas entram por uma **máscara por região feita à mão**, por molde e por vista (`Marcas.VISTAS` e
+  `Marcas.camadaVista`; só os 3 moldes ligados têm tabela), com os mesmos códigos e as mesmas cores do perfil. Pintas
+  inteiras de `FORMAS_PINTA` em grade de 5 px, escolhidas no mapa parado (não piscam com o idle); pampa em **faixas que
+  cruzam o dorso**; rosilho como no perfil (cabeça e canelas na cor de base); calçados por perna, com a perna de longe
+  **1 tom** abaixo (no perfil são 2); o tom do branco segue a sombra do molde **sem o pontilhado do 3D** (moda 3 × 3);
+  rodas do rodado em grade de 6 px; estrela de 3 px em L; de costas a cara não aparece. O jóquei (seda e pele), o olho
+  (1 × 2 px, só de frente) e as orelhas dessas vistas saem da mesma tabela, por ferramenta
+  (`arte-desafio-ancoras.mjs` e depois `arte-desafio-moldes.mjs`): não se retoca o PNG da vista à mão.
 
 ## 4. Perspectiva e luz
 

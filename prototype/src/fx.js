@@ -964,7 +964,7 @@
   // Foto de chegada (decisão do Vinicius, 2026-12-08: versão C híbrida). apertada: a diferença (s) abaixo da qual a
   // chegada é "no lance" (a foto abre primeiro e ganha a linha vermelha no focinho do 1º); congelaS: o máximo que a
   // corrida assistida fica parada no clique; linha: onde fica a linha de chegada na foto (fração da largura)
-  var FOTO_CHEGADA = { apertada: 0.10, congelaS: 0.4, linha: 0.62 };
+  var FOTO_CHEGADA = { apertada: 0.10, congelaS: 0.4, linha: 0.72 };   // linha a 72 % (era 62 %: 38 % de pista vazia à direita; conferido em 2026-12-09)
   // fotoChegada(ordem, tempos, eu) -> { vencedor, segundo, dif, apertada, noLance, aba, linha }: o que a tela de resultado
   // mostra da chegada. dif = tempo do 2º menos o do 1º em segundos, nos centésimos da tabela (null com um só corredor);
   // apertada = dif < FOTO_CHEGADA.apertada; noLance = o jogador (eu) no 1º ou no 2º com essa diferença abaixo do limiar
