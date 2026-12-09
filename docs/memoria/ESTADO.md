@@ -1,5 +1,15 @@
 # Estado do projeto
 
+**Falhas conhecidas do ui-test (2026-12-08, ramo `fix/ui-falhas`, Opus):** das 11, 9 blocos voltaram a passar. Defeitos
+reais corrigidos (só desenho): a cauda do jogador saía da tela na largada a 360 px (câmera: a linha fica a 30 % da tela ou
+a `CAMERA.cauda` do focinho; fluxo-pequeno, portes, ginasio-corrida) e os cavalos de frente e de costas da cena do desafio
+pararam de animar (o `desloca` não movia as peças do idle das vistas no quadro de 128×96; ambiente). Testes velhos pelo
+lote 96 (e88e70ff) atualizados: retratos 96 × 92 e 104, vitrine 2×, cache das silhuetas 16 MB, molde 128 × 96, alturas do
+Estábulo com a parcela do retrato e da linha da pelagem, a barra presa a 1280 e o balão da skill nova sob o mouse.
+**Esperam decisão do Vinicius** (os blocos seguem falhando): `resultado` (o pódio a 224 px de arte não cabe 3 cavalos de 96
+sem se sobrepor; desde e88e70ff) e `escala` (na cadência "casada" do DEV o casco patina 3,7 px por quadro desde que a
+passada passou a ser a do esqueleto, 239fa645; era 0,6 com a passada medida nos pixels). Opções no relatório do ramo.
+
 **Auras de tipo ao vivo (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha do Vinicius
 sobre os esboços: Fogo A "chaminhas", Água A "molhado e gotas" (mais gotas e maiores para o celular) e Grama v1 "trilha que
 brota", em partículas desenhadas na hora no `fx.js` (grão 2, R64, `fillRect` agrupado por cor, ≤ 150 partículas por
@@ -8,7 +18,7 @@ quadro); as tiras do PixelLab saíram do jogo (brutos em `raw/piloto-cerrado/`).
 **Piloto PixelLab no Cerrado (2026-12-08, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** escolha cega do
 Vinicius: fundo e piso atuais ficam; entram a arquibancada s9102 (torcida mais clara, base limpa) e as auras de fogo, água e
 grama em tira animada (depois trocadas pelas auras ao vivo, acima). Sem geração nova (59 gerações do piloto). Processamento em `tools/arte-piloto-cerrado.mjs`; evidências no scratchpad
-(`integracao-piloto/`); o ui-test segue com as 11 falhas conhecidas do ramo. Ver `decisoes.md`.
+(`integracao-piloto/`); o ui-test seguia com as 11 falhas conhecidas do ramo (ver acima). Ver `decisoes.md`.
 
 **P0 de cenário e clima (2026-12-07, ramo `feat/cavalos-96`, Opus; revisão do Fable em 9/12):** efeitos do clima no grão 2,
 aura de tipo do tamanho do cavalo de 96 px, céu de dia no nublado e na chuva, sol à vista, névoa em bancos, chuva no orçamento,
