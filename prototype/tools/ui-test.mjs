@@ -60,6 +60,10 @@ const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Bool
 // GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
 const REGUA_QUADRO = 1.2 * REGUA_FATOR
+// retratos na grade, em pixels de arte (RETRATO_ARTE no game.js): o pequeno (linha do Estábulo) e a altura do grande (ficha).
+// Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde
+// 128×96): o cavalo parado tem ~86 px de altura, e a baia passou de 64 × 56 e 96 de altura para 96 × 92 e 104
+const RETRATO_PEQUENO = [96, 92], RETRATO_GRANDE_ALT = 104
 const SO_FORA = SO.filter((n) => !BLOCOS.includes(n))
 if (SO_FORA.length) throw new Error(`ui-test: UI_SO com bloco que não existe: ${SO_FORA.join(', ')} (a lista: node tools/ui-test.mjs --blocos)`)
 // prototype/dist/ servido por http://127.0.0.1:<porta livre> (node:http, sem dependências; fecha no fim): em
@@ -241,6 +245,14 @@ async function ginComeca(page) {
 // do cavalo e os botões "Ver ficha" e "Tornar ativa": o painel foi de 239 para 513 px (a página de 3 cavalos com a diária
 // resgatada, de 965 para 1.238). A parcela sobe os mesmos 273 px: de 196 para 469 (a folga de cada limite fica a de antes).
 const CENA_ESTABULO = 469
+// Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde): o
+// retrato pequeno da linha passou de 64 × 56 para 96 × 92 pixels de arte (o cavalo 1:1 inteiro), e cada linha da lista, a
+// 360×780, de 108 para 162–173 px (o retrato mais largo também quebra mais o texto): a lista de 3 cavalos foi de 447 para 620 px
+// e a de 6 de 835 para 1.177; com a vitrine 2× (8 px mais baixa a 360), a página de 3 cavalos com a diária resgatada foi de
+// 1.245 para 1.410 (+165) e a de 6 de 1.633 para 1.966 (+333). Pelagens genéticas (f334037f, decisão do Vinicius de
+// 2026-12-07): a placa da vitrine ganhou a linha da pelagem, +24. Os limites de altura do Estábulo ganham essa parcela, por
+// número de cavalos do save (a folga de cada limite fica a de antes)
+const ESTABULO_96 = { 3: 165 + 24, 6: 333 + 24 }
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
 const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
@@ -6709,7 +6721,8 @@ try {
       if (r.sh > r.vh + 1) problems.push(`[${label}] a corrida não cabe na altura da janela: scrollHeight ${r.sh} > ${r.vh}`)
       if (r.canvas[0] !== r.W * r.sTela || r.canvas[1] !== r.H * r.sTela) problems.push(`[${label}] canvas ${r.canvas} não é a cena ${r.W}×${r.H} ampliada ${r.sTela} vezes`)
       if (Math.abs(r.css[0] - r.canvas[0] / r.dpr) > 0.5 || Math.abs(r.css[1] - r.canvas[1] / r.dpr) > 0.5) problems.push(`[${label}] o CSS não mostra 1 pixel do canvas por pixel do aparelho: ${r.canvas} → ${r.css}`)
-      if (r.cavalo[0] > 64 || r.cavalo[1] > 64) problems.push(`[${label}] cavalo maior que o molde 1:1: ${r.cavalo}`)
+      // o molde do lote 96 tem 128 × 96 pixels (e88e70ff; era 64 × 64): a caixa do cavalo 1:1 cabe nele
+      if (r.cavalo[0] > 128 || r.cavalo[1] > 96) problems.push(`[${label}] cavalo maior que o molde 1:1 (128×96): ${r.cavalo}`)
       if (r.render !== 'pixelated') problems.push(`[${label}] canvas sem image-rendering: pixelated (${r.render})`)
       // sombra opaca na rampa do chão (etapa 0 da animação ambiente; guia de integração, Regra 2): todos os cavalos da pista
       // pedem a sombra num só piso (Sprites.corDoPiso), em vista lateral, e sob os cascos do jogador a tela mostra esse
@@ -8409,6 +8422,9 @@ try {
           const G = window.__galope
           G.ui.dev.ouroInf = false; G.state.gold = g; G.state.mounts[0].xp += 1e7   // sobe até o nível máximo: 49 chances de skill
         }, MIN_ENTRADA))
+        // o balão da skill nova começa fechado: o mouse sai de onde o último clique da corrida o deixou (com o pódio dos cavalos
+        // de 96, mais alto desde e88e70ff, o botão da skill caía sob ele e o :hover abria o balão; não é um toque do jogador)
+        await pg.mouse.move(0, 0)
         const r = await leResultado(pg)
         if (!(r.R.levels > 0) || !r.R.learned.length || !(r.R.gold < MIN_ENTRADA)) problems.push(`[${label}] o save não deu nível, skill nova e Ouro abaixo de ${MIN_ENTRADA}: ${JSON.stringify(r.R)}`)
         if (!r.aviso || !r.aviso.includes(`abaixo da menor entrada (${MIN_ENTRADA})`)) problems.push(`[${label}] sem o aviso de Ouro acabado: ${JSON.stringify(r.aviso)}`)
@@ -11185,13 +11201,14 @@ try {
     // 2026-11-21 (Galmuri, etapa 1a): a lista medida com a fonte nova (era 412 e 748 com a Jersey)
     // 2026-11-21, etapa 1b: o retrato pequeno passou a 64 × 56 pixels de arte (o cavalo 1:1 inteiro): +12 px por linha
     // 2026-11-22, etapa 4: os ícones 1:1 na grade (o de elemento passa de 16 px de CSS a 16 × --px): +14 na lista de 6
-    const LISTA_ANTES = { 3: 447, 6: 835 }
+    // lote 96 (e88e70ff): o retrato pequeno de 96 × 92 (ver ESTABULO_96); eram 447 e 835
+    const LISTA_ANTES = { 3: 620, 6: 1177 }
     const v7 = (save, diaria) => Object.assign({}, save, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, diaria, itemCounter: 0,
       lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null } })
     // [nome, diária do save (null: o save da v6, que migra no dia 1), o dia "N / 7" esperado]
     const DIAS = [['dia 1', null, 1], ['dia 6', { prox: 5, ciclos: 0, ultimo: null }, 6], ['dia 7', { prox: 6, ciclos: 0, ultimo: null }, 7],
       ['dia 7 do 4º calendário', { prox: 6, ciclos: 3, ultimo: null }, 7]]
-    for (const [n, save, comPremio, resgatada] of [[3, SAVE_3A, 926 + CENA_ESTABULO, 856 + CENA_ESTABULO], [6, SAVE_3B_6, 1299 + CENA_ESTABULO, 1229 + CENA_ESTABULO]]) {   // + as linhas mais altas do retrato pequeno (etapa 1b)   // 6: +15 px da lista com a Galmuri (761 − 748; 2026-11-21)
+    for (const [n, save, comPremio, resgatada] of [[3, SAVE_3A, 926 + CENA_ESTABULO + ESTABULO_96[3], 856 + CENA_ESTABULO + ESTABULO_96[3]], [6, SAVE_3B_6, 1299 + CENA_ESTABULO + ESTABULO_96[6], 1229 + CENA_ESTABULO + ESTABULO_96[6]]]) {   // + as linhas mais altas do retrato pequeno (etapa 1b)   // 6: +15 px da lista com a Galmuri (761 − 748; 2026-11-21)
       for (const [dia, diaria, k] of DIAS) {
         const tag = `${n} cavalos, ${dia}`
         const p = await newPage(browser, { width: 360, height: 780 }, `${label}-${n}`, comSave(diaria ? v7(save, diaria) : save))
@@ -11441,7 +11458,7 @@ try {
         // 3b §2: o Estábulo em lista de linhas cabia numa tela (780); o cartão da diária de uma linha mede 40 px e custa 64 px de
         // altura ao Estábulo, com o espaço até a lista (medido com 6 cavalos: 1.012 antes do cartão, 1.076 com ele; spec de itens §8)
         if (!(await pg.locator('#tela .diaria--linha').count())) problems.push('acabamento: o Estábulo não abriu com a diária resgatada (cartão de uma linha)')
-        if (aEst > 820 + CENA_ESTABULO) problems.push(`acabamento: Estábulo com ${aEst}px (limite ${820 + CENA_ESTABULO} com a diária resgatada: 820 da spec de itens §8 + a cena da etapa 6; antes da 3a ${ALTURA_ANTES_3A.estabulo})`)
+        if (aEst > 820 + CENA_ESTABULO + ESTABULO_96[3]) problems.push(`acabamento: Estábulo com ${aEst}px (limite ${820 + CENA_ESTABULO + ESTABULO_96[3]} com a diária resgatada: 820 da spec de itens §8 + a cena da etapa 6 + o retrato do lote 96; antes da 3a ${ALTURA_ANTES_3A.estabulo})`)
         await semBorderImage(pg, 'estabulo')
         // painel, saldo e título com as peças; molduras do painel, do destaque (montaria ativa), do saldo e do retrato
         await pecasNoLugar(pg, 'estabulo', ['.caixa', '.saldo', 'h1.titulo--tela', '.montaria--ativa'])
@@ -11469,7 +11486,10 @@ try {
         await pg.waitForSelector('#t-correr')
         const aCor = await altura()
         notes.alturaAcabamento.correr = aCor
-        if (aCor > 1.04 * ALTURA_GALMURI.correr) problems.push(`acabamento: aba Correr com ${aCor}px (limite ${Math.round(1.04 * ALTURA_GALMURI.correr)}, medida com a Galmuri ${ALTURA_GALMURI.correr}; antes da 3a ${ALTURA_ANTES_3A.correr})`)
+        // lote 96 (e88e70ff): o retrato normal da ativa passou de 96 × 72 para 112 × 96 pixels de arte: +24 × 1,5 = +36 px a
+        // 360×780 (893 → 929)
+        const CORRER_96 = 36
+        if (aCor > 1.04 * ALTURA_GALMURI.correr + CORRER_96) problems.push(`acabamento: aba Correr com ${aCor}px (limite ${Math.round(1.04 * ALTURA_GALMURI.correr + CORRER_96)}, medida com a Galmuri ${ALTURA_GALMURI.correr} + ${CORRER_96} do retrato do lote 96; antes da 3a ${ALTURA_ANTES_3A.correr})`)
         await semBorderImage(pg, 'correr')
         await pecasNoLugar(pg, 'correr', ['.caixa', '.saldo', 'h1.titulo--tela'])
         await temCores(pg, 'correr', '.opcao[aria-pressed="true"]', ['--sombra', '--ouro-escuro', '--ouro'])
@@ -12317,10 +12337,11 @@ try {
         if (faltam.length || l.estrelas !== 1) problems.push(`${label} ${tag}: linha de ${m.uid} sem ${JSON.stringify(faltam)}${l.estrelas !== 1 ? ' e sem as estrelas' : ''}: "${l.txt}"`)
         if (/Macho|Fêmea|cruza|Corcel|XP/.test(l.txt)) problems.push(`${label} ${tag}: linha de ${m.uid} com sexo, cruzas, Corcel ou XP (ficam na ficha): "${l.txt}"`)
         if (!l.retratoOculto) problems.push(`${label} ${tag}: o retrato da linha de ${m.uid} não está aria-hidden`)
-        // na grade (etapa 1b da direção de arte): 64 × 56 pixels de arte, k pixels do canvas por pixel de arte (k inteiro), sem o CSS
-        // ampliar nem encolher
-        const k = l.cv ? Math.round(l.cv[0] / 64) : 0
-        if (!l.cv || k < 1 || l.cv[0] !== 64 * k || l.cv[1] !== 56 * k || Math.abs(l.cv[2] - 64 * k / l.dpr) > 0.5 || Math.abs(l.cv[3] - 56 * k / l.dpr) > 0.5) problems.push(`${label} ${tag}: retrato da linha de ${m.uid} ${JSON.stringify(l.cv)} (esperado 64x56 pixels de arte × k inteiro, em CSS sem ampliar nem encolher)`)
+        // na grade (etapa 1b da direção de arte): RETRATO_PEQUENO pixels de arte (96 × 92 desde o lote 96, e88e70ff; eram 64 × 56),
+        // k pixels do canvas por pixel de arte (k inteiro), sem o CSS ampliar nem encolher
+        const [RPW, RPH] = RETRATO_PEQUENO
+        const k = l.cv ? Math.round(l.cv[0] / RPW) : 0
+        if (!l.cv || k < 1 || l.cv[0] !== RPW * k || l.cv[1] !== RPH * k || Math.abs(l.cv[2] - RPW * k / l.dpr) > 0.5 || Math.abs(l.cv[3] - RPH * k / l.dpr) > 0.5) problems.push(`${label} ${tag}: retrato da linha de ${m.uid} ${JSON.stringify(l.cv)} (esperado ${RPW}x${RPH} pixels de arte × k inteiro, em CSS sem ampliar nem encolher)`)
         if (l.w < 44 || l.h < 44) problems.push(`${label} ${tag}: linha de ${m.uid} com ${l.w}x${l.h} px (alvo mínimo 44x44)`)
         if (l.sw > l.cw + 1) problems.push(`${label} ${tag}: o conteúdo sai da linha de ${m.uid} (scrollWidth ${l.sw} > ${l.cw})`)
       }
@@ -12359,7 +12380,7 @@ try {
       const p3 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo3', comSaveResgatada(SAVE_3A))
       try {
         await p3.waitForSelector('#t-estabulo')
-        await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO)
+        await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO + ESTABULO_96[3])
         // V5: tocar na 2ª linha leva aquele cavalo para a vitrine (sem sair do Estábulo); o "Ver ficha" de lá abre a ficha
         // dele; "Voltar" devolve o foco ao "Ver ficha" (antes da V5 a linha abria a ficha direto e o foco voltava para ela)
         await p3.locator('#tela .montaria-linha').nth(1).click()
@@ -12386,7 +12407,7 @@ try {
         await focoNaLinha(p3, 'm3', '3 cavalos, Voltar depois de ativar a m3')
         const ordem = (await linhasDe(p3)).map((l) => l.id)
         if (JSON.stringify(ordem) !== '["m1","m2","m3"]') problems.push(`${label}: depois de trocar a ativa, as linhas ficaram na ordem ${JSON.stringify(ordem)} (esperado m1, m2, m3)`)
-        await confereLista(p3, '3 cavalos, m3 ativa', 820 + CENA_ESTABULO)
+        await confereLista(p3, '3 cavalos, m3 ativa', 820 + CENA_ESTABULO + ESTABULO_96[3])
       } catch (e) {
         problems.push(`${label}-estabulo3: ${e.message}`)
       } finally {
@@ -12399,7 +12420,7 @@ try {
       const p6 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo6', comSaveResgatada(SAVE_3B_6))
       try {
         await p6.waitForSelector('#t-estabulo')
-        await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO)   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto
+        await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO + ESTABULO_96[6])   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto; + o lote 96
         await fichaDe(p6, 'm6')
         await p6.waitForSelector('#t-montaria')
         await p6.locator('[data-acao="montaria-voltar"]').click()
@@ -12502,11 +12523,11 @@ try {
       // retrato grande com os selos nos cantos: "Nv N" e o "+N" dos pontos que cabem
       const pts = podeComprar(m)
       if (c.selo !== 'Nv ' + m.level || c.mais !== (pts ? '+' + pts + (pts === 1 ? ' ponto' : ' pontos') + ' para distribuir' : null)) problems.push(`${label} ${tag}: selos do retrato ${JSON.stringify([c.selo, c.mais])} (esperado Nv ${m.level} e ${pts ? '+' + pts + ' (com o texto para o leitor de tela " pontos para distribuir")' : 'sem +N'})`)
-      // na grade (etapa 1b): 96 pixels de arte de altura e a largura da coluna em pixels de arte inteiros, k inteiro, sem o CSS
-      // ampliar nem encolher
-      const k = c.cv ? Math.round(c.cv.h / 96) : 0
-      if (!c.cv || !c.cv.grande || k < 1 || c.cv.h !== 96 * k || c.cv.w % k || Math.abs(c.cv.cw - c.cv.w / c.dpr) > 0.5 || Math.abs(c.cv.ch - c.cv.h / c.dpr) > 0.5) {
-        problems.push(`${label} ${tag}: retrato grande ${JSON.stringify(c.cv)} (esperado 96 pixels de arte de altura × k inteiro, dpr ${c.dpr}, sem ampliar nem encolher pelo CSS)`)
+      // na grade (etapa 1b): RETRATO_GRANDE_ALT pixels de arte de altura (104 desde o lote 96, e88e70ff; eram 96) e a largura da
+      // coluna em pixels de arte inteiros, k inteiro, sem o CSS ampliar nem encolher
+      const k = c.cv ? Math.round(c.cv.h / RETRATO_GRANDE_ALT) : 0
+      if (!c.cv || !c.cv.grande || k < 1 || c.cv.h !== RETRATO_GRANDE_ALT * k || c.cv.w % k || Math.abs(c.cv.cw - c.cv.w / c.dpr) > 0.5 || Math.abs(c.cv.ch - c.cv.h / c.dpr) > 0.5) {
+        problems.push(`${label} ${tag}: retrato grande ${JSON.stringify(c.cv)} (esperado ${RETRATO_GRANDE_ALT} pixels de arte de altura × k inteiro, dpr ${c.dpr}, sem ampliar nem encolher pelo CSS)`)
       } else if (estreita && (c.cv.cw + 12) / c.cab < 0.9) problems.push(`${label} ${tag}: o retrato com a moldura (${(c.cv.cw + 12).toFixed(1)} px) não ocupa a largura da coluna (${c.cab} px)`)
       notes[`${label} ${tag}`] = { abasFundo: c.abasFundo, appAbasTopo: c.appAbasTopo, retrato: c.cv, cabeca: c.cab }
       return m
@@ -12902,7 +12923,11 @@ try {
         await confereLinhas(pk, '1280 SAVE_3A')
         if (await pk.locator('#tela .barra-acao').count()) problems.push(`${label} 1280: sem rascunho, a barra presa está na tela`)
         await pk.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
-        await pk.evaluate(() => window.scrollTo(0, 0))
+        // a seção Status no topo da janela: a barra (o último bloco dela) fica bem abaixo da janela no fluxo, e tem de vir presa
+        // no fundo. Era scrollTo(0, 0); com o retrato grande do lote 96 (104 de altura, e88e70ff) a seção começa em ~712 px a
+        // 1280×800, e o sticky não sobe acima do topo da própria seção (a regra do CSS), então no topo da página a barra
+        // não cabe mais na janela
+        await pk.evaluate(() => document.querySelector('#tela section[aria-label="Status"]').scrollIntoView({ block: 'start' }))
         await confereBarra(pk, '1280 com rascunho', false, null)
         await confereFim(pk, '1280 fim', false)
       } catch (e) {
@@ -13945,7 +13970,7 @@ try {
     }
 
     // ---- 4. geometria: 360, 390 e 1280 (e as densidades 1, 2 e 3 a 360) ----
-    // sem rolagem lateral; o canvas na grade (escala inteira 3×) dentro do painel; o cavalo inteiro na cena; as setas nos
+    // sem rolagem lateral; o canvas na grade (escala inteira 2× desde o lote 96; era 3×) dentro do painel; o cavalo inteiro na cena; as setas nos
     // cantos de baixo, com 44 × 44 px ou mais, ABAIXO da caixa do cavalo (caixa contra caixa, com FOLGA_CAIXA px entre as
     // duas) e sem cobrir nada do que o cavalo pinta (com a sombra e a palha dos cascos, que passam da caixa) em nenhum
     // instante de ~30 s de animação (o idle e os gestos: a cauda balançando, a cabeça pastando) — com FOLGA_SETA px de folga
@@ -13977,11 +14002,12 @@ try {
           }, { folga: FOLGA_SETA, ts: TS_VIT })
           const t = `${label} ${tag} ${uid}`
           if (g.sw > g.vw) problems.push(`${t}: rolagem horizontal (scrollWidth ${g.sw} > ${g.vw})`)
-          // a grade: Z = 3, k inteiro, o canvas do tamanho da arte × k (sem o CSS ampliar nem encolher); mais alta que a cena
-          // de antes (160): os 202 da prévia mais a faixa de chão onde as setas cabem (212 a 230 nos aparelhos; 244 com 1 px de
-          // CSS por pixel de arte, a janela estreita do computador)
-          if (!g.arte || g.arte[2] !== 3 || !(g.arte[1] >= 202 && g.arte[1] <= (g.k / g.dpr > 1 ? 230 : 244)) || !(g.arte[0] >= 200 && g.arte[0] <= 256) || g.k !== Math.round(g.k) || g.k < 1 || g.ch !== g.arte[1] * g.k ||
-            Math.abs(g.c[2] - g.cw / g.dpr) > 0.5 || Math.abs(g.c[3] - g.ch / g.dpr) > 0.5) problems.push(`${t}: canvas da vitrine fora da grade: ${JSON.stringify({ arte: g.arte, k: g.k, px: [g.cw, g.ch], css: g.c.slice(2), dpr: g.dpr })} (esperado até 256 × 202 a 230 de arte (244 a 1 px por pixel de arte), cavalo em 3×, k inteiro)`)
+          // a grade: Z = 2 (lote 96, e88e70ff: o cavalo parado tem ~85 × 86 pixels do molde, era ~52 em 3×; Z = 1 só num palco
+          // com menos de 200 pixels de arte, que estas janelas não têm), k inteiro, o canvas do tamanho da arte × k (sem o CSS
+          // ampliar nem encolher); mais alta que a cena de antes (160): o cavalo mais o teto e a faixa de chão onde as setas
+          // cabem (202 a 230 nos aparelhos; 244 com 1 px de CSS por pixel de arte, a janela estreita do computador)
+          if (!g.arte || g.arte[2] !== 2 || !(g.arte[1] >= 202 && g.arte[1] <= (g.k / g.dpr > 1 ? 230 : 244)) || !(g.arte[0] >= 200 && g.arte[0] <= 256) || g.k !== Math.round(g.k) || g.k < 1 || g.ch !== g.arte[1] * g.k ||
+            Math.abs(g.c[2] - g.cw / g.dpr) > 0.5 || Math.abs(g.c[3] - g.ch / g.dpr) > 0.5) problems.push(`${t}: canvas da vitrine fora da grade: ${JSON.stringify({ arte: g.arte, k: g.k, px: [g.cw, g.ch], css: g.c.slice(2), dpr: g.dpr })} (esperado até 256 × 202 a 230 de arte (244 a 1 px por pixel de arte), cavalo em 2×, k inteiro)`)
           // dentro do painel e da janela
           const dentro = (a, b, f = 0.5) => a[0] >= b[0] - f && a[1] >= b[1] - f && a[0] + a[2] <= b[0] + b[2] + f && a[1] + a[3] <= b[1] + b[3] + f
           if (!dentro(g.c, g.painel) || g.painel[0] < 0 || g.painel[0] + g.painel[2] > g.vw + 0.5) problems.push(`${t}: a cena sai do painel ou o painel sai da janela: ${JSON.stringify({ canvas: g.c, painel: g.painel, vw: g.vw })}`)
@@ -16277,7 +16303,9 @@ try {
         const antes = SP._cacheSilhuetas()
         SP.limparCacheMoldes()
         const depois = SP._cacheSilhuetas()
-        if (!(antes.n > 0) || antes.bytes > antes.max || !(antes.max <= 8 * 1024 * 1024)) erros.push('cache das silhuetas ' + JSON.stringify(antes))
+        // o teto do cache: 16 MB desde o lote 96 (e88e70ff: cada silhueta 128×96 é ~3× a de 64; spec dos cavalos 96 §3, "limites
+        // dos caches"); eram 8 MB
+        if (!(antes.n > 0) || antes.bytes > antes.max || !(antes.max <= 16 * 1024 * 1024)) erros.push('cache das silhuetas ' + JSON.stringify(antes))
         if (depois.n !== 0 || depois.bytes !== 0) erros.push('limparCacheMoldes não esvaziou o cache das silhuetas ' + JSON.stringify(depois))
         return { erros, casos, cache: antes }
       })
