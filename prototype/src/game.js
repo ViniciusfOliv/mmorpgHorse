@@ -7615,7 +7615,7 @@
           pj2.lista = pj2.lista.filter(function (pz) { return tr - pz.t0 < FX.POUSO_S; });
           var pzC = poeiraDoChao(chaoPista), corP = pzC.cor, bordaP = pzC.borda;
           pj2.lista.forEach(function (pz) { FX.drawPoeiraPouso(ctx, pz.xa * S - self.camPx, feetY, FX.GRAO * S, tr - pz.t0, corP, bordaP); });
-          if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada };
+          if (j === me) FX._stats.cascoJogador = { q: cascos.quadro, xs: cascos.xs, x: x, camPx: self.camPx, S: S, tr: tr, passada: cascos.passada, quadros: cascos.quadros };
         } else if (poeira && !standing) FX.drawHoofDust(ctx, x + an.rear[0] * S, feetY, FX.GRAO * S, tr + j * 0.37, L.cond.surface, red);
         if (lift > 0 && !standing && !reduced()) {
           // poeira levantada na subida

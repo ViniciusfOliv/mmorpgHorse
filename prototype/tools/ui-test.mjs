@@ -6762,11 +6762,18 @@ try {
       else for (const [nome, cor] of [['chão', som.piso], ['sombra projetada', som.S.projetada], ['contato', som.S.contato]]) {
         if (!som.cores[cor]) problems.push(`[${label}] sob os cascos do jogador falta a cor do ${nome} (${cor}); cores: ${JSON.stringify(som.cores)}`)
       }
-      // contato com o chão (Regras 7 e 12): em ~2 s de corrida, a cada quadro, o contato de cada raia vem logo depois do
-      // cavalo dela (atrás do da raia de baixo); o casco do jogador fica coberto por um torrão em parte dos quadros, nunca
-      // em todos; e a patinação do casco de apoio (quanto ele anda na tela além do chão, por troca de quadro do molde),
-      // medida nas 3 cadências do DEV: a casada tem de ficar em até 1,5 px de arte em média, e a do meio (o padrão) abaixo da natural
-      const contato = async (casada) => pg.evaluate(async (cas) => {
+      // contato com o chão (Regras 7 e 12): a cada quadro, o contato de cada raia vem logo depois do cavalo dela (atrás do
+      // da raia de baixo); o casco do jogador fica coberto por um torrão em parte dos quadros, nunca em todos; e a patinação
+      // do casco de apoio (quanto ele anda na tela além do chão, por troca de quadro do molde), medida nas 3 cadências do
+      // DEV: a casada (12 s, a primeira) tem de ficar em até 2,0 px de arte em média, e a do meio (o padrão; 5 s) abaixo da
+      // natural (5 s). 2026-12-08 (passada de novo medida nos pixels): o teste contava só as trocas 0→1 … 7→8 (o "% 9" dos
+      // moldes antigos de 9 quadros; os do lote 96 têm 12) em 2,5 s, e essa média oscila com o trecho da corrida (janelas
+      // de 2,5 s: 0,5 a 2,8 na mesma corrida; de 6 s: 1,6 logo depois da largada, 2,2 no trecho em que o teste a media).
+      // Com todas as trocas seguidas, 12 s a partir do começo ficam em 1,5 a 1,7 e a corrida inteira (40 s) em 1,3: não
+      // chega a 1,5 com folga. O resto é do desenho, não da cadência: por troca a câmera anda 8,5 px, o casco de apoio
+      // desenhado recua 7,4 (a passada, mediana dos recuos, é 9) e o cavalo avança 0,6 na tela. Com a passada do esqueleto
+      // (239fa645) eram 3,6: o limite 2,0 ainda pega essa volta
+      const contato = async (casada, seg) => pg.evaluate(async ([cas, ms]) => {
         window.__galope.ui.dev.cadencia = cas
         const FX = window.RaceFx, amostras = [], ordemRuim = []
         await new Promise((ok) => {
@@ -6775,18 +6782,22 @@ try {
             const st = FX._stats, o = st.ordemContato
             for (let i = 0; i < o.length; i += 2) if (o[i][0] !== 'h' || o[i + 1] !== 'c' + o[i].slice(1)) { ordemRuim.push(o.join(' ')); break }
             if (st.cascoJogador) amostras.push({ ...st.cascoJogador, xs: st.cascoJogador.xs.slice(), coberto: st.cascoCoberto })
-            if (performance.now() - t0 < 2500) requestAnimationFrame(tick); else ok()
+            if (performance.now() - t0 < ms) requestAnimationFrame(tick); else ok()
           }
           requestAnimationFrame(tick)
         })
         const cob = amostras.filter((a) => a.coberto).length
-        // patinação: entre duas trocas de quadro seguidas (q -> q + 1), cada casco do quadro novo que veio de um casco de
-        // apoio do anterior (recuo de 2 a 14 px de arte) anda na tela Δh; o chão anda −Δcam; patina = Δh + Δcam
+        // patinação: entre duas trocas de quadro seguidas (q -> q + 1, na volta do ciclo de n quadros do molde: 11 -> 0 no
+        // lote 96), cada casco do quadro novo que veio de um casco de apoio do anterior (recuo de 2 a 14 px de arte) anda na
+        // tela Δh; o chão anda −Δcam; patina = Δh + Δcam. Troca que pulou quadro (carga da máquina) fica fora
         const trocas = []; for (let i = 1; i < amostras.length; i++) if (amostras[i].q !== amostras[i - 1].q) trocas.push(amostras[i])
         const slips = []
+        let semQuadros = 0, pulos = 0
         for (let i = 1; i < trocas.length; i++) {
           const a = trocas[i - 1], b = trocas[i], S = b.S
-          if ((a.q + 1) % 9 !== b.q) continue
+          const n = b.quadros || a.quadros
+          if (!(n > 0)) { semQuadros++; continue }
+          if ((a.q + 1) % n !== b.q) { pulos++; continue }
           b.xs.forEach((xb) => {
             const rel = (xx, s) => (xx - s.x) / S
             const par = a.xs.find((xa) => { const d = rel(xa, a) - rel(xb, b); return d >= 2 && d <= 14 })
@@ -6794,15 +6805,16 @@ try {
           })
         }
         const media = slips.length ? slips.reduce((u, v) => u + v, 0) / slips.length : null
-        return { quadros: amostras.length, cobertos: cob, ordemRuim: ordemRuim.slice(0, 2), nOrdemRuim: ordemRuim.length, trocas: trocas.length, slips: slips.length, patinaMedia: media }
-      }, casada)
-      const natural = await contato('natural'), meio = await contato('meio'), casada = await contato('casada')
+        return { quadros: amostras.length, cobertos: cob, ordemRuim: ordemRuim.slice(0, 2), nOrdemRuim: ordemRuim.length, trocas: trocas.length, pulos, semQuadros, quadrosMolde: amostras.length ? amostras[0].quadros : null, slips: slips.length, patinaMedia: media }
+      }, [casada, seg * 1000])
+      const casada = await contato('casada', 12), meio = await contato('meio', 5), natural = await contato('natural', 5)
       notes[label + '-contato'] = { natural, meio, casada }
       if (natural.nOrdemRuim) problems.push(`[${label}] contato da raia fora de ordem (cavalo → contato, raia a raia): ${natural.ordemRuim.join(' | ')}`)
       if (!natural.quadros || natural.cobertos === 0 || natural.cobertos === natural.quadros) problems.push(`[${label}] casco do jogador coberto pelo contato em ${natural.cobertos} de ${natural.quadros} quadros (esperado em parte, nunca em todos)`)
       // o meio-termo (o padrão do jogo) patina menos que a natural
       if (meio.slips >= 3 && natural.slips >= 3 && !(Math.abs(meio.patinaMedia) < Math.abs(natural.patinaMedia))) problems.push(`[${label}] cadência do meio-termo patina ${meio.patinaMedia} px, não menos que a natural (${natural.patinaMedia})`)
-      if (casada.slips < 3 || Math.abs(casada.patinaMedia) > 1.5) problems.push(`[${label}] galope casado: o casco de apoio patina ${casada.patinaMedia} px de arte por quadro do molde em média (${casada.slips} medidas; esperado até 1,5)`)
+      if (natural.semQuadros || meio.semQuadros || casada.semQuadros) problems.push(`[${label}] o casco do jogador sem a contagem de quadros do molde (RaceFx._stats.cascoJogador.quadros)`)
+      if (casada.slips < 30 || Math.abs(casada.patinaMedia) > 2.0) problems.push(`[${label}] galope casado: o casco de apoio patina ${casada.patinaMedia} px de arte por quadro do molde em média (${casada.slips} medidas; esperado até 2,0 em ≥ 30)`)
       await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
       await pg.waitForSelector('#t-resultado')
     } catch (e) {

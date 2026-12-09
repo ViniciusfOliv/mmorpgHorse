@@ -2945,6 +2945,22 @@ test('passadaDe: o casco de apoio recua; passada = a mediana dos recuos; pouso =
   assert.strictEqual(P.pousa[4], false, 'o 40 do quadro 4 vem do 46 (recuo de 6)');
   assert.deepStrictEqual(P.pousos[3], [46]);
 });
+test('passada do galope medida nos pixels (2026-12-08): a de projeto do JSON do molde não entra na cadência', function () {
+  // a tabela sintética com uma passada de projeto absurda nos 12 moldes: a passada continua a mediana dos recuos desenhados
+  var tab = { estilos: {} };
+  Object.keys(SINT.tabela.estilos).forEach(function (ch) {
+    var e = SINT.tabela.estilos[ch];
+    tab.estilos[ch] = com(e, { json: com(e.json, { passada: { galope: 99, esforco: 120 } }) });
+  });
+  comMoldes(function () {
+    ['esguio', 'padrao', 'robusto'].forEach(function (porte) {
+      var P = SPR.contatoGalope('fogo', porte, 'galope');
+      assert.ok(P && P.cascos.length === 9, porte + ': ' + JSON.stringify(P && P.cascos));
+      assert.notStrictEqual(P.passada, 99, porte + ': usou a passada de projeto');
+      assert.strictEqual(P.passada, SPR.passadaDe(P.cascos).passada, porte + ': passada fora da mediana dos pixels');
+    });
+  }, tab);
+});
 test('cascosNoChao: grupos de pixels nas 2 linhas de baixo, com o x do meio', function () {
   var w = 10, h = 6, idx = new Uint8Array(w * h);
   idx[5 * w + 1] = 2; idx[5 * w + 2] = 1; idx[4 * w + 7] = 3;

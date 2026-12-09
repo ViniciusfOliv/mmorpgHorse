@@ -2915,7 +2915,7 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
   // cada quadro (grupos de pixels do molde nas 2 linhas de baixo, footY e footY − 1, com o x do meio), e o casco que
   // recua de um quadro para o seguinte (2 a 14 px para trás) é o de apoio. passada = a mediana desses recuos, em pixels
   // de arte por quadro; pousa[q] = o quadro q tem um casco que acabou de pousar (no chão, sem vir de um casco de apoio do
-  // quadro anterior) — é nele que a poeira nasce. Molde com passada de projeto (M.passadaProjeto[ciclo]) usa essa.
+  // quadro anterior) — é nele que a poeira nasce. A passada de projeto do molde (M.passadaProjeto) não entra aqui.
   function cascosNoChao(idx, w, h, foot) {
     var g = [], x, ini = -1;
     for (x = 0; x <= w; x++) {
@@ -2954,11 +2954,10 @@ window.__WIKI_MONTARIAS = {"w":48,"h":36,"escala":3,"lista":{"brasa":{"name":"Br
     if (memo[c]) return memo[c];
     var quadros = [];
     for (var q = 0; q < M.frames; q++) quadros.push(cascosNoChao(M[c][q], M.w, M.h, M.ancoras[c][q].footY));
-    var P = passadaDe(quadros), projeto = M.passadaProjeto && M.passadaProjeto[c];
-    // a passada de projeto do ciclo (o que o casco de apoio recua no esqueleto que desenhou o galope; JSON do molde,
-    // lote 96) vale mais que a medida nos pixels, que erra quando um casco some atrás de outro; os pousos continuam medidos
-    if (projeto > 0) P.passada = projeto;
-    return (memo[c] = P);
+    // a passada medida nos pixels (como antes de 239fa645; decisão do Vinicius em 2026-12-08): a de projeto do esqueleto
+    // (M.passadaProjeto, JSON do molde do lote 96) é maior que o recuo que o casco desenhado faz (padrão: 10,97 contra 9) e
+    // a cadência casada patinava ~3,6 px por quadro; fica só como informação. Só desenho e cadência: nada da simulação
+    return (memo[c] = passadaDe(quadros));
   }
   // o ciclo de onde sai o quadro de agora (na ponte, o do quadro-fonte da deformação: o nível do corpo ≤ 0,5 é o
   // cruzeiro), para os cascos e a poeira
