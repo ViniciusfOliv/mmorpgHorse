@@ -8199,11 +8199,13 @@
   // ===========================================================================
   // Tela 5 — Resultado
   // ===========================================================================
-  // Pódio (3c §8): o 1º lugar desenhado um passo de escala acima (k + passo: 3 quando os outros estão em 2), no centro;
-  // o 2º e o 3º na escala de hoje, cada um centrado no espaço que sobra do seu lado, para as caixas não se tocarem. O
-  // canvas tem 168 de arte de largura (336 px) e a altura que o cavalo maior pedir (a caixa dele, mais o lugar da seta
-  // do jogador acima). Degraus, números, nomes, holofotes, confete e a seta como antes.
-  var PODIUM_W = 224, PODIUM_H_MIN = 84;   // na grade (etapa 1b): 224 pixels de arte, os cavalos 1:1
+  // Pódio (3c §8; busto, decisão do Vinicius em 2026-12-08): o 1º lugar inteiro, em pé no degrau do meio; o 2º e o 3º só
+  // em busto (da sela para a frente, cortado na linha do degrau, como quem está atrás dele), o 3º espelhado olhando para o
+  // vencedor. Os três 1:1 na grade (o guia não deixa ampliar nem reduzir o molde) e nada se cobre: cada busto fica no
+  // espaço que sobra do seu lado do 1º e, se não couber, perde mais da traseira. O canvas tem até 224 pixels de arte de
+  // largura (menos quando o painel é mais estreito: no celular de 360 px, 218) e a altura que o 1º pedir (a caixa dele,
+  // mais o lugar da seta do jogador acima). Degraus, números, nomes, holofotes, confete e a seta como antes.
+  var PODIUM_W = 224, PODIUM_H_MIN = 84;   // na grade (etapa 1b): até 224 pixels de arte, os cavalos 1:1
   var PODIO_DEGRAU = { 1: 29, 2: 25, 3: 21 };   // altura de cada degrau em arte (o "3" ainda cabe acima da faixa escura)
   var PODIO_BLOCO = { 1: 56, 2: 44, 3: 44 };     // largura de cada degrau em arte
   var PODIO_SETA = 9;                             // arte acima da caixa do cavalo: 1 de folga, a seta (4) e 4 até a caixa
@@ -8213,9 +8215,10 @@
     var top3 = L.sim.finishOrder.slice(0, 3);
     var playerOnPodium = top3.indexOf(L.playerIdx) >= 0;
     var k = gradeS || Math.max(1, Math.round(1.5 * dpr()));   // a escala da grade (setupCanvasGrade abaixo)
-    // cada lugar: o cavalo (opções do drawHorse) e a caixa medida com os cascos em y = 0 e o corpo em x = 0. Na grade
-    // (etapa 1b da direção de arte) os três cavalos saem 1:1, do mesmo tamanho: o 1º se destaca pelo degrau mais alto, o
-    // holofote e o ouro (o guia não deixa ampliar o molde); o canvas cresce para a caixa caber
+    // a largura de arte: 224, ou o que cabe no painel (o palco) em pixels de arte inteiros
+    var palco = cv.parentElement, palcoW = palco ? palco.clientWidth : 0;
+    var PW = palcoW > 0 ? Math.max(1, Math.min(PODIUM_W, Math.floor(palcoW * dpr() / k + 1e-6))) : PODIUM_W;
+    // cada lugar: o cavalo (opções do drawHorse) e a caixa medida com os cascos em y = 0 e o corpo em x = 0
     var slots = [1, 2, 3].map(function (place) {
       var ri = top3[place - 1];
       if (ri == null) return null;
@@ -8226,38 +8229,70 @@
       }, opcoesVisuais(r.horse, joqueiDoCorredor(L, ri)));   // parte 2a
       var b = SP.horseBox(0, -HORSE_PE * kS, opts);
       var alto = Math.max(-b.y, HORSE_PE * kS);   // o desenho por código ocupa HORSE_PE·kS acima dos cascos
-      return { place: place, r: r, kS: kS, opts: opts, bx: b.x, bw: b.w, alto: alto,
+      return { place: place, r: r, kS: kS, opts: opts, b: b, bx: b.x, bw: b.w, alto: alto, busto: place > 1,
         col: place === 1 ? C.ouro : place === 2 ? C.prata : C.bronze };
     });
+    var W = PW * k, g = slots[0];
+    g.left = Math.round(W / 2 - g.bw / 2);
+    // os bustos: cada um centrado no espaço do seu lado do 1º, sem passar da caixa dele nem da borda (a caixa do 1º
+    // como o horseBox a dá no lugar dele: o mesmo x de tela em qualquer altura de degrau)
+    var g1 = SP.horseBox(g.left - g.bx, 0, comVisuais(comVisuais({}, g.opts), { quadro: { topo: -1e6, base: HORSE_PE * g.kS, grade: k, centro: g.left - g.bx } }));
+    var bus = FX.bustosPodio(W, k, g1, [slots[1] && slots[1].b, slots[2] && slots[2].b]);
+    [slots[1], slots[2]].forEach(function (sl, i) { if (sl) { sl.bu = bus[i]; sl.dx = bus[i].x; sl.alto = Math.max(bus[i].h, 1); } });
     var H = PODIUM_H_MIN;
     slots.forEach(function (sl) { if (sl) H = Math.max(H, PODIO_DEGRAU[sl.place] + Math.ceil(sl.alto / k) + PODIO_SETA); });
-    var s = setupCanvasGrade(cv, PODIUM_W, H), ctx = s.ctx;
-    // posições (px do canvas): o 1º centrado; o 2º no meio do espaço à esquerda dele; o 3º no da direita
-    var W = PODIUM_W * k, g = slots[0];
-    g.left = Math.round(W / 2 - g.bw / 2);
-    if (slots[1]) slots[1].left = Math.max(0, Math.round(g.left / 2 - slots[1].bw / 2));
-    if (slots[2]) slots[2].left = Math.min(W - slots[2].bw, Math.round((g.left + g.bw + W) / 2 - slots[2].bw / 2));
+    var s = setupCanvasGrade(cv, PW, H), ctx = s.ctx;
+    var nomes = palco && palco.querySelector('.podio-nomes');
+    if (nomes) nomes.style.maxWidth = cv.style.width;   // os nomes embaixo dos degraus, na largura do canvas
+    // o quadro dos bustos: o cavalo inteiro desenhado fora da tela (um canvas, o mesmo a cada quadro) e só o recorte copiado
+    var off = null, oc = null;
+    var MARGEM = 8 * k;   // folga em volta do cavalo fora da tela (o recorte nunca sai do canvas dele)
+    if (slots[1] || slots[2]) {
+      off = document.createElement('canvas');
+      off.width = Math.max(slots[1] ? slots[1].bw : 0, slots[2] ? slots[2].bw : 0) + 2 * MARGEM; off.height = H * k + MARGEM;
+      oc = off.getContext('2d'); oc.imageSmoothingEnabled = false;
+    }
     var podio = [];
     slots.forEach(function (sl) {
       if (!sl) return;
       sl.top = H - PODIO_DEGRAU[sl.place];        // topo do degrau, em arte
-      sl.cx = (sl.left + sl.bw / 2) / k;           // centro do cavalo e do degrau, em arte
-      sl.hx = sl.left - sl.bx;
-      sl.hy = sl.top * k - HORSE_PE * sl.kS;
-      sl.opts.quadro = { topo: -1e6, base: sl.top * k, grade: k, centro: sl.left - sl.bx };   // em pé no degrau, 1:1
       sl.opts.chao = sl.col;   // a sombra na cor do degrau do pódio
-      sl.caixa = SP.horseBox(sl.hx, sl.hy, sl.opts);
-      podio.push({ lugar: sl.place, x: sl.caixa.x / dpr(), y: sl.caixa.y / dpr(), w: sl.caixa.w / dpr(), h: sl.caixa.h / dpr(), escala: sl.kS / dpr() });
+      if (!sl.busto) {
+        sl.cx = (sl.left + sl.bw / 2) / k;           // centro do cavalo e do degrau, em arte
+        sl.hx = sl.left - sl.bx;
+        sl.hy = sl.top * k - HORSE_PE * sl.kS;
+        sl.opts.quadro = { topo: -1e6, base: sl.top * k, grade: k, centro: sl.left - sl.bx };   // em pé no degrau, 1:1
+        sl.caixa = SP.horseBox(sl.hx, sl.hy, sl.opts);
+      } else {
+        // fora da tela: o cavalo inteiro com a caixa começando em x = 0; na tela: o recorte com a base no topo do degrau
+        sl.hx = MARGEM - sl.bx;
+        sl.hy = sl.top * k - HORSE_PE * sl.kS;
+        sl.opts.quadro = { topo: -1e6, base: sl.top * k, grade: k, centro: MARGEM - sl.bx };
+        sl.fonte = SP.horseBox(sl.hx, sl.hy, sl.opts);
+        sl.caixa = { x: sl.dx, y: sl.top * k - sl.bu.h, w: sl.bu.w, h: sl.bu.h };
+        sl.cx = (sl.dx + sl.bu.w / 2) / k;
+      }
+      podio.push({ lugar: sl.place, busto: sl.busto, espelhado: sl.place === 3, x: sl.caixa.x / dpr(), y: sl.caixa.y / dpr(), w: sl.caixa.w / dpr(), h: sl.caixa.h / dpr(), escala: sl.kS / dpr() });
     });
     /*@teste:inicio*/
-    if (window.__galope) window.__galope.podio = podio;   // caixas dos três cavalos em px de CSS do canvas (ui-test)
+    if (window.__galope) window.__galope.podio = podio;   // caixas dos três cavalos (do busto no 2º e no 3º) em px de CSS do canvas (ui-test)
     /*@teste:fim*/
     var confetti = [];
-    for (var c = 0; c < 26; c++) confetti.push({ x: (c * 37) % PODIUM_W, y: (c * 23) % H, v: 6 + (c % 5) * 3, col: [C.ouro, C.ganho, C.agua, C.fogo, C.texto][c % 5] });
+    for (var c = 0; c < 26; c++) confetti.push({ x: (c * 37) % PW, y: (c * 23) % H, v: 6 + (c % 5) * 3, col: [C.ouro, C.ganho, C.agua, C.fogo, C.texto][c % 5] });
     function R(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(Math.round(x) * k, Math.round(y) * k, w * k, h * k); }
+    // o busto: o cavalo inteiro fora da tela, a parte da frente copiada 1:1 (o 3º espelhado, olhando para o centro)
+    function desenhaBusto(sl) {
+      var f = sl.fonte, bu = sl.bu;
+      oc.clearRect(0, 0, off.width, off.height);
+      SP.drawHorse(oc, sl.hx, sl.hy, sl.opts);
+      ctx.save();
+      if (sl.place === 3) { ctx.translate(sl.caixa.x * 2 + bu.w, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(off, f.x + bu.corte, f.y, bu.w, bu.h, sl.caixa.x, sl.caixa.y, bu.w, bu.h);
+      ctx.restore();
+    }
     var item = {
       draw: function (t) {
-        R(0, 0, PODIUM_W, H, C.painel);
+        R(0, 0, PW, H, C.painel);
         // holofotes
         ctx.fillStyle = C.holofote;
         slots.forEach(function (sl) {
@@ -8270,8 +8305,8 @@
             R(x, y, 1 + (i % 2), 1, p.col);
           });
         }
-        R(0, H - 4, PODIUM_W, 4, C.sombra);
-        // o 3º, o 2º e o 1º por último: com os cavalos de 96 (lote 2026-12-06) as caixas se encostam, e o vencedor fica na frente
+        R(0, H - 4, PW, 4, C.sombra);
+        // o 3º, o 2º e o 1º por último (as caixas não se tocam; a ordem só importa para a sombra dos degraus)
         slots.slice().reverse().forEach(function (sl) {
           if (!sl) return;
           var bw = PODIO_BLOCO[sl.place], bx = sl.cx - bw / 2;
@@ -8282,11 +8317,11 @@
           SP.drawText(ctx, String(sl.place), Math.round(sl.cx) * k, (sl.top + 3) * k, { fonte: 'g11', scale: k, color: C.tinta, align: 'center' });
           sl.opts.t = reduced() ? 0.5 : t + sl.place * 0.8;
           sl.opts.reduzido = reduced();
-          SP.drawHorse(ctx, sl.hx, sl.hy, sl.opts);
+          if (sl.busto) desenhaBusto(sl); else SP.drawHorse(ctx, sl.hx, sl.hy, sl.opts);
           if (sl.r.isPlayer) {
             // seta dourada sobre o seu cavalo: a ponta fica 4 px de arte acima do topo do desenho (o molde pode ser
-            // mais alto que o sprite por código, cujo topo é sl.hy)
-            var ponta = Math.min(Math.floor(sl.hy / k), Math.floor(sl.caixa.y / k)) - 5, ax = Math.round(sl.cx);
+            // mais alto que o sprite por código, cujo topo é sl.hy; o busto, só a caixa dele)
+            var ponta = (sl.busto ? Math.floor(sl.caixa.y / k) : Math.min(Math.floor(sl.hy / k), Math.floor(sl.caixa.y / k))) - 5, ax = Math.round(sl.cx);
             R(ax - 3, ponta - 3, 7, 1, C.ouro); R(ax - 2, ponta - 2, 5, 1, C.ouro); R(ax - 1, ponta - 1, 3, 1, C.ouro); R(ax, ponta, 1, 1, C.ouro);
           }
         });

@@ -249,6 +249,10 @@
  *     caixa da aura (x 23, entre a garupa 8 e o focinho 38 do desenho antigo) no meio entre an.rear e an.nose, a linha do
  *     chão (AURA.chao) terminando nos cascos (feetY), cada pixel da aura com grao pixels da pista. Sem âncoras: o meio da
  *     caixa antiga.
+ *   RaceFx.bustosPodio(W, k, g1, caixas) -> [busto do 2º, busto do 3º]: o pódio em busto da tela de resultado (decisão de
+ *     2026-12-08): { corte, w, h, x, espelhado } em px do canvas, múltiplos de k; cada busto sem PODIO_BUSTO.traseira da
+ *     caixa (30%) e com PODIO_BUSTO.altura dela (62%), centrado do seu lado do 1º (g1 = { x, w }), nunca dentro da caixa
+ *     do 1º nem fora do canvas (se não couber, corta mais da traseira); o 3º espelhado.
  *   RaceFx.drawFogFront(ctx, o) — faixas de névoa na frente dos cavalos (só weather 'nevoa').
  *   RaceFx.drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
  *     Mapa da pista (sala de largada): o traçado em escala única para caber em box = { x, y, w, h, P } (pixels
@@ -926,6 +930,31 @@
     if (!(k > 0)) return 0;
     var u = Math.max(-1, Math.min(1, (m - cam.c) / cam.meia));
     return -CURVA.tela * k * u * u;
+  }
+
+  // ===========================================================================
+  // Tela de resultado: pódio em busto (decisão do Vinicius, 2026-12-08)
+  // ===========================================================================
+  // O 1º inteiro; o 2º e o 3º só em busto: sem os 30% de trás da caixa e com 62% da altura dela, cortado na linha do
+  // degrau. Tudo em px do canvas, múltiplos de k (os pixels de arte ficam inteiros, 1:1).
+  var PODIO_BUSTO = { traseira: 0.30, altura: 0.62 };
+  // bustosPodio(W, k, g1, caixas) -> [busto do 2º, busto do 3º] (null sem o lugar): W = largura do canvas; g1 = { x, w },
+  // a caixa do 1º; caixas = [caixa do 2º, caixa do 3º] ({ w, h }). Cada busto = { corte (o que sai da traseira), w, h, x,
+  // espelhado (o 3º, olhando para o vencedor) }, centrado no espaço do seu lado do 1º e preso nele: nunca entra na caixa
+  // do 1º nem sai do canvas; se não couber, perde mais da traseira.
+  function bustosPodio(W, k, g1, caixas) {
+    k = Math.max(1, k | 0);
+    return [0, 1].map(function (i) {
+      var b = caixas && caixas[i];
+      if (!b) return null;
+      var de = i === 0 ? 0 : Math.ceil((g1.x + g1.w) / k) * k, ate = i === 0 ? Math.floor(g1.x / k) * k : Math.floor(W / k) * k;
+      var cabe = Math.max(0, ate - de);
+      var corte = Math.round(b.w * PODIO_BUSTO.traseira / k) * k, w = b.w - corte;
+      if (w > cabe) { w = Math.floor(cabe / k) * k; corte = b.w - w; }
+      var x = Math.round(((de + ate) / 2 - w / 2) / k) * k;
+      x = Math.max(de, Math.min(ate - w, x));
+      return { corte: corte, w: w, h: Math.max(k, Math.round(b.h * PODIO_BUSTO.altura / k) * k), x: x, espelhado: i === 1 };
+    });
   }
 
   // ===========================================================================
@@ -2394,6 +2423,7 @@
     camEsquerda: camEsquerda,
     camSuaviza: camSuaviza,
     // puras
+    bustosPodio: bustosPodio, PODIO_BUSTO: PODIO_BUSTO,
     timeline: timeline,
     skillIcon: skillIcon,
     nomeCurto: nomeCurto,

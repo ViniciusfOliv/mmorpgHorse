@@ -8336,9 +8336,21 @@ try {
       const b = await pg.evaluate((p) => [p, 'voltar'].map((a) => { const el = document.querySelector(`.acoes [data-acao="${a}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), h: r.height } }), primeiro)
       if (!b[0] || !b[1] || Math.abs(b[0].top - b[1].top) > 1 || b[0].h < 44 || b[1].h < 44) problems.push(`[${label}] botões ${primeiro} e voltar fora de uma linha ou baixos: ${JSON.stringify(b)}`)
     }
-    // pódio: os três cavalos inteiros no canvas, sem sobrepor, o 1º mais alto (window.__galope.podio, em px de CSS do canvas)
+    // pódio (busto, decisão de 2026-12-08): o 1º inteiro, o 2º e o 3º só em busto (o 3º espelhado), as três caixas dentro do
+    // canvas e sem se sobrepor (nada se cobre), os três 1:1, o 1º mais alto; o canvas com até 224 pixels de arte, sem
+    // passar do painel (window.__galope.podio, em px de CSS do canvas)
     const conferePodio = async (pg, label) => {
-      const p = await pg.evaluate(() => { const cv = document.querySelector('canvas[data-podio]').getBoundingClientRect(); return { w: cv.width, h: cv.height, caixas: window.__galope.podio } })
+      const p = await pg.evaluate(() => {
+        const el = document.querySelector('canvas[data-podio]'), cv = el.getBoundingClientRect(), pal = el.parentElement.getBoundingClientRect()
+        const caixas = window.__galope.podio, dpr = window.devicePixelRatio, g = el.getContext('2d')
+        // cores distintas dentro de cada caixa (o busto desenhado de verdade, não só registrado)
+        const cores = (caixas || []).map((c) => {
+          const d = g.getImageData(Math.round(c.x * dpr), Math.round(c.y * dpr), Math.max(1, Math.round(c.w * dpr)), Math.max(1, Math.round(c.h * dpr))).data, set = new Set()
+          for (let i = 0; i < d.length; i += 4) set.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])
+          return set.size
+        })
+        return { w: cv.width, h: cv.height, left: cv.left, palco: [pal.left, pal.width], caixas, cores }
+      })
       const ruim = (m) => problems.push(`[${label}] pódio: ${m} ${JSON.stringify(p)}`)
       if (!p.caixas || p.caixas.length !== 3) { ruim('registro window.__galope.podio sem os três cavalos'); return p }
       const por = (n) => p.caixas.find((c) => c.lugar === n)
@@ -8349,11 +8361,21 @@ try {
         if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) ruim(`caixas do ${a.lugar}º e do ${b.lugar}º se sobrepõem`)
       }
       const g = por(1)
+      // o 1º inteiro; o 2º e o 3º em busto (mais baixo que o 1º), o 3º espelhado olhando para o vencedor; todos desenhados
+      if (g.busto) ruim('o 1º está em busto')
+      for (const o of [por(2), por(3)]) {
+        if (!o.busto || !(o.h > 0 && o.h < g.h)) ruim(`o ${o.lugar}º não está em busto (mais baixo que o 1º)`)
+        if (o.espelhado !== (o.lugar === 3)) ruim(`o ${o.lugar}º ${o.espelhado ? '' : 'não '}está espelhado`)
+      }
+      p.caixas.forEach((c, i) => { if (!(p.cores[i] >= 6)) ruim(`o ${c.lugar}º quase não aparece na caixa dele (${p.cores[i]} cores)`) })
       // etapa 1b da direção de arte: os três 1:1 (o guia não deixa ampliar o molde); o 1º fica no degrau mais alto
       for (const o of [por(2), por(3)]) if (!(Math.abs(g.escala - o.escala) < 0.001 && g.y + g.h < o.y + o.h)) ruim(`o 1º não está 1:1 e acima do ${o.lugar}º`)
-      // na grade (etapa 1b): 224 pixels de arte × --px
+      // na grade (etapa 1b): 224 pixels de arte × --px, ou o que cabe no painel em pixels de arte inteiros (360 px: 218);
+      // o canvas nunca passa do painel
       const pxArte = await pg.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')))
-      if (Math.abs(p.w - 224 * pxArte) > 0.5) ruim(`canvas com ${p.w} px de largura (esperado ${224 * pxArte}: 224 pixels de arte)`)
+      const arte = Math.min(224, Math.floor(p.palco[1] / pxArte + 1e-6))
+      if (Math.abs(p.w - arte * pxArte) > 0.5) ruim(`canvas com ${p.w} px de largura (esperado ${arte * pxArte}: ${arte} pixels de arte)`)
+      if (p.left < p.palco[0] - 0.5 || p.left + p.w > p.palco[0] + p.palco[1] + 0.5) ruim(`canvas passa do painel (${p.w} px num painel de ${p.palco[1]})`)
       return p
     }
 

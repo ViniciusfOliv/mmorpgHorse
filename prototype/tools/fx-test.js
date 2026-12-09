@@ -4196,5 +4196,34 @@ test('vistas de frente e de costas no quadro do molde: as peças do idle andam j
   assert.deepStrictEqual(SPR._desloca({ olho: [] }, 32, 32).olho, []);
 });
 
+section('pódio em busto (decisão de 2026-12-08)');
+test('bustosPodio: o 2º e o 3º em busto, 1:1 (múltiplos de k), sem entrar na caixa do 1º nem sair do canvas', function () {
+  // celular de 360 px (k 3, 218 de arte) e PC (k 2, 224 de arte), com caixas de 96 px típicas e as de três robustos
+  [[3, 218], [2, 224], [4, 224]].forEach(function (c) {
+    var k = c[0], W = c[1] * k;
+    [[85, 86, 75], [85, 85, 85], [70, 100, 100]].forEach(function (ws) {
+      var g1 = { x: Math.round(W / 2 - ws[0] * k / 2), w: ws[0] * k };
+      var bs = FX.bustosPodio(W, k, g1, [{ w: ws[1] * k, h: 86 * k }, { w: ws[2] * k, h: 84 * k }]), r = JSON.stringify([k, ws, bs]);
+      bs.forEach(function (b, i) {
+        ['corte', 'w', 'h', 'x'].forEach(function (n) { assert.strictEqual(b[n] % k, 0, n + ' fora da grade ' + r); });
+        assert.ok(b.w > 0 && b.h > 0 && b.x >= 0 && b.x + b.w <= W, 'fora do canvas ' + r);
+        if (i === 0) assert.ok(b.x + b.w <= g1.x, 'o 2º entra na caixa do 1º ' + r);
+        else assert.ok(b.x >= g1.x + g1.w, 'o 3º entra na caixa do 1º ' + r);
+        assert.strictEqual(b.espelhado, i === 1, 'só o 3º espelhado');
+        assert.ok(b.h < 86 * k, 'o busto é mais baixo que a caixa');
+      });
+    });
+  });
+});
+test('bustosPodio: corta 30% da traseira e fica com 62% da altura; sem espaço, corta mais; sem o lugar, null', function () {
+  var b = FX.bustosPodio(224 * 2, 2, { x: 140, w: 170 }, [{ w: 170, h: 172 }, null]);
+  assert.strictEqual(b[1], null);
+  assert.strictEqual(b[0].corte, 52); assert.strictEqual(b[0].w, 118); assert.strictEqual(b[0].h, 106);
+  assert.strictEqual(b[0].x, 12, 'centrado no espaço da esquerda (0..140), na grade');
+  var apertado = FX.bustosPodio(100, 1, { x: 30, w: 40 }, [{ w: 60, h: 50 }, { w: 60, h: 50 }]);
+  assert.deepStrictEqual([apertado[0].x, apertado[0].w, apertado[0].corte], [0, 30, 30], 'cabe em 30: perde 30 da traseira');
+  assert.deepStrictEqual([apertado[1].x, apertado[1].w], [70, 30]);
+});
+
 console.log('\n' + count + ' testes, ' + fails + ' falhas');
 process.exit(fails ? 1 : 0);
