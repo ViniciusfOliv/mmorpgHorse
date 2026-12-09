@@ -520,14 +520,16 @@
     var m = vaga.medida, parcial = objeto(m) && m.chave === chave && estadoOk(m, chave, K.amostra) && m.feitos > 0 ? m.vitorias / m.feitos : 0;
     return { p: Math.min(u.p, parcial), duracaoS: u.duracaoS };
   }
-  // O relógio da vaga depois de um acerto offline: anda só o tempo das corridas contadas (o resto, menos de um duelo,
-  // continua valendo para a próxima); se o período passou do limite offline, vem para agora (o excedente não rende).
+  // O relógio da vaga depois de um acerto offline: anda o tempo fora que as corridas contadas representam no ritmo do
+  // offline (corridas × duração / ritmoOffline; o resto, menos de uma corrida, continua valendo para a próxima); se o
+  // período passou do limite offline, vem para agora (o excedente não rende). Até 2026-12-09 andava só corridas ×
+  // duração (70% do tempo fora), e os 30% restantes contavam de novo como outra ausência logo depois: ~90% em vez de 70%.
   function relogioAposOffline(inicioMin, agoraMin, corridas, duracaoS, limiteMin) {
     if (typeof inicioMin !== 'number' || !isFinite(inicioMin) || typeof agoraMin !== 'number' || !isFinite(agoraMin)) return relogioOk(agoraMin);
     if (agoraMin <= inicioMin) return inicioMin;
     var limite = Math.min(K.offlineTetoMin, minutosOk(limiteMin));
     if (agoraMin - inicioMin > limite || !(inteiro(corridas) && corridas >= 0) || !(typeof duracaoS === 'number' && isFinite(duracaoS) && duracaoS > 0)) return agoraMin;
-    return Math.min(agoraMin, inicioMin + corridas * duracaoS / 60);
+    return Math.min(agoraMin, inicioMin + corridas * duracaoS / 60 / K.ritmoOffline);
   }
   function copiaAfk(afk) { return JSON.parse(JSON.stringify(afk)); }
   // Avança a medida da vaga em n duelos (o cavalo dela, como está agora). Completa: grava vaga.ultima. Vaga vazia, ou

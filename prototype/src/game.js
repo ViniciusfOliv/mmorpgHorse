@@ -4402,7 +4402,7 @@
         var mv = mountByUid(v.uid), ch = mv ? AF.chanceOffline(v, afkCavalo(mv)) : null;   // a chance da configuração de agora
         if (ch) {
           var off = AF.offline(v, agora, ch, state.seedBase, afkBonus(v.uid), limite, i);
-          // o relógio anda só o tempo das corridas contadas (o resto vale para a próxima); passou do limite: vem para agora
+          // o relógio anda o tempo fora que as corridas contadas representam (o resto vale para a próxima); passou do limite: agora
           relogio = AF.relogioAposOffline(v.inicioMin, agora, off.corridas, ch.duracaoS, limite);
           if (off.corridas > 0) {
             state.afk = AF.creditar(state.afk, i, off);

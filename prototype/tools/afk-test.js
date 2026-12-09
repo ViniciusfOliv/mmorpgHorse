@@ -806,21 +806,36 @@ test('offline com a configuração trocada: usa o menor entre a chance antiga e 
   var off = A.offline({ uid: h.uid, faseId: id, inicioMin: 0, contador: 0 }, 60, { p: 0, duracaoS: 75 }, 99, null, 480, 0);
   assert.strictEqual(off.corridas, 33); assert.strictEqual(off.vitorias, 0);   // 48 no ritmo 0,7
 });
-test('relógio depois do acerto offline: anda só o tempo das corridas contadas; no limite, vem para agora', function () {
-  // 3 min parados, duelo de 75 s: 2 corridas (2,5 min) e sobram 0,5 min para a próxima
-  assert.strictEqual(A.relogioAposOffline(1000, 1003, 2, 75, 480), 1002.5);
+test('relógio depois do acerto offline: anda o tempo fora que as corridas contadas representam (no ritmo 0,7); no limite, vem para agora', function () {
+  var R = G.AFK.ritmoOffline, D = 75;
+  // 3 min parados, duelo de 75 s: 1 corrida no ritmo 0,7 (1,68), que representa 75 / 60 / 0,7 min; o resto vale para a próxima
+  assert.strictEqual(A.relogioAposOffline(1000, 1003, 1, D, 480), 1000 + 1 * D / 60 / R);
   // entrar e sair em menos de um duelo: 0 corridas, o relógio não anda (o tempo não se perde)
-  assert.strictEqual(A.relogioAposOffline(1000, 1001, 0, 75, 480), 1000);
+  assert.strictEqual(A.relogioAposOffline(1000, 1001, 0, D, 480), 1000);
+  // 10 visitas de 1 min somam as mesmas corridas de 10 min seguidos (floor(10 × 60 / 75 × 0,7) = 5)
   var t = 1000, n = 0;
-  for (var k = 1; k <= 10; k++) { var agora = 1000 + k; var c = Math.floor((agora - t) * 60 / 75 + 1e-9); n += c; t = A.relogioAposOffline(t, agora, c, 75, 480); }
-  assert.strictEqual(n, 8, '10 visitas de 1 min somam as mesmas 8 corridas de 10 min seguidos');
+  for (var k = 1; k <= 10; k++) { var agora = 1000 + k; var c = Math.floor((agora - t) * 60 / D * R + 1e-9); n += c; t = A.relogioAposOffline(t, agora, c, D, 480); }
+  assert.strictEqual(n, 5, '10 visitas de 1 min somam as mesmas 5 corridas de 10 min seguidos');
   // passou do limite offline: o excedente não rende, o relógio encosta em agora
-  assert.strictEqual(A.relogioAposOffline(1000, 1000 + 481, 384, 75, 480), 1481);
-  assert.strictEqual(A.relogioAposOffline(1000, 1480, 384, 75, 480), 1480);
+  assert.strictEqual(A.relogioAposOffline(1000, 1000 + 481, 268, D, 480), 1481);
   // relógio do aparelho para trás: fica onde estava; lixo: agora
-  assert.strictEqual(A.relogioAposOffline(1000, 990, 0, 75, 480), 1000);
-  assert.strictEqual(A.relogioAposOffline(NaN, 990, 0, 75, 480), 990);
+  assert.strictEqual(A.relogioAposOffline(1000, 990, 0, D, 480), 1000);
+  assert.strictEqual(A.relogioAposOffline(NaN, 990, 0, D, 480), 990);
   assert.strictEqual(A.relogioAposOffline(1000, 1003, 2, 0, 480), 1003);
+});
+test('offline rende 70% exatos: 3 h fora contam uma vez só, sem uma 2ª ausência logo depois (achado de 2026-12-09)', function () {
+  var R = G.AFK.ritmoOffline, D = 75, med = { p: 0.5, duracaoS: D };
+  var vaga = { uid: 'h1', faseId: A.fases()[0], inicioMin: 0, contador: 0 };
+  var f = A.offline(vaga, 180, med, 99, null, 480, 0);
+  assert.strictEqual(f.corridas, Math.floor(180 * 60 / D * R + 1e-9), '3 h: 70% das corridas do ritmo cheio');
+  var relogio = A.relogioAposOffline(0, 180, f.corridas, D, 480);
+  assert.ok(180 - relogio < D / 60 / R, 'sobra menos de uma corrida (' + (180 - relogio).toFixed(2) + ' min)');
+  var g = A.offline({ uid: vaga.uid, faseId: vaga.faseId, inicioMin: relogio, contador: f.contador }, 180 + 0.01, med, 99, null, 480, 0);
+  assert.strictEqual(g.corridas, 0, 'logo depois, nenhuma corrida a mais (hoje: ' + g.corridas + ')');
+  // em várias ausências seguidas o total fica nos 70% (no máximo 1 corrida de sobra por ausência)
+  var t = 0, n = 0, cont = 0;
+  for (var k = 1; k <= 6; k++) { var ag = k * 60; var o = A.offline({ uid: vaga.uid, faseId: vaga.faseId, inicioMin: t, contador: cont }, ag, med, 99, null, 480, 0); n += o.corridas; cont = o.contador; t = A.relogioAposOffline(t, ag, o.corridas, D, 480); }
+  assert.ok(Math.abs(n - 360 * 60 / D * R) <= 1, '6 h em 6 visitas: ' + n + ' corridas (70% = ' + (360 * 60 / D * R) + ')');
 });
 
 section('peças no treino AFK (bloco B)');

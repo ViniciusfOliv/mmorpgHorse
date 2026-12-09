@@ -7,7 +7,7 @@ Feito neste ramo, escolha do Vinicius "foto e marcas primeiro": (1) foto de cheg
 não tem altura, etiqueta e CLIQUE! por colisão, linha a 72 %; (2) marcas nas vistas da cena do desafio, versão A (ver
 `decisoes.md`). Pendente para o Vinicius: os demais achados das revisões (passada rápida demais, pintas piscando, variantes
 fracas do oveiro/salpico, auras, enquadramento no PC, guia.md duplicado), as escolhas da entrada (parte 1) e as 8 perguntas,
-incluindo o defeito do AFK que rende ~90 % em vez de 70 % (mexe na simulação).
+O defeito do AFK (~90 % em vez de 70 %) foi decidido em 9/12: opção A, 70 % exatos (ramo `fix/afk-70`).
 
 **Pódio em busto, passada nos pixels e foto de chegada (2026-12-08, Opus; revisão do Fable em 9/12):** decisões do
 Vinicius sobre as prévias. Ramo `fix/ui-falhas`: pódio em busto (o `resultado` volta a passar) e a passada do galope de
