@@ -14537,6 +14537,26 @@ try {
           if (!r2.mural) problems.push(`${label}: o mural com medalhas sai igual ao mural vazio`)
           if (!r2.gemeaSolta) problems.push(`${label}: assar com a região não soltou a mesma cena sem ela do cache`)
         }
+        // o fundo é opaco no vão do cavalo inteiro (decisão T3-D: no vão a cena só compõe a luz e o fundo atrás do cavalo,
+        // sem céu nem nuvens), nas duas grades, com e sem as imagens da região, nos tamanhos de ponta
+        const opaco = await pg.evaluate(async () => {
+          const Baia = window.Baia, cam = window.__REGIOES && window.__REGIOES.cerrado && window.__REGIOES.cerrado.camadas
+          if (!cam) return null
+          const regiao = {}
+          for (const n of ['nuvens', 'horizonte', 'meio']) { const im = new Image(); im.src = cam[n]; await im.decode(); regiao[n] = im }
+          const out = []
+          for (const [W, H] of [[270, 316], [240, 316], [580, 400]]) for (const g of [1, 2]) for (const reg of [null, regiao]) {
+            const B = Baia.assa({ W, H, g, regiao: reg }), c = B.cavalo, F = B.fundo, d = F.getContext('2d').getImageData(0, 0, F.width, F.height).data
+            let n = 0, ex = null
+            for (let y = (c.base - c.h) * g; y < (c.base + c.pe) * g; y++) for (let x = (c.cx - c.w / 2) * g; x < (c.cx + c.w / 2) * g; x++) {
+              if (d[(y * F.width + x) * 4 + 3] !== 255) { n++; if (!ex) ex = [x / g, y / g] }
+            }
+            out.push({ caso: `${W}x${H} g${g}${reg ? ' com a região' : ''}`, n, ex })
+          }
+          return out
+        })
+        if (!opaco) problems.push(`${label}: o jogo sem as imagens do Cerrado (window.__REGIOES.cerrado) para o fundo no vão`)
+        else for (const o of opaco) if (o.n) problems.push(`${label}: ${o.caso}, ${o.n} pixels do fundo sem alfa 255 no vão do cavalo (1º em ${o.ex}, pixels de arte)`)
         // memória (decisão T2-B, guia §9): as telas de uma cena (tudo o que B alcança; desde a decisão T3-C o cavalo é
         // pintado no próprio quadro, sem tela auxiliar) somam no máximo 16 MB, nos dois casos reais maiores
         const mem = await pg.evaluate(() => [[580, 400, 2], [270, 316, 2]].map(([W, H, g]) => {
@@ -14585,6 +14605,51 @@ try {
         notes[label].custo = custo
         const TETO_BAIA_MS = 2 * REGUA_FATOR
         for (const c of custo) if (!(c.mediana <= TETO_BAIA_MS)) problems.push(`${label}: ${c.caso}, um quadro com o cavalo custa ${c.mediana} ms (mediana de ${c.quadros} quadros apresentados; teto ${TETO_BAIA_MS} ms, guia §9)`)
+        // régua da rasterização (decisão T3-D; independe da máquina, sem REGUA_FATOR): o custo medido só na chamada não vê a
+        // rasterização, que fica para o fim do quadro; aqui um getImageData de 1 pixel força a rasterização na hora. Na tela
+        // do teste, uma chamada por requestAnimationFrame, A e B alternados, 40 de cada depois de 5 de aquecimento:
+        // A = Baia.cena com o bloco do cavalo; B = as mesmas 5 camadas na ordem direta em source-over (céu, nuvens, fundo,
+        // luz com alfa 1, frenteLuz), sem cavalo. A composição da cena (o cavalo, a luz nele e o que fica atrás dele) não pode custar
+        // mais que 3× as camadas sozinhas: mediana(A) <= 3 × mediana(B). (Com destination-over no quadro inteiro, ~4×.)
+        const razao = await pg.evaluate(async () => {
+          const out = []
+          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3]]) {
+            const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
+            cv.width = W * k; cv.height = H * k
+            cv.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${W * k / devicePixelRatio}px;height:${H * k / devicePixelRatio}px`
+            document.body.appendChild(cv)
+            const ctx = cv.getContext('2d'), cx = B.cavalo, s = k / g
+            ctx.imageSmoothingEnabled = false
+            const o = { k, parado: false, cavalo (c2) { c2.fillStyle = '#b33831'; c2.fillRect((cx.cx - 48) * k, (cx.base - 96) * k, 96 * k, 96 * k) } }
+            const A = (t) => window.Baia.cena(ctx, B, t, o)
+            const camadas = (t) => {
+              ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+              ctx.clearRect(0, 0, cv.width, cv.height)
+              ctx.drawImage(B.ceu, 0, 0, W * k, H * k)
+              for (let dx = Math.round(((((-30 - t * 1.6) % 384) + 384) % 384) - 384); dx < W; dx += 384) ctx.drawImage(B.nuvens, dx * k, B.nuvY * k, B.nuvens.width * s, B.nuvens.height * s)
+              ctx.drawImage(B.fundo, 0, 0, W * k, H * k)
+              ctx.drawImage(B.luz, 0, 0, W * k, H * k)
+              ctx.drawImage(B.frenteLuz, 0, 0, W * k, H * k)
+            }
+            const ms = { A: [], B: [] }
+            await new Promise((fim) => {
+              let i = 0
+              const quadro = () => {
+                const qual = i & 1 ? 'B' : 'A', t = 1 + (i >> 1) * 0.07
+                const t0 = performance.now(); (qual === 'A' ? A : camadas)(t); ctx.getImageData(0, 0, 1, 1); const d = performance.now() - t0
+                if (i >= 10) ms[qual].push(d)   // os 5 primeiros de cada aquecem
+                if (++i < 90) requestAnimationFrame(quadro); else fim()
+              }
+              requestAnimationFrame(quadro)
+            })
+            cv.remove()
+            const med = (v) => { v.sort((p, q) => p - q); return +((v[(v.length >> 1) - 1] + v[v.length >> 1]) / 2).toFixed(3) }
+            out.push({ caso: `${W}x${H} g${g} k${k}`, quadros: ms.A.length, A: med(ms.A), B: med(ms.B) })
+          }
+          return out
+        })
+        notes[label].razao = razao
+        for (const c of razao) if (!(c.A <= 3 * c.B)) problems.push(`${label}: ${c.caso}, a cena com a rasterização forçada custa ${c.A} ms, mais que 3× as 5 camadas em source-over (${c.B} ms; mediana de ${c.quadros} quadros cada)`)
         // 8. depois de assar 3 tamanhos, o cache guarda 2
         const n8 = await pg.evaluate(() => {
           for (const [W, H] of [[270, 316], [240, 280], [580, 400]]) window.Baia.assa({ W, H, g: 2 })
@@ -14622,6 +14687,7 @@ try {
       else if (!(ms.por60 <= 0.35 * 1.5)) problems.push(`${label} e: a cena custa ${ms.por60.toFixed(3)} ms por quadro a 60 q/s (teto ${0.35 * 1.5})`)
       // g) o cavalo da cena é o ativo; tudo o que ele pinta em vários instantes (gestos do idle) fica dentro do canvas e
       //    dentro do vão B.cavalo (de base - h até base + pe: a porteira e os pilares da baia), com os pés na linha de B.cavalo.base
+      //    (o Baia.cena recorta o cavalo no vão; o vitrineOcupa pinta sem o recorte, então o que sairia cortado aparece aqui)
       const g = await p3.evaluate(() => {
         const cv = document.querySelector('#tela canvas.vit-cena'), r = cv.getBoundingClientRect(), b = cv.getAttribute('data-baia').split(',').map(Number)
         const css = r.width / Number(cv.getAttribute('data-arte').split('x')[0])

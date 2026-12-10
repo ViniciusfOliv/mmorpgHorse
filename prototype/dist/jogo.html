@@ -20814,12 +20814,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            cavalo: onde fica o cavalo, em pixels de arte: centro cx e pés em base; w, h e pe dão o vão
  *                            da baia que o cavalo deve ocupar (largura w; de base - h até base + pe: pe, a faixa do chão
  *                            sob os cascos, onde cai a sombra e a palha da frente), com folga para o molde de 96 em 2×
- *                            com crina e orelhas. Nada é cortado nele: o ui-test confere que o cavalo fica dentro.
+ *                            com crina e orelhas. O cavalo é recortado nele (o ui-test confere que nada fica de fora), e
+ *                            o fundo é opaco no vão inteiro (o ui-test confere: a cena só compõe o fundo atrás do cavalo).
  *   Baia.cena(ctx, B, t, o)  um quadro em ctx (pixels do aparelho, a partir de 0,0); o = { k, parado, cavalo(c2, t) }. k:
  *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas,
  *                            sem suavização. O quadro é limpo e pintado inteiro, do zero. O cavalo é pintado por o.cavalo
- *                            no próprio ctx (c2 === ctx, sem transformação, no quadro ainda vazio), e recebe LUZ_CAVALO
- *                            da luz (source-atop); o cenário entra atrás dele (destination-over). Com o.parado não há
+ *                            no próprio ctx (c2 === ctx, sem transformação, no vão ainda vazio e recortado nele), e
+ *                            recebe LUZ_CAVALO da luz (source-atop); no vão, a luz e o fundo entram atrás dele
+ *                            (destination-over); fora do vão, o cenário na ordem direta. Com o.parado não há
  *                            vida e o quadro é sempre o mesmo (o.cavalo recebe t = 0).
  *   Baia.guardados()         quantas cenas assadas estão no cache
  */
@@ -21224,35 +21226,57 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   /* ---------- um quadro ---------- */
   var TREMOR = [1, 0.92, 0.84];   // os 3 degraus da luz do lampião
-  // A ordem do quadro (decisão T3-C do Estábulo E1): tudo no ctx, sem tela auxiliar — desenhar no quadro uma tela que
-  // muda a cada quadro (a do cavalo) forçava a rasterização dela na hora e custava ~1,5 ms por quadro. Primeiro o
-  // cavalo, sozinho no quadro limpo; a luz nele com source-atop (só onde ele pintou, na proporção do alfa dele); depois
-  // o que fica ATRÁS dele com destination-over, de trás para a frente ao contrário (luz, fundo, nuvens, céu: o resultado
-  // é "luz sobre fundo sobre nuvens sobre céu" embaixo do cavalo, o mesmo quadro da ordem direta); por fim, por cima, a
-  // frente com a luz e a vida.
+  // A ordem do quadro (decisão T3-D do Estábulo E1, que corrige a T3-C): tudo no ctx, sem tela auxiliar, e a composição
+  // cara só no vão do cavalo. O custo de verdade é a rasterização (fica para o fim do quadro; medir só a chamada não a
+  // vê): medianas com a rasterização forçada, Chromium sem GPU, 270x316 z4, cavalo de verdade — a tela auxiliar de antes
+  // ~5,9 ms por quadro; destination-over no quadro inteiro (T3-C) ~10,9 ms; esta ordem ~6,8–7,2 ms (as 5 camadas em
+  // source-over, sem cavalo, ~2,5 ms). Cada cópia do tamanho do vão em source-atop ou destination-over custa ~1,2 ms,
+  // ~4× a mesma em source-over: são 3, e é por isso que ficam só no vão. Fora do vão, em 4 faixas (as camadas recortadas
+  // pelo retângulo de origem; um recorte evenodd com cópias de quadro inteiro saiu um pouco mais caro, ~7,2 contra
+  // ~7,0 ms), a ordem direta: céu, nuvens e fundo. No vão (ainda vazio): o cavalo,
+  // recortado nele (o que ele pintar fora do vão não aparece), e a luz nele com source-atop (só onde ele pintou, na
+  // proporção do alfa dele). Com o tremor, a luz: por cima do fundo nas faixas e, com destination-over, atrás do cavalo
+  // no vão. Atrás de tudo no vão, o fundo (opaco no vão inteiro — o ui-test confere —, então o céu não aparece ali).
+  // Por fim, no quadro inteiro, a frente com a luz e a vida.
   function cena(ctx, B, t, o) {
     o = o || {};
-    var k = o.k || 1, s = k / B.g, W = B.W, H = B.H, parado = !!o.parado, i;
+    var k = o.k || 1, g = B.g, W = B.W, H = B.H, parado = !!o.parado, i;
     if (parado) t = 0;
     // tremor do lampião: 3 degraus na camada de luz inteira
     var fl = 0.88 + 0.08 * Math.sin(t * 7) + 0.05 * Math.sin(t * 17), tr = parado ? 0 : fl >= 0.93 ? 0 : fl >= 0.84 ? 1 : 2;
+    // o vão (pixels de arte inteiros, dentro do quadro) e as 4 faixas em volta dele
+    var c = B.cavalo, vx = Math.max(0, c.cx - c.w / 2), vy = Math.max(0, c.base - c.h);
+    var vw = Math.min(W, c.cx + c.w / 2) - vx, vh = Math.min(H, c.base + c.pe) - vy;
+    var faixas = [[0, 0, W, vy], [0, vy + vh, W, H - vy - vh], [0, vy, vx, vh], [vx + vw, vy, W - vx - vw, vh]].filter(function (f) { return f[2] > 0 && f[3] > 0; });
+    // uma camada de quadro inteiro (W·f × H·f) só no retângulo f = [x, y, w, h] (pixels de arte)
+    function parte(img, f) { var e = img.width / W; ctx.drawImage(img, f[0] * e, f[1] * e, f[2] * e, f[3] * e, f[0] * k, f[1] * k, f[2] * k, f[3] * k); }
+    var vao = [vx, vy, vw, vh];
+    var nx0 = Math.round(((((-30 - t * 1.6) % NUVENS_W) + NUVENS_W) % NUVENS_W) - NUVENS_W), nw = B.nuvens.width / g, nh = B.nuvens.height / g;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    // o cavalo, que recebe só LUZ_CAVALO da luz
-    if (o.cavalo) {
-      ctx.save(); o.cavalo(ctx, t); ctx.restore();
-      ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO * TREMOR[tr];
-      ctx.drawImage(B.luz, 0, 0, W * k, H * k);
+    // fora do vão: o céu, as nuvens andando (pixel de arte inteiro) e o fundo
+    for (i = 0; i < faixas.length; i++) {
+      var f = faixas[i];
+      parte(B.ceu, f);
+      for (var dx = nx0; dx < W; dx += NUVENS_W) {
+        var ax = Math.max(f[0], dx), bx = Math.min(f[0] + f[2], dx + nw), ay = Math.max(f[1], B.nuvY), by = Math.min(f[1] + f[3], B.nuvY + nh);
+        if (bx > ax && by > ay) ctx.drawImage(B.nuvens, (ax - dx) * g, (ay - B.nuvY) * g, (bx - ax) * g, (by - ay) * g, ax * k, ay * k, (bx - ax) * k, (by - ay) * k);
+      }
+      parte(B.fundo, f);
     }
-    // atrás do cavalo, de trás para a frente ao contrário: a luz, o fundo, as nuvens andando (pixel de arte inteiro), o céu
-    ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = TREMOR[tr];
-    ctx.drawImage(B.luz, 0, 0, W * k, H * k);
-    ctx.globalAlpha = 1;
-    ctx.drawImage(B.fundo, 0, 0, W * k, H * k);
-    var dx = Math.round(((((-30 - t * 1.6) % NUVENS_W) + NUVENS_W) % NUVENS_W) - NUVENS_W);
-    for (; dx < W; dx += NUVENS_W) ctx.drawImage(B.nuvens, dx * k, B.nuvY * k, B.nuvens.width * s, B.nuvens.height * s);
-    ctx.drawImage(B.ceu, 0, 0, W * k, H * k);
+    // no vão: o cavalo, que recebe só LUZ_CAVALO da luz
+    if (o.cavalo) {
+      ctx.save(); ctx.beginPath(); ctx.rect(vx * k, vy * k, vw * k, vh * k); ctx.clip(); o.cavalo(ctx, t); ctx.restore();
+      ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO * TREMOR[tr];
+      parte(B.luz, vao);
+    }
+    // a luz com o tremor: nas faixas por cima do fundo, no vão atrás do cavalo
+    ctx.globalAlpha = TREMOR[tr]; ctx.globalCompositeOperation = 'source-over';
+    for (i = 0; i < faixas.length; i++) parte(B.luz, faixas[i]);
+    ctx.globalCompositeOperation = 'destination-over'; parte(B.luz, vao);
+    // atrás de tudo no vão, o fundo
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-over'; parte(B.fundo, vao);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(B.frenteLuz, 0, 0, W * k, H * k);
     if (!parado) {
