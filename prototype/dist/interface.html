@@ -1863,11 +1863,12 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    de madeira escura com a faixa de ouro dos avisos (--texto na --madeira-2: 10,39:1), que fica também sem o painel */
 .estb-comida { display: flex; flex-direction: column; gap: 10px; margin: 0 2px 4px; padding: 8px 8px 12px;
   background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-2); }
-/* as colunas: de 160 px no mínimo no celular (a 360 px o painel tem 2 de 161) e de 184 px de 400 px de tela para cima (com
-   as 4 comidas e ×999, a 165–180 px "Cenoura" e "Maçã" já não cabiam inteiras ao lado da quantidade); o nome que não cabe
-   sai com reticências, nunca por cima do ×N */
+/* as colunas: de 160 px no mínimo no celular (a 360 px o painel tem 2 de 161) e de 184 px de 406 px de tela para cima (com
+   as 4 comidas e ×999, a 165–180 px "Cenoura" e "Maçã" já não cabiam inteiras ao lado da quantidade). A lista tem a tela
+   menos 32 px e 6 px entre as colunas: duas de 184 só cabem de 406 px para cima (de 400 a 405 px, com o mínimo de 184, o
+   painel caía para 1 coluna); o nome que não cabe sai com reticências, nunca por cima do ×N */
 .estb-comida-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: calc(var(--px) + 8px) calc(var(--px) + 4px); }
-@media (min-width: 400px) { .estb-comida-itens { grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); } }
+@media (min-width: 406px) { .estb-comida-itens { grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); } }
 .estb-comida-item { flex-direction: row; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 6px 6px; text-align: left; }
 .estb-comida-item .item-icone { flex: none; grid-row: auto; align-self: auto; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
 .estb-comida-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--fonte-display); font-size: var(--t-s); line-height: var(--lh-s); }

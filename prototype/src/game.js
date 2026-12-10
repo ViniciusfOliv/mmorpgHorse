@@ -9828,11 +9828,13 @@
       case 'estb-dar': {              // a comida do painel: a mesma do "Usar" da Mochila, no cavalo mostrado
         if (!state || ui.screen !== 'estabulo' || !ui.estbComida || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
         // outra aba gravou (persist -> adoptExternal): o Estábulo já foi desenhado com o save dela e o aviso "atualizado em
-        // outra aba", e o foco já está no título; desenhar de novo aqui apagaria o aviso (mostra uma vez)
+        // outra aba", e o foco já está no título; desenhar de novo aqui apagaria o aviso (mostra uma vez). A gravação que
+        // falhou também troca o state (gravaGasto volta ao clone de antes), mas deixa a mensagem FALHA_SALVAR: essa segue e
+        // desenha o aviso (a adoção nunca deixa ui.comidaMsg: o go() a apaga)
         var antesD = estbComidas(), uidD = vitMostrado().uid, sD = state;
         ui.comidaMsg = null;
         comidaUsa(id, GD.ITEMS[id].aveiaMin ? null : uidD);
-        if (!state || state !== sD) break;
+        if (!state || (state !== sD && !ui.comidaMsg)) break;
         var restoD = estbComidas();
         if (!restoD.length) ui.estbComida = false;   // a comida acabou: o painel fecha (a mensagem fica)
         rerenderKeepScroll();

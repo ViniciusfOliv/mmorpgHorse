@@ -10060,10 +10060,15 @@ try {
         const txt = document.body.innerText
         const nome = (i) => { const c = Array.prototype.find.call(i.classList, (x) => /^icone--[a-z]/.test(x)); return c ? c.slice(7) : '' }
         const imgs = Array.prototype.filter.call(document.querySelectorAll('img.icone'), (i) => /^(ui|st|sk|cl|pi|liga|rar|podio)-/.test(nome(i)))
+        // o texto ao lado: o pai direto do ícone tem texto ou aria-label. Quando o pai direto é um invólucro de enfeite
+        // (aria-hidden="true", como a casa do ícone das ações do Estábulo), o texto ou o aria-label vale o do botão ou link
+        // mais próximo; sem botão nem link em volta (ou num botão sem texto), continua sendo ícone sem texto (ruling T8-B)
+        const temTexto = (e) => !!(e && ((e.innerText || '').trim() || (e.getAttribute('aria-label') || '').trim()))
+        const dono = (p) => (p.getAttribute('aria-hidden') === 'true' ? p.closest('button, a') : p)
         return {
           simbolos: Object.keys(troca).filter((n) => Object.prototype.hasOwnProperty.call(m, n) && txt.includes(troca[n])).map((n) => troca[n]),
           semAlt: imgs.filter((i) => i.getAttribute('alt') !== '').map(nome),
-          semTexto: imgs.filter((i) => { const p = i.parentElement; return !((p.innerText || '').trim() || (p.getAttribute('aria-label') || '').trim()) }).map(nome),
+          semTexto: imgs.filter((i) => !temTexto(dono(i.parentElement))).map(nome),
           quebradas: Array.prototype.filter.call(document.images, (i) => !i.complete || i.naturalWidth === 0).map((i) => i.className),
           estrelas: Array.prototype.map.call(document.querySelectorAll('.estrelas'), (e) => e.getAttribute('aria-label')),
           nomes: imgs.map(nome)
@@ -14968,6 +14973,26 @@ try {
       b = await est6(pB)
       if (b.painel || b.alim.exp !== 'false' || b.foco !== 'estb-alimentar:m1') problems.push(`${t6}: o 2º toque no Alimentar deu ${JSON.stringify({ painel: b.painel, alim: b.alim, foco: b.foco })} (esperado o painel fechado e o foco no Alimentar)`)
       await checkOverflow(pB, t6)
+      // 8'. com o painel aberto, a gravação falha (cota cheia): o toque numa comida não gasta nada (o state volta ao de
+      // antes), a mensagem da comida é a FALHA_SALVAR do jogo, uma vez, e o foco fica num elemento da tela. O setItem volta
+      // ao normal logo depois e o painel fecha (o 9. abre de novo)
+      {
+        const FALHA_JOGO = (PREVIEW_JS.match(/var FALHA_SALVAR = '([^']+)'/) || [])[1]
+        if (!FALHA_JOGO) problems.push(`${t6}: falha ao salvar: o FALHA_SALVAR não foi achado no jogo`)
+        await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+        await pB.waitForSelector('#tela [data-estb-comida] .estb-comida-item')
+        const f0 = await est6(pB), itemF = (f0.itens.find((i) => !i.dis) || {}).id
+        if (!itemF) problems.push(`${t6}: falha ao salvar: nenhuma comida acesa no painel (o teste precisa de uma)`)
+        else {
+          await pB.evaluate(() => { window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
+          try { await pB.locator(`#tela [data-acao="estb-dar"][data-id="${itemF}"]`).click() } finally { await pB.evaluate(() => { Storage.prototype.setItem = window.__setOrig }) }
+          const f1 = await est6(pB)
+          if (f1.mochila !== f0.mochila || JSON.stringify(f1.mounts) !== JSON.stringify(f0.mounts) || f1.aveiaMin !== f0.aveiaMin || f1.save !== f0.save) problems.push(`${t6}: falha ao salvar: o toque em ${itemF} gastou algo (mochila ${f0.mochila} -> ${f1.mochila}, cavalos ${JSON.stringify(f0.mounts)} -> ${JSON.stringify(f1.mounts)})`)
+          if (f1.msgTela.length !== 1 || f1.msgTela[0].txt !== FALHA_JOGO) problems.push(`${t6}: falha ao salvar: as mensagens da comida na tela são ${JSON.stringify(f1.msgTela)} (esperado "${FALHA_JOGO}", uma vez)`)
+          if (f1.foco === 'body') problems.push(`${t6}: falha ao salvar: o foco caiu no <body> (esperado num elemento da tela)`)
+        }
+        if ((await est6(pB)).painel) await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+      }
       // 9. com o painel aberto, outra aba grava o save (sem o evento storage nesta): o toque numa comida adota o save dela e
       // não gasta nada (nem grava por cima), o aviso "atualizado em outra aba" fica na tela e o foco fica num elemento da tela
       await pB.locator('#tela [data-acao="estb-alimentar"]').click()
@@ -15313,9 +15338,10 @@ try {
     // 6'. o painel da comida aberto (no PC, na coluna de 440 px e na coluna única; no celular e no tablet): o nome e a
     // quantidade de cada comida sem se cobrir e dentro do botão. O nome que não cabe sai com reticências (o que a caixa dele
     // corta não conta: o fim visível do nome é o menor entre o fim do texto e o da caixa que corta). Com as 4 comidas
-    // ("Aveia dourada" e quantidades de 3 algarismos) também a 600 × 960 @2, 900 e 940 px; a 360 px, 2 colunas de 44 px ou mais
+    // ("Aveia dourada" e quantidades de 3 algarismos) também a 600 × 960 @2, 900 e 940 px; a 360 px, 2 colunas de 44 px ou mais;
+    // a 400, 402 (celulares de 402 px) e 406 px, 2 colunas ou mais (a coluna de 184 px só entra quando cabem duas)
     const MOCHILA_3 = { feno: 12, cenoura: 3, 'aveia-dourada': 1 }, MOCHILA_4 = { feno: 999, cenoura: 120, maca: 450, 'aveia-dourada': 999 }
-    for (const [w, h, d, mo] of [[1280, 800, 1, MOCHILA_3], [1024, 768, 1, MOCHILA_3], [1280, 800, 1, MOCHILA_4], [940, 700, 1, MOCHILA_4], [900, 700, 1, MOCHILA_4], [600, 960, 2, MOCHILA_4], [360, 780, 2, MOCHILA_4], [360, 780, 3, MOCHILA_4]]) {
+    for (const [w, h, d, mo] of [[1280, 800, 1, MOCHILA_3], [1024, 768, 1, MOCHILA_3], [1280, 800, 1, MOCHILA_4], [940, 700, 1, MOCHILA_4], [900, 700, 1, MOCHILA_4], [600, 960, 2, MOCHILA_4], [360, 780, 2, MOCHILA_4], [360, 780, 3, MOCHILA_4], [400, 780, 2, MOCHILA_4], [402, 780, 2, MOCHILA_4], [406, 780, 2, MOCHILA_4]]) {
       const n4 = Object.keys(mo).length
       const t = `${label} ${w}x${h}@${d} comida${n4 === 4 ? ' (4)' : ''}`
       const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, ...comSave(Object.assign({}, SAVE_METAS, { mochila: mo })) })
@@ -15334,6 +15360,7 @@ try {
         for (const i of itens) if (i.cobre || i.sai) problems.push(`${t}: no botão de ${i.id} (${i.w} px), ${i.cobre ? 'o nome cobre a quantidade' : 'o texto passa do botão'}`)
         for (const i of itens) if (i.w < 44 || i.h < 44) problems.push(`${t}: o botão de ${i.id} com ${i.w} × ${i.h} px (alvo mínimo 44 × 44)`)
         if (w === 360 && new Set(itens.map((i) => i.x)).size !== 2) problems.push(`${t}: as comidas em ${new Set(itens.map((i) => i.x)).size} colunas (esperado 2 a 360 px)`)
+        if ([400, 402, 406].includes(w) && new Set(itens.map((i) => i.x)).size < 2) problems.push(`${t}: as comidas em ${new Set(itens.map((i) => i.x)).size} coluna (esperado 2 ou mais a ${w} px)`)
         await checkOverflow(pg, t)
         if (n4 === 4 && process.env.SHOTS_DIR) { await pg.locator("#tela [data-estb-comida]").scrollIntoViewIfNeeded(); await foto(pg, `estabulo-metas-${w}x${h}-${d}-comida4.png`) }
       } catch (e) {
@@ -15385,7 +15412,7 @@ try {
         palco: r(document.querySelector('#tela .vit-palco')), cartao: r(document.querySelector('#tela .estb-cartao')), verde: r(document.querySelector('#tela .estb-verde')),
         arte: (document.querySelector('#tela canvas.vit-cena') || { getAttribute: () => null }).getAttribute('data-arte'), scrollY, winH: innerHeight, winW: innerWidth }
     })
-    for (const [w, h, d] of [[360, 780, 3], [360, 780, 2], [1280, 800, 1]]) {
+    for (const [w, h, d] of [[360, 780, 3], [360, 780, 2], [1024, 768, 1], [1280, 800, 1]]) {
       const t = `${label} ${w}x${h}@${d} aviso`
       const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, ...comSave(Object.assign({}, SAVE_METAS, { avisoV6: true })) })
       try {
