@@ -1,5 +1,30 @@
 # Estado do projeto
 
+**Rancho/Estábulo, etapa 1 (E1) feita (2026-12-10, ramo `feat/rancho-estabulo`; plano
+`docs/superpowers/plans/2026-12-09-estabulo-e1.md`):** cena da baia desenhada por código (`prototype/src/baia.js`:
+lampião, letreiro, placa com o nome, luz numa camada, cavalo com 40 % da luz), cartão do cavalo com status por ícone +
+barra + número, miniaturas que só mostram ("Tornar ativa" no cartão), 5 ações (Treinar, Pontos, Cruzar, Equipar,
+Alimentar) e o botão verde "Preparar para a corrida" na 1ª tela; Diária e lista de montarias abaixo da 1ª tela; layout
+do PC com coluna à direita a partir de 1180 px. 1ª tela a 360 × 780: 29 palavras visíveis (jogador novo), 30 com outro
+cavalo no palco. Troca para o Estábulo a CPU 4× (`fluidez.mjs --teto 130`): 94–97 ms com a máquina livre; com a máquina
+carregada (10/12) o bloco `fluidez` do ui-test deu 142–143 ms contra 74 da `main` na mesma hora (ver `decisoes.md`).
+Capturas oficiais regravadas só as que este ramo mudou (as outras ~34 que derivaram desde `dd7199ae` ficaram como
+estavam; regravar todas é uma rodada do `ui-test.mjs` + commit, decisão do Vinicius). **Falta:** a etapa 2 (Rancho, barra
+nova sem Haras, balão "Próximo", Diária no Rancho), o teste manual do Vinicius e a arte definitiva da baia (hoje por código).
+**O que olhar no teste manual:** Diária e lista abaixo da 1ª tela (a bolinha da aba ainda avisa da Diária); sem setas,
+contador nem deslizar (trocam-se pelas miniaturas e pela lista); no celular os status só por ícone + barra + número (o
+nome fica para o leitor de tela), no PC com nome; grade 2× mais fina só com escala par (360 px @3 e PC sim, @2 não); o
+Voltar do treino aberto pelo Estábulo volta ao Estábulo; o mural mostra as insígnias conquistadas; com aviso, painel da
+comida ou frase de recusa aberta, o botão verde fica sob a barra de abas no celular; "Preparar" abre o Correr com o
+cavalo ATIVO mesmo com outro no palco; com páreo já corrido (`pareoPronto`) o Preparar cai no Correr com o aviso; a
+360 px @2 a cena fica no mínimo de 240 (cumeeira cortada; com 3+ cavalos as miniaturas ficam sobre o lampião);
+janelas de 900–1179 px (e 1366 × 768 com zoom de 125 %) ficam empilhadas como no celular; celular deitado mostra faixas
+escuras ao lado da cena; nome de cavalo com duas palavras leva a 1ª tela a 32 palavras; as imagens embutidas da cena
+antiga do Estábulo ainda vão no build, sem uso (remover é decisão do Vinicius); a cor do halo do lampião e a arte
+definitiva da baia; o logo cortado ("ELEMENTA") a 360 px @2 com saldo de 4 dígitos (anterior a esta etapa); margens do
+CI ainda não medidas (nada foi enviado): o teto de 4 ms da cena e a régua de razão (3,5×) com `UI_REGUA_FATOR=2`.
+Fora desta etapa: o cavalo "comer" ao ser alimentado (só há quadros de comer para os cavalos antigos de 64 px).
+
 **Revisão do Fable do lote de 7–9/12 e primeiras correções (2026-12-09, ramo `feat/foto-e-marcas`):** as revisões A1
 (cavalos e movimento), A2 (cenário, clima, efeitos, foto) e a prévia da entrada (parte 1) estão publicadas como artefatos.
 Feito neste ramo, escolha do Vinicius "foto e marcas primeiro": (1) foto de chegada corrigida — focinho do quadro desenhado

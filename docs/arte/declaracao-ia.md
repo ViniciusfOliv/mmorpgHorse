@@ -40,6 +40,7 @@ o jogo não chama nenhum serviço de IA.
 | Treinadores dos ginásios (corpo 32 × 48 e busto 64 × 64) | PixelLab Pro, a partir da arte anterior também do PixelLab | `assets.md`: treinadores |
 | Arenas dos 3 ginásios | Retro Diffusion | `assets.md`: arenas abertas |
 | Cenas das abas e mapas das trilhas | Retro Diffusion (cenas) e PixelLab Pixen (mapas); caminho e paradas por código | `assets.md`: telas |
+| Cena do Estábulo (baia, lampião, letreiro, luz) | **código** desde o Estábulo E1 (2026-12-09), em `prototype/src/baia.js`; a imagem antiga da Retro Diffusion ainda vai embutida no build, sem uso (removê-la é decisão do dono) | `docs/memoria/decisoes.md`: Estábulo E1 |
 | Emblema do logo e ícone do app | PixelLab Pro | `assets.md`: marca |
 | Letreiro do logo, destaque do Play e capa | **código** (o destaque e a capa são uma captura da cena do jogo com o logo) | `assets.md`: marca |
 | Fonte (Galmuri) | fonte de pessoa (OFL), não é IA | `docs/arte/creditos.md` |
