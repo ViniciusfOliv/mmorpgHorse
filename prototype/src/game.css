@@ -1799,6 +1799,11 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    lados é do jogo (passa de cavalo), rolar para cima e para baixo continua do navegador */
 .vit-palco { position: relative; line-height: 0; touch-action: pan-y; overflow: hidden; background: var(--noite-2); }
 .vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
+/* Estábulo E1 (2026-12-09): abaixo de 900 px a cena da baia vai de uma borda à outra da tela (a maquete aprovada): o palco
+   sai do recuo do painel e da página (a .app corta o que passa, overflow-x: clip); a largura dele é a da cena (baiaMedidas) */
+@media (max-width: 899.98px) {
+  .vit .vit-palco { margin-inline: calc(50% - 50vw); }
+}
 .vit-topo { position: absolute; left: 0; top: 0; z-index: 2; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.5; }
 .vit-titulo.titulo--tela { position: relative; margin: 0; padding: 6px 16px 8px; line-height: 1.5; max-width: 100%;
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -4px 0 0 var(--madeira-2); }

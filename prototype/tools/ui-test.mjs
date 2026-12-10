@@ -6926,9 +6926,11 @@ try {
   }
 
   // ---------------- animação ambiente nas abas e no desafio (plano da animação ambiente, etapa 3) ----------------
-  // As cenas animadas por código (prototype/src/ambiente.js) no topo das 4 abas e a cena do desafio (mapa.js, com o idle
-  // dos cavalos de frente e de costas): a tela anima (o canvas muda), o custo equivalente por quadro a 60 q/s das abas fica
-  // abaixo de 1,5 × o teto da spec §2.4 (0,35 ms; no contêiner), e em "Reduzidas" (movimento reduzido) cada tela fica parada, sem o motor.
+  // As cenas animadas por código no topo das abas — as do motor do ambiente (prototype/src/ambiente.js) na Expedição, no
+  // Haras e na Loja, e a baia do Estábulo (prototype/src/baia.js, Estábulo E1: saiu do motor; o custo dela continua em
+  // ambienteMs().estabulo) — e a cena do desafio (mapa.js, com o idle dos cavalos de frente e de costas): a tela anima (o
+  // canvas muda), o custo equivalente por quadro a 60 q/s das abas fica abaixo de 1,5 × o teto da spec §2.4 (0,35 ms; no
+  // contêiner), e em "Reduzidas" (movimento reduzido) cada tela fica parada, sem o motor e sem medida de custo.
   if (quer('ambiente')) {
     const label = 'ambiente'
     const TETO = { expedicao: 0.35, cavalos: 0.35, estabulo: 0.35, loja: 0.35 }
@@ -6952,7 +6954,7 @@ try {
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'haras']) {
           await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await pg.waitForTimeout(2500)
-          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : 'canvas.cena-aba')   // V5: no Estábulo a cena é a da vitrine
+          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : 'canvas.cena-aba')   // no Estábulo a cena é a da vitrine (a baia)
           await leMs(CENA[aba])   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
         }
@@ -14536,7 +14538,7 @@ try {
           if (!r2.gemeaSolta) problems.push(`${label}: assar com a região não soltou a mesma cena sem ela do cache`)
         }
         // memória (decisão T2-B, guia §9): as telas de uma cena (tudo o que B alcança) mais a tela do cavalo (a caixa
-        // B.cavalo em k) somam no máximo 16 MB, nos dois casos reais maiores
+        // B.cavalo em k, com a faixa pe sob os cascos) somam no máximo 16 MB, nos dois casos reais maiores
         const mem = await pg.evaluate(() => [[580, 400, 2, 2], [270, 316, 2, 4]].map(([W, H, g, k]) => {
           const B = window.Baia.assa({ W, H, g }), vistos = new Set()
           let bytes = 0
@@ -14547,7 +14549,7 @@ try {
             for (const x of Object.values(v)) anda(x, fundo + 1)
           }
           anda(B, 0)
-          const aux = B.cavalo.w * k * B.cavalo.h * k * 4
+          const aux = B.cavalo.w * k * (B.cavalo.h + B.cavalo.pe) * k * 4
           return { caso: `${W}x${H} g${g} k${k}`, mb: +((bytes + aux) / 1048576).toFixed(2), auxMb: +(aux / 1048576).toFixed(2) }
         }))
         notes[label].memoria = mem
@@ -14592,6 +14594,98 @@ try {
         if (n8 !== 2) problems.push(`${label} 8: depois de 3 tamanhos o cache guarda ${n8} (esperado 2)`)
       }
     } finally { await pg.context().close() }
+    // 2ª parte (Estábulo E1, Task 3): a baia na vitrine do Estábulo, com o SAVE_3A (m1 ativa). data-arte "LxA zK": K é a
+    // escala da grade (pixels do aparelho por pixel de arte); data-baia (build de teste): a caixa do cavalo B.cavalo
+    // (cx, base, w, h, em pixels de arte), a grade g da baia assada e a faixa pe sob os cascos
+    const abreVit = (vp, d, extra = {}) => newPage(browser, vp, `${label} ${vp.width}x${vp.height}@${d}${extra.reducedMotion ? ' reduzido' : ''}`,
+      { deviceScaleFactor: d, vivo: true, ...comSave(SAVE_3A), ...extra })
+    const leVit = (p) => p.evaluate(() => {
+      const cv = document.querySelector('#tela canvas.vit-cena')
+      return cv ? { arte: cv.getAttribute('data-arte'), w: cv.width, h: cv.height, baia: (cv.getAttribute('data-baia') || '').split(',').map(Number), uid: cv.getAttribute('data-uid'), ativo: window.__galope.state.activeId, guardados: window.Baia.guardados() } : null
+    })
+    const hashVit = (p) => p.locator('#tela canvas.vit-cena').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x = 0; for (let k = 0; k < d.length; k += 31) x = (x * 31 + d[k]) >>> 0; return x })
+    const quadrosVit = async (p) => { const hs = new Set(); for (let i = 0; i < 10; i++) { await p.waitForTimeout(200); hs.add(await hashVit(p)) } return hs.size }
+    // a) 360x780 @3: 270 de largura na grade 4 (e o canvas no tamanho dela); d) anima; e) custo; g) o cavalo; f) redimensionar
+    const p3 = await abreVit({ width: 360, height: 780 }, 3)
+    try {
+      await p3.waitForSelector('#t-estabulo')
+      await p3.waitForTimeout(1500)   // as imagens da região chegam e a baia é refeita com elas
+      const a = await leVit(p3)
+      if (!a || !/^270x\d+ z4$/.test(a.arte) || a.w !== 270 * 4) problems.push(`${label} a: a 360x780 @3 a cena saiu ${JSON.stringify(a && { arte: a.arte, w: a.w })} (esperado "270x… z4" e largura ${270 * 4})`)
+      if (a && a.baia[4] !== 2) problems.push(`${label} a: a 360x780 @3 a baia não usa a grade fina (g = ${a.baia[4]})`)
+      // d) vivo: a cena muda
+      const nq = await quadrosVit(p3)
+      if (nq < 3) problems.push(`${label} d: a cena do Estábulo não anima (${nq} quadros diferentes em 2 s)`)
+      // e) o custo por quadro (equivalente a 60 q/s), depois de 2 s na tela
+      const ms = await p3.evaluate(() => window.__galope.ambienteMs().estabulo)
+      notes[label + ' vitrine'] = { arte: a && a.arte, quadros: nq, ms }
+      if (!ms || ms.por60 == null) problems.push(`${label} e: sem medida de custo da cena (ambienteMs().estabulo = ${JSON.stringify(ms)})`)
+      else if (!(ms.por60 <= 0.35 * 1.5)) problems.push(`${label} e: a cena custa ${ms.por60.toFixed(3)} ms por quadro a 60 q/s (teto ${0.35 * 1.5})`)
+      // g) o cavalo da cena é o ativo; tudo o que ele pinta em vários instantes (gestos do idle) fica dentro do canvas e
+      //    dentro da caixa B.cavalo (de base - h até base + pe; o que sai dela seria cortado), com os pés na linha de B.cavalo.base
+      const g = await p3.evaluate(() => {
+        const cv = document.querySelector('#tela canvas.vit-cena'), r = cv.getBoundingClientRect(), b = cv.getAttribute('data-baia').split(',').map(Number)
+        const css = r.width / Number(cv.getAttribute('data-arte').split('x')[0])
+        const oc = window.__galope.vitrineOcupa([], [0, 1.3, 2.7, 4.1, 6.5, 9.8, 13, 17.4, 22.9, 28.3, 35.5, 44])
+        return { caixa: oc && oc.caixa, cv: [r.width, r.height], css, b }
+      })
+      if (a && a.uid !== a.ativo) problems.push(`${label} g: o cavalo da cena é ${a.uid}, não o ativo ${a.ativo}`)
+      if (!g.caixa) problems.push(`${label} g: o cavalo não pintou nada (vitrineOcupa)`)
+      else {
+        const [x, y, w, h] = g.caixa, [cx, base, bw, bh, , pe] = g.b, css = g.css, folga = 0.01
+        if (x < -folga || y < -folga || x + w > g.cv[0] + folga || y + h > g.cv[1] + folga) problems.push(`${label} g: o cavalo sai do canvas (caixa ${g.caixa.map((v) => v.toFixed(1))}, canvas ${g.cv})`)
+        if (x < (cx - bw / 2) * css - folga || x + w > (cx + bw / 2) * css + folga || y < (base - bh) * css - folga || y + h > (base + pe) * css + folga) problems.push(`${label} g: o cavalo passa da caixa B.cavalo (caixa ${g.caixa.map((v) => v.toFixed(1))} px; B.cavalo ${g.b.slice(0, 4)} + pe ${pe} em pixels de arte, ${css.toFixed(3)} px cada)`)
+        // os pés: o fim do que ele pinta (cascos e a sombra embaixo deles) a no máximo 4 pixels de arte da linha base
+        if (Math.abs(y + h - base * css) > 4 * css + folga) problems.push(`${label} g: os pés do cavalo (${(y + h).toFixed(1)} px) longe da linha B.cavalo.base (${(base * css).toFixed(1)} px)`)
+      }
+      // f) redimensionar para 780x360 e voltar: a cena acompanha, e a baia guarda no máximo 2 cenas
+      await p3.setViewportSize({ width: 780, height: 360 })
+      await p3.waitForFunction((antes) => { const c = document.querySelector('#tela canvas.vit-cena'); return c && c.getAttribute('data-arte') !== antes }, a && a.arte, { timeout: 4000 }).catch(() => {})
+      const f1 = await leVit(p3), z1 = await p3.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) * devicePixelRatio)
+      await p3.setViewportSize({ width: 360, height: 780 })
+      await p3.waitForFunction((antes) => { const c = document.querySelector('#tela canvas.vit-cena'); return c && c.getAttribute('data-arte') === antes }, a && a.arte, { timeout: 4000 }).catch(() => {})
+      const f2 = await leVit(p3)
+      if (!f1 || f1.arte === (a && a.arte) || !f1.arte.endsWith(' z' + Math.round(z1)) || f1.w !== Number(f1.arte.split('x')[0]) * Math.round(z1)) problems.push(`${label} f: a 780x360 a cena não acompanhou (${f1 && f1.arte}, largura ${f1 && f1.w}; grade ${z1})`)
+      if (!f2 || f2.arte !== (a && a.arte) || f2.w !== (a && a.w)) problems.push(`${label} f: de volta a 360x780 a cena ficou ${f2 && f2.arte} (antes ${a && a.arte})`)
+      for (const f of [f1, f2]) if (f && !(f.guardados <= 2)) problems.push(`${label} f: a baia guarda ${f.guardados} cenas (máximo 2)`)
+      await checkOverflow(p3, `${label} 360x780@3`)
+    } catch (e) {
+      problems.push(`${label} 360x780@3: ` + e.message)
+    } finally { await p3.context().close() }
+    // b) 360x780 @2: 240 na grade 3, sem a grade fina (o canvas acusaria erro no console: newPage os junta)
+    const p2 = await abreVit({ width: 360, height: 780 }, 2)
+    try {
+      await p2.waitForSelector('#t-estabulo')
+      await p2.waitForTimeout(800)
+      const b = await leVit(p2)
+      if (!b || !/^240x\d+ z3$/.test(b.arte) || b.w !== 240 * 3) problems.push(`${label} b: a 360x780 @2 a cena saiu ${JSON.stringify(b && { arte: b.arte, w: b.w })} (esperado "240x… z3")`)
+      if (b && b.baia[4] !== 1) problems.push(`${label} b: a 360x780 @2 (escala ímpar) a baia usa a grade fina (g = ${b.baia[4]})`)
+      await checkOverflow(p2, `${label} 360x780@2`)
+    } catch (e) {
+      problems.push(`${label} 360x780@2: ` + e.message)
+    } finally { await p2.context().close() }
+    // c) 1280x800 @1: no máximo 580 de largura, na grade 2
+    const p1 = await abreVit({ width: 1280, height: 800 }, 1)
+    try {
+      await p1.waitForSelector('#t-estabulo')
+      await p1.waitForTimeout(800)
+      const c = await leVit(p1), W = c ? Number(c.arte.split('x')[0]) : NaN
+      if (!c || !(W >= 240 && W <= 580) || !/ z2$/.test(c.arte)) problems.push(`${label} c: a 1280x800 @1 a cena saiu ${c && c.arte} (esperado largura de 240 a 580 e " z2")`)
+      await checkOverflow(p1, `${label} 1280x800@1`)
+    } catch (e) {
+      problems.push(`${label} 1280x800@1: ` + e.message)
+    } finally { await p1.context().close() }
+    // d) movimento reduzido: um quadro só e nenhum custo medido
+    const pr = await abreVit({ width: 360, height: 780 }, 3, { reducedMotion: 'reduce' })
+    try {
+      await pr.waitForSelector('#t-estabulo')
+      await pr.waitForTimeout(1500)
+      const nq = await quadrosVit(pr), ms = await pr.evaluate(() => window.__galope.ambienteMs().estabulo)
+      if (nq !== 1) problems.push(`${label} d: com movimento reduzido a cena mexeu (${nq} quadros diferentes em 2 s)`)
+      if (ms !== undefined) problems.push(`${label} d: com movimento reduzido a cena mediu custo (${JSON.stringify(ms)})`)
+    } catch (e) {
+      problems.push(`${label} 360x780@3 reduzido: ` + e.message)
+    } finally { await pr.context().close() }
   }
 
   // ---------------- o fluxo completo e os contextos antigos: um bloco por contexto (fluxo, fluxo-*) ----------------

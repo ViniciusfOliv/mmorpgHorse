@@ -251,7 +251,10 @@
   // Ícones da corrida (canvas): desde a etapa 4 da direção de arte a pista usa só os 8 × 8 em código do fx.js (guia §7:
   // os PNG de 16 e 24 não encolhem); o RaceFx.setIconImages continua para quem quiser passar imagens 1:1.
   // Camadas das regiões na corrida (window.__REGIOES, embutidas pelo build; etapa 2.3 da direção de arte): uma Image por
-  // camada; a cada onload o Sprites recebe as regiões (só desenha a que tem as 5 camadas; antes disso, o cenário por código)
+  // camada; a cada onload o Sprites recebe as regiões (só desenha a que tem as 5 camadas; antes disso, o cenário por código).
+  // A baia do Estábulo (baia.js) usa três camadas do Cerrado (nuvens, horizonte e meio): baiaRegiao guarda as mesmas Image,
+  // e quando o Cerrado chega inteiro a baia é refeita com elas (baiaRegiaoChegou)
+  var baiaRegiao = {};
   function carregarRegioes() {
     var m = window.__REGIOES;
     if (typeof Image !== 'function' || !m || typeof m !== 'object') return;
@@ -264,8 +267,9 @@
       var chaves = Object.keys(cam).filter(function (k) { return typeof cam[k] === 'string'; }), faltam = chaves.length;
       chaves.forEach(function (k) {
         var img = new Image();
+        if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) baiaRegiao[k] = img;
         // a região entra quando todas as imagens dela chegaram (o meio sem as pás do Planalto junto com as 5 camadas)
-        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); } };
+        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') baiaRegiaoChegou(); } };
         img.src = cam[k];
       });
     });
@@ -3599,7 +3603,7 @@
   // ---------------------------------------------------------------------------------------------
   // Etapa 6 da direção de arte: a cena de cada aba (256×160, window.__TELAS.cenas, com o pontilhado de baixo assado no
   // build) numa faixa no topo, com a placa do título por cima da borda de baixo; no Estábulo, a cena é a da vitrine do
-  // cavalo (V5, drawVitrine: a mesma arte ampliada 3×). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
+  // cavalo (drawVitrine: desde o Estábulo E1, a baia desenhada por código, baia.js). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
   // (corpo 32×48) por código, de baixo para cima. Numa coluna mais estreita, a arte corta as laterais por igual. Só
   // desenho: nada grava nem muda o state. Sem a arte, nada (a tela fica como antes).
   // ---------------------------------------------------------------------------------------------
@@ -3630,9 +3634,16 @@
   // (prototype/src/ambiente.js) no topo das abas. Uma por cena, montada quando a imagem dela chega;
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
-  // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60).
-  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], haras: ['cavalos', 'telas/haras'], estabulo: ['estabulo', 'telas/estabulo'], loja: ['loja', 'telas/loja'] };
+  // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo saiu daqui (Estábulo E1): a cena dele é
+  // a baia do baia.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
+  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], haras: ['cavalos', 'telas/haras'], loja: ['loja', 'telas/loja'] };
   var ambCenas = {}, ambMs = {};
+  // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
+  function ambConta(id, t0) {
+    var agora = window.performance.now(), st = ambMs[id] || (ambMs[id] = { soma: 0, n: 0, ini: t0, fim: t0 });
+    if (agora - st.fim > 2000) { st.soma = 0; st.n = 0; st.ini = t0; }
+    st.soma += agora - t0; st.n++; st.fim = agora;
+  }
   function ambienteDe(par, img) {
     var AMB = window.Ambiente;
     if (!AMB || !par || !img) return null;
@@ -3671,9 +3682,7 @@
     var dt = c.tAnt == null ? 0.07 : Math.min(0.25, Math.max(0, t - c.tAnt)), t0 = window.performance.now();
     c.tAnt = t;
     c.atualiza(t, dt); c.desenha(null, 0);
-    var agora = window.performance.now(), ms = agora - t0, id = c.def.id, st = ambMs[id] || (ambMs[id] = { soma: 0, n: 0, ini: t0, fim: t0 });
-    if (agora - st.fim > 2000) { st.soma = 0; st.n = 0; st.ini = t0; }   // voltou a esta tela: mede de novo
-    st.soma += ms; st.n++; st.fim = agora;
+    ambConta(c.def.id, t0);
     ctx.drawImage(c.buffer, x, y, c.W * k, c.H * k);
   }
   function temTela(tipo, id) { var m = window.__TELAS; return !!(m && m[tipo] && hasOwn(m[tipo], id) && typeof m[tipo][id] === 'string'); }
@@ -3746,79 +3755,99 @@
     if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
     telaItems.push(item);
   }
-  // A cena da vitrine do Estábulo (V5): a mesma arte da cena da aba (e a mesma animação ambiente), ampliada Z vezes
-  // (inteiro: 3; 2 só numa coluna com menos de 200 pixels de arte) em volta da baia, com o cavalo mostrado em Z× na grade
-  // (pixel nítido), animado como antes (idle e gestos). O canvas tem a largura que cabe no palco (até 256 pixels de arte).
-  // A altura sai do que tem de caber, de cima para baixo (a cena de antes tinha 160 pixels de arte, 40 deles atrás da
-  // placa do título; esta fica com 212 a 230 conforme a densidade da tela; a prévia aprovada tinha 202, com o piso raso):
-  //   • o teto: VIT_TETO px de CSS de ar acima das orelhas (a placa do título e o contador ficam do lado da garupa);
-  //   • o cavalo: a altura do mais alto dos 12 moldes parado (vitAlturaMolde: 58 pixels do molde; o mesmo para todos os
-  //     cavalos, para a cena não mudar de tamanho ao passar de um para o outro), em Z×;
-  //   • o piso: a sombra sob os cascos (2 pixels do molde) e uma faixa de chão onde as setas cabem inteiras (VIT_PISO px de
-  //     CSS: 8 de folga + 44 da seta + 6 do fim da cena) — abaixo dos cascos, e não ao lado das patas: a 360 px o cavalo em
-  //     3× ocupa a largura quase toda, e a cauda (de um lado) e a cabeça pastando (do outro) passavam por cima delas.
-  // Sem a arte, a baia dos retratos. O jogo anota o tamanho em data-arte ("LxA zZ", como as outras cenas); só nos builds de
-  // teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo: Sprites.horseBox, em pixels de arte) e o
+  // A cena da vitrine do Estábulo (Estábulo E1, 2026-12-09; plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 3):
+  // a baia desenhada por código (baia.js) com o cavalo mostrado dentro dela, no vão da porteira, os pés em B.cavalo.base.
+  // O cenário parado é assado uma vez por tamanho (Baia.assa, de 75 a 600 ms conforme o aparelho): no aquecimento das telas
+  // (baiaPasso), para a troca para o Estábulo só achar a baia pronta no cache; quem abre o Estábulo antes disso (a carga do
+  // jogo, a tela redimensionada) assa na hora. Enquanto as imagens do Cerrado não chegam, a baia sai sem elas (céu e chão
+  // por código) e é refeita quando elas chegam (baiaRegiaoChegou). A cada quadro do laço vivo (~14 q/s) o Baia.cena pinta
+  // as camadas, a vida (nuvens, lampião, mariposa, pó) e o cavalo, que continua desenhado na resolução do aparelho
+  // (cavaloParado, 2 pixels de arte por pixel do molde: o efeito da raridade e a sombra não saem iguais desenhados a 1× e
+  // ampliados), animado como antes (idle e gestos). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido,
+  // um quadro parado e nenhuma medida. O jogo anota o tamanho em data-arte ("LxA zK": K é a escala da grade, pixels do
+  // aparelho por pixel de arte); só nos builds de teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo:
+  // Sprites.horseBox, em pixels de arte), a caixa B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
   // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
-  var VIT_TETO = 6, VIT_PISO = 58, vitAltura = 0;
-  // a altura (pixels do molde) do mais alto dos moldes no estado em que o cavalo aparece na cena; sem os moldes (ainda
-  // carregando, ou o desenho por código), 56 — quando eles chegam a tela é desenhada de novo
-  function vitAlturaMolde() {
-    if (vitAltura) return vitAltura;
-    if (SP.moldsReady !== true) return 56;
-    var alt = 0;
-    Object.keys(GD.ELEMENTS).forEach(function (el) {
-      GD.PORTES.valores.forEach(function (porte) {
-        alt = Math.max(alt, SP.horseBox(0, 0, { element: el, porte: porte, idle: true, jockey: false, scale: 1, quadro: { topo: -1e6, base: 0, grade: 1, centro: 0 } }).h);
-      });
-    });
-    vitAltura = alt || 56;
-    return vitAltura;
+  var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
+  // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
+  // altura da cena (316 no celular, 400 a partir de 900 px) e a grade da baia (fina só com escala par: Baia.grade)
+  function baiaMedidas(cv) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
+    var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
+    return { W: W, H: (window.innerWidth || 0) >= 900 ? 400 : 316, g: window.Baia.grade(k) };
+  }
+  // as opções do Baia.assa para essas medidas: a região (as Image do Cerrado; o Baia só as usa prontas) e o mural, com a
+  // medalha de cada insígnia conquistada
+  function baiaOpcoes(M) {
+    return { W: M.W, H: M.H, g: M.g, regiao: baiaRegiao, mural: GD.GYM_ORDER.map(ginTemInsignia) };
+  }
+  // as imagens do Cerrado existem e ainda não chegaram?
+  function baiaRegiaoFalta() {
+    return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = baiaRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
+  }
+  // o passo do aquecimento: a vitrine na tela é refeita (se a cena dela mudou), senão a baia é assada nas medidas da última
+  // vitrine. Espera as imagens do Cerrado (o aquecimento tenta de novo por ~3 s; depois, assa sem elas)
+  function baiaPasso() {
+    if (!baiaUlt || !state) return true;
+    if (baiaRegiaoFalta()) return false;
+    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
+    else window.Baia.assa(baiaOpcoes(baiaUlt));
+    return true;
+  }
+  // o Cerrado chegou: a vitrine na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
+  // assa a baia com a região (o aquecimento já pronto ganha esse passo de volta)
+  function baiaRegiaoChegou() {
+    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    if (!aqueceFila || !baiaUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
+    aqueceFila.push(baiaPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
   }
   function drawVitrine(cv) {
-    var r = dpr(), kG = gradeS || Math.max(1, Math.round(1.5 * r)), el = cv.parentElement, css = kG / r;   // css: px de CSS por pixel de arte
-    // quantos pixels de arte inteiros cabem no palco (a largura com a fração: larguraMiolo), nunca um a mais
-    var W = Math.min(TELA_W, Math.max(160, Math.floor(larguraMiolo(el) / css + 1e-6) || TELA_W));
-    // o centro e a linha dos cascos em múltiplos de Z: o cavalo e o fundo caem na mesma grade ampliada
-    // lote 96 (2026-12-06): o cavalo tem ~85 × 86 de arte (era ~52): 2× na tela larga (antes 3×), 1× na estreita (antes 2×)
-    var Z = W >= 200 ? 2 : 1, cx = Z * Math.round(W / 2 / Z), base = Z * (Math.ceil(VIT_TETO / css / Z) + vitAlturaMolde());
-    var H = base + 2 * Z + Math.ceil(VIT_PISO / css);
-    var s = setupCanvasGrade(cv, W, H), k = s.k, ctx = s.ctx, kz = k * Z, comArte = temTela('cenas', 'estabulo');
-    var h, vis, seed;
-    cv.setAttribute('data-arte', W + 'x' + H + ' z' + Z);
-    // só o cavalo (com a sombra e a palha na frente dos cascos), no ctx dado; v: as opções visuais (as dele ou, no ui-test,
-    // as da medida)
-    function cavalo(c2, t, img, v) {
-      var chao = img ? SP.corDoChaoEm(img, TELA_W / 2 - 16, TELA_W / 2 + 16, 113, 118) : C.palha2;
-      cavaloParado(c2, kz, h, v, cx / Z, base / Z, reduced() ? 0.5 : t, chao);
+    var M = baiaMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx, kz = 2 * k;
+    var B = null, chao = null, h, vis;
+    baiaUlt = M;
+    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
+    // a baia das medidas (do cache, se já assada); devolve se mudou. chao: a cor da palha sob os cascos, para a sombra
+    function assa() {
+      var novo = window.Baia.assa(baiaOpcoes(M));
+      if (novo === B) return false;
+      B = novo;
+      chao = SP.corDoChaoEm(B.fundo, (B.cavalo.cx - 16) * B.g, (B.cavalo.cx + 16) * B.g, (B.cavalo.base + 1) * B.g, (B.cavalo.base + 4) * B.g) || C.palha2;
+      /*@teste:inicio*/
+      cv.setAttribute('data-baia', [B.cavalo.cx, B.cavalo.base, B.cavalo.w, B.cavalo.h, B.g, B.cavalo.pe].join(','));
+      /*@teste:fim*/
+      return true;
     }
+    // só o cavalo (com a sombra e a palha na frente dos cascos), no ctx dado, nas coordenadas do canvas (o centro e a linha
+    // dos cascos em unidades do cavalo, 2 pixels de arte cada); v: as opções visuais (as dele ou, no ui-test, as da medida)
+    function cavalo(c2, t, v) {
+      cavaloParado(c2, kz, h, v, B.cavalo.cx / 2, B.cavalo.base / 2, reduced() ? 0.5 : t, chao);
+    }
+    var op = { k: k, parado: false, cavalo: function (c2, t) { cavalo(c2, t, vis); } };
     var item = {
       drawn: false,
       troca: function (m) {
         h = clone(m); vis = opcoesVisuais(h, null);
-        seed = (h.name.charCodeAt(0) || 0) + (h.name.length * 3);
         /*@teste:inicio*/
-        var cb = SP.horseBox((cx / Z - 20) * kz, (base / Z - 36) * kz, opcoesParado(kz, h, vis, cx / Z, base / Z, 0, null));
+        var cx = B.cavalo.cx / 2, base = B.cavalo.base / 2;
+        var cb = SP.horseBox((cx - 20) * kz, (base - 36) * kz, opcoesParado(kz, h, vis, cx, base, 0, null));
         cv.setAttribute('data-cavalo', [cb.x / k, cb.y / k, cb.w / k, cb.h / k].join(','));
         cv.setAttribute('data-uid', h.uid);
         /*@teste:fim*/
         item.drawn = false;
         item.draw(item.t || 0);
       },
+      // a baia pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, desenha
+      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
-        var img = comArte ? telaImg('cenas', 'estabulo') : null;
-        item.drawn = !comArte || !!img; item.t = t;
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        if (comArte && !img) return;   // a imagem ainda não chegou: o desenho volta quando ela chegar (telaImg)
-        if (img) {
-          // a cena inteira ampliada, com o chão da baia (linha 112 da arte) na linha dos cascos e o meio dela no meio do canvas
-          var x0 = (cx - (TELA_W / 2) * Z) * k, y0 = (base - 112 * Z) * k;
-          var amb = reduced() ? null : ambienteDe(AMB_ABA.estabulo, img);
-          if (amb) desenhaAmbiente(amb, ctx, t, x0, y0, kz);
-          else ctx.drawImage(img, x0, y0, TELA_W * kz, CENA_ABA_H * kz);
-        } else drawStall(ctx, kz, Math.ceil(W / Z), Math.ceil(H / Z), seed);
-        cavalo(ctx, t, img, vis);
+        item.drawn = true; item.t = t;
+        op.parado = reduced();
+        var t0 = window.performance.now();
+        window.Baia.cena(ctx, B, t, op);
+        if (!op.parado && t !== 0) ambConta('estabulo', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
       }
     };
     /*@teste:inicio*/
@@ -3829,9 +3858,10 @@
       var v = comVisuais({}, vis);
       delete v.raridade;
       v.semente = ((v.semente >>> 0) ^ 0x5eed5eed) >>> 0;
-      cavalo(c2, t, comArte ? telaImg('cenas', 'estabulo') : null, v);
+      cavalo(c2, t, v);
     };
     /*@teste:fim*/
+    assa();
     cv.__vit = item;
     item.troca(vitMostrado());
     vivo(item, cv);
@@ -4171,7 +4201,7 @@
     var passos = [];
     // 1. as imagens (decodificam fora da linha principal; os passos seguintes esperam por elas)
     passos.push(function () {
-      ['estabulo', 'correr', 'expedicao', 'haras', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
+      ['correr', 'expedicao', 'haras', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
       GD.GYM_ORDER.forEach(function (id) {
         if (temTela('mapas', id)) telaImg('mapas', id);
         arenaImg(id);
@@ -4194,6 +4224,9 @@
         return true;
       });
     });
+    // 2b. a baia do Estábulo (baia.js) no tamanho da última vitrine, com as imagens do Cerrado: assar leva de 75 a 600 ms
+    // (celular simples) e não pode cair dentro da troca para o Estábulo
+    passos.push(baiaPasso);
     // 3. o mapa-múndi, com um quadro (o progresso é posto de novo no 1º desenho da tela)
     passos.push(function () {
       if (!temMapaMundo() || mapaArte.falhou) return true;

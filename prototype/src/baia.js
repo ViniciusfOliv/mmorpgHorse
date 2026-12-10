@@ -25,7 +25,7 @@
  *   Baia.grade(s)            2 (grade fina) quando a escala do aparelho s é par, senão 1
  *   Baia.assa(o)             o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), mural?: [bool, bool, bool] }
  *                            -> B = { W, H, g, bx, by, ceu, nuvens, fundo, frente, frenteLuz, luz, luzFontes,
- *                                     cavalo: { cx, base, w, h } }
+ *                                     cavalo: { cx, base, w, h, pe } }
  *                            W e H em pixels de arte; fundo, frente e frenteLuz são canvas de W*g × H*g; ceu e luz, de
  *                            W × H (desenhados ampliados); nuvens, a faixa de 384 de largura da região que repete (na
  *                            grade g). A baia (272 de largura) fica centrada em W (W < 272 corta os beirais por igual) e
@@ -34,12 +34,13 @@
  *                            chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto); assar com a
  *                            região solta a mesma cena sem ela. luzFontes: as fontes de luz (pixels de arte), só leitura.
  *                            cavalo: a caixa do cavalo, em pixels de arte: centro cx, pés em base, largura w e altura h
- *                            (de base - h até base). É o vão da baia, com folga para o molde de 96 em 2× com crina e
- *                            orelhas; o que o cavalo pintar fora dela não aparece.
+ *                            (de base - h até base + pe: pe, a faixa do chão sob os cascos, onde cai a sombra e a palha
+ *                            da frente). É o vão da baia, com folga para o molde de 96 em 2× com crina e orelhas; o que o
+ *                            cavalo pintar fora dela não aparece.
  *   Baia.cena(ctx, B, t, o)  um quadro em ctx (pixels do aparelho, a partir de 0,0); o = { k, parado, cavalo(c2, t) }. k:
  *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas,
  *                            sem suavização. O cavalo é pintado por o.cavalo numa tela auxiliar do tamanho da caixa
- *                            B.cavalo (w·k × h·k), já transladada: c2 recebe as MESMAS coordenadas de ctx (não chame
+ *                            B.cavalo (w·k × (h + pe)·k), já transladada: c2 recebe as MESMAS coordenadas de ctx (não chame
  *                            setTransform nela; save/translate/scale/restore valem). Essa tela recebe a luz com
  *                            source-atop e LUZ_CAVALO. Com o.parado não há vida e o quadro é sempre o mesmo (o.cavalo
  *                            recebe t = 0).
@@ -389,7 +390,9 @@
 
   /* ---------- assar ---------- */
   var CACHE = [];   // [{ chave, B }], o mais recente no fim
-  var CAVALO_W = 224, CAVALO_H = 192;   // a caixa do cavalo (B.cavalo.w e h)
+  // a caixa do cavalo (B.cavalo.w, h e pe); pe: a sombra e a palha sob os cascos passam 4 pixels de arte da linha dos
+  // cascos (o molde de 96 em 2×, medido com todos os modelos, portes e o efeito Mítico na vitrine, Estábulo E1 Task 3)
+  var CAVALO_W = 224, CAVALO_H = 192, CAVALO_PE = 6;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   function assa(o) {
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, i;
@@ -400,8 +403,8 @@
     // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente
     var bx = Math.floor((W - LARG) / 2), by = H - 276, f = H - 20;
     // a caixa do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
-    // até os pés), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
-    var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H } };
+    // até os pés, mais a faixa pe sob eles), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
+    var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H, pe: CAVALO_PE } };
     // o céu na grade de arte (o orçamento de memória; ele é liso)
     B.ceu = ceuDe(W, H, f, 1);
     B.nuvens = comRegiao ? faixa(reg.nuvens, NUVENS_W, g, 0, null) : tela(NUVENS_W, 1, g);
@@ -463,7 +466,7 @@
     ctx.globalAlpha = 1;
     // o cavalo, numa tela à parte, recebe só LUZ_CAVALO da luz
     if (o.cavalo) {
-      var cx = B.cavalo, x0 = cx.cx - cx.w / 2, y0 = cx.base - cx.h, bw = cx.w * k, bh = cx.h * k;
+      var cx = B.cavalo, x0 = cx.cx - cx.w / 2, y0 = cx.base - cx.h, bw = cx.w * k, bh = (cx.h + cx.pe) * k;
       if (!AUX) AUX = canvas(1, 1);
       if (AUX.width !== bw || AUX.height !== bh) { AUX.width = bw; AUX.height = bh; }
       var a = AUX.getContext('2d');
@@ -474,7 +477,7 @@
       a.save(); o.cavalo(a, t); a.restore();
       a.setTransform(1, 0, 0, 1, 0, 0); a.imageSmoothingEnabled = false;
       a.globalCompositeOperation = 'source-atop'; a.globalAlpha = LUZ_CAVALO * TREMOR[tr];
-      a.drawImage(B.luz, x0, y0, cx.w, cx.h, 0, 0, bw, bh);
+      a.drawImage(B.luz, x0, y0, cx.w, cx.h + cx.pe, 0, 0, bw, bh);
       a.globalAlpha = 1; a.globalCompositeOperation = 'source-over';
       ctx.drawImage(AUX, x0 * k, y0 * k);
     }
