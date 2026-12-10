@@ -32,7 +32,8 @@ const EM_SERIE = {
   ambiente: 'o custo das cenas animadas (ms por quadro a 60 q/s, performance.now()) contra 1,5 × o teto da spec',
   fluidez: 'o tempo de cada troca de tela (do toque ao 2º quadro, performance.now(), CPU 4× mais lenta) contra o teto de cada troca (80 a 170 ms)',
   'ginasio-corrida': 'três duelos assistidos sem tocar: o duelo em x2 mais curto que em x1 (segundos reais, performance.now()) e a faixa do lugar no fim de cada um',
-  'fluxo-capturas-ginasio': 'o custo de desenho da cena do desafio e do mapa-múndi (ms por quadro, performance.now()) contra a régua de 1,2 ms; com o idle dos cavalos na cena, a fila paralela já passava da régua (1,3–1,7 ms) com o bloco sozinho em 0,7'
+  'fluxo-capturas-ginasio': 'o custo de desenho da cena do desafio e do mapa-múndi (ms por quadro, performance.now()) contra a régua de 1,2 ms; com o idle dos cavalos na cena, a fila paralela já passava da régua (1,3–1,7 ms) com o bloco sozinho em 0,7',
+  'estabulo-baia': 'o custo de um quadro da cena da baia com o cavalo (mediana de 40 quadros apresentados, performance.now()) contra 2 ms × REGUA_FATOR; com 4 cópias juntas a mediana em k4 já passava de 2 ms (1,9–2,2) com o bloco sozinho em 1,6'
 }
 
 // Duração de cada bloco da fase 1 em segundos (o processo inteiro, com o Chromium), medida com UI_JOBS=4 numa máquina de 4

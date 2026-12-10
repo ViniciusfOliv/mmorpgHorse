@@ -57,8 +57,9 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // UI_SO=reserva,gravacao,...: roda só os blocos com esses nomes (para desenvolver um teste sem esperar o resto); sem UI_SO
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
-// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; largada, 400 ms). Só o CI do
-// GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos juntos. Aqui fica 1.
+// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; largada, 400 ms;
+// baia, 2 ms). Só o CI do GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos
+// juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
 const REGUA_QUADRO = 1.2 * REGUA_FATOR
 // retratos na grade, em pixels de arte (RETRATO_ARTE no game.js): o pequeno (linha do Estábulo) e a altura do grande (ficha).
@@ -14551,22 +14552,38 @@ try {
         }))
         notes[label].memoria = mem
         for (const m of mem) if (m.mb > 16) problems.push(`${label}: ${m.caso} com ${m.mb} MB de imagem (teto 16 MB, guia §9)`)
-        // custo de um quadro (guia §9: <= 2 ms de JS): a mediana de 60 chamadas do Baia.cena com um cavalo de verdade
-        // (um bloco de 96 × 96 de arte dentro da caixa), nos dois casos reais do celular
-        const custo = await pg.evaluate(() => [[270, 316, 2, 4], [240, 280, 1, 3]].map(([W, H, g, k]) => {
-          const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
-          cv.width = W * k; cv.height = H * k; document.body.appendChild(cv)
-          const ctx = cv.getContext('2d'), cx = B.cavalo
-          const o = { k, parado: false, cavalo (c2) { c2.fillStyle = '#b33831'; c2.fillRect((cx.cx - 48) * k, (cx.base - 96) * k, 96 * k, 96 * k) } }
-          for (let i = 0; i < 5; i++) window.Baia.cena(ctx, B, i * 0.07, o)
-          const ms = []
-          for (let i = 0; i < 60; i++) { const t0 = performance.now(); window.Baia.cena(ctx, B, 1 + i * 0.07, o); ms.push(performance.now() - t0) }
-          cv.remove()
-          ms.sort((a, b) => a - b)
-          return { caso: `${W}x${H} g${g} k${k}`, mediana: +((ms[29] + ms[30]) / 2).toFixed(3), media: +(ms.reduce((s, v) => s + v, 0) / 60).toFixed(3), max: +ms[59].toFixed(3) }
-        }))
+        // custo de um quadro (guia §9: <= 2 ms de JS; teto 2 × REGUA_FATOR, como as outras réguas de quadro): a mediana de
+        // 40 quadros apresentados, uma chamada do Baia.cena por requestAnimationFrame (como o jogo chama), medindo só a
+        // chamada, com um cavalo de verdade (um bloco de 96 × 96 de arte dentro da caixa), nos dois casos reais do celular.
+        // A tela fica à vista (fixa no canto), para o quadro ser pintado de verdade. Bloco em série (EM_SERIE).
+        const custo = await pg.evaluate(async () => {
+          const out = []
+          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3]]) {
+            const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
+            cv.width = W * k; cv.height = H * k
+            cv.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${W * k / devicePixelRatio}px;height:${H * k / devicePixelRatio}px`
+            document.body.appendChild(cv)
+            const ctx = cv.getContext('2d'), cx = B.cavalo
+            const o = { k, parado: false, cavalo (c2) { c2.fillStyle = '#b33831'; c2.fillRect((cx.cx - 48) * k, (cx.base - 96) * k, 96 * k, 96 * k) } }
+            const ms = []
+            await new Promise((fim) => {
+              let i = 0
+              const quadro = () => {
+                const t0 = performance.now(); window.Baia.cena(ctx, B, 1 + i * 0.07, o); const d = performance.now() - t0
+                if (i >= 5) ms.push(d)   // os 5 primeiros aquecem
+                if (++i < 45) requestAnimationFrame(quadro); else fim()
+              }
+              requestAnimationFrame(quadro)
+            })
+            cv.remove()
+            ms.sort((p, q) => p - q)
+            out.push({ caso: `${W}x${H} g${g} k${k}`, quadros: ms.length, mediana: +((ms[19] + ms[20]) / 2).toFixed(3), media: +(ms.reduce((s, v) => s + v, 0) / ms.length).toFixed(3), max: +ms[ms.length - 1].toFixed(3) })
+          }
+          return out
+        })
         notes[label].custo = custo
-        for (const c of custo) if (!(c.mediana <= 2)) problems.push(`${label}: ${c.caso}, um quadro com o cavalo custa ${c.mediana} ms (mediana de 60; teto 2 ms, guia §9)`)
+        const TETO_BAIA_MS = 2 * REGUA_FATOR
+        for (const c of custo) if (!(c.mediana <= TETO_BAIA_MS)) problems.push(`${label}: ${c.caso}, um quadro com o cavalo custa ${c.mediana} ms (mediana de ${c.quadros} quadros apresentados; teto ${TETO_BAIA_MS} ms, guia §9)`)
         // 8. depois de assar 3 tamanhos, o cache guarda 2
         const n8 = await pg.evaluate(() => {
           for (const [W, H] of [[270, 316], [240, 280], [580, 400]]) window.Baia.assa({ W, H, g: 2 })
