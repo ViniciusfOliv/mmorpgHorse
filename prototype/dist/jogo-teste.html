@@ -1922,7 +1922,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
    --madeira-luz dava 3,72:1); o selo de ouro no canto (--tinta no --ouro, 9,99:1) só quando há o que fazer */
 .estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
-.estb-acao { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
+.estb-acao, .estb-comida-item { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
   padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
   cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira); text-shadow: var(--px) var(--px) 0 var(--sombra);
   touch-action: manipulation; -webkit-user-select: none; user-select: none;
@@ -1931,17 +1931,27 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
     0 4px 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
     inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
-.estb-acao:active:not([aria-disabled="true"]) { transform: translateY(2px);
+.estb-acao:active:not([aria-disabled="true"]), .estb-comida-item:active:not([aria-disabled="true"]) { transform: translateY(2px);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
     inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
-.estb-acao[aria-disabled="true"] { cursor: not-allowed; }
+.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { cursor: not-allowed; }
+/* apagado (Alimentar sem comida, comida que o cavalo não pode comer): a madeira escura, sem o bisel claro, o texto em
+   --texto-2 (7,21:1 na --madeira-2) e o ícone esmaecido (o texto não, para continuar legível) */
+.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { color: var(--texto-2); background: var(--madeira-2);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra); }
+.estb-acao[aria-disabled="true"] .estb-acao-icone, .estb-comida-item[aria-disabled="true"] .item-icone { opacity: 0.5; }
 .estb-acao-icone { display: flex; line-height: 0; }
 .estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
   background-size: 100% 100%; grid-row: auto; align-self: auto; }
 .estb-mais { display: block; background: var(--arte-estb-mais) 0 0 / 100% 100% no-repeat; }
-.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; white-space: nowrap; }
+/* o rótulo numa linha só; o estado quebra a linha só quando não cabe ("sem comida", "1.998 comidas" a 360 px), em vez de
+   passar do botão */
+.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; }
+.estb-acao-rotulo { white-space: nowrap; }
 /* o rótulo no miúdo e um pouco apertado: "Alimentar" cabe entre os biséis do botão de 1/5 da coluna a 360 px (o pior caso) */
 .estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-s); letter-spacing: -0.04em; }
 .estb-acao-estado { font-family: var(--fonte-9); font-size: var(--t-7); line-height: var(--lh-7); }
@@ -1950,6 +1960,21 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
   color: var(--tinta); text-shadow: none; background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
+/* o painel do Alimentar (Task 6), logo abaixo das ações: o painel escuro dos status do cartão com uma comida por botão, na
+   mesma madeira das ações (o ícone do item em 1×, o nome e o ×N, em --texto: 6,24:1), e a mensagem da comida numa placa
+   de madeira escura com a faixa de ouro dos avisos (--texto na --madeira-2: 10,39:1), que fica também sem o painel */
+.estb-comida { display: flex; flex-direction: column; gap: 10px; margin: 0 2px 4px; padding: 8px 8px 12px;
+  background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-2); }
+.estb-comida-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: calc(var(--px) + 8px) calc(var(--px) + 4px); }
+.estb-comida-item { flex-direction: row; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 6px 6px; text-align: left; }
+.estb-comida-item .item-icone { flex: none; grid-row: auto; align-self: auto; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
+.estb-comida-nome { min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: var(--lh-s); }
+.estb-comida-qtd { flex: none; margin-left: auto; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }
+.estb-comida-msg { margin: 0 2px 4px; padding: 8px 10px 8px 14px; color: var(--texto); background: var(--madeira-2);
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); text-shadow: var(--px) var(--px) 0 var(--sombra);
+  box-shadow: 0 0 0 2px var(--sombra), inset 4px 0 0 0 var(--ouro), inset 0 2px 0 0 var(--madeira); }
+.estb-comida > .estb-comida-msg { margin: 0; }
+.estb-comida > .motivo { margin: 0; }   /* a frase da comida apagada entra no fim do painel */
 /* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta (9,05:1; no hover, --ganho-claro: 10,4:1),
    no desenho do .btn--ouro */
 .estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
@@ -1979,7 +2004,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini, .estb-acao { border: 2px solid ButtonText; }
+  .estb-mini, .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
@@ -22098,7 +22124,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -22513,6 +22539,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // na linha do item ou na ficha) ou { passo: true, txt } (a gravação que falhou, no passo de confirmação). Zerados em
     // toda troca de tela
     item: null, itemMsg: null,
+    estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -23142,6 +23169,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     /*@dev:fim*/
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
+    ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -24741,16 +24769,41 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return state.afk.vagas.some(function (v) { return !!v.uid; }) ? 'treinando' : 'parado';
   }
   function estbAcoesHtml(m) {
-    var treino = estbTreinoEstado(), n = pontosQueCabem(m);
+    var treino = estbTreinoEstado(), n = pontosQueCabem(m), nc = estbComidaSoma();
     return '<div class="estb-acoes">' +
       estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', treino, treino === 'prêmio' ? '!' : '') +
       estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', n + ' livres', n > 0 ? '+' + n : '') +
       estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', 'restam ' + m.breedLeft, '') +
       estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', 'só treino', '') +
-      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', '', '') +   // Task 6: o estado, o indisponivel e a ação
+      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', estbComidaEstado(nc), '',
+        nc ? ' aria-expanded="' + !!ui.estbComida + '"' : indisponivel('Sem comida na mochila: comida cai no treino.')) +
       '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m); }
+  // ---- Alimentar: um atalho para a comida da Mochila (comidaUsa, as mesmas regras e mensagens), dada ao cavalo MOSTRADO
+  // (a Aveia dourada não usa cavalo, como na Mochila). O painel só existe aberto; a mensagem (ui.comidaMsg) fica à vista
+  // também com ele fechado (quando a comida acaba no toque) ----
+  // os ids de comida que você tem, na ordem do catálogo
+  function estbComidas() {
+    return AFK_IDS.filter(function (id) { return GD.ITEMS[id].grupo === 'comida' && itemQtd(id) > 0; });
+  }
+  function estbComidaSoma() {
+    return estbComidas().reduce(function (s, id) { return s + itemQtd(id); }, 0);
+  }
+  function estbComidaEstado(n) { return n ? fmt(n) + (n === 1 ? ' comida' : ' comidas') : 'sem comida'; }
+  // o motivo de recusa da comida no cavalo mostrado (a Aveia, sem cavalo: o mesmo do "Usar" da Mochila)
+  function estbComidaMotivo(id, m) { return comidaMotivo(id, GD.ITEMS[id].aveiaMin ? null : m); }
+  function estbComidaHtml(m) {
+    var msg = ui.comidaMsg ? '<p class="estb-comida-msg" role="status">' + esc(ui.comidaMsg.txt) + '</p>' : '';
+    var ids = ui.estbComida ? estbComidas() : [];
+    if (!ids.length) return msg;
+    return '<div class="estb-comida" data-estb-comida><div class="estb-comida-itens">' + ids.map(function (id) {
+      var n = itemQtd(id);
+      return '<button type="button" class="estb-comida-item" data-acao="estb-dar" data-id="' + esc(id) + '"' + indisponivel(estbComidaMotivo(id, m)) + '>' +
+        itemIconeHtml(id) + '<span class="estb-comida-nome">' + esc(GD.ITEMS[id].name) + '</span>' +
+        '<span class="estb-comida-qtd" aria-hidden="true">×' + fmt(n) + '</span><span class="sr">, ' + esc(itemQtdTxt(id, n)) + ' na mochila</span></button>';
+    }).join('') + '</div>' + msg + '</div>';
+  }
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m); }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
@@ -24791,11 +24844,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!raiz) { rerenderKeepScroll(); return; }
     var m = vitMostrado(), j;
     tiraMotivo();   // a frase do motivo era do cavalo de antes
+    ui.comidaMsg = null;   // e o aviso da comida também (o painel aberto é refeito com os motivos do cavalo novo)
     var info = raiz.querySelector('[data-vit-info]'), foco = document.activeElement;
     var acaoFoco = foco && info.contains(foco) ? foco.getAttribute('data-acao') : null;
     info.innerHTML = ordFix(estbInfoHtml(m));
     hydrate(info);
-    if (acaoFoco) focusAction(acaoFoco, m.uid);
+    if (acaoFoco) focusAction(acaoFoco, acaoFoco === 'estb-dar' ? foco.getAttribute('data-id') : m.uid);
     var nome = raiz.querySelector('[data-vit-nome]');
     if (nome) nome.textContent = m.name;
     var minis = raiz.querySelectorAll('.estb-mini');
@@ -31452,6 +31506,26 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;
+      case 'estb-alimentar':          // abre e fecha o painel das comidas (sem comida o botão fica indisponível)
+        if (!state || ui.screen !== 'estabulo') break;
+        ui.estbComida = !ui.estbComida && estbComidas().length > 0;
+        rerenderKeepScroll();
+        break;
+      case 'estb-dar': {              // a comida do painel: a mesma do "Usar" da Mochila, no cavalo mostrado
+        if (!state || ui.screen !== 'estabulo' || !ui.estbComida || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
+        var antesD = estbComidas(), uidD = vitMostrado().uid;
+        comidaUsa(id, GD.ITEMS[id].aveiaMin ? null : uidD);
+        if (!state) break;
+        var restoD = estbComidas();
+        if (!restoD.length) ui.estbComida = false;   // a comida acabou: o painel fecha (a mensagem fica)
+        rerenderKeepScroll();
+        // o foco: o mesmo item; se ele acabou, o que ficou no lugar dele (o seguinte, ou o de antes); sem nenhum, o Alimentar
+        var iD = Math.max(antesD.indexOf(id), 0), ordemD = [id].concat(antesD.slice(iD + 1), antesD.slice(0, iD).reverse(), restoD);
+        var focoD = ordemD.filter(function (x) { return restoD.indexOf(x) >= 0; })[0];
+        if (focoD) focusAction('estb-dar', focoD); else focusAction('estb-alimentar', uidD);
+        if (ui.comidaMsg) motivoVivo(ui.comidaMsg.txt);   // a região viva anuncia; o aviso fica na tela
+        break;
+      }
       case 'estb-preparar':           // só a aba Correr: a sala sai lá, no "Procurar corrida" (ou é a do páreo aberto); nunca startLobby aqui
         if (!state || ui.screen !== 'estabulo') break;
         ui.tab = 'correr'; go('correr');

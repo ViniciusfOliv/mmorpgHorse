@@ -11616,7 +11616,7 @@ try {
     }
     // contraste (spec §3): texto sobre o fundo calculado de botões, chips e selos; fundo transparente fica de fora.
     // Devolve as classes conferidas (para exigir as variantes onde todas aparecem).
-    const SEL_CONTRASTE = '.btn, .raridade, .chip, .selo-nivel, .pontos-livres--selo, .badge-ativa, .set-badge, .tag-voce, .estb-acao, .estb-selo'
+    const SEL_CONTRASTE = '.btn, .raridade, .chip, .selo-nivel, .pontos-livres--selo, .badge-ativa, .set-badge, .tag-voce, .estb-acao, .estb-selo, .estb-comida-item, .estb-comida-msg'
     const contrasteOk = async (pg, tag) => {
       const r = await pg.evaluate((sel) => {
         const rgb = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 } }
@@ -14780,6 +14780,150 @@ try {
       problems.push(`${t}: ${err.message}`)
     } finally {
       await pg.context().close()
+    }
+
+    // ---- 2ª parte (Task 6): Alimentar, o atalho para a comida da Mochila (comidaUsa) no cavalo mostrado. Duas páginas
+    // com o mesmo save: A usa a comida pela Loja > Mochila, B pelo Estábulo; as duas têm de acabar iguais
+    const t6 = `${label} alimentar 360@2`
+    const est6 = (p) => p.evaluate(() => {
+      const g = window.__galope, a = document.activeElement, bA = document.querySelector('#tela [data-acao="estb-alimentar"]')
+      const txt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null)
+      return {
+        mounts: g.state.mounts.map((m) => ({ uid: m.uid, level: m.level, xp: m.xp })), mochila: JSON.stringify(g.state.mochila), aveiaMin: g.state.afk.aveiaMin,
+        msg: g.ui.comidaMsg ? g.ui.comidaMsg.txt : null, save: localStorage.getItem('galope-elemental:v1'),
+        foco: !a || a === document.body ? 'body' : (a.getAttribute('data-acao') || a.tagName) + (a.getAttribute('data-id') ? ':' + a.getAttribute('data-id') : ''),
+        focoNoPainel: !!(a && a.closest && a.matches('button') && a.closest('[data-estb-comida]')),
+        alim: bA && { estado: txt(bA.querySelector('.estb-acao-estado')), exp: bA.getAttribute('aria-expanded'), dis: bA.getAttribute('aria-disabled'), id: bA.getAttribute('data-id') },
+        painel: document.querySelectorAll('#tela [data-estb-comida]').length,
+        painelLugar: !!document.querySelector('#tela [data-vit-info] > .estb-acoes + div.estb-comida[data-estb-comida]'),
+        itens: [...document.querySelectorAll('#tela [data-estb-comida] button.estb-comida-item[data-acao="estb-dar"]')].map((b) => {
+          const r = b.getBoundingClientRect()
+          return { id: b.getAttribute('data-id'), dis: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo'), nome: txt(b.querySelector('.estb-comida-nome')),
+            qtd: txt(b.querySelector('.estb-comida-qtd')), icone: !!b.querySelector('.item-icone'), w: r.width, h: r.height }
+        }),
+        nItensFora: document.querySelectorAll('#tela .estb-comida-item').length - document.querySelectorAll('#tela [data-estb-comida] button.estb-comida-item').length,
+        msgTela: [...document.querySelectorAll('#tela .estb-comida-msg')].map((e) => ({ txt: txt(e), role: e.getAttribute('role'), noInfo: !!e.closest('[data-vit-info]') })),
+        motivo: [...document.querySelectorAll('#tela .motivo')].map(txt)
+      }
+    })
+    const mostra = async (p, uid) => {
+      await p.locator(`#tela .estb-mini[data-id="${uid}"]`).click()
+      await p.waitForFunction((u) => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === u, uid)
+    }
+    const NOMES = { feno: 'Feno', cenoura: 'Cenoura', 'aveia-dourada': 'Aveia dourada' }
+    const pA = await newPage(browser, { width: 360, height: 780 }, label + ' mochila', { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
+    const pB = await newPage(browser, { width: 360, height: 780 }, label + ' alimentar', { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
+    try {
+      await pA.waitForSelector('#t-estabulo'); await pB.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+      const b0 = await est6(pB)
+      const m1xp = b0.mounts.find((m) => m.uid === 'm1')
+      if (!b0.alim || b0.alim.estado !== '4 comidas' || b0.alim.exp !== 'false' || b0.alim.dis !== null || b0.painel) problems.push(`${t6}: Alimentar fechado com 4 comidas: ${JSON.stringify({ alim: b0.alim, painel: b0.painel })} (esperado o estado "4 comidas", aria-expanded="false" e nenhum painel)`)
+      // 1. igual à Mochila: A pela Loja > Mochila (Usar e o cavalo m2), B pelo Estábulo (o m2 na cena, Alimentar e o Feno)
+      await vaiAba(pA, 'loja', 't-loja')
+      await pA.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
+      await pA.locator('#tela [data-acao="comida-usar"][data-id="feno"]').click()
+      await pA.locator('#tela [data-acao="comida-dar"][data-id="m2"]').click()
+      await mostra(pB, 'm2')
+      await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+      let b = await est6(pB)
+      if (b.painel !== 1 || !b.painelLugar || b.nItensFora || !b.alim || b.alim.exp !== 'true') problems.push(`${t6}: Alimentar abriu ${JSON.stringify({ painel: b.painel, lugar: b.painelLugar, fora: b.nItensFora, alim: b.alim })} (esperado um div.estb-comida[data-estb-comida] logo depois das ações, no [data-vit-info], e aria-expanded="true")`)
+      if (JSON.stringify(b.itens.map((i) => i.id)) !== '["feno","cenoura","aveia-dourada"]') problems.push(`${t6}: o painel mostra ${JSON.stringify(b.itens.map((i) => i.id))} (esperado as comidas da mochila na ordem do catálogo: feno, cenoura, aveia-dourada)`)
+      const qtd0 = { feno: 2, cenoura: 1, 'aveia-dourada': 1 }
+      for (const i of b.itens) {
+        if (i.nome !== NOMES[i.id] || i.qtd !== '×' + qtd0[i.id] || !i.icone) problems.push(`${t6}: o item ${i.id} diz ${JSON.stringify({ nome: i.nome, qtd: i.qtd, icone: i.icone })} (esperado o ícone, "${NOMES[i.id]}" e "×${qtd0[i.id]}")`)
+        if (i.dis) problems.push(`${t6}: o item ${i.id} apagado no m2 (nível 12): ${i.motivo}`)
+        // 8. cada item com 44 × 44 px ou mais
+        if (i.w < 44 || i.h < 44) problems.push(`${t6}: o item ${i.id} com ${i.w.toFixed(1)} × ${i.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+      }
+      if (b.foco !== 'estb-alimentar:m2') problems.push(`${t6}: depois de abrir o painel o foco ficou em ${b.foco} (esperado no Alimentar)`)
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click()
+      const a1 = await est6(pA)
+      b = await est6(pB)
+      const m2 = (x) => JSON.stringify(x.mounts.find((m) => m.uid === 'm2'))
+      if (m2(a1) !== m2(b) || m2(b) === m2(b0)) problems.push(`${t6}: o Feno deu ao m2 ${m2(b)} pelo Estábulo e ${m2(a1)} pela Mochila (antes ${m2(b0)}; esperado o mesmo ganho)`)
+      if (JSON.stringify(b.mounts.find((m) => m.uid === 'm1')) !== JSON.stringify(m1xp)) problems.push(`${t6}: o m1 (ativo) mudou: ${JSON.stringify(b.mounts.find((m) => m.uid === 'm1'))} (antes ${JSON.stringify(m1xp)})`)
+      if (a1.mochila !== b.mochila || a1.msg !== b.msg || !b.msg) problems.push(`${t6}: mochila/mensagem diferentes: Mochila ${a1.mochila} "${a1.msg}", Estábulo ${b.mochila} "${b.msg}"`)
+      if (a1.save !== b.save) problems.push(`${t6}: o save gravado pelo Estábulo é diferente do da Mochila`)
+      if (b.foco !== 'estb-dar:feno') problems.push(`${t6}: depois de dar o Feno (sobrou 1) o foco ficou em ${b.foco} (esperado no mesmo item)`)
+      // 2. a mensagem aparece no Estábulo
+      if (b.msgTela.length !== 1 || b.msgTela[0].txt !== b.msg || b.msgTela[0].role !== 'status' || !b.msgTela[0].noInfo) problems.push(`${t6}: a mensagem no Estábulo ${JSON.stringify(b.msgTela)} (esperado um p.estb-comida-msg[role="status"] com "${b.msg}")`)
+      if (b.alim.estado !== '3 comidas') problems.push(`${t6}: depois do Feno o Alimentar diz "${b.alim.estado}" (esperado "3 comidas")`)
+      // contraste dos itens e da mensagem (fórmula do WCAG, nas cores calculadas): 4,5:1 ou mais sobre placa sólida
+      const cont6 = await pB.evaluate(() => {
+        const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+        const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+        return [...document.querySelectorAll('#tela .estb-comida-item, #tela .estb-comida-msg')].map((e) => {
+          const cs = getComputedStyle(e), fg = rgb(cs.color), bg = rgb(cs.backgroundColor), l1 = lum(fg), l2 = lum(bg)
+          return { el: e.className + (e.getAttribute('data-id') ? '[' + e.getAttribute('data-id') + ']' : ''), solido: bg.length === 3 || bg[3] === 1, fgA: fg.length === 3 || fg[3] === 1,
+            razao: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), cor: cs.color, fundo: cs.backgroundColor }
+        })
+      })
+      if (cont6.filter((c) => /estb-comida-item/.test(c.el)).length !== 3 || cont6.filter((c) => /estb-comida-msg/.test(c.el)).length !== 1) problems.push(`${t6}: contraste conferido em ${JSON.stringify(cont6.map((c) => c.el))} (esperado os 3 itens e a mensagem)`)
+      for (const c of cont6) if (!c.solido || !c.fgA || c.razao < 4.5) problems.push(`${t6}: contraste de ${c.el}: ${c.razao.toFixed(2)}:1 (${c.cor} sobre ${c.fundo}; mínimo 4,5:1 sobre placa sólida)`)
+      await checkOverflow(pB, t6 + ' painel')
+      // 3. a Aveia: muda o aveiaMin como o Usar da Mochila e nenhum cavalo; a última unidade sai e o foco fica no painel
+      await pA.locator('#tela [data-acao="comida-usar"][data-id="aveia-dourada"]').click()
+      const a3 = await est6(pA)
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="aveia-dourada"]').click()
+      const b3 = await est6(pB)
+      if (b3.aveiaMin !== a3.aveiaMin || b3.aveiaMin === b.aveiaMin || JSON.stringify(b3.mounts) !== JSON.stringify(b.mounts) || b3.msg !== a3.msg || b3.save !== a3.save) problems.push(`${t6}: a Aveia pelo Estábulo deu ${JSON.stringify({ aveiaMin: b3.aveiaMin, msg: b3.msg, mounts: b3.mounts })} e pela Mochila ${JSON.stringify({ aveiaMin: a3.aveiaMin, msg: a3.msg })} (antes ${b.aveiaMin}; esperado o mesmo, sem mudar cavalo nenhum)`)
+      if (b3.itens.some((i) => i.id === 'aveia-dourada') || !b3.focoNoPainel) problems.push(`${t6}: depois da última Aveia: itens ${JSON.stringify(b3.itens.map((i) => i.id))}, foco em ${b3.foco} (esperado a Aveia fora do painel e o foco num botão do painel)`)
+      // 4. a última cenoura: o item some, o Alimentar mostra a soma que sobrou, o foco fica num botão do painel
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="cenoura"]').click()
+      b = await est6(pB)
+      if (b.itens.some((i) => i.id === 'cenoura') || b.alim.estado !== '1 comida' || !b.focoNoPainel || b.foco === 'body') problems.push(`${t6}: depois da única Cenoura: ${JSON.stringify({ itens: b.itens.map((i) => i.id), estado: b.alim.estado, foco: b.foco })} (esperado sem a cenoura, "1 comida" e o foco num botão do painel)`)
+      // com a mochila zerada pelo gancho, mais um toque: a recusa da Mochila, o painel fecha e o foco vai para o Alimentar
+      const mBefore = JSON.stringify((await est6(pB)).mounts)
+      await pB.evaluate(() => { const mo = window.__galope.state.mochila; for (const k of Object.keys(mo)) if (window.GameData.ITEMS[k].grupo === 'comida') mo[k] = 0 })
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click()
+      b = await est6(pB)
+      if (b.painel || b.foco !== 'estb-alimentar:m2') problems.push(`${t6}: sem comida depois do toque: ${JSON.stringify({ painel: b.painel, foco: b.foco })} (esperado o painel fechado e o foco no Alimentar)`)
+      if (b.msg !== 'Você não tem Feno.' || b.msgTela.length !== 1 || b.msgTela[0].txt !== b.msg) problems.push(`${t6}: a recusa com o painel fechado: ${JSON.stringify({ msg: b.msg, tela: b.msgTela })} (esperado "Você não tem Feno." à vista)`)
+      if (JSON.stringify(b.mounts) !== mBefore) problems.push(`${t6}: o toque sem comida mudou um cavalo: ${JSON.stringify(b.mounts)}`)
+      // 5. sem comida: Alimentar apagado com "sem comida", o toque diz que a comida cai no treino e nada abre
+      if (b.alim.dis !== 'true' || b.alim.estado !== 'sem comida' || b.alim.exp !== null) problems.push(`${t6}: Alimentar sem comida ${JSON.stringify(b.alim)} (esperado aria-disabled="true", "sem comida" e sem aria-expanded)`)
+      await pB.locator('#tela [data-acao="estb-alimentar"]').click({ force: true })   // apagado: o toque real (o click() normal espera o botão habilitado)
+      b = await est6(pB)
+      if (b.painel || !b.motivo.some((m) => /comida cai no treino/.test(m))) problems.push(`${t6}: o toque no Alimentar sem comida deu ${JSON.stringify({ painel: b.painel, motivo: b.motivo })} (esperado a frase "comida cai no treino" e nenhum painel)`)
+      // 6. o m2 no nível máximo: os itens de XP apagados com a frase de comidaMotivo, a Aveia vale, e o toque não gasta nada
+      await pB.evaluate((max) => { const g = window.__galope.state; g.mochila.feno = 2; g.mochila['aveia-dourada'] = 1; g.mounts.find((m) => m.uid === 'm2').level = max }, G.ECONOMY.maxLevel)
+      await vaiAba(pB, 'correr', 't-correr'); await vaiAba(pB, 'estabulo', 't-estabulo')
+      if ((await acoes(pB)).uid !== 'm2') await mostra(pB, 'm2')
+      await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+      b = await est6(pB)
+      const nome2 = await pB.evaluate(() => window.__galope.state.mounts.find((m) => m.uid === 'm2').name)
+      const fen = b.itens.find((i) => i.id === 'feno') || {}, av = b.itens.find((i) => i.id === 'aveia-dourada') || {}
+      if (fen.dis !== 'true' || fen.motivo !== nome2 + ' já está no nível máximo.') problems.push(`${t6}: o Feno no m2 no nível máximo: ${JSON.stringify(fen)} (esperado aria-disabled e "${nome2} já está no nível máximo.")`)
+      if (av.dis || !av.id) problems.push(`${t6}: a Aveia no m2 no nível máximo: ${JSON.stringify(av)} (esperado valendo)`)
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click({ force: true })   // apagado
+      const b6 = await est6(pB)
+      if (b6.mochila !== b.mochila || JSON.stringify(b6.mounts) !== JSON.stringify(b.mounts) || b6.save !== b.save) problems.push(`${t6}: o toque no Feno apagado gastou algo: ${b.mochila} -> ${b6.mochila}`)
+      if (!b6.motivo.includes(nome2 + ' já está no nível máximo.') || b6.painel !== 1) problems.push(`${t6}: o toque no Feno apagado mostrou ${JSON.stringify(b6.motivo)} (esperado a frase no painel aberto)`)
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="aveia-dourada"]').click()
+      b = await est6(pB)
+      if (b.aveiaMin !== b6.aveiaMin + 60 || JSON.stringify(b.mounts) !== JSON.stringify(b6.mounts) || !b.msg) problems.push(`${t6}: a Aveia no m2 no nível máximo deu ${JSON.stringify({ aveiaMin: b.aveiaMin, antes: b6.aveiaMin, msg: b.msg })} (esperado +60 min e nenhum cavalo mudado)`)
+      // trocar de cavalo refaz o painel com os motivos do novo e apaga a mensagem
+      await mostra(pB, 'm1')
+      b = await est6(pB)
+      const fen1 = b.itens.find((i) => i.id === 'feno') || {}
+      if (b.painel !== 1 || fen1.dis || b.msg !== null || b.msgTela.length || b.alim.id !== 'm1') problems.push(`${t6}: com o m1 na cena: ${JSON.stringify({ painel: b.painel, feno: fen1, msg: b.msg, tela: b.msgTela, alim: b.alim })} (esperado o painel aberto com o Feno valendo e sem mensagem)`)
+      // 7. sair da aba e voltar: painel fechado e sem mensagem
+      await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click()
+      if (!(await est6(pB)).msgTela.length) problems.push(`${t6}: o Feno no m1 não mostrou mensagem`)
+      await vaiAba(pB, 'correr', 't-correr'); await vaiAba(pB, 'estabulo', 't-estabulo')
+      b = await est6(pB)
+      if (b.painel || b.msgTela.length || b.msg !== null || b.alim.exp !== 'false') problems.push(`${t6}: de volta à aba: ${JSON.stringify({ painel: b.painel, tela: b.msgTela, msg: b.msg, alim: b.alim })} (esperado o painel fechado e sem mensagem)`)
+      // o Alimentar abre e fecha o painel
+      await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+      await pB.locator('#tela [data-acao="estb-alimentar"]').click()
+      b = await est6(pB)
+      if (b.painel || b.alim.exp !== 'false' || b.foco !== 'estb-alimentar:m1') problems.push(`${t6}: o 2º toque no Alimentar deu ${JSON.stringify({ painel: b.painel, alim: b.alim, foco: b.foco })} (esperado o painel fechado e o foco no Alimentar)`)
+      await checkOverflow(pB, t6)
+    } catch (err) {
+      problems.push(`${t6}: ${err.message}`)
+    } finally {
+      await pA.context().close()
+      await pB.context().close()
     }
   }
 

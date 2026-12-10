@@ -382,7 +382,7 @@
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -797,6 +797,7 @@
     // na linha do item ou na ficha) ou { passo: true, txt } (a gravação que falhou, no passo de confirmação). Zerados em
     // toda troca de tela
     item: null, itemMsg: null,
+    estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -1426,6 +1427,7 @@
     /*@dev:fim*/
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
+    ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -3025,16 +3027,41 @@
     return state.afk.vagas.some(function (v) { return !!v.uid; }) ? 'treinando' : 'parado';
   }
   function estbAcoesHtml(m) {
-    var treino = estbTreinoEstado(), n = pontosQueCabem(m);
+    var treino = estbTreinoEstado(), n = pontosQueCabem(m), nc = estbComidaSoma();
     return '<div class="estb-acoes">' +
       estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', treino, treino === 'prêmio' ? '!' : '') +
       estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', n + ' livres', n > 0 ? '+' + n : '') +
       estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', 'restam ' + m.breedLeft, '') +
       estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', 'só treino', '') +
-      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', '', '') +   // Task 6: o estado, o indisponivel e a ação
+      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', estbComidaEstado(nc), '',
+        nc ? ' aria-expanded="' + !!ui.estbComida + '"' : indisponivel('Sem comida na mochila: comida cai no treino.')) +
       '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m); }
+  // ---- Alimentar: um atalho para a comida da Mochila (comidaUsa, as mesmas regras e mensagens), dada ao cavalo MOSTRADO
+  // (a Aveia dourada não usa cavalo, como na Mochila). O painel só existe aberto; a mensagem (ui.comidaMsg) fica à vista
+  // também com ele fechado (quando a comida acaba no toque) ----
+  // os ids de comida que você tem, na ordem do catálogo
+  function estbComidas() {
+    return AFK_IDS.filter(function (id) { return GD.ITEMS[id].grupo === 'comida' && itemQtd(id) > 0; });
+  }
+  function estbComidaSoma() {
+    return estbComidas().reduce(function (s, id) { return s + itemQtd(id); }, 0);
+  }
+  function estbComidaEstado(n) { return n ? fmt(n) + (n === 1 ? ' comida' : ' comidas') : 'sem comida'; }
+  // o motivo de recusa da comida no cavalo mostrado (a Aveia, sem cavalo: o mesmo do "Usar" da Mochila)
+  function estbComidaMotivo(id, m) { return comidaMotivo(id, GD.ITEMS[id].aveiaMin ? null : m); }
+  function estbComidaHtml(m) {
+    var msg = ui.comidaMsg ? '<p class="estb-comida-msg" role="status">' + esc(ui.comidaMsg.txt) + '</p>' : '';
+    var ids = ui.estbComida ? estbComidas() : [];
+    if (!ids.length) return msg;
+    return '<div class="estb-comida" data-estb-comida><div class="estb-comida-itens">' + ids.map(function (id) {
+      var n = itemQtd(id);
+      return '<button type="button" class="estb-comida-item" data-acao="estb-dar" data-id="' + esc(id) + '"' + indisponivel(estbComidaMotivo(id, m)) + '>' +
+        itemIconeHtml(id) + '<span class="estb-comida-nome">' + esc(GD.ITEMS[id].name) + '</span>' +
+        '<span class="estb-comida-qtd" aria-hidden="true">×' + fmt(n) + '</span><span class="sr">, ' + esc(itemQtdTxt(id, n)) + ' na mochila</span></button>';
+    }).join('') + '</div>' + msg + '</div>';
+  }
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m); }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
@@ -3075,11 +3102,12 @@
     if (!raiz) { rerenderKeepScroll(); return; }
     var m = vitMostrado(), j;
     tiraMotivo();   // a frase do motivo era do cavalo de antes
+    ui.comidaMsg = null;   // e o aviso da comida também (o painel aberto é refeito com os motivos do cavalo novo)
     var info = raiz.querySelector('[data-vit-info]'), foco = document.activeElement;
     var acaoFoco = foco && info.contains(foco) ? foco.getAttribute('data-acao') : null;
     info.innerHTML = ordFix(estbInfoHtml(m));
     hydrate(info);
-    if (acaoFoco) focusAction(acaoFoco, m.uid);
+    if (acaoFoco) focusAction(acaoFoco, acaoFoco === 'estb-dar' ? foco.getAttribute('data-id') : m.uid);
     var nome = raiz.querySelector('[data-vit-nome]');
     if (nome) nome.textContent = m.name;
     var minis = raiz.querySelectorAll('.estb-mini');
@@ -9736,6 +9764,26 @@
       case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;
+      case 'estb-alimentar':          // abre e fecha o painel das comidas (sem comida o botão fica indisponível)
+        if (!state || ui.screen !== 'estabulo') break;
+        ui.estbComida = !ui.estbComida && estbComidas().length > 0;
+        rerenderKeepScroll();
+        break;
+      case 'estb-dar': {              // a comida do painel: a mesma do "Usar" da Mochila, no cavalo mostrado
+        if (!state || ui.screen !== 'estabulo' || !ui.estbComida || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
+        var antesD = estbComidas(), uidD = vitMostrado().uid;
+        comidaUsa(id, GD.ITEMS[id].aveiaMin ? null : uidD);
+        if (!state) break;
+        var restoD = estbComidas();
+        if (!restoD.length) ui.estbComida = false;   // a comida acabou: o painel fecha (a mensagem fica)
+        rerenderKeepScroll();
+        // o foco: o mesmo item; se ele acabou, o que ficou no lugar dele (o seguinte, ou o de antes); sem nenhum, o Alimentar
+        var iD = Math.max(antesD.indexOf(id), 0), ordemD = [id].concat(antesD.slice(iD + 1), antesD.slice(0, iD).reverse(), restoD);
+        var focoD = ordemD.filter(function (x) { return restoD.indexOf(x) >= 0; })[0];
+        if (focoD) focusAction('estb-dar', focoD); else focusAction('estb-alimentar', uidD);
+        if (ui.comidaMsg) motivoVivo(ui.comidaMsg.txt);   // a região viva anuncia; o aviso fica na tela
+        break;
+      }
       case 'estb-preparar':           // só a aba Correr: a sala sai lá, no "Procurar corrida" (ou é a do páreo aberto); nunca startLobby aqui
         if (!state || ui.screen !== 'estabulo') break;
         ui.tab = 'correr'; go('correr');

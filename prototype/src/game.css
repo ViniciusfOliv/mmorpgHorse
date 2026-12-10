@@ -1872,7 +1872,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
    --madeira-luz dava 3,72:1); o selo de ouro no canto (--tinta no --ouro, 9,99:1) só quando há o que fazer */
 .estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
-.estb-acao { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
+.estb-acao, .estb-comida-item { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
   padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
   cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira); text-shadow: var(--px) var(--px) 0 var(--sombra);
   touch-action: manipulation; -webkit-user-select: none; user-select: none;
@@ -1881,17 +1881,27 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
     0 4px 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
     inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
-.estb-acao:active:not([aria-disabled="true"]) { transform: translateY(2px);
+.estb-acao:active:not([aria-disabled="true"]), .estb-comida-item:active:not([aria-disabled="true"]) { transform: translateY(2px);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
     inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
-.estb-acao[aria-disabled="true"] { cursor: not-allowed; }
+.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { cursor: not-allowed; }
+/* apagado (Alimentar sem comida, comida que o cavalo não pode comer): a madeira escura, sem o bisel claro, o texto em
+   --texto-2 (7,21:1 na --madeira-2) e o ícone esmaecido (o texto não, para continuar legível) */
+.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { color: var(--texto-2); background: var(--madeira-2);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra); }
+.estb-acao[aria-disabled="true"] .estb-acao-icone, .estb-comida-item[aria-disabled="true"] .item-icone { opacity: 0.5; }
 .estb-acao-icone { display: flex; line-height: 0; }
 .estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
   background-size: 100% 100%; grid-row: auto; align-self: auto; }
 .estb-mais { display: block; background: var(--arte-estb-mais) 0 0 / 100% 100% no-repeat; }
-.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; white-space: nowrap; }
+/* o rótulo numa linha só; o estado quebra a linha só quando não cabe ("sem comida", "1.998 comidas" a 360 px), em vez de
+   passar do botão */
+.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; }
+.estb-acao-rotulo { white-space: nowrap; }
 /* o rótulo no miúdo e um pouco apertado: "Alimentar" cabe entre os biséis do botão de 1/5 da coluna a 360 px (o pior caso) */
 .estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-s); letter-spacing: -0.04em; }
 .estb-acao-estado { font-family: var(--fonte-9); font-size: var(--t-7); line-height: var(--lh-7); }
@@ -1900,6 +1910,21 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
   color: var(--tinta); text-shadow: none; background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
+/* o painel do Alimentar (Task 6), logo abaixo das ações: o painel escuro dos status do cartão com uma comida por botão, na
+   mesma madeira das ações (o ícone do item em 1×, o nome e o ×N, em --texto: 6,24:1), e a mensagem da comida numa placa
+   de madeira escura com a faixa de ouro dos avisos (--texto na --madeira-2: 10,39:1), que fica também sem o painel */
+.estb-comida { display: flex; flex-direction: column; gap: 10px; margin: 0 2px 4px; padding: 8px 8px 12px;
+  background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-2); }
+.estb-comida-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: calc(var(--px) + 8px) calc(var(--px) + 4px); }
+.estb-comida-item { flex-direction: row; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 6px 6px; text-align: left; }
+.estb-comida-item .item-icone { flex: none; grid-row: auto; align-self: auto; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
+.estb-comida-nome { min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: var(--lh-s); }
+.estb-comida-qtd { flex: none; margin-left: auto; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }
+.estb-comida-msg { margin: 0 2px 4px; padding: 8px 10px 8px 14px; color: var(--texto); background: var(--madeira-2);
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); text-shadow: var(--px) var(--px) 0 var(--sombra);
+  box-shadow: 0 0 0 2px var(--sombra), inset 4px 0 0 0 var(--ouro), inset 0 2px 0 0 var(--madeira); }
+.estb-comida > .estb-comida-msg { margin: 0; }
+.estb-comida > .motivo { margin: 0; }   /* a frase da comida apagada entra no fim do painel */
 /* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta (9,05:1; no hover, --ganho-claro: 10,4:1),
    no desenho do .btn--ouro */
 .estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
@@ -1929,7 +1954,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini, .estb-acao { border: 2px solid ButtonText; }
+  .estb-mini, .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
