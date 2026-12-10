@@ -113,6 +113,14 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
     num múltiplo do grão. O cenário não estica: o que sobra em cima é céu.
   - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaFonte`,
     `hillScale` e `grao` do `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
+- **Exceção E1 (2026-12-09), grade 2× (spec do Rancho e do Estábulo): o cenário parado do Rancho e do Estábulo
+  pode ser assado numa grade 2× mais fina.** É só o fundo que não se mexe: com a grade da interface `s`, a cena parada
+  é desenhada uma vez com `s / 2` pixels do aparelho por pixel de arte e fica nítida, sem suavização. Cavalos, ícones, NPCs
+  que andam e tudo o que anima continuam na grade normal `s`. Com a escala de aparelho (`gradeS`) ímpar a grade fina não
+  entra: `s / 2` daria meio pixel de aparelho, e a cena inteira usa a grade normal.
+- **Exceção E1 (2026-12-09): ícones de 16 px podem aparecer em 2×** (32 px de arte) nos botões do Estábulo e no
+  retrato do NPC do balão de fala, sempre em múltiplo inteiro da grade `s` e sem suavização. Fora desses dois lugares, o ícone continua no
+  tamanho nativo.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -156,6 +164,11 @@ f04f78 f68181 fca790 fdcbb0
 - **Sem alfa parcial nos sprites**: pixel é opaco ou transparente (alfa 0 ou 255). Translucidez de efeito (névoa,
   véu de chuva) é feita por **troca de paleta** das camadas, pré-desenhadas por clima no início da corrida, ou por
   pontilhado em xadrez de 50%. O clarão do relâmpago é a única camada de tela inteira com alfa, por no máximo 0,3 s.
+- **Exceção E1 (2026-12-09), luz e alfa parcial: uma camada de luz suave, com alfa parcial, por cena do Rancho e
+  do Estábulo.** É a segunda exceção ao "sem alfa parcial" (a primeira é o clarão do relâmpago, que segue valendo). Só **uma** camada de luz
+  por cena, por cima do cenário; as cores dela saem da Resurrect 64 (as mais próximas do tom de luz desejado) e as
+  outras camadas continuam com alfa 0 ou 255. Os cavalos recebem **no máximo 40%** da tinta da luz, para a pelagem
+  continuar legível. Não vale para sprite, ícone, texto nem para a corrida.
 
 ## 3a. Riqueza dentro da grade (só código)
 
@@ -347,6 +360,10 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   (contorno seletivo), desde que a silhueta continue fechada.
 - **Cenário: sem contorno.** Separação por valor e cor. Objetos do plano da pista (placas, poste da chegada, cerca)
   podem ter contorno de 1 px no tom mais escuro da sua rampa.
+- **Exceção E1 (2026-12-09): contorno colorido nas construções do cenário, mesmo sendo clicáveis.** Só os prédios
+  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho (o da rampa do próprio material ou do fundo ao lado), em
+  vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
+  com `2e222f`; o cenário que não é construção segue sem contorno.
 - **Interface**: contorno externo de 1 px `2e222f` e bisel de 1 px (claro em cima e à esquerda, escuro embaixo e à direita).
 
 ## 6. Fonte
@@ -357,6 +374,9 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
 A Galmuri deixava as telas com cara de "coisa antiga". Junto veio o tom azul dos painéis (`--noite` 323353, `--painel`
 3e3546, `--painel-2` 484a77, `--painel-3` 4d65b4, `--linha` 4d9be6, texto branco), todo da Resurrect 64. **A Galmuri
 continua no canvas da corrida** (balões, HUD do céu, placas, contagem), pelo atlas de glifos; a tabela abaixo vale para ele.
+
+**Exceção E1 (2026-12-09):** a fonte fica como na decisão de 23/11 (Nunito + azul), sem mudança; os painéis do
+Rancho e do Estábulo passam a **madeira** (rampa `4c3e24` / `9e4539` / `cd683d` da paleta), em vez do azul dos outros painéis.
 
 **No canvas da corrida: Galmuri** (Minseo Lee, licença OFL 1.1 sem nome reservado; github.com/quiple/galmuri). Três
 tamanhos da mesma grade e da mesma autora, desenhados pixel a pixel, com Bold de verdade e o português inteiro
@@ -555,6 +575,14 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
     num múltiplo do grão. O cenário não estica: o que sobra em cima é céu.
   - No código: `gradeDaPista` e `GRADE_PISTA` (`prototype/src/game.js`), `layout()` do `createRaceView` e `placaFonte`,
     `hillScale` e `grao` do `Sprites.drawTrack`. O seletor da gaveta DEV compara a −2 (a do jogo) com a −1 e com a antiga.
+- **Exceção E1 (2026-12-09), grade 2× (spec do Rancho e do Estábulo): o cenário parado do Rancho e do Estábulo
+  pode ser assado numa grade 2× mais fina.** É só o fundo que não se mexe: com a grade da interface `s`, a cena parada
+  é desenhada uma vez com `s / 2` pixels do aparelho por pixel de arte e fica nítida, sem suavização. Cavalos, ícones, NPCs
+  que andam e tudo o que anima continuam na grade normal `s`. Com a escala de aparelho (`gradeS`) ímpar a grade fina não
+  entra: `s / 2` daria meio pixel de aparelho, e a cena inteira usa a grade normal.
+- **Exceção E1 (2026-12-09): ícones de 16 px podem aparecer em 2×** (32 px de arte) nos botões do Estábulo e no
+  retrato do NPC do balão de fala, sempre em múltiplo inteiro da grade `s` e sem suavização. Fora desses dois lugares, o ícone continua no
+  tamanho nativo.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -598,6 +626,11 @@ f04f78 f68181 fca790 fdcbb0
 - **Sem alfa parcial nos sprites**: pixel é opaco ou transparente (alfa 0 ou 255). Translucidez de efeito (névoa,
   véu de chuva) é feita por **troca de paleta** das camadas, pré-desenhadas por clima no início da corrida, ou por
   pontilhado em xadrez de 50%. O clarão do relâmpago é a única camada de tela inteira com alfa, por no máximo 0,3 s.
+- **Exceção E1 (2026-12-09), luz e alfa parcial: uma camada de luz suave, com alfa parcial, por cena do Rancho e
+  do Estábulo.** É a segunda exceção ao "sem alfa parcial" (a primeira é o clarão do relâmpago, que segue valendo). Só **uma** camada de luz
+  por cena, por cima do cenário; as cores dela saem da Resurrect 64 (as mais próximas do tom de luz desejado) e as
+  outras camadas continuam com alfa 0 ou 255. Os cavalos recebem **no máximo 40%** da tinta da luz, para a pelagem
+  continuar legível. Não vale para sprite, ícone, texto nem para a corrida.
 
 ## 3a. Riqueza dentro da grade (só código)
 
@@ -789,6 +822,10 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
   (contorno seletivo), desde que a silhueta continue fechada.
 - **Cenário: sem contorno.** Separação por valor e cor. Objetos do plano da pista (placas, poste da chegada, cerca)
   podem ter contorno de 1 px no tom mais escuro da sua rampa.
+- **Exceção E1 (2026-12-09): contorno colorido nas construções do cenário, mesmo sendo clicáveis.** Só os prédios
+  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho (o da rampa do próprio material ou do fundo ao lado), em
+  vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
+  com `2e222f`; o cenário que não é construção segue sem contorno.
 - **Interface**: contorno externo de 1 px `2e222f` e bisel de 1 px (claro em cima e à esquerda, escuro embaixo e à direita).
 
 ## 6. Fonte
@@ -799,6 +836,9 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
 A Galmuri deixava as telas com cara de "coisa antiga". Junto veio o tom azul dos painéis (`--noite` 323353, `--painel`
 3e3546, `--painel-2` 484a77, `--painel-3` 4d65b4, `--linha` 4d9be6, texto branco), todo da Resurrect 64. **A Galmuri
 continua no canvas da corrida** (balões, HUD do céu, placas, contagem), pelo atlas de glifos; a tabela abaixo vale para ele.
+
+**Exceção E1 (2026-12-09):** a fonte fica como na decisão de 23/11 (Nunito + azul), sem mudança; os painéis do
+Rancho e do Estábulo passam a **madeira** (rampa `4c3e24` / `9e4539` / `cd683d` da paleta), em vez do azul dos outros painéis.
 
 **No canvas da corrida: Galmuri** (Minseo Lee, licença OFL 1.1 sem nome reservado; github.com/quiple/galmuri). Três
 tamanhos da mesma grade e da mesma autora, desenhados pixel a pixel, com Bold de verdade e o português inteiro
