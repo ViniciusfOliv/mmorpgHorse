@@ -135,6 +135,25 @@ export const PECAS = [
     '.kPPPPPPPRRPPPk.',
     '.kDDDDDDDDDDDDk.',
     '..kkkkkkkkkkkk..'], legenda: { k: '--sombra', P: '--texto', D: '--texto-2', m: '--madeira-2', R: '--seda-0' } },
+  // o "+" do botão Pontos do Estábulo (Estábulo E1, Task 5; o iconeMais() da maquete aprovada): 16x16, mostrado em 2×
+  // (.estb-mais no game.css), contorno --sombra, ouro com o brilho em cima e a sombra embaixo de cada braço
+  { nome: 'estb-mais', mapa: [
+    '................',
+    '.....kkkkkk.....',
+    '.....kYYYYk.....',
+    '.....kOOOOk.....',
+    '.....kOOOOk.....',
+    '.kkkkkOOOOkkkkk.',
+    '.kYYYYOOOOYYYYk.',
+    '.kOOOOOOOOOOOOk.',
+    '.kOOOOOOOOOOOOk.',
+    '.kGGGGOOOOGGGGk.',
+    '.kkkkkOOOOkkkkk.',
+    '.....kOOOOk.....',
+    '.....kOOOOk.....',
+    '.....kGGGGk.....',
+    '.....kkkkkk.....',
+    '................'], legenda: { k: '--sombra', Y: '--ouro-claro', O: '--ouro', G: '--ouro-escuro' } },
   // ícones dos itens do AFK (materiais, comidas, troféus, Pergaminho de reforja) e do baú: tools/icones-afk.mjs
   ...PECAS_AFK
 ];

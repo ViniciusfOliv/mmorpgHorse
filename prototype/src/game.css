@@ -38,6 +38,7 @@
   --prego: #9babb2;
   --prego-luz: #ffffff;
   --ganho: #91db69;
+  --ganho-claro: #cddf6c;   /* o bisel claro do botão verde do Estábulo (o --ouro-claro do .btn--ouro) */
   --perda: #f68181;
   --foco: #8ff8e2;
   /* elementos (texto legível sobre o painel) */
@@ -1866,6 +1867,51 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
 .estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
+/* as ações do cavalo mostrado (Task 5): 5 botões de couro iguais numa linha (a face --madeira-luz, o bisel --bronze em cima
+   e --madeira embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do guia de arte: 32 pixels
+   de arte, na grade), o rótulo e o estado em --texto (4,7:1 na face); o selo de ouro no canto só quando há o que fazer */
+.estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
+.estb-acao { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
+  padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
+  cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira-luz); text-shadow: var(--px) var(--px) 0 var(--sombra);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
+    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+.estb-acao:active:not([aria-disabled="true"]) { transform: translateY(2px);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
+    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+.estb-acao[aria-disabled="true"] { cursor: not-allowed; }
+.estb-acao-icone { display: flex; line-height: 0; }
+.estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
+  background-size: 100% 100%; grid-row: auto; align-self: auto; }
+.estb-mais { display: block; background: var(--arte-estb-mais) 0 0 / 100% 100% no-repeat; }
+.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; white-space: nowrap; }
+/* o rótulo no miúdo e um pouco apertado: "Alimentar" cabe entre os biséis do botão de 1/5 da coluna a 360 px (o pior caso) */
+.estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-s); letter-spacing: -0.04em; }
+.estb-acao-estado { font-family: var(--fonte-9); font-size: var(--t-7); line-height: var(--lh-7); }
+.estb-acao-estado:empty { display: none; }
+.estb-selo { position: absolute; z-index: 1; top: calc(var(--px) * -4); right: calc(var(--px) * -2); min-width: calc(var(--px) * 12);
+  padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
+  color: var(--tinta); text-shadow: none; background: var(--ouro);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
+/* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta, no desenho do .btn--ouro */
+.estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico),
+    inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
+.estb-verde.btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.estb-verde.btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(2px);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico),
+    inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
 /* a linha do cavalo que está na cena: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
    fora do fluxo — a linha não muda de altura quando a marca passa de uma para outra */
 .montaria-linha .vit-na-cena { position: absolute; z-index: 2; top: -8px; right: 18px; padding: 4px 6px 3px; white-space: nowrap;
@@ -1881,7 +1927,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini { border: 2px solid ButtonText; }
+  .estb-mini, .estb-acao { border: 2px solid ButtonText; }
+  .estb-selo { border: 2px solid CanvasText; }
   .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
 }

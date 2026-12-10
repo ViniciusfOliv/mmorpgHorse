@@ -382,7 +382,7 @@
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -1488,8 +1488,10 @@
       if (ui.screen === 'expedicao') focoNaLinha('ginasio-abrir', gym.id);
       return;
     }
-    // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição
+    // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição (as vagas abertas pelo
+    // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
     if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
+    if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
       var volta = ui.screen === 'bestiario' ? 'bestiario-abrir' : ui.screen === 'forja' ? 'forja-abrir' : 'afk-abrir';
       go('expedicao');
@@ -3008,8 +3010,30 @@
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
       '<ul class="estb-barras">' + barras + '</ul></div>';
   }
-  // as ações do cavalo mostrado (Treinar, Pontos, Cruzar, Equipar, Alimentar e o botão verde): Tasks 5 e 6
-  function estbAcoesHtml() { return ''; }
+  // as ações do cavalo mostrado (Task 5; o Alimentar ganha o estado, o indisponivel e a ação na Task 6): um botão por ação,
+  // com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o estado (no máximo 2 palavras) e, só quando há
+  // algo a fazer, o selo (escondido do leitor de tela, que já ouve o estado). Só levam a telas que já existem; Pontos e
+  // Equipar abrem a ficha do cavalo mostrado (data-id), não a da ativa. attrs: atributos a mais do botão (indisponivel)
+  function estbAcaoHtml(acao, uid, icone, rotulo, estado, selo, attrs) {
+    return '<button type="button" class="estb-acao" data-acao="' + acao + '" data-id="' + esc(uid) + '"' + (attrs || '') + '>' +
+      '<span class="estb-acao-icone" aria-hidden="true">' + icone + '</span><span class="estb-acao-rotulo">' + esc(rotulo) + '</span>' +
+      '<span class="estb-acao-estado">' + esc(estado) + '</span>' + (selo ? '<span class="estb-selo" aria-hidden="true">' + esc(selo) + '</span>' : '') + '</button>';
+  }
+  // o treino AFK numa palavra: prêmio no baú para coletar, algum cavalo numa vaga, ou nada
+  function estbTreinoEstado() {
+    if (!AF.bauVazioE(state.afk.bau)) return 'prêmio';
+    return state.afk.vagas.some(function (v) { return !!v.uid; }) ? 'treinando' : 'parado';
+  }
+  function estbAcoesHtml(m) {
+    var treino = estbTreinoEstado(), n = pontosQueCabem(m);
+    return '<div class="estb-acoes">' +
+      estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', treino, treino === 'prêmio' ? '!' : '') +
+      estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', n + ' livres', n > 0 ? '+' + n : '') +
+      estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', 'restam ' + m.breedLeft, '') +
+      estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', 'só treino', '') +
+      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', '', '') +   // Task 6: o estado, o indisponivel e a ação
+      '</div>';
+  }
   function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m); }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
@@ -3031,7 +3055,8 @@
     }).join('') + '</ul>';
   }
   // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
-  // de tela, que já ouve o nome no cartão)
+  // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
+  // refaz: não depende do cavalo mostrado) e só leva à aba Correr
   function vitrineHtml() {
     var m = vitMostrado();
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
@@ -3039,6 +3064,7 @@
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
         '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + estbMinisHtml(m) +
       '</div><div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
   // O cavalo da cena mudou (ui.vit): troca só o que é dele — o cavalo do canvas, a plaquinha, o cartão (e as ações), a marca
@@ -4693,13 +4719,14 @@
     if (v && v.uid && !afkPresa(v) && agoraMin() - v.inicioMin >= AFK_PARADA_MIN) afkSai();
   }
   // Abre a tela do treino (da Expedição, da trilha, do começo do jogo): confere o save, acerta o tempo parado e guarda o
-  // resumo de uma parada longa.
-  function afkAbre() {
+  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo): a aba Estábulo fica marcada e o Voltar volta
+  // para ele; sem o argumento, a aba é a Expedição.
+  function afkAbre(de) {
     afkConfere();
     var R = afkAcerto();
     if (!state) return;
     if (R && (R.corridas || R.semMedida) && R.minutos >= AFK_RESUMO_MIN) afkUi().resumo = R;
-    ui.tab = 'expedicao';
+    ui.tab = de === 'estabulo' ? 'estabulo' : 'expedicao';
     go('afk');
   }
 
@@ -9687,6 +9714,23 @@
           var hf = telaEl.querySelector('[data-foco]');
           if (hf) { try { hf.focus({ preventScroll: true }); } catch (e) { hf.focus(); } }
         }
+        break;
+      // ---- as ações do cartão do Estábulo: só abrem telas que já existem, pelos mesmos caminhos de sempre ----
+      case 'estb-treinar':
+        if (state && ui.screen === 'estabulo') afkAbre('estabulo');
+        break;
+      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
+        if (ui.screen === 'estabulo') goMontaria(id, 'status');
+        break;
+      case 'estb-cruzar':
+        if (state && ui.screen === 'estabulo') go('haras');
+        break;
+      case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
+        if (ui.screen === 'estabulo') goMontaria(id, 'equip');
+        break;
+      case 'estb-preparar':           // só a aba Correr: a sala sai lá, no "Procurar corrida" (ou é a do páreo aberto); nunca startLobby aqui
+        if (!state || ui.screen !== 'estabulo') break;
+        ui.tab = 'correr'; go('correr');
         break;
       case 'renomear': {
         if (!ui.montaria || !mountByUid(id)) break;

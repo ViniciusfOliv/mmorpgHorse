@@ -27,6 +27,7 @@
   --arte-item-cupom: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR4nGNgGBRAT0n/PzkYrplv/WyyMNgQYgwAAaIMIASwGkCMN/BqRg5IkvyOLSbINgBdM65AI8r/pAQkzmgkxgUoBvjOfkYWRvEG2Ul5wAEADLyaiO0jsmoAAAAASUVORK5CYII=);
   --arte-item-manual: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOklEQVR4nGNgoAbQU9L/Tw5GMcDHTuX/C2trojHtDfh5SBsvfwgYANMEw/QPxCFqACkAwwCK8sKAAgDLd5GtU7bfqAAAAABJRU5ErkJggg==);
   --arte-item-pergaminho: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR4nGNgoBbQU9L/TwrG0EwqQDEExDl+5wJJGKsryPYCKV7BqRnZAB87FayYaAOo7gKSDaCqC0DghbU1GJPlAphmGMYbhdgwNgNITsrIXsAaFgOalAE+h9J1A8weMgAAAABJRU5ErkJggg==);
+  --arte-estb-mais: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVklEQVR4nGNgoAXQU9L/jw2TZMDv/20omGQDfh7SRsG0NQCbf7EZgDNMsPkZ3QC8YYLNRkKY+gZ8nyaOgtE1oMtjGEBRIA58OsBmAF4/E2MARZmJFAAAwbk5WKkRMPoAAAAASUVORK5CYII=);
   --arte-item-carvao: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAATklEQVR4nGNgGJRAT0n/PzomWyPRBiErOn7nAmmGoGsmZACGIcQ4HachpGhAdxlZBmAYQmzA4fQGqYFHcThgjQmKNJNjCNnJmWBeIAcAAHDXAGT72DtKAAAAAElFTkSuQmCC);
   --arte-item-ferro-bruto: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVR4nGNgoBXQU9L/j4xJ1nj8zgUUTJRByBpBAN0QmEFEaUY3AFkeqyHYnI3ufJwG4NOMz1AMA9ANwhcOcAPQnUZMWOA0gBhnE2UAvnSANXHh8wZBzQxYki0xGGcSJkszsQbh1UguAAANH5iiOzd/sgAAAABJRU5ErkJggg==);
   --arte-item-junco: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZklEQVR4nGNgoDbQU9L/D8LEimMomudqCcbIinGJk20ATtcQawBO11BsAEzxxNuZGJLI4hQbgKEGOVBINgBE+M5+BsZYTSfWBciGoBuArgmrJTBD0CWxiRNtALIYfQwgB2OkA1IBALMPHyqMUmxOAAAAAElFTkSuQmCC);
@@ -87,6 +88,7 @@
   --prego: #9babb2;
   --prego-luz: #ffffff;
   --ganho: #91db69;
+  --ganho-claro: #cddf6c;   /* o bisel claro do botão verde do Estábulo (o --ouro-claro do .btn--ouro) */
   --perda: #f68181;
   --foco: #8ff8e2;
   /* elementos (texto legível sobre o painel) */
@@ -1915,6 +1917,51 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
 .estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
+/* as ações do cavalo mostrado (Task 5): 5 botões de couro iguais numa linha (a face --madeira-luz, o bisel --bronze em cima
+   e --madeira embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do guia de arte: 32 pixels
+   de arte, na grade), o rótulo e o estado em --texto (4,7:1 na face); o selo de ouro no canto só quando há o que fazer */
+.estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
+.estb-acao { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
+  padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
+  cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira-luz); text-shadow: var(--px) var(--px) 0 var(--sombra);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
+    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+.estb-acao:active:not([aria-disabled="true"]) { transform: translateY(2px);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
+    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+.estb-acao[aria-disabled="true"] { cursor: not-allowed; }
+.estb-acao-icone { display: flex; line-height: 0; }
+.estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
+  background-size: 100% 100%; grid-row: auto; align-self: auto; }
+.estb-mais { display: block; background: var(--arte-estb-mais) 0 0 / 100% 100% no-repeat; }
+.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; white-space: nowrap; }
+/* o rótulo no miúdo e um pouco apertado: "Alimentar" cabe entre os biséis do botão de 1/5 da coluna a 360 px (o pior caso) */
+.estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-s); letter-spacing: -0.04em; }
+.estb-acao-estado { font-family: var(--fonte-9); font-size: var(--t-7); line-height: var(--lh-7); }
+.estb-acao-estado:empty { display: none; }
+.estb-selo { position: absolute; z-index: 1; top: calc(var(--px) * -4); right: calc(var(--px) * -2); min-width: calc(var(--px) * 12);
+  padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
+  color: var(--tinta); text-shadow: none; background: var(--ouro);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
+/* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta, no desenho do .btn--ouro */
+.estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    0 4px 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico),
+    inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
+.estb-verde.btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.estb-verde.btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(2px);
+  box-shadow:
+    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico),
+    inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
 /* a linha do cavalo que está na cena: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
    fora do fluxo — a linha não muda de altura quando a marca passa de uma para outra */
 .montaria-linha .vit-na-cena { position: absolute; z-index: 2; top: -8px; right: 18px; padding: 4px 6px 3px; white-space: nowrap;
@@ -1930,7 +1977,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini { border: 2px solid ButtonText; }
+  .estb-mini, .estb-acao { border: 2px solid ButtonText; }
+  .estb-selo { border: 2px solid CanvasText; }
   .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
 }
@@ -22048,7 +22096,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -23154,8 +23202,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (ui.screen === 'expedicao') focoNaLinha('ginasio-abrir', gym.id);
       return;
     }
-    // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição
+    // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição (as vagas abertas pelo
+    // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
     if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
+    if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
       var volta = ui.screen === 'bestiario' ? 'bestiario-abrir' : ui.screen === 'forja' ? 'forja-abrir' : 'afk-abrir';
       go('expedicao');
@@ -24674,8 +24724,30 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
       '<ul class="estb-barras">' + barras + '</ul></div>';
   }
-  // as ações do cavalo mostrado (Treinar, Pontos, Cruzar, Equipar, Alimentar e o botão verde): Tasks 5 e 6
-  function estbAcoesHtml() { return ''; }
+  // as ações do cavalo mostrado (Task 5; o Alimentar ganha o estado, o indisponivel e a ação na Task 6): um botão por ação,
+  // com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o estado (no máximo 2 palavras) e, só quando há
+  // algo a fazer, o selo (escondido do leitor de tela, que já ouve o estado). Só levam a telas que já existem; Pontos e
+  // Equipar abrem a ficha do cavalo mostrado (data-id), não a da ativa. attrs: atributos a mais do botão (indisponivel)
+  function estbAcaoHtml(acao, uid, icone, rotulo, estado, selo, attrs) {
+    return '<button type="button" class="estb-acao" data-acao="' + acao + '" data-id="' + esc(uid) + '"' + (attrs || '') + '>' +
+      '<span class="estb-acao-icone" aria-hidden="true">' + icone + '</span><span class="estb-acao-rotulo">' + esc(rotulo) + '</span>' +
+      '<span class="estb-acao-estado">' + esc(estado) + '</span>' + (selo ? '<span class="estb-selo" aria-hidden="true">' + esc(selo) + '</span>' : '') + '</button>';
+  }
+  // o treino AFK numa palavra: prêmio no baú para coletar, algum cavalo numa vaga, ou nada
+  function estbTreinoEstado() {
+    if (!AF.bauVazioE(state.afk.bau)) return 'prêmio';
+    return state.afk.vagas.some(function (v) { return !!v.uid; }) ? 'treinando' : 'parado';
+  }
+  function estbAcoesHtml(m) {
+    var treino = estbTreinoEstado(), n = pontosQueCabem(m);
+    return '<div class="estb-acoes">' +
+      estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', treino, treino === 'prêmio' ? '!' : '') +
+      estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', n + ' livres', n > 0 ? '+' + n : '') +
+      estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', 'restam ' + m.breedLeft, '') +
+      estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', 'só treino', '') +
+      estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', '', '') +   // Task 6: o estado, o indisponivel e a ação
+      '</div>';
+  }
   function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m); }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
@@ -24697,7 +24769,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }).join('') + '</ul>';
   }
   // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
-  // de tela, que já ouve o nome no cartão)
+  // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
+  // refaz: não depende do cavalo mostrado) e só leva à aba Correr
   function vitrineHtml() {
     var m = vitMostrado();
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
@@ -24705,6 +24778,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
         '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + estbMinisHtml(m) +
       '</div><div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
   // O cavalo da cena mudou (ui.vit): troca só o que é dele — o cavalo do canvas, a plaquinha, o cartão (e as ações), a marca
@@ -26359,13 +26433,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (v && v.uid && !afkPresa(v) && agoraMin() - v.inicioMin >= AFK_PARADA_MIN) afkSai();
   }
   // Abre a tela do treino (da Expedição, da trilha, do começo do jogo): confere o save, acerta o tempo parado e guarda o
-  // resumo de uma parada longa.
-  function afkAbre() {
+  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo): a aba Estábulo fica marcada e o Voltar volta
+  // para ele; sem o argumento, a aba é a Expedição.
+  function afkAbre(de) {
     afkConfere();
     var R = afkAcerto();
     if (!state) return;
     if (R && (R.corridas || R.semMedida) && R.minutos >= AFK_RESUMO_MIN) afkUi().resumo = R;
-    ui.tab = 'expedicao';
+    ui.tab = de === 'estabulo' ? 'estabulo' : 'expedicao';
     go('afk');
   }
 
@@ -31353,6 +31428,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           var hf = telaEl.querySelector('[data-foco]');
           if (hf) { try { hf.focus({ preventScroll: true }); } catch (e) { hf.focus(); } }
         }
+        break;
+      // ---- as ações do cartão do Estábulo: só abrem telas que já existem, pelos mesmos caminhos de sempre ----
+      case 'estb-treinar':
+        if (state && ui.screen === 'estabulo') afkAbre('estabulo');
+        break;
+      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
+        if (ui.screen === 'estabulo') goMontaria(id, 'status');
+        break;
+      case 'estb-cruzar':
+        if (state && ui.screen === 'estabulo') go('haras');
+        break;
+      case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
+        if (ui.screen === 'estabulo') goMontaria(id, 'equip');
+        break;
+      case 'estb-preparar':           // só a aba Correr: a sala sai lá, no "Procurar corrida" (ou é a do páreo aberto); nunca startLobby aqui
+        if (!state || ui.screen !== 'estabulo') break;
+        ui.tab = 'correr'; go('correr');
         break;
       case 'renomear': {
         if (!ui.montaria || !mountByUid(id)) break;

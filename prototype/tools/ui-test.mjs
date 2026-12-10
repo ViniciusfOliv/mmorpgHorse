@@ -49,7 +49,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'abas-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'estabulo-acoes', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -14627,6 +14627,131 @@ try {
     } catch (e) {
       problems.push(`${label} 360x780@3 reduzido: ` + e.message)
     } finally { await pr.context().close() }
+  }
+  // Estábulo E1 (plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 5): os 5 botões de ação debaixo do cartão
+  // (Treinar, Pontos, Cruzar, Equipar, Alimentar; o Alimentar só ganha estado e ação na Task 6) e o "Preparar para a
+  // corrida", que só leva à aba Correr (nada sorteado, nada pago). Pontos e Equipar agem no cavalo mostrado, não no ativo
+  if (quer('estabulo-acoes')) {
+    const label = 'estabulo-acoes', t = `${label} 360@2`
+    const SAVE_ACOES = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: { feno: 2, cenoura: 1, 'aveia-dourada': 1 } })
+    const ORDEM = ['estb-treinar', 'estb-pontos', 'estb-cruzar', 'estb-equipar', 'estb-alimentar']
+    const ROTULOS = ['Treinar', 'Pontos', 'Cruzar', 'Equipar', 'Alimentar']
+    // os botões do cartão, com o que o jogo diz do cavalo mostrado (N = pontosQueCabem: os pontos que sobram enquanto
+    // algum status ainda aceita um ponto)
+    const acoes = (p) => p.evaluate(() => {
+      const g = window.__galope, cv = document.querySelector('#tela canvas[data-vitrine]'), uid = cv && cv.getAttribute('data-uid')
+      const m = g.state.mounts.find((x) => x.uid === uid), info = window.RaceSim.allocInfo(m)
+      const txt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null)
+      return {
+        uid, breedLeft: m.breedLeft, pontos: Object.keys(info.room).some((k) => info.room[k] > 0) ? info.left : 0,
+        nForaDoInfo: document.querySelectorAll('#tela .estb-acao').length - document.querySelectorAll('#tela [data-vit-info] .estb-acoes > button.estb-acao').length,
+        bs: [...document.querySelectorAll('#tela [data-vit-info] .estb-acoes > button.estb-acao')].map((b) => {
+          const r = b.getBoundingClientRect()
+          return { acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), rot: txt(b.querySelector('.estb-acao-rotulo')), estado: txt(b.querySelector('.estb-acao-estado')),
+            selos: [...b.querySelectorAll('.estb-selo')].map(txt), w: r.width, h: r.height }
+        })
+      }
+    })
+    const verde = (p) => p.evaluate(() => {
+      const b = document.querySelector('#tela button.btn.btn--grande.estb-verde[data-acao="estb-preparar"]'), r = b && b.getBoundingClientRect()
+      return b ? { txt: b.textContent.replace(/\s+/g, ' ').trim(), naCena: !!b.closest('[data-vit]'), noInfo: !!b.closest('[data-vit-info]'), w: r.width, h: r.height, n: document.querySelectorAll('#tela .estb-verde').length } : null
+    })
+    const estado = (p) => p.evaluate(() => {
+      const g = window.__galope, a = document.activeElement, aba = document.querySelector('.app-abas [aria-current="page"]')
+      return { tela: g.ui.screen, tab: g.ui.tab, aba: aba && aba.getAttribute('data-id'), foco: a && a.getAttribute('data-acao'), lobby: g.ui.lobby, pending: JSON.stringify(g.state.pending),
+        montaria: g.ui.montaria && { uid: g.ui.montaria.uid, aba: g.ui.montaria.aba }, subaba: [...document.querySelectorAll('#tela [data-acao="montaria-aba"][aria-pressed="true"]')].map((b) => b.textContent.trim()) }
+    })
+    const vaiAba = async (p, aba, h1) => { await p.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await p.waitForSelector('#' + h1) }
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
+    try {
+      await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+      let a = await acoes(pg)
+      // 1. cinco botões, na ordem, com os rótulos, do cavalo mostrado; cada estado com no máximo 2 palavras
+      if (JSON.stringify(a.bs.map((b) => b.acao)) !== JSON.stringify(ORDEM) || a.nForaDoInfo !== 0) problems.push(`${t}: .estb-acao ${JSON.stringify(a.bs.map((b) => b.acao))} (${a.nForaDoInfo} fora do [data-vit-info] .estb-acoes; esperado ${JSON.stringify(ORDEM)})`)
+      if (JSON.stringify(a.bs.map((b) => b.rot)) !== JSON.stringify(ROTULOS)) problems.push(`${t}: rótulos ${JSON.stringify(a.bs.map((b) => b.rot))} (esperado ${JSON.stringify(ROTULOS)})`)
+      for (const b of a.bs) {
+        if (b.id !== a.uid) problems.push(`${t}: ${b.acao} com data-id="${b.id}" (esperado o cavalo mostrado ${a.uid})`)
+        if (b.estado === null || (b.estado && b.estado.split(' ').length > 2)) problems.push(`${t}: ${b.acao} com o estado "${b.estado}" (esperado um span.estb-acao-estado com no máximo 2 palavras)`)
+      }
+      // 2. os estados de Equipar, Cruzar e Pontos
+      const de = (acao) => a.bs.find((b) => b.acao === acao) || {}
+      const confereEstados = (tt) => {
+        if (de('estb-equipar').estado !== 'só treino') problems.push(`${tt}: Equipar diz "${de('estb-equipar').estado}" (esperado "só treino")`)
+        if (de('estb-cruzar').estado !== 'restam ' + a.breedLeft) problems.push(`${tt}: Cruzar diz "${de('estb-cruzar').estado}" (esperado "restam ${a.breedLeft}")`)
+        if (de('estb-pontos').estado !== a.pontos + ' livres') problems.push(`${tt}: Pontos diz "${de('estb-pontos').estado}" (esperado "${a.pontos} livres")`)
+        // 3. selo só quando há o que fazer: Pontos "+N" sse N > 0; Cruzar e Equipar nunca
+        const sp = de('estb-pontos').selos || []
+        if (a.pontos > 0 ? JSON.stringify(sp) !== JSON.stringify(['+' + a.pontos]) : sp.length) problems.push(`${tt}: o selo de Pontos é ${JSON.stringify(sp)} com ${a.pontos} livres (esperado ${a.pontos > 0 ? '"+' + a.pontos + '"' : 'nenhum'})`)
+        for (const x of ['estb-cruzar', 'estb-equipar']) if ((de(x).selos || []).length) problems.push(`${tt}: ${x} com selo ${JSON.stringify(de(x).selos)} (nunca tem)`)
+      }
+      confereEstados(`${t} ${a.uid}`)
+      // 10. todos os botões e o verde com 44 × 44 px ou mais
+      for (const b of a.bs) if (b.w < 44 || b.h < 44) problems.push(`${t}: ${b.acao} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+      const vd = await verde(pg)
+      if (!vd || vd.txt !== 'Preparar para a corrida' || !vd.naCena || vd.noInfo || vd.n !== 1) problems.push(`${t}: o botão verde ${JSON.stringify(vd)} (esperado um button.btn.btn--grande.estb-verde "Preparar para a corrida" no [data-vit], fora do [data-vit-info])`)
+      else if (vd.w < 44 || vd.h < 44) problems.push(`${t}: o botão verde com ${vd.w.toFixed(1)} × ${vd.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+      // 3. Treinar: "!" sse o baú tem prêmio (o baú reposto pelo gancho e a aba reaberta)
+      if ((de('estb-treinar').selos || []).length || de('estb-treinar').estado !== 'parado') problems.push(`${t}: Treinar com baú vazio e nenhuma vaga ocupada: estado "${de('estb-treinar').estado}", selo ${JSON.stringify(de('estb-treinar').selos)} (esperado "parado", sem selo)`)
+      await pg.evaluate(() => { window.__galope.state.afk.bau = { ouro: 40, xp: { m1: 100 }, itens: {}, pedras: 0, pecas: [] } })
+      await vaiAba(pg, 'correr', 't-correr'); await vaiAba(pg, 'estabulo', 't-estabulo')
+      a = await acoes(pg)
+      if (JSON.stringify(de('estb-treinar').selos) !== '["!"]' || de('estb-treinar').estado !== 'prêmio') problems.push(`${t}: Treinar com prêmio no baú: estado "${de('estb-treinar').estado}", selo ${JSON.stringify(de('estb-treinar').selos)} (esperado "prêmio" e "!")`)
+
+      // 4. o m2 na cena (miniatura): Pontos abre a ficha do m2 (não da ativa m1) na sub-aba Status; Voltar -> Estábulo
+      await pg.locator('#tela .estb-mini[data-id="m2"]').click()
+      await pg.waitForFunction(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === 'm2')
+      a = await acoes(pg)
+      if (a.bs.some((b) => b.id !== 'm2')) problems.push(`${t}: com o m2 na cena os botões apontam para ${JSON.stringify(a.bs.map((b) => b.id))}`)
+      confereEstados(`${t} m2`)
+      await pg.locator('#tela [data-acao="estb-pontos"]').click(); await pg.waitForSelector('#t-montaria')
+      let e = await estado(pg)
+      if (!e.montaria || e.montaria.uid !== 'm2' || e.montaria.aba !== 'status' || JSON.stringify(e.subaba) !== '["Status"]') problems.push(`${t}: Pontos com o m2 na cena abriu ${JSON.stringify({ montaria: e.montaria, subaba: e.subaba })} (esperado a ficha do m2 na sub-aba Status)`)
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      // 5. com o m2 ainda na cena, Equipar abre a ficha do m2 na sub-aba "Peças"
+      if ((await acoes(pg)).uid !== 'm2') problems.push(`${t}: ao voltar da ficha a cena não mostra mais o m2`)
+      await pg.locator('#tela [data-acao="estb-equipar"]').click(); await pg.waitForSelector('#t-montaria')
+      e = await estado(pg)
+      if (!e.montaria || e.montaria.uid !== 'm2' || e.montaria.aba !== 'equip' || JSON.stringify(e.subaba) !== '["Peças"]') problems.push(`${t}: Equipar com o m2 na cena abriu ${JSON.stringify({ montaria: e.montaria, subaba: e.subaba })} (esperado a ficha do m2 na sub-aba "Peças")`)
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      // 6. Cruzar abre o Haras; Treinar abre o treino com a aba Estábulo marcada, e o Voltar devolve o Estábulo com o foco no Treinar
+      await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
+      if ((await estado(pg)).aba !== 'haras') problems.push(`${t}: Cruzar abriu o Haras sem a aba Haras marcada`)
+      await vaiAba(pg, 'estabulo', 't-estabulo')
+      await pg.locator('#tela [data-acao="estb-treinar"]').click(); await pg.waitForSelector('#t-afk')
+      e = await estado(pg)
+      if (e.tela !== 'afk' || e.aba !== 'estabulo' || e.tab !== 'estabulo') problems.push(`${t}: Treinar abriu ${e.tela} com a aba ${e.aba} marcada (ui.tab ${e.tab}; esperado o treino com a aba Estábulo)`)
+      await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      e = await estado(pg)
+      if (e.foco !== 'estb-treinar') problems.push(`${t}: ao voltar do treino o foco ficou em ${e.foco} (esperado o [data-acao="estb-treinar"])`)
+      // 7. Preparar: a aba Correr, sem sala montada nem páreo aberto
+      const p0 = (await estado(pg)).pending
+      await pg.locator('#tela [data-acao="estb-preparar"]').click(); await pg.waitForSelector('#t-correr')
+      e = await estado(pg)
+      if (e.tela !== 'correr' || e.aba !== 'correr' || e.lobby !== null || e.pending !== p0) problems.push(`${t}: Preparar deu ${JSON.stringify({ tela: e.tela, aba: e.aba, lobby: e.lobby, pending: e.pending })} (esperado a aba Correr, ui.lobby nulo e o páreo como antes: ${p0})`)
+      // 8. com páreo aberto: Preparar abre a aba Correr com o mesmo páreo (nada sorteado de novo)
+      await abrirSala(pg)
+      await pg.getByRole('button', { name: /^Voltar/ }).click(); await pg.waitForSelector('#t-correr')
+      await vaiAba(pg, 'estabulo', 't-estabulo')
+      const pAberto = (await estado(pg)).pending
+      if (pAberto === 'null') problems.push(`${t}: a sala não ficou aberta para o teste do Preparar`)
+      await pg.locator('#tela [data-acao="estb-preparar"]').click(); await pg.waitForSelector('#t-correr')
+      e = await estado(pg)
+      if (e.tela !== 'correr' || e.pending !== pAberto) problems.push(`${t}: Preparar com páreo aberto deu a tela ${e.tela} e o páreo ${e.pending} (esperado a aba Correr e ${pAberto})`)
+      // 9. o treino aberto pela Expedição continua voltando para a Expedição
+      await vaiAba(pg, 'expedicao', 't-expedicao')
+      await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
+      e = await estado(pg)
+      if (e.aba !== 'expedicao') problems.push(`${t}: o treino pela Expedição marcou a aba ${e.aba}`)
+      await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
+      e = await estado(pg)
+      if (e.tela !== 'expedicao' || e.foco !== 'afk-abrir') problems.push(`${t}: Voltar do treino aberto pela Expedição deu ${e.tela} com o foco em ${e.foco} (esperado a Expedição, foco no cartão do treino)`)
+      await vaiAba(pg, 'estabulo', 't-estabulo')
+      await checkOverflow(pg, t)
+    } catch (err) {
+      problems.push(`${t}: ${err.message}`)
+    } finally {
+      await pg.context().close()
+    }
   }
 
   // ---------------- o fluxo completo e os contextos antigos: um bloco por contexto (fluxo, fluxo-*) ----------------
