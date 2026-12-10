@@ -49,7 +49,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'estabulo-acoes', 'abas-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -246,15 +246,21 @@ async function ginComeca(page) {
 // cavalo em 3× e a faixa de chão das setas), sem a placa do título por cima das últimas 40 linhas, e ganhou embaixo a placa
 // do cavalo e os botões "Ver ficha" e "Tornar ativa": o painel foi de 239 para 513 px (a página de 3 cavalos com a diária
 // resgatada, de 965 para 1.238). A parcela sobe os mesmos 273 px: de 196 para 469 (a folga de cada limite fica a de antes).
-const CENA_ESTABULO = 469
+// Estábulo E1 (2026-12-10, spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §2): a vitrine virou a baia
+// (cena de 240 a 316 pixels de arte de altura, borda a borda), com o cartão, a linha das ações e o "Preparar para a
+// corrida" embaixo. Medido a 360 × 780 @2 com a diária resgatada (preview.html): a página de 3 cavalos foi de 1.434
+// (79e30fcf) para 1.642 e a de 6 de 1.991 para 2.199, +208 nas duas; 39 disso são da lista (o título "Suas montarias"
+// que entrou na caixa: 620 → 659 e 1.177 → 1.216, ver ESTABULO_96) e 169 da vitrine: de 469 para 638.
+const CENA_ESTABULO = 469 + 169
 // Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde): o
 // retrato pequeno da linha passou de 64 × 56 para 96 × 92 pixels de arte (o cavalo 1:1 inteiro), e cada linha da lista, a
 // 360×780, de 108 para 162–173 px (o retrato mais largo também quebra mais o texto): a lista de 3 cavalos foi de 447 para 620 px
 // e a de 6 de 835 para 1.177; com a vitrine 2× (8 px mais baixa a 360), a página de 3 cavalos com a diária resgatada foi de
 // 1.245 para 1.410 (+165) e a de 6 de 1.633 para 1.966 (+333). Pelagens genéticas (f334037f, decisão do Vinicius de
 // 2026-12-07): a placa da vitrine ganhou a linha da pelagem, +24. Os limites de altura do Estábulo ganham essa parcela, por
-// número de cavalos do save (a folga de cada limite fica a de antes)
-const ESTABULO_96 = { 3: 165 + 24, 6: 333 + 24 }
+// número de cavalos do save (a folga de cada limite fica a de antes). Estábulo E1 (2026-12-10): a caixa da lista ganhou
+// o título "Suas montarias" (h2 de 27 px + 12 de espaço), +39 com 3 e com 6 cavalos (medido como em CENA_ESTABULO)
+const ESTABULO_96 = { 3: 165 + 24 + 39, 6: 333 + 24 + 39 }
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
 const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
@@ -11468,7 +11474,8 @@ try {
     // 2026-11-21, etapa 1b: o retrato pequeno passou a 64 × 56 pixels de arte (o cavalo 1:1 inteiro): +12 px por linha
     // 2026-11-22, etapa 4: os ícones 1:1 na grade (o de elemento passa de 16 px de CSS a 16 × --px): +14 na lista de 6
     // lote 96 (e88e70ff): o retrato pequeno de 96 × 92 (ver ESTABULO_96); eram 447 e 835
-    const LISTA_ANTES = { 3: 620, 6: 1177 }
+    // Estábulo E1 (2026-12-10): o título "Suas montarias" na caixa, +39 (ver ESTABULO_96); eram 620 e 1.177
+    const LISTA_ANTES = { 3: 620 + 39, 6: 1177 + 39 }
     const v7 = (save, diaria) => Object.assign({}, save, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, diaria, itemCounter: 0,
       lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null } })
     // [nome, diária do save (null: o save da v6, que migra no dia 1), o dia "N / 7" esperado]
@@ -14924,6 +14931,260 @@ try {
     } finally {
       await pA.context().close()
       await pB.context().close()
+    }
+  }
+
+  // Estábulo E1 (spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §2): as metas da 1ª tela do Estábulo no
+  // celular (360 × 780) e o PC. 1. no máximo 30 palavras à vista (o método da auditoria, palavrasNaTela); 2. o "Preparar
+  // para a corrida" inteiro acima da barra de abas, sem rolar; 3. alvos de 44 × 44; 4. contraste do texto contra a placa
+  // sólida dele; 5. ícones carregados; 6. no PC, o cartão, as ações e o verde numa coluna à direita da cena; 7. numa tela
+  // baixa, a cena no mínimo (240) e a página rolando sem nada cortado nem sobreposto. E a linha das ações: nenhum rótulo ou
+  // estado passa do botão, e a altura dela é a mesma com qualquer estado (com e sem comida)
+  if (quer('estabulo-metas')) {
+    const label = 'estabulo-metas'
+    const SAVE_METAS = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: {} })   // sem comida: "sem comida", o pior caso da linha
+    // palavrasNaTela, o método da auditoria (calibrado no jogo de antes, 79e30fcf, a 360 × 780 @3 com um cavalo inicial:
+    // 37,1 a 37,3 palavras, a auditoria contou 38): os nós de texto (TreeWalker), fora os que têm um ancestral com display
+    // none, visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra
+    // (números não contam); cada uma vale a fração da área dos retângulos do nó que fica dentro da janela (o cabeçalho e a
+    // barra de abas contam, e também o que fica atrás deles)
+    const palavrasNaTela = (p) => p.evaluate(() => {
+      const W = innerWidth, H = innerHeight, oculto = new Map()
+      const some = (el) => {
+        for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+          if (!oculto.has(e)) {
+            const cs = getComputedStyle(e)
+            oculto.set(e, cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || e.hidden || e.classList.contains('sr'))
+          }
+          if (oculto.get(e)) return true
+        }
+        return false
+      }
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
+      let n, total = 0
+      while ((n = tw.nextNode())) {
+        const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
+        if (!ps.length || some(n.parentElement)) continue
+        const rg = document.createRange()
+        rg.selectNodeContents(n)
+        let area = 0, dentro = 0
+        for (const r of rg.getClientRects()) {
+          area += r.width * r.height
+          dentro += Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0))
+        }
+        if (!area || !dentro) continue
+        total += ps.length * dentro / area
+        lista.push(ps.join(' '))
+      }
+      return { total: Math.round(total * 100) / 100, lista }
+    })
+    // a 1ª tela: o verde e a barra de abas, a rolagem, os botões visíveis do [data-vit] (e o verde) e o tamanho da cena
+    const tela1 = (p) => p.evaluate(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const vit = document.querySelector('#tela [data-vit]'), v = document.querySelector('#tela .estb-verde'), ab = document.querySelector('.app-abas'), cv = document.querySelector('#tela canvas.vit-cena')
+      const visivel = (e) => { const cs = getComputedStyle(e), b = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
+      return {
+        scrollY: window.scrollY, docH: document.documentElement.scrollHeight, winH: innerHeight, arte: cv && cv.getAttribute('data-arte'),
+        verde: v && r(v), abas: ab && r(ab), cena: cv && r(cv),
+        botoes: vit ? [...vit.querySelectorAll('button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('estb-')) || b.className, acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) })) : []
+      }
+    })
+    // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
+    // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
+    const CONTRASTE_SEL = ['.estb-letreiro', '.estb-plaquinha', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
+    const contraste = (p, sels) => p.evaluate((sels) => {
+      const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+      const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+      const out = []
+      for (const s of sels) {
+        for (const e of document.querySelectorAll('#tela ' + s)) {
+          const fg = rgb(getComputedStyle(e).color)
+          let el = e, bg = null
+          for (; el && el.nodeType === 1; el = el.parentElement) {
+            const c = rgb(getComputedStyle(el).backgroundColor)
+            if (c.length === 3 || c[3] === 1) { bg = c; break }
+            if (c.length === 4 && c[3] > 0) break   // fundo meio transparente: não é placa sólida
+          }
+          const razao = bg ? (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05) : 0
+          out.push({ sel: s, txt: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), cor: getComputedStyle(e).color, fundo: bg ? 'rgb(' + bg.slice(0, 3).join(', ') + ')' : null, fgA: fg.length === 3 || fg[3] === 1, razao })
+        }
+      }
+      return out
+    }, sels)
+    // as imagens e os ícones da cena, do cartão e das ações
+    const icones = (p) => p.evaluate(async () => {
+      const vit = document.querySelector('#tela [data-vit]'), imgs = [...vit.querySelectorAll('img')]
+      await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok }))))
+      const semImg = imgs.filter((i) => i.naturalWidth === 0).map((i) => i.className)
+      const semFundo = [...vit.querySelectorAll('.estb-acao-icone, .estb-st-icone')].flatMap((c) => {
+        const f = [...c.children]
+        if (!f.length) return [c.closest('[data-acao], li').getAttribute('data-acao') || c.closest('li').getAttribute('data-stat')]
+        return f.filter((x) => x.tagName !== 'IMG' && x.tagName.toLowerCase() !== 'svg' && getComputedStyle(x).backgroundImage === 'none').map((x) => x.className)
+      })
+      return { n: imgs.length, semImg, semFundo }
+    })
+    // a linha das ações: cada rótulo e cada estado dentro do botão (sem passar da caixa dele) e a altura da linha
+    const linha = (p) => p.evaluate(() => {
+      const row = document.querySelector('#tela .estb-acoes')
+      return { h: row.getBoundingClientRect().height, bs: [...row.querySelectorAll('.estb-acao')].map((b) => {
+        const br = b.getBoundingClientRect()
+        const sai = (e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 0.5 || r.left < br.left - 0.5 || r.right > br.right + 0.5 }
+        const rot = b.querySelector('.estb-acao-rotulo'), est = b.querySelector('.estb-acao-estado')
+        return { acao: b.getAttribute('data-acao'), rot: rot.textContent, est: est.textContent.replace(/\s+/g, ' ').trim(), vis: [...est.childNodes].filter((x) => !(x.nodeType === 1 && x.classList.contains('sr'))).map((x) => x.textContent).join('').replace(/\s+/g, ' ').trim(), sai: sai(rot) || sai(est), h: br.height }
+      }) }
+    })
+    const vaiAba = async (p, aba, h1) => { await p.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await p.waitForSelector('#' + h1) }
+    const reabre = async (p) => { await vaiAba(p, 'correr', 't-correr'); await vaiAba(p, 'estabulo', 't-estabulo'); await p.waitForSelector('#tela canvas[data-vitrine][data-uid]') }
+    const foto = (p, nome) => (process.env.SHOTS_DIR ? p.screenshot({ path: join(SHOTS, nome) }) : null)   // só na pasta temporária
+    // o m2 na cena, já parado (a entrada do cartão e da cena anima: mede depois dela)
+    const mostraM2 = async (p) => {
+      await p.locator('#tela .estb-mini[data-id="m2"]').click()
+      await p.waitForFunction(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === 'm2')
+      await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))
+    }
+
+    // 1–5 e a linha das ações, a 360 × 780 @3 e @2: o jogador novo (um cavalo, "Ativa") e o SAVE_3A com o m2 na cena (o pior
+    // caso: "Tornar ativa")
+    for (const d of [3, 2]) {
+      for (const caso of ['novo', 'm2']) {
+        const t = `${label} 360x780@${d} ${caso === 'novo' ? 'jogador novo' : 'SAVE_3A com o m2'}`
+        const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: d, ...(caso === 'novo' ? {} : comSave(SAVE_METAS)) })
+        try {
+          if (caso === 'novo') { await pg.waitForSelector('.inicial'); await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
+          await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          if (caso === 'm2') await mostraM2(pg)
+          await pg.evaluate(() => window.scrollTo(0, 0))
+          // 1. palavras
+          const pal = await palavrasNaTela(pg)
+          notes[t] = { palavras: pal.total }
+          if (d === 3 && !(pal.total <= 30)) problems.push(`${t}: ${pal.total} palavras na 1ª tela (máximo 30): ${JSON.stringify(pal.lista)}`)
+          // 2. o verde inteiro acima da barra de abas, sem rolar
+          const a = await tela1(pg)
+          notes[t].verde = a.verde && [a.verde.t, a.verde.b]; notes[t].abas = a.abas && a.abas.t; notes[t].arte = a.arte
+          if (a.scrollY !== 0 || !a.verde || !a.abas || a.verde.b > a.abas.t) problems.push(`${t}: o "Preparar para a corrida" vai de ${a.verde && a.verde.t.toFixed(1)} a ${a.verde && a.verde.b.toFixed(1)} px e a barra de abas começa em ${a.abas && a.abas.t.toFixed(1)} (rolagem ${a.scrollY}; esperado o verde inteiro acima da barra, sem rolar)`)
+          const H = Number(((a.arte || '').match(/^\d+x(\d+) /) || [])[1])
+          if (!(H >= 240 && H <= 316)) problems.push(`${t}: a cena saiu com ${a.arte} (esperado de 240 a 316 pixels de arte de altura)`)
+          // 3. alvos: todo botão visível do [data-vit] (o nome, o "Tornar ativa", as miniaturas, as ações, o verde)
+          for (const b of a.botoes) if (b.w < 44 || b.h < 44) problems.push(`${t}: ${b.q}${b.acao ? '[' + b.acao + ']' : ''} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+          const tem = (q) => a.botoes.filter((b) => b.q === q).length
+          const espera = caso === 'novo' ? { 'estb-nome': 1, 'estb-acao': 5, 'estb-verde': 1 } : { 'estb-nome': 1, 'estb-ativar': 1, 'estb-mini': 3, 'estb-acao': 5, 'estb-verde': 1 }
+          for (const [q, n] of Object.entries(espera)) if (tem(q) !== n) problems.push(`${t}: ${tem(q)} botões .${q} visíveis conferidos (esperado ${n})`)
+          // 4. contraste
+          const cont = await contraste(pg, CONTRASTE_SEL)
+          for (const s of CONTRASTE_SEL) if (!cont.some((c) => c.sel === s)) problems.push(`${t}: contraste: nenhum ${s} na tela`)
+          for (const c of cont) if (!c.fgA || !c.fundo || c.razao < 4.5) problems.push(`${t}: contraste de ${c.sel} "${c.txt}": ${c.razao.toFixed(2)}:1 (${c.cor} sobre ${c.fundo}; mínimo 4,5:1 sobre placa sólida)`)
+          // 5. imagens e ícones
+          const ic = await icones(pg)
+          if (!ic.n || ic.semImg.length || ic.semFundo.length) problems.push(`${t}: ${ic.n} imagens; sem imagem: ${JSON.stringify(ic.semImg)}; ícones sem imagem de fundo: ${JSON.stringify(ic.semFundo)}`)
+          await checkOverflow(pg, t)
+          await foto(pg, `estabulo-metas-360-${d}-${caso}.png`)
+          // a linha das ações com cada estado (os do jogo pelo gancho; "treinando" e "150 livres" escritos no botão de
+          // verdade): nada passa do botão e a altura não muda
+          if (caso === 'm2') {
+            const alturas = {}
+            const confere = async (nome) => {
+              const l = await linha(pg)
+              alturas[nome] = l.h
+              for (const b of l.bs) if (b.sai) problems.push(`${t}: com ${nome}, o texto de ${b.acao} ("${b.rot}", "${b.vis}") passa do botão`)
+              if (l.bs.some((b) => Math.abs(b.h - l.h) > 0.5)) problems.push(`${t}: com ${nome}, botões de alturas diferentes ${JSON.stringify(l.bs.map((b) => b.h))}`)
+              return l
+            }
+            const de = (l, acao) => l.bs.find((b) => b.acao === acao) || {}
+            let l = await confere('sem comida')
+            if (de(l, 'estb-alimentar').est !== 'sem comida' || de(l, 'estb-treinar').est !== 'parado' || de(l, 'estb-equipar').est !== 'só treino' || !/^restam \d+$/.test(de(l, 'estb-cruzar').est)) problems.push(`${t}: estados de partida ${JSON.stringify(l.bs.map((b) => b.est))}`)
+            // a soma das comidas: 1.998 é o máximo (duas comidas com 999, o teto da mochila)
+            for (const [n, txt, vis] of [[1, '1 comida', '1 comida'], [4, '4 comidas', '4 comidas'], [99, '99 comidas', '99 comidas'], [150, '150 comidas', '150'], [1998, '1.998 comidas', '1.998']]) {
+              await pg.evaluate((n) => { window.__galope.state.mochila = n > 999 ? { feno: 999, cenoura: n - 999 } : { feno: n } }, n)
+              await reabre(pg)
+              if ((await linha(pg)).bs.find((b) => b.acao === 'estb-alimentar').est !== txt) problems.push(`${t}: com ${n} Fenos o Alimentar diz "${(await linha(pg)).bs.find((b) => b.acao === 'estb-alimentar').est}" (esperado "${txt}")`)
+              l = await confere(txt)
+              if (de(l, 'estb-alimentar').vis !== vis) problems.push(`${t}: com ${n} Fenos o Alimentar mostra "${de(l, 'estb-alimentar').vis}" (esperado "${vis}" à vista)`)
+            }
+            await pg.evaluate(() => { const g = window.__galope.state; g.afk.bau = { ouro: 40, xp: { m1: 100 }, itens: {}, pedras: 0, pecas: [] } })
+            await reabre(pg)
+            if (de(await confere('prêmio'), 'estb-treinar').est !== 'prêmio') problems.push(`${t}: o Treinar não disse "prêmio"`)
+            // "treinando" e "150 livres" escritos nos botões de verdade (os estados mais largos que o save não dá direto)
+            await pg.evaluate(() => { const e = (a) => document.querySelector(`#tela [data-acao="${a}"] .estb-acao-estado`); e('estb-treinar').textContent = 'treinando'; e('estb-pontos').textContent = '150 livres' })
+            await confere('treinando e 150 livres')
+            const hs = [...new Set(Object.values(alturas).map((h) => h.toFixed(2)))]
+            notes[t].linha = alturas
+            if (hs.length !== 1) problems.push(`${t}: a linha das ações muda de altura com o estado: ${JSON.stringify(alturas)}`)
+          }
+        } catch (e) {
+          problems.push(`${t}: ${e.message}`)
+        } finally {
+          await pg.context().close()
+        }
+      }
+    }
+    // 4'. o contraste acusa o que não passa: o mesmo cálculo num texto --madeira-luz sobre a madeira do cartão (1,7:1)
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} contraste`, { deviceScaleFactor: 2, ...comSave(SAVE_METAS) })
+      try {
+        await pg.waitForSelector('#tela .estb-cartao')
+        await pg.evaluate(() => { const s = document.createElement('span'); s.className = 'teste-contraste'; s.textContent = 'xx'; s.style.color = getComputedStyle(document.documentElement).getPropertyValue('--madeira-luz'); document.querySelector('#tela .estb-cartao').appendChild(s) })
+        const c = await contraste(pg, ['.teste-contraste'])
+        if (c.length !== 1 || !(c[0].razao > 1 && c[0].razao < 4.5)) problems.push(`${label}: a conta do contraste não acusou um texto fraco: ${JSON.stringify(c)}`)
+      } catch (e) {
+        problems.push(`${label} contraste: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 6. 1280 × 800 @1: a coluna da direita (cartão, ações, verde) ao lado da cena, sem sobrepor; nada passa da largura
+    {
+      const t = `${label} 1280x800@1`
+      const pg = await newPage(browser, { width: 1280, height: 800 }, t, { deviceScaleFactor: 1, ...comSave(SAVE_METAS) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        const r = await pg.evaluate(() => {
+          const q = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
+          return { cena: q('canvas.vit-cena'), cartao: q('.estb-cartao'), acoes: q('.estb-acoes'), verde: q('.estb-verde'), arte: document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte'),
+            docW: document.documentElement.scrollWidth, winW: innerWidth, nomes: [...document.querySelectorAll('#tela .estb-st-nome')].filter((e) => getComputedStyle(e).display !== 'none').length }
+        })
+        notes[t] = r
+        const { cena, cartao, acoes, verde } = r
+        if (!cena || !cartao || !(cartao.l >= cena.r) || cartao.t >= cena.b) problems.push(`${t}: o cartão ${JSON.stringify(cartao)} não fica à direita da cena ${JSON.stringify(cena)} (esperado ao lado dela, sem sobrepor)`)
+        for (const [n, x] of [['as ações', acoes], ['o verde', verde]]) if (!x || Math.abs(x.l - cartao.l) > 2 || Math.abs(x.r - cartao.r) > 4 || x.t < cartao.b || x.l < cena.r) problems.push(`${t}: ${n} ${JSON.stringify(x)} fora da coluna do cartão ${JSON.stringify(cartao)}`)
+        if (!/ z2$/.test(r.arte) || !/x400 /.test(r.arte)) problems.push(`${t}: a cena saiu ${r.arte} (esperado 400 de altura na grade 2)`)
+        if (r.nomes !== 6) problems.push(`${t}: ${r.nomes} nomes de status por extenso (esperado 6 no PC)`)
+        if (r.docW > r.winW) problems.push(`${t}: a página tem ${r.docW} px de largura na janela de ${r.winW}`)
+        await checkOverflow(pg, t)
+        await foto(pg, 'estabulo-metas-1280-1.png')
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 7. 360 × 640 @2: a cena no mínimo (240), a página rola e nada fica cortado nem sobreposto: os botões do [data-vit] não
+    // se cobrem, o cartão, as ações e o verde ficam abaixo da cena e um abaixo do outro, o letreiro e a plaquinha dentro da cena
+    {
+      const t = `${label} 360x640@2`
+      const pg = await newPage(browser, { width: 360, height: 640 }, t, { deviceScaleFactor: 2, ...comSave(SAVE_METAS) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await mostraM2(pg)
+        const a = await tela1(pg)
+        const q = await pg.evaluate(() => {
+          const r = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
+          return { palco: r('.vit-palco'), cartao: r('.estb-cartao'), acoes: r('.estb-acoes'), verde: r('.estb-verde'), letreiro: r('.estb-letreiro'), placa: r('.estb-plaquinha') }
+        })
+        if (!/^\d+x240 /.test(a.arte)) problems.push(`${t}: a cena saiu ${a.arte} (esperado 240 de altura, o mínimo)`)
+        if (!(a.docH > a.winH)) problems.push(`${t}: a página não rola (${a.docH} px numa janela de ${a.winH})`)
+        const cobre = (x, y) => x.l < y.r - 0.5 && y.l < x.r - 0.5 && x.t < y.b - 0.5 && y.t < x.b - 0.5
+        const bs = a.botoes
+        for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (cobre(bs[i], bs[j])) problems.push(`${t}: ${bs[i].q}[${bs[i].acao}] e ${bs[j].q}[${bs[j].acao}] se cobrem`)
+        if (!(q.cartao.t >= a.cena.b - 0.5 && q.acoes.t >= q.cartao.b && q.verde.t >= q.acoes.b)) problems.push(`${t}: cena, cartão, ações e verde fora de ordem ou sobrepostos: ${JSON.stringify({ cena: a.cena, cartao: q.cartao, acoes: q.acoes, verde: q.verde })}`)
+        for (const [n, x] of [['o letreiro', q.letreiro], ['a plaquinha', q.placa]]) if (!x || x.l < q.palco.l || x.r > q.palco.r || x.t < q.palco.t || x.b > q.palco.b) problems.push(`${t}: ${n} ${JSON.stringify(x)} cortado pela cena ${JSON.stringify(q.palco)}`)
+        for (const b of bs) if (b.l < -0.5 || b.r > 360.5) problems.push(`${t}: ${b.q}[${b.acao}] passa da largura da tela (${b.l.toFixed(1)} a ${b.r.toFixed(1)})`)
+        await checkOverflow(pg, t)
+        await foto(pg, 'estabulo-metas-360x640-2.png')
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
     }
   }
 

@@ -1122,6 +1122,7 @@
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
     var minis = root.querySelectorAll('canvas[data-estb-mini]');
     for (var wi = 0; wi < minis.length; wi++) drawEstbMini(minis[wi]);
+    if (minis.length) estbMiniAVista(root);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
     for (var wn = 0; wn < mundos.length; wn++) drawMapaMundo(mundos[wn]);
     var mapas = root.querySelectorAll('canvas[data-mapa]');
@@ -2963,12 +2964,11 @@
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
-  // ---- Estábulo E1 (2026-12-09; plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 4; spec
-  // docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a): a cena da baia (drawVitrine) com o letreiro
-  // "Meu Estábulo" (o h1 da tela) na viga da fachada e a plaquinha com o nome do cavalo na porteira, HTML por cima do canvas,
-  // postos pela geometria da própria cena (estbPoeNaCena); com 2 cavalos ou mais, as miniaturas numa coluna à esquerda,
-  // sobre a cena (mais de 5: a coluna rola por dentro); embaixo, o cartão de madeira do cavalo mostrado (e, nas Tasks 5 e 6,
-  // as ações dele, no mesmo [data-vit-info]).
+  // ---- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a): a cena da
+  // baia (drawVitrine) com o letreiro "Meu Estábulo" (o h1 da tela) na viga da fachada e a plaquinha com o nome do cavalo
+  // na porteira, HTML por cima do canvas, postos pela geometria da própria cena (estbPoeNaCena); com 2 cavalos ou mais, as
+  // miniaturas numa coluna à esquerda, sobre a cena (mais de 4: a coluna rola por dentro); embaixo, o cartão de madeira do
+  // cavalo mostrado, as ações dele e o painel da comida (no mesmo [data-vit-info]) e o "Preparar para a corrida".
   // As miniaturas e as linhas da lista só MOSTRAM: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só
   // muda no "Tornar ativa" do cartão (a ação 'ativar' de sempre, com as mesmas recusas). Sem nada escolhido, a cena mostra
   // a ativa; se a ativa mudar por outro caminho (ficha, sala de largada, Haras) ou o cavalo mostrado sair do estábulo, volta
@@ -2995,6 +2995,7 @@
     var uid = esc(m.uid), el = elementOf(m.element), st = RS.computeStats(m), teto = RS.TUNING.statMax, pct = xpPct(m.level, m.xp);
     var barras = ESTB_STATUS.map(function (k) {
       return '<li data-stat="' + k + '"><span class="estb-st-icone" role="img" aria-label="' + esc(GD.STATS[k].name) + '">' + statIcon(k) + '</span>' +
+        '<span class="estb-st-nome" aria-hidden="true">' + esc(GD.STATS[k].name) + '</span>' +
         '<span class="barra estb-barra" aria-hidden="true"><i style="width:' + clamp(Math.round(st[k] / teto * 100), 0, 100) + '%"></i></span>' +
         '<b class="estb-num">' + st[k] + '</b></li>';
     }).join('');
@@ -3012,14 +3013,15 @@
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
       '<ul class="estb-barras">' + barras + '</ul></div>';
   }
-  // as ações do cavalo mostrado (Task 5; o Alimentar ganha o estado, o indisponivel e a ação na Task 6): um botão por ação,
-  // com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o estado (no máximo 2 palavras) e, só quando há
+  // as ações do cavalo mostrado: um botão por ação, com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o
+  // estado (no máximo 2 palavras; o leitor de tela ouve "Treinar, prêmio": a vírgula fica no .sr) e, só quando há
   // algo a fazer, o selo (escondido do leitor de tela, que já ouve o estado). Só levam a telas que já existem; Pontos e
-  // Equipar abrem a ficha do cavalo mostrado (data-id), não a da ativa. attrs: atributos a mais do botão (indisponivel)
+  // Equipar abrem a ficha do cavalo mostrado (data-id), não a da ativa. estado: em HTML; attrs: atributos a mais do botão
+  // (indisponivel)
   function estbAcaoHtml(acao, uid, icone, rotulo, estado, selo, attrs) {
     return '<button type="button" class="estb-acao" data-acao="' + acao + '" data-id="' + esc(uid) + '"' + (attrs || '') + '>' +
       '<span class="estb-acao-icone" aria-hidden="true">' + icone + '</span><span class="estb-acao-rotulo">' + esc(rotulo) + '</span>' +
-      '<span class="estb-acao-estado">' + esc(estado) + '</span>' + (selo ? '<span class="estb-selo" aria-hidden="true">' + esc(selo) + '</span>' : '') + '</button>';
+      '<span class="sr">, </span><span class="estb-acao-estado">' + estado + '</span>' + (selo ? '<span class="estb-selo" aria-hidden="true">' + esc(selo) + '</span>' : '') + '</button>';
   }
   // o treino AFK numa palavra: prêmio no baú para coletar, algum cavalo numa vaga, ou nada
   function estbTreinoEstado() {
@@ -3029,10 +3031,10 @@
   function estbAcoesHtml(m) {
     var treino = estbTreinoEstado(), n = pontosQueCabem(m), nc = estbComidaSoma();
     return '<div class="estb-acoes">' +
-      estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', treino, treino === 'prêmio' ? '!' : '') +
-      estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', n + ' livres', n > 0 ? '+' + n : '') +
-      estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', 'restam ' + m.breedLeft, '') +
-      estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', 'só treino', '') +
+      estbAcaoHtml('estb-treinar', m.uid, statIcon('forca'), 'Treinar', esc(treino), treino === 'prêmio' ? '!' : '') +
+      estbAcaoHtml('estb-pontos', m.uid, '<span class="estb-mais"></span>', 'Pontos', esc(n + ' livres'), n > 0 ? '+' + n : '') +
+      estbAcaoHtml('estb-cruzar', m.uid, iconeHtml('aba-haras', ''), 'Cruzar', esc('restam ' + m.breedLeft), '') +
+      estbAcaoHtml('estb-equipar', m.uid, iconeHtml('slot-ferraduras', ''), 'Equipar', esc('só treino'), '') +
       estbAcaoHtml('estb-alimentar', m.uid, itemIconeHtml('feno'), 'Alimentar', estbComidaEstado(nc), '',
         nc ? ' aria-expanded="' + !!ui.estbComida + '"' : indisponivel('Sem comida na mochila: comida cai no treino.')) +
       '</div>';
@@ -3047,7 +3049,12 @@
   function estbComidaSoma() {
     return estbComidas().reduce(function (s, id) { return s + itemQtd(id); }, 0);
   }
-  function estbComidaEstado(n) { return n ? fmt(n) + (n === 1 ? ' comida' : ' comidas') : 'sem comida'; }
+  // o estado do Alimentar, em HTML: "N comidas"; de 100 para cima só o número fica à vista ("comidas" vai para o leitor
+  // de tela), para caber numa linha do botão a 360 px
+  function estbComidaEstado(n) {
+    if (!n) return 'sem comida';
+    return esc(fmt(n)) + (n === 1 ? ' comida' : n < 100 ? ' comidas' : '<span class="sr"> comidas</span>');
+  }
   // o motivo de recusa da comida no cavalo mostrado (a Aveia, sem cavalo: o mesmo do "Usar" da Mochila)
   function estbComidaMotivo(id, m) { return comidaMotivo(id, GD.ITEMS[id].aveiaMin ? null : m); }
   function estbComidaHtml(m) {
@@ -3080,6 +3087,15 @@
       return '<li><button type="button" class="estb-mini" data-acao="estb-mini" data-id="' + esc(m.uid) + '" aria-label="' + esc(m.name) + '"' +
         (m.uid === mostrado.uid ? ' aria-current="true"' : '') + '><canvas class="estb-mini-cena" data-estb-mini="' + esc(m.uid) + '" aria-hidden="true"></canvas></button></li>';
     }).join('') + '</ul>';
+  }
+  // a miniatura do cavalo mostrado à vista na coluna, que rola por dentro com mais de 4 cavalos (rola só a coluna, nunca a
+  // página)
+  function estbMiniAVista(raiz) {
+    var ul = raiz && raiz.querySelector('.estb-minis'), b = ul && ul.querySelector('.estb-mini[aria-current="true"]');
+    if (!b || ul.scrollHeight <= ul.clientHeight) return;
+    var li = b.parentNode, pad = parseFloat(getComputedStyle(ul).paddingTop) || 0;
+    if (li.offsetTop - pad < ul.scrollTop) ul.scrollTop = li.offsetTop - pad;
+    else if (li.offsetTop + li.offsetHeight + pad > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight + pad - ul.clientHeight;
   }
   // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
   // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
@@ -3114,6 +3130,7 @@
     for (j = 0; j < minis.length; j++) {
       if (minis[j].getAttribute('data-id') === m.uid) minis[j].setAttribute('aria-current', 'true'); else minis[j].removeAttribute('aria-current');
     }
+    estbMiniAVista(raiz);
     var linhas = telaEl.querySelectorAll('.montarias .montaria-linha');
     for (j = 0; j < linhas.length; j++) {
       var na = linhas[j].getAttribute('data-id') === m.uid, marca = linhas[j].querySelector('.vit-na-cena');
@@ -3837,7 +3854,7 @@
     if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
     telaItems.push(item);
   }
-  // A cena da vitrine do Estábulo (Estábulo E1, 2026-12-09; plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 3):
+  // A cena da vitrine do Estábulo (Estábulo E1, 2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md):
   // a baia desenhada por código (baia.js) com o cavalo mostrado dentro dela, no vão da porteira, os pés em B.cavalo.base.
   // O cenário parado é assado uma vez por tamanho (Baia.assa, de 75 a 600 ms conforme o aparelho): no aquecimento das telas
   // (baiaPasso), para a troca para o Estábulo só achar a baia pronta no cache; quem abre o Estábulo antes disso (a carga do
@@ -3852,11 +3869,29 @@
   // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
   var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
-  // altura da cena (316 no celular, 400 a partir de 900 px) e a grade da baia (fina só com escala par: Baia.grade)
+  // altura da cena (baiaAltura) e a grade da baia (fina só com escala par: Baia.grade)
   function baiaMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
     var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: (window.innerWidth || 0) >= 900 ? 400 : 316, g: window.Baia.grade(k) };
+    return { W: W, H: baiaAltura(cv.parentElement, css), g: window.Baia.grade(k) };
+  }
+  // A altura da cena em pixels de arte: 400 a partir de 900 px. No celular, o que sobra da 1ª tela (com a página no topo)
+  // para o "Preparar para a corrida" caber inteiro acima da barra de abas, com ESTB_FOLGA px de CSS de folga (a sombra de
+  // 4 px do botão e 4 de ar), de BAIA_H[0] a BAIA_H[1]: o céu é o primeiro a sair (Baia.assa). Conta o que fica entre a
+  // cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde para baixo sem mudar a
+  // cena; a frase do motivo, dentro do cartão, entra na conta). Lê a página já montada: só o desenho da vitrine pede, e a mesma tela dá sempre a mesma altura
+  // (o cartão e a linha das ações têm altura fixa), que o aquecimento usa (baiaUlt)
+  var BAIA_H = [240, 316], ESTB_FOLGA = 8;
+  function baiaAltura(palco, css) {
+    if ((window.innerWidth || 0) >= 900) return 400;
+    var raiz = palco && palco.closest ? palco.closest('[data-vit]') : null;
+    var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde'), abas = document.querySelector('.app-abas');
+    if (!acoes || !verde || !(css > 0)) return BAIA_H[1];
+    var p = palco.getBoundingClientRect(), a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect();
+    var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
+    var abaixo = (a.bottom - p.bottom) + mg(acoes, 'Bottom') + mg(verde, 'Top') + v.height;
+    var topo = p.top + (window.scrollY || 0), fim = abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
+    return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), BAIA_H[0], BAIA_H[1]);
   }
   // o letreiro e a plaquinha do nome (HTML, Estábulo E1) sobre a fachada, pela geometria da cena em pixels de arte a partir
   // de B.bx e B.by, como o baia.js desenha: a viga do letreiro vai de by + 70 a by + 84, com a ferradura no meio da baia
@@ -3864,6 +3899,10 @@
   // cima dela, no meio (como na maquete aprovada). Vão para o palco em px de CSS (css: o tamanho de um pixel de arte): o x
   // como distância do meio do canvas, que fica centrado no palco; o y a partir do topo do canvas, que é o topo do palco
   var ESTB_LETREIRO = [136, 77], ESTB_PLAQUINHA = [137, 211];
+  // até onde a coluna das miniaturas desce (by + 150, em pixels de arte): com a cena baixa (H < 286 sobe a baia e o
+  // cavalo), o rabo dos cavalos grandes passa pela faixa da coluna a partir de by + 154 (medido com os 15 modelos no nível
+  // 30, a 360 px @2, H = 240); com H de 286 para cima, o teto de 4,5 miniaturas do CSS vem antes
+  var ESTB_MINIS_FIM = 150;
   function estbPoeNaCena(palco, B, css) {
     if (!palco || !palco.style) return;
     var px = function (n) { return (n * css) + 'px'; };
@@ -3871,6 +3910,7 @@
     palco.style.setProperty('--estb-letreiro-y', px(B.by + ESTB_LETREIRO[1]));
     palco.style.setProperty('--estb-placa-x', px(B.bx + ESTB_PLAQUINHA[0] - B.W / 2));
     palco.style.setProperty('--estb-placa-y', px(B.by + ESTB_PLAQUINHA[1]));
+    palco.style.setProperty('--estb-minis-fim', px(B.by + ESTB_MINIS_FIM));
   }
   // a miniatura do Estábulo: a cabeça e o pescoço do cavalo (1 pixel de arte por pixel do molde) num quadro parado, sem
   // laço de animação (as opções com movimento reduzido: o brilho da raridade fica parado; sem `anima`, o idle não usa o

@@ -1793,18 +1793,13 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
-/* ---------- Estábulo E1 (2026-12-09; plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 4) ---------- */
-/* o palco é o pai do canvas da baia (o baiaMedidas mede a largura dele); o letreiro "Meu Estábulo", a plaquinha do nome e
-   as miniaturas ficam por cima do canvas. O letreiro e a plaquinha vão para a viga e a porteira pela geometria da própria
-   cena (estbPoeNaCena, no game.js: --estb-letreiro-x/-y e --estb-placa-x/-y, em px de CSS a partir do meio e do topo do canvas) */
-.vit-palco { position: relative; overflow: hidden; background: var(--noite-2); }
+/* ---------- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5) ---------- */
+/* o palco é o pai do canvas da baia (o baiaMedidas mede a largura dele e, no celular, o que sobra da 1ª tela); o letreiro
+   "Meu Estábulo", a plaquinha do nome e as miniaturas ficam por cima do canvas. O letreiro e a plaquinha vão para a viga e
+   a porteira pela geometria da própria cena (estbPoeNaCena, no game.js: --estb-letreiro-x/-y e --estb-placa-x/-y, em px de
+   CSS a partir do meio e do topo do canvas). O palco fica por cima dos rebites do painel (z-index) */
+.vit-palco { position: relative; z-index: 2; overflow: hidden; background: var(--noite-2); }
 .vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
-/* abaixo de 900 px a cena da baia vai de uma borda à outra da tela (a maquete aprovada): o palco sai do recuo do painel e da
-   página (a .app corta o que passa, overflow-x: clip); a largura dele é a da cena (baiaMedidas). Assume a coluna centrada e
-   o 100vw igual à largura visível (com a barra de rolagem clássica o palco passa uns pixels de cada lado, cortados pela .app) */
-@media (max-width: 899.98px) {
-  .vit .vit-palco { margin-inline: calc(50% - 50vw); }
-}
 /* o letreiro: o h1 da tela vira a placa de madeira da viga (o veio, o bisel e os pregos do .titulo--tela), numa linha */
 .estb-letreiro.titulo--tela { position: absolute; z-index: 2; left: calc(50% + var(--estb-letreiro-x, 0px)); top: var(--estb-letreiro-y, 0px);
   transform: translate(-50%, -50%); margin: 0; max-width: calc(100% - 8px); padding: calc(var(--px) * 2) calc(var(--px) * 12);
@@ -1816,10 +1811,12 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   padding: 0 calc(var(--px) * 6); font-family: var(--fonte-display); font-size: var(--t-s); line-height: calc(var(--px) * 12);
   letter-spacing: var(--px); text-transform: uppercase; color: var(--tinta); background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
-/* as miniaturas: uma coluna no canto de cima à esquerda, sobre o céu e o beiral; com mais de 5, rola por dentro */
+/* as miniaturas: uma coluna no canto de cima à esquerda, sobre o céu e o beiral; com mais de 4, rola por dentro e a 5ª
+   aparece pela metade (o sinal de que há mais), e a do cavalo mostrado é rolada para a vista (vitTroca). Com a cena baixa,
+   a coluna para antes do cavalo (--estb-minis-fim, do estbPoeNaCena) */
 .estb-minis { position: absolute; z-index: 3; left: 0; top: 0; margin: 0; padding: calc(var(--px) * 4); list-style: none;
   display: flex; flex-direction: column; gap: calc(var(--px) * 3); scrollbar-width: none;
-  max-height: calc(5 * max(44px, var(--px) * 30) + 4 * var(--px) * 3 + 8 * var(--px)); overflow-y: auto; }
+  max-height: min(calc(4.5 * max(44px, var(--px) * 30) + 4 * var(--px) * 3 + 4 * var(--px)), 100%, var(--estb-minis-fim, 100%)); overflow-y: auto; }
 .estb-minis > li { display: flex; }
 .estb-mini { appearance: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: calc(var(--px) * 2);
   border: 0; cursor: pointer; background: var(--madeira-2); box-shadow: inset 0 0 0 var(--px) var(--sombra); }
@@ -1829,7 +1826,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 /* o cartão de madeira do cavalo mostrado (spec §4.6): o veio, o bisel e um prego em cada canto; texto em --texto (o
    --texto-2 não dá 4,5:1 na madeira); os status num painel escuro, como na maquete */
 .estb-info { display: flex; flex-direction: column; gap: 8px; }
-/* a .tela--larga é da cena (a coluna do PC é da Task 7): a recompensa do dia e a lista continuam na coluna de 520 px */
+/* a .tela--larga é da cena (no PC, a cena com a coluna do cartão ao lado): a recompensa do dia e a lista continuam na
+   coluna de 520 px */
 .estb-tela > :not([data-vit]) { width: 100%; max-width: 520px; align-self: center; }
 .estb-cartao { position: relative; display: flex; flex-direction: column; gap: 4px; margin: 6px 2px 4px; padding: 4px 8px 10px;
   background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; color: var(--texto);
@@ -1867,10 +1865,10 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
 .estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
-/* as ações do cavalo mostrado (Task 5): 5 botões de madeira iguais numa linha (a face --madeira, a do cartão, com o bisel
+/* as ações do cavalo mostrado: 5 botões de madeira iguais numa linha (a face --madeira, a do cartão, com o bisel
    --madeira-luz em cima e --madeira-2 embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do
    guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
-   --madeira-luz dava 3,72:1); o selo de ouro no canto (--tinta no --ouro, 9,99:1) só quando há o que fazer */
+   --madeira-luz dava 3,72:1); o selo de ouro no canto (--tinta no --ouro, 9,22:1) só quando há o que fazer */
 .estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
 .estb-acao, .estb-comida-item { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
   padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
@@ -1886,31 +1884,29 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
     inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
-.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { cursor: not-allowed; }
 /* apagado (Alimentar sem comida, comida que o cavalo não pode comer): a madeira escura, sem o bisel claro, o texto em
    --texto-2 (7,21:1 na --madeira-2) e o ícone esmaecido (o texto não, para continuar legível) */
-.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { color: var(--texto-2); background: var(--madeira-2);
+.estb-acao[aria-disabled="true"], .estb-comida-item[aria-disabled="true"] { cursor: not-allowed; color: var(--texto-2); background: var(--madeira-2);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     0 4px 0 0 var(--sombra); }
 .estb-acao[aria-disabled="true"] .estb-acao-icone, .estb-comida-item[aria-disabled="true"] .item-icone { opacity: 0.5; }
-.estb-acao-icone { display: flex; line-height: 0; }
+/* a casa do ícone tem a altura dele mesmo sem a imagem (um ícone que não carregou não desalinha os rótulos) */
+.estb-acao-icone { display: flex; line-height: 0; min-height: calc(var(--px) * 32); }
 .estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
   background-size: 100% 100%; grid-row: auto; align-self: auto; }
 .estb-mais { display: block; background: var(--arte-estb-mais) 0 0 / 100% 100% no-repeat; }
-/* o rótulo numa linha só; o estado quebra a linha só quando não cabe ("sem comida", "1.998 comidas" a 360 px), em vez de
-   passar do botão */
-.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; }
-.estb-acao-rotulo { white-space: nowrap; }
-/* o rótulo no miúdo e um pouco apertado: "Alimentar" cabe entre os biséis do botão de 1/5 da coluna a 360 px (o pior caso) */
-.estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-s); letter-spacing: -0.04em; }
+/* o rótulo e o estado no miúdo, numa linha cada (nunca quebram), um pouco apertados: "Alimentar" e "sem comida" cabem no
+   botão de 1/5 da linha a 360 px (o pior caso; de 100 comidas para cima só o número fica à vista, estbComidaEstado). Assim
+   a linha dos botões tem a mesma altura com qualquer estado (com e sem comida) */
+.estb-acao-rotulo, .estb-acao-estado { max-width: 100%; white-space: nowrap; letter-spacing: -0.04em; }
+.estb-acao-rotulo { font-family: var(--fonte-display); font-size: var(--t-7); line-height: var(--lh-7); }
 .estb-acao-estado { font-family: var(--fonte-9); font-size: var(--t-7); line-height: var(--lh-7); }
-.estb-acao-estado:empty { display: none; }
 .estb-selo { position: absolute; z-index: 1; top: calc(var(--px) * -4); right: calc(var(--px) * -2); min-width: calc(var(--px) * 12);
   padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
   color: var(--tinta); text-shadow: none; background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
-/* o painel do Alimentar (Task 6), logo abaixo das ações: o painel escuro dos status do cartão com uma comida por botão, na
+/* o painel do Alimentar, logo abaixo das ações: o painel escuro dos status do cartão com uma comida por botão, na
    mesma madeira das ações (o ícone do item em 1×, o nome e o ×N, em --texto: 6,24:1), e a mensagem da comida numa placa
    de madeira escura com a faixa de ouro dos avisos (--texto na --madeira-2: 10,39:1), que fica também sem o painel */
 .estb-comida { display: flex; flex-direction: column; gap: 10px; margin: 0 2px 4px; padding: 8px 8px 12px;
@@ -1950,6 +1946,48 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 @keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
 .vit--entra-d .vit-cena, .vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
 .vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
+/* celular (abaixo de 900 px), a maquete aprovada: o painel da cena vai de uma borda à outra da tela (sai do recuo da página,
+   --gl/--gr, sem depender do 100vw; a .app corta o que passa, overflow-x: clip) e a cena encosta no cabeçalho (sobe o
+   recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura). Embaixo
+   da cena: o cartão, a linha das ações, o painel da comida e o botão verde, com o recuo da página menos 10 px; o
+   baiaMedidas escolhe a altura da cena para o verde caber inteiro acima da barra de abas. O painel termina a altura da
+   barra de abas abaixo do verde: na 1ª tela, nada mais aparece atrás da barra */
+@media (max-width: 899.98px) {
+  .app-conteudo > .estb-tela:first-child > .vit { margin-top: calc(-24px - var(--sat)); }
+  .estb-tela > .vit { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
+    padding: 0 calc(var(--gl) - 10px) calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)) calc(var(--gr) - 10px); }
+  .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
+  .estb-cartao { margin: 2px 2px 0; padding: 4px 8px 8px; }
+  /* a 1ª linha numa linha só (o nome encolhe com reticências): o cartão tem sempre a mesma altura */
+  .estb-cartao-linha:first-child { flex-wrap: nowrap; }
+  .estb-nome { flex: 0 1 auto; overflow-wrap: normal; }
+  .estb-nome-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .estb-cartao-linha:first-child > :not(.estb-nome) { flex: none; }
+  .estb-ativar.btn { min-height: 44px; margin-block: 0; padding-block: 0; }
+  /* a linha do nível numa linha só, também com "Lendário" e Poder de 5 algarismos (a barra de XP é o que encolhe) */
+  .estb-cartao-meta { flex-wrap: nowrap; column-gap: 4px; margin-bottom: 0; }
+  /* os 6 status em 3 colunas de 2 (uma cor por coluna: vel/acel, man/forca, est/garra) */
+  .estb-barras { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column;
+    gap: 2px 8px; padding: 4px 6px; }
+  .estb-barras > li { gap: 4px; }
+  .estb-acoes { margin: 0; }
+  /* o verde com a altura mínima de botão do guia (48 px; o .btn--grande tem 56) */
+  .estb-verde.btn { min-height: 48px; margin: 8px var(--px) 0; }
+}
+/* PC (900 px ou mais): a cena (até 580 × 400 pixels de arte) e, à direita, uma coluna com o cartão, as ações e o botão
+   verde; os status com o nome por extenso ao lado do ícone. A coluna (440 px: "sem comida" cabe no botão de 1/5 dela com
+   o --px de 2) só entra quando a cena de 240 pixels de arte (o mínimo, 480 px) cabe ao lado dela, com a barra de abas
+   da esquerda (200 px) e o recuo da página: de 1180 px para cima; mais estreito, a cena em cima e o resto embaixo */
+.estb-st-nome { display: none; }
+@media (min-width: 1180px) {
+  .estb-tela > .vit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr;
+    column-gap: 16px; align-items: start; }
+  .estb-tela > .vit > .vit-palco { grid-column: 1; grid-row: 1 / span 2; }
+  .estb-tela > .vit > .estb-info { grid-column: 2; grid-row: 1; }
+  .estb-tela > .vit > .estb-verde { grid-column: 2; grid-row: 2; align-self: start; margin: 8px var(--px) 0; }
+  .estb-barras { grid-template-columns: minmax(0, 1fr); }
+  .estb-st-nome { display: block; flex: none; width: 6.5em; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }
+}
 @media (forced-colors: active) {
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }

@@ -1,8 +1,8 @@
 /*
- * MMORPG Horse — a cena da baia do Estábulo E1, desenhada por código (prototype/src/baia.js). Plano
- * docs/superpowers/plans/2026-12-09-estabulo-e1.md (Task 2); spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md
- * §4.5, §4.6, §6 e §7. Arte provisória: porta do desenho da maquete aprovada (research_notes/Interface fazenda e estábulo/
- * exemplos-2, js/cenas.js assaBaia/cenaBaia/LB.cel, js/tinta.js, receita e1) até a arte definitiva chegar.
+ * MMORPG Horse — a cena da baia do Estábulo E1, desenhada por código (prototype/src/baia.js). Spec
+ * docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5, §4.6, §6 e §7. Arte provisória: porta do desenho da
+ * maquete aprovada (research_notes/Interface fazenda e estábulo/exemplos-2, js/cenas.js assaBaia/cenaBaia/LB.cel,
+ * js/tinta.js, receita e1) até a arte definitiva chegar.
  *
  * Só apresentação: sem estado do jogo, sem regra, sem Math.random (o "acaso" do desenho é um hash fixo). Mesma entrada,
  * mesmos pixels.
@@ -29,7 +29,9 @@
  *                            W e H em pixels de arte; fundo, frente e frenteLuz são canvas de W*g × H*g; ceu e luz, de
  *                            W × H (desenhados ampliados); nuvens, a faixa de 384 de largura da região que repete (na
  *                            grade g). A baia (272 de largura) fica centrada em W (W < 272 corta os beirais por igual) e
- *                            apoiada no chão; o céu acima do telhado é o que encolhe com H. Sem as imagens da região
+ *                            apoiada no chão; o céu acima do telhado é o que encolhe com H (de 316 a 286; abaixo de 286
+ *                            a cumeeira sai pelo alto e o chão da frente encolhe junto, até 8 pixels de arte a menos, para
+ *                            a ferradura da empena ficar inteira até H = 240). Sem as imagens da região
  *                            (ainda carregando), céu e chão só por código. Cache por W|H|g|mural|região pronta: a 2ª
  *                            chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto); assar com a
  *                            região solta a mesma cena sem ela. luzFontes: as fontes de luz (pixels de arte), só leitura.
@@ -392,8 +394,10 @@
   /* ---------- assar ---------- */
   var CACHE = [];   // [{ chave, B }], o mais recente no fim
   // o vão do cavalo (B.cavalo.w, h e pe); pe: a sombra e a palha sob os cascos passam 4 pixels de arte da linha dos
-  // cascos (o molde de 96 em 2×, medido com todos os modelos, portes e o efeito Mítico na vitrine, Estábulo E1 Task 3)
+  // cascos (o molde de 96 em 2×, medido com todos os modelos, portes e o efeito Mítico na vitrine do Estábulo)
   var CAVALO_W = 224, CAVALO_H = 192, CAVALO_PE = 6;
+  // quanto do chão da frente (20 pixels de arte abaixo da baia) pode sair com a cena baixa (o resto sai do céu e do telhado)
+  var CORTE_CHAO = 8;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   function assa(o) {
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, i;
@@ -401,8 +405,11 @@
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
     var chave = [W, H, g, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CACHE.length; i++) if (CACHE[i].chave === chave) { var e = CACHE.splice(i, 1)[0]; CACHE.push(e); return e.B; }
-    // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente
-    var bx = Math.floor((W - LARG) / 2), by = H - 276, f = H - 20;
+    // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente. Abaixo de 286
+    // (a cumeeira já sai pelo alto), cada pixel de arte a menos sai metade do alto e metade do chão da frente, até 8 do
+    // chão (com H = 240 ficam 12 de chão e a ferradura da empena inteira)
+    var corte = Math.min(CORTE_CHAO, Math.max(0, Math.round((286 - H) / 2)));
+    var bx = Math.floor((W - LARG) / 2), by = H - 276 + corte, f = by + 256;
     // o vão do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
     // até os pés, mais a faixa pe sob eles), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
     var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H, pe: CAVALO_PE } };
