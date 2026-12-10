@@ -3766,7 +3766,7 @@
   // ampliados), animado como antes (idle e gestos). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido,
   // um quadro parado e nenhuma medida. O jogo anota o tamanho em data-arte ("LxA zK": K é a escala da grade, pixels do
   // aparelho por pixel de arte); só nos builds de teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo:
-  // Sprites.horseBox, em pixels de arte), a caixa B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
+  // Sprites.horseBox, em pixels de arte), o vão do cavalo B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
   // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
   var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a

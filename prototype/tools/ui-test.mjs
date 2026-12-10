@@ -14430,7 +14430,7 @@ try {
           // 4. o cache devolve o mesmo objeto; o fundo vai para comparar com outra página
           o.cache = Baia.assa({ W, H, g }) === B
           o.url = B.fundo.toDataURL()
-          // 7. chamadas de desenho de um quadro vivo (drawImage e fillRect do protótipo, as da tela auxiliar incluídas)
+          // 7. chamadas de desenho de um quadro vivo (drawImage e fillRect do protótipo)
           const tela = () => { const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; return c }
           const P = CanvasRenderingContext2D.prototype, di = P.drawImage, fr = P.fillRect
           let n = 0
@@ -14537,9 +14537,9 @@ try {
           if (!r2.mural) problems.push(`${label}: o mural com medalhas sai igual ao mural vazio`)
           if (!r2.gemeaSolta) problems.push(`${label}: assar com a região não soltou a mesma cena sem ela do cache`)
         }
-        // memória (decisão T2-B, guia §9): as telas de uma cena (tudo o que B alcança) mais a tela do cavalo (a caixa
-        // B.cavalo em k, com a faixa pe sob os cascos) somam no máximo 16 MB, nos dois casos reais maiores
-        const mem = await pg.evaluate(() => [[580, 400, 2, 2], [270, 316, 2, 4]].map(([W, H, g, k]) => {
+        // memória (decisão T2-B, guia §9): as telas de uma cena (tudo o que B alcança; desde a decisão T3-C o cavalo é
+        // pintado no próprio quadro, sem tela auxiliar) somam no máximo 16 MB, nos dois casos reais maiores
+        const mem = await pg.evaluate(() => [[580, 400, 2], [270, 316, 2]].map(([W, H, g]) => {
           const B = window.Baia.assa({ W, H, g }), vistos = new Set()
           let bytes = 0
           const anda = (v, fundo) => {
@@ -14549,14 +14549,13 @@ try {
             for (const x of Object.values(v)) anda(x, fundo + 1)
           }
           anda(B, 0)
-          const aux = B.cavalo.w * k * (B.cavalo.h + B.cavalo.pe) * k * 4
-          return { caso: `${W}x${H} g${g} k${k}`, mb: +((bytes + aux) / 1048576).toFixed(2), auxMb: +(aux / 1048576).toFixed(2) }
+          return { caso: `${W}x${H} g${g}`, mb: +(bytes / 1048576).toFixed(2) }
         }))
         notes[label].memoria = mem
         for (const m of mem) if (m.mb > 16) problems.push(`${label}: ${m.caso} com ${m.mb} MB de imagem (teto 16 MB, guia §9)`)
         // custo de um quadro (guia §9: <= 2 ms de JS; teto 2 × REGUA_FATOR, como as outras réguas de quadro): a mediana de
         // 40 quadros apresentados, uma chamada do Baia.cena por requestAnimationFrame (como o jogo chama), medindo só a
-        // chamada, com um cavalo de verdade (um bloco de 96 × 96 de arte dentro da caixa), nos dois casos reais do celular.
+        // chamada, com um cavalo de verdade (um bloco de 96 × 96 de arte dentro do vão B.cavalo), nos dois casos reais do celular.
         // A tela fica à vista (fixa no canto), para o quadro ser pintado de verdade. Bloco em série (EM_SERIE).
         const custo = await pg.evaluate(async () => {
           const out = []
@@ -14622,7 +14621,7 @@ try {
       if (!ms || ms.por60 == null) problems.push(`${label} e: sem medida de custo da cena (ambienteMs().estabulo = ${JSON.stringify(ms)})`)
       else if (!(ms.por60 <= 0.35 * 1.5)) problems.push(`${label} e: a cena custa ${ms.por60.toFixed(3)} ms por quadro a 60 q/s (teto ${0.35 * 1.5})`)
       // g) o cavalo da cena é o ativo; tudo o que ele pinta em vários instantes (gestos do idle) fica dentro do canvas e
-      //    dentro da caixa B.cavalo (de base - h até base + pe; o que sai dela seria cortado), com os pés na linha de B.cavalo.base
+      //    dentro do vão B.cavalo (de base - h até base + pe: a porteira e os pilares da baia), com os pés na linha de B.cavalo.base
       const g = await p3.evaluate(() => {
         const cv = document.querySelector('#tela canvas.vit-cena'), r = cv.getBoundingClientRect(), b = cv.getAttribute('data-baia').split(',').map(Number)
         const css = r.width / Number(cv.getAttribute('data-arte').split('x')[0])

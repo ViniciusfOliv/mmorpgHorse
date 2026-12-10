@@ -21115,7 +21115,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   - contorno "de cor" (tom escuro do vizinho) na baia, mesmo sendo clicável.
  * Todo o resto sai com alfa 0 ou 255 e cores da Resurrect 64: a passada final de cada camada parada é o pixeliza. O que
  * anima (nuvens, mariposa, pó) anda na grade normal (pixel de arte inteiro).
- * Orçamento (guia §9): a imagem de uma cena (camadas + tela do cavalo) fica em ≤ 16 MB — por isso o céu e a luz são
+ * Orçamento (guia §9): a imagem de uma cena (as camadas assadas) fica em ≤ 16 MB — por isso o céu e a luz são
  * assados na grade de arte (W × H), e só o fundo, a frente e a frenteLuz na grade fina; depois de assadas, as camadas são
  * copiadas para telas comuns (as de leitura frequente ficam na CPU e custariam o envio inteiro a cada quadro).
  *
@@ -21133,17 +21133,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            (ainda carregando), céu e chão só por código. Cache por W|H|g|mural|região pronta: a 2ª
  *                            chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto); assar com a
  *                            região solta a mesma cena sem ela. luzFontes: as fontes de luz (pixels de arte), só leitura.
- *                            cavalo: a caixa do cavalo, em pixels de arte: centro cx, pés em base, largura w e altura h
- *                            (de base - h até base + pe: pe, a faixa do chão sob os cascos, onde cai a sombra e a palha
- *                            da frente). É o vão da baia, com folga para o molde de 96 em 2× com crina e orelhas; o que o
- *                            cavalo pintar fora dela não aparece.
+ *                            cavalo: onde fica o cavalo, em pixels de arte: centro cx e pés em base; w, h e pe dão o vão
+ *                            da baia que o cavalo deve ocupar (largura w; de base - h até base + pe: pe, a faixa do chão
+ *                            sob os cascos, onde cai a sombra e a palha da frente), com folga para o molde de 96 em 2×
+ *                            com crina e orelhas. Nada é cortado nele: o ui-test confere que o cavalo fica dentro.
  *   Baia.cena(ctx, B, t, o)  um quadro em ctx (pixels do aparelho, a partir de 0,0); o = { k, parado, cavalo(c2, t) }. k:
  *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas,
- *                            sem suavização. O cavalo é pintado por o.cavalo numa tela auxiliar do tamanho da caixa
- *                            B.cavalo (w·k × (h + pe)·k), já transladada: c2 recebe as MESMAS coordenadas de ctx (não chame
- *                            setTransform nela; save/translate/scale/restore valem). Essa tela recebe a luz com
- *                            source-atop e LUZ_CAVALO. Com o.parado não há vida e o quadro é sempre o mesmo (o.cavalo
- *                            recebe t = 0).
+ *                            sem suavização. O quadro é limpo e pintado inteiro, do zero. O cavalo é pintado por o.cavalo
+ *                            no próprio ctx (c2 === ctx, sem transformação, no quadro ainda vazio), e recebe LUZ_CAVALO
+ *                            da luz (source-atop); o cenário entra atrás dele (destination-over). Com o.parado não há
+ *                            vida e o quadro é sempre o mesmo (o.cavalo recebe t = 0).
  *   Baia.guardados()         quantas cenas assadas estão no cache
  */
 (function (root, factory) {
@@ -21490,7 +21489,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   /* ---------- assar ---------- */
   var CACHE = [];   // [{ chave, B }], o mais recente no fim
-  // a caixa do cavalo (B.cavalo.w, h e pe); pe: a sombra e a palha sob os cascos passam 4 pixels de arte da linha dos
+  // o vão do cavalo (B.cavalo.w, h e pe); pe: a sombra e a palha sob os cascos passam 4 pixels de arte da linha dos
   // cascos (o molde de 96 em 2×, medido com todos os modelos, portes e o efeito Mítico na vitrine, Estábulo E1 Task 3)
   var CAVALO_W = 224, CAVALO_H = 192, CAVALO_PE = 6;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
@@ -21502,7 +21501,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (i = 0; i < CACHE.length; i++) if (CACHE[i].chave === chave) { var e = CACHE.splice(i, 1)[0]; CACHE.push(e); return e.B; }
     // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente
     var bx = Math.floor((W - LARG) / 2), by = H - 276, f = H - 20;
-    // a caixa do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
+    // o vão do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
     // até os pés, mais a faixa pe sob eles), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
     var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H, pe: CAVALO_PE } };
     // o céu na grade de arte (o orçamento de memória; ele é liso)
@@ -21547,40 +21546,36 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   /* ---------- um quadro ---------- */
   var TREMOR = [1, 0.92, 0.84];   // os 3 degraus da luz do lampião
-  var AUX = null;                 // a tela do cavalo (uma só, do tamanho da caixa B.cavalo)
+  // A ordem do quadro (decisão T3-C do Estábulo E1): tudo no ctx, sem tela auxiliar — desenhar no quadro uma tela que
+  // muda a cada quadro (a do cavalo) forçava a rasterização dela na hora e custava ~1,5 ms por quadro. Primeiro o
+  // cavalo, sozinho no quadro limpo; a luz nele com source-atop (só onde ele pintou, na proporção do alfa dele); depois
+  // o que fica ATRÁS dele com destination-over, de trás para a frente ao contrário (luz, fundo, nuvens, céu: o resultado
+  // é "luz sobre fundo sobre nuvens sobre céu" embaixo do cavalo, o mesmo quadro da ordem direta); por fim, por cima, a
+  // frente com a luz e a vida.
   function cena(ctx, B, t, o) {
     o = o || {};
     var k = o.k || 1, s = k / B.g, W = B.W, H = B.H, parado = !!o.parado, i;
     if (parado) t = 0;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(B.ceu, 0, 0, W * k, H * k);
-    // nuvens andando (pixel de arte inteiro)
-    var dx = Math.round(((((-30 - t * 1.6) % NUVENS_W) + NUVENS_W) % NUVENS_W) - NUVENS_W);
-    for (; dx < W; dx += NUVENS_W) ctx.drawImage(B.nuvens, dx * k, B.nuvY * k, B.nuvens.width * s, B.nuvens.height * s);
-    ctx.drawImage(B.fundo, 0, 0, W * k, H * k);
     // tremor do lampião: 3 degraus na camada de luz inteira
     var fl = 0.88 + 0.08 * Math.sin(t * 7) + 0.05 * Math.sin(t * 17), tr = parado ? 0 : fl >= 0.93 ? 0 : fl >= 0.84 ? 1 : 2;
-    ctx.globalAlpha = TREMOR[tr];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    // o cavalo, que recebe só LUZ_CAVALO da luz
+    if (o.cavalo) {
+      ctx.save(); o.cavalo(ctx, t); ctx.restore();
+      ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO * TREMOR[tr];
+      ctx.drawImage(B.luz, 0, 0, W * k, H * k);
+    }
+    // atrás do cavalo, de trás para a frente ao contrário: a luz, o fundo, as nuvens andando (pixel de arte inteiro), o céu
+    ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = TREMOR[tr];
     ctx.drawImage(B.luz, 0, 0, W * k, H * k);
     ctx.globalAlpha = 1;
-    // o cavalo, numa tela à parte, recebe só LUZ_CAVALO da luz
-    if (o.cavalo) {
-      var cx = B.cavalo, x0 = cx.cx - cx.w / 2, y0 = cx.base - cx.h, bw = cx.w * k, bh = (cx.h + cx.pe) * k;
-      if (!AUX) AUX = canvas(1, 1);
-      if (AUX.width !== bw || AUX.height !== bh) { AUX.width = bw; AUX.height = bh; }
-      var a = AUX.getContext('2d');
-      a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.imageSmoothingEnabled = false;
-      a.clearRect(0, 0, bw, bh);
-      // a caixa transladada: o cavalo desenha nas coordenadas do quadro
-      a.setTransform(1, 0, 0, 1, -x0 * k, -y0 * k);
-      a.save(); o.cavalo(a, t); a.restore();
-      a.setTransform(1, 0, 0, 1, 0, 0); a.imageSmoothingEnabled = false;
-      a.globalCompositeOperation = 'source-atop'; a.globalAlpha = LUZ_CAVALO * TREMOR[tr];
-      a.drawImage(B.luz, x0, y0, cx.w, cx.h + cx.pe, 0, 0, bw, bh);
-      a.globalAlpha = 1; a.globalCompositeOperation = 'source-over';
-      ctx.drawImage(AUX, x0 * k, y0 * k);
-    }
+    ctx.drawImage(B.fundo, 0, 0, W * k, H * k);
+    var dx = Math.round(((((-30 - t * 1.6) % NUVENS_W) + NUVENS_W) % NUVENS_W) - NUVENS_W);
+    for (; dx < W; dx += NUVENS_W) ctx.drawImage(B.nuvens, dx * k, B.nuvY * k, B.nuvens.width * s, B.nuvens.height * s);
+    ctx.drawImage(B.ceu, 0, 0, W * k, H * k);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(B.frenteLuz, 0, 0, W * k, H * k);
     if (!parado) {
       var lx = B.bx + 52, ly = B.by + 107;
@@ -25378,7 +25373,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // ampliados), animado como antes (idle e gestos). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido,
   // um quadro parado e nenhuma medida. O jogo anota o tamanho em data-arte ("LxA zK": K é a escala da grade, pixels do
   // aparelho por pixel de arte); só nos builds de teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo:
-  // Sprites.horseBox, em pixels de arte), a caixa B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
+  // Sprites.horseBox, em pixels de arte), o vão do cavalo B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
   // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
   var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
