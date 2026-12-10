@@ -187,7 +187,7 @@ function secoes() {
   s.push(secao('4.3', 'Placa de madeira', 'Classes .placa e .titulo--tela.',
     estados([
       ['placa', '<div class="placa"><span class="rotulo">Placa de madeira</span> <span class="nota">com nota</span></div>'],
-      ['título de tela', '<h1 class="titulo titulo--tela">Estábulo 10/10 vagas</h1>']
+      ['título de tela', '<h1 class="titulo titulo--tela">Meu Estábulo</h1>']
     ])));
   // 4.4 Botão
   s.push(secao('4.4', 'Botão', 'Classe .btn em todos os estados.',

@@ -1911,16 +1911,23 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    de madeira escura com a faixa de ouro dos avisos (--texto na --madeira-2: 10,39:1), que fica também sem o painel */
 .estb-comida { display: flex; flex-direction: column; gap: 10px; margin: 0 2px 4px; padding: 8px 8px 12px;
   background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-2); }
-.estb-comida-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: calc(var(--px) + 8px) calc(var(--px) + 4px); }
+/* as colunas: de 160 px no mínimo no celular (a 360 px o painel tem 2 de 161) e de 184 px de 400 px de tela para cima (com
+   as 4 comidas e ×999, a 165–180 px "Cenoura" e "Maçã" já não cabiam inteiras ao lado da quantidade); o nome que não cabe
+   sai com reticências, nunca por cima do ×N */
+.estb-comida-itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: calc(var(--px) + 8px) calc(var(--px) + 4px); }
+@media (min-width: 400px) { .estb-comida-itens { grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); } }
 .estb-comida-item { flex-direction: row; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 6px 6px; text-align: left; }
 .estb-comida-item .item-icone { flex: none; grid-row: auto; align-self: auto; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
-.estb-comida-nome { min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: var(--lh-s); }
+.estb-comida-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--fonte-display); font-size: var(--t-s); line-height: var(--lh-s); }
 .estb-comida-qtd { flex: none; margin-left: auto; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }
 .estb-comida-msg { margin: 0 2px 4px; padding: 8px 10px 8px 14px; color: var(--texto); background: var(--madeira-2);
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); text-shadow: var(--px) var(--px) 0 var(--sombra);
   box-shadow: 0 0 0 2px var(--sombra), inset 4px 0 0 0 var(--ouro), inset 0 2px 0 0 var(--madeira); }
 .estb-comida > .estb-comida-msg { margin: 0; }
 .estb-comida > .motivo { margin: 0; }   /* a frase da comida apagada entra no fim do painel */
+/* o aviso da tela (noticeHtml: o da migração, o do páreo que largou, o da outra aba) dentro do painel da cena, na 1ª tela:
+   entre a cena e o cartão (no PC com a coluna, em cima dela). Fica fora da conta da altura da cena (baiaAltura) */
+.estb-tela > .vit > .aviso { margin: 8px 2px 6px; }
 /* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta (9,05:1; no hover, --ganho-claro: 10,4:1),
    no desenho do .btn--ouro */
 .estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
@@ -1987,11 +1994,13 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    a cena em cima e o resto embaixo, como no celular */
 .estb-st-nome { display: none; }
 @media (min-width: 1180px) {
-  .estb-tela > .vit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr;
+  /* a 1ª linha da coluna é a do aviso (vazia, sem altura, quando não há aviso) */
+  .estb-tela > .vit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto auto 1fr;
     column-gap: 16px; align-items: start; }
-  .estb-tela > .vit > .vit-palco { grid-column: 1; grid-row: 1 / span 2; }
-  .estb-tela > .vit > .estb-info { grid-column: 2; grid-row: 1; }
-  .estb-tela > .vit > .estb-verde { grid-column: 2; grid-row: 2; align-self: start; margin: 8px var(--px) 0; }
+  .estb-tela > .vit > .vit-palco { grid-column: 1; grid-row: 1 / span 3; }
+  .estb-tela > .vit > .aviso { grid-column: 2; grid-row: 1; margin: 2px 2px 8px; }
+  .estb-tela > .vit > .estb-info { grid-column: 2; grid-row: 2; }
+  .estb-tela > .vit > .estb-verde { grid-column: 2; grid-row: 3; align-self: start; margin: 8px var(--px) 0; }
   .estb-barras { grid-template-columns: minmax(0, 1fr); }
   /* a comida em 2 colunas, como no celular: em 3 (136 px), "Cenoura" e "Aveia dourada" cobrem a quantidade */
   .estb-comida-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }

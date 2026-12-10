@@ -3080,11 +3080,12 @@
     return { acao: 'vitrine', fim: 'Mostrar na cena.', atual: na, meta: '<span class="vit-na-cena"' + (na ? '' : ' hidden') + '>na cena</span>' };
   }
   // as miniaturas (só com 2 cavalos ou mais): um botão por cavalo, na ordem do estábulo, com a cabeça do cavalo num quadro
-  // parado (drawEstbMini); o mostrado com aria-current
+  // parado (drawEstbMini); o mostrado com aria-current. O nome para o leitor de tela tem o número, como a linha da lista
+  // (dois cavalos com o mesmo nome)
   function estbMinisHtml(mostrado) {
     if (state.mounts.length < 2) return '';
     return '<ul class="estb-minis" aria-label="Cavalos do estábulo">' + state.mounts.map(function (m) {
-      return '<li><button type="button" class="estb-mini" data-acao="estb-mini" data-id="' + esc(m.uid) + '" aria-label="' + esc(m.name) + '"' +
+      return '<li><button type="button" class="estb-mini" data-acao="estb-mini" data-id="' + esc(m.uid) + '" aria-label="' + esc(m.name + ' #' + uidNum(m.uid)) + '"' +
         (m.uid === mostrado.uid ? ' aria-current="true"' : '') + '><canvas class="estb-mini-cena" data-estb-mini="' + esc(m.uid) + '" aria-hidden="true"></canvas></button></li>';
     }).join('') + '</ul>';
   }
@@ -3099,14 +3100,16 @@
   }
   // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
   // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
-  // refaz: não depende do cavalo mostrado) e só leva à aba Correr
-  function vitrineHtml() {
+  // refaz: não depende do cavalo mostrado) e só leva à aba Correr. aviso: o noticeHtml() da tela, entre o palco e o
+  // [data-vit-info] (na 1ª tela: logo abaixo da cena; no PC com a coluna, em cima dela; o vitTroca também não o refaz, e
+  // o baiaAltura o deixa fora da conta da altura da cena)
+  function vitrineHtml(aviso) {
     var m = vitMostrado();
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela estb-letreiro" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
         '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + estbMinisHtml(m) +
-      '</div><div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
+      '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
@@ -3156,9 +3159,10 @@
     return true;
   }
 
-  // Aba Estábulo: a cena com o cartão do cavalo, o cartão da recompensa diária e a lista de montarias
+  // Aba Estábulo: a cena com o cartão do cavalo (e o aviso pendente, dentro do painel da cena: o Estábulo é a tela em que o
+  // jogo abre, e o aviso fica na 1ª tela), o cartão da recompensa diária e a lista de montarias
   function renderEstabulo() {
-    return '<section class="tela tela--larga estb-tela" aria-labelledby="t-estabulo">' + vitrineHtml() + noticeHtml() +
+    return '<section class="tela tela--larga estb-tela" aria-labelledby="t-estabulo">' + vitrineHtml(noticeHtml()) +
       diariaCartaoHtml() + montariasHtml() +
       '</section>';
   }
@@ -3883,8 +3887,9 @@
   //    inteiro acima da barra de abas, de 240 a 316 (o céu é o primeiro a sair: Baia.assa);
   //  - de 900 a ESTB_COLUNA px (a coluna única): a mesma conta do celular, com o fim da janela como limite (a barra de abas
   //    é a coluna da esquerda), de 240 a 400.
-  // Conta o que fica entre a cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde
-  // para baixo sem mudar a cena; a frase do motivo, dentro do cartão, entra na conta)
+  // Conta o que fica entre a cena e o verde sem o painel da comida e sem o aviso da tela (o painel aberto, a mensagem da
+  // comida e o aviso, entre a cena e o cartão, empurram o verde para baixo sem mudar a cena: um aviso nunca faz assar outra
+  // baia; a frase do motivo, dentro do cartão, entra na conta)
   var BAIA_H = [240, 316], BAIA_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
   function baiaAltura(palco, css) {
     var larg = window.innerWidth || 0, janela = window.innerHeight || 0;
@@ -3898,6 +3903,8 @@
     var a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect(), abas = document.querySelector('.app-abas');
     var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
     var abaixo = (a.bottom - p.bottom) + mg(acoes, 'Bottom') + mg(verde, 'Top') + v.height;
+    var aviso = raiz.querySelector(':scope > .aviso');   // no painel (flex, sem margens que se juntam): sai inteiro, com as margens
+    if (aviso) abaixo -= aviso.getBoundingClientRect().height + mg(aviso, 'Top') + mg(aviso, 'Bottom');
     var fim = larg < 900 && abas ? abas.getBoundingClientRect().top : janela;
     return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), lim[0], lim[1]);
   }
@@ -3949,7 +3956,8 @@
     return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = baiaRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
   }
   // o passo do aquecimento: a vitrine na tela é refeita (se a cena dela mudou), senão a baia é assada nas medidas da última
-  // vitrine. Espera as imagens do Cerrado (o aquecimento tenta de novo por ~3 s; depois, assa sem elas)
+  // vitrine. Espera as imagens do Cerrado: o aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar;
+  // a baia fica para quando a vitrine abrir ou para quando as imagens chegarem (baiaRegiaoChegou)
   function baiaPasso() {
     if (!baiaUlt || !state) return true;
     if (baiaRegiaoFalta()) return false;
@@ -9819,16 +9827,19 @@
         break;
       case 'estb-dar': {              // a comida do painel: a mesma do "Usar" da Mochila, no cavalo mostrado
         if (!state || ui.screen !== 'estabulo' || !ui.estbComida || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
-        var antesD = estbComidas(), uidD = vitMostrado().uid;
+        // outra aba gravou (persist -> adoptExternal): o Estábulo já foi desenhado com o save dela e o aviso "atualizado em
+        // outra aba", e o foco já está no título; desenhar de novo aqui apagaria o aviso (mostra uma vez)
+        var antesD = estbComidas(), uidD = vitMostrado().uid, sD = state;
+        ui.comidaMsg = null;
         comidaUsa(id, GD.ITEMS[id].aveiaMin ? null : uidD);
-        if (!state) break;
+        if (!state || state !== sD) break;
         var restoD = estbComidas();
         if (!restoD.length) ui.estbComida = false;   // a comida acabou: o painel fecha (a mensagem fica)
         rerenderKeepScroll();
         // o foco: o mesmo item; se ele acabou, o que ficou no lugar dele (o seguinte, ou o de antes); sem nenhum, o Alimentar
         var iD = Math.max(antesD.indexOf(id), 0), ordemD = [id].concat(antesD.slice(iD + 1), antesD.slice(0, iD).reverse(), restoD);
         var focoD = ordemD.filter(function (x) { return restoD.indexOf(x) >= 0; })[0];
-        if (focoD) focusAction('estb-dar', focoD); else focusAction('estb-alimentar', uidD);
+        if (focoD) focusAction('estb-dar', focoD); else focusAction('estb-alimentar', vitMostrado().uid);
         if (ui.comidaMsg) motivoVivo(ui.comidaMsg.txt);   // a região viva anuncia; o aviso fica na tela
         break;
       }
@@ -10182,17 +10193,18 @@
     if (devHooks && (SP.moldsReady || !window.__MOLDES || /[?&]semmoldes=1(&|$)/.test(window.location.search))) devHooks.soloNaCarga();   // sem moldes a esperar
     /*@dev:fim*/
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
-    // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular
-    // mudando a altura não reconstrói a tela no meio da rolagem. A partir de 900 px (sem barra de endereço que some), só a
-    // altura mudando refaz a tela com a cena do Estábulo, que tem a altura da janela (baiaAltura). A altura ignorada vira a
-    // de referência (lastH): com outra tela (também a corrida), a cena é medida de novo quando o Estábulo abre, e a próxima
-    // mudança é notada
+    // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
+    // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
+    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
+    // a altura da janela (baiaAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
+    var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
     window.addEventListener('resize', function () {
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;
