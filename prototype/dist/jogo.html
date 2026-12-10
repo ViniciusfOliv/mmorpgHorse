@@ -1896,22 +1896,28 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
 /* celular (abaixo de 900 px), a maquete aprovada: o painel da cena vai de uma borda à outra da tela (sai do recuo da página,
    --gl/--gr, sem depender do 100vw; a .app corta o que passa, overflow-x: clip) e a cena encosta no cabeçalho (sobe o
-   recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura). Embaixo
-   da cena: o cartão, a linha das ações, o painel da comida e o botão verde, com o recuo da página menos 10 px; o
-   baiaMedidas escolhe a altura da cena para o verde caber inteiro acima da barra de abas. O painel termina a altura da
-   barra de abas abaixo do verde: na 1ª tela, nada mais aparece atrás da barra */
+   recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura; os dois
+   recuos são números soltos no CSS da casca, sem propriedade para ler). Embaixo da cena: o cartão, a linha das ações, o
+   painel da comida e o botão verde, com o recuo da página menos 10 px; o baiaMedidas escolhe a altura da cena para o
+   verde caber inteiro acima da barra de abas */
 @media (max-width: 899.98px) {
   .app-conteudo > .estb-tela:first-child > .vit { margin-top: calc(-24px - var(--sat)); }
   .estb-tela > .vit { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
-    padding: 0 calc(var(--gl) - 10px) calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)) calc(var(--gr) - 10px); }
+    padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
-  .estb-cartao { margin: 2px 2px 0; padding: 4px 8px 8px; }
-  /* a 1ª linha numa linha só (o nome encolhe com reticências): o cartão tem sempre a mesma altura */
-  .estb-cartao-linha:first-child { flex-wrap: nowrap; }
+}
+/* o cartão compacto (celular e a coluna única de 900 a 1179 px): a altura dele não muda com o cavalo, e a pilha cena +
+   cartão + ações + verde fica o mais baixa possível */
+@media (max-width: 1179.98px) {
+  .estb-cartao { gap: 2px; margin: 2px 2px 0; padding: 4px 8px 8px; }
+  /* a 1ª linha numa linha só (o nome encolhe com reticências) e com a altura do "Tornar ativa" também na ativa (que mostra o
+     selo "Ativa"): o cartão tem sempre a mesma altura, e a altura da cena (baiaAltura) não muda com o cavalo mostrado */
+  .estb-cartao-linha:first-child { flex-wrap: nowrap; min-height: 48px; }
   .estb-nome { flex: 0 1 auto; overflow-wrap: normal; }
   .estb-nome-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .estb-cartao-linha:first-child > :not(.estb-nome) { flex: none; }
-  .estb-ativar.btn { min-height: 44px; margin-block: 0; padding-block: 0; }
+  /* o "Tornar ativa" com a altura mínima de botão do guia (48 px), sem a margem de cima e de baixo */
+  .estb-ativar.btn { min-height: 48px; margin-block: 0; padding-block: 0; }
   /* a linha do nível numa linha só, também com "Lendário" e Poder de 5 algarismos (a barra de XP é o que encolhe) */
   .estb-cartao-meta { flex-wrap: nowrap; column-gap: 4px; margin-bottom: 0; }
   /* os 6 status em 3 colunas de 2 (uma cor por coluna: vel/acel, man/forca, est/garra) */
@@ -1922,10 +1928,11 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   /* o verde com a altura mínima de botão do guia (48 px; o .btn--grande tem 56) */
   .estb-verde.btn { min-height: 48px; margin: 8px var(--px) 0; }
 }
-/* PC (900 px ou mais): a cena (até 580 × 400 pixels de arte) e, à direita, uma coluna com o cartão, as ações e o botão
-   verde; os status com o nome por extenso ao lado do ícone. A coluna (440 px: "sem comida" cabe no botão de 1/5 dela com
-   o --px de 2) só entra quando a cena de 240 pixels de arte (o mínimo, 480 px) cabe ao lado dela, com a barra de abas
-   da esquerda (200 px) e o recuo da página: de 1180 px para cima; mais estreito, a cena em cima e o resto embaixo */
+/* PC com a coluna (1180 px ou mais): a cena (até 580 × 400 pixels de arte, a altura da janela: baiaAltura) e, à direita,
+   uma coluna com o cartão, as ações e o botão verde; os status com o nome por extenso ao lado do ícone. A coluna (440 px:
+   "sem comida" cabe no botão de 1/5 dela com o --px de 2) só entra quando a cena de 240 pixels de arte (o mínimo, 480 px)
+   cabe ao lado dela, com a barra de abas da esquerda (200 px) e o recuo da página: de 1180 px para cima; de 900 a 1179 px,
+   a cena em cima e o resto embaixo, como no celular */
 .estb-st-nome { display: none; }
 @media (min-width: 1180px) {
   .estb-tela > .vit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr;
@@ -1934,6 +1941,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-tela > .vit > .estb-info { grid-column: 2; grid-row: 1; }
   .estb-tela > .vit > .estb-verde { grid-column: 2; grid-row: 2; align-self: start; margin: 8px var(--px) 0; }
   .estb-barras { grid-template-columns: minmax(0, 1fr); }
+  /* a comida em 2 colunas, como no celular: em 3 (136 px), "Cenoura" e "Aveia dourada" cobrem a quantidade */
+  .estb-comida-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .estb-st-nome { display: block; flex: none; width: 6.5em; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }
 }
 @media (forced-colors: active) {
@@ -24451,23 +24460,31 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
     return { W: W, H: baiaAltura(cv.parentElement, css), g: window.Baia.grade(k) };
   }
-  // A altura da cena em pixels de arte: 400 a partir de 900 px. No celular, o que sobra da 1ª tela (com a página no topo)
-  // para o "Preparar para a corrida" caber inteiro acima da barra de abas, com ESTB_FOLGA px de CSS de folga (a sombra de
-  // 4 px do botão e 4 de ar), de BAIA_H[0] a BAIA_H[1]: o céu é o primeiro a sair (Baia.assa). Conta o que fica entre a
-  // cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde para baixo sem mudar a
-  // cena; a frase do motivo, dentro do cartão, entra na conta). Lê a página já montada: só o desenho da vitrine pede, e a mesma tela dá sempre a mesma altura
-  // (o cartão e a linha das ações têm altura fixa), que o aquecimento usa (baiaUlt)
-  var BAIA_H = [240, 316], ESTB_FOLGA = 8;
+  // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
+  // página já montada (só o desenho da vitrine pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: baiaUlt):
+  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400 (abaixo de 286 a cumeeira e o chão
+  //    da frente começam a sair; de 400 a 286 só sai céu);
+  //  - celular (abaixo de 900 px): o que sobra da 1ª tela (com a página no topo) para o "Preparar para a corrida" caber
+  //    inteiro acima da barra de abas, de 240 a 316 (o céu é o primeiro a sair: Baia.assa);
+  //  - de 900 a ESTB_COLUNA px (a coluna única): a mesma conta do celular, com o fim da janela como limite (a barra de abas
+  //    é a coluna da esquerda), de 240 a 400.
+  // Conta o que fica entre a cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde
+  // para baixo sem mudar a cena; a frase do motivo, dentro do cartão, entra na conta)
+  var BAIA_H = [240, 316], BAIA_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
   function baiaAltura(palco, css) {
-    if ((window.innerWidth || 0) >= 900) return 400;
+    var larg = window.innerWidth || 0, janela = window.innerHeight || 0;
     var raiz = palco && palco.closest ? palco.closest('[data-vit]') : null;
-    var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde'), abas = document.querySelector('.app-abas');
-    if (!acoes || !verde || !(css > 0)) return BAIA_H[1];
-    var p = palco.getBoundingClientRect(), a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect();
+    var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde');
+    if (!palco || !(css > 0)) return larg >= 900 ? BAIA_H_PC[1] : BAIA_H[1];
+    var p = palco.getBoundingClientRect(), topo = p.top + (window.scrollY || 0);
+    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), BAIA_H_PC[0], BAIA_H_PC[1]);
+    var lim = larg >= 900 ? [BAIA_H[0], BAIA_H_PC[1]] : BAIA_H;
+    if (!acoes || !verde) return lim[1];
+    var a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect(), abas = document.querySelector('.app-abas');
     var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
     var abaixo = (a.bottom - p.bottom) + mg(acoes, 'Bottom') + mg(verde, 'Top') + v.height;
-    var topo = p.top + (window.scrollY || 0), fim = abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
-    return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), BAIA_H[0], BAIA_H[1]);
+    var fim = larg < 900 && abas ? abas.getBoundingClientRect().top : janela;
+    return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), lim[0], lim[1]);
   }
   // o letreiro e a plaquinha do nome (HTML, Estábulo E1) sobre a fachada, pela geometria da cena em pixels de arte a partir
   // de B.bx e B.by, como o baia.js desenha: a viga do letreiro vai de by + 70 a by + 84, com a ferradura no meio da baia
@@ -30667,16 +30684,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular
-    // mudando a altura não reconstrói a tela no meio da rolagem
-    var resizeTimer = null, lastW = window.innerWidth, lastDpr = dpr();
+    // mudando a altura não reconstrói a tela no meio da rolagem. A partir de 900 px (sem barra de endereço que some), só a
+    // altura mudando refaz a tela com a cena do Estábulo, que tem a altura da janela (baiaAltura). A altura ignorada vira a
+    // de referência (lastH): com outra tela (também a corrida), a cena é medida de novo quando o Estábulo abre, e a próxima
+    // mudança é notada
+    var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     window.addEventListener('resize', function () {
       aplicaGrade();
-      if (ui.screen === 'corrida') return;
-      if (window.innerWidth === lastW && dpr() === lastDpr) return;
+      if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
+      var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
+      if (soAltura && (window.innerWidth < 900 || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;
-        lastW = window.innerWidth; lastDpr = dpr();
+        lastW = window.innerWidth; lastH = window.innerHeight; lastDpr = dpr();
         redesenhoPassivo();
       }, 150);
     });

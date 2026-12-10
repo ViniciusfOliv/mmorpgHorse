@@ -3875,23 +3875,31 @@
     var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
     return { W: W, H: baiaAltura(cv.parentElement, css), g: window.Baia.grade(k) };
   }
-  // A altura da cena em pixels de arte: 400 a partir de 900 px. No celular, o que sobra da 1ª tela (com a página no topo)
-  // para o "Preparar para a corrida" caber inteiro acima da barra de abas, com ESTB_FOLGA px de CSS de folga (a sombra de
-  // 4 px do botão e 4 de ar), de BAIA_H[0] a BAIA_H[1]: o céu é o primeiro a sair (Baia.assa). Conta o que fica entre a
-  // cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde para baixo sem mudar a
-  // cena; a frase do motivo, dentro do cartão, entra na conta). Lê a página já montada: só o desenho da vitrine pede, e a mesma tela dá sempre a mesma altura
-  // (o cartão e a linha das ações têm altura fixa), que o aquecimento usa (baiaUlt)
-  var BAIA_H = [240, 316], ESTB_FOLGA = 8;
+  // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
+  // página já montada (só o desenho da vitrine pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: baiaUlt):
+  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400 (abaixo de 286 a cumeeira e o chão
+  //    da frente começam a sair; de 400 a 286 só sai céu);
+  //  - celular (abaixo de 900 px): o que sobra da 1ª tela (com a página no topo) para o "Preparar para a corrida" caber
+  //    inteiro acima da barra de abas, de 240 a 316 (o céu é o primeiro a sair: Baia.assa);
+  //  - de 900 a ESTB_COLUNA px (a coluna única): a mesma conta do celular, com o fim da janela como limite (a barra de abas
+  //    é a coluna da esquerda), de 240 a 400.
+  // Conta o que fica entre a cena e o verde sem o painel da comida (o painel aberto e a mensagem da comida empurram o verde
+  // para baixo sem mudar a cena; a frase do motivo, dentro do cartão, entra na conta)
+  var BAIA_H = [240, 316], BAIA_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
   function baiaAltura(palco, css) {
-    if ((window.innerWidth || 0) >= 900) return 400;
+    var larg = window.innerWidth || 0, janela = window.innerHeight || 0;
     var raiz = palco && palco.closest ? palco.closest('[data-vit]') : null;
-    var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde'), abas = document.querySelector('.app-abas');
-    if (!acoes || !verde || !(css > 0)) return BAIA_H[1];
-    var p = palco.getBoundingClientRect(), a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect();
+    var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde');
+    if (!palco || !(css > 0)) return larg >= 900 ? BAIA_H_PC[1] : BAIA_H[1];
+    var p = palco.getBoundingClientRect(), topo = p.top + (window.scrollY || 0);
+    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), BAIA_H_PC[0], BAIA_H_PC[1]);
+    var lim = larg >= 900 ? [BAIA_H[0], BAIA_H_PC[1]] : BAIA_H;
+    if (!acoes || !verde) return lim[1];
+    var a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect(), abas = document.querySelector('.app-abas');
     var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
     var abaixo = (a.bottom - p.bottom) + mg(acoes, 'Bottom') + mg(verde, 'Top') + v.height;
-    var topo = p.top + (window.scrollY || 0), fim = abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
-    return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), BAIA_H[0], BAIA_H[1]);
+    var fim = larg < 900 && abas ? abas.getBoundingClientRect().top : janela;
+    return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), lim[0], lim[1]);
   }
   // o letreiro e a plaquinha do nome (HTML, Estábulo E1) sobre a fachada, pela geometria da cena em pixels de arte a partir
   // de B.bx e B.by, como o baia.js desenha: a viga do letreiro vai de by + 70 a by + 84, com a ferradura no meio da baia
@@ -10175,16 +10183,20 @@
     /*@dev:fim*/
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular
-    // mudando a altura não reconstrói a tela no meio da rolagem
-    var resizeTimer = null, lastW = window.innerWidth, lastDpr = dpr();
+    // mudando a altura não reconstrói a tela no meio da rolagem. A partir de 900 px (sem barra de endereço que some), só a
+    // altura mudando refaz a tela com a cena do Estábulo, que tem a altura da janela (baiaAltura). A altura ignorada vira a
+    // de referência (lastH): com outra tela (também a corrida), a cena é medida de novo quando o Estábulo abre, e a próxima
+    // mudança é notada
+    var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     window.addEventListener('resize', function () {
       aplicaGrade();
-      if (ui.screen === 'corrida') return;
-      if (window.innerWidth === lastW && dpr() === lastDpr) return;
+      if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
+      var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
+      if (soAltura && (window.innerWidth < 900 || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;
-        lastW = window.innerWidth; lastDpr = dpr();
+        lastW = window.innerWidth; lastH = window.innerHeight; lastDpr = dpr();
         redesenhoPassivo();
       }, 150);
     });

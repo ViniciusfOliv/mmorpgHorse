@@ -1948,22 +1948,28 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
 /* celular (abaixo de 900 px), a maquete aprovada: o painel da cena vai de uma borda à outra da tela (sai do recuo da página,
    --gl/--gr, sem depender do 100vw; a .app corta o que passa, overflow-x: clip) e a cena encosta no cabeçalho (sobe o
-   recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura). Embaixo
-   da cena: o cartão, a linha das ações, o painel da comida e o botão verde, com o recuo da página menos 10 px; o
-   baiaMedidas escolhe a altura da cena para o verde caber inteiro acima da barra de abas. O painel termina a altura da
-   barra de abas abaixo do verde: na 1ª tela, nada mais aparece atrás da barra */
+   recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura; os dois
+   recuos são números soltos no CSS da casca, sem propriedade para ler). Embaixo da cena: o cartão, a linha das ações, o
+   painel da comida e o botão verde, com o recuo da página menos 10 px; o baiaMedidas escolhe a altura da cena para o
+   verde caber inteiro acima da barra de abas */
 @media (max-width: 899.98px) {
   .app-conteudo > .estb-tela:first-child > .vit { margin-top: calc(-24px - var(--sat)); }
   .estb-tela > .vit { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
-    padding: 0 calc(var(--gl) - 10px) calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)) calc(var(--gr) - 10px); }
+    padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
-  .estb-cartao { margin: 2px 2px 0; padding: 4px 8px 8px; }
-  /* a 1ª linha numa linha só (o nome encolhe com reticências): o cartão tem sempre a mesma altura */
-  .estb-cartao-linha:first-child { flex-wrap: nowrap; }
+}
+/* o cartão compacto (celular e a coluna única de 900 a 1179 px): a altura dele não muda com o cavalo, e a pilha cena +
+   cartão + ações + verde fica o mais baixa possível */
+@media (max-width: 1179.98px) {
+  .estb-cartao { gap: 2px; margin: 2px 2px 0; padding: 4px 8px 8px; }
+  /* a 1ª linha numa linha só (o nome encolhe com reticências) e com a altura do "Tornar ativa" também na ativa (que mostra o
+     selo "Ativa"): o cartão tem sempre a mesma altura, e a altura da cena (baiaAltura) não muda com o cavalo mostrado */
+  .estb-cartao-linha:first-child { flex-wrap: nowrap; min-height: 48px; }
   .estb-nome { flex: 0 1 auto; overflow-wrap: normal; }
   .estb-nome-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .estb-cartao-linha:first-child > :not(.estb-nome) { flex: none; }
-  .estb-ativar.btn { min-height: 44px; margin-block: 0; padding-block: 0; }
+  /* o "Tornar ativa" com a altura mínima de botão do guia (48 px), sem a margem de cima e de baixo */
+  .estb-ativar.btn { min-height: 48px; margin-block: 0; padding-block: 0; }
   /* a linha do nível numa linha só, também com "Lendário" e Poder de 5 algarismos (a barra de XP é o que encolhe) */
   .estb-cartao-meta { flex-wrap: nowrap; column-gap: 4px; margin-bottom: 0; }
   /* os 6 status em 3 colunas de 2 (uma cor por coluna: vel/acel, man/forca, est/garra) */
@@ -1974,10 +1980,11 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   /* o verde com a altura mínima de botão do guia (48 px; o .btn--grande tem 56) */
   .estb-verde.btn { min-height: 48px; margin: 8px var(--px) 0; }
 }
-/* PC (900 px ou mais): a cena (até 580 × 400 pixels de arte) e, à direita, uma coluna com o cartão, as ações e o botão
-   verde; os status com o nome por extenso ao lado do ícone. A coluna (440 px: "sem comida" cabe no botão de 1/5 dela com
-   o --px de 2) só entra quando a cena de 240 pixels de arte (o mínimo, 480 px) cabe ao lado dela, com a barra de abas
-   da esquerda (200 px) e o recuo da página: de 1180 px para cima; mais estreito, a cena em cima e o resto embaixo */
+/* PC com a coluna (1180 px ou mais): a cena (até 580 × 400 pixels de arte, a altura da janela: baiaAltura) e, à direita,
+   uma coluna com o cartão, as ações e o botão verde; os status com o nome por extenso ao lado do ícone. A coluna (440 px:
+   "sem comida" cabe no botão de 1/5 dela com o --px de 2) só entra quando a cena de 240 pixels de arte (o mínimo, 480 px)
+   cabe ao lado dela, com a barra de abas da esquerda (200 px) e o recuo da página: de 1180 px para cima; de 900 a 1179 px,
+   a cena em cima e o resto embaixo, como no celular */
 .estb-st-nome { display: none; }
 @media (min-width: 1180px) {
   .estb-tela > .vit { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr;
@@ -1986,6 +1993,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-tela > .vit > .estb-info { grid-column: 2; grid-row: 1; }
   .estb-tela > .vit > .estb-verde { grid-column: 2; grid-row: 2; align-self: start; margin: 8px var(--px) 0; }
   .estb-barras { grid-template-columns: minmax(0, 1fr); }
+  /* a comida em 2 colunas, como no celular: em 3 (136 px), "Cenoura" e "Aveia dourada" cobrem a quantidade */
+  .estb-comida-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .estb-st-nome { display: block; flex: none; width: 6.5em; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }
 }
 @media (forced-colors: active) {

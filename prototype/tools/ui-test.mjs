@@ -249,18 +249,20 @@ async function ginComeca(page) {
 // Estábulo E1 (2026-12-10, spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §2): a vitrine virou a baia
 // (cena de 240 a 316 pixels de arte de altura, borda a borda), com o cartão, a linha das ações e o "Preparar para a
 // corrida" embaixo. Medido a 360 × 780 @2 com a diária resgatada (preview.html): a página de 3 cavalos foi de 1.434
-// (79e30fcf) para 1.642 e a de 6 de 1.991 para 2.199, +208 nas duas; 39 disso são da lista (o título "Suas montarias"
-// que entrou na caixa: 620 → 659 e 1.177 → 1.216, ver ESTABULO_96) e 169 da vitrine: de 469 para 638.
-const CENA_ESTABULO = 469 + 169
+// (79e30fcf) para 1.579 e a de 6 de 1.991 para 2.136, +145 nas duas; 39 disso são da lista (o título "Suas montarias"
+// que entrou na caixa: 620 → 659 e 1.177 → 1.216, ver LISTA_TITULO) e 106 da vitrine: de 469 para 575.
+const CENA_ESTABULO = 469 + 106
 // Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde): o
 // retrato pequeno da linha passou de 64 × 56 para 96 × 92 pixels de arte (o cavalo 1:1 inteiro), e cada linha da lista, a
 // 360×780, de 108 para 162–173 px (o retrato mais largo também quebra mais o texto): a lista de 3 cavalos foi de 447 para 620 px
 // e a de 6 de 835 para 1.177; com a vitrine 2× (8 px mais baixa a 360), a página de 3 cavalos com a diária resgatada foi de
 // 1.245 para 1.410 (+165) e a de 6 de 1.633 para 1.966 (+333). Pelagens genéticas (f334037f, decisão do Vinicius de
 // 2026-12-07): a placa da vitrine ganhou a linha da pelagem, +24. Os limites de altura do Estábulo ganham essa parcela, por
-// número de cavalos do save (a folga de cada limite fica a de antes). Estábulo E1 (2026-12-10): a caixa da lista ganhou
-// o título "Suas montarias" (h2 de 27 px + 12 de espaço), +39 com 3 e com 6 cavalos (medido como em CENA_ESTABULO)
-const ESTABULO_96 = { 3: 165 + 24 + 39, 6: 333 + 24 + 39 }
+// número de cavalos do save (a folga de cada limite fica a de antes)
+const ESTABULO_96 = { 3: 165 + 24, 6: 333 + 24 }
+// Estábulo E1 (2026-12-10): a caixa da lista ganhou o título "Suas montarias" (h2 de 27 px + 12 de espaço), +39 com 3 e
+// com 6 cavalos (medido como em CENA_ESTABULO: a lista foi de 620 para 659 e de 1.177 para 1.216)
+const LISTA_TITULO = 39
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
 const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
@@ -11475,13 +11477,13 @@ try {
     // 2026-11-22, etapa 4: os ícones 1:1 na grade (o de elemento passa de 16 px de CSS a 16 × --px): +14 na lista de 6
     // lote 96 (e88e70ff): o retrato pequeno de 96 × 92 (ver ESTABULO_96); eram 447 e 835
     // Estábulo E1 (2026-12-10): o título "Suas montarias" na caixa, +39 (ver ESTABULO_96); eram 620 e 1.177
-    const LISTA_ANTES = { 3: 620 + 39, 6: 1177 + 39 }
+    const LISTA_ANTES = { 3: 620 + LISTA_TITULO, 6: 1177 + LISTA_TITULO }
     const v7 = (save, diaria) => Object.assign({}, save, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, diaria, itemCounter: 0,
       lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null } })
     // [nome, diária do save (null: o save da v6, que migra no dia 1), o dia "N / 7" esperado]
     const DIAS = [['dia 1', null, 1], ['dia 6', { prox: 5, ciclos: 0, ultimo: null }, 6], ['dia 7', { prox: 6, ciclos: 0, ultimo: null }, 7],
       ['dia 7 do 4º calendário', { prox: 6, ciclos: 3, ultimo: null }, 7]]
-    for (const [n, save, comPremio, resgatada] of [[3, SAVE_3A, 926 + CENA_ESTABULO + ESTABULO_96[3], 856 + CENA_ESTABULO + ESTABULO_96[3]], [6, SAVE_3B_6, 1299 + CENA_ESTABULO + ESTABULO_96[6], 1229 + CENA_ESTABULO + ESTABULO_96[6]]]) {   // + as linhas mais altas do retrato pequeno (etapa 1b)   // 6: +15 px da lista com a Galmuri (761 − 748; 2026-11-21)
+    for (const [n, save, comPremio, resgatada] of [[3, SAVE_3A, 926 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO, 856 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO], [6, SAVE_3B_6, 1299 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO, 1229 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO]]) {   // + as linhas mais altas do retrato pequeno (etapa 1b)   // 6: +15 px da lista com a Galmuri (761 − 748; 2026-11-21)
       for (const [dia, diaria, k] of DIAS) {
         const tag = `${n} cavalos, ${dia}`
         const p = await newPage(browser, { width: 360, height: 780 }, `${label}-${n}`, comSave(diaria ? v7(save, diaria) : save))
@@ -11731,7 +11733,7 @@ try {
         // 3b §2: o Estábulo em lista de linhas cabia numa tela (780); o cartão da diária de uma linha mede 40 px e custa 64 px de
         // altura ao Estábulo, com o espaço até a lista (medido com 6 cavalos: 1.012 antes do cartão, 1.076 com ele; spec de itens §8)
         if (!(await pg.locator('#tela .diaria--linha').count())) problems.push('acabamento: o Estábulo não abriu com a diária resgatada (cartão de uma linha)')
-        if (aEst > 820 + CENA_ESTABULO + ESTABULO_96[3]) problems.push(`acabamento: Estábulo com ${aEst}px (limite ${820 + CENA_ESTABULO + ESTABULO_96[3]} com a diária resgatada: 820 da spec de itens §8 + a cena da etapa 6 + o retrato do lote 96; antes da 3a ${ALTURA_ANTES_3A.estabulo})`)
+        if (aEst > 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO) problems.push(`acabamento: Estábulo com ${aEst}px (limite ${820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO} com a diária resgatada: 820 da spec de itens §8 + a cena da etapa 6 + o retrato do lote 96; antes da 3a ${ALTURA_ANTES_3A.estabulo})`)
         await semBorderImage(pg, 'estabulo')
         // painel, saldo e título com as peças; molduras do painel, do destaque (montaria ativa), do saldo e do retrato
         await pecasNoLugar(pg, 'estabulo', ['.caixa', '.saldo', 'h1.titulo--tela', '.montaria--ativa'])
@@ -12660,7 +12662,7 @@ try {
       const p3 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo3', comSaveResgatada(SAVE_3A))
       try {
         await p3.waitForSelector('#t-estabulo')
-        await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO + ESTABULO_96[3])
+        await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO)
         // V5: tocar na 2ª linha leva aquele cavalo para a cena (sem sair do Estábulo); o nome dele no cartão de madeira
         // (Estábulo E1; na V5, o "Ver ficha") abre a ficha; "Voltar" devolve o foco ao nome (antes da V5 a linha abria a
         // ficha direto e o foco voltava para ela)
@@ -12688,7 +12690,7 @@ try {
         await focoNaLinha(p3, 'm3', '3 cavalos, Voltar depois de ativar a m3')
         const ordem = (await linhasDe(p3)).map((l) => l.id)
         if (JSON.stringify(ordem) !== '["m1","m2","m3"]') problems.push(`${label}: depois de trocar a ativa, as linhas ficaram na ordem ${JSON.stringify(ordem)} (esperado m1, m2, m3)`)
-        await confereLista(p3, '3 cavalos, m3 ativa', 820 + CENA_ESTABULO + ESTABULO_96[3])
+        await confereLista(p3, '3 cavalos, m3 ativa', 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO)
       } catch (e) {
         problems.push(`${label}-estabulo3: ${e.message}`)
       } finally {
@@ -12701,7 +12703,7 @@ try {
       const p6 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo6', comSaveResgatada(SAVE_3B_6))
       try {
         await p6.waitForSelector('#t-estabulo')
-        await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO + ESTABULO_96[6])   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto; + o lote 96
+        await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO)   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto; + o lote 96
         await fichaDe(p6, 'm6')
         await p6.waitForSelector('#t-montaria')
         await p6.locator('[data-acao="montaria-voltar"]').click()
@@ -14428,7 +14430,8 @@ try {
           const regiao = {}
           for (const n of ['nuvens', 'horizonte', 'meio']) { const im = new Image(); im.src = cam[n]; await im.decode(); regiao[n] = im }
           const out = []
-          for (const [W, H] of [[270, 316], [240, 316], [580, 400]]) for (const g of [1, 2]) for (const reg of [null, regiao]) {
+          // (240 × 240 com o corte de 8 do chão e 270 × 288: os tamanhos do celular a 360 × 780 @2 e @3)
+          for (const [W, H] of [[270, 316], [240, 316], [580, 400], [240, 240], [270, 288]]) for (const g of [1, 2]) for (const reg of [null, regiao]) {
             const B = Baia.assa({ W, H, g, regiao: reg }), c = B.cavalo, F = B.fundo, d = F.getContext('2d').getImageData(0, 0, F.width, F.height).data
             let n = 0, ex = null
             for (let y = (c.base - c.h) * g; y < (c.base + c.pe) * g; y++) for (let x = (c.cx - c.w / 2) * g; x < (c.cx + c.w / 2) * g; x++) {
@@ -14458,11 +14461,12 @@ try {
         for (const m of mem) if (m.mb > 16) problems.push(`${label}: ${m.caso} com ${m.mb} MB de imagem (teto 16 MB, guia §9)`)
         // custo de um quadro (guia §9: <= 2 ms de JS; teto 2 × REGUA_FATOR, como as outras réguas de quadro): a mediana de
         // 40 quadros apresentados, uma chamada do Baia.cena por requestAnimationFrame (como o jogo chama), medindo só a
-        // chamada, com um cavalo de verdade (um bloco de 96 × 96 de arte dentro do vão B.cavalo), nos dois casos reais do celular.
+        // chamada, com um cavalo de verdade (um bloco de 96 × 96 de arte dentro do vão B.cavalo), nos casos do celular (os de
+        // antes e os tamanhos que o celular usa a 360 × 780: 270 × 288 @3 e 240 × 240 @2).
         // A tela fica à vista (fixa no canto), para o quadro ser pintado de verdade. Bloco em série (EM_SERIE).
         const custo = await pg.evaluate(async () => {
           const out = []
-          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3]]) {
+          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3], [270, 288, 2, 4], [240, 240, 1, 3]]) {
             const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
             cv.width = W * k; cv.height = H * k
             cv.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${W * k / devicePixelRatio}px;height:${H * k / devicePixelRatio}px`
@@ -14496,7 +14500,7 @@ try {
         // mais que 3× as camadas sozinhas: mediana(A) <= 3 × mediana(B). (Com destination-over no quadro inteiro, ~4×.)
         const razao = await pg.evaluate(async () => {
           const out = []
-          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3]]) {
+          for (const [W, H, g, k] of [[270, 316, 2, 4], [240, 280, 1, 3], [270, 288, 2, 4], [240, 240, 1, 3]]) {
             const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
             cv.width = W * k; cv.height = H * k
             cv.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${W * k / devicePixelRatio}px;height:${H * k / devicePixelRatio}px`
@@ -14935,21 +14939,33 @@ try {
   }
 
   // Estábulo E1 (spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §2): as metas da 1ª tela do Estábulo no
-  // celular (360 × 780) e o PC. 1. no máximo 30 palavras à vista (o método da auditoria, palavrasNaTela); 2. o "Preparar
-  // para a corrida" inteiro acima da barra de abas, sem rolar; 3. alvos de 44 × 44; 4. contraste do texto contra a placa
-  // sólida dele; 5. ícones carregados; 6. no PC, o cartão, as ações e o verde numa coluna à direita da cena; 7. numa tela
-  // baixa, a cena no mínimo (240) e a página rolando sem nada cortado nem sobreposto. E a linha das ações: nenhum rótulo ou
-  // estado passa do botão, e a altura dela é a mesma com qualquer estado (com e sem comida)
+  // celular (360 × 780) e o PC. 1. no máximo 30 palavras à vista (palavrasNaTela); 2. o "Preparar para a corrida" inteiro
+  // acima da barra de abas, sem rolar, e logo depois dele o resto da página (sem faixa vazia); 3. alvos de 44 × 44 (e os
+  // .btn com os 48 de altura do guia); 4. contraste do texto contra a placa sólida dele; 5. ícones carregados; 6. no PC (de
+  // 1180 px), o cartão, as ações e o verde numa coluna à direita da cena, e a cena inteira na janela (de 286 a 400 de
+  // altura, também depois de mudar só a altura da janela); de 900 a 1179 px, tudo em coluna como no celular, a cena com o
+  // que sobra (240 a 400); 7. numa tela baixa, a cena no mínimo (240) e a página rolando sem nada cortado nem sobreposto. E
+  // a linha das ações: nenhum rótulo ou estado passa do botão, e a altura dela é a mesma com qualquer estado (com e sem
+  // comida), no celular e no PC
   if (quer('estabulo-metas')) {
     const label = 'estabulo-metas'
     const SAVE_METAS = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: {} })   // sem comida: "sem comida", o pior caso da linha
-    // palavrasNaTela, o método da auditoria (calibrado no jogo de antes, 79e30fcf, a 360 × 780 @3 com um cavalo inicial:
-    // 37,1 a 37,3 palavras, a auditoria contou 38): os nós de texto (TreeWalker), fora os que têm um ancestral com display
-    // none, visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra
-    // (números não contam); cada uma vale a fração da área dos retângulos do nó que fica dentro da janela (o cabeçalho e a
-    // barra de abas contam, e também o que fica atrás deles)
+    // palavrasNaTela, o método da auditoria: os nós de texto (TreeWalker), fora os que têm um ancestral com display none,
+    // visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra (números
+    // não contam). Duas contas: a literal (total, só informação) vale cada palavra pela fração da área dos retângulos do nó
+    // que fica dentro da janela, também o que fica ATRÁS das barras fixas; a que o jogador vê (visivel, a que vale o
+    // limite) tira dessa área a parte coberta pelas barras fixas opacas (o cabeçalho .app-topo e, abaixo de 900 px, a barra
+    // de abas .app-abas): o texto escondido atrás delas não está na 1ª tela (a conta do plano, 5 + 2 + 1 + 6 + 5 + 7 + 4 =
+    // 30, não tem nada abaixo do verde); o texto das próprias barras conta inteiro. No jogo de antes (79e30fcf, a 360 × 780
+    // @3, sem save, depois de escolher o cavalo inicial; a auditoria contou 38): a literal dá 37,1 (Brasa), 37,3 (Maré) e
+    // 36,3 (Ipê); a que o jogador vê, 34, 34 e 33 (o nome, "Ativa" e "na cena" da 1ª linha da lista ficavam atrás da barra
+    // de abas). Os dois números vão para as notas (palavras, palavrasLiteral). Um nome de cavalo de duas palavras
+    // ("Tempestade Negra") soma 2 (no cartão e na plaquinha): é dado do jogador, fora da conta do plano
     const palavrasNaTela = (p) => p.evaluate(() => {
       const W = innerWidth, H = innerHeight, oculto = new Map()
+      const barras = [document.querySelector('.app-topo')].concat(innerWidth < 900 ? [document.querySelector('.app-abas')] : []).filter(Boolean)
+      const caixaBarras = barras.map((b) => b.getBoundingClientRect())
+      const corte = (r, c) => Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left)) * Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))
       const some = (el) => {
         for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
           if (!oculto.has(e)) {
@@ -14961,22 +14977,27 @@ try {
         return false
       }
       const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
-      let n, total = 0
+      let n, total = 0, visivel = 0
+      const janela = { left: 0, top: 0, right: W, bottom: H }
       while ((n = tw.nextNode())) {
         const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
         if (!ps.length || some(n.parentElement)) continue
+        const naBarra = barras.some((b) => b.contains(n))
         const rg = document.createRange()
         rg.selectNodeContents(n)
-        let area = 0, dentro = 0
+        let area = 0, dentro = 0, visto = 0
         for (const r of rg.getClientRects()) {
           area += r.width * r.height
-          dentro += Math.max(0, Math.min(r.right, W) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, H) - Math.max(r.top, 0))
+          const d = corte(r, janela)
+          dentro += d
+          visto += naBarra ? d : Math.max(0, d - caixaBarras.reduce((s, c) => s + corte(r, c), 0))
         }
         if (!area || !dentro) continue
         total += ps.length * dentro / area
-        lista.push(ps.join(' '))
+        visivel += ps.length * visto / area
+        lista.push(ps.join(' ') + (visto < dentro - 0.5 ? ' (atrás da barra)' : ''))
       }
-      return { total: Math.round(total * 100) / 100, lista }
+      return { total: Math.round(total * 100) / 100, visivel: Math.round(visivel * 100) / 100, lista }
     })
     // a 1ª tela: o verde e a barra de abas, a rolagem, os botões visíveis do [data-vit] (e o verde) e o tamanho da cena
     const tela1 = (p) => p.evaluate(() => {
@@ -14985,8 +15006,8 @@ try {
       const visivel = (e) => { const cs = getComputedStyle(e), b = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
       return {
         scrollY: window.scrollY, docH: document.documentElement.scrollHeight, winH: innerHeight, arte: cv && cv.getAttribute('data-arte'),
-        verde: v && r(v), abas: ab && r(ab), cena: cv && r(cv),
-        botoes: vit ? [...vit.querySelectorAll('button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('estb-')) || b.className, acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) })) : []
+        verde: v && r(v), abas: ab && r(ab), cena: cv && r(cv), prox: vit && vit.nextElementSibling ? r(vit.nextElementSibling) : null,
+        botoes: vit ? [...vit.querySelectorAll('button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('estb-')) || b.className, btn: b.classList.contains('btn'), acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) })) : []
       }
     })
     // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
@@ -15036,6 +15057,22 @@ try {
     const vaiAba = async (p, aba, h1) => { await p.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await p.waitForSelector('#' + h1) }
     const reabre = async (p) => { await vaiAba(p, 'correr', 't-correr'); await vaiAba(p, 'estabulo', 't-estabulo'); await p.waitForSelector('#tela canvas[data-vitrine][data-uid]') }
     const foto = (p, nome) => (process.env.SHOTS_DIR ? p.screenshot({ path: join(SHOTS, nome) }) : null)   // só na pasta temporária
+    // o recuo de baixo do painel da cena (10) + o espaço entre os blocos da tela (16) + folga de arredondamento
+    const ESPACO_DEPOIS_VERDE = 32
+    // alvos de 44 × 44; os botões .btn ("Tornar ativa", o verde) com a altura mínima de botão do guia (48 px, guia §7)
+    const confereAlvos = (botoes, t) => {
+      for (const b of botoes) {
+        if (b.w < 44 || b.h < 44) problems.push(`${t}: ${b.q}${b.acao ? '[' + b.acao + ']' : ''} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+        if (b.btn && b.h < 48 - 0.01) problems.push(`${t}: o botão .${b.q} com ${b.h.toFixed(1)} px de altura (mínimo do guia: 48)`)
+      }
+    }
+    // a linha das ações sem nada passando do botão e com os 5 botões da mesma altura
+    const confereLinha = async (p, t, nome) => {
+      const l = await linha(p)
+      for (const b of l.bs) if (b.sai) problems.push(`${t}: com ${nome}, o texto de ${b.acao} ("${b.rot}", "${b.vis}") passa do botão`)
+      if (l.bs.some((b) => Math.abs(b.h - l.h) > 0.5)) problems.push(`${t}: com ${nome}, botões de alturas diferentes ${JSON.stringify(l.bs.map((b) => b.h))}`)
+      return l
+    }
     // o m2 na cena, já parado (a entrada do cartão e da cena anima: mede depois dela)
     const mostraM2 = async (p) => {
       await p.locator('#tela .estb-mini[data-id="m2"]').click()
@@ -15056,16 +15093,20 @@ try {
           await pg.evaluate(() => window.scrollTo(0, 0))
           // 1. palavras
           const pal = await palavrasNaTela(pg)
-          notes[t] = { palavras: pal.total }
-          if (d === 3 && !(pal.total <= 30)) problems.push(`${t}: ${pal.total} palavras na 1ª tela (máximo 30): ${JSON.stringify(pal.lista)}`)
+          notes[t] = { palavras: pal.visivel, palavrasLiteral: pal.total }
+          if (!(pal.visivel <= 30)) problems.push(`${t}: ${pal.visivel} palavras à vista na 1ª tela (máximo 30; ${pal.total} contando o que fica atrás das barras): ${JSON.stringify(pal.lista)}`)
           // 2. o verde inteiro acima da barra de abas, sem rolar
           const a = await tela1(pg)
           notes[t].verde = a.verde && [a.verde.t, a.verde.b]; notes[t].abas = a.abas && a.abas.t; notes[t].arte = a.arte
           if (a.scrollY !== 0 || !a.verde || !a.abas || a.verde.b > a.abas.t) problems.push(`${t}: o "Preparar para a corrida" vai de ${a.verde && a.verde.t.toFixed(1)} a ${a.verde && a.verde.b.toFixed(1)} px e a barra de abas começa em ${a.abas && a.abas.t.toFixed(1)} (rolagem ${a.scrollY}; esperado o verde inteiro acima da barra, sem rolar)`)
           const H = Number(((a.arte || '').match(/^\d+x(\d+) /) || [])[1])
           if (!(H >= 240 && H <= 316)) problems.push(`${t}: a cena saiu com ${a.arte} (esperado de 240 a 316 pixels de arte de altura)`)
+          // 2'. sem faixa vazia: o que vem depois do painel da cena (a recompensa do dia) começa logo abaixo do verde (o recuo
+          // do painel e o espaço entre os blocos da tela)
+          notes[t].depoisDoVerde = a.prox && +(a.prox.t - a.verde.b).toFixed(1)
+          if (!a.prox || a.prox.t - a.verde.b > ESPACO_DEPOIS_VERDE) problems.push(`${t}: ${a.prox && (a.prox.t - a.verde.b).toFixed(1)} px entre o verde e o bloco seguinte (máximo ${ESPACO_DEPOIS_VERDE}: sem faixa vazia)`)
           // 3. alvos: todo botão visível do [data-vit] (o nome, o "Tornar ativa", as miniaturas, as ações, o verde)
-          for (const b of a.botoes) if (b.w < 44 || b.h < 44) problems.push(`${t}: ${b.q}${b.acao ? '[' + b.acao + ']' : ''} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+          confereAlvos(a.botoes, t)
           const tem = (q) => a.botoes.filter((b) => b.q === q).length
           const espera = caso === 'novo' ? { 'estb-nome': 1, 'estb-acao': 5, 'estb-verde': 1 } : { 'estb-nome': 1, 'estb-ativar': 1, 'estb-mini': 3, 'estb-acao': 5, 'estb-verde': 1 }
           for (const [q, n] of Object.entries(espera)) if (tem(q) !== n) problems.push(`${t}: ${tem(q)} botões .${q} visíveis conferidos (esperado ${n})`)
@@ -15083,10 +15124,8 @@ try {
           if (caso === 'm2') {
             const alturas = {}
             const confere = async (nome) => {
-              const l = await linha(pg)
+              const l = await confereLinha(pg, t, nome)
               alturas[nome] = l.h
-              for (const b of l.bs) if (b.sai) problems.push(`${t}: com ${nome}, o texto de ${b.acao} ("${b.rot}", "${b.vis}") passa do botão`)
-              if (l.bs.some((b) => Math.abs(b.h - l.h) > 0.5)) problems.push(`${t}: com ${nome}, botões de alturas diferentes ${JSON.stringify(l.bs.map((b) => b.h))}`)
               return l
             }
             const de = (l, acao) => l.bs.find((b) => b.acao === acao) || {}
@@ -15131,26 +15170,91 @@ try {
         await pg.context().close()
       }
     }
-    // 6. 1280 × 800 @1: a coluna da direita (cartão, ações, verde) ao lado da cena, sem sobrepor; nada passa da largura
-    {
-      const t = `${label} 1280x800@1`
-      const pg = await newPage(browser, { width: 1280, height: 800 }, t, { deviceScaleFactor: 1, ...comSave(SAVE_METAS) })
+    // 6. o PC: de 1180 px, a coluna da direita (cartão, ações, verde) ao lado da cena, sem sobrepor, e a cena inteira na
+    // janela (de 286 a 400 de altura: só o céu sai); de 900 a 1179 px, tudo em coluna como no celular (a cena com o que
+    // sobra, de 240 a 400, e o fim da janela como limite). Nada passa da largura, nada se cobre, alvos de 44, a linha das
+    // ações sem nada passando do botão (com "sem comida"). A 1280 × 800, mudar só a altura da janela refaz a cena
+    const lePC = (p) => p.evaluate(() => {
+      const q = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
+      return { cena: q('canvas.vit-cena'), cartao: q('.estb-cartao'), acoes: q('.estb-acoes'), verde: q('.estb-verde'), arte: document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte'),
+        docW: document.documentElement.scrollWidth, winW: innerWidth, winH: innerHeight, nomes: [...document.querySelectorAll('#tela .estb-st-nome')].filter((e) => getComputedStyle(e).display !== 'none').length }
+    })
+    const alturaArte = (arte) => Number(((arte || '').match(/^\d+x(\d+) /) || [])[1])
+    for (const [w, h, coluna] of [[1280, 800, true], [1366, 768, true], [1180, 800, true], [1024, 768, false]]) {
+      const t = `${label} ${w}x${h}@1`
+      const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: 1, ...comSave(SAVE_METAS) })
       try {
         await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
-        const r = await pg.evaluate(() => {
-          const q = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
-          return { cena: q('canvas.vit-cena'), cartao: q('.estb-cartao'), acoes: q('.estb-acoes'), verde: q('.estb-verde'), arte: document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte'),
-            docW: document.documentElement.scrollWidth, winW: innerWidth, nomes: [...document.querySelectorAll('#tela .estb-st-nome')].filter((e) => getComputedStyle(e).display !== 'none').length }
-        })
-        notes[t] = r
+        await mostraM2(pg)
+        await pg.evaluate(() => window.scrollTo(0, 0))
+        const r = await lePC(pg), a = await tela1(pg)
+        const H = alturaArte(r.arte)
+        notes[t] = { arte: r.arte, cena: r.cena, cartao: r.cartao, verde: r.verde }
         const { cena, cartao, acoes, verde } = r
-        if (!cena || !cartao || !(cartao.l >= cena.r) || cartao.t >= cena.b) problems.push(`${t}: o cartão ${JSON.stringify(cartao)} não fica à direita da cena ${JSON.stringify(cena)} (esperado ao lado dela, sem sobrepor)`)
-        for (const [n, x] of [['as ações', acoes], ['o verde', verde]]) if (!x || Math.abs(x.l - cartao.l) > 2 || Math.abs(x.r - cartao.r) > 4 || x.t < cartao.b || x.l < cena.r) problems.push(`${t}: ${n} ${JSON.stringify(x)} fora da coluna do cartão ${JSON.stringify(cartao)}`)
-        if (!/ z2$/.test(r.arte) || !/x400 /.test(r.arte)) problems.push(`${t}: a cena saiu ${r.arte} (esperado 400 de altura na grade 2)`)
-        if (r.nomes !== 6) problems.push(`${t}: ${r.nomes} nomes de status por extenso (esperado 6 no PC)`)
+        if (cena.b > r.winH + 0.5) problems.push(`${t}: a cena vai até ${cena.b} px, abaixo da janela (${r.winH})`)
+        if (coluna) {
+          if (!(H >= 286 && H <= 400)) problems.push(`${t}: a cena saiu ${r.arte} (esperado de 286 a 400 de altura: a cumeeira e o chão inteiros)`)
+          if (!cena || !cartao || !(cartao.l >= cena.r) || cartao.t >= cena.b) problems.push(`${t}: o cartão ${JSON.stringify(cartao)} não fica à direita da cena ${JSON.stringify(cena)} (esperado ao lado dela, sem sobrepor)`)
+          for (const [n, x] of [['as ações', acoes], ['o verde', verde]]) if (!x || Math.abs(x.l - cartao.l) > 2 || Math.abs(x.r - cartao.r) > 4 || x.t < cartao.b || x.l < cena.r) problems.push(`${t}: ${n} ${JSON.stringify(x)} fora da coluna do cartão ${JSON.stringify(cartao)}`)
+          if (r.nomes !== 6) problems.push(`${t}: ${r.nomes} nomes de status por extenso (esperado 6 na coluna do PC)`)
+        } else {
+          if (!(H >= 240 && H <= 400)) problems.push(`${t}: a cena saiu ${r.arte} (esperado de 240 a 400 de altura)`)
+          if (!(cartao.t >= cena.b - 0.5 && acoes.t >= cartao.b && verde.t >= acoes.b)) problems.push(`${t}: esperado tudo em coluna (cena, cartão, ações, verde), sem sobrepor: ${JSON.stringify({ cena, cartao, acoes, verde })}`)
+        }
+        const cobre = (x, y) => x.l < y.r - 0.5 && y.l < x.r - 0.5 && x.t < y.b - 0.5 && y.t < x.b - 0.5
+        const bs = a.botoes
+        for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (cobre(bs[i], bs[j])) problems.push(`${t}: ${bs[i].q}[${bs[i].acao}] e ${bs[j].q}[${bs[j].acao}] se cobrem`)
+        confereAlvos(bs, t)
+        await confereLinha(pg, t, 'sem comida')
         if (r.docW > r.winW) problems.push(`${t}: a página tem ${r.docW} px de largura na janela de ${r.winW}`)
         await checkOverflow(pg, t)
-        await foto(pg, 'estabulo-metas-1280-1.png')
+        await foto(pg, `estabulo-metas-${w}x${h}-1.png`)
+        // só a altura da janela muda (sem barra de endereço que some no PC): a cena é refeita para a altura nova
+        if (w === 1280) {
+          await pg.setViewportSize({ width: w, height: 700 })
+          await pg.waitForFunction((a0) => document.querySelector('#tela canvas.vit-cena') && document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte') !== a0, r.arte, { timeout: 3000 }).catch(() => {})
+          const r2 = await lePC(pg)
+          notes[t].depoisDe700 = r2.arte
+          if (r2.arte === r.arte || r2.cena.b > 700.5) problems.push(`${t}: com a janela de 700 px de altura a cena ficou ${r2.arte} até ${r2.cena.b} px (antes ${r.arte}; esperado refeita, inteira na janela)`)
+          // a altura muda com outra aba na tela: de volta ao Estábulo, a cena sai na altura nova, e a mudança seguinte (de
+          // novo para 700) também refaz a cena
+          await vaiAba(pg, 'correr', 't-correr')
+          await pg.setViewportSize({ width: w, height: h })
+          await pg.waitForTimeout(300)
+          await vaiAba(pg, 'estabulo', 't-estabulo')
+          await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          const r3 = await lePC(pg)
+          notes[t].depoisDaCorrer = r3.arte
+          if (r3.arte !== r.arte || r3.cena.b > h + 0.5) problems.push(`${t}: a janela voltou a ${h} px de altura com a aba Correr na tela e, de volta ao Estábulo, a cena saiu ${r3.arte} até ${r3.cena.b} px (esperado ${r.arte})`)
+          await pg.setViewportSize({ width: w, height: 700 })
+          await pg.waitForFunction((a0) => document.querySelector('#tela canvas.vit-cena') && document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte') !== a0, r3.arte, { timeout: 3000 }).catch(() => {})
+          const r4 = await lePC(pg)
+          notes[t].depoisDe700b = r4.arte
+          if (r4.arte !== r2.arte || r4.cena.b > 700.5) problems.push(`${t}: depois da volta da aba Correr, com a janela de novo em 700 px a cena ficou ${r4.arte} até ${r4.cena.b} px (esperado ${r2.arte}, refeita)`)
+        }
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 6'. o painel da comida aberto no PC (na coluna de 440 px e na coluna única): o nome e a quantidade de cada comida sem
+    // se cobrir e dentro do botão
+    for (const [w, h] of [[1280, 800], [1024, 768]]) {
+      const t = `${label} ${w}x${h}@1 comida`
+      const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: 1, ...comSave(Object.assign({}, SAVE_METAS, { mochila: { feno: 12, cenoura: 3, 'aveia-dourada': 1 } })) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await pg.locator('#tela [data-acao="estb-alimentar"]').click()
+        await pg.waitForSelector('#tela [data-estb-comida] .estb-comida-item')
+        const itens = await pg.evaluate(() => [...document.querySelectorAll('#tela [data-estb-comida] .estb-comida-item')].map((b) => {
+          const caixa = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); const rs = [...rg.getClientRects()]; return { l: Math.min(...rs.map((r) => r.left)), r: Math.max(...rs.map((r) => r.right)) } }
+          const bb = b.getBoundingClientRect(), n = caixa(b.querySelector('.estb-comida-nome')), q = caixa(b.querySelector('.estb-comida-qtd'))
+          return { id: b.getAttribute('data-id'), w: +bb.width.toFixed(1), cobre: n.r > q.l + 0.5, sai: n.l < bb.left - 0.5 || q.r > bb.right + 0.5 }
+        }))
+        notes[t] = itens.map((i) => i.id + ' ' + i.w)
+        for (const i of itens) if (i.cobre || i.sai) problems.push(`${t}: no botão de ${i.id} (${i.w} px), ${i.cobre ? 'o nome cobre a quantidade' : 'o texto passa do botão'}`)
+        await checkOverflow(pg, t)
       } catch (e) {
         problems.push(`${t}: ${e.message}`)
       } finally {
