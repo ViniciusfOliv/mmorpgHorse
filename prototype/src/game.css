@@ -1792,63 +1792,98 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
-/* ---------- Vitrine do cavalo (V5, 2026-12-01): a cena do Estábulo com um cavalo em 3× ---------- */
-/* o palco é o canvas da cena (o tamanho certo, na grade) com a placa do título no canto de cima, o contador pendurado
-   embaixo dela (do lado da garupa do cavalo, que olha para a direita: longe das orelhas) e as setas
-   nos cantos de baixo (no chão da baia, abaixo dos cascos: 44 × 44 px, a 6 px do fim; o canvas reserva essa faixa, VIT_PISO no game.js); pan-y: deslizar para os
-   lados é do jogo (passa de cavalo), rolar para cima e para baixo continua do navegador */
-.vit-palco { position: relative; line-height: 0; touch-action: pan-y; overflow: hidden; background: var(--noite-2); }
+/* ---------- Estábulo E1 (2026-12-09; plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 4) ---------- */
+/* o palco é o pai do canvas da baia (o baiaMedidas mede a largura dele); o letreiro "Meu Estábulo", a plaquinha do nome e
+   as miniaturas ficam por cima do canvas. O letreiro e a plaquinha vão para a viga e a porteira pela geometria da própria
+   cena (estbPoeNaCena, no game.js: --estb-letreiro-x/-y e --estb-placa-x/-y, em px de CSS a partir do meio e do topo do canvas) */
+.vit-palco { position: relative; overflow: hidden; background: var(--noite-2); }
 .vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
-/* Estábulo E1 (2026-12-09): abaixo de 900 px a cena da baia vai de uma borda à outra da tela (a maquete aprovada): o palco
-   sai do recuo do painel e da página (a .app corta o que passa, overflow-x: clip); a largura dele é a da cena (baiaMedidas) */
+/* abaixo de 900 px a cena da baia vai de uma borda à outra da tela (a maquete aprovada): o palco sai do recuo do painel e da
+   página (a .app corta o que passa, overflow-x: clip); a largura dele é a da cena (baiaMedidas). Assume a coluna centrada e
+   o 100vw igual à largura visível (com a barra de rolagem clássica o palco passa uns pixels de cada lado, cortados pela .app) */
 @media (max-width: 899.98px) {
   .vit .vit-palco { margin-inline: calc(50% - 50vw); }
 }
-.vit-topo { position: absolute; left: 0; top: 0; z-index: 2; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.5; }
-.vit-titulo.titulo--tela { position: relative; margin: 0; padding: 6px 16px 8px; line-height: 1.5; max-width: 100%;
+/* o letreiro: o h1 da tela vira a placa de madeira da viga (o veio, o bisel e os pregos do .titulo--tela), numa linha */
+.estb-letreiro.titulo--tela { position: absolute; z-index: 2; left: calc(50% + var(--estb-letreiro-x, 0px)); top: var(--estb-letreiro-y, 0px);
+  transform: translate(-50%, -50%); margin: 0; max-width: calc(100% - 8px); padding: calc(var(--px) * 2) calc(var(--px) * 12);
+  font-size: var(--t-m); line-height: var(--lh-m); white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--sombra), 0 calc(var(--px) * 2) 0 0 var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -2px 0 0 var(--madeira-2); }
+/* a plaquinha de latão com o nome, na porteira */
+.estb-plaquinha { position: absolute; z-index: 2; left: calc(50% + var(--estb-placa-x, 0px)); top: var(--estb-placa-y, 0px); transform: translate(-50%, -50%);
+  display: block; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0 calc(var(--px) * 6); font-family: var(--fonte-display); font-size: var(--t-s); line-height: calc(var(--px) * 12);
+  letter-spacing: var(--px); text-transform: uppercase; color: var(--tinta); background: var(--ouro);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
+/* as miniaturas: uma coluna no canto de cima à esquerda, sobre o céu e o beiral; com mais de 5, rola por dentro */
+.estb-minis { position: absolute; z-index: 3; left: 0; top: 0; margin: 0; padding: calc(var(--px) * 4); list-style: none;
+  display: flex; flex-direction: column; gap: calc(var(--px) * 3); scrollbar-width: none;
+  max-height: calc(5 * max(44px, var(--px) * 30) + 4 * var(--px) * 3 + 8 * var(--px)); overflow-y: auto; }
+.estb-minis > li { display: flex; }
+.estb-mini { appearance: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: calc(var(--px) * 2);
+  border: 0; cursor: pointer; background: var(--madeira-2); box-shadow: inset 0 0 0 var(--px) var(--sombra); }
+.estb-mini:hover { background: var(--madeira); }
+.estb-mini[aria-current="true"] { background: var(--ouro); }
+.estb-mini-cena { display: block; image-rendering: pixelated; }
+/* o cartão de madeira do cavalo mostrado (spec §4.6): o veio, o bisel e um prego em cada canto; texto em --texto (o
+   --texto-2 não dá 4,5:1 na madeira); os status num painel escuro, como na maquete */
+.estb-info { display: flex; flex-direction: column; gap: 8px; }
+/* a .tela--larga é da cena (a coluna do PC é da Task 7): a recompensa do dia e a lista continuam na coluna de 520 px */
+.estb-tela > :not([data-vit]) { width: 100%; max-width: 520px; align-self: center; }
+.estb-cartao { position: relative; display: flex; flex-direction: column; gap: 4px; margin: 6px 2px 4px; padding: 4px 8px 10px;
+  background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; color: var(--texto);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -4px 0 0 var(--madeira-2); }
-.vit-seta { position: absolute; bottom: 6px; z-index: 3; margin: 0; padding: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-.vit-seta--e { left: 4px; }
-.vit-seta--d { right: 4px; }
-.vit-seta-svg { width: 16px; height: 16px; fill: currentColor; }
-.vit-seta--e .vit-seta-svg { transform: scaleX(-1); }
-.vit-conta { margin-left: 4px; display: inline-flex; align-items: center; gap: calc(var(--px) * 3);
-  padding: 6px 8px; background: var(--noite-2); color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1;
-  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
-.vit-conta b { margin-left: calc(var(--px) * 2); font-weight: 700; }
-.vit-ponto { width: calc(var(--px) * 4); height: calc(var(--px) * 4); background: var(--painel-2); }
-.vit-ponto--on { background: var(--ouro); }
-/* a placa do cavalo e os dois botões, embaixo da cena */
-.vit-placa { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-top: 2px; background: var(--painel);
-  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha-luz), inset 0 -2px 0 0 var(--noite-2); }
-.vit-placa-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; overflow-wrap: anywhere;
-  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
-.vit-placa-nome > span:first-child { min-width: 0; }
-.vit-placa-nome small { font-family: var(--fonte-ui); font-size: var(--t-m); color: var(--texto-2); text-shadow: none; margin-left: 6px; white-space: nowrap; }
-.vit-placa-nome .badge-ativa { flex: none; text-shadow: none; margin-right: 2px; }
-.vit-placa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
-.vit-nv { font-weight: 700; white-space: nowrap; }
-/* o nome da pelagem (pelagens genéticas, 2026-12-07): uma linha discreta sob os selos */
-.vit-placa-pelagem { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
-.vit-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 2px 6px; }
-.vit-botoes .btn { margin: var(--px); min-width: 0; }
-.vit-info > .motivo { margin: 0 4px 6px; }   /* a frase do motivo entra depois dos botões, dentro do .vit-info */
-/* a linha do cavalo que está na vitrine: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
+.estb-cartao::before { content: ""; position: absolute; inset: 4px; pointer-events: none; image-rendering: pixelated;
+  background:
+    var(--arte-prego) left top / 6px 6px no-repeat, var(--arte-prego) right top / 6px 6px no-repeat,
+    var(--arte-prego) left bottom / 6px 6px no-repeat, var(--arte-prego) right bottom / 6px 6px no-repeat; }
+.estb-cartao-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.estb-nome { appearance: none; border: 0; background: none; margin: 0 0 0 -2px; padding: 0 2px; min-height: 44px; min-width: 0; max-width: 100%;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer; text-align: left; overflow-wrap: anywhere;
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.estb-nome-txt { min-width: 0; }
+.estb-nome .sexo-icone { margin-left: calc(var(--px) * 2); }
+.estb-nome-seta { flex: none; width: 16px; height: 16px; fill: currentColor; }
+.estb-cartao-linha .badge-ativa { flex: none; }
+.estb-ativar.btn { margin: var(--px); padding-inline: 8px; }
+.estb-cartao-linha .estrelas { margin-left: auto; }
+.estb-cartao-meta { margin-bottom: 4px; }
+.estb-nv { flex: none; padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); font-weight: 700; line-height: var(--lh-s); white-space: nowrap;
+  color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.estb-xp { flex: 1 1 32px; min-width: 24px; height: 10px; }
+.estb-xp > i { background: var(--agua); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
+.estb-el { flex: none; line-height: 0; }
+.estb-cartao .montaria-linha-poder { margin-left: auto; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.estb-cartao .montaria-linha-poder b { font-family: var(--fonte-display); font-size: var(--t-m); }
+.estb-barras { list-style: none; margin: 0; padding: 6px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px;
+  background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-2); }
+.estb-barras > li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.estb-st-icone { flex: none; display: inline-flex; line-height: 0; }
+.estb-barra { flex: 1 1 auto; min-width: 0; height: 10px; background: var(--painel-2); }   /* o sulco à vista no painel escuro (até o teto, 150), como na maquete */
+.estb-barras > li[data-stat="vel"] .estb-barra > i, .estb-barras > li[data-stat="acel"] .estb-barra > i { background: var(--ouro-escuro); box-shadow: inset 0 2px 0 0 var(--ouro); }
+.estb-barras > li[data-stat="man"] .estb-barra > i, .estb-barras > li[data-stat="forca"] .estb-barra > i { background: var(--linha); box-shadow: inset 0 2px 0 0 var(--linha-luz); }
+.estb-barras > li[data-stat="est"] .estb-barra > i, .estb-barras > li[data-stat="garra"] .estb-barra > i { background: var(--r-magico); box-shadow: inset 0 2px 0 0 var(--ganho); }
+.estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
+  font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
+.estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
+/* a linha do cavalo que está na cena: uma plaquinha na borda de cima da linha, à direita (como a "Ativa", à esquerda),
    fora do fluxo — a linha não muda de altura quando a marca passa de uma para outra */
 .montaria-linha .vit-na-cena { position: absolute; z-index: 2; top: -8px; right: 18px; padding: 4px 6px 3px; white-space: nowrap;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--ouro); background: var(--noite-2);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
 .vit-na-cena[hidden] { display: none; }
-/* o cavalo novo entra do lado da seta tocada (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
+/* o cavalo novo entra do lado dele na ordem do estábulo (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
 @keyframes vit-entra-d { from { transform: translateX(calc(var(--px) * 8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
 @keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
-.vit--entra-d .vit-cena, .vit--entra-d .vit-placa { animation: vit-entra-d 160ms steps(4, end); }
-.vit--entra-e .vit-cena, .vit--entra-e .vit-placa { animation: vit-entra-e 160ms steps(4, end); }
+.vit--entra-d .vit-cena, .vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
+.vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
 @media (forced-colors: active) {
-  .vit-conta, .vit-placa, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .vit-ponto { background: GrayText; }
-  .vit-ponto--on { background: Highlight; }
-  .vit-seta-svg { fill: ButtonText; }
+  .estb-cartao { background-image: none; border: 2px solid CanvasText; }
+  .estb-cartao::before { display: none; }
+  .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
+  .estb-mini { border: 2px solid ButtonText; }
+  .estb-mini[aria-current="true"] { border-color: Highlight; }
+  .estb-barra > i { background: CanvasText; }
 }
 .trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
 .mapa-mundo-palco { display: flex; justify-content: center; margin: 0 0 12px; }

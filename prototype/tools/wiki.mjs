@@ -339,7 +339,7 @@ export function efeitoGeralClima(id) {
 /** O que cada aba do jogo faz hoje. Lança erro em aba desconhecida. */
 export function descreverAba(rotulo, F) {
   switch (rotulo) {
-    case 'Estábulo': return `a vitrine do cavalo, no topo (a cena com um cavalo por vez: as setas, o dedo deslizando ou a linha da lista mostram outro; "Ver ficha" e "Tornar ativa"); o cartão da recompensa do dia; suas montarias (${BR.stableSlotsStart} vagas no começo, até ${BR.stableSlotsMax}), status, ${F.gearOn ? 'skills (com o rank de cada uma) e equipamento' : 'skills (com o rank de cada uma e o botão Subir rank) e a redistribuição dos pontos'}; escolher a ativa.`
+    case 'Estábulo': return `a baia do cavalo, no topo (a cena "Meu Estábulo" com um cavalo por vez: as miniaturas, com 2 cavalos ou mais, ou a linha da lista mostram outro; o cartão de madeira com o nome, que abre a ficha, "Tornar ativa", nível, elemento, raridade, Poder e os 6 status); o cartão da recompensa do dia; suas montarias (${BR.stableSlotsStart} vagas no começo, até ${BR.stableSlotsMax}), status, ${F.gearOn ? 'skills (com o rank de cada uma) e equipamento' : 'skills (com o rank de cada uma e o botão Subir rank) e a redistribuição dos pontos'}; escolher a ativa.`
     case 'Correr': return `escolher a entrada (${lista(E.entryTiers.map((t) => num(t)), 'ou')} de Ouro) e procurar corrida; sem Ouro para a menor entrada, treino gratuito.`
     case 'Expedição': {
       const g0 = G.GYMS[G.GYM_ORDER[0]]
