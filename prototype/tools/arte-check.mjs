@@ -38,7 +38,10 @@ console.log(`\n${n} camadas de arte conferidas`);
 // exceção permanente é o relâmpago (guia §3: o clarão da tela, fx.js).
 // Ponto de partida (2026-11-24, depois de sair a sombra translúcida dos cavalos): o guia contou 23, 24 e 5 com outro
 // critério (lá as restaurações do globalAlpha contavam; aqui, os tokens de cor da interface em game.js contam).
-const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6 };
+// baia.js (Estábulo E1, 2026-12-09; exceção E1 do guia §3): 15 nos degradês que o pixeliza achata (os helpers grad, gradR
+// e rgba e as paradas da parede, da palha, da empena, da porteira e do chão) e 2 no desenho da camada de luz por quadro
+// (o tremor do lampião e os 40% do cavalo). A camada de luz em si é montada pixel a pixel, sem nenhuma destas fontes.
+const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'baia.js': 17 };
 const FONTES_ALFA = [
   /\b(rgba|hsla)\(\s*[^)]*?,\s*0?\.\d+\s*\)/g,
   /['"](rgba|hsla)\(['"]\s*\+/g,

@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { PECAS as PECAS_ARTE } from './interface-arte.mjs'
 import { medirFluidez } from './fluidez.mjs'
+import { RESURRECT64 } from './arte-paleta.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -48,7 +49,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'abas-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -14345,6 +14346,152 @@ try {
         await pgm.context().close()
       }
     }
+  }
+  // Estábulo E1 (plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 2): a cena da baia assada por código
+  // (prototype/src/baia.js, window.Baia). As camadas paradas saem com alfa 0 ou 255 e cores da Resurrect 64 (o pixeliza
+  // no fim de cada uma); a luz é a única camada com alfa parcial (spec §4.6), também em cores da paleta; o assa() guarda
+  // no cache (o mesmo objeto na 2ª chamada, no máximo 2 tamanhos) e é determinístico; um quadro custa poucas chamadas de
+  // desenho, parado é sempre o mesmo quadro, e o cavalo recebe no máximo 40% da luz
+  if (quer('estabulo-baia')) {
+    const label = 'estabulo-baia'
+    const abre = () => newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-teste.html', deviceScaleFactor: 2 })
+    const pg = await abre()
+    try {
+      const r = await pg.evaluate((PAL) => {
+        if (typeof window.Baia !== 'object' || !window.Baia) return { falta: true }
+        const Baia = window.Baia, pal = new Set(PAL.map((h) => parseInt(h, 16)))
+        const dados = (cv) => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+        // camada parada: alfa só 0 ou 255 e todo pixel opaco da paleta
+        const parada = (cv) => {
+          const d = dados(cv); let alfa = 0, fora = 0, opacos = 0
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] !== 0 && d[i + 3] !== 255) alfa++
+            if (d[i + 3] === 255) { opacos++; if (!pal.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) fora++ }
+          }
+          return { alfa, fora, opacos }
+        }
+        const out = { porG: {} }
+        out.grade = [Baia.grade(4), Baia.grade(3), Baia.grade(2), Baia.grade(1)]
+        out.luzCavalo = Baia.LUZ_CAVALO
+        for (const g of [1, 2]) {
+          const o = out.porG[g] = {}, k = 2 * g
+          const t0 = performance.now()
+          const B = Baia.assa({ W: 270, H: 316, g })
+          o.ms = Math.round(performance.now() - t0)
+          // 1. o tamanho das camadas: W*g × H*g
+          o.dims = Object.fromEntries(['ceu', 'fundo', 'frente', 'frenteLuz', 'luz'].map((n) => [n, B[n] ? [B[n].width, B[n].height] : null]))
+          // 2. as camadas paradas
+          o.camadas = Object.fromEntries(['ceu', 'nuvens', 'fundo', 'frente'].map((n) => [n, B[n] ? parada(B[n]) : null]))
+          o.frenteLuzAlfa = parada(B.frenteLuz).alfa
+          // 3. a luz: toda cor com alfa > 0 da paleta, e com alfa parcial
+          { const d = dados(B.luz); let fora = 0, parcial = 0
+            for (let i = 0; i < d.length; i += 4) {
+              if (d[i + 3] > 0 && !pal.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) fora++
+              if (d[i + 3] > 0 && d[i + 3] < 255) parcial++
+            }
+            o.luz = { fora, parcial } }
+          // 4. o cache devolve o mesmo objeto; o fundo vai para comparar com outra página
+          o.cache = Baia.assa({ W: 270, H: 316, g }) === B
+          o.url = B.fundo.toDataURL()
+          // 7. chamadas de desenho de um quadro vivo (drawImage e fillRect do protótipo, as da tela auxiliar incluídas)
+          const tela = () => { const c = document.createElement('canvas'); c.width = 270 * k; c.height = 316 * k; return c }
+          const P = CanvasRenderingContext2D.prototype, di = P.drawImage, fr = P.fillRect
+          let n = 0
+          P.drawImage = function () { n++; return di.apply(this, arguments) }
+          P.fillRect = function () { n++; return fr.apply(this, arguments) }
+          try { Baia.cena(tela().getContext('2d'), B, 3.2, { k, parado: false, cavalo () {} }) } finally { P.drawImage = di; P.fillRect = fr }
+          o.chamadas = n
+          // ... e, parado, dois quadros iguais
+          const quadro = (t) => { const c = tela(); Baia.cena(c.getContext('2d'), B, t, { k, parado: true, cavalo () {} }); return c.toDataURL() }
+          o.parado = quadro(1) === quadro(9)
+          // ... e, vivo, dois momentos diferentes (a vida existe)
+          o.vivo = (() => { const q = (t) => { const c = tela(); Baia.cena(c.getContext('2d'), B, t, { k, parado: false, cavalo () {} }); return c.toDataURL() }; return q(1) !== q(9) })()
+          // 9. a luz no cavalo: um bloco de cor C (#2e222f) no lugar do cavalo; onde a frente não cobre, cada canal fica
+          //    a no máximo |L - C| * (a / 255) * 0,4 + 2 de C (L, a: o pixel de B.luz ali)
+          const C = [0x2e, 0x22, 0x2f]
+          const x0 = (B.cavalo.cx - 44) * k, y0 = (B.cavalo.base - 90) * k, bw = 88 * k, bh = 90 * k
+          const c9 = tela(), x9 = c9.getContext('2d')
+          Baia.cena(x9, B, 1, { k, parado: true, cavalo (c2) { c2.fillStyle = '#2e222f'; c2.fillRect(x0, y0, bw, bh) } })
+          const sai = x9.getImageData(0, 0, c9.width, c9.height).data, lz = dados(B.luz), fe = dados(B.frente)
+          let vistos = 0, acesos = 0, ruins = 0, ex = null
+          for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) {
+            const j = (Math.floor(y * g / k) * B.luz.width + Math.floor(x * g / k)) * 4
+            if (fe[j + 3] > 0) continue
+            vistos++
+            const i = (y * c9.width + x) * 4, a = lz[j + 3]
+            let mudou = false
+            for (let ch = 0; ch < 3; ch++) {
+              const lim = Math.abs(lz[j + ch] - C[ch]) * (a / 255) * 0.4 + 2, dv = Math.abs(sai[i + ch] - C[ch])
+              if (dv > lim) { ruins++; if (!ex) ex = { x, y, ch, dv, lim, a } }
+              if (dv > 2) mudou = true
+            }
+            if (mudou) acesos++
+          }
+          o.cavalo = { vistos, acesos, ruins, ex }
+        }
+        out.guardadosAntes = Baia.guardados()
+        return out
+      }, RESURRECT64)
+      if (r.falta) problems.push(`${label}: window.Baia não existe`)
+      else {
+        notes[label] = { ms: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.ms])), chamadas: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.chamadas])), cavalo: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, [o.cavalo.vistos, o.cavalo.acesos]])) }
+        if (r.grade.join() !== '2,1,2,1') problems.push(`${label} 5: Baia.grade(4, 3, 2, 1) deu ${r.grade.join(', ')} (esperado 2, 1, 2, 1)`)
+        if (r.luzCavalo !== 0.4) problems.push(`${label} 6: Baia.LUZ_CAVALO = ${r.luzCavalo} (esperado 0.4)`)
+        for (const [g, o] of Object.entries(r.porG)) {
+          const tag = `${label} g=${g}`
+          for (const [n, d] of Object.entries(o.dims)) if (!d || d[0] !== 270 * g || d[1] !== 316 * g) problems.push(`${tag} 1: a camada ${n} com ${d ? d.join('x') : 'nada'} (esperado ${270 * g}x${316 * g})`)
+          for (const [n, c] of Object.entries(o.camadas)) {
+            if (!c) { problems.push(`${tag} 2: falta a camada ${n}`); continue }
+            if (c.alfa) problems.push(`${tag} 2: ${c.alfa} pixels com alfa parcial na camada ${n}`)
+            if (c.fora) problems.push(`${tag} 2: ${c.fora} pixels fora da Resurrect 64 na camada ${n}`)
+          }
+          if (!o.camadas.fundo || !o.camadas.fundo.opacos || !o.camadas.frente || !o.camadas.frente.opacos) problems.push(`${tag} 2: fundo ou frente vazios`)
+          if (o.frenteLuzAlfa) problems.push(`${tag}: ${o.frenteLuzAlfa} pixels com alfa parcial na frente com a luz (frenteLuz)`)
+          if (o.luz.fora) problems.push(`${tag} 3: ${o.luz.fora} pixels da luz fora da Resurrect 64`)
+          if (!o.luz.parcial) problems.push(`${tag} 3: a luz sem nenhum pixel de alfa parcial`)
+          if (!o.cache) problems.push(`${tag} 4: Baia.assa no mesmo tamanho não devolveu o mesmo objeto (cache)`)
+          if (!(o.chamadas > 0 && o.chamadas <= 60)) problems.push(`${tag} 7: um quadro com ${o.chamadas} chamadas de desenho (teto 60)`)
+          if (!o.parado) problems.push(`${tag} 7: parado, os quadros de t = 1 e t = 9 saem diferentes`)
+          if (!o.vivo) problems.push(`${tag}: vivo, os quadros de t = 1 e t = 9 saem iguais (sem vida)`)
+          if (!o.cavalo.vistos) problems.push(`${tag} 9: o bloco do cavalo todo coberto pela frente (nada a medir)`)
+          if (o.cavalo.ruins) problems.push(`${tag} 9: ${o.cavalo.ruins} canais do cavalo com luz demais (1º: ${JSON.stringify(o.cavalo.ex)})`)
+          if (!o.cavalo.acesos) problems.push(`${tag} 9: a luz não chega ao cavalo`)
+        }
+        // 4. numa página nova, o mesmo assa() dá o mesmo fundo
+        const pg2 = await abre()
+        try {
+          const urls = await pg2.evaluate(() => [1, 2].map((g) => window.Baia.assa({ W: 270, H: 316, g }).fundo.toDataURL()))
+          for (const [n, g] of [[0, 1], [1, 2]]) if (urls[n] !== r.porG[g].url) problems.push(`${label} g=${g} 4: o fundo muda de uma página para outra (não determinístico)`)
+        } finally { await pg2.context().close() }
+        // com as imagens da região (o Cerrado do jogo) e o mural: as camadas continuam na paleta e o mural aparece
+        const r2 = await pg.evaluate(async (PAL) => {
+          const Baia = window.Baia, pal = new Set(PAL.map((h) => parseInt(h, 16))), cam = window.__REGIOES && window.__REGIOES.cerrado && window.__REGIOES.cerrado.camadas
+          if (!cam) return { semRegiao: true }
+          const regiao = {}
+          for (const n of ['nuvens', 'horizonte', 'meio']) { const im = new Image(); im.src = cam[n]; await im.decode(); regiao[n] = im }
+          const B = Baia.assa({ W: 270, H: 316, g: 2, regiao, mural: [true, false, true] })
+          const ruins = {}
+          for (const n of ['ceu', 'nuvens', 'fundo', 'frente']) {
+            const d = B[n].getContext('2d').getImageData(0, 0, B[n].width, B[n].height).data; let k = 0
+            for (let i = 0; i < d.length; i += 4) if ((d[i + 3] !== 0 && d[i + 3] !== 255) || (d[i + 3] === 255 && !pal.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]))) k++
+            if (k) ruins[n] = k
+          }
+          const semMural = Baia.assa({ W: 270, H: 316, g: 2, regiao })
+          return { ruins, nuvens: B.nuvens.width > 0, mural: semMural.fundo.toDataURL() !== B.fundo.toDataURL() }
+        }, RESURRECT64)
+        if (r2.semRegiao) problems.push(`${label}: o jogo sem as imagens do Cerrado (window.__REGIOES.cerrado)`)
+        else {
+          for (const [n, k] of Object.entries(r2.ruins)) problems.push(`${label} com a região: ${k} pixels com alfa parcial ou fora da paleta na camada ${n}`)
+          if (!r2.mural) problems.push(`${label}: o mural com medalhas sai igual ao mural vazio`)
+        }
+        // 8. depois de assar 3 tamanhos, o cache guarda 2
+        const n8 = await pg.evaluate(() => {
+          for (const [W, H] of [[270, 316], [240, 280], [580, 400]]) window.Baia.assa({ W, H, g: 2 })
+          return window.Baia.guardados()
+        })
+        if (n8 !== 2) problems.push(`${label} 8: depois de 3 tamanhos o cache guarda ${n8} (esperado 2)`)
+      }
+    } finally { await pg.context().close() }
   }
 
   // ---------------- o fluxo completo e os contextos antigos: um bloco por contexto (fluxo, fluxo-*) ----------------
