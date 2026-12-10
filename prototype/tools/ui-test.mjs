@@ -14370,31 +14370,65 @@ try {
           }
           return { alfa, fora, opacos }
         }
+        const rgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
+        // o alfa de uma fonte de luz num ponto (pixels de arte), pelas paradas dela
+        const alfaFonte = (f, x, y) => {
+          let t = (Math.hypot(x - f.x, y - f.y) - f.r0) / (f.r1 - f.r0); t = Math.max(0, Math.min(1, t))
+          let j = 0; while (j < f.p.length - 2 && t > f.p[j + 1][0]) j++
+          const s0 = f.p[j], s1 = f.p[j + 1]; return s0[2] + (s1[2] - s0[2]) * (t - s0[0]) / (s1[0] - s0[0])
+        }
         const out = { porG: {} }
         out.grade = [Baia.grade(4), Baia.grade(3), Baia.grade(2), Baia.grade(1)]
         out.luzCavalo = Baia.LUZ_CAVALO
+        // 3 (i). as tintas da luz são da paleta
+        const TINTAS = Array.isArray(Baia.LUZ_TINTAS) ? Baia.LUZ_TINTAS.slice() : []
+        out.tintas = { n: TINTAS.length, fora: TINTAS.filter((h) => !pal.has(parseInt(h.replace('#', ''), 16))) }
         for (const g of [1, 2]) {
-          const o = out.porG[g] = {}, k = 2 * g
+          const o = out.porG[g] = {}, k = 2 * g, W = 270, H = 316
           const t0 = performance.now()
-          const B = Baia.assa({ W: 270, H: 316, g })
+          const B = Baia.assa({ W, H, g })
           o.ms = Math.round(performance.now() - t0)
-          // 1. o tamanho das camadas: W*g × H*g
-          o.dims = Object.fromEntries(['ceu', 'fundo', 'frente', 'frenteLuz', 'luz'].map((n) => [n, B[n] ? [B[n].width, B[n].height] : null]))
+          // 1. o tamanho das camadas: fundo, frente e frenteLuz em W*g × H*g; céu e luz na grade de arte (W × H)
+          o.dims = Object.fromEntries(['fundo', 'frente', 'frenteLuz', 'ceu', 'luz'].map((n) => [n, B[n] ? [B[n].width, B[n].height] : null]))
           // 2. as camadas paradas
           o.camadas = Object.fromEntries(['ceu', 'nuvens', 'fundo', 'frente'].map((n) => [n, B[n] ? parada(B[n]) : null]))
           o.frenteLuzAlfa = parada(B.frenteLuz).alfa
-          // 3. a luz: toda cor com alfa > 0 da paleta, e com alfa parcial
-          { const d = dados(B.luz); let fora = 0, parcial = 0
+          // 3. a luz (decisão T2-A): (i) a luz é feita das tintas (toda parada de toda fonte aponta para LUZ_TINTAS);
+          //    (ii) no miolo de cada fonte que domina com alfa >= 128, a cor lida é a tinta dela (±3 por canal; se outra
+          //    fonte mais fraca também chega ali, a tinta mais perto da cor lida é a dela);
+          //    (iii) todo pixel com alfa > 0 fica dentro da faixa [min, max] das tintas em cada canal, alargada pelo
+          //    arredondamento do canvas (ceil(255 / a)); (iv) existe pixel de alfa parcial
+          { const F = B.luzFontes || [], d = dados(B.luz), RGB = TINTAS.map(rgb)
+            const ruimTinta = F.length ? F.reduce((n, f) => n + f.p.filter((s) => !(s[1] >= 0 && s[1] < TINTAS.length)).length, 0) : 1
+            const mn = [0, 1, 2].map((c) => Math.min(...RGB.map((q) => q[c]))), mx = [0, 1, 2].map((c) => Math.max(...RGB.map((q) => q[c])))
+            let fora = 0, parcial = 0, ex = null
             for (let i = 0; i < d.length; i += 4) {
-              if (d[i + 3] > 0 && !pal.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) fora++
-              if (d[i + 3] > 0 && d[i + 3] < 255) parcial++
+              const a = d[i + 3]; if (!a) continue
+              if (a < 255) parcial++
+              const tol = Math.ceil(255 / a)
+              for (let c = 0; c < 3; c++) if (d[i + c] < mn[c] - tol || d[i + c] > mx[c] + tol) { fora++; if (!ex) ex = { i: i / 4, c, v: d[i + c], a }; break }
             }
-            o.luz = { fora, parcial } }
+            const nucleos = [], ruinsNucleo = []
+            F.forEach((f, n) => {
+              const x = Math.round(f.x), y = Math.round(f.y)
+              if (x < 0 || y < 0 || x >= B.luz.width || y >= B.luz.height) return
+              const meu = alfaFonte(f, x + 0.5, y + 0.5), outros = F.reduce((s, h, m) => s + (m === n ? 0 : alfaFonte(h, x + 0.5, y + 0.5)), 0)
+              const s0 = f.p[0], q = RGB[s0[1]], j = (y * B.luz.width + x) * 4, lido = [d[j], d[j + 1], d[j + 2]]
+              if (d[j + 3] < 128 || meu <= outros) return
+              nucleos.push(n)
+              // só ela ali: a tinta dela (±3); misturada com outra mais fraca: a tinta mais perto do que se lê é a dela
+              if (outros * 255 <= 1) { if ([0, 1, 2].some((c) => Math.abs(lido[c] - q[c]) > 3)) ruinsNucleo.push({ fonte: n, lido, tinta: q }) }
+              else {
+                const dist = (t) => Math.abs(lido[0] - t[0]) + Math.abs(lido[1] - t[1]) + Math.abs(lido[2] - t[2])
+                if (RGB.some((t, m) => m !== s0[1] && dist(t) < dist(q))) ruinsNucleo.push({ fonte: n, lido, tinta: q, misturada: true })
+              }
+            })
+            o.luz = { fontes: F.length, ruimTinta, fora, ex, parcial, nucleos: nucleos.length, ruinsNucleo } }
           // 4. o cache devolve o mesmo objeto; o fundo vai para comparar com outra página
-          o.cache = Baia.assa({ W: 270, H: 316, g }) === B
+          o.cache = Baia.assa({ W, H, g }) === B
           o.url = B.fundo.toDataURL()
           // 7. chamadas de desenho de um quadro vivo (drawImage e fillRect do protótipo, as da tela auxiliar incluídas)
-          const tela = () => { const c = document.createElement('canvas'); c.width = 270 * k; c.height = 316 * k; return c }
+          const tela = () => { const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; return c }
           const P = CanvasRenderingContext2D.prototype, di = P.drawImage, fr = P.fillRect
           let n = 0
           P.drawImage = function () { n++; return di.apply(this, arguments) }
@@ -14406,8 +14440,9 @@ try {
           o.parado = quadro(1) === quadro(9)
           // ... e, vivo, dois momentos diferentes (a vida existe)
           o.vivo = (() => { const q = (t) => { const c = tela(); Baia.cena(c.getContext('2d'), B, t, { k, parado: false, cavalo () {} }); return c.toDataURL() }; return q(1) !== q(9) })()
-          // 9. a luz no cavalo: um bloco de cor C (#2e222f) no lugar do cavalo; onde a frente não cobre, cada canal fica
-          //    a no máximo |L - C| * (a / 255) * 0,4 + 2 de C (L, a: o pixel de B.luz ali)
+          // 9. a luz no cavalo: um bloco de cor C (#2e222f) no lugar do cavalo (dentro da caixa B.cavalo); onde a frente
+          //    não cobre, cada canal fica a no máximo |L - C| * (a / 255) * 0,4 + 2 de C (L, a: o pixel de B.luz ali, na
+          //    grade de arte)
           const C = [0x2e, 0x22, 0x2f]
           const x0 = (B.cavalo.cx - 44) * k, y0 = (B.cavalo.base - 90) * k, bw = 88 * k, bh = 90 * k
           const c9 = tela(), x9 = c9.getContext('2d')
@@ -14415,9 +14450,10 @@ try {
           const sai = x9.getImageData(0, 0, c9.width, c9.height).data, lz = dados(B.luz), fe = dados(B.frente)
           let vistos = 0, acesos = 0, ruins = 0, ex = null
           for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) {
-            const j = (Math.floor(y * g / k) * B.luz.width + Math.floor(x * g / k)) * 4
-            if (fe[j + 3] > 0) continue
+            const jf = (Math.floor(y * g / k) * B.frente.width + Math.floor(x * g / k)) * 4
+            if (fe[jf + 3] > 0) continue
             vistos++
+            const j = (Math.floor(y / k) * B.luz.width + Math.floor(x / k)) * 4
             const i = (y * c9.width + x) * 4, a = lz[j + 3]
             let mudou = false
             for (let ch = 0; ch < 3; ch++) {
@@ -14429,17 +14465,21 @@ try {
           }
           o.cavalo = { vistos, acesos, ruins, ex }
         }
-        out.guardadosAntes = Baia.guardados()
         return out
       }, RESURRECT64)
       if (r.falta) problems.push(`${label}: window.Baia não existe`)
       else {
-        notes[label] = { ms: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.ms])), chamadas: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.chamadas])), cavalo: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, [o.cavalo.vistos, o.cavalo.acesos]])) }
+        notes[label] = { ms: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.ms])), chamadas: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.chamadas])), cavalo: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, [o.cavalo.vistos, o.cavalo.acesos]])), nucleosLuz: Object.fromEntries(Object.entries(r.porG).map(([g, o]) => [g, o.luz.nucleos])) }
         if (r.grade.join() !== '2,1,2,1') problems.push(`${label} 5: Baia.grade(4, 3, 2, 1) deu ${r.grade.join(', ')} (esperado 2, 1, 2, 1)`)
         if (r.luzCavalo !== 0.4) problems.push(`${label} 6: Baia.LUZ_CAVALO = ${r.luzCavalo} (esperado 0.4)`)
+        if (!r.tintas.n) problems.push(`${label} 3: sem Baia.LUZ_TINTAS`)
+        if (r.tintas.fora.length) problems.push(`${label} 3: tintas da luz fora da Resurrect 64: ${r.tintas.fora.join(' ')}`)
         for (const [g, o] of Object.entries(r.porG)) {
           const tag = `${label} g=${g}`
-          for (const [n, d] of Object.entries(o.dims)) if (!d || d[0] !== 270 * g || d[1] !== 316 * g) problems.push(`${tag} 1: a camada ${n} com ${d ? d.join('x') : 'nada'} (esperado ${270 * g}x${316 * g})`)
+          for (const [n, d] of Object.entries(o.dims)) {
+            const e = n === 'ceu' || n === 'luz' ? 1 : +g
+            if (!d || d[0] !== 270 * e || d[1] !== 316 * e) problems.push(`${tag} 1: a camada ${n} com ${d ? d.join('x') : 'nada'} (esperado ${270 * e}x${316 * e})`)
+          }
           for (const [n, c] of Object.entries(o.camadas)) {
             if (!c) { problems.push(`${tag} 2: falta a camada ${n}`); continue }
             if (c.alfa) problems.push(`${tag} 2: ${c.alfa} pixels com alfa parcial na camada ${n}`)
@@ -14447,7 +14487,10 @@ try {
           }
           if (!o.camadas.fundo || !o.camadas.fundo.opacos || !o.camadas.frente || !o.camadas.frente.opacos) problems.push(`${tag} 2: fundo ou frente vazios`)
           if (o.frenteLuzAlfa) problems.push(`${tag}: ${o.frenteLuzAlfa} pixels com alfa parcial na frente com a luz (frenteLuz)`)
-          if (o.luz.fora) problems.push(`${tag} 3: ${o.luz.fora} pixels da luz fora da Resurrect 64`)
+          if (!o.luz.fontes || o.luz.ruimTinta) problems.push(`${tag} 3: a luz sem B.luzFontes ou com parada fora de Baia.LUZ_TINTAS (${o.luz.ruimTinta})`)
+          if (o.luz.ruinsNucleo.length) problems.push(`${tag} 3: no miolo de uma fonte a cor não é a tinta dela: ${JSON.stringify(o.luz.ruinsNucleo)}`)
+          if (o.luz.fora) problems.push(`${tag} 3: ${o.luz.fora} pixels da luz fora da faixa das tintas (1º: ${JSON.stringify(o.luz.ex)})`)
+          if (!o.luz.nucleos) problems.push(`${tag} 3: nenhuma fonte de luz com miolo (alfa >= 128, dominante) para medir a tinta`)
           if (!o.luz.parcial) problems.push(`${tag} 3: a luz sem nenhum pixel de alfa parcial`)
           if (!o.cache) problems.push(`${tag} 4: Baia.assa no mesmo tamanho não devolveu o mesmo objeto (cache)`)
           if (!(o.chamadas > 0 && o.chamadas <= 60)) problems.push(`${tag} 7: um quadro com ${o.chamadas} chamadas de desenho (teto 60)`)
@@ -14463,13 +14506,18 @@ try {
           const urls = await pg2.evaluate(() => [1, 2].map((g) => window.Baia.assa({ W: 270, H: 316, g }).fundo.toDataURL()))
           for (const [n, g] of [[0, 1], [1, 2]]) if (urls[n] !== r.porG[g].url) problems.push(`${label} g=${g} 4: o fundo muda de uma página para outra (não determinístico)`)
         } finally { await pg2.context().close() }
-        // com as imagens da região (o Cerrado do jogo) e o mural: as camadas continuam na paleta e o mural aparece
+        // com as imagens da região (o Cerrado do jogo) e o mural: as camadas continuam na paleta, o mural aparece e a
+        // cena sem a região (assada enquanto as imagens chegavam) sai do cache
         const r2 = await pg.evaluate(async (PAL) => {
           const Baia = window.Baia, pal = new Set(PAL.map((h) => parseInt(h, 16))), cam = window.__REGIOES && window.__REGIOES.cerrado && window.__REGIOES.cerrado.camadas
           if (!cam) return { semRegiao: true }
           const regiao = {}
           for (const n of ['nuvens', 'horizonte', 'meio']) { const im = new Image(); im.src = cam[n]; await im.decode(); regiao[n] = im }
-          const B = Baia.assa({ W: 270, H: 316, g: 2, regiao, mural: [true, false, true] })
+          const mural = [true, false, true]
+          const semR = Baia.assa({ W: 270, H: 316, g: 2, mural })
+          if (Baia.assa({ W: 270, H: 316, g: 2, mural }) !== semR) return { semCache: true }
+          const B = Baia.assa({ W: 270, H: 316, g: 2, regiao, mural })
+          const gemeaSolta = Baia.assa({ W: 270, H: 316, g: 2, mural }) !== semR
           const ruins = {}
           for (const n of ['ceu', 'nuvens', 'fundo', 'frente']) {
             const d = B[n].getContext('2d').getImageData(0, 0, B[n].width, B[n].height).data; let k = 0
@@ -14477,13 +14525,48 @@ try {
             if (k) ruins[n] = k
           }
           const semMural = Baia.assa({ W: 270, H: 316, g: 2, regiao })
-          return { ruins, nuvens: B.nuvens.width > 0, mural: semMural.fundo.toDataURL() !== B.fundo.toDataURL() }
+          return { ruins, gemeaSolta, mural: semMural.fundo.toDataURL() !== B.fundo.toDataURL() }
         }, RESURRECT64)
-        if (r2.semRegiao) problems.push(`${label}: o jogo sem as imagens do Cerrado (window.__REGIOES.cerrado)`)
+        if (r2.semCache) problems.push(`${label}: a cena sem a região não ficou no cache`)
+        else if (r2.semRegiao) problems.push(`${label}: o jogo sem as imagens do Cerrado (window.__REGIOES.cerrado)`)
         else {
           for (const [n, k] of Object.entries(r2.ruins)) problems.push(`${label} com a região: ${k} pixels com alfa parcial ou fora da paleta na camada ${n}`)
           if (!r2.mural) problems.push(`${label}: o mural com medalhas sai igual ao mural vazio`)
+          if (!r2.gemeaSolta) problems.push(`${label}: assar com a região não soltou a mesma cena sem ela do cache`)
         }
+        // memória (decisão T2-B, guia §9): as telas de uma cena (tudo o que B alcança) mais a tela do cavalo (a caixa
+        // B.cavalo em k) somam no máximo 16 MB, nos dois casos reais maiores
+        const mem = await pg.evaluate(() => [[580, 400, 2, 2], [270, 316, 2, 4]].map(([W, H, g, k]) => {
+          const B = window.Baia.assa({ W, H, g }), vistos = new Set()
+          let bytes = 0
+          const anda = (v, fundo) => {
+            if (!v || typeof v !== 'object' || vistos.has(v) || fundo > 3) return
+            vistos.add(v)
+            if (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) { bytes += v.width * v.height * 4; return }
+            for (const x of Object.values(v)) anda(x, fundo + 1)
+          }
+          anda(B, 0)
+          const aux = B.cavalo.w * k * B.cavalo.h * k * 4
+          return { caso: `${W}x${H} g${g} k${k}`, mb: +((bytes + aux) / 1048576).toFixed(2), auxMb: +(aux / 1048576).toFixed(2) }
+        }))
+        notes[label].memoria = mem
+        for (const m of mem) if (m.mb > 16) problems.push(`${label}: ${m.caso} com ${m.mb} MB de imagem (teto 16 MB, guia §9)`)
+        // custo de um quadro (guia §9: <= 2 ms de JS): a mediana de 60 chamadas do Baia.cena com um cavalo de verdade
+        // (um bloco de 96 × 96 de arte dentro da caixa), nos dois casos reais do celular
+        const custo = await pg.evaluate(() => [[270, 316, 2, 4], [240, 280, 1, 3]].map(([W, H, g, k]) => {
+          const B = window.Baia.assa({ W, H, g }), cv = document.createElement('canvas')
+          cv.width = W * k; cv.height = H * k; document.body.appendChild(cv)
+          const ctx = cv.getContext('2d'), cx = B.cavalo
+          const o = { k, parado: false, cavalo (c2) { c2.fillStyle = '#b33831'; c2.fillRect((cx.cx - 48) * k, (cx.base - 96) * k, 96 * k, 96 * k) } }
+          for (let i = 0; i < 5; i++) window.Baia.cena(ctx, B, i * 0.07, o)
+          const ms = []
+          for (let i = 0; i < 60; i++) { const t0 = performance.now(); window.Baia.cena(ctx, B, 1 + i * 0.07, o); ms.push(performance.now() - t0) }
+          cv.remove()
+          ms.sort((a, b) => a - b)
+          return { caso: `${W}x${H} g${g} k${k}`, mediana: +((ms[29] + ms[30]) / 2).toFixed(3), media: +(ms.reduce((s, v) => s + v, 0) / 60).toFixed(3), max: +ms[59].toFixed(3) }
+        }))
+        notes[label].custo = custo
+        for (const c of custo) if (!(c.mediana <= 2)) problems.push(`${label}: ${c.caso}, um quadro com o cavalo custa ${c.mediana} ms (mediana de 60; teto 2 ms, guia §9)`)
         // 8. depois de assar 3 tamanhos, o cache guarda 2
         const n8 = await pg.evaluate(() => {
           for (const [W, H] of [[270, 316], [240, 280], [580, 400]]) window.Baia.assa({ W, H, g: 2 })

@@ -21104,26 +21104,40 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *
  * Exceções E1 do guia de arte (docs/arte/guia.md, "Exceção E1 (2026-12-09)"):
  *   - o cenário parado pode ser assado na grade 2× mais fina (g = 2, só com escala de aparelho par: Baia.grade);
- *   - UMA camada de luz com alfa parcial (B.luz), pintada só com cores da paleta; o cavalo recebe no máximo 40% dela;
+ *   - UMA camada de luz suave com alfa parcial (B.luz): as fontes da maquete (luz da tarde, lampião, vinheta), cada uma
+ *     tingida com uma cor da paleta (Baia.LUZ_TINTAS), em degradê contínuo; onde se cruzam, misturam (composição comum
+ *     dentro da camada). O cavalo recebe no máximo 40% dela;
  *   - contorno "de cor" (tom escuro do vizinho) na baia, mesmo sendo clicável.
  * Todo o resto sai com alfa 0 ou 255 e cores da Resurrect 64: a passada final de cada camada parada é o pixeliza. O que
  * anima (nuvens, mariposa, pó) anda na grade normal (pixel de arte inteiro).
+ * Orçamento (guia §9): a imagem de uma cena (camadas + tela do cavalo) fica em ≤ 16 MB — por isso o céu e a luz são
+ * assados na grade de arte (W × H), e só o fundo, a frente e a frenteLuz na grade fina; depois de assadas, as camadas são
+ * copiadas para telas comuns (as de leitura frequente ficam na CPU e custariam o envio inteiro a cada quadro).
  *
  * API (UMD: window.Baia no navegador):
  *   Baia.LUZ_CAVALO          0.4: a parte da luz que o cavalo recebe
+ *   Baia.LUZ_TINTAS          as cores (da Resurrect 64) de que a camada de luz é feita
  *   Baia.grade(s)            2 (grade fina) quando a escala do aparelho s é par, senão 1
  *   Baia.assa(o)             o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), mural?: [bool, bool, bool] }
- *                            -> B = { W, H, g, bx, by, ceu, nuvens, fundo, frente, frenteLuz, luz, cavalo: { cx, base } }
- *                            W e H em pixels de arte; cada camada é um canvas de W*g × H*g (as nuvens: a faixa de 384 de
- *                            largura que repete). A baia (272 de largura) fica centrada em W (W < 272 corta os beirais
- *                            por igual) e apoiada no chão; o céu acima do telhado é o que encolhe com H. Sem as imagens
- *                            da região (ainda carregando), céu e chão só por código. Cache por W|H|g|mural|região pronta:
- *                            a 2ª chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto).
+ *                            -> B = { W, H, g, bx, by, ceu, nuvens, fundo, frente, frenteLuz, luz, luzFontes,
+ *                                     cavalo: { cx, base, w, h } }
+ *                            W e H em pixels de arte; fundo, frente e frenteLuz são canvas de W*g × H*g; ceu e luz, de
+ *                            W × H (desenhados ampliados); nuvens, a faixa de 384 de largura da região que repete (na
+ *                            grade g). A baia (272 de largura) fica centrada em W (W < 272 corta os beirais por igual) e
+ *                            apoiada no chão; o céu acima do telhado é o que encolhe com H. Sem as imagens da região
+ *                            (ainda carregando), céu e chão só por código. Cache por W|H|g|mural|região pronta: a 2ª
+ *                            chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto); assar com a
+ *                            região solta a mesma cena sem ela. luzFontes: as fontes de luz (pixels de arte), só leitura.
+ *                            cavalo: a caixa do cavalo, em pixels de arte: centro cx, pés em base, largura w e altura h
+ *                            (de base - h até base). É o vão da baia, com folga para o molde de 96 em 2× com crina e
+ *                            orelhas; o que o cavalo pintar fora dela não aparece.
  *   Baia.cena(ctx, B, t, o)  um quadro em ctx (pixels do aparelho, a partir de 0,0); o = { k, parado, cavalo(c2, t) }. k:
- *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas k/g,
- *                            sem suavização. O cavalo é pintado por o.cavalo numa tela auxiliar do tamanho do quadro (as
- *                            mesmas coordenadas de ctx), que recebe a luz com source-atop e LUZ_CAVALO. Com o.parado não
- *                            há vida e o quadro é sempre o mesmo (o.cavalo recebe t = 0).
+ *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas,
+ *                            sem suavização. O cavalo é pintado por o.cavalo numa tela auxiliar do tamanho da caixa
+ *                            B.cavalo (w·k × h·k), já transladada: c2 recebe as MESMAS coordenadas de ctx (não chame
+ *                            setTransform nela; save/translate/scale/restore valem). Essa tela recebe a luz com
+ *                            source-atop e LUZ_CAVALO. Com o.parado não há vida e o quadro é sempre o mesmo (o.cavalo
+ *                            recebe t = 0).
  *   Baia.guardados()         quantas cenas assadas estão no cache
  */
 (function (root, factory) {
@@ -21180,14 +21194,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function hs(x, y, s) { var n = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; n = (n ^ (n >> 13)) * 1274126177 | 0; return ((n ^ (n >> 16)) >>> 0) / 4294967296; }
 
   /* ---------- telas e passadas de pixel (tinta.js da maquete) ---------- */
-  function canvas(w, h) {
+  // leitura: tela de leitura frequente (na CPU), só para o que o pixeliza e o contorno leem
+  function canvas(w, h, leitura) {
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    cv.getContext('2d', { willReadFrequently: true });
+    cv.getContext('2d', leitura ? { willReadFrequently: true } : undefined);
     return cv;
+  }
+  // a cópia de uma camada pronta numa tela comum, a que o quadro desenha
+  function comum(cv) {
+    var c = canvas(cv.width, cv.height), x = c.getContext('2d');
+    x.drawImage(cv, 0, 0);
+    return c;
   }
   // tela em pixels de arte numa grade g (o contexto já vem escalado)
   function tela(w, h, g) {
-    var cv = canvas(Math.max(1, Math.round(w * g)), Math.max(1, Math.round(h * g))), c = cv.getContext('2d');
+    var cv = canvas(Math.max(1, Math.round(w * g)), Math.max(1, Math.round(h * g)), true), c = cv.getContext('2d');
     c.scale(g, g); c._g = g; c.imageSmoothingEnabled = false; cv._g = g; cv._w = w; cv._h = h;
     return cv;
   }
@@ -21415,67 +21436,47 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   /* ---------- a luz (a única camada com alfa parcial) ---------- */
-  // A cor de luz do lampião na maquete (#ffb04a) não é da paleta; fica a mais próxima dela (distância redmean): #fbb954.
-  // O miolo, que lá somava luz ('lighter') até quase branco, é #fbff86. A vinheta já era da paleta: fica só #45293f (o
-  // #2e222f da borda só volta exato do canvas com alfa >= 151, acima do 0,46 dela; trocar de cor no meio do degradê
-  // marcava um anel).
-  var COR_LUZ = ['#45293f', '#fbb954', '#fbff86'], RGB_LUZ = COR_LUZ.map(rgb);
-  // O canvas guarda a cor multiplicada pelo alfa (8 bits): com alfa baixo a cor lida de volta muda. Para cada cor da luz,
-  // os alfas que voltam com a cor exata (medidos neste navegador, uma vez); a luz usa só esses, com pontilhado Bayer no
-  // alfa entre os dois vizinhos.
-  var ALFAS = null;
-  function alfasFieis() {
-    if (ALFAS) return ALFAS;
-    var n = RGB_LUZ.length, cv = canvas(256, n), c = cv.getContext('2d'), d = c.createImageData(256, n), p = d.data, i, a, k;
-    for (k = 0; k < n; k++) for (a = 0; a < 256; a++) { i = (k * 256 + a) * 4; p[i] = RGB_LUZ[k][0]; p[i + 1] = RGB_LUZ[k][1]; p[i + 2] = RGB_LUZ[k][2]; p[i + 3] = a; }
-    c.putImageData(d, 0, 0);
-    var q = c.getImageData(0, 0, 256, n).data;
-    ALFAS = [];
-    for (k = 0; k < n; k++) {
-      var ok = [0];
-      for (a = 1; a < 256; a++) { i = (k * 256 + a) * 4; if (q[i] === RGB_LUZ[k][0] && q[i + 1] === RGB_LUZ[k][1] && q[i + 2] === RGB_LUZ[k][2] && q[i + 3] === a) ok.push(a); }
-      if (ok[ok.length - 1] !== 255) ok.push(255);
-      // para cada alfa pedido (0 a 255): o fiel de baixo e o de cima
-      var lo = new Uint8Array(256), hi = new Uint8Array(256), j = 0;
-      for (a = 0; a < 256; a++) { while (ok[j + 1] <= a) j++; lo[a] = ok[j]; hi[a] = ok[j] === a ? a : ok[j + 1]; }
-      ALFAS.push({ lo: lo, hi: hi });
-    }
-    return ALFAS;
-  }
-  // fontes de luz em pixels de arte: centro, raio de dentro e de fora, paradas [posição, cor (índice em COR_LUZ), alfa]
-  // (a luz da tarde da maquete, um 'screen' fraco pelo alto da esquerda, ficou de fora: sobre a vinheta, uma cor só por
-  // pixel não a representa sem costura)
+  // As fontes da maquete (assaBaia/cenaBaia, receita e1, hora da tarde), cada uma tingida com a cor da paleta mais
+  // próxima (distância redmean) da cor dela: luz da tarde #fff0c0 -> #fdcbb0; lampião #ffb04a -> #fbb954; a vinheta já
+  // era da paleta (#45293f no meio do degradê, #2e222f na borda).
+  var LUZ_TINTAS = Object.freeze(['#fdcbb0', '#fbb954', '#45293f', '#2e222f']);
+  // fontes em pixels de arte: centro, raio de dentro e de fora, paradas [posição, tinta (índice em LUZ_TINTAS), alfa] e
+  // a composição dentro da camada; na ordem da maquete (a luz da tarde, o lampião somando por cima, a vinheta por cima)
   function fontesLuz(W, H, bx, by) {
     return [
-      // vinheta: os cantos escurecem (a da maquete)
-      { x: bx + 136, y: by + 170, r0: Math.min(W, H) * 0.4, r1: Math.max(W, H) * 0.72, p: [[0, 0, 0], [0.7, 0, 0.24], [1, 0, 0.46]] },
-      // o lampião (a luz pendurada à esquerda do mural)
-      { x: bx + 52, y: by + 107, r0: 0, r1: 110, p: [[0, 2, 0.6], [0.1, 1, 0.45], [0.25, 1, 0.22], [0.6, 1, 0.06], [1, 1, 0]] }
+      // a luz da tarde pelo alto da esquerda (na maquete, 'screen' com 0,34 × 0,7 no miolo)
+      { x: bx + 30, y: by + 30, r0: 10, r1: 300, p: [[0, 0, 0.238], [0.5, 0, 0.07], [1, 0, 0]], modo: 'source-over' },
+      // o lampião, que soma luz ('lighter', 0,5 × as paradas do brilho da maquete)
+      { x: bx + 52, y: by + 107, r0: 0, r1: 110, p: [[0, 1, 0.45], [0.25, 1, 0.225], [0.6, 1, 0.06], [1, 1, 0]], modo: 'lighter' },
+      // vinheta: os cantos escurecem
+      { x: bx + 136, y: by + 170, r0: Math.min(W, H) * 0.4, r1: Math.max(W, H) * 0.72, p: [[0, 3, 0], [0.7, 2, 0.24], [1, 3, 0.46]], modo: 'source-over' }
     ];
   }
-  function luzDe(W, H, g, bx, by) {
-    var cv = canvas(W * g, H * g), c = cv.getContext('2d'), w = cv.width, h = cv.height, d = c.createImageData(w, h), p = d.data;
-    var F = fontesLuz(W, H, bx, by), AL = alfasFieis(), x, y, n, j;
-    for (y = 0; y < h; y++) {
-      var ay = (y + 0.5) / g;
-      for (x = 0; x < w; x++) {
-        var ax = (x + 0.5) / g, A = 0, ci = 0;
-        // cada pixel fica com a fonte mais forte ali (sem misturar cores: a costura cai onde as duas têm o mesmo alfa)
-        for (n = 0; n < F.length; n++) {
-          var f = F[n], dx = ax - f.x, dy = ay - f.y, t = (Math.sqrt(dx * dx + dy * dy) - f.r0) / (f.r1 - f.r0);
-          t = t < 0 ? 0 : t > 1 ? 1 : t;
-          for (j = 0; j < f.p.length - 2 && t > f.p[j + 1][0]; j++);
-          var s0 = f.p[j], s1 = f.p[j + 1], v = (t - s0[0]) / (s1[0] - s0[0]), a = s0[2] + (s1[2] - s0[2]) * v;
-          if (a > A) { A = a; ci = v < 0.5 ? s0[1] : s1[1]; }
-        }
-        var a8 = Math.round(A * 255);
-        if (a8 < 1) continue;
-        // o alfa: um dos fiéis da cor (pontilhado Bayer entre o de baixo e o de cima)
-        var lo = AL[ci].lo[a8], hi = AL[ci].hi[a8], fin = hi === lo || (a8 - lo) / (hi - lo) <= (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 ? lo : hi;
-        if (!fin) continue;
-        var i = (y * w + x) * 4;
-        p[i] = RGB_LUZ[ci][0]; p[i + 1] = RGB_LUZ[ci][1]; p[i + 2] = RGB_LUZ[ci][2]; p[i + 3] = fin;
+  // a camada de luz na grade de arte (W × H), em degradê contínuo, feita só das tintas de LUZ_TINTAS. A conta é feita
+  // aqui, pixel a pixel (cor multiplicada pelo alfa, como o canvas compõe), e não com degradês do canvas: o degradê do
+  // navegador pontilha (varia de máquina para máquina) e a cor sairia da faixa das tintas nos alfas baixos. Entre duas
+  // paradas a cor multiplicada e o alfa andam em linha reta, e compor ('source-over' ou somar, 'lighter') é uma média
+  // ponderada: todo pixel fica entre as tintas.
+  var RGB_TINTAS = LUZ_TINTAS.map(rgb);
+  function luzDe(W, H, F) {
+    var cv = canvas(W, H), c = cv.getContext('2d'), d = c.createImageData(W, H), p = d.data, x, y, n, j;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var R = 0, G = 0, Bl = 0, A = 0;
+      for (n = 0; n < F.length; n++) {
+        var f = F[n], dx = x + 0.5 - f.x, dy = y + 0.5 - f.y, t = (Math.sqrt(dx * dx + dy * dy) - f.r0) / (f.r1 - f.r0);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        for (j = 0; j < f.p.length - 2 && t > f.p[j + 1][0]; j++);
+        var s0 = f.p[j], s1 = f.p[j + 1], v = (t - s0[0]) / (s1[0] - s0[0]), q0 = RGB_TINTAS[s0[1]], q1 = RGB_TINTAS[s1[1]];
+        var a0 = s0[2], a1 = s1[2], sa = a0 + (a1 - a0) * v;
+        if (sa <= 0) continue;
+        var sr = q0[0] * a0 + (q1[0] * a1 - q0[0] * a0) * v, sg = q0[1] * a0 + (q1[1] * a1 - q0[1] * a0) * v, sb = q0[2] * a0 + (q1[2] * a1 - q0[2] * a0) * v;
+        if (f.modo === 'lighter') { R += sr; G += sg; Bl += sb; A += sa; }
+        else { var e = 1 - sa; R = sr + R * e; G = sg + G * e; Bl = sb + Bl * e; A = sa + A * e; }
       }
+      if (A > 1) { R /= A; G /= A; Bl /= A; A = 1; } else { R /= A || 1; G /= A || 1; Bl /= A || 1; }
+      var i = (y * W + x) * 4, a8 = Math.round(A * 255);
+      if (!a8) continue;
+      p[i] = Math.round(R); p[i + 1] = Math.round(G); p[i + 2] = Math.round(Bl); p[i + 3] = a8;
     }
     c.putImageData(d, 0, 0);
     return cv;
@@ -21483,6 +21484,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   /* ---------- assar ---------- */
   var CACHE = [];   // [{ chave, B }], o mais recente no fim
+  var CAVALO_W = 224, CAVALO_H = 192;   // a caixa do cavalo (B.cavalo.w e h)
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   function assa(o) {
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, i;
@@ -21492,8 +21494,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (i = 0; i < CACHE.length; i++) if (CACHE[i].chave === chave) { var e = CACHE.splice(i, 1)[0]; CACHE.push(e); return e.B; }
     // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente
     var bx = Math.floor((W - LARG) / 2), by = H - 276, f = H - 20;
-    var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254 } };
-    B.ceu = ceuDe(W, H, f, g);
+    // a caixa do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
+    // até os pés), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
+    var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H } };
+    // o céu na grade de arte (o orçamento de memória; ele é liso)
+    B.ceu = ceuDe(W, H, f, 1);
     B.nuvens = comRegiao ? faixa(reg.nuvens, NUVENS_W, g, 0, null) : tela(NUVENS_W, 1, g);
     // fundo: região ao longe, chão de fora e a baia (paredes, telhado, mural, palha)
     var fundo = tela(W, H, g), c = fundo.getContext('2d'), cv;
@@ -21515,11 +21520,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     poe(k, spr(21, 28, g, function (q) { barril(q, 2, 26, 17, 24); }), bx + 34 - 2, by + 262 - 24 - 2);
     poe(k, spr(34, 22, g, function (q) { q.save(); q.translate(2, 0); q.scale(1.5, 1.5); caixaFlores(q, 0, 13, 20, 14); q.restore(); }), bx + 218 - 2, by + 260 - 19);
     B.frente = pixeliza(fr);
-    // a luz, e a frente com a luz já assada (o quadro não paga um source-atop por ela; o alfa continua 0 ou 255)
-    B.luz = luzDe(W, H, g, bx, by);
+    // a luz (grade de arte), e a frente com a luz já assada (o quadro não paga um source-atop por ela; o alfa continua 0
+    // ou 255)
+    B.luzFontes = fontesLuz(W, H, bx, by);
+    B.luz = luzDe(W, H, B.luzFontes);
     var fl = canvas(W * g, H * g), x = fl.getContext('2d');
-    x.drawImage(B.frente, 0, 0); x.globalCompositeOperation = 'source-atop'; x.drawImage(B.luz, 0, 0); x.globalCompositeOperation = 'source-over';
+    x.imageSmoothingEnabled = false;
+    x.drawImage(B.frente, 0, 0); x.globalCompositeOperation = 'source-atop'; x.drawImage(B.luz, 0, 0, W * g, H * g); x.globalCompositeOperation = 'source-over';
     B.frenteLuz = fl;
+    // as camadas que o pixeliza leu (telas de leitura frequente, na CPU) viram cópias em telas comuns
+    B.ceu = comum(B.ceu); B.nuvens = comum(B.nuvens); B.fundo = comum(B.fundo); B.frente = comum(B.frente);
+    // a mesma cena sem a região (assada enquanto as imagens chegavam) já não serve
+    if (comRegiao) CACHE = CACHE.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
     CACHE.push({ chave: chave, B: B });
     while (CACHE.length > 2) CACHE.shift();
     return B;
@@ -21527,7 +21539,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   /* ---------- um quadro ---------- */
   var TREMOR = [1, 0.92, 0.84];   // os 3 degraus da luz do lampião
-  var AUX = null;                 // a tela do cavalo (uma só, do tamanho do quadro)
+  var AUX = null;                 // a tela do cavalo (uma só, do tamanho da caixa B.cavalo)
   function cena(ctx, B, t, o) {
     o = o || {};
     var k = o.k || 1, s = k / B.g, W = B.W, H = B.H, parado = !!o.parado, i;
@@ -21546,17 +21558,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ctx.globalAlpha = 1;
     // o cavalo, numa tela à parte, recebe só LUZ_CAVALO da luz
     if (o.cavalo) {
+      var cx = B.cavalo, x0 = cx.cx - cx.w / 2, y0 = cx.base - cx.h, bw = cx.w * k, bh = cx.h * k;
       if (!AUX) AUX = canvas(1, 1);
-      if (AUX.width !== W * k || AUX.height !== H * k) { AUX.width = W * k; AUX.height = H * k; }
+      if (AUX.width !== bw || AUX.height !== bh) { AUX.width = bw; AUX.height = bh; }
       var a = AUX.getContext('2d');
       a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.imageSmoothingEnabled = false;
-      a.clearRect(0, 0, AUX.width, AUX.height);
+      a.clearRect(0, 0, bw, bh);
+      // a caixa transladada: o cavalo desenha nas coordenadas do quadro
+      a.setTransform(1, 0, 0, 1, -x0 * k, -y0 * k);
       a.save(); o.cavalo(a, t); a.restore();
       a.setTransform(1, 0, 0, 1, 0, 0); a.imageSmoothingEnabled = false;
       a.globalCompositeOperation = 'source-atop'; a.globalAlpha = LUZ_CAVALO * TREMOR[tr];
-      a.drawImage(B.luz, 0, 0, W * k, H * k);
+      a.drawImage(B.luz, x0, y0, cx.w, cx.h, 0, 0, bw, bh);
       a.globalAlpha = 1; a.globalCompositeOperation = 'source-over';
-      ctx.drawImage(AUX, 0, 0);
+      ctx.drawImage(AUX, x0 * k, y0 * k);
     }
     ctx.drawImage(B.frenteLuz, 0, 0, W * k, H * k);
     if (!parado) {
@@ -21577,6 +21592,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   return {
     LUZ_CAVALO: LUZ_CAVALO,
+    LUZ_TINTAS: LUZ_TINTAS,
     grade: function (s) { return s % 2 === 0 ? 2 : 1; },
     assa: assa,
     cena: cena,
