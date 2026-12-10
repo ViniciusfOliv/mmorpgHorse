@@ -1815,24 +1815,25 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
 .estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
-/* as ações do cavalo mostrado (Task 5): 5 botões de couro iguais numa linha (a face --madeira-luz, o bisel --bronze em cima
-   e --madeira embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do guia de arte: 32 pixels
-   de arte, na grade), o rótulo e o estado em --texto (4,7:1 na face); o selo de ouro no canto só quando há o que fazer */
+/* as ações do cavalo mostrado (Task 5): 5 botões de madeira iguais numa linha (a face --madeira, a do cartão, com o bisel
+   --madeira-luz em cima e --madeira-2 embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do
+   guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
+   --madeira-luz dava 3,72:1); o selo de ouro no canto (--tinta no --ouro, 9,99:1) só quando há o que fazer */
 .estb-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) + 4px); margin: 2px 2px 8px; }   /* + 4px: o contorno de 2px de cada lado */
 .estb-acao { appearance: none; border: 0; position: relative; min-width: 44px; min-height: 44px; margin: 0;
   padding: calc(var(--px) * 2) 0 calc(var(--px) * 4); display: flex; flex-direction: column; align-items: center;
-  cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira-luz); text-shadow: var(--px) var(--px) 0 var(--sombra);
+  cursor: pointer; text-align: center; color: var(--texto); background: var(--madeira); text-shadow: var(--px) var(--px) 0 var(--sombra);
   touch-action: manipulation; -webkit-user-select: none; user-select: none;
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     0 4px 0 0 var(--sombra),
-    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
-    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+    inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
+    inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
 .estb-acao:active:not([aria-disabled="true"]) { transform: translateY(2px);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
-    inset 0 -4px 0 0 var(--madeira), inset -2px 0 0 0 var(--madeira),
-    inset 0 2px 0 0 var(--bronze), inset 2px 0 0 0 var(--bronze); }
+    inset 0 -4px 0 0 var(--madeira-2), inset -2px 0 0 0 var(--madeira-2),
+    inset 0 2px 0 0 var(--madeira-luz), inset 2px 0 0 0 var(--madeira-luz); }
 .estb-acao[aria-disabled="true"] { cursor: not-allowed; }
 .estb-acao-icone { display: flex; line-height: 0; }
 .estb-acao .estb-acao-icone > * { width: calc(var(--px) * 32); height: calc(var(--px) * 32); margin: 0; image-rendering: pixelated;
@@ -1847,7 +1848,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   padding: 0 calc(var(--px) * 2); font-family: var(--fonte-display); font-size: var(--t-7); line-height: calc(var(--px) * 12);
   color: var(--tinta); text-shadow: none; background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
-/* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta, no desenho do .btn--ouro */
+/* "Preparar para a corrida": o .btn--grande com a face --ganho e o texto --tinta (9,05:1; no hover, --ganho-claro: 10,4:1),
+   no desenho do .btn--ouro */
 .estb-verde.btn { margin: 0 var(--px) 8px; background: var(--ganho); color: var(--tinta);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
@@ -30145,9 +30147,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
         if (ui.screen === 'estabulo') goMontaria(id, 'status');
         break;
-      case 'estb-cruzar':
-        if (state && ui.screen === 'estabulo') go('haras');
+      case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
+        if (!state || ui.screen !== 'estabulo') break;
+        go('haras');   // o Haras de sempre, no padrão (defaultMine)
+        if (ui.screen !== 'haras' || !ui.haras || ui.haras.mine === id || !mountByUid(id)) break;
+        ui.haras.mine = id;
+        if (harasNormalize().mine !== id) break;   // recusado (sem cruzas): o harasNormalize já o trocou pelo padrão da tela
+        render();
+        var hH = telaEl.querySelector('[data-foco]');
+        if (hH) { try { hH.focus({ preventScroll: true }); } catch (eH) { hH.focus(); } }
         break;
+      }
       case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;

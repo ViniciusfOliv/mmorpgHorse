@@ -11616,7 +11616,7 @@ try {
     }
     // contraste (spec §3): texto sobre o fundo calculado de botões, chips e selos; fundo transparente fica de fora.
     // Devolve as classes conferidas (para exigir as variantes onde todas aparecem).
-    const SEL_CONTRASTE = '.btn, .raridade, .chip, .selo-nivel, .pontos-livres--selo, .badge-ativa, .set-badge, .tag-voce'
+    const SEL_CONTRASTE = '.btn, .raridade, .chip, .selo-nivel, .pontos-livres--selo, .badge-ativa, .set-badge, .tag-voce, .estb-acao, .estb-selo'
     const contrasteOk = async (pg, tag) => {
       const r = await pg.evaluate((sel) => {
         const rgb = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 } }
@@ -14690,6 +14690,20 @@ try {
       const vd = await verde(pg)
       if (!vd || vd.txt !== 'Preparar para a corrida' || !vd.naCena || vd.noInfo || vd.n !== 1) problems.push(`${t}: o botão verde ${JSON.stringify(vd)} (esperado um button.btn.btn--grande.estb-verde "Preparar para a corrida" no [data-vit], fora do [data-vit-info])`)
       else if (vd.w < 44 || vd.h < 44) problems.push(`${t}: o botão verde com ${vd.w.toFixed(1)} × ${vd.h.toFixed(1)} px (alvo mínimo 44 × 44)`)
+      // contraste (fórmula do WCAG, nas cores calculadas): o texto dos botões, dos selos e do verde sobre a placa sólida
+      // deles, 4,5:1 ou mais (o texto é o miúdo: sem a folga do texto grande; a sombra do texto não conta)
+      const cont = await pg.evaluate(() => {
+        const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+        const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+        return [...document.querySelectorAll('#tela .estb-acao, #tela .estb-selo, #tela .estb-verde')].map((e) => {
+          const cs = getComputedStyle(e), fg = rgb(cs.color), bg = rgb(cs.backgroundColor), l1 = lum(fg), l2 = lum(bg)
+          return { el: e.className + (e.getAttribute('data-acao') ? '[' + e.getAttribute('data-acao') + ']' : ''), solido: bg.length === 3 || bg[3] === 1, fgA: fg.length === 3 || fg[3] === 1,
+            razao: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), cor: cs.color, fundo: cs.backgroundColor }
+        })
+      })
+      const nCont = (re) => cont.filter((c) => re.test(c.el)).length
+      if (nCont(/^estb-acao\[/) !== 5 || nCont(/^estb-selo/) < 1 || nCont(/estb-verde/) !== 1) problems.push(`${t}: contraste conferido em ${JSON.stringify(cont.map((c) => c.el))} (esperado os 5 botões, o selo do Pontos e o verde)`)
+      for (const c of cont) if (!c.solido || !c.fgA || c.razao < 4.5) problems.push(`${t}: contraste de ${c.el}: ${c.razao.toFixed(2)}:1 (${c.cor} sobre ${c.fundo}; mínimo 4,5:1 sobre placa sólida)`)
       // 3. Treinar: "!" sse o baú tem prêmio (o baú reposto pelo gancho e a aba reaberta)
       if ((de('estb-treinar').selos || []).length || de('estb-treinar').estado !== 'parado') problems.push(`${t}: Treinar com baú vazio e nenhuma vaga ocupada: estado "${de('estb-treinar').estado}", selo ${JSON.stringify(de('estb-treinar').selos)} (esperado "parado", sem selo)`)
       await pg.evaluate(() => { window.__galope.state.afk.bau = { ouro: 40, xp: { m1: 100 }, itens: {}, pedras: 0, pecas: [] } })
@@ -14713,9 +14727,24 @@ try {
       e = await estado(pg)
       if (!e.montaria || e.montaria.uid !== 'm2' || e.montaria.aba !== 'equip' || JSON.stringify(e.subaba) !== '["Peças"]') problems.push(`${t}: Equipar com o m2 na cena abriu ${JSON.stringify({ montaria: e.montaria, subaba: e.subaba })} (esperado a ficha do m2 na sub-aba "Peças")`)
       await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
-      // 6. Cruzar abre o Haras; Treinar abre o treino com a aba Estábulo marcada, e o Voltar devolve o Estábulo com o foco no Treinar
+      // 6. Cruzar abre o Haras com o cavalo mostrado (m2, a ativa é o m1) como "Sua montaria", quando o Haras o aceita;
+      // Treinar abre o treino com a aba Estábulo marcada, e o Voltar devolve o Estábulo com o foco no Treinar
+      const harasSel = (p) => p.evaluate(() => ({ mine: window.__galope.ui.haras && window.__galope.ui.haras.mine,
+        on: [...document.querySelectorAll('#tela [data-acao="haras-mine"][aria-pressed="true"]')].map((b) => b.getAttribute('data-id')), foco: document.activeElement && document.activeElement.id }))
       await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
       if ((await estado(pg)).aba !== 'haras') problems.push(`${t}: Cruzar abriu o Haras sem a aba Haras marcada`)
+      let hs = await harasSel(pg)
+      if (hs.mine !== 'm2' || JSON.stringify(hs.on) !== '["m2"]' || hs.foco !== 't-haras') problems.push(`${t}: Cruzar com o m2 na cena abriu o Haras com ${JSON.stringify(hs)} (esperado o m2 escolhido em "Sua montaria" e o foco no título)`)
+      // um cavalo que o Haras não aceita (sem cruzas): o Haras abre no padrão de sempre, o mesmo da aba Haras da barra
+      await vaiAba(pg, 'estabulo', 't-estabulo'); await vaiAba(pg, 'haras', 't-haras')
+      const padrao = (await harasSel(pg)).mine
+      await vaiAba(pg, 'estabulo', 't-estabulo')
+      await pg.evaluate(() => { window.__galope.state.mounts.find((m) => m.uid === 'm3').breedLeft = 0 })
+      await pg.locator('#tela .estb-mini[data-id="m3"]').click()
+      await pg.waitForFunction(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === 'm3')
+      await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
+      hs = await harasSel(pg)
+      if (!padrao || hs.mine !== padrao || hs.mine === 'm3' || JSON.stringify(hs.on) !== JSON.stringify([padrao])) problems.push(`${t}: Cruzar com o m3 sem cruzas abriu o Haras com ${JSON.stringify(hs)} (esperado o padrão da aba Haras, ${padrao})`)
       await vaiAba(pg, 'estabulo', 't-estabulo')
       await pg.locator('#tela [data-acao="estb-treinar"]').click(); await pg.waitForSelector('#t-afk')
       e = await estado(pg)

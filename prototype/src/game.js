@@ -9722,9 +9722,17 @@
       case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
         if (ui.screen === 'estabulo') goMontaria(id, 'status');
         break;
-      case 'estb-cruzar':
-        if (state && ui.screen === 'estabulo') go('haras');
+      case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
+        if (!state || ui.screen !== 'estabulo') break;
+        go('haras');   // o Haras de sempre, no padrão (defaultMine)
+        if (ui.screen !== 'haras' || !ui.haras || ui.haras.mine === id || !mountByUid(id)) break;
+        ui.haras.mine = id;
+        if (harasNormalize().mine !== id) break;   // recusado (sem cruzas): o harasNormalize já o trocou pelo padrão da tela
+        render();
+        var hH = telaEl.querySelector('[data-foco]');
+        if (hH) { try { hH.focus({ preventScroll: true }); } catch (eH) { hH.focus(); } }
         break;
+      }
       case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;
