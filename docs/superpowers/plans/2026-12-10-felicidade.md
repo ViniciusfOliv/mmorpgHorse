@@ -35,7 +35,7 @@
 2. **Feeding a happy horse at 95.** It ends at 100, and the message says "+5", not "+10". Pinned in Task 1 (`ganho` is the real gain) and Task 3 (message).
 3. **Old save, or a value corrupted to `"abc"`, `-5`, `250` or `NaN`.** The values become 50 / now, or are clamped to 0–100. Pinned in Task 3.
 4. **Offline after 3 days away.** The bonus band is the one at the start of the period, not the one at the end. Pinned in Task 2.
-5. **Max-level horse.** Today it cannot eat (`usarComida` refuses), so it never becomes Feliz to earn the +5% Ouro. This plan keeps the refusal: the spec does not change it, and changing it is a gameplay rule. It is flagged to the owner. Pinned in Task 1 (the refusal still returns `ok:false`).
+5. **Max-level horse.** The owner decided on 2026-12-10 that it **can eat**: `usarComida` returns `{ok:true, xp:0, fel}` instead of refusing, and `comidaUsa` skips `applyXp`, so the message reads "+10 ♥ (já no nível máximo)". This is pinned in Task 1 and Task 3.
 
 ---
 
@@ -67,7 +67,7 @@
   - `felFaixa(79) === 'contente'`, `felFaixa(80) === 'feliz'`, `felFaixa(40) === 'contente'`, `felFaixa(39) === 'triste'`.
   - `felBonus(100)` deep-equals `{xp:0.10, ouro:0.05}`; `felBonus(39)` deep-equals `{xp:0, ouro:0}`.
   - `usarComida('cenoura', cav, afk, 0)` → `{ok:true, xp:500, fel:20}`.
-  - A horse at maxLevel → `ok:false` (unchanged).
+  - A horse at maxLevel with `'feno'` → `{ok:true, xp:0, fel:10}` (it can now eat for happiness only).
   - Aveia → `{ok:true, aveiaMin}` with no `fel`.
   - Every input is `congela`d to prove nothing is mutated.
 - [ ] **Step 2:** `node prototype/tools/afk-test.js`. Expected: the new tests FAIL (`felAtual is not a function`).
@@ -138,7 +138,7 @@
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3:** Implement.
   - In `comidaUsa`, in the same branch that applies the XP: `var f = AF.felComer(m, id, agoraMin()); m.felicidade = f.valor; m.felicidadeMin = f.min;`.
-  - Message: `m.name + ' ganhou ' + fmt(xp) + ' de XP e +' + f.ganho + ' ♥'`. If `f.ganho === 0`, show `' (felicidade já no máximo)'`.
+  - Message: `m.name + ' ganhou ' + fmt(xp) + ' de XP e +' + f.ganho + ' ♥'`. If `f.ganho === 0`, show `' (felicidade já no máximo)'`. At max level (`r.xp === 0`), skip `applyXp` and the XP text: `m.name + ' ganhou +' + f.ganho + ' ♥ (já no nível máximo)'`.
   - All of it goes inside the same `gravaGasto`, so a failed write rolls everything back (FALHA_SALVAR is still shown).
 - [ ] **Step 4:** Run `node prototype/build.mjs`, then `node prototype/tools/save-referencia.mjs`, then `git diff prototype/tools/save-referencia.json`. Expected: only lines with `felicidade`/`felicidadeMin`. Run `--check` → OK. Run afk-test → 0 failures.
 - [ ] **Step 5:** Commit: "grava a felicidade no save e no Alimentar".
