@@ -720,6 +720,45 @@ test('usarComida: Cenoura dá 500 de XP e +20; nível máximo come só pela feli
   assert.deepStrictEqual(av, { ok: true, aveiaMin: 60 }); assert.ok(!('fel' in av));
 });
 
+test('premio com bonus.fel: XP + round(XP × fel.xp) no fim; Ouro × (1 + fel.ouro) antes do arredondamento com fração; drops iguais', function () {
+  var f = A.faseId('fogo', 3, 'dificil'), b0 = congela({ material: 0.1, xp: 0.2, raro: 0, trofeu: 0, ouro: 0.1 }), b1 = congela(Object.assign({}, b0, { fel: { xp: 0.10, ouro: 0.05 } }));
+  for (var i = 0; i < 300; i++) {
+    var sd = S.hash2(77, i), p0 = A.premio(f, true, sd, b0), p1 = A.premio(f, true, sd, b1);
+    assert.strictEqual(p1.xp, p0.xp + Math.round(p0.xp * 0.10));
+    var u = S.mulberry32(S.hash2(sd, 0xD209)); u(); u(); u(); var u3 = u(), x = G.AFK.ouro[3] * 2 * 1.1 * 1.05, ix = Math.floor(x + 1e-9);
+    assert.strictEqual(p1.ouro, x - ix > 1e-9 && u3 < x - ix ? ix + 1 : ix, 'Ouro com o fel.ouro dentro do arredondamento (u[3])');
+    assert.deepStrictEqual([p1.itens, p1.pedras, p1.pecas], [p0.itens, p0.pedras, p0.pecas]);
+    var d0 = A.premio(f, false, sd, b0), d1 = A.premio(f, false, sd, b1);
+    assert.strictEqual(d1.xp, d0.xp + Math.round(d0.xp * 0.10)); assert.strictEqual(d1.ouro, 0);
+    assert.deepStrictEqual(d1.itens, d0.itens);
+  }
+  var sd2 = S.hash2(77, 5);
+  [{ xp: -1 }, { xp: 'x', ouro: NaN }, null, 5, { xp: Infinity, ouro: -0.5 }].forEach(function (fel) {
+    assert.deepStrictEqual(A.premio(f, true, sd2, Object.assign({}, b0, { fel: fel })), A.premio(f, true, sd2, b0), JSON.stringify(fel));
+  });
+  var o0 = 0, o1 = 0, fl = A.faseId('agua', 4, 'lendaria');
+  for (var j = 0; j < 20000; j++) { o0 += A.premio(fl, true, S.hash2(5, j), null).ouro; o1 += A.premio(fl, true, S.hash2(5, j), { fel: { xp: 0, ouro: 0.05 } }).ouro; }
+  assert.ok(o1 / o0 > 1.04 && o1 / o0 < 1.06, 'o +5% de Ouro vale de verdade (' + o0 + ' → ' + o1 + ')');
+  var semBonus = A.premio(f, true, sd2, null), soFel = A.premio(f, true, sd2, { fel: { xp: 0.05, ouro: 0 } });
+  assert.strictEqual(soFel.xp, semBonus.xp + Math.round(semBonus.xp * 0.05)); assert.strictEqual(soFel.ouro, semBonus.ouro);
+});
+test('offline com fel Feliz: mesmas corridas, XP e Ouro = a soma dos premios com o bônus', function () {
+  var v = congela({ uid: 'x', faseId: 'agua:2:normal', inicioMin: 0, contador: 3 }), med = congela({ p: 0.55, duracaoS: 80 });
+  var b = congela({ fel: A.felBonus(90) }), r0 = A.offline(v, 600, med, 99, null, 720, 2), r1 = A.offline(v, 600, med, 99, b, 720, 2);
+  assert.strictEqual(r1.corridas, r0.corridas); assert.strictEqual(r1.vitorias, r0.vitorias); assert.ok(r1.corridas > 50);
+  var sx = 0, so = 0;
+  for (var k = 0; k < r1.corridas; k++) { var sd = A.seedCorrida(99, 2, 3 + k), p = A.premio('agua:2:normal', A.offlineVenceu(sd, 0.55), sd, b); sx += p.xp; so += p.ouro; }
+  assert.deepStrictEqual([r1.xp, r1.ouro], [sx, so]); assert.ok(r1.xp > r0.xp && r1.ouro > r0.ouro);
+});
+test('faixa no início do período: Feliz no inicioMin, Triste 3 dias depois; o offline usa a do início', function () {
+  var h = felCav(85, 0);
+  assert.deepStrictEqual(A.felBonus(A.felAtual(h, 0).valor), { xp: 0.10, ouro: 0.05 });
+  assert.deepStrictEqual(A.felBonus(A.felAtual(h, 3 * 1440).valor), { xp: 0, ouro: 0 });
+  var fonte = fs.readFileSync(path.join(__dirname, '../src/game.js'), 'utf8');
+  assert.ok(/AF\.offline\(v, agora, ch, state\.seedBase, afkBonus\(v\.uid, v\.inicioMin\)/.test(fonte), 'o offline monta o bônus no início do período (v.inicioMin)');
+  assert.ok(/AF\.felBonus\(AF\.felAtual\(m, felMin\)\.valor\)/.test(fonte), 'afkBonus usa felAtual no minuto pedido');
+});
+
 section('operações das vagas (o que a tela chama)');
 function ctxDe(o) { return Object.assign({ uids: ['m1', 'm2', 'm3'], progresso: progCom({ fogo: 3, agua: 1 }), agoraMin: 6000 }, o || {}); }
 test('ocupar: põe o cavalo na vaga com o início em agora, sem medida, e mantém o contador; cada recusa com o motivo', function () {

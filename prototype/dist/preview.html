@@ -8279,6 +8279,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   ginásio, Dado da Sorte normal), sem cansaço, contra o oponente do rodízio (n = contador).
  * PRÊMIO (premio): função só da fase, de venceu, da seedCorrida e do bônus — a corrida ao vivo e o offline usam a mesma.
  *   bonus = { material, xp, raro, trofeu, ouro } em fração (0,3 = +30%; peças do cavalo + bestiário + Sorte); lixo vale 0.
+ *   bonus.fel = { xp, ouro } (felicidade, felBonus): XP + round(XP × fel.xp) no fim (vitória e derrota); o Ouro da fase
+ *   × (1 + fel.ouro) antes do arredondamento com fração (o floor das insígnias zeraria o Ouro de 0–5 de uma corrida).
  *   SORTE (D8): sorteRaro(cavalo) = GameData.AFK.sorteRaro × genética de Sorte / 31 (0–31; ausente vale 0), somado ao
  *   bonus.raro da vaga por quem monta o bônus (o mesmo ao vivo e no offline). Não mexe na rng (as 11 chamadas ficam).
  *   Ordem FIXA das chamadas da rng dos drops (todas acontecem sempre, caia ou não):
@@ -8430,6 +8432,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     BONUS_TIPOS.forEach(function (t) { out[t] = typeof o[t] === 'number' && isFinite(o[t]) && o[t] > 0 ? o[t] : 0; });
     return out;
   }
+  // bonus.fel = { xp, ouro } da felicidade (felBonus), só no AFK; lixo ou negativo vale 0
+  function felDe(b) {
+    var f = objeto(objeto(b) && b.fel) || {}, ok = function (x) { return typeof x === 'number' && isFinite(x) && x > 0 ? x : 0; };
+    return { xp: ok(f.xp), ouro: ok(f.ouro) };
+  }
+  // o XP da felicidade entra depois de todo o resto, com o arredondamento das insígnias (conta.js comBonusXp). O Ouro de
+  // uma corrida AFK é de 0 a 5: o floor das insígnias daria sempre +0, então o fel.ouro multiplica o Ouro da fase ANTES do
+  // arredondamento com fração que já existe (u[3]; o valor esperado é exato). Nenhuma chamada nova da rng.
+  function comFel(out, fel) {
+    out.xp = out.xp + Math.round(out.xp * fel.xp);
+    return out;
+  }
   // x ≥ 0 com fração -> inteiro: a parte inteira e mais 1 se u < fração
   function arredonda(x, u) { var i = Math.floor(x + 1e-9), f = x - i; return f > 1e-9 && u < f ? i + 1 : i; }
   function soma(itens, id, n) { if (n > 0) itens[id] = (itens[id] || 0) + n; }
@@ -8446,7 +8460,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function premio(id, venceu, seed, bonus) {
     var f = fase(id);
     if (!f || typeof seed !== 'number' || !isFinite(seed)) return null;
-    var b = bonusDe(bonus), D = K.drops, M = K.materiais[f.gymId], rng = S.mulberry32(S.hash2(seed, SAL_DROP));
+    var b = bonusDe(bonus), fel = felDe(bonus), D = K.drops, M = K.materiais[f.gymId], rng = S.mulberry32(S.hash2(seed, SAL_DROP));
     var u = [];
     for (var i = 0; i < 11; i++) u.push(rng());
     var out = { xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: [] };
@@ -8460,11 +8474,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!venceu) {
       out.xp = Math.round(xp * K.derrota.xp * (1 + b.xp));
       reparte(Math.floor(q * K.derrota.material + 1e-9));
-      return out;
+      return comFel(out, fel);
     }
     out.xp = Math.round(xp * (1 + b.xp));
     reparte(arredonda(q * (1 + b.material), u[2]));
-    out.ouro = arredonda(K.ouro[f.etapa] * f.mult * (1 + b.ouro), u[3]);
+    out.ouro = arredonda(K.ouro[f.etapa] * f.mult * (1 + b.ouro) * (1 + fel.ouro), u[3]);
     var raro = 1 + b.raro;
     if (u[4] < Math.min(D.incomum.teto, D.incomum.chance * f.mult) * raro) soma(out.itens, M.incomum, 1);
     if (u[5] < D.pedra.chance * f.mult * raro) out.pedras = 1;
@@ -8483,7 +8497,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (caiu) out.pecas.push(pecaQueCai(f, caiu, seed));
     if (u[9] < D.reforja.chance * f.mult) soma(out.itens, 'pergaminho-reforja', 1);
     if (u[10] < D.trofeu[f.dif] * (1 + b.trofeu)) soma(out.itens, 'trofeu-' + f.gymId + '-' + f.etapa, 1);
-    return out;
+    return comFel(out, fel);
   }
   // Uma corrida AFK. opts = { vaga (0–4; ausente: 0), recordFrames (true: devolve também `res`, o resultado do
   // simulate com os quadros, para a tela animar) }.
@@ -26383,10 +26397,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function afkConfere() { if (state) state.afk = AF.sanear(state.afk, afkCtx()); }
   function afkNaTela() { return ui.screen === 'afk' || (ui.screen === 'corrida' && !!(ui.afk && ui.afk.ver)); }
   function afkPresa(v) { return !!state.pending && !!v.uid && v.uid === state.activeId; }
-  // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo e a Sorte dele (D8, só no drop raro)
-  function afkBonus(uid) {
+  // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo, a Sorte dele (D8, só no drop raro) e a felicidade
+  // (fel) no minuto felMin: ao vivo, agora; no offline, o início do período (sem integrar a queda; spec felicidade)
+  function afkBonus(uid, felMin) {
     var b = AF.bestiarioBonus(state.afk.bestiario), m = mountByUid(uid), f = m ? gearOf(m).farm : { material: 0, xp: 0, raro: 0, trofeu: 0, ouro: 0 };
-    return { material: f.material, xp: b.xp + f.xp, raro: b.raro + f.raro + AF.sorteRaro(m), trofeu: b.trofeu + f.trofeu, ouro: f.ouro };
+    if (felMin == null) felMin = agoraMin();
+    var fel = m ? AF.felBonus(AF.felAtual(m, felMin).valor) : { xp: 0, ouro: 0 };
+    return { material: f.material, xp: b.xp + f.xp, raro: b.raro + f.raro + AF.sorteRaro(m), trofeu: b.trofeu + f.trofeu, ouro: f.ouro, fel: fel };
   }
   // o cavalo como o afk.js o recebe: com as peças resolvidas (pve), que só valem aqui
   function afkCavalo(m) { var c = clone(m); c.pve = gearOf(m); return c; }
@@ -26441,7 +26458,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var gap = agora - v.inicioMin;
         var mv = mountByUid(v.uid), ch = mv ? AF.chanceOffline(v, afkCavalo(mv)) : null;   // a chance da configuração de agora
         if (ch) {
-          var off = AF.offline(v, agora, ch, state.seedBase, afkBonus(v.uid), limite, i);
+          var off = AF.offline(v, agora, ch, state.seedBase, afkBonus(v.uid, v.inicioMin), limite, i);
           // o relógio anda o tempo fora que as corridas contadas representam (o resto vale para a próxima); passou do limite: agora
           relogio = AF.relogioAposOffline(v.inicioMin, agora, off.corridas, ch.duracaoS, limite);
           if (off.corridas > 0) {

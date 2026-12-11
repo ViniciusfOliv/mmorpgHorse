@@ -4548,10 +4548,13 @@
   function afkConfere() { if (state) state.afk = AF.sanear(state.afk, afkCtx()); }
   function afkNaTela() { return ui.screen === 'afk' || (ui.screen === 'corrida' && !!(ui.afk && ui.afk.ver)); }
   function afkPresa(v) { return !!state.pending && !!v.uid && v.uid === state.activeId; }
-  // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo e a Sorte dele (D8, só no drop raro)
-  function afkBonus(uid) {
+  // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo, a Sorte dele (D8, só no drop raro) e a felicidade
+  // (fel) no minuto felMin: ao vivo, agora; no offline, o início do período (sem integrar a queda; spec felicidade)
+  function afkBonus(uid, felMin) {
     var b = AF.bestiarioBonus(state.afk.bestiario), m = mountByUid(uid), f = m ? gearOf(m).farm : { material: 0, xp: 0, raro: 0, trofeu: 0, ouro: 0 };
-    return { material: f.material, xp: b.xp + f.xp, raro: b.raro + f.raro + AF.sorteRaro(m), trofeu: b.trofeu + f.trofeu, ouro: f.ouro };
+    if (felMin == null) felMin = agoraMin();
+    var fel = m ? AF.felBonus(AF.felAtual(m, felMin).valor) : { xp: 0, ouro: 0 };
+    return { material: f.material, xp: b.xp + f.xp, raro: b.raro + f.raro + AF.sorteRaro(m), trofeu: b.trofeu + f.trofeu, ouro: f.ouro, fel: fel };
   }
   // o cavalo como o afk.js o recebe: com as peças resolvidas (pve), que só valem aqui
   function afkCavalo(m) { var c = clone(m); c.pve = gearOf(m); return c; }
@@ -4606,7 +4609,7 @@
         var gap = agora - v.inicioMin;
         var mv = mountByUid(v.uid), ch = mv ? AF.chanceOffline(v, afkCavalo(mv)) : null;   // a chance da configuração de agora
         if (ch) {
-          var off = AF.offline(v, agora, ch, state.seedBase, afkBonus(v.uid), limite, i);
+          var off = AF.offline(v, agora, ch, state.seedBase, afkBonus(v.uid, v.inicioMin), limite, i);
           // o relógio anda o tempo fora que as corridas contadas representam (o resto vale para a próxima); passou do limite: agora
           relogio = AF.relogioAposOffline(v.inicioMin, agora, off.corridas, ch.duracaoS, limite);
           if (off.corridas > 0) {

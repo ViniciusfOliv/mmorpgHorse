@@ -21,6 +21,8 @@
  *   ginásio, Dado da Sorte normal), sem cansaço, contra o oponente do rodízio (n = contador).
  * PRÊMIO (premio): função só da fase, de venceu, da seedCorrida e do bônus — a corrida ao vivo e o offline usam a mesma.
  *   bonus = { material, xp, raro, trofeu, ouro } em fração (0,3 = +30%; peças do cavalo + bestiário + Sorte); lixo vale 0.
+ *   bonus.fel = { xp, ouro } (felicidade, felBonus): XP + round(XP × fel.xp) no fim (vitória e derrota); o Ouro da fase
+ *   × (1 + fel.ouro) antes do arredondamento com fração (o floor das insígnias zeraria o Ouro de 0–5 de uma corrida).
  *   SORTE (D8): sorteRaro(cavalo) = GameData.AFK.sorteRaro × genética de Sorte / 31 (0–31; ausente vale 0), somado ao
  *   bonus.raro da vaga por quem monta o bônus (o mesmo ao vivo e no offline). Não mexe na rng (as 11 chamadas ficam).
  *   Ordem FIXA das chamadas da rng dos drops (todas acontecem sempre, caia ou não):
@@ -172,6 +174,18 @@
     BONUS_TIPOS.forEach(function (t) { out[t] = typeof o[t] === 'number' && isFinite(o[t]) && o[t] > 0 ? o[t] : 0; });
     return out;
   }
+  // bonus.fel = { xp, ouro } da felicidade (felBonus), só no AFK; lixo ou negativo vale 0
+  function felDe(b) {
+    var f = objeto(objeto(b) && b.fel) || {}, ok = function (x) { return typeof x === 'number' && isFinite(x) && x > 0 ? x : 0; };
+    return { xp: ok(f.xp), ouro: ok(f.ouro) };
+  }
+  // o XP da felicidade entra depois de todo o resto, com o arredondamento das insígnias (conta.js comBonusXp). O Ouro de
+  // uma corrida AFK é de 0 a 5: o floor das insígnias daria sempre +0, então o fel.ouro multiplica o Ouro da fase ANTES do
+  // arredondamento com fração que já existe (u[3]; o valor esperado é exato). Nenhuma chamada nova da rng.
+  function comFel(out, fel) {
+    out.xp = out.xp + Math.round(out.xp * fel.xp);
+    return out;
+  }
   // x ≥ 0 com fração -> inteiro: a parte inteira e mais 1 se u < fração
   function arredonda(x, u) { var i = Math.floor(x + 1e-9), f = x - i; return f > 1e-9 && u < f ? i + 1 : i; }
   function soma(itens, id, n) { if (n > 0) itens[id] = (itens[id] || 0) + n; }
@@ -188,7 +202,7 @@
   function premio(id, venceu, seed, bonus) {
     var f = fase(id);
     if (!f || typeof seed !== 'number' || !isFinite(seed)) return null;
-    var b = bonusDe(bonus), D = K.drops, M = K.materiais[f.gymId], rng = S.mulberry32(S.hash2(seed, SAL_DROP));
+    var b = bonusDe(bonus), fel = felDe(bonus), D = K.drops, M = K.materiais[f.gymId], rng = S.mulberry32(S.hash2(seed, SAL_DROP));
     var u = [];
     for (var i = 0; i < 11; i++) u.push(rng());
     var out = { xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: [] };
@@ -202,11 +216,11 @@
     if (!venceu) {
       out.xp = Math.round(xp * K.derrota.xp * (1 + b.xp));
       reparte(Math.floor(q * K.derrota.material + 1e-9));
-      return out;
+      return comFel(out, fel);
     }
     out.xp = Math.round(xp * (1 + b.xp));
     reparte(arredonda(q * (1 + b.material), u[2]));
-    out.ouro = arredonda(K.ouro[f.etapa] * f.mult * (1 + b.ouro), u[3]);
+    out.ouro = arredonda(K.ouro[f.etapa] * f.mult * (1 + b.ouro) * (1 + fel.ouro), u[3]);
     var raro = 1 + b.raro;
     if (u[4] < Math.min(D.incomum.teto, D.incomum.chance * f.mult) * raro) soma(out.itens, M.incomum, 1);
     if (u[5] < D.pedra.chance * f.mult * raro) out.pedras = 1;
@@ -225,7 +239,7 @@
     if (caiu) out.pecas.push(pecaQueCai(f, caiu, seed));
     if (u[9] < D.reforja.chance * f.mult) soma(out.itens, 'pergaminho-reforja', 1);
     if (u[10] < D.trofeu[f.dif] * (1 + b.trofeu)) soma(out.itens, 'trofeu-' + f.gymId + '-' + f.etapa, 1);
-    return out;
+    return comFel(out, fel);
   }
   // Uma corrida AFK. opts = { vaga (0–4; ausente: 0), recordFrames (true: devolve também `res`, o resultado do
   // simulate com os quadros, para a tela animar) }.
