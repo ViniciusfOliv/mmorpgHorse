@@ -840,9 +840,9 @@
       add(id, 'incomum', NOMES[id][0], NOMES[id][1], 999, 'Material incomum ' + LUGAR[g] + ', para forjar peças melhores.', 'Cai às vezes nas vitórias do treino AFK ' + LUGAR[g] + '.', { gymId: g });
     });
     var COMIDA = 'Cai às vezes nas vitórias do treino AFK.';
-    add('feno', 'comida', 'Feno', 'Fenos', 999, 'Dá 200 de XP a um cavalo.', COMIDA, { xp: 200 });
-    add('cenoura', 'comida', 'Cenoura', 'Cenouras', 999, 'Dá 500 de XP a um cavalo.', COMIDA, { xp: 500 });
-    add('maca', 'comida', 'Maçã', 'Maçãs', 999, 'Dá 1.200 de XP a um cavalo.', COMIDA, { xp: 1200 });
+    add('feno', 'comida', 'Feno', 'Fenos', 999, 'Dá 200 de XP e +10 de felicidade a um cavalo.', COMIDA, { xp: 200, fel: 10 });
+    add('cenoura', 'comida', 'Cenoura', 'Cenouras', 999, 'Dá 500 de XP e +20 de felicidade a um cavalo.', COMIDA, { xp: 500, fel: 20 });
+    add('maca', 'comida', 'Maçã', 'Maçãs', 999, 'Dá 1.200 de XP e +40 de felicidade a um cavalo.', COMIDA, { xp: 1200, fel: 40 });
     add('aveia-dourada', 'comida', 'Aveia dourada', 'Aveias douradas', 999, 'O próximo período fora rende 1 hora a mais no treino AFK.', COMIDA, { aveiaMin: 60 });
     // Selo do campeão (spec AFK §5.9): só no 1º lugar de corrida valendo, chance `podio` pela seed da sala. Gasta-se na
     // subida do rank IV → V, na reforja garantida e na forja da Lendária. Nunca cai no AFK nem se vende.

@@ -576,12 +576,12 @@ test('página completa dá +60 min: os 5 oponentes com 1.000 vitórias e tudo ob
 });
 test('comida: Feno, Cenoura e Maçã dão XP ao cavalo escolhido; a Aveia soma 60 min só ao próximo offline e zera depois', function () {
   var afk = afkNovo(), h = cav('mare', 5);
-  assert.deepStrictEqual(A.usarComida('feno', h, afk), { ok: true, xp: 200 });
-  assert.deepStrictEqual(A.usarComida('cenoura', h, afk), { ok: true, xp: 500 });
-  assert.deepStrictEqual(A.usarComida('maca', h, afk), { ok: true, xp: 1200 });
+  assert.deepStrictEqual(A.usarComida('feno', h, afk), { ok: true, xp: 200, fel: 10 });
+  assert.deepStrictEqual(A.usarComida('cenoura', h, afk), { ok: true, xp: 500, fel: 20 });
+  assert.deepStrictEqual(A.usarComida('maca', h, afk), { ok: true, xp: 1200, fel: 40 });
   assert.deepStrictEqual(A.usarComida('feno', null, afk), { ok: false, motivo: 'Escolha um cavalo.' });
   var topo = cav('mare', G.ECONOMY.maxLevel);
-  assert.strictEqual(A.usarComida('feno', topo, afk).ok, false, 'no nível máximo a comida não é gasta');
+  assert.deepStrictEqual(A.usarComida('feno', topo, afk), { ok: true, xp: 0, fel: 10 }, 'no nível máximo come só pela felicidade');
   assert.strictEqual(afk.aveiaMin, 0);
   var a1 = A.usarComida('aveia-dourada', null, afk);
   assert.deepStrictEqual(a1, { ok: true, aveiaMin: 60 });
@@ -675,6 +675,49 @@ test('creditar: o ganho de uma vaga vai para o baú, as vitórias da fase, o bes
   assert.strictEqual(n2.vagas[0].contador, 9 + off.corridas); assert.strictEqual(n2.vitorias['fogo:2:normal'], off.vitorias); assert.strictEqual(n2.bestiario.vitorias['fogo:2'], off.vitorias);
   assert.strictEqual(n2.bau.xp.m1, off.xp); assert.deepStrictEqual(n2.bau.itens, off.itens);
   assert.strictEqual(A.creditar(afk, 3, r), null, 'vaga que não existe'); assert.strictEqual(A.creditar(afk, 1, r), null, 'vaga vazia');
+});
+
+section('felicidade');
+function felCav(f, m) { var h = cav('mare', 5); if (f !== undefined) h.felicidade = f; if (m !== undefined) h.felicidadeMin = m; return congela(h); }
+test('FEL: 50 inicial, teto 100, -1 a cada 30 min, Feliz 80, Contente 40; ganhos Feno 10, Cenoura 20, Maçã 40, Aveia nada', function () {
+  assert.deepStrictEqual(A.FEL, { inicial: 50, max: 100, passoMin: 30, feliz: 80, contente: 40 });
+  assert.deepStrictEqual(['feno', 'cenoura', 'maca'].map(function (id) { return G.ITEMS[id].fel; }), [10, 20, 40]);
+  assert.strictEqual(G.ITEMS['aveia-dourada'].fel, undefined);
+  assert.strictEqual(G.ITEMS.feno.desc, 'Dá 200 de XP e +10 de felicidade a um cavalo.');
+  assert.strictEqual(G.ITEMS.cenoura.desc, 'Dá 500 de XP e +20 de felicidade a um cavalo.');
+  assert.strictEqual(G.ITEMS.maca.desc, 'Dá 1.200 de XP e +40 de felicidade a um cavalo.');
+});
+test('felAtual: queda de 1 a cada 30 min, guarda o resto, mínimo 0; relógio para trás não sobe nem perde o carimbo', function () {
+  assert.deepStrictEqual(A.felAtual(felCav(50, 0), 29), { valor: 50, min: 0 });
+  assert.deepStrictEqual(A.felAtual(felCav(50, 0), 95), { valor: 47, min: 90 });
+  assert.deepStrictEqual(A.felAtual(felCav(3, 0), 600), { valor: 0, min: 600 });
+  assert.deepStrictEqual(A.felAtual(felCav(70, 1000), 500), { valor: 70, min: 1000 }, 'relógio para trás');
+  assert.deepStrictEqual(A.felAtual(felCav(), 123), { valor: 50, min: 123 }, 'sem campos: 50 e agora');
+  assert.deepStrictEqual(A.felAtual(felCav('abc', 'x'), 123), { valor: 50, min: 123 });
+  assert.deepStrictEqual(A.felAtual(null, 7), { valor: 50, min: 7 });
+});
+test('felComer: queda primeiro, depois o ganho da comida, teto 100; ganho é o real', function () {
+  assert.deepStrictEqual(A.felComer(felCav(95, 0), 'feno', 0), { valor: 100, min: 0, ganho: 5 });
+  var m = A.felComer(felCav(50, 0), 'maca', 0); assert.strictEqual(m.valor, 90); assert.strictEqual(m.ganho, 40);
+  assert.strictEqual(A.felComer(felCav(50, 0), 'feno', 30).valor, 59, 'queda antes do ganho');
+  assert.deepStrictEqual(A.felComer(felCav(100, 0), 'feno', 0), { valor: 100, min: 0, ganho: 0 });
+  assert.strictEqual(A.felComer(felCav(50, 0), 'aveia-dourada', 0).ganho, 0);
+});
+test('felFaixa e felBonus: Feliz 80–100 (+10% XP, +5% Ouro), Contente 40–79 (+5% XP), abaixo de 40 nada', function () {
+  assert.strictEqual(A.felFaixa(79), 'contente'); assert.strictEqual(A.felFaixa(80), 'feliz');
+  assert.strictEqual(A.felFaixa(40), 'contente'); assert.strictEqual(A.felFaixa(39), 'triste');
+  assert.strictEqual(A.felFaixa(100), 'feliz'); assert.strictEqual(A.felFaixa(0), 'triste');
+  assert.deepStrictEqual(A.felBonus(100), { xp: 0.10, ouro: 0.05 });
+  assert.deepStrictEqual(A.felBonus(60), { xp: 0.05, ouro: 0 });
+  assert.deepStrictEqual(A.felBonus(39), { xp: 0, ouro: 0 });
+});
+test('usarComida: Cenoura dá 500 de XP e +20; nível máximo come só pela felicidade; Aveia sem fel', function () {
+  var afk = congela(afkNovo());
+  assert.deepStrictEqual(A.usarComida('cenoura', felCav(50, 0), afk, 0), { ok: true, xp: 500, fel: 20 });
+  var topo = cav('mare', G.ECONOMY.maxLevel); congela(topo);
+  assert.deepStrictEqual(A.usarComida('feno', topo, afk, 0), { ok: true, xp: 0, fel: 10 });
+  var av = A.usarComida('aveia-dourada', null, afk, 0);
+  assert.deepStrictEqual(av, { ok: true, aveiaMin: 60 }); assert.ok(!('fel' in av));
 });
 
 section('operações das vagas (o que a tela chama)');

@@ -1477,9 +1477,9 @@ Uma página por ginásio: os oponentes (marcos de 10, 100 e 1.000 vitórias no t
 | **Seiva antiga** | Material incomum | Material incomum da Grama, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK da Grama. |
 | **Pérola de rio** | Material incomum | Material incomum da Água, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK da Água. |
 | **Brasa viva** | Material incomum | Material incomum do Fogo, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK do Fogo. |
-| **Feno** | Comida | Dá 200 de XP a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
-| **Cenoura** | Comida | Dá 500 de XP a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
-| **Maçã** | Comida | Dá 1.200 de XP a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
+| **Feno** | Comida | Dá 200 de XP e +10 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
+| **Cenoura** | Comida | Dá 500 de XP e +20 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
+| **Maçã** | Comida | Dá 1.200 de XP e +40 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
 | **Aveia dourada** | Comida | O próximo período fora rende 1 hora a mais no treino AFK. | 999 | Cai às vezes nas vitórias do treino AFK. |
 | **Selo do campeão** | Selo | Prova de vitória no PVP. Entra na forja das peças Lendárias de conjunto. | 99 | Cai às vezes para o 1º lugar das corridas valendo; não está à venda. |
 | **Pergaminho de reforja** | Reforja | Sorteia de novo uma linha de uma peça de equipamento, junto com Ouro. | 99 | Cai às vezes nas vitórias do treino AFK ou sai da forja. |

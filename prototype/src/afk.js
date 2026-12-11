@@ -452,7 +452,7 @@
   // ---------------------------------------------------------------------------------------------
   // Comida
   // ---------------------------------------------------------------------------------------------
-  // Feno, Cenoura e Maçã: -> { ok, xp } para o cavalo escolhido (quem chama aplica o XP e gasta o item). Aveia dourada:
+  // Feno, Cenoura e Maçã: -> { ok, xp, fel } para o cavalo escolhido (quem chama aplica o XP, a felicidade e gasta o item). Aveia dourada:
   // -> { ok, aveiaMin } (o novo afk.aveiaMin), sempre dentro do teto do offline (bestiarioMin: o bônus do bestiário).
   function usarComida(id, cavalo, afk, bestiarioMin) {
     if (!itemAfk(id) || G.ITEMS[id].grupo !== 'comida') return { ok: false, motivo: 'Isso não é comida.' };
@@ -465,9 +465,33 @@
       return { ok: true, aveiaMin: atual + it.aveiaMin };
     }
     if (!objeto(cavalo)) return { ok: false, motivo: 'Escolha um cavalo.' };
-    if (cavalo.level >= G.ECONOMY.maxLevel) return { ok: false, motivo: (cavalo.name || 'O cavalo') + ' já está no nível máximo.' };
-    return { ok: true, xp: it.xp };
+    // no nível máximo o cavalo come só pela felicidade (decisão de 2026-12-10): xp 0
+    return { ok: true, xp: cavalo.level >= G.ECONOMY.maxLevel ? 0 : it.xp, fel: it.fel };
   }
+
+  // ---------------------------------------------------------------------------------------------
+  // Felicidade (spec 2026-12-09-felicidade): 0–100 por cavalo, sobe com a comida (GameData.ITEMS[id].fel) e cai 1 a cada
+  // passoMin minutos de relógio, calculada sob demanda do carimbo felicidadeMin (minutos). Relógio para trás: não sobe
+  // nem volta o carimbo. Bônus só no treino AFK (bonus.fel no premio): Feliz +10% XP e +5% Ouro; Contente +5% XP.
+  // ---------------------------------------------------------------------------------------------
+  var FEL = { inicial: 50, max: 100, passoMin: 30, feliz: 80, contente: 40 };
+  function felValor(x) { return typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(FEL.max, Math.floor(x))) : FEL.inicial; }
+  // -> { valor, min }: o valor de agora e o carimbo novo (min + passos × 30: o resto dos minutos fica para a próxima)
+  function felAtual(cavalo, agoraMin) {
+    var c = objeto(cavalo) || {}, valor = felValor(c.felicidade);
+    var min = typeof c.felicidadeMin === 'number' && isFinite(c.felicidadeMin) ? c.felicidadeMin : agoraMin;
+    if (!(typeof agoraMin === 'number' && isFinite(agoraMin)) || agoraMin < min) return { valor: valor, min: min };
+    var passos = Math.floor((agoraMin - min) / FEL.passoMin + 1e-9);
+    return { valor: Math.max(0, valor - passos), min: min + passos * FEL.passoMin };
+  }
+  // -> { valor, min, ganho (o que subiu de verdade, até o teto) }
+  function felComer(cavalo, id, agoraMin) {
+    var a = felAtual(cavalo, agoraMin), it = typeof id === 'string' && temChave(G.ITEMS, id) ? G.ITEMS[id] : null;
+    var g = it && inteiro(it.fel) && it.fel > 0 ? it.fel : 0, valor = Math.min(FEL.max, a.valor + g);
+    return { valor: valor, min: a.min, ganho: valor - a.valor };
+  }
+  function felFaixa(valor) { var v = felValor(valor); return v >= FEL.feliz ? 'feliz' : v >= FEL.contente ? 'contente' : 'triste'; }
+  function felBonus(valor) { var f = felFaixa(valor); return f === 'feliz' ? { xp: 0.10, ouro: 0.05 } : f === 'contente' ? { xp: 0.05, ouro: 0 } : { xp: 0, ouro: 0 }; }
 
   // ---------------------------------------------------------------------------------------------
   // Estado do save
@@ -646,6 +670,11 @@
     bestiarioBonus: bestiarioBonus,
     sorteRaro: sorteRaro,
     usarComida: usarComida,
+    FEL: FEL,
+    felAtual: felAtual,
+    felComer: felComer,
+    felFaixa: felFaixa,
+    felBonus: felBonus,
     sanear: sanear,
     creditar: creditar,
     medirVaga: medirVaga,
