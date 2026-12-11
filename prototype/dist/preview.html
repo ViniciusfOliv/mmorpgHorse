@@ -1903,6 +1903,16 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-xp { flex: 1 1 32px; min-width: 24px; height: 10px; }
 .estb-xp > i { background: var(--agua); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
 .estb-el { flex: none; line-height: 0; }
+/* felicidade: o coração do Cruzar (aba-haras) em 3 estados só no CSS; 44 × 44 de toque sem crescer a linha: a área a
+   mais desce sobre os status (que não são botões), nunca sobe sobre o "Tornar ativa" (margem de baixo negativa; o ícone
+   fica no alto da caixa, centrado nos 24 px que a linha vê) */
+.estb-fel { appearance: none; border: 0; background: none; padding: 4px 0 0; flex: none; width: 44px; height: 44px; margin: 0 0 -20px;
+  align-self: flex-start; display: inline-flex; align-items: flex-start; justify-content: center; cursor: pointer; line-height: 0; color: var(--texto); }
+/* contente: meio coração (a metade da direita apagada); triste: cinza */
+.estb-fel[data-fel="contente"] .icone { -webkit-mask-image: linear-gradient(to right, #000 50%, rgba(0, 0, 0, 0.3) 50%); mask-image: linear-gradient(to right, #000 50%, rgba(0, 0, 0, 0.3) 50%); }
+.estb-fel[data-fel="triste"] .icone { filter: grayscale(1) brightness(0.8); opacity: 0.75; }
+.estb-comida-fel, .comida-fel { flex: none; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); white-space: nowrap; }
+.comida-fel { margin-left: 8px; align-self: center; }
 .estb-cartao .montaria-linha-poder { margin-left: auto; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
 .estb-cartao .montaria-linha-poder b { font-family: var(--fonte-display); font-size: var(--t-m); }
 .estb-barras { list-style: none; margin: 0; padding: 6px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px;
@@ -24870,9 +24880,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<span class="estb-nv">Nv ' + esc(m.level) + '</span>' +
         '<span class="barra barra--xp estb-xp" role="img" aria-label="' + esc('Experiência ' + Math.round(pct) + '%') + '"><i style="width:' + (Math.round(pct / 5) * 5) + '%"></i></span>' +
         '<span class="el el--' + esc(el.id) + ' estb-el">' + iconHtml(el.id) + '<span class="sr">' + esc(el.name) + '</span></span>' + rarityHtml(m.rarity) +
+        estbFelHtml(m) +
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
       '<ul class="estb-barras">' + barras + '</ul></div>';
   }
+  // ---- Felicidade (spec 2026-12-09): o coração do cartão, com 3 estados só no CSS (o ícone de pixel do Cruzar, sem arte
+  // nova); o número fica no aria-label e no aviso do toque (no lugar da mensagem da comida) ----
+  var FEL_NOME = { feliz: 'Feliz', contente: 'Contente', triste: 'Triste' };
+  var FEL_BONUS_TXT = { feliz: '+10% de XP e +5% de Ouro no treino', contente: '+5% de XP no treino', triste: 'alimente para ganhar bônus' };
+  function felDe(m) { var v = AF.felAtual(m, agoraMin()).valor; return { valor: v, faixa: AF.felFaixa(v) }; }
+  function felAvisoTxt(m) { var f = felDe(m); return FEL_NOME[f.faixa] + ' · ' + f.valor + '/100 · ' + FEL_BONUS_TXT[f.faixa]; }
+  function estbFelHtml(m) {
+    var f = felDe(m);
+    return '<button type="button" class="estb-fel" data-acao="estb-fel" data-id="' + esc(m.uid) + '" data-fel="' + f.faixa + '" aria-label="' +
+      esc('Felicidade: ' + FEL_NOME[f.faixa] + ', ' + f.valor + ' de 100') + '">' + iconeHtml('aba-haras', '<span aria-hidden="true">♥</span>') + '</button>';
+  }
+  // "+10 ♥" de uma comida (a Aveia não mexe na felicidade: vazio)
+  function comidaFelTxt(id) { var g = GD.ITEMS[id].fel; return g ? '+' + g + ' ♥' : ''; }
   // as ações do cavalo mostrado: um botão por ação, com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o
   // estado (no máximo 2 palavras; o leitor de tela ouve "Treinar, prêmio": a vírgula fica no .sr) e, só quando há
   // algo a fazer, o selo (escondido do leitor de tela, que já ouve o estado). Só levam a telas que já existem; Pontos e
@@ -24925,14 +24949,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var n = itemQtd(id);
       return '<button type="button" class="estb-comida-item" data-acao="estb-dar" data-id="' + esc(id) + '"' + indisponivel(estbComidaMotivo(id, m)) + '>' +
         itemIconeHtml(id) + '<span class="estb-comida-nome">' + esc(GD.ITEMS[id].name) + '</span>' +
-        '<span class="estb-comida-qtd" aria-hidden="true">×' + fmt(n) + '</span><span class="sr">, ' + esc(itemQtdTxt(id, n)) + ' na mochila</span></button>';
+        (comidaFelTxt(id) ? '<span class="estb-comida-fel" aria-hidden="true">' + esc(comidaFelTxt(id)) + '</span>' : '') +
+        '<span class="estb-comida-qtd" aria-hidden="true">×' + fmt(n) + '</span><span class="sr">, ' + esc(itemQtdTxt(id, n)) + ' na mochila' +
+        (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
   }
   function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m); }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
-      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + (m.uid === state.activeId ? ', ativa' : '') + '.';
+      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + ', ' + felDe(m).faixa + (m.uid === state.activeId ? ', ativa' : '') + '.';
   }
   // a linha da lista no Estábulo: leva o cavalo para a cena; a que está lá fica marcada "na cena"
   function vitLinhaOpc(m) {
@@ -27146,7 +27172,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
             }).join('') + '<button type="button" class="btn btn--pequeno" data-acao="comida-cancelar" data-id="' + esc(id) + '">Cancelar</button></div>';
           } else {
             extra = '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="comida-usar" data-id="' + esc(id) + '"' +
-              indisponivel(GD.ITEMS[id].aveiaMin ? comidaMotivo(id, null) : '') + '>Usar<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button></div>';
+              indisponivel(GD.ITEMS[id].aveiaMin ? comidaMotivo(id, null) : '') + '>Usar<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button>' +
+              (comidaFelTxt(id) ? '<span class="comida-fel" aria-hidden="true">' + esc(comidaFelTxt(id)) + '</span>' : '') + '</div>';
           }
         }
         return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: extra,
@@ -31699,6 +31726,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.estbComida = !ui.estbComida && estbComidas().length > 0;
         rerenderKeepScroll();
         break;
+      case 'estb-fel': {              // o coração do cartão: a faixa, o número e o bônus, no lugar da mensagem da comida
+        var mF = !state || ui.screen !== 'estabulo' ? null : mountByUid(id);
+        if (!mF) break;
+        ui.comidaMsg = { id: 'fel', txt: felAvisoTxt(mF) };
+        rerenderKeepScroll();
+        focusAction('estb-fel', id);
+        motivoVivo(ui.comidaMsg.txt);
+        break;
+      }
       case 'estb-dar': {              // a comida do painel: a mesma do "Usar" da Mochila, no cavalo mostrado
         if (!state || ui.screen !== 'estabulo' || !ui.estbComida || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
         // outra aba gravou (persist -> adoptExternal): o Estábulo já foi desenhado com o save dela e o aviso "atualizado em

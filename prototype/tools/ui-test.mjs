@@ -14702,6 +14702,32 @@ try {
     try {
       await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
       let a = await acoes(pg)
+      // 0. felicidade (spec 2026-12-09): o coração na linha do nível, 44 × 44 ou mais, com a faixa do save em data-fel e o
+      // número no aria-label; o toque mostra faixa · número · bônus; as comidas do Alimentar mostram "+10 ♥"
+      {
+        const fel = () => pg.evaluate(() => {
+          const b = document.querySelector('#tela [data-vit-info] .estb-cartao-meta button.estb-fel[data-acao="estb-fel"]'), r = b && b.getBoundingClientRect()
+          return b && { fel: b.getAttribute('data-fel'), aria: b.getAttribute('aria-label'), id: b.getAttribute('data-id'), w: r.width, h: r.height, icone: !!b.querySelector('img.icone--aba-haras') }
+        })
+        const poeFel = async (v) => { await pg.evaluate((v) => { for (const m of window.__galope.state.mounts) m.felicidade = v }, v); await vaiAba(pg, 'correr', 't-correr'); await vaiAba(pg, 'estabulo', 't-estabulo') }
+        let h = await fel()
+        if (!h || h.fel !== 'contente' || h.aria !== 'Felicidade: Contente, 50 de 100' || h.id !== a.uid || !h.icone) problems.push(`${t}: o coração com 50: ${JSON.stringify(h)} (esperado data-fel="contente", aria-label "Felicidade: Contente, 50 de 100", o ícone do Cruzar)`)
+        if (h && (h.w < 44 || h.h < 44)) problems.push(`${t}: o coração com ${h.w} × ${h.h} px (mínimo 44 × 44)`)
+        for (const [v, faixa, nome, bonus] of [[85, 'feliz', 'Feliz', '+10% de XP e +5% de Ouro no treino'], [10, 'triste', 'Triste', 'alimente para ganhar bônus'], [62, 'contente', 'Contente', '+5% de XP no treino']]) {
+          await poeFel(v)
+          h = await fel()
+          if (!h || h.fel !== faixa || h.aria !== `Felicidade: ${nome}, ${v} de 100`) problems.push(`${t}: o coração com ${v}: ${JSON.stringify(h)} (esperado ${faixa})`)
+          await pg.locator('#tela [data-acao="estb-fel"]').click()
+          const msg = await pg.evaluate(() => [...document.querySelectorAll('#tela .estb-comida-msg')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()))
+          if (JSON.stringify(msg) !== JSON.stringify([`${nome} · ${v}/100 · ${bonus}`])) problems.push(`${t}: o toque no coração com ${v} mostrou ${JSON.stringify(msg)} (esperado "${nome} · ${v}/100 · ${bonus}")`)
+        }
+        await poeFel(50)
+        await pg.locator('#tela [data-acao="estb-alimentar"]').click()
+        const fc = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tela [data-estb-comida] .estb-comida-item')].map((b) => [b.getAttribute('data-id'), (b.querySelector('.estb-comida-fel') || {}).textContent || null])))
+        if (fc.feno !== '+10 ♥' || fc.cenoura !== '+20 ♥' || fc['aveia-dourada'] !== null) problems.push(`${t}: as comidas no Alimentar ${JSON.stringify(fc)} (esperado Feno "+10 ♥", Cenoura "+20 ♥", Aveia sem)`)
+        await pg.locator('#tela [data-acao="estb-alimentar"]').click()
+        a = await acoes(pg)
+      }
       // 1. cinco botões, na ordem, com os rótulos, do cavalo mostrado; cada estado com no máximo 2 palavras
       if (JSON.stringify(a.bs.map((b) => b.acao)) !== JSON.stringify(ORDEM) || a.nForaDoInfo !== 0) problems.push(`${t}: .estb-acao ${JSON.stringify(a.bs.map((b) => b.acao))} (${a.nForaDoInfo} fora do [data-vit-info] .estb-acoes; esperado ${JSON.stringify(ORDEM)})`)
       if (JSON.stringify(a.bs.map((b) => b.rot)) !== JSON.stringify(ROTULOS)) problems.push(`${t}: rótulos ${JSON.stringify(a.bs.map((b) => b.rot))} (esperado ${JSON.stringify(ROTULOS)})`)

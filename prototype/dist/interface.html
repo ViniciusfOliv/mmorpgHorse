@@ -1804,6 +1804,16 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-xp { flex: 1 1 32px; min-width: 24px; height: 10px; }
 .estb-xp > i { background: var(--agua); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
 .estb-el { flex: none; line-height: 0; }
+/* felicidade: o coração do Cruzar (aba-haras) em 3 estados só no CSS; 44 × 44 de toque sem crescer a linha: a área a
+   mais desce sobre os status (que não são botões), nunca sobe sobre o "Tornar ativa" (margem de baixo negativa; o ícone
+   fica no alto da caixa, centrado nos 24 px que a linha vê) */
+.estb-fel { appearance: none; border: 0; background: none; padding: 4px 0 0; flex: none; width: 44px; height: 44px; margin: 0 0 -20px;
+  align-self: flex-start; display: inline-flex; align-items: flex-start; justify-content: center; cursor: pointer; line-height: 0; color: var(--texto); }
+/* contente: meio coração (a metade da direita apagada); triste: cinza */
+.estb-fel[data-fel="contente"] .icone { -webkit-mask-image: linear-gradient(to right, #000 50%, rgba(0, 0, 0, 0.3) 50%); mask-image: linear-gradient(to right, #000 50%, rgba(0, 0, 0, 0.3) 50%); }
+.estb-fel[data-fel="triste"] .icone { filter: grayscale(1) brightness(0.8); opacity: 0.75; }
+.estb-comida-fel, .comida-fel { flex: none; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); white-space: nowrap; }
+.comida-fel { margin-left: 8px; align-self: center; }
 .estb-cartao .montaria-linha-poder { margin-left: auto; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
 .estb-cartao .montaria-linha-poder b { font-family: var(--fonte-display); font-size: var(--t-m); }
 .estb-barras { list-style: none; margin: 0; padding: 6px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px;
