@@ -14667,7 +14667,9 @@ try {
   // corrida", que só leva à aba Correr (nada sorteado, nada pago). Pontos e Equipar agem no cavalo mostrado, não no ativo
   if (quer('estabulo-acoes')) {
     const label = 'estabulo-acoes', t = `${label} 360@2`
-    const SAVE_ACOES = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: { feno: 2, cenoura: 1, 'aveia-dourada': 1 } })
+    // felicidade: carimbo fixo no futuro (relógio "para trás": não cai), para as duas páginas gravarem o mesmo save
+    const SAVE_ACOES = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: { feno: 2, cenoura: 1, 'aveia-dourada': 1 },
+      mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m, { felicidade: 50, felicidadeMin: 1e12 })) })
     const ORDEM = ['estb-treinar', 'estb-pontos', 'estb-cruzar', 'estb-equipar', 'estb-alimentar']
     const ROTULOS = ['Treinar', 'Pontos', 'Cruzar', 'Equipar', 'Alimentar']
     // os botões do cartão, com o que o jogo diz do cavalo mostrado (N = pontosQueCabem: os pontos que sobram enquanto
@@ -14920,39 +14922,34 @@ try {
       await pB.locator('#tela [data-acao="estb-alimentar"]').click({ force: true })   // apagado: o toque real (o click() normal espera o botão habilitado)
       b = await est6(pB)
       if (b.painel || !b.motivo.some((m) => /comida cai no treino/.test(m))) problems.push(`${t6}: o toque no Alimentar sem comida deu ${JSON.stringify({ painel: b.painel, motivo: b.motivo })} (esperado a frase "comida cai no treino" e nenhum painel)`)
-      // 5'. a tela velha (Review Focus 5): o painel aberto no m2 e o m2 vai ao nível máximo pelo gancho, sem redesenhar; o
-      // toque no Feno, ainda aceso na tela, não gasta nada, mostra a frase do comidaMotivo, apaga o item e o foco fica nele
+      // 5'. a tela velha (Review Focus 5): o painel aberto no m2 e o m2 vai ao nível máximo pelo gancho, sem redesenhar.
+      // Felicidade (decisão de 2026-12-10): no nível máximo o cavalo come só pela felicidade; o toque no Feno gasta 1, não
+      // mexe no nível nem no XP, sobe a felicidade e a mensagem diz que ele já está no nível máximo
       {
         await pB.evaluate(() => { const g = window.__galope.state; g.mochila.feno = 2; g.mochila['aveia-dourada'] = 1 })
         await vaiAba(pB, 'correr', 't-correr'); await vaiAba(pB, 'estabulo', 't-estabulo')
         if ((await acoes(pB)).uid !== 'm2') await mostra(pB, 'm2')
         await pB.locator('#tela [data-acao="estb-alimentar"]').click()
         await pB.waitForSelector('#tela [data-estb-comida] .estb-comida-item[data-id="feno"]')
-        const nvV = await pB.evaluate((max) => { const m = window.__galope.state.mounts.find((x) => x.uid === 'm2'), nv = m.level; m.level = max; return nv }, G.ECONOMY.maxLevel)
+        const nvV = await pB.evaluate((max) => { const m = window.__galope.state.mounts.find((x) => x.uid === 'm2'), nv = m.level; m.level = max; m.felicidade = 50; m.felicidadeMin = 1e12; return nv }, G.ECONOMY.maxLevel)
         const v0 = await est6(pB), nomeV = await pB.evaluate(() => window.__galope.state.mounts.find((m) => m.uid === 'm2').name)
-        if ((v0.itens.find((i) => i.id === 'feno') || {}).dis) problems.push(`${t6}: tela velha: o Feno já estava apagado antes do toque (o teste precisa dele aceso)`)
         await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click()
-        const v1 = await est6(pB), fenV = v1.itens.find((i) => i.id === 'feno') || {}
-        // (o save do disco muda: o comidaUsa grava o estado antes de conferir, o padrão do usaItem, e o nível do gancho vai junto)
-        if (v1.mochila !== v0.mochila || JSON.stringify(v1.mounts) !== JSON.stringify(v0.mounts)) problems.push(`${t6}: tela velha: o toque no Feno com o m2 já no nível máximo gastou algo (mochila ${v0.mochila} -> ${v1.mochila})`)
-        if (v1.msgTela.length !== 1 || v1.msgTela[0].txt !== nomeV + ' já está no nível máximo.') problems.push(`${t6}: tela velha: a mensagem ${JSON.stringify(v1.msgTela)} (esperado "${nomeV} já está no nível máximo.")`)
-        if (fenV.dis !== 'true' || v1.foco !== 'estb-dar:feno') problems.push(`${t6}: tela velha: depois do toque o Feno ${JSON.stringify({ dis: fenV.dis })} e o foco em ${v1.foco} (esperado o Feno apagado e o foco nele)`)
+        const v1 = await est6(pB), felV = await pB.evaluate(() => window.__galope.state.mounts.find((m) => m.uid === 'm2').felicidade)
+        if (JSON.parse(v1.mochila).feno !== JSON.parse(v0.mochila).feno - 1 || JSON.stringify(v1.mounts) !== JSON.stringify(v0.mounts)) problems.push(`${t6}: nível máximo: o Feno ${JSON.stringify({ antes: v0.mochila, depois: v1.mochila, mounts: v1.mounts })} (esperado 1 Feno gasto e nível/XP iguais)`)
+        if (felV !== 60) problems.push(`${t6}: nível máximo: a felicidade ficou ${felV} (esperado 60)`)
+        if (v1.msgTela.length !== 1 || v1.msgTela[0].txt !== nomeV + ' ganhou +10 ♥ (já no nível máximo).') problems.push(`${t6}: nível máximo: a mensagem ${JSON.stringify(v1.msgTela)} (esperado "${nomeV} ganhou +10 ♥ (já no nível máximo).")`)
         await pB.evaluate((nv) => { window.__galope.state.mounts.find((m) => m.uid === 'm2').level = nv }, nvV)
       }
-      // 6. o m2 no nível máximo: os itens de XP apagados com a frase de comidaMotivo, a Aveia vale, e o toque não gasta nada
+      // 6. o m2 no nível máximo: as comidas valem (só felicidade), a Aveia vale
       await pB.evaluate((max) => { const g = window.__galope.state; g.mochila.feno = 2; g.mochila['aveia-dourada'] = 1; g.mounts.find((m) => m.uid === 'm2').level = max }, G.ECONOMY.maxLevel)
       await vaiAba(pB, 'correr', 't-correr'); await vaiAba(pB, 'estabulo', 't-estabulo')
       if ((await acoes(pB)).uid !== 'm2') await mostra(pB, 'm2')
       await pB.locator('#tela [data-acao="estb-alimentar"]').click()
       b = await est6(pB)
-      const nome2 = await pB.evaluate(() => window.__galope.state.mounts.find((m) => m.uid === 'm2').name)
       const fen = b.itens.find((i) => i.id === 'feno') || {}, av = b.itens.find((i) => i.id === 'aveia-dourada') || {}
-      if (fen.dis !== 'true' || fen.motivo !== nome2 + ' já está no nível máximo.') problems.push(`${t6}: o Feno no m2 no nível máximo: ${JSON.stringify(fen)} (esperado aria-disabled e "${nome2} já está no nível máximo.")`)
+      if (fen.dis || !fen.id) problems.push(`${t6}: o Feno no m2 no nível máximo: ${JSON.stringify(fen)} (esperado valendo: come pela felicidade)`)
       if (av.dis || !av.id) problems.push(`${t6}: a Aveia no m2 no nível máximo: ${JSON.stringify(av)} (esperado valendo)`)
-      await pB.locator('#tela [data-acao="estb-dar"][data-id="feno"]').click({ force: true })   // apagado
-      const b6 = await est6(pB)
-      if (b6.mochila !== b.mochila || JSON.stringify(b6.mounts) !== JSON.stringify(b.mounts) || b6.save !== b.save) problems.push(`${t6}: o toque no Feno apagado gastou algo: ${b.mochila} -> ${b6.mochila}`)
-      if (!b6.motivo.includes(nome2 + ' já está no nível máximo.') || b6.painel !== 1) problems.push(`${t6}: o toque no Feno apagado mostrou ${JSON.stringify(b6.motivo)} (esperado a frase no painel aberto)`)
+      const b6 = b
       await pB.locator('#tela [data-acao="estb-dar"][data-id="aveia-dourada"]').click()
       b = await est6(pB)
       if (b.aveiaMin !== b6.aveiaMin + 60 || JSON.stringify(b.mounts) !== JSON.stringify(b6.mounts) || !b.msg) problems.push(`${t6}: a Aveia no m2 no nível máximo deu ${JSON.stringify({ aveiaMin: b.aveiaMin, antes: b6.aveiaMin, msg: b.msg })} (esperado +60 min e nenhum cavalo mudado)`)

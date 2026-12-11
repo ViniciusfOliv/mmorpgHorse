@@ -702,7 +702,7 @@
     return r.state;
   }
   function newState(starterId) { return SV.novo(starterId, saveCtx()); }
-  function instanceFromTemplate(tpl, uid) { return SV.instanceFromTemplate(tpl, uid); }
+  function instanceFromTemplate(tpl, uid) { return SV.instanceFromTemplate(tpl, uid, agoraMin()); }
   function marcasDe(marcas, templateId, chave) { return SV.marcasDe(marcas, templateId, chave); }
   function joqueiInicial() { return SV.joqueiInicial(); }
   function validJoquei(j) { return SV.validJoquei(j); }
@@ -5252,9 +5252,18 @@
       state.afk.aveiaMin = r.aveiaMin;
       txt = 'O próximo período fora rende até ' + afkTempoTxt(afkLimite()) + '.';
     } else {
-      var g = applyXp(m, r.xp, AFK_SEED_TAG + state.afk.xpCounter);
-      state.afk.xpCounter += 1;
-      txt = m.name + ' ganhou ' + fmt(r.xp) + ' de XP' + (g.levels ? ' e subiu para o nível ' + m.level + (g.learned.length ? ', aprendendo ' + ginJunta(g.learned.map(skillNome)) : '') : '') + '.';
+      // felicidade (spec 2026-12-09): a queda até agora e o ganho da comida, na mesma gravação do XP
+      var f = AF.felComer(m, id, agoraMin());
+      m.felicidade = f.valor; m.felicidadeMin = f.min;
+      var felTxt = '+' + f.ganho + ' ♥' + (f.ganho === 0 ? ' (felicidade já no máximo)' : '');
+      if (r.xp === 0) {
+        // no nível máximo come só pela felicidade (decisão de 2026-12-10): sem applyXp, o contador do XP fica
+        txt = m.name + ' ganhou ' + felTxt + ' (já no nível máximo).';
+      } else {
+        var g = applyXp(m, r.xp, AFK_SEED_TAG + state.afk.xpCounter);
+        state.afk.xpCounter += 1;
+        txt = m.name + ' ganhou ' + fmt(r.xp) + ' de XP e ' + felTxt + (g.levels ? ' e subiu para o nível ' + m.level + (g.learned.length ? ', aprendendo ' + ginJunta(g.learned.map(skillNome)) : '') : '') + '.';
+      }
     }
     var gv = gravaGasto(s0, antes);
     if (gv === 'outra-aba') return false;
@@ -5556,6 +5565,8 @@
     foal.equip = GR.emptyEquip();   // entra no estábulo sem peças (Breed.foal não sabe de equipamento)
     foal.alloc = zeroAlloc();       // e sem pontos distribuídos (nasce no nível 1: nenhum ponto livre)
     foal.respecFree = true;         // com a primeira redistribuição grátis, como todo cavalo (bloco 1b §9)
+    foal.felicidade = AF.FEL.inicial;   // felicidade (spec 2026-12-09): o potro nasce com 50, carimbo = agora
+    foal.felicidadeMin = agoraMin();
     state.nextUid += 1;
     state.breedCounter += 1;
     return foal;

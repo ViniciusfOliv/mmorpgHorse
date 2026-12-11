@@ -53,6 +53,9 @@ export async function liquidarNoJogo(browser, base) {
   await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
   await pg.waitForSelector('#t-estabulo')
   const { s0, agoraMin } = await pg.evaluate(() => ({ s0: JSON.parse(JSON.stringify(window.__galope.state)), agoraMin: window.__galope.agoraMin() }))
+  // a felicidade (2026-12-10, campos aditivos, só do treino AFK) sai do save-base: a liquidação do PVP não a lê nem a
+  // muda, e assim o save resultante é o mesmo texto de antes
+  for (const m of s0.mounts || []) { delete m.felicidade; delete m.felicidadeMin }
   const casos = []
   for (const [nome, mexe, prFator] of perfis(G, agoraMin)) {
     for (const training of [false, true]) {

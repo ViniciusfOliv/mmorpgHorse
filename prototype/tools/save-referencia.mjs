@@ -173,6 +173,9 @@ export async function sanearNoJogo(browser, base) {
   const a = await abrir(browser, base, 'normal', semente)
   await a.pg.waitForFunction(() => window.__galope.state)
   const s0 = await a.pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+  // a felicidade (2026-12-10, campos aditivos) sai do save-base: os casos (e os campos estragados sorteados) ficam os de
+  // antes; o saneamento dela é testado no afk-test.js ("save felicidade")
+  for (const m of s0.mounts || []) { delete m.felicidade; delete m.felicidadeMin }
   await a.ctx.close()
   const casos = casosDe(G, s0)
   const out = {}

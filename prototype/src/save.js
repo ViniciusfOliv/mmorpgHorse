@@ -118,7 +118,8 @@
   var BR = E.breeding;
   var MAX_LEVEL = E.maxLevel || 50;
 
-  function instanceFromTemplate(tpl, uid) {
+  // agoraMin: o "agora" do AFK (o carimbo da felicidade); sem ele, null (o sanitize e o novo põem o agora logo depois)
+  function instanceFromTemplate(tpl, uid, agoraMin) {
     return {
       uid: uid,
       templateId: tpl.id,
@@ -142,7 +143,9 @@
       breedLeft: tpl.breedLeftMax || GD.BREED_LEFT[tpl.sex],
       parents: null,
       born: 0,
-      equip: GR.emptyEquip()
+      equip: GR.emptyEquip(),
+      felicidade: AF.FEL.inicial,   // felicidade (spec 2026-12-09): 50 no cavalo novo, carimbo = agora
+      felicidadeMin: typeof agoraMin === 'number' && isFinite(agoraMin) ? agoraMin : null
     };
   }
 
@@ -220,6 +223,7 @@
       var it = addItem(st, id);
       st.mounts[0].equip[GD.GEAR[id].slot] = it.uid;
     });
+    st.mounts[0].felicidadeMin = ctx.agoraMin(st);
     st.afk = AF.sanear(null, { uids: ['m1'], progresso: st.ginasios, agoraMin: ctx.agoraMin(st) });
     return st;
   }
@@ -343,7 +347,11 @@
       parents: validParents(m.parents),
       born: num(m.born, 0, 0, 1e9),
       // ('gestacao', gravado por saves antigos e nunca lido, fica de fora)
-      equip: GR.emptyEquip()      // preenchido em sanitize(), que conhece as peças válidas
+      equip: GR.emptyEquip(),     // preenchido em sanitize(), que conhece as peças válidas
+      // felicidade (spec 2026-12-09, campo aditivo sem versão nova): inteiro 0–100 (lixo: 50); carimbo número finito
+      // (lixo ou ausente: null aqui, o agora no sanitize, que conhece o deslocamento DEV). Carimbo no futuro fica.
+      felicidade: typeof m.felicidade === 'number' ? num(m.felicidade, AF.FEL.inicial, 0, AF.FEL.max) : AF.FEL.inicial,
+      felicidadeMin: typeof m.felicidadeMin === 'number' && isFinite(m.felicidadeMin) ? m.felicidadeMin : null
     };
     out.alloc = RS.validAlloc(out, v6 ? m.alloc : null);   // save antigo: zerado; inválido: cortado pelo teto e pelo custo
     out.skills = validSkills(m.skills, out, dev);
@@ -461,6 +469,9 @@
     // Corrida AFK (v10): save de antes fica com o AFK vazio e a 1ª vaga liberada. Num save v10, o Afk.sanear (vaga de
     // cavalo que não existe ou de fase não liberada fica vazia; o resto, na faixa)
     base.afk = AF.sanear(v10 ? s.afk : null, { uids: base.mounts.map(function (m) { return m.uid; }), progresso: base.ginasios, agoraMin: ctx.agoraMin(base) });
+    // felicidade: o carimbo ausente ou estragado vale o agora (o do AFK, com o deslocamento DEV)
+    var agoraFel = ctx.agoraMin(base);
+    base.mounts.forEach(function (m) { if (m.felicidadeMin == null) m.felicidadeMin = agoraFel; });
     // Poder da sala (R16) = o maior entre o Poder do retrato dos pontos de quando a sala abriu (pending.alloc, tirado
     // em openLobby) e o Poder com que a ativa corre agora. Nem mais (liberaria pontos acima do que a sala viu) nem
     // menos (os rivais sairiam mais fracos). O equipamento não entra (spec 1b §8): o retrato dele (pending.gear) fica

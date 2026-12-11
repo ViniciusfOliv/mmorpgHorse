@@ -759,6 +759,50 @@ test('faixa no início do período: Feliz no inicioMin, Triste 3 dias depois; o 
   assert.ok(/AF\.felBonus\(AF\.felAtual\(m, felMin\)\.valor\)/.test(fonte), 'afkBonus usa felAtual no minuto pedido');
 });
 
+section('save felicidade');
+var SV = require('../src/save.js');
+var AGORA = 29000000.5;
+function svCtx() { return { dev: false, seedNova: function () { return 12345; }, hojeDia: function () { return 20000; }, agoraMin: function () { return AGORA; } }; }
+function saneiaMont(extra) {
+  var s = SV.novo(G.STARTERS[0].id, svCtx()), m = s.mounts[0];
+  delete m.felicidade; delete m.felicidadeMin;
+  Object.assign(m, extra || {});
+  return SV.sanear(JSON.parse(JSON.stringify(s)), svCtx()).state.mounts[0];
+}
+test('save: cavalo sem os campos vira 50 e agora; lixo vira 50/agora; fora da faixa é cortado; carimbo no futuro fica', function () {
+  var m = saneiaMont();
+  assert.strictEqual(m.felicidade, 50); assert.strictEqual(m.felicidadeMin, AGORA);
+  assert.strictEqual(saneiaMont({ felicidade: 'abc' }).felicidade, 50);
+  assert.strictEqual(saneiaMont({ felicidade: null }).felicidade, 50);
+  assert.strictEqual(saneiaMont({ felicidade: -5 }).felicidade, 0);
+  assert.strictEqual(saneiaMont({ felicidade: 250 }).felicidade, 100);
+  assert.strictEqual(saneiaMont({ felicidade: 72.6 }).felicidade, 72);
+  assert.strictEqual(saneiaMont({ felicidadeMin: 'x' }).felicidadeMin, AGORA);
+  assert.strictEqual(saneiaMont({ felicidadeMin: null }).felicidadeMin, AGORA);
+  assert.strictEqual(saneiaMont({ felicidadeMin: AGORA + 500 }).felicidadeMin, AGORA + 500, 'relógio para trás: o carimbo no futuro fica');
+  assert.strictEqual(saneiaMont({ felicidade: 63, felicidadeMin: 1234.5 }).felicidade, 63);
+  assert.strictEqual(saneiaMont({ felicidade: 63, felicidadeMin: 1234.5 }).felicidadeMin, 1234.5);
+  // NaN e Infinity não sobrevivem ao JSON: vêm como null (já testado); direto no sanear também
+  var s = SV.novo(G.STARTERS[0].id, svCtx()); s.mounts[0].felicidade = NaN; s.mounts[0].felicidadeMin = Infinity;
+  var r = SV.sanear(s, svCtx()).state.mounts[0];
+  assert.strictEqual(r.felicidade, 50); assert.strictEqual(r.felicidadeMin, AGORA);
+});
+test('save: o resto da montaria não muda com os campos (com e sem felicidade o saneado só difere neles)', function () {
+  var a = saneiaMont(), b = saneiaMont({ felicidade: 91, felicidadeMin: 77 });
+  delete a.felicidade; delete a.felicidadeMin; delete b.felicidade; delete b.felicidadeMin;
+  assert.deepStrictEqual(a, b);
+});
+test('save novo e cavalo novo: 50 e agora', function () {
+  var s = SV.novo(G.STARTERS[1].id, svCtx());
+  assert.strictEqual(s.mounts[0].felicidade, 50); assert.strictEqual(s.mounts[0].felicidadeMin, AGORA);
+  var m = SV.instanceFromTemplate(G.STARTERS[0], 'm9', 4321);
+  assert.strictEqual(m.felicidade, 50); assert.strictEqual(m.felicidadeMin, 4321);
+  var v2 = SV.sanear({ v: 2, starterId: G.STARTERS[0].id, level: 3, xp: 0, skills: [], gold: 10, seedBase: 5 }, svCtx()).state.mounts[0];
+  assert.strictEqual(v2.felicidade, 50); assert.strictEqual(v2.felicidadeMin, AGORA, 'save v1/v2 migrado');
+  var vazio = SV.sanear({ v: 9, mounts: 'x' }, svCtx()).state.mounts[0];
+  assert.strictEqual(vazio.felicidade, 50); assert.strictEqual(vazio.felicidadeMin, AGORA);
+});
+
 section('operações das vagas (o que a tela chama)');
 function ctxDe(o) { return Object.assign({ uids: ['m1', 'm2', 'm3'], progresso: progCom({ fogo: 3, agua: 1 }), agoraMin: 6000 }, o || {}); }
 test('ocupar: põe o cavalo na vaga com o início em agora, sem medida, e mantém o contador; cada recusa com o motivo', function () {
