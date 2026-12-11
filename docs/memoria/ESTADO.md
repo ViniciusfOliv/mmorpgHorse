@@ -1,5 +1,13 @@
 # Estado do projeto
 
+**Felicidade do cavalo feita (2026-12-10, ramo `feat/felicidade`, a partir de `feat/rancho-estabulo`; plano
+`docs/superpowers/plans/2026-12-10-felicidade.md`):** regra no `afk.js` (felAtual/felComer/felFaixa/felBonus), ganho nas
+comidas (`data.js`), bônus só no treino AFK (bonus.fel no premio; offline com a faixa do início do período), save com
+`felicidade`/`felicidadeMin` por cavalo, coração no cartão do Estábulo (3 estados no CSS, toque mostra faixa · número ·
+bônus) e "+10 ♥" nas comidas. Nível máximo come só pela felicidade. E1 passou com todo cavalo Feliz (385,7 < 450).
+**Falta:** a carinha sobre o cavalo no Rancho (etapa 2); revisão visual do coração (regra do dono); regravar as capturas
+oficiais do Estábulo (a tela mudou de propósito).
+
 **Rancho/Estábulo, etapa 1 (E1) feita (2026-12-10, ramo `feat/rancho-estabulo`; plano
 `docs/superpowers/plans/2026-12-09-estabulo-e1.md`):** cena da baia desenhada por código (`prototype/src/baia.js`:
 lampião, letreiro, placa com o nome, luz numa camada, cavalo com 40 % da luz), cartão do cavalo com status por ícone +

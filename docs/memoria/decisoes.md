@@ -1585,3 +1585,24 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - 2026-12-09 · **Estábulo E1: avisos desenhados dentro da 1ª tela** (entre a cena e o cartão; no PC no alto da coluna da direita), fora do cálculo da altura da cena — o aviso não pode sumir abaixo da dobra nem encolher a cena.
 - 2026-12-09 · **Estábulo E1: limites de altura dos testes rederivados**: `CENA_ESTABULO = 469 + 106`, `LISTA_TITULO = 39` — a tela nova mudou as alturas medidas.
 - 2026-12-10 · **Estábulo E1: capturas oficiais — só as que este ramo mudou** (regra T8-A): `final-02-estabulo`, `final-22-diaria`, `final-03b-montaria-status`, `final-08-haras`, `final-23-ficha-itens` e `marcas-perfil-celular` (iguais nas duas rodadas do ramo e diferentes da rodada da base 79e30fcf). As outras 34 que mudam numa rodada do `ui-test.mjs` derivaram de trabalho visual anterior nunca regravado (desde `dd7199ae`) ou só pela fase da animação, e ficaram como estavam. **Fluidez com a máquina carregada (10/12):** o bloco `fluidez` do ui-test deu Estábulo 143/142 ms, volta da ficha 141/135, volta do Perfil 139/130 (teto 130) contra 74/79/75 da `main` na mesma hora; no `check.sh` 145/145/142 e, de novo, 156/162/152 contra 79/83/77 da `main` logo depois (razão ramo/`main` ~1,9–2,0 em todas as rodadas, a mesma da máquina livre); na mesma rodada as trocas que o ramo não mexe subiram ~45 % sobre a rodada de 10/12 com a máquina livre (desafio 76 → 124), quando o ramo deu 98/91/90 e a base 50/52/51. Tetos mantidos; a medição com a máquina livre fica para o Vinicius/CI.
+- 2026-12-10 · **Felicidade do cavalo** (spec `docs/superpowers/specs/2026-12-09-felicidade-design.md`, aprovada pelo
+  Vinicius; plano `docs/superpowers/plans/2026-12-10-felicidade.md`): 0–100 por cavalo, 50 no novo/potro/save antigo;
+  Feno +10, Cenoura +20, Maçã +40 (Aveia nada; teto 100); −1 a cada 30 min (carimbo `felicidadeMin`, relógio para trás
+  não sobe); Feliz 80–100 +10% XP e +5% Ouro, Contente 40–79 +5% XP, abaixo nada. Só no treino AFK (ao vivo e offline,
+  faixa do início do período). Save: dois campos aditivos sem versão nova; `save-referencia.json` regravado (os 1.424
+  saneados sem os dois campos dão os hashes antigos); `corrida-referencia` e `conta-referencia` sem mudança.
+- 2026-12-10 · **Felicidade: cavalo no nível máximo pode comer** (decisão do Vinicius): ganha só a felicidade, sem XP;
+  a mensagem diz "(já no nível máximo)". Antes a comida era recusada no nível máximo.
+- 2026-12-10 · **Felicidade: arredondamento** — o XP extra segue o das insígnias (`xp + round(xp × 0,10)`); o Ouro extra
+  NÃO usa o floor das insígnias: o Ouro de uma corrida AFK é 0–5 e `floor(5 × 0,05) = 0` zeraria o bônus. O +5% multiplica
+  o Ouro da fase antes do arredondamento com fração que já existe (mesmo sorteio u[3], valor esperado exato, nenhuma
+  chamada nova da rng).
+- 2026-12-10 · **Felicidade: E1 passou com todo cavalo Feliz** — `balance.js` completo (372 metas): Ouro do AFK por hora
+  com +55% das peças e +5% da felicidade, máximo 383,1 no nível 50 e teto absoluto 385,7, abaixo de 450 (25% do PVP). O
+  +5% de Ouro fica (o plano B, tirar o Ouro, não foi preciso).
+- 2026-12-10 · **Felicidade: o carimbo de um save sem ele vale o "agora" de cada carga até a 1ª gravação** — por isso 4
+  comparações do ui-test (adulterado-v5, ginasio-migracao, aba velha do ginásio, potro do cruzamento) deixam o
+  `felicidadeMin` de fora (o potro confere que é um número perto do agora). `check.sh` deste ramo: falhou só no `fluidez`
+  (Estábulo 139 / ficha-voltar 141 / perfil-voltar 138 ms, teto 130), com a base `feat/rancho-estabulo` medida em seguida
+  na mesma máquina dando 142 / 147 / 149 — carga da máquina, não deste ramo (o `ambiente` que falhou uma vez passou ao
+  repetir).

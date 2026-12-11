@@ -147,6 +147,10 @@ Spec completa e algoritmo: `docs/superpowers/specs/2026-11-06-cruzamento-design.
 
 **Estábulo (D1, 2026-11-26):** começa com 2 vagas; compra com Ouro até 5 — a 3ª por 2.000, a 4ª por 10.000 e a 5ª por 50.000 (ajustáveis depois de simular o farm). As 2 vagas por Gemas e a 1 do VIP (total 8) vêm com a loja. Saves de antes ficam com as vagas que já tinham (até 8). Cada montaria tem nome, raridade + estrelas, tipo, sexo, nível e cruzamentos restantes (♂ 2 / ♀ 1). O selo da montaria mostra os pontos que ainda dá para distribuir. Uma delas é a ativa (a que corre). Liberar não devolve Ouro; a ativa e a última montaria não podem ser liberadas.
 
+**Felicidade no Estábulo (2026-12-10):** o cartão do cavalo tem um coração (Feliz cheio, Contente meio, Triste cinza);
+o toque mostra a faixa, o número e o bônus do treino. O Alimentar mostra o ganho de cada comida ("+10 ♥"). Regra em
+§8.3a. No Rancho (etapa 2): uma carinha sobre o cavalo.
+
 **Estrelas (★/★★/★★★):** saem do cruzamento (regra abaixo), sobem com a Estrela de treino (8.2) e multiplicam os pontos por nível do potro (§3). O status do potro sai só da genética e da raridade; as estrelas não mexem nele.
 
 **Haras:** o jogador escolhe uma montaria sua e um parceiro de sexo oposto: outra sua ou um reprodutor de aluguel (selvagens não Míticos). Aluguel = base da raridade (Comum 100 · Mágico 250 · Raro 600 · Lendário 1500) × estrelas (★ ×1 / ★★ ×1,25 / ★★★ ×1,5), arredondado. Dois seus: 50 Ouro. **Troca:** dois seus de sexos opostos, 50 Ouro, qualquer número de cruzamentos restantes; os dois pais somem e o potro ocupa a vaga de um deles. A calculadora mostra chances de raridade e de estrelas antes de pagar. Resultado instantâneo (gestação com timer fica para depois).
@@ -362,7 +366,7 @@ Spec: `docs/superpowers/specs/2026-11-23-afk-drops-design.md`; regras em `protot
   sai do estábulo deixa a vaga; o que ele rendeu fica no baú.
 - **Ganho:** na vitória, XP para o cavalo que correu (40 × (1 + 0,15 × etapa) × dificuldade), Ouro (0,3 a 1,2 por
   vitória × dificuldade: a fração vira Ouro inteiro pela seed) e os drops: material do ginásio sempre, e às vezes
-  material incomum, Pedra Negra, comida (Feno, Cenoura, Maçã: XP para um cavalo; Aveia dourada: +1 h no próximo
+  material incomum, Pedra Negra, comida (Feno, Cenoura, Maçã: XP e felicidade para um cavalo; Aveia dourada: +1 h no próximo
   período fora), peça de equipamento, Pergaminho de reforja e o troféu do oponente. Na derrota, 30% do XP e 25% do
   material. Os materiais e o incomum de cada ginásio só caem nele. Todo drop sai da seed da corrida.
 - **Baú:** tudo cai num baú único; "Coletar tudo" passa de uma vez (o XP vai para cada cavalo ao coletar). Item acima
@@ -379,6 +383,15 @@ Spec: `docs/superpowers/specs/2026-11-23-afk-drops-design.md`; regras em `protot
   +2% de XP por oponente com 1.000, +2% de chance de troféu por troféu, +1 h de limite offline por página completa.
 - **Sorte do cavalo (D8, 2026-11-26):** a vaga soma até +15% ao drop raro (15% × genética de Sorte/31; genética 16:
   ~+8%), junto das peças e do bestiário, ao vivo e no offline.
+- **Felicidade do cavalo (2026-12-10; spec `docs/superpowers/specs/2026-12-09-felicidade-design.md`):** cada cavalo tem
+  felicidade de 0 a 100 (cavalo novo, potro e save antigo: 50). Comer sobe: Feno +10, Cenoura +20, Maçã +40 (teto 100,
+  o excedente se perde; a Aveia não mexe). Cai 1 a cada 30 min de relógio (−48 por dia, mínimo 0), calculada sob demanda
+  do carimbo do cavalo; relógio para trás não sobe. **Feliz** (80–100): +10% de XP e +5% de Ouro; **Contente** (40–79):
+  +5% de XP; abaixo de 40 nada (sem castigo). **Só no treino AFK** (ao vivo e offline), como o equipamento: nunca no PVP,
+  na aposta, na sala, no Poder nem nos ginásios. No offline vale a faixa do início do período (sem integrar a queda).
+  O XP extra é arredondado como o das insígnias; o Ouro extra entra antes do arredondamento com fração do Ouro da
+  corrida (o Ouro de uma corrida é de 0 a 5: o arredondamento para baixo das insígnias daria sempre +0). Cavalo no
+  nível máximo pode comer: ganha só a felicidade. Nada sorteado; nada vendido por Gemas (a comida só cai no treino).
 - **Bloco B (implementado em 2026-11-23):** o equipamento vale só aqui (principal de corrida e linhas de farm), com a
   loja de peças, a **Forja**, a reforja e o Selo do campeão: seção 7. Os oponentes da Difícil correm com 5 Mágicas +3
   e os da Lendária com 5 Raras +5 do conjunto do ginásio.

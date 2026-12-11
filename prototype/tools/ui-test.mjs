@@ -1336,7 +1336,9 @@ try {
       await av.reload({ waitUntil: 'domcontentloaded' })
       await av.waitForSelector('#t-estabulo')
       const s2 = await st()
-      if (JSON.stringify(s2.mounts) !== JSON.stringify(s.mounts)) problems.push('adulterado-v5: recarregar mudou as montarias')
+      // (o carimbo da felicidade de um save sem ele é o "agora" de cada carga até a 1ª gravação: fica fora da comparação)
+      const semCarimbo = (ms) => JSON.stringify(ms.map((m) => { const c = Object.assign({}, m); delete c.felicidadeMin; return c }))
+      if (semCarimbo(s2.mounts) !== semCarimbo(s.mounts)) problems.push('adulterado-v5: recarregar mudou as montarias')
       // sala adulterada (R16): o retrato dos pontos (pending.alloc) zerado, com lixo ou ausente carrega saneado
       // e o Poder da sala nunca fica abaixo do Poder com que a ativa corre
       const bruto = () => av.evaluate(() => JSON.parse(localStorage.getItem('galope-elemental:v1')))
@@ -4115,7 +4117,8 @@ try {
       const ref = await ginAbre(label + '-ref', { save: s8, chave: GIN_REAL, pagina: 'preview.html' })
       const pg = await ginAbre(label, { save: s7, chave: GIN_REAL, pagina: 'preview.html' })
       try {
-        const semRev = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.rev; return c }
+        // (sem o carimbo da felicidade: as duas páginas abriram o save sem ele em horas diferentes, e ele vale o "agora")
+        const semRev = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.rev; for (const m of c.mounts || []) delete m.felicidadeMin; return c }
         const eRef = await ginEstado(ref), simRef = await ginSimSala(ref)
         const e7 = await ginEstado(pg), d7 = JSON.parse(await ginDisco(pg, GIN_REAL))
         for (const [onde, s] of [['memória', e7], ['disco', d7]]) {
@@ -4886,7 +4889,8 @@ try {
     const ginSoUmTxt = `Seu único cavalo está na sala aberta. ${GIN_CORRA_TXT}`
     const ginCheioTxt = (n) => n === 1 ? 'O time já tem 1 cavalo. Toque nele para tirar.' : `O time já tem ${n} cavalos. Toque num deles para tirar.`
     const GIN_FALHA = 'Não foi possível salvar. Libere espaço e tente de novo.'
-    const ginSemRev = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.rev; return c }
+    // (sem o carimbo da felicidade: um save sem ele, aberto em páginas diferentes, ganha o "agora" de cada uma)
+    const ginSemRev = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.rev; for (const m of c.mounts || []) delete m.felicidadeMin; return c }
     // as chaves de primeiro nível em que a e b diferem (para a mensagem)
     const ginDifere = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => `${k}: ${JSON.stringify(b[k])} -> ${JSON.stringify(a[k])}`.slice(0, 160)).join('; ')
     const ginComProgresso = (o) => Object.assign(JSON.parse(JSON.stringify(GIN_ZERO)), o)
@@ -15934,7 +15938,10 @@ try {
     if (c1.mounts[0].breedLeft !== 1) problems.push('cruzamento: breedLeft de Brasa ' + c1.mounts[0].breedLeft)
     // o potro entra no estábulo com o equipamento vazio (Breed.foal não sabe de equipamento), sem pontos e com a
     // redistribuição grátis (bloco 1b)
-    const esperadoJogo = Object.assign({}, esperado, { equip: GR.emptyEquip(), alloc: { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 }, respecFree: true })
+    // e com a felicidade de cavalo novo (50; o carimbo é o "agora" do jogo, um número)
+    const felMinPotro = c1.mounts[1] && c1.mounts[1].felicidadeMin
+    if (!(typeof felMinPotro === 'number' && Math.abs(felMinPotro - Date.now() / 60000) < 60)) problems.push('cruzamento: o carimbo da felicidade do potro ' + felMinPotro)
+    const esperadoJogo = Object.assign({}, esperado, { equip: GR.emptyEquip(), alloc: { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 }, respecFree: true, felicidade: 50, felicidadeMin: felMinPotro })
     if (c1.mounts.length > 1 && JSON.stringify(c1.mounts[1]) !== JSON.stringify(esperadoJogo)) {
       problems.push('cruzamento: potro diferente do calculado no Node\n  jogo: ' + JSON.stringify(c1.mounts[1]) + '\n  node: ' + JSON.stringify(esperado))
     }

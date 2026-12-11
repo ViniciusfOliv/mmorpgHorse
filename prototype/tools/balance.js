@@ -1521,6 +1521,8 @@ function reportAfk(R) {
   } else {
     // ---- o máximo de +Ouro das peças: 5 Lendárias com a linha de Ouro no topo da faixa, e o conjunto de 3
     var ouroMax = 5 * EG.faixas.ouro.lendario[1] / 100 * (1 + EG.setBonus.farm);
+    // felicidade (spec 2026-12-09): todo cavalo Feliz, o +Ouro dela multiplica depois do das peças (como no premio)
+    var felOuro = AF.felBonus(AF.FEL.max).ouro;
     var pvpHora = 20 * 100 * E.maxRacers * (1 - E.houseFee) / E.maxRacers, teto = 0.25 * pvpHora;
     log('Cavalo típico: Raro ★★, genética 16, build dos bots, skills esperadas pelo nível no rank `1 + floor((nível − 1) / 12)`. ' + N_AFK + ' duelos por fase (as 15 fases de cada ginásio), ' +
       'pela corrida do jogo (pista da casa, largada Nublada, vantagem de elemento, sem cansaço, oponente em rodízio).');
@@ -1532,7 +1534,7 @@ function reportAfk(R) {
         G.GYM_ORDER.forEach(function (gid) {
           var fs = AFK_FASES.filter(function (fid) { return AF.fase(fid).gymId === gid; }).map(function (fid) {
             var f = AF.fase(fid), x = R['afk-' + L + '-' + el + '-' + fid], p = x.w / x.n, dur = x.dur / x.n, v = afkValorEsperado(f);
-            return { f: f, p: p, dur: dur, ouroH: p * v.ouro * (1 + ouroMax) * 3600 / dur, valorH: (p * v.vitoria + (1 - p) * v.derrota) * 3600 / dur };
+            return { f: f, p: p, dur: dur, ouroH: p * v.ouro * (1 + ouroMax) * (1 + felOuro) * 3600 / dur, valorH: (p * v.vitoria + (1 - p) * v.derrota) * 3600 / dur };
           });
           // liberadas (modelo): a Normal de toda etapa de nível até o do cavalo; a Difícil e a Lendária quando a
           // anterior está liberada e o cavalo vence nela pelo menos 1 em 10 (as 50 vitórias saem em até ~11 h)
@@ -1554,7 +1556,7 @@ function reportAfk(R) {
       });
     });
     // ---- E1
-    log('**E1. Ouro do AFK por hora** na fase que mais rende Ouro (entre as 45), com o máximo de +Ouro das peças (+' + f1(100 * ouroMax) + '%: 5 Lendárias com a linha de Ouro no topo e o conjunto de 3). ' +
+    log('**E1. Ouro do AFK por hora** na fase que mais rende Ouro (entre as 45), com o máximo de +Ouro das peças (+' + f1(100 * ouroMax) + '%: 5 Lendárias com a linha de Ouro no topo e o conjunto de 3) e o cavalo Feliz (+' + f1(100 * felOuro) + '% de Ouro da felicidade). ' +
       'Referência do PVP: 20 corridas por hora, entrada de 100, sala de 8, prêmio médio de ' + Math.round(pvpHora / 20) + ' por corrida = ' + Math.round(pvpHora) + ' por hora; o teto do AFK é 25% disso, ' + Math.round(teto) + ' por hora.');
     log('');
     log('| Nível | Maior Ouro por hora (cavalo × ginásio) | Fase | Chance | Duração |');
@@ -1566,7 +1568,7 @@ function reportAfk(R) {
     });
     // o teto absoluto: vencendo sempre a fase que mais paga, na duração mais curta medida entre todas as fases
     var durMin = Math.min.apply(null, casos.map(function (c) { return Math.min.apply(null, c.fs.map(function (x) { return x.dur; })); }));
-    var ouroTeto = Math.max.apply(null, AFK_FASES.map(function (fid) { return afkValorEsperado(AF.fase(fid)).ouro; })) * (1 + ouroMax) * 3600 / durMin;
+    var ouroTeto = Math.max.apply(null, AFK_FASES.map(function (fid) { return afkValorEsperado(AF.fase(fid)).ouro; })) * (1 + ouroMax) * (1 + felOuro) * 3600 / durMin;
     log('');
     log('Teto absoluto (vencendo sempre a fase que mais paga, na duração mais curta medida, ' + f1(durMin) + ' s): **' + f1(ouroTeto) + '** de Ouro por hora.');
     check('E1', 'AFK: teto absoluto de Ouro por hora (vitória certa na fase que mais paga, corrida mais curta medida)', ouroTeto, 0, teto, '');
