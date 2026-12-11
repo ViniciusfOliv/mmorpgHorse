@@ -716,6 +716,14 @@ test('usarComida: Cenoura dá 500 de XP e +20; nível máximo come só pela feli
   assert.deepStrictEqual(A.usarComida('cenoura', felCav(50, 0), afk, 0), { ok: true, xp: 500, fel: 20 });
   var topo = cav('mare', G.ECONOMY.maxLevel); congela(topo);
   assert.deepStrictEqual(A.usarComida('feno', topo, afk, 0), { ok: true, xp: 0, fel: 10 });
+  // revisão final (I2): no nível máximo e com felicidade 100 a comida não serve para nada: recusa (não gasta)
+  var cheio = Object.assign(cav('mare', G.ECONOMY.maxLevel), { felicidade: 100, felicidadeMin: 0 }); congela(cheio);
+  assert.deepStrictEqual(A.usarComida('maca', cheio, afk, 0, 0), { ok: false, motivo: cheio.name + ' já está no nível máximo e feliz.' });
+  assert.deepStrictEqual(A.usarComida('maca', cheio, afk, 0, 60), { ok: true, xp: 0, fel: 40 }, 'depois de 1 h caiu 2: a Maçã volta a servir');
+  var quase = Object.assign(cav('mare', G.ECONOMY.maxLevel), { felicidade: 95, felicidadeMin: 0 }); congela(quase);
+  assert.deepStrictEqual(A.usarComida('feno', quase, afk, 0, 0), { ok: true, xp: 0, fel: 10 });
+  var baixo = Object.assign(cav('mare', 5), { felicidade: 100, felicidadeMin: 0 }); congela(baixo);
+  assert.deepStrictEqual(A.usarComida('feno', baixo, afk, 0, 0), { ok: true, xp: 200, fel: 10 }, 'abaixo do nível máximo come pelo XP');
   var av = A.usarComida('aveia-dourada', null, afk, 0);
   assert.deepStrictEqual(av, { ok: true, aveiaMin: 60 }); assert.ok(!('fel' in av));
 });

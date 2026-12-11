@@ -3088,7 +3088,7 @@
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
-      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + ', ' + felDe(m).faixa + (m.uid === state.activeId ? ', ativa' : '') + '.';
+      ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + ', felicidade ' + felDe(m).faixa + (m.uid === state.activeId ? ', ativa' : '') + '.';
   }
   // a linha da lista no Estábulo: leva o cavalo para a cena; a que está lá fica marcada "na cena"
   function vitLinhaOpc(m) {
@@ -5250,11 +5250,14 @@
   // ui.comida = { id } (a comida esperando a escolha do cavalo) | null; ui.comidaMsg = { id, txt } (o aviso do último uso)
   function comidaMotivo(id, m) {
     if (m && ginPreso(m)) return GIN_SALA_TXT;
-    var r = AF.usarComida(id, m, state.afk, AF.bestiarioBonus(state.afk.bestiario).offlineMin);
+    var r = AF.usarComida(id, m, state.afk, AF.bestiarioBonus(state.afk.bestiario).offlineMin, agoraMin());
     return r.ok ? '' : r.motivo;
   }
   // -> true se usou (uma gravação: o item gasto e o efeito)
   function comidaUsa(id, uid) {
+    // a comida de cavalo muda a felicidade: o treino AFK parado é acertado ANTES (o offline usa a faixa do início do
+    // período; sem isso o período inteiro contaria com a faixa de depois da comida), como no prepTrocar e no openLobby
+    if (!GD.ITEMS[id].aveiaMin) { afkAcerto(); if (!state) return false; }
     var s0 = state;
     persist();
     if (state !== s0) return false;
@@ -5262,7 +5265,7 @@
     if (itemQtd(id) < 1) { ui.comidaMsg = { id: id, txt: 'Você não tem ' + it.name + '.' }; return false; }
     var motivo = comidaMotivo(id, m);
     if (motivo) { ui.comidaMsg = { id: id, txt: motivo }; return false; }
-    var antes = clone(state), r = AF.usarComida(id, m, state.afk, AF.bestiarioBonus(state.afk.bestiario).offlineMin), txt;
+    var antes = clone(state), r = AF.usarComida(id, m, state.afk, AF.bestiarioBonus(state.afk.bestiario).offlineMin, agoraMin()), txt;
     state.mochila[id] -= 1;
     if (r.aveiaMin != null) {
       state.afk.aveiaMin = r.aveiaMin;
@@ -5271,14 +5274,17 @@
       // felicidade (spec 2026-12-09): a queda até agora e o ganho da comida, na mesma gravação do XP
       var f = AF.felComer(m, id, agoraMin());
       m.felicidade = f.valor; m.felicidadeMin = f.min;
-      var felTxt = '+' + f.ganho + ' ♥' + (f.ganho === 0 ? ' (felicidade já no máximo)' : '');
+      // (em palavras, sem ♥: a mensagem vai também para o leitor de tela, no role=status e na região viva)
+      var felTxt = '+' + f.ganho + ' de felicidade';
       if (r.xp === 0) {
         // no nível máximo come só pela felicidade (decisão de 2026-12-10): sem applyXp, o contador do XP fica
         txt = m.name + ' ganhou ' + felTxt + ' (já no nível máximo).';
       } else {
-        var g = applyXp(m, r.xp, AFK_SEED_TAG + state.afk.xpCounter);
+        var g = applyXp(m, r.xp, AFK_SEED_TAG + state.afk.xpCounter), partes = [fmt(r.xp) + ' de XP'];
         state.afk.xpCounter += 1;
-        txt = m.name + ' ganhou ' + fmt(r.xp) + ' de XP e ' + felTxt + (g.levels ? ' e subiu para o nível ' + m.level + (g.learned.length ? ', aprendendo ' + ginJunta(g.learned.map(skillNome)) : '') : '') + '.';
+        if (f.ganho > 0) partes.push(felTxt);
+        if (g.levels) partes.push('subiu para o nível ' + m.level + (g.learned.length ? ', aprendendo ' + ginJunta(g.learned.map(skillNome)) : ''));
+        txt = m.name + ' ganhou ' + ginJunta(partes) + (f.ganho === 0 ? ' (felicidade já no máximo)' : '') + '.';
       }
     }
     var gv = gravaGasto(s0, antes);

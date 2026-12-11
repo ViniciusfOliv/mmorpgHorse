@@ -391,7 +391,8 @@ Spec: `docs/superpowers/specs/2026-11-23-afk-drops-design.md`; regras em `protot
   na aposta, na sala, no Poder nem nos ginásios. No offline vale a faixa do início do período (sem integrar a queda).
   O XP extra é arredondado como o das insígnias; o Ouro extra entra antes do arredondamento com fração do Ouro da
   corrida (o Ouro de uma corrida é de 0 a 5: o arredondamento para baixo das insígnias daria sempre +0). Cavalo no
-  nível máximo pode comer: ganha só a felicidade. Nada sorteado; nada vendido por Gemas (a comida só cai no treino).
+  nível máximo pode comer: ganha só a felicidade (com 100, a comida é recusada e não é gasta). Dar comida a um cavalo
+  acerta antes o treino AFK parado (o tempo fora já passado conta com a faixa de antes da comida). Nada sorteado; nada vendido por Gemas (a comida só cai no treino).
 - **Bloco B (implementado em 2026-11-23):** o equipamento vale só aqui (principal de corrida e linhas de farm), com a
   loja de peças, a **Forja**, a reforja e o Selo do campeão: seção 7. Os oponentes da Difícil correm com 5 Mágicas +3
   e os da Lendária com 5 Raras +5 do conjunto do ginásio.

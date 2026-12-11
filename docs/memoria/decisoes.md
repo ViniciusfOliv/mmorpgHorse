@@ -1606,3 +1606,8 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   (Estábulo 139 / ficha-voltar 141 / perfil-voltar 138 ms, teto 130), com a base `feat/rancho-estabulo` medida em seguida
   na mesma máquina dando 142 / 147 / 149 — carga da máquina, não deste ramo (o `ambiente` que falhou uma vez passou ao
   repetir).
+- 2026-12-10 · **Felicidade, revisão final:** (I1) dar comida a um cavalo acerta antes o treino AFK parado (`afkAcerto`,
+  como o `prepTrocar` e o `openLobby`): sem isso, 8 h paradas de um cavalo Triste contariam como Feliz depois de 3 Maçãs;
+  (I2) no nível máximo com felicidade 100 a comida é recusada ("<nome> já está no nível máximo e feliz.") e não é gasta;
+  a mensagem da comida em palavras ("ganhou 200 de XP, +10 de felicidade e subiu para o nível 5"), sem ♥ solto para o
+  leitor de tela; o anúncio da cena diz "felicidade contente".

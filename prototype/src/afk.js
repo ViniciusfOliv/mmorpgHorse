@@ -468,7 +468,8 @@
   // ---------------------------------------------------------------------------------------------
   // Feno, Cenoura e Maçã: -> { ok, xp, fel } para o cavalo escolhido (quem chama aplica o XP, a felicidade e gasta o item). Aveia dourada:
   // -> { ok, aveiaMin } (o novo afk.aveiaMin), sempre dentro do teto do offline (bestiarioMin: o bônus do bestiário).
-  function usarComida(id, cavalo, afk, bestiarioMin) {
+  // agoraMin (opcional): o "agora", para a felicidade de agora (no nível máximo com 100 a comida é recusada: não serviria)
+  function usarComida(id, cavalo, afk, bestiarioMin, agoraMin) {
     if (!itemAfk(id) || G.ITEMS[id].grupo !== 'comida') return { ok: false, motivo: 'Isso não é comida.' };
     var it = G.ITEMS[id];
     if (it.aveiaMin) {
@@ -479,8 +480,10 @@
       return { ok: true, aveiaMin: atual + it.aveiaMin };
     }
     if (!objeto(cavalo)) return { ok: false, motivo: 'Escolha um cavalo.' };
-    // no nível máximo o cavalo come só pela felicidade (decisão de 2026-12-10): xp 0
-    return { ok: true, xp: cavalo.level >= G.ECONOMY.maxLevel ? 0 : it.xp, fel: it.fel };
+    // no nível máximo o cavalo come só pela felicidade (decisão de 2026-12-10): xp 0; já com 100, recusa (não gasta)
+    var topo = cavalo.level >= G.ECONOMY.maxLevel;
+    if (topo && felComer(cavalo, id, agoraMin).ganho === 0) return { ok: false, motivo: (cavalo.name || 'O cavalo') + ' já está no nível máximo e feliz.' };
+    return { ok: true, xp: topo ? 0 : it.xp, fel: it.fel };
   }
 
   // ---------------------------------------------------------------------------------------------
