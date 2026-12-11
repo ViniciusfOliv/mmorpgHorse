@@ -3014,19 +3014,46 @@
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
       '<ul class="estb-barras">' + barras + '</ul></div>';
   }
-  // ---- Felicidade (spec 2026-12-09): o coração do cartão, com 3 estados só no CSS (o ícone de pixel do Cruzar, sem arte
-  // nova); o número fica no aria-label e no aviso do toque (no lugar da mensagem da comida) ----
+  // ---- Felicidade (spec 2026-12-09): no cartão, um botão com o rostinho da faixa e a barrinha cheia até o valor; o número
+  // fica no aria-label e no aviso do toque (no lugar da mensagem da comida) ----
   var FEL_NOME = { feliz: 'Feliz', contente: 'Contente', triste: 'Triste' };
   var FEL_BONUS_TXT = { feliz: '+10% de XP e +5% de Ouro no treino', contente: '+5% de XP no treino', triste: 'alimente para ganhar bônus' };
   function felDe(m) { var v = AF.felAtual(m, agoraMin()).valor; return { valor: v, faixa: AF.felFaixa(v) }; }
+  // os rostinhos (pedido do Vinicius em 2026-12-10, no lugar do coração): 16 × 16 pixels de arte na grade dos ícones,
+  // desenhados por código com cores da Resurrect 64 e contorno (guia de arte); as três faixas diferem pela FORMA (olhos e
+  // boca), não só pela cor: Feliz com olhos ^ ^ e sorriso, Contente com olhos de ponto e boca reta, Triste com
+  // sobrancelhas caídas e boca para baixo. Sem arte gerada.
+  var ROSTO_CORES = { o: '#2e222f', y: '#f9c22b', s: '#f79617', w: '#fbff86', k: '#2e222f' };
+  var ROSTO_TRACOS = {
+    feliz: [[4, 7], [5, 6], [6, 7], [9, 7], [10, 6], [11, 7], [4, 10], [11, 10], [5, 11], [6, 11], [7, 11], [8, 11], [9, 11], [10, 11]],
+    contente: [[5, 6], [5, 7], [10, 6], [10, 7], [6, 11], [7, 11], [8, 11], [9, 11]],
+    triste: [[6, 4], [5, 5], [9, 4], [10, 5], [5, 7], [5, 8], [10, 7], [10, 8], [6, 10], [7, 10], [8, 10], [9, 10], [5, 11], [10, 11]]
+  };
+  var rostoCache = {};
+  function rostoSvg(faixa) {
+    if (rostoCache[faixa]) return rostoCache[faixa];
+    var g = [], x, y;
+    for (y = 0; y < 16; y++) { g.push([]); for (x = 0; x < 16; x++) {
+      var dx = x - 7.5, dy = y - 7.5, d = dx * dx + dy * dy;
+      g[y].push(d <= 36 ? (dx + dy > 6 ? 's' : (dx + dy < -7 ? 'w' : 'y')) : d <= 52 ? 'o' : '.');
+    } }
+    (ROSTO_TRACOS[faixa] || []).forEach(function (p) { g[p[1]][p[0]] = 'k'; });
+    var caminhos = {};
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) { var c = g[y][x]; if (c !== '.') caminhos[c] = (caminhos[c] || '') + 'M' + x + ' ' + y + 'h1v1h-1z'; }
+    var html = '<svg class="estb-rosto" data-rosto="' + faixa + '" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">' +
+      Object.keys(caminhos).map(function (c) { return '<path fill="' + ROSTO_CORES[c] + '" d="' + caminhos[c] + '"/>'; }).join('') + '</svg>';
+    return (rostoCache[faixa] = html);
+  }
   function felAvisoTxt(m) { var f = felDe(m); return FEL_NOME[f.faixa] + ' · ' + f.valor + '/100 · ' + FEL_BONUS_TXT[f.faixa]; }
   function estbFelHtml(m) {
     var f = felDe(m);
     return '<button type="button" class="estb-fel" data-acao="estb-fel" data-id="' + esc(m.uid) + '" data-fel="' + f.faixa + '" aria-label="' +
-      esc('Felicidade: ' + FEL_NOME[f.faixa] + ', ' + f.valor + ' de 100') + '">' + iconeHtml('aba-haras', '<span aria-hidden="true">♥</span>') + '</button>';
+      esc('Felicidade: ' + FEL_NOME[f.faixa] + ', ' + f.valor + ' de 100') + '">' + rostoSvg(f.faixa) +
+      '<span class="barra estb-fel-barra" aria-hidden="true"><i style="width:' + f.valor + '%"></i></span></button>';
   }
-  // "+10 ♥" de uma comida (a Aveia não mexe na felicidade: vazio)
-  function comidaFelTxt(id) { var g = GD.ITEMS[id].fel; return g ? '+' + g + ' ♥' : ''; }
+  // "+10" e o rostinho feliz de uma comida, em HTML e escondido do leitor de tela (que ouve "mais 10 de felicidade" no
+  // .sr do botão); a Aveia não mexe na felicidade: vazio. cls: a classe do span
+  function comidaFelHtml(id, cls) { var g = GD.ITEMS[id].fel; return g ? '<span class="' + cls + '" aria-hidden="true">+' + g + rostoSvg('feliz') + '</span>' : ''; }
   // as ações do cavalo mostrado: um botão por ação, com o ícone de 16 px em 2× (exceção E1 do guia de arte), o rótulo, o
   // estado (no máximo 2 palavras; o leitor de tela ouve "Treinar, prêmio": a vírgula fica no .sr) e, só quando há
   // algo a fazer, o selo (escondido do leitor de tela, que já ouve o estado). Só levam a telas que já existem; Pontos e
@@ -3079,7 +3106,7 @@
       var n = itemQtd(id);
       return '<button type="button" class="estb-comida-item" data-acao="estb-dar" data-id="' + esc(id) + '"' + indisponivel(estbComidaMotivo(id, m)) + '>' +
         itemIconeHtml(id) + '<span class="estb-comida-nome">' + esc(GD.ITEMS[id].name) + '</span>' +
-        (comidaFelTxt(id) ? '<span class="estb-comida-fel" aria-hidden="true">' + esc(comidaFelTxt(id)) + '</span>' : '') +
+        comidaFelHtml(id, 'estb-comida-fel') +
         '<span class="estb-comida-qtd" aria-hidden="true">×' + fmt(n) + '</span><span class="sr">, ' + esc(itemQtdTxt(id, n)) + ' na mochila' +
         (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
@@ -5309,7 +5336,7 @@
           } else {
             extra = '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="comida-usar" data-id="' + esc(id) + '"' +
               indisponivel(GD.ITEMS[id].aveiaMin ? comidaMotivo(id, null) : '') + '>Usar<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button>' +
-              (comidaFelTxt(id) ? '<span class="comida-fel" aria-hidden="true">' + esc(comidaFelTxt(id)) + '</span>' : '') + '</div>';
+              comidaFelHtml(id, 'comida-fel') + '</div>';
           }
         }
         return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: extra,

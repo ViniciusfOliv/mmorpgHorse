@@ -1611,3 +1611,8 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   (I2) no nível máximo com felicidade 100 a comida é recusada ("<nome> já está no nível máximo e feliz.") e não é gasta;
   a mensagem da comida em palavras ("ganhou 200 de XP, +10 de felicidade e subiu para o nível 5"), sem ♥ solto para o
   leitor de tela; o anúncio da cena diz "felicidade contente".
+- 2026-12-10 · **Felicidade: rostinho + barrinha no lugar do coração** (pedido do Vinicius): na linha do nível do cartão,
+  um botão só (44 × 44 de toque, mesmo aria-label e mesmo aviso) com o rostinho da faixa (16 × 16 de arte, desenhado por
+  código com cores da Resurrect 64 e contorno; as faixas diferem pela forma dos olhos e da boca) e uma barrinha `.barra`
+  cheia até o valor (Feliz verde `--grama`, Contente `--ouro`, Triste cinza `#9babb2`). As comidas mostram "+10" com o
+  rostinho feliz (o leitor de tela ouve "mais 10 de felicidade"). Sem arte gerada.

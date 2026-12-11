@@ -14706,29 +14706,41 @@ try {
     try {
       await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
       let a = await acoes(pg)
-      // 0. felicidade (spec 2026-12-09): o coração na linha do nível, 44 × 44 ou mais, com a faixa do save em data-fel e o
-      // número no aria-label; o toque mostra faixa · número · bônus; as comidas do Alimentar mostram "+10 ♥"
+      // 0. felicidade (spec 2026-12-09; rostinho + barrinha, pedido do Vinicius em 2026-12-10): um botão só na linha do
+      // nível, 44 × 44 ou mais, com a faixa do save em data-fel, o rostinho da faixa (desenhado por código, sem o coração),
+      // a barrinha cheia até o valor e o número no aria-label; o toque mostra faixa · número · bônus; as comidas do
+      // Alimentar mostram "+10" com o rostinho feliz (escondido do leitor de tela, que ouve "mais 10 de felicidade")
       {
         const fel = () => pg.evaluate(() => {
           const b = document.querySelector('#tela [data-vit-info] .estb-cartao-meta button.estb-fel[data-acao="estb-fel"]'), r = b && b.getBoundingClientRect()
-          return b && { fel: b.getAttribute('data-fel'), aria: b.getAttribute('aria-label'), id: b.getAttribute('data-id'), w: r.width, h: r.height, icone: !!b.querySelector('img.icone--aba-haras') }
+          const rosto = b && b.querySelector('svg.estb-rosto[aria-hidden="true"]'), barra = b && b.querySelector('.barra.estb-fel-barra > i')
+          return b && { fel: b.getAttribute('data-fel'), aria: b.getAttribute('aria-label'), id: b.getAttribute('data-id'), w: r.width, h: r.height,
+            rosto: rosto && rosto.getAttribute('data-rosto'), barra: barra && barra.style.width, coracao: !!document.querySelector('#tela .estb-cartao img.icone--aba-haras'),
+            txt: b.textContent.trim() }
         })
         const poeFel = async (v) => { await pg.evaluate((v) => { for (const m of window.__galope.state.mounts) m.felicidade = v }, v); await vaiAba(pg, 'correr', 't-correr'); await vaiAba(pg, 'estabulo', 't-estabulo') }
         let h = await fel()
-        if (!h || h.fel !== 'contente' || h.aria !== 'Felicidade: Contente, 50 de 100' || h.id !== a.uid || !h.icone) problems.push(`${t}: o coração com 50: ${JSON.stringify(h)} (esperado data-fel="contente", aria-label "Felicidade: Contente, 50 de 100", o ícone do Cruzar)`)
-        if (h && (h.w < 44 || h.h < 44)) problems.push(`${t}: o coração com ${h.w} × ${h.h} px (mínimo 44 × 44)`)
+        if (!h || h.fel !== 'contente' || h.aria !== 'Felicidade: Contente, 50 de 100' || h.id !== a.uid || h.rosto !== 'contente' || h.barra !== '50%' || h.coracao || h.txt !== '') problems.push(`${t}: a felicidade com 50: ${JSON.stringify(h)} (esperado data-fel="contente", aria-label "Felicidade: Contente, 50 de 100", o rostinho "contente", a barra em 50%, sem coração e sem texto à vista)`)
+        if (h && (h.w < 44 || h.h < 44)) problems.push(`${t}: o botão da felicidade com ${h.w} × ${h.h} px (mínimo 44 × 44)`)
         for (const [v, faixa, nome, bonus] of [[85, 'feliz', 'Feliz', '+10% de XP e +5% de Ouro no treino'], [10, 'triste', 'Triste', 'alimente para ganhar bônus'], [62, 'contente', 'Contente', '+5% de XP no treino']]) {
           await poeFel(v)
           h = await fel()
-          if (!h || h.fel !== faixa || h.aria !== `Felicidade: ${nome}, ${v} de 100`) problems.push(`${t}: o coração com ${v}: ${JSON.stringify(h)} (esperado ${faixa})`)
+          if (!h || h.fel !== faixa || h.aria !== `Felicidade: ${nome}, ${v} de 100` || h.rosto !== faixa || h.barra !== v + '%') problems.push(`${t}: a felicidade com ${v}: ${JSON.stringify(h)} (esperado ${faixa}, o rostinho ${faixa} e a barra em ${v}%)`)
           await pg.locator('#tela [data-acao="estb-fel"]').click()
           const msg = await pg.evaluate(() => [...document.querySelectorAll('#tela .estb-comida-msg')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()))
           if (JSON.stringify(msg) !== JSON.stringify([`${nome} · ${v}/100 · ${bonus}`])) problems.push(`${t}: o toque no coração com ${v} mostrou ${JSON.stringify(msg)} (esperado "${nome} · ${v}/100 · ${bonus}")`)
         }
         await poeFel(50)
         await pg.locator('#tela [data-acao="estb-alimentar"]').click()
-        const fc = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tela [data-estb-comida] .estb-comida-item')].map((b) => [b.getAttribute('data-id'), (b.querySelector('.estb-comida-fel') || {}).textContent || null])))
-        if (fc.feno !== '+10 ♥' || fc.cenoura !== '+20 ♥' || fc['aveia-dourada'] !== null) problems.push(`${t}: as comidas no Alimentar ${JSON.stringify(fc)} (esperado Feno "+10 ♥", Cenoura "+20 ♥", Aveia sem)`)
+        const fc = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tela [data-estb-comida] .estb-comida-item')].map((b) => {
+          const f = b.querySelector('.estb-comida-fel')
+          return [b.getAttribute('data-id'), f ? { txt: f.textContent.trim(), oculto: f.getAttribute('aria-hidden'), rosto: (f.querySelector('svg.estb-rosto') || { getAttribute: () => null }).getAttribute('data-rosto'), sr: (b.querySelector('.sr') || {}).textContent || '' } : null]
+        })))
+        for (const [id, n] of [['feno', 10], ['cenoura', 20]]) {
+          const x = fc[id]
+          if (!x || x.txt !== '+' + n || x.oculto !== 'true' || x.rosto !== 'feliz' || !x.sr.includes('mais ' + n + ' de felicidade')) problems.push(`${t}: ${id} no Alimentar ${JSON.stringify(x)} (esperado "+${n}" com o rostinho feliz, aria-hidden, e o leitor de tela com "mais ${n} de felicidade")`)
+        }
+        if (fc['aveia-dourada'] !== null) problems.push(`${t}: a Aveia no Alimentar com felicidade ${JSON.stringify(fc['aveia-dourada'])}`)
         await pg.locator('#tela [data-acao="estb-alimentar"]').click()
         a = await acoes(pg)
       }
