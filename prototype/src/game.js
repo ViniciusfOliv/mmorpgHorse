@@ -382,7 +382,7 @@
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -801,6 +801,7 @@
     pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
     diariaAberta: false,   // o painel da Diária aberto sobre o cartão do Estábulo (a caixa de correio do pasto); fecha ao trocar de tela
+    vagaConfirma: false,   // o painel "Comprar 1 vaga por P de Ouro?" da placa de vaga do pasto; fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
@@ -1438,6 +1439,7 @@
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
     ui.pasto = null;         // nem as trocas de lugar do pasto (spec do pasto §5.7: a cena recomeça do jeito inicial)
     ui.diariaAberta = false; // nem o painel da Diária
+    ui.vagaConfirma = false; // nem a confirmação da vaga
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -1515,7 +1517,7 @@
     if (uid && ui.tab === 'estabulo' && state) vitEscolhe(uid);   // a cena mostra o cavalo da ficha que fechou
     go(ui.tab);
     if (!uid || ui.screen !== 'estabulo') return;
-    focoNaLinha('montaria', uid);   // o nome dele no cartão (o 1º [data-acao="montaria"]: as linhas da lista são 'vitrine')
+    focoNaLinha('montaria', uid);   // o nome dele no cartão
   }
   // rola a página na hora (sem animação) só o que precisar para el ficar inteiro entre o cabeçalho fixo (com a faixa DEV
   // acima dele) e a barra de abas. A barra é a de baixo quando o topo dela está na metade de baixo da janela; senão é a
@@ -2323,12 +2325,14 @@
   });
   // o painel da Diária fecha com Esc e com um toque fora dele (e fora da caixa de correio, que fecha no próprio toque)
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Escape' || e.key === 'Esc') && ui.diariaAberta && ui.screen === 'estabulo') { e.preventDefault(); diariaFecha(); }
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || ui.screen !== 'estabulo') return;
+    if (ui.diariaAberta) { e.preventDefault(); diariaFecha(); } else if (ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
   });
   document.addEventListener('click', function (e) {
-    if (!ui.diariaAberta || ui.screen !== 'estabulo' || !e.target || !e.target.closest) return;
-    if (e.target.closest('#estb-diaria') || e.target.closest('.estb-correio')) return;
-    diariaFecha(!e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]'));
+    if (ui.screen !== 'estabulo' || !e.target || !e.target.closest) return;
+    var solto = !e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]');
+    if (ui.diariaAberta && !e.target.closest('#estb-diaria') && !e.target.closest('.estb-correio')) diariaFecha(solto);
+    if (ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
   }, true);
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2910,17 +2914,41 @@
     '</button>';
   }
 
-  function montariasHtml() {
-    var preco = precoVaga(), maxed = preco == null;
-    var canExpand = !maxed && podeGastar(preco);
-    var reservaBloqueia = !maxed && state.gold >= preco && !canExpand;
-    var motivoExp = canExpand ? '' : maxed ? 'O estábulo já está no máximo de vagas pelo Ouro (' + BR.stableSlotsMax + ').'
-      : reservaBloqueia ? reservaTxt() + '.' : 'Falta Ouro para expandir o estábulo.';
-    return '<section class="caixa" aria-label="Suas montarias"><h2 class="titulo" id="t-montarias">Suas montarias <span class="nota">' +
-      state.mounts.length + '/' + state.stableSlots + ' vagas</span></h2><ul class="montarias">' + state.mounts.map(function (m) { return '<li>' + mountRowHtml(m, m.uid === state.activeId, vitLinhaOpc(m)) + '</li>'; }).join('') + '</ul>' +
-      '<div class="acoes"><button type="button" data-acao="expandir" class="btn"' + indisponivel(motivoExp) + '>' +
-        (maxed ? 'Estábulo no máximo' : 'Expandir estábulo (' + fmt(preco) + ')') + '</button></div>' +
-      (reservaBloqueia ? reservaHtml() : '') + '</section>';
+  // a placa de vaga do pasto (spec do pasto §5.5 e §5.8): "+ vaga · P" com o preço real (precoVaga) e a contagem N/S,
+  // posta pelo pastoPoePlaca na cerca (geo.vaga); sem Ouro ou com a reserva do páreo, apagada com o motivo de sempre (o
+  // toque só diz o porquê). Com o estábulo no máximo pelo Ouro (precoVaga() == null), só a plaquinha N/S
+  function vagaMotivo(preco) {
+    if (preco == null || podeGastar(preco)) return '';
+    return state.gold >= preco ? reservaTxt() + '.' : 'Falta Ouro para expandir o estábulo.';
+  }
+  function estbVagaHtml() {
+    var preco = precoVaga(), ns = state.mounts.length + '/' + state.stableSlots, sr = state.mounts.length + ' de ' + state.stableSlots + ' vagas ocupadas';
+    if (preco == null) return '<p class="estb-vagas" tabindex="-1"><span aria-hidden="true">' + ns + '</span><span class="sr">' + esc(sr) + '</span></p>';
+    return '<button type="button" class="estb-vaga" data-acao="vaga-placa" data-preco="' + preco + '" aria-expanded="' + !!ui.vagaConfirma +
+      '" aria-controls="estb-vaga-painel"' + indisponivel(vagaMotivo(preco)) + '>+ vaga · ' + fmt(preco) +
+      ' <span class="estb-vaga-n" aria-hidden="true">' + ns + '</span><span class="sr">. ' + esc(sr) + '</span></button>';
+  }
+  // a confirmação da compra, sobre a área do cartão (como o painel da Diária): o Comprar leva o preço que mostrou
+  function estbVagaPainelHtml() {
+    var preco = precoVaga();
+    if (!ui.vagaConfirma || preco == null) return '';
+    return '<section class="estb-painel estb-vaga-painel" id="estb-vaga-painel" role="dialog" aria-label="Comprar vaga">' +
+      '<p class="estb-vaga-pergunta">Comprar 1 vaga por ' + fmt(preco) + ' de Ouro?</p><div class="estb-vaga-botoes">' +
+      '<button type="button" class="btn btn--ouro" data-acao="expandir" data-preco="' + preco + '">Comprar</button>' +
+      '<button type="button" class="btn" data-acao="vaga-cancelar">Cancelar</button></div></section>';
+  }
+  // fecha a confirmação sem redesenhar (como a Diária); foca: o foco volta para a placa (ou para a plaquinha N/S, se encheu)
+  function vagaFecha(foca) {
+    if (!ui.vagaConfirma) return;
+    ui.vagaConfirma = false;
+    var p = telaEl.querySelector('#estb-vaga-painel'), c = telaEl.querySelector('.estb-vaga');
+    if (p) p.parentNode.removeChild(p);
+    if (c) c.setAttribute('aria-expanded', 'false');
+    if (foca !== false) vagaFoca();
+  }
+  function vagaFoca() {
+    var el = telaEl.querySelector('.estb-vaga') || telaEl.querySelector('.estb-vagas');
+    if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
   }
 
   // aviso pendente (ex.: "Ouro insuficiente", save de outra aba): mostra uma vez e limpa
@@ -3131,7 +3159,7 @@
         (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbDiariaPainelHtml(); }
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbDiariaPainelHtml() + estbVagaPainelHtml(); }
   // A Diária no pasto (spec do pasto §5.4 e §9a): a caixa de correio na cerca, do lado direito (geo.correio; posta pelo
   // pastoPoePlaca), sempre na cena, com o selo só quando dá para resgatar (também com a mochila cheia: o painel explica).
   // O toque abre o painel sobre a área do cartão, com o cartão de sempre (diariaCartaoHtml: o grande com prêmio, a linha de
@@ -3162,11 +3190,6 @@
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
       ', ' + elementOf(m.element).name + ', pelagem ' + pelagemNome(m) + ', Poder ' + RS.powerRating(m) + ', felicidade ' + felDe(m).faixa + (m.uid === state.activeId ? ', ativa' : '') + '.';
   }
-  // a linha da lista no Estábulo: leva o cavalo para a cena; a que está lá fica marcada "na cena"
-  function vitLinhaOpc(m) {
-    var na = m.uid === vitMostrado().uid;
-    return { acao: 'vitrine', fim: 'Mostrar na cena.', atual: na, meta: '<span class="vit-na-cena"' + (na ? '' : ' hidden') + '>na cena</span>' };
-  }
   // o palco é o pai do canvas (o pastoMedidas mede a largura dele); o h1 fica só para o leitor de tela (a 1ª tela é a cena);
   // a plaquinha repete o nome do cartão (escondida do leitor de tela, que já ouve o nome no cartão); os botões dos cavalos
   // de trás (pastoBotoesHtml). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o refaz: não
@@ -3178,13 +3201,13 @@
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() + estbCorreioHtml() +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
-  // O cavalo da cena mudou (ui.vit): troca só o que é dele — os cavalos do canvas, a plaquinha, o cartão (e as ações), os
-  // nomes dos botões dos cavalos e a "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão).
+  // O cavalo da cena mudou (ui.vit): troca só o que é dele — os cavalos do canvas, a plaquinha, o cartão (e as ações) e os
+  // nomes dos botões dos cavalos —, sem redesenhar a tela (a rolagem e o foco ficam onde estão).
   // dir: -1 | 1, o lado de onde o cavalo novo chega (o deslize curto dele e a entrada do cartão; nada com movimento
   // reduzido)
   function vitTroca(dir) {
@@ -3201,12 +3224,6 @@
     var nome = raiz.querySelector('[data-vit-nome]');
     if (nome) nome.textContent = m.name;
     pastoBotoesAtualiza(raiz);
-    var linhas = telaEl.querySelectorAll('.montarias .montaria-linha');
-    for (j = 0; j < linhas.length; j++) {
-      var na = linhas[j].getAttribute('data-id') === m.uid, marca = linhas[j].querySelector('.vit-na-cena');
-      if (na) linhas[j].setAttribute('aria-current', 'true'); else linhas[j].removeAttribute('aria-current');
-      if (marca) marca.hidden = !na;
-    }
     var cv = raiz.querySelector('canvas[data-vitrine]');
     if (cv && cv.__vit) cv.__vit.troca(m, dir);
     raiz.classList.remove('vit--entra-e', 'vit--entra-d');
@@ -3215,7 +3232,7 @@
     if (an) an.textContent = vitAnuncioTxt(m);
     acordaLaco();
   }
-  // mostra o cavalo uid na cena (botão do cavalo ou linha da lista): ele e o da frente trocam de lugar (Pasto.troca; os
+  // mostra o cavalo uid na cena (o botão do cavalo): ele e o da frente trocam de lugar (Pasto.troca; os
   // outros ficam onde estão), e ele chega do lado em que estava. false fora do Estábulo ou com um uid que não existe (nada
   // muda)
   function vitMostra(uid) {
@@ -3234,9 +3251,7 @@
   // Aba Estábulo: a cena com o cartão do cavalo (e o aviso pendente, dentro do painel da cena: o Estábulo é a tela em que o
   // jogo abre, e o aviso fica na 1ª tela), o cartão da recompensa diária e a lista de montarias
   function renderEstabulo() {
-    return '<section class="tela tela--larga estb-tela" aria-labelledby="t-estabulo">' + vitrineHtml(noticeHtml()) +
-      montariasHtml() +
-      '</section>';
+    return '<section class="tela tela--larga estb-tela" aria-labelledby="t-estabulo">' + vitrineHtml(noticeHtml()) + '</section>';
   }
 
   // ===========================================================================
@@ -3996,9 +4011,13 @@
     var p = RS.freePoints(m);
     return m.name + ' #' + uidNum(m.uid) + (m.uid === state.activeId ? ', ativa' : '') + (p > 0 ? ', ' + p + (p === 1 ? ' ponto livre' : ' pontos livres') : '');
   }
+  // o pasto tem no máximo PASTO_MAX cavalos (as vagas vão até 5 pelo Ouro e até 8 em saves antigos: data.js
+  // stableSlotsLegado); com mais (só a gaveta DEV), os da tabela depois do 8º lugar ficam fora da cena
+  var PASTO_MAX = 8;
+  function pastoNaCena() { return pastoAtrib().uids.slice(0, PASTO_MAX); }
   // os botões dos cavalos que não estão na frente, na ordem dos lugares (1 a n − 1); a posição vem no desenho
   function pastoBotoesHtml() {
-    var A = pastoAtrib().uids;
+    var A = pastoNaCena();
     if (A.length < 2) return '';
     return '<div class="pasto-cavalos">' + A.slice(1).map(function (u, j) {
       return '<button type="button" class="pasto-cavalo" data-acao="pasto-cavalo" data-lugar="' + (j + 1) + '" data-id="' + esc(u) + '" aria-label="' + esc(pastoRotulo(mountByUid(u))) + '"></button>';
@@ -4006,7 +4025,7 @@
   }
   // depois de uma troca: cada botão passa a nomear o cavalo que está no lugar dele
   function pastoBotoesAtualiza(raiz) {
-    var A = pastoAtrib().uids, bs = raiz.querySelectorAll('.pasto-cavalo');
+    var A = pastoNaCena(), bs = raiz.querySelectorAll('.pasto-cavalo');
     for (var j = 0; j < bs.length; j++) {
       var u = A[Number(bs[j].getAttribute('data-lugar'))], m = u && mountByUid(u);
       if (!m) continue;
@@ -4061,13 +4080,14 @@
     var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
     pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
     pl.style.top = y + 'px';
-    // a caixa de correio: no poste da cerca do lado direito, de pé sobre a linha da cerca
-    var cr = palco.querySelector('.estb-correio');
-    if (cr) {
-      var cw = cr.offsetWidth;
-      cr.style.left = clamp(cv.offsetLeft + P.geo.correio[0] * css - cw / 2, 2, Math.max(2, palco.clientWidth - cw - 2)) + 'px';
-      cr.style.top = Math.max(2, cv.offsetTop + (P.geo.correio[1] + 4) * css - cr.offsetHeight) + 'px';
-    }
+    // a caixa de correio (no poste da cerca do lado direito) e a placa de vaga, de pé sobre a linha da cerca
+    [['.estb-correio', P.geo.correio], ['.estb-vaga, .estb-vagas', P.geo.vaga]].forEach(function (q) {
+      var el = palco.querySelector(q[0]);
+      if (!el) return;
+      var ew = el.offsetWidth;
+      el.style.left = clamp(cv.offsetLeft + q[1][0] * css - ew / 2, 2, Math.max(2, palco.clientWidth - ew - 2)) + 'px';
+      el.style.top = Math.max(2, cv.offsetTop + (q[1][1] + 4) * css - el.offsetHeight) + 'px';
+    });
   }
   // as opções do Pasto.assa: a região (as Image do Cerrado; o Pasto só as usa prontas), o pasto cheio (n > 5: o fundo sobe)
   // e o mural do celeiro, com a medalha de cada insígnia conquistada
@@ -4116,8 +4136,8 @@
     var naTela = telaItems.filter(function (it) { return it.refaz; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
-      var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: n });
-      pastoFundoDe(M, P, L, window.Pasto.distribui(state.mounts.map(function (m) { return m.uid; }), vitMostrado().uid));
+      var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
+      pastoFundoDe(M, P, L, window.Pasto.distribui(state.mounts.map(function (m) { return m.uid; }), vitMostrado().uid).slice(0, PASTO_MAX));
     }
     pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
@@ -4158,7 +4178,7 @@
     }
     // o pasto das medidas (do cache, se já assado); devolve se mudou
     function assa() {
-      var novo = window.Pasto.assa(pastoOpcoes(M, state.mounts.length));
+      var novo = window.Pasto.assa(pastoOpcoes(M, state.mounts.length));   // cheio com 6 ou mais (n > 5)
       if (novo === P) return false;
       P = novo;
       pastoPoePlaca(cv, P, css);
@@ -4166,7 +4186,7 @@
     }
     // os cavalos nos lugares de agora (ui.pasto): os lugares, os cavalos, o fundo assado e as marcas
     function monta() {
-      A = pastoAtrib().uids.slice();
+      A = pastoNaCena();
       if (!L || L.lugares.length !== A.length) {
         L = window.Pasto.lugares({ W: M.W, H: M.H, k: k, n: A.length });
         item.L = L;
@@ -4176,7 +4196,8 @@
       F = pastoFundoDe(M, P, L, A);
       var marcas = [], dados = [];
       A.forEach(function (u, i) {
-        var m = mountByUid(u), l = L.lugares[i], sc = l.z / k, x = l.cx - 4, y = Math.max(0, Math.round(l.base - 62 * sc - 11));
+        // logo acima do topo da caixa do cavalo (a fitinha e o balão têm 10 pixels de arte), sem sair da cena
+        var m = mountByUid(u), l = L.lugares[i], x = Math.round(l.cx - 4), y = Math.max(0, Math.round(l.caixa.y - 11));
         var ativa = u === state.activeId, pontos = RS.freePoints(m) > 0;
         if (ativa && pontos) { marcas.push({ x: x - 5, y: y, tipo: 'ativa' }, { x: x + 6, y: y, tipo: 'pontos' }); }
         else if (ativa) marcas.push({ x: x, y: y, tipo: 'ativa' });
@@ -9323,6 +9344,7 @@
       case 'diaria-abrir':            // a caixa de correio do pasto: abre (ou fecha) o painel da Diária; o foco entra nele
         if (ui.screen !== 'estabulo') break;
         if (ui.diariaAberta) { diariaFecha(); break; }
+        vagaFecha(false);
         ui.diariaAberta = true;
         rerenderKeepScroll();
         var pD = telaEl.querySelector('#estb-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"], .diaria-linha');
@@ -9477,15 +9499,6 @@
         goMontaria(id, 'status'); break;
       case 'pasto-cavalo':            // um cavalo do pasto: ele vem para a frente e troca de lugar com o da frente (nada é
         vitMostra(id); break;         // gravado); o foco fica no mesmo botão, que passa a nomear o cavalo que saiu da frente
-      case 'vitrine': {               // linha do Estábulo: aquele cavalo vai para a cena, e a tela sobe até ela
-        if (!vitMostra(id)) break;
-        try { window.scrollTo(0, 0); } catch (eV) { /* ignora */ }
-        focusAction('montaria', id);   // o foco vai junto, para o nome daquele cavalo no cartão
-        // numa janela baixa (deitado) a cena sozinha passa da altura: a página desce o que precisar para o nome com o foco
-        // ficar inteiro entre o cabeçalho e a barra de abas
-        mostraInteiro(telaEl.querySelector('[data-vit-info] .estb-nome'));
-        break;
-      }
       case 'equipar-tela':            // "Equipar" da aba Correr e da largada
         goMontaria(id, 'equip'); break;
       case 'podio-aba':               // Pódio | Foto do palco do resultado
@@ -10114,18 +10127,37 @@
         }
         if (ui.screen === 'montaria') go(ui.tab); else rerenderKeepScroll();
         break;
+      case 'vaga-placa':              // a placa "+ vaga" do pasto: abre a confirmação (o motivo, se apagada, já saiu acima)
+        if (ui.screen !== 'estabulo' || precoVaga() == null || vagaMotivo(precoVaga())) { rerenderKeepScroll(); break; }
+        if (ui.vagaConfirma) { vagaFecha(); break; }
+        diariaFecha(false);
+        ui.vagaConfirma = true;
+        rerenderKeepScroll();
+        focusAction('expandir');
+        break;
+      case 'vaga-cancelar':
+        vagaFecha(); break;
       case 'expandir':
-        var precoE = precoVaga();
+        // nunca confia no botão: o preço e o Ouro são conferidos agora. O Comprar da confirmação leva o preço que mostrou
+        // (data-preco): se outra aba comprou uma vaga nesse meio tempo, nada é cobrado e o painel mostra o preço novo
+        var precoE = precoVaga(), pedidoE = b.getAttribute('data-preco');
+        if (pedidoE != null && precoE != null && Number(pedidoE) !== precoE) {
+          rerenderKeepScroll(); focusAction('expandir');
+          motivoVivo('O preço da vaga mudou para ' + fmt(precoE) + ' de Ouro.');
+          break;
+        }
         if (precoE == null || !podeGastar(precoE)) {
           if (precoE != null && state.gold >= precoE) ui.notice = reservaTxt() + '.';
-          rerenderKeepScroll(); break;
+          ui.vagaConfirma = false;
+          rerenderKeepScroll(); vagaFoca(); break;
         }
         var sE = state, antesE = clone(state);
         state.gold -= precoE; state.stableSlots += 1;
         var gE = gravaGasto(sE, antesE);
         if (gE === 'outra-aba') break;
         if (gE === 'falhou') ui.notice = FALHA_SALVAR;
-        rerenderKeepScroll(); break;
+        ui.vagaConfirma = false;
+        rerenderKeepScroll(); vagaFoca(); break;
       case 'haras-mine':
         if (!ui.haras || !mountByUid(id)) break;
         ui.haras.mine = id; ui.haras.partner = null; ui.haras.confirmTroca = false; rerenderKeepScroll(); break;

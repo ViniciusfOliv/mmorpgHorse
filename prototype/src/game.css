@@ -1824,6 +1824,18 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   line-height: var(--lh-7); color: var(--texto); background: var(--madeira-2);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -2px 0 0 var(--madeira-2); border: 0; }
 .estb-correio:hover { background: var(--madeira); }
+/* a placa de vaga na cerca ("+ vaga · P" e a contagem N/S) e, com o estábulo no máximo, a plaquinha só com N/S */
+.estb-vaga, .estb-vagas { position: absolute; z-index: 21; left: 0; top: 0; margin: 0; white-space: nowrap; font-family: var(--fonte-display);
+  font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto); background: var(--madeira-2);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -2px 0 0 var(--madeira-2); border: 0; }
+.estb-vaga { min-width: 44px; min-height: 44px; padding: calc(var(--px) * 2) calc(var(--px) * 4); cursor: pointer; }
+.estb-vaga:hover { background: var(--madeira); }
+.estb-vaga[aria-disabled="true"] { color: var(--texto); background: var(--noite-2); }
+.estb-vagas { padding: calc(var(--px) * 1) calc(var(--px) * 4); }
+.estb-vaga-n { margin-left: calc(var(--px) * 2); color: var(--ouro); }
+.estb-vaga-pergunta { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }
+.estb-vaga-botoes { display: flex; gap: 8px; justify-content: flex-end; }
+.estb-vaga-botoes > .btn { min-height: 44px; }
 .estb-correio[aria-expanded="true"] { background: var(--madeira); }
 /* o painel da Diária: sobre a área do cartão (no alto do [data-vit-info]), no escuro dos painéis, com o cartão de sempre e
    o Fechar */
@@ -2037,6 +2049,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-correio { border: 2px solid ButtonText; }
+  .estb-vaga { border: 2px solid ButtonText; }
+  .estb-vagas { border: 2px solid CanvasText; }
   .estb-painel { border: 2px solid CanvasText; }
   .estb-barra > i { background: CanvasText; }
 }
