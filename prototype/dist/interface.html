@@ -1746,35 +1746,26 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
 /* ---------- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5) ---------- */
-/* o palco é o pai do canvas da baia (o baiaMedidas mede a largura dele e, no celular, o que sobra da 1ª tela); o letreiro
-   "Meu Estábulo", a plaquinha do nome e as miniaturas ficam por cima do canvas. O letreiro e a plaquinha vão para a viga e
-   a porteira pela geometria da própria cena (estbPoeNaCena, no game.js: --estb-letreiro-x/-y e --estb-placa-x/-y, em px de
-   CSS a partir do meio e do topo do canvas). O palco fica por cima dos rebites do painel (z-index) */
+/* o palco é o pai do canvas do pasto (Estábulo em pasto, 2026-12-15; o pastoMedidas mede a largura dele e, no celular, o
+   que sobra da 1ª tela); o h1 da tela fica só para o leitor de tela (.sr), a plaquinha do nome e os botões dos cavalos
+   ficam por cima do canvas, postos pelo jogo em px de CSS a partir do canto do palco (pastoPoePlaca, pastoPoeBotoes). O
+   palco fica por cima dos rebites do painel (z-index) */
 .vit-palco { position: relative; z-index: 2; overflow: hidden; background: var(--noite-2); }
 .vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
-/* o letreiro: o h1 da tela vira a placa de madeira da viga (o veio, o bisel e os pregos do .titulo--tela), numa linha */
-.estb-letreiro.titulo--tela { position: absolute; z-index: 2; left: calc(50% + var(--estb-letreiro-x, 0px)); top: var(--estb-letreiro-y, 0px);
-  transform: translate(-50%, -50%); margin: 0; max-width: calc(100% - 8px); padding: calc(var(--px) * 2) calc(var(--px) * 12);
-  font-size: var(--t-m); line-height: var(--lh-m); white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--sombra), 0 calc(var(--px) * 2) 0 0 var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -2px 0 0 var(--madeira-2); }
-/* a plaquinha de latão com o nome, na porteira */
-.estb-plaquinha { position: absolute; z-index: 2; left: calc(50% + var(--estb-placa-x, 0px)); top: var(--estb-placa-y, 0px); transform: translate(-50%, -50%);
+.vit-palco > h1.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0; box-shadow: none; }
+/* a plaquinha de latão com o nome, na estaca da cena (o toque passa por ela) */
+.estb-plaquinha { position: absolute; z-index: 20; left: 50%; top: 0; transform: translate(-50%, -50%); pointer-events: none;
   display: block; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: 0 calc(var(--px) * 6); font-family: var(--fonte-display); font-size: var(--t-s); line-height: calc(var(--px) * 12);
   letter-spacing: var(--px); text-transform: uppercase; color: var(--tinta); background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
-/* as miniaturas: uma coluna no canto de cima à esquerda, sobre o céu e o beiral; com mais de 4, rola por dentro e a 5ª
-   aparece pela metade (o sinal de que há mais), e a do cavalo mostrado é rolada para a vista (vitTroca). Com a cena baixa,
-   a coluna para antes do cavalo (--estb-minis-fim, do estbPoeNaCena) */
-.estb-minis { position: absolute; z-index: 3; left: 0; top: 0; margin: 0; padding: calc(var(--px) * 4); list-style: none;
-  display: flex; flex-direction: column; gap: calc(var(--px) * 3); scrollbar-width: none;
-  max-height: min(calc(4.5 * max(44px, var(--px) * 30) + 4 * var(--px) * 3 + 4 * var(--px)), 100%, var(--estb-minis-fim, 100%)); overflow-y: auto; }
-.estb-minis > li { display: flex; }
-.estb-mini { appearance: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: calc(var(--px) * 2);
-  border: 0; cursor: pointer; background: var(--madeira-2); box-shadow: inset 0 0 0 var(--px) var(--sombra); }
-.estb-mini:hover { background: var(--madeira); }
-.estb-mini[aria-current="true"] { background: var(--ouro); }
-.estb-mini-cena { display: block; image-rendering: pixelated; }
+/* um botão transparente sobre cada cavalo de trás (sem texto: o nome vai no aria-label); o z-index de cada um, a ordem de
+   desenho (o mais da frente ganha) */
+.pasto-cavalos { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pasto-cavalo { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+  pointer-events: auto; min-width: 44px; min-height: 44px; }
+.pasto-cavalo:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
 /* o cartão de madeira do cavalo mostrado (spec §4.6): o veio, o bisel e um prego em cada canto; texto em --texto (o
    --texto-2 não dá 4,5:1 na madeira); os status num painel escuro, como na maquete */
 .estb-info { display: flex; flex-direction: column; gap: 8px; }
@@ -1913,11 +1904,12 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--ouro); background: var(--noite-2);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
 .vit-na-cena[hidden] { display: none; }
-/* o cavalo novo entra do lado dele na ordem do estábulo (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
+/* o cartão do cavalo novo entra do lado de onde ele veio (4 passos, 160 ms; o cavalo desliza no canvas); com movimento
+   reduzido o jogo nem põe a classe */
 @keyframes vit-entra-d { from { transform: translateX(calc(var(--px) * 8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
 @keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
-.vit--entra-d .vit-cena, .vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
-.vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
+.vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
+.vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
 /* celular (abaixo de 900 px), a maquete aprovada: o painel da cena vai de uma borda à outra da tela (sai do recuo da página,
    --gl/--gr, sem depender do 100vw; a .app corta o que passa, overflow-x: clip) e a cena encosta no cabeçalho (sobe o
    recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura; os dois
@@ -1978,10 +1970,10 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini, .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .pasto-cavalo:focus-visible { outline: 2px solid Highlight; }
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
-  .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
 }
 .trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }

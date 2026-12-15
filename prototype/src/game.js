@@ -252,9 +252,9 @@
   // os PNG de 16 e 24 não encolhem); o RaceFx.setIconImages continua para quem quiser passar imagens 1:1.
   // Camadas das regiões na corrida (window.__REGIOES, embutidas pelo build; etapa 2.3 da direção de arte): uma Image por
   // camada; a cada onload o Sprites recebe as regiões (só desenha a que tem as 5 camadas; antes disso, o cenário por código).
-  // A baia do Estábulo (baia.js) usa três camadas do Cerrado (nuvens, horizonte e meio): baiaRegiao guarda as mesmas Image,
-  // e quando o Cerrado chega inteiro a baia é refeita com elas (baiaRegiaoChegou)
-  var baiaRegiao = {};
+  // O pasto do Estábulo (pasto.js) usa três camadas do Cerrado (nuvens, horizonte e meio): pastoRegiao guarda as mesmas
+  // Image, e quando o Cerrado chega inteiro o pasto é refeito com elas (pastoRegiaoChegou)
+  var pastoRegiao = {};
   function carregarRegioes() {
     var m = window.__REGIOES;
     if (typeof Image !== 'function' || !m || typeof m !== 'object') return;
@@ -267,9 +267,9 @@
       var chaves = Object.keys(cam).filter(function (k) { return typeof cam[k] === 'string'; }), faltam = chaves.length;
       chaves.forEach(function (k) {
         var img = new Image();
-        if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) baiaRegiao[k] = img;
+        if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) pastoRegiao[k] = img;
         // a região entra quando todas as imagens dela chegaram (o meio sem as pás do Planalto junto com as 5 camadas)
-        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') baiaRegiaoChegou(); } };
+        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); } };
         img.src = cam[k];
       });
     });
@@ -798,6 +798,7 @@
     // toda troca de tela
     item: null, itemMsg: null,
     estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
+    pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -1120,9 +1121,6 @@
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
-    var minis = root.querySelectorAll('canvas[data-estb-mini]');
-    for (var wi = 0; wi < minis.length; wi++) drawEstbMini(minis[wi]);
-    if (minis.length) estbMiniAVista(root);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
     for (var wn = 0; wn < mundos.length; wn++) drawMapaMundo(mundos[wn]);
     var mapas = root.querySelectorAll('canvas[data-mapa]');
@@ -1437,6 +1435,7 @@
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
+    ui.pasto = null;         // nem as trocas de lugar do pasto (spec do pasto §5.7: a cena recomeça do jeito inicial)
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -2446,6 +2445,7 @@
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
+    if (ui.screen !== 'estabulo') pastoConfere();
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
@@ -2973,12 +2973,12 @@
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
-  // ---- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a): a cena da
-  // baia (drawVitrine) com o letreiro "Meu Estábulo" (o h1 da tela) na viga da fachada e a plaquinha com o nome do cavalo
-  // na porteira, HTML por cima do canvas, postos pela geometria da própria cena (estbPoeNaCena); com 2 cavalos ou mais, as
-  // miniaturas numa coluna à esquerda, sobre a cena (mais de 4: a coluna rola por dentro); embaixo, o cartão de madeira do
-  // cavalo mostrado, as ações dele e o painel da comida (no mesmo [data-vit-info]) e o "Preparar para a corrida".
-  // As miniaturas e as linhas da lista só MOSTRAM: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só
+  // ---- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a) e o pasto
+  // (2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md): a cena do pasto (drawVitrine) com todos
+  // os cavalos, a plaquinha com o nome do cavalo da frente na estaca e um botão por cavalo de trás, HTML por cima do canvas,
+  // postos pela geometria da própria cena (pastoPoePlaca, pastoPoeBotoes); o h1 "Meu Estábulo" só para o leitor de tela;
+  // embaixo, o cartão de madeira do cavalo mostrado, as ações dele e o painel da comida (no mesmo [data-vit-info]) e o
+  // "Preparar para a corrida". Os botões dos cavalos e as linhas da lista só MOSTRAM: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só
   // muda no "Tornar ativa" do cartão (a ação 'ativar' de sempre, com as mesmas recusas). Sem nada escolhido, a cena mostra
   // a ativa; se a ativa mudar por outro caminho (ficha, sala de largada, Haras) ou o cavalo mostrado sair do estábulo, volta
   // para a ativa. Quando o save inteiro é trocado (outra aba, código importado, perfil zerado, recomeço), ui.vit é zerado
@@ -3131,43 +3131,26 @@
     var na = m.uid === vitMostrado().uid;
     return { acao: 'vitrine', fim: 'Mostrar na cena.', atual: na, meta: '<span class="vit-na-cena"' + (na ? '' : ' hidden') + '>na cena</span>' };
   }
-  // as miniaturas (só com 2 cavalos ou mais): um botão por cavalo, na ordem do estábulo, com a cabeça do cavalo num quadro
-  // parado (drawEstbMini); o mostrado com aria-current. O nome para o leitor de tela tem o número, como a linha da lista
-  // (dois cavalos com o mesmo nome)
-  function estbMinisHtml(mostrado) {
-    if (state.mounts.length < 2) return '';
-    return '<ul class="estb-minis" aria-label="Cavalos do estábulo">' + state.mounts.map(function (m) {
-      return '<li><button type="button" class="estb-mini" data-acao="estb-mini" data-id="' + esc(m.uid) + '" aria-label="' + esc(m.name + ' #' + uidNum(m.uid)) + '"' +
-        (m.uid === mostrado.uid ? ' aria-current="true"' : '') + '><canvas class="estb-mini-cena" data-estb-mini="' + esc(m.uid) + '" aria-hidden="true"></canvas></button></li>';
-    }).join('') + '</ul>';
-  }
-  // a miniatura do cavalo mostrado à vista na coluna, que rola por dentro com mais de 4 cavalos (rola só a coluna, nunca a
-  // página)
-  function estbMiniAVista(raiz) {
-    var ul = raiz && raiz.querySelector('.estb-minis'), b = ul && ul.querySelector('.estb-mini[aria-current="true"]');
-    if (!b || ul.scrollHeight <= ul.clientHeight) return;
-    var li = b.parentNode, pad = parseFloat(getComputedStyle(ul).paddingTop) || 0;
-    if (li.offsetTop - pad < ul.scrollTop) ul.scrollTop = li.offsetTop - pad;
-    else if (li.offsetTop + li.offsetHeight + pad > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight + pad - ul.clientHeight;
-  }
-  // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
-  // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
-  // refaz: não depende do cavalo mostrado) e só leva à aba Correr. aviso: o noticeHtml() da tela, entre o palco e o
-  // [data-vit-info] (na 1ª tela: logo abaixo da cena; no PC com a coluna, em cima dela; o vitTroca também não o refaz, e
-  // o baiaAltura o deixa fora da conta da altura da cena)
+  // o palco é o pai do canvas (o pastoMedidas mede a largura dele); o h1 fica só para o leitor de tela (a 1ª tela é a cena);
+  // a plaquinha repete o nome do cartão (escondida do leitor de tela, que já ouve o nome no cartão); os botões dos cavalos
+  // de trás (pastoBotoesHtml). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o refaz: não
+  // depende do cavalo mostrado) e só leva à aba Correr. aviso: o noticeHtml() da tela, entre o palco e o [data-vit-info]
+  // (na 1ª tela: logo abaixo da cena; no PC com a coluna, em cima dela; o vitTroca também não o refaz, e o pastoAltura o
+  // deixa fora da conta da altura da cena)
   function vitrineHtml(aviso) {
     var m = vitMostrado();
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
-        '<h1 class="titulo titulo--tela estb-letreiro" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
+        '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + estbMinisHtml(m) +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
-  // O cavalo da cena mudou (ui.vit): troca só o que é dele — o cavalo do canvas, a plaquinha, o cartão (e as ações), a marca
-  // das miniaturas e a "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão). dir: -1 | 1, o
-  // lado de onde o cavalo novo entra (a transição curta; nenhuma com movimento reduzido)
+  // O cavalo da cena mudou (ui.vit): troca só o que é dele — os cavalos do canvas, a plaquinha, o cartão (e as ações), os
+  // nomes dos botões dos cavalos e a "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão).
+  // dir: -1 | 1, o lado de onde o cavalo novo chega (o deslize curto dele e a entrada do cartão; nada com movimento
+  // reduzido)
   function vitTroca(dir) {
     var raiz = ui.screen === 'estabulo' ? telaEl.querySelector('[data-vit]') : null;
     if (!raiz) { rerenderKeepScroll(); return; }
@@ -3181,11 +3164,7 @@
     if (acaoFoco) focusAction(acaoFoco, acaoFoco === 'estb-dar' ? foco.getAttribute('data-id') : m.uid);
     var nome = raiz.querySelector('[data-vit-nome]');
     if (nome) nome.textContent = m.name;
-    var minis = raiz.querySelectorAll('.estb-mini');
-    for (j = 0; j < minis.length; j++) {
-      if (minis[j].getAttribute('data-id') === m.uid) minis[j].setAttribute('aria-current', 'true'); else minis[j].removeAttribute('aria-current');
-    }
-    estbMiniAVista(raiz);
+    pastoBotoesAtualiza(raiz);
     var linhas = telaEl.querySelectorAll('.montarias .montaria-linha');
     for (j = 0; j < linhas.length; j++) {
       var na = linhas[j].getAttribute('data-id') === m.uid, marca = linhas[j].querySelector('.vit-na-cena');
@@ -3193,21 +3172,26 @@
       if (marca) marca.hidden = !na;
     }
     var cv = raiz.querySelector('canvas[data-vitrine]');
-    if (cv && cv.__vit) cv.__vit.troca(m);
+    if (cv && cv.__vit) cv.__vit.troca(m, dir);
     raiz.classList.remove('vit--entra-e', 'vit--entra-d');
     if (dir && !reduced()) { void raiz.offsetWidth; raiz.classList.add(dir < 0 ? 'vit--entra-e' : 'vit--entra-d'); }
     var an = raiz.querySelector('[data-vit-anuncio]');
     if (an) an.textContent = vitAnuncioTxt(m);
     acordaLaco();
   }
-  // mostra o cavalo uid na cena (miniatura ou linha da lista); o novo entra do lado dele na ordem do estábulo. false fora
-  // do Estábulo ou com um uid que não existe (nada muda)
+  // mostra o cavalo uid na cena (botão do cavalo ou linha da lista): ele e o da frente trocam de lugar (Pasto.troca; os
+  // outros ficam onde estão), e ele chega do lado em que estava. false fora do Estábulo ou com um uid que não existe (nada
+  // muda)
   function vitMostra(uid) {
     if (ui.screen !== 'estabulo' || !mountByUid(uid)) return false;
-    var era = vitIndice();
+    var A = pastoAtrib().uids, j = A.indexOf(uid), dir = 0;
+    if (j > 0) {
+      var cv = telaEl.querySelector('canvas[data-vitrine]'), L = cv && cv.__vit && cv.__vit.L;
+      dir = L && L.lugares[j] && L.lugares[j].cx < L.lugares[0].cx ? -1 : 1;
+      ui.pasto = { uids: window.Pasto.troca(A, uid) };
+    }
     vitEscolhe(uid);
-    var novo = vitIndice();
-    vitTroca(novo === era ? 0 : novo < era ? -1 : 1);
+    vitTroca(dir);
     return true;
   }
 
@@ -3758,7 +3742,7 @@
   // ---------------------------------------------------------------------------------------------
   // Etapa 6 da direção de arte: a cena de cada aba (256×160, window.__TELAS.cenas, com o pontilhado de baixo assado no
   // build) numa faixa no topo, com a placa do título por cima da borda de baixo; no Estábulo, a cena é a da vitrine do
-  // cavalo (drawVitrine: desde o Estábulo E1, a baia desenhada por código, baia.js). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
+  // cavalo (drawVitrine: desde o Estábulo em pasto, o pasto desenhado por código, pasto.js). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
   // (corpo 32×48) por código, de baixo para cima. Numa coluna mais estreita, a arte corta as laterais por igual. Só
   // desenho: nada grava nem muda o state. Sem a arte, nada (a tela fica como antes).
   // ---------------------------------------------------------------------------------------------
@@ -3790,7 +3774,7 @@
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
   // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo saiu daqui (Estábulo E1): a cena dele é
-  // a baia do baia.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
+  // o pasto do pasto.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
   var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], haras: ['cavalos', 'telas/haras'], loja: ['loja', 'telas/loja'] };
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
@@ -3910,47 +3894,49 @@
     if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
     telaItems.push(item);
   }
-  // A cena da vitrine do Estábulo (Estábulo E1, 2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md):
-  // a baia desenhada por código (baia.js) com o cavalo mostrado dentro dela, no vão da porteira, os pés em B.cavalo.base.
-  // O cenário parado é assado uma vez por tamanho (Baia.assa, de 75 a 600 ms conforme o aparelho): no aquecimento das telas
-  // (baiaPasso), para a troca para o Estábulo só achar a baia pronta no cache; quem abre o Estábulo antes disso (a carga do
-  // jogo, a tela redimensionada) assa na hora. Enquanto as imagens do Cerrado não chegam, a baia sai sem elas (céu e chão
-  // por código) e é refeita quando elas chegam (baiaRegiaoChegou). A cada quadro do laço vivo (~14 q/s) o Baia.cena pinta
-  // as camadas, a vida (nuvens, lampião, mariposa, pó) e o cavalo, que continua desenhado na resolução do aparelho
-  // (cavaloParado, 2 pixels de arte por pixel do molde: o efeito da raridade e a sombra não saem iguais desenhados a 1× e
-  // ampliados), animado como antes (idle e gestos). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido,
-  // um quadro parado e nenhuma medida. O jogo anota o tamanho em data-arte ("LxA zK": K é a escala da grade, pixels do
-  // aparelho por pixel de arte); só nos builds de teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo:
-  // Sprites.horseBox, em pixels de arte), o vão do cavalo B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
-  // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
-  var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
+  // A cena do Estábulo: o pasto P1 (Estábulo em pasto, 2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md
+  // §5–§8), desenhado por código (pasto.js), com todos os cavalos do jogador: o mostrado inteiro na frente, em 1,5× (2
+  // pixels de arte por pixel do molde, como a baia do E1), sobre o anel dourado; até 4 no meio (≈ 2/3) e, com mais de 5, até
+  // 3 no fundo (≈ 1/3), atrás da cerca. Os lugares saem do Pasto.lugares (W|H|k|n, determinístico) e a tabela lugar -> uid é
+  // da interface (ui.pasto, pastoAtrib): começa na ordem de state.mounts com o mostrado na frente e, a cada toque num cavalo,
+  // só ele e o da frente trocam de lugar (Pasto.troca); nada é gravado, e ao trocar de tela volta ao começo (go()).
+  // O cenário parado é assado uma vez por tamanho (Pasto.assa) no aquecimento das telas (pastoPasso), como a baia do E1; os
+  // cavalos do fundo ficam assados numa tela só (Pasto.assaFundo, guardada em pastoFundoMem) e só são assados de novo quando
+  // um deles muda. A cada quadro do laço vivo o Pasto.cena pinta as camadas, a vida (nuvens, pássaros), os cavalos do meio e
+  // o da frente (cavaloParado, idle e gestos; os do meio sem o efeito da raridade) e as marcas (fitinha da ativa, balão do
+  // "+"). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido, um quadro parado e nenhuma medida.
+  // Por cima do canvas, um botão transparente por cavalo que não está na frente (pastoPoeBotoes), na ordem dos lugares (a do
+  // Tab), com o z-index da ordem de desenho (o mais da frente ganha). O jogo anota o tamanho em data-arte ("LxA zK"); só nos
+  // builds de teste, os lugares (data-pasto), o cavalo da frente (data-uid), as marcas (data-marcas) e o item.cavalo que o
+  // gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca os cavalos.
+  var pastoUlt = null;   // as medidas da última cena desenhada (e o n do último aquecimento): o aquecimento assa nelas
+  var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
-  // altura da cena (baiaAltura) e a grade da baia (fina só com escala par: Baia.grade)
-  function baiaMedidas(cv) {
+  // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
+  function pastoMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
     var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: baiaAltura(cv.parentElement, css), g: window.Baia.grade(k) };
+    return { W: W, H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
   }
   // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
-  // página já montada (só o desenho da vitrine pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: baiaUlt):
-  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400 (abaixo de 286 a cumeeira e o chão
-  //    da frente começam a sair; de 400 a 286 só sai céu);
+  // página já montada (só o desenho da cena pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: pastoUlt):
+  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400;
   //  - celular (abaixo de 900 px): o que sobra da 1ª tela (com a página no topo) para o "Preparar para a corrida" caber
-  //    inteiro acima da barra de abas, de 240 a 316 (o céu é o primeiro a sair: Baia.assa);
+  //    inteiro acima da barra de abas, de 240 a 316;
   //  - de 900 a ESTB_COLUNA px (a coluna única): a mesma conta do celular, com o fim da janela como limite (a barra de abas
   //    é a coluna da esquerda), de 240 a 400.
   // Conta o que fica entre a cena e o verde sem o painel da comida e sem o aviso da tela (o painel aberto, a mensagem da
-  // comida e o aviso, entre a cena e o cartão, empurram o verde para baixo sem mudar a cena: um aviso nunca faz assar outra
-  // baia; a frase do motivo, dentro do cartão, entra na conta)
-  var BAIA_H = [240, 316], BAIA_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
-  function baiaAltura(palco, css) {
+  // comida e o aviso, entre a cena e o cartão, empurram o verde para baixo sem mudar a cena: um aviso nunca faz assar outro
+  // pasto; a frase do motivo, dentro do cartão, entra na conta)
+  var PASTO_H = [240, 316], PASTO_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
+  function pastoAltura(palco, css) {
     var larg = window.innerWidth || 0, janela = window.innerHeight || 0;
     var raiz = palco && palco.closest ? palco.closest('[data-vit]') : null;
     var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde');
-    if (!palco || !(css > 0)) return larg >= 900 ? BAIA_H_PC[1] : BAIA_H[1];
+    if (!palco || !(css > 0)) return larg >= 900 ? PASTO_H_PC[1] : PASTO_H[1];
     var p = palco.getBoundingClientRect(), topo = p.top + (window.scrollY || 0);
-    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), BAIA_H_PC[0], BAIA_H_PC[1]);
-    var lim = larg >= 900 ? [BAIA_H[0], BAIA_H_PC[1]] : BAIA_H;
+    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), PASTO_H_PC[0], PASTO_H_PC[1]);
+    var lim = larg >= 900 ? [PASTO_H[0], PASTO_H_PC[1]] : PASTO_H;
     if (!acoes || !verde) return lim[1];
     var a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect(), abas = document.querySelector('.app-abas');
     var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
@@ -3960,134 +3946,255 @@
     var fim = larg < 900 && abas ? abas.getBoundingClientRect().top : janela;
     return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), lim[0], lim[1]);
   }
-  // o letreiro e a plaquinha do nome (HTML, Estábulo E1) sobre a fachada, pela geometria da cena em pixels de arte a partir
-  // de B.bx e B.by, como o baia.js desenha: a viga do letreiro vai de by + 70 a by + 84, com a ferradura no meio da baia
-  // (bx + 136); a porteira começa em bx + 28, by + 190 e tem 218 de largura, e a plaquinha fica logo abaixo da travessa de
-  // cima dela, no meio (como na maquete aprovada). Vão para o palco em px de CSS (css: o tamanho de um pixel de arte): o x
-  // como distância do meio do canvas, que fica centrado no palco; o y a partir do topo do canvas, que é o topo do palco
-  var ESTB_LETREIRO = [136, 77], ESTB_PLAQUINHA = [137, 211];
-  // até onde a coluna das miniaturas desce (by + 150, em pixels de arte): com a cena baixa (H < 286 sobe a baia e o
-  // cavalo), o rabo dos cavalos grandes passa pela faixa da coluna a partir de by + 154 (medido com os 15 modelos no nível
-  // 30, a 360 px @2, H = 240); com H de 286 para cima, o teto de 4,5 miniaturas do CSS vem antes
-  var ESTB_MINIS_FIM = 150;
-  function estbPoeNaCena(palco, B, css) {
-    if (!palco || !palco.style) return;
-    var px = function (n) { return (n * css) + 'px'; };
-    palco.style.setProperty('--estb-letreiro-x', px(B.bx + ESTB_LETREIRO[0] - B.W / 2));
-    palco.style.setProperty('--estb-letreiro-y', px(B.by + ESTB_LETREIRO[1]));
-    palco.style.setProperty('--estb-placa-x', px(B.bx + ESTB_PLAQUINHA[0] - B.W / 2));
-    palco.style.setProperty('--estb-placa-y', px(B.by + ESTB_PLAQUINHA[1]));
-    palco.style.setProperty('--estb-minis-fim', px(B.by + ESTB_MINIS_FIM));
+  // a tabela lugar -> uid da cena (ui.pasto): refeita do começo (Pasto.distribui: o mostrado na frente, os outros na ordem
+  // de state.mounts) quando não existe, quando os cavalos do estábulo mudaram ou quando o da frente não é mais o mostrado
+  // (a ativa mudou por outro caminho, o mostrado saiu do estábulo)
+  function pastoAtrib() {
+    var uids = state.mounts.map(function (m) { return m.uid; }), f = vitMostrado().uid, p = ui.pasto;
+    var igual = !!p && p.uids.length === uids.length && p.uids[0] === f && uids.every(function (u) { return p.uids.indexOf(u) >= 0; });
+    if (!igual) ui.pasto = { uids: window.Pasto.distribui(uids, f) };
+    return ui.pasto;
   }
-  // a miniatura do Estábulo: a cabeça e o pescoço do cavalo (1 pixel de arte por pixel do molde) num quadro parado, sem
-  // laço de animação (as opções com movimento reduzido: o brilho da raridade fica parado; sem `anima`, o idle não usa o
-  // animador do cavalo da cena), com a caixa do cavalo encostada no canto de cima à direita, a 2 pixels de arte das bordas
-  // (o cavalo olha para a direita)
-  var ESTB_MINI = [30, 26];
-  function drawEstbMini(cv) {
-    var m = mountByUid(cv.getAttribute('data-estb-mini'));
-    if (!m) return;
-    var s = setupCanvasGrade(cv, ESTB_MINI[0], ESTB_MINI[1]), k = s.k, ctx = s.ctx, vis = opcoesVisuais(m, null);
-    vis.reduzido = true;
-    var op = function (cx, base) {
-      return comVisuais({ palette: m.palette, element: m.element, idle: true, t: 0.5, scale: k, jockey: false, silks: PLAYER_SILKS, chao: null,
-        quadro: { topo: -1e6, base: base * k, grade: k, centro: cx * k } }, vis);
-    };
-    var b = SP.horseBox(-20 * k, -36 * k, op(0, 0));
-    var cx = Math.round(ESTB_MINI[0] - 2 - (b.x + b.w) / k), base = Math.round(2 - b.y / k);
-    ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height);
-    SP.drawHorse(ctx, (cx - 20) * k, (base - 36) * k, op(cx, base));
+  // o nome do botão de um cavalo na cena (o número separa dois cavalos com o mesmo nome)
+  function pastoRotulo(m) {
+    var p = RS.freePoints(m);
+    return m.name + ' #' + uidNum(m.uid) + (m.uid === state.activeId ? ', ativa' : '') + (p > 0 ? ', ' + p + (p === 1 ? ' ponto livre' : ' pontos livres') : '');
   }
-  // as opções do Baia.assa para essas medidas: a região (as Image do Cerrado; o Baia só as usa prontas) e o mural, com a
-  // medalha de cada insígnia conquistada
-  function baiaOpcoes(M) {
-    return { W: M.W, H: M.H, g: M.g, regiao: baiaRegiao, mural: GD.GYM_ORDER.map(ginTemInsignia) };
+  // os botões dos cavalos que não estão na frente, na ordem dos lugares (1 a n − 1); a posição vem no desenho
+  function pastoBotoesHtml() {
+    var A = pastoAtrib().uids;
+    if (A.length < 2) return '';
+    return '<div class="pasto-cavalos">' + A.slice(1).map(function (u, j) {
+      return '<button type="button" class="pasto-cavalo" data-acao="pasto-cavalo" data-lugar="' + (j + 1) + '" data-id="' + esc(u) + '" aria-label="' + esc(pastoRotulo(mountByUid(u))) + '"></button>';
+    }).join('') + '</div>';
+  }
+  // depois de uma troca: cada botão passa a nomear o cavalo que está no lugar dele
+  function pastoBotoesAtualiza(raiz) {
+    var A = pastoAtrib().uids, bs = raiz.querySelectorAll('.pasto-cavalo');
+    for (var j = 0; j < bs.length; j++) {
+      var u = A[Number(bs[j].getAttribute('data-lugar'))], m = u && mountByUid(u);
+      if (!m) continue;
+      bs[j].setAttribute('data-id', u);
+      bs[j].setAttribute('aria-label', pastoRotulo(m));
+    }
+  }
+  function pastoCruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+  // as áreas de toque dos lugares (pixels de arte), do mais da frente para o mais de trás (L.ordem ao contrário): a caixa de
+  // cada um sem o que fica debaixo dos que são desenhados depois dele (o da frente inteiro e as áreas dos outros), cortando
+  // cada vez o maior pedaço que sobra (em cima, embaixo, à esquerda ou à direita); o que ficaria sem nada guarda a cabeça
+  function pastoAlvos(L) {
+    var out = [], frente = [];
+    for (var q = L.ordem.length - 1; q >= 0; q--) {
+      var j = L.ordem[q], a = L.lugares[j].caixa;
+      if (j > 0) {
+        for (var f = 0; f < frente.length && a; f++) {
+          var o = frente[f];
+          if (!pastoCruza(a, o)) continue;
+          var op = [
+            { x: a.x, y: a.y, w: a.w, h: o.y - a.y },
+            { x: a.x, y: o.y + o.h, w: a.w, h: a.y + a.h - (o.y + o.h) },
+            { x: a.x, y: a.y, w: o.x - a.x, h: a.h },
+            { x: o.x + o.w, y: a.y, w: a.x + a.w - (o.x + o.w), h: a.h }
+          ].filter(function (r) { return r.w > 0 && r.h > 0; });
+          op.sort(function (r1, r2) { return r2.w * r2.h - r1.w * r1.h; });
+          a = op[0] || null;
+        }
+        if (!a) a = L.lugares[j].cabeca;
+        out[j] = a;
+      }
+      frente.push(a);
+    }
+    return out;
+  }
+  // os botões sobre a cena (px de CSS a partir do canto do palco), com 44 × 44 no mínimo em volta do meio da área de toque,
+  // e a plaquinha do nome na estaca (geo.plaquinha), sem sair do palco
+  function pastoPoeBotoes(cv, L, css) {
+    var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop, alvos = pastoAlvos(L);
+    for (var i = 0; i < bs.length; i++) {
+      var j = Number(bs[i].getAttribute('data-lugar')), a = alvos[j];
+      if (!a) continue;
+      var w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), cx = ox + (a.x + a.w / 2) * css, cy = oy + (a.y + a.h / 2) * css;
+      var st = bs[i].style;
+      st.left = (cx - w / 2) + 'px'; st.top = (cy - h / 2) + 'px'; st.width = w + 'px'; st.height = h + 'px';
+      st.zIndex = String(1 + L.ordem.indexOf(j));
+    }
+  }
+  function pastoPoePlaca(cv, P, css) {
+    var palco = cv.parentElement, pl = palco && palco.querySelector('[data-vit-nome]');
+    if (!pl || !P) return;
+    var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
+    pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
+    pl.style.top = y + 'px';
+  }
+  // as opções do Pasto.assa: a região (as Image do Cerrado; o Pasto só as usa prontas), o pasto cheio (n > 5: o fundo sobe)
+  // e o mural do celeiro, com a medalha de cada insígnia conquistada
+  function pastoOpcoes(M, n) {
+    return { W: M.W, H: M.H, g: M.g, regiao: pastoRegiao, cheio: n > 5, mural: GD.GYM_ORDER.map(ginTemInsignia) };
   }
   // as imagens do Cerrado existem e ainda não chegaram?
-  function baiaRegiaoFalta() {
-    return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = baiaRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
+  function pastoRegiaoFalta() {
+    return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = pastoRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
   }
-  // o passo do aquecimento: a vitrine na tela é refeita (se a cena dela mudou), senão a baia é assada nas medidas da última
-  // vitrine. Espera as imagens do Cerrado: o aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar;
-  // a baia fica para quando a vitrine abrir ou para quando as imagens chegarem (baiaRegiaoChegou)
-  function baiaPasso() {
-    if (!baiaUlt || !state) return true;
-    if (baiaRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
+  // um cavalo do pasto: o clone, as opções visuais (fora da frente, sem o efeito da raridade) e a cor do chão sob os cascos
+  function pastoCavalo(P, l, uid, i) {
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
+    if (i > 0) delete vis.raridade;
+    var g = P.g, chao = SP.corDoChaoEm(P.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
+    return { h: h, vis: vis, chao: chao };
+  }
+  // o cavalo do lugar l (cx e base em pixels de arte; l.z pixels do aparelho por pixel do molde) em c2, nas coordenadas da
+  // cena inteira; dx: o deslize da entrada (pixels de arte)
+  function pastoDesenha(c2, k, l, c, t, v, dx) {
+    var u = k / l.z;
+    cavaloParado(c2, l.z, c.h, v, (l.cx + (dx || 0)) * u, l.base * u, t, c.chao, null, l.espelha, false);
+  }
+  // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
+  function pastoFundoDe(M, P, L, A) {
+    var idx = [];
+    L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
+    if (!idx.length) return null;
+    var chave = [M.W, M.H, M.k, P.g].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
+    if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
+    var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i) {
+      var cav = pastoCavalo(P, l, A[i], i);
+      cav.vis.reduzido = true;
+      pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0);
+    });
+    pastoFundoMem = { chave: chave, F: F };
+    return F;
+  }
+  // o passo do aquecimento: a cena na tela é refeita (se o cenário dela mudou), senão o pasto é assado nas medidas da
+  // última cena, com os lugares e os cavalos do fundo do número de cavalos de agora. Espera as imagens do Cerrado: o
+  // aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar; o pasto fica para quando a cena abrir ou
+  // para quando as imagens chegarem (pastoRegiaoChegou)
+  function pastoPasso() {
+    if (!pastoUlt || !state) return true;
+    if (pastoRegiaoFalta()) return false;
+    var naTela = telaItems.filter(function (it) { return it.refaz; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
-    else window.Baia.assa(baiaOpcoes(baiaUlt));
+    else {
+      var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: n });
+      pastoFundoDe(M, P, L, window.Pasto.distribui(state.mounts.map(function (m) { return m.uid; }), vitMostrado().uid));
+    }
+    pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
   }
-  // o Cerrado chegou: a vitrine na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
-  // assa a baia com a região (o aquecimento já pronto ganha esse passo de volta)
-  function baiaRegiaoChegou() {
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
-    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
-    if (!aqueceFila || !baiaUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
-    aqueceFila.push(baiaPasso);
+  // as insígnias do mural do celeiro (a chave do Pasto.assa)
+  function pastoMural() { return GD.GYM_ORDER.map(ginTemInsignia).join(); }
+  // o número de cavalos (cruzamento, vaga, liberar, save de outra aba) ou o mural (insígnia nova) mudou fora do Estábulo:
+  // o aquecimento ganha um passo que assa o pasto, os lugares e o fundo novos, para a volta ao Estábulo não assar dentro da
+  // troca
+  function pastoConfere() {
+    if (!pastoUlt || !state || !aqueceFila || aqueceFila.indexOf(pastoPasso) >= 0) return;
+    if (pastoUlt.n === state.mounts.length && pastoUlt.mural === pastoMural()) return;
+    aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
   }
+  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
+  // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
+  function pastoRegiaoChegou() {
+    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
+    aqueceFila.push(pastoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // o deslize do cavalo que chega na frente: 6 pixels de arte do lado de onde ele veio, em 4 passos de 40 ms
+  var PASTO_ENTRA = 6, PASTO_ENTRA_MS = 160;
   function drawVitrine(cv) {
-    var M = baiaMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx, kz = 2 * k;
-    var B = null, chao = null, h, vis;
-    baiaUlt = M;
+    var M = pastoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx, css = k / dpr();
+    var P = null, L = null, F = null, cav = [], A = null, entraDir = 0, entraT0 = 0;
+    M.k = k;
+    pastoUlt = M;
     cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
-    // a baia das medidas (do cache, se já assada); devolve se mudou. chao: a cor da palha sob os cascos, para a sombra
+    function entraAgora() {
+      if (!entraDir || reduced()) { entraDir = 0; return 0; }
+      var p = (window.performance.now() - entraT0) / PASTO_ENTRA_MS;
+      if (p >= 1) { entraDir = 0; return 0; }
+      return Math.round(entraDir * PASTO_ENTRA * (1 - Math.floor(p * 4) / 4));
+    }
+    // o pasto das medidas (do cache, se já assado); devolve se mudou
     function assa() {
-      var novo = window.Baia.assa(baiaOpcoes(M));
-      if (novo === B) return false;
-      B = novo;
-      estbPoeNaCena(cv.parentElement, B, k / dpr());
-      chao = SP.corDoChaoEm(B.fundo, (B.cavalo.cx - 16) * B.g, (B.cavalo.cx + 16) * B.g, (B.cavalo.base + 1) * B.g, (B.cavalo.base + 4) * B.g) || C.palha2;
-      /*@teste:inicio*/
-      cv.setAttribute('data-baia', [B.cavalo.cx, B.cavalo.base, B.cavalo.w, B.cavalo.h, B.g, B.cavalo.pe].join(','));
-      /*@teste:fim*/
+      var novo = window.Pasto.assa(pastoOpcoes(M, state.mounts.length));
+      if (novo === P) return false;
+      P = novo;
+      pastoPoePlaca(cv, P, css);
       return true;
     }
-    // só o cavalo (com a sombra e a palha na frente dos cascos), no ctx dado, nas coordenadas do canvas (o centro e a linha
-    // dos cascos em unidades do cavalo, 2 pixels de arte cada); v: as opções visuais (as dele ou, no ui-test, as da medida)
-    function cavalo(c2, t, v) {
-      cavaloParado(c2, kz, h, v, B.cavalo.cx / 2, B.cavalo.base / 2, reduced() ? 0.5 : t, chao);
+    // os cavalos nos lugares de agora (ui.pasto): os lugares, os cavalos, o fundo assado e as marcas
+    function monta() {
+      A = pastoAtrib().uids.slice();
+      if (!L || L.lugares.length !== A.length) {
+        L = window.Pasto.lugares({ W: M.W, H: M.H, k: k, n: A.length });
+        item.L = L;
+        pastoPoeBotoes(cv, L, css);
+      }
+      cav = A.map(function (u, i) { return pastoCavalo(P, L.lugares[i], u, i); });
+      F = pastoFundoDe(M, P, L, A);
+      var marcas = [], dados = [];
+      A.forEach(function (u, i) {
+        var m = mountByUid(u), l = L.lugares[i], sc = l.z / k, x = l.cx - 4, y = Math.max(0, Math.round(l.base - 62 * sc - 11));
+        var ativa = u === state.activeId, pontos = RS.freePoints(m) > 0;
+        if (ativa && pontos) { marcas.push({ x: x - 5, y: y, tipo: 'ativa' }, { x: x + 6, y: y, tipo: 'pontos' }); }
+        else if (ativa) marcas.push({ x: x, y: y, tipo: 'ativa' });
+        else if (pontos) marcas.push({ x: x, y: y, tipo: 'pontos' });
+        dados.push({ uid: u, ativa: ativa, pontos: pontos });
+      });
+      op.L = L; op.fundo = F; op.marcas = marcas;
+      /*@teste:inicio*/
+      cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, caixa: l.caixa, cabeca: l.cabeca }; }) }));
+      cv.setAttribute('data-uid', A[0]);
+      cv.setAttribute('data-marcas', JSON.stringify(dados));
+      /*@teste:fim*/
     }
-    var op = { k: k, parado: false, cavalo: function (c2, t) { cavalo(c2, t, vis); } };
+    // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), no ctx dado, nas coordenadas da cena inteira
+    function cavalos(c2, t) {
+      var tt = reduced() ? 0.5 : t, dx = entraAgora();
+      for (var q = 0; q < L.ordem.length; q++) {
+        var i = L.ordem[q], l = L.lugares[i];
+        if (l.plano === 'fundo') continue;
+        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0);
+      }
+    }
+    var op = { k: k, parado: false, L: null, fundo: null, marcas: [], entra: 0, cavalos: cavalos };
     var item = {
       drawn: false,
-      troca: function (m) {
-        h = clone(m); vis = opcoesVisuais(h, null);
-        /*@teste:inicio*/
-        var cx = B.cavalo.cx / 2, base = B.cavalo.base / 2;
-        var cb = SP.horseBox((cx - 20) * kz, (base - 36) * kz, opcoesParado(kz, h, vis, cx, base, 0, null));
-        cv.setAttribute('data-cavalo', [cb.x / k, cb.y / k, cb.w / k, cb.h / k].join(','));
-        cv.setAttribute('data-uid', h.uid);
-        /*@teste:fim*/
+      // os cavalos da cena mudaram (a troca, a ativa, os pontos): dir, o lado de onde o novo da frente chega (-1 | 1; 0 sem
+      // deslize, e nenhum com movimento reduzido). Só os cavalos do fundo assados de novo se um deles mudou (pastoFundoDe)
+      troca: function (m, dir) {
+        var antes = A && A[0];
+        monta();
+        if (dir && antes !== A[0] && !reduced()) { entraDir = dir; entraT0 = window.performance.now(); } else entraDir = 0;
         item.drawn = false;
         item.draw(item.t || 0);
       },
-      // a baia pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, desenha
-      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      // o pasto pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, monta e desenha
+      refaz: function () { if (assa()) { monta(); item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
         item.drawn = true; item.t = t;
         op.parado = reduced();
+        op.entra = entraAgora();
         var t0 = window.performance.now();
-        window.Baia.cena(ctx, B, t, op);
+        window.Pasto.cena(ctx, P, t, op);
         if (!op.parado && t !== 0) ambConta('estabulo', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
       }
     };
     /*@teste:inicio*/
-    // a medida do ui-test (vitrineOcupa): o mesmo cavalo sem o efeito da raridade (faíscas soltas em volta) e com outra
+    // a medida do ui-test (vitrineOcupa): o cavalo da frente sem o efeito da raridade (faíscas soltas em volta) e com outra
     // semente — o animador do idle é guardado por semente (Sprites, idleRegistro), e assim a medida usa um animador só
     // dela e não adianta ~30 s o do cavalo que está na tela (as marcas mudam de lugar, a silhueta e os gestos são os mesmos)
     item.cavalo = function (c2, t) {
-      var v = comVisuais({}, vis);
+      var v = comVisuais({}, cav[0].vis);
       delete v.raridade;
       v.semente = ((v.semente >>> 0) ^ 0x5eed5eed) >>> 0;
-      cavalo(c2, t, v);
+      pastoDesenha(c2, k, L.lugares[0], cav[0], t, v, 0);
     };
     /*@teste:fim*/
     assa();
     cv.__vit = item;
-    item.troca(vitMostrado());
+    item.troca(vitMostrado(), 0);
+    M.n = state.mounts.length; M.mural = pastoMural();
     vivo(item, cv);
     telaItems.push(item);
   }
@@ -4448,9 +4555,9 @@
         return true;
       });
     });
-    // 2b. a baia do Estábulo (baia.js) no tamanho da última vitrine, com as imagens do Cerrado: assar leva de 75 a 600 ms
-    // (celular simples) e não pode cair dentro da troca para o Estábulo
-    passos.push(baiaPasso);
+    // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
+    // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
+    passos.push(pastoPasso);
     // 3. o mapa-múndi, com um quadro (o progresso é posto de novo no 1º desenho da tela)
     passos.push(function () {
       if (!temMapaMundo() || mapaArte.falhou) return true;
@@ -9315,8 +9422,8 @@
       }
       case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, na sub-aba Status
         goMontaria(id, 'status'); break;
-      case 'estb-mini':               // miniatura do Estábulo: só mostra aquele cavalo na cena (nada é gravado); o foco fica nela
-        vitMostra(id); break;
+      case 'pasto-cavalo':            // um cavalo do pasto: ele vem para a frente e troca de lugar com o da frente (nada é
+        vitMostra(id); break;         // gravado); o foco fica no mesmo botão, que passa a nomear o cavalo que saiu da frente
       case 'vitrine': {               // linha do Estábulo: aquele cavalo vai para a cena, e a tela sobe até ela
         if (!vitMostra(id)) break;
         try { window.scrollTo(0, 0); } catch (eV) { /* ignora */ }
@@ -10280,7 +10387,7 @@
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
     // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
     // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
-    // a altura da janela (baiaAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // a altura da janela (pastoAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
     // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;

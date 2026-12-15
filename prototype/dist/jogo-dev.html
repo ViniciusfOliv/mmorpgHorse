@@ -1844,35 +1844,26 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
 .cena-aba + .titulo--tela { position: relative; margin: 0; }
 /* ---------- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5) ---------- */
-/* o palco é o pai do canvas da baia (o baiaMedidas mede a largura dele e, no celular, o que sobra da 1ª tela); o letreiro
-   "Meu Estábulo", a plaquinha do nome e as miniaturas ficam por cima do canvas. O letreiro e a plaquinha vão para a viga e
-   a porteira pela geometria da própria cena (estbPoeNaCena, no game.js: --estb-letreiro-x/-y e --estb-placa-x/-y, em px de
-   CSS a partir do meio e do topo do canvas). O palco fica por cima dos rebites do painel (z-index) */
+/* o palco é o pai do canvas do pasto (Estábulo em pasto, 2026-12-15; o pastoMedidas mede a largura dele e, no celular, o
+   que sobra da 1ª tela); o h1 da tela fica só para o leitor de tela (.sr), a plaquinha do nome e os botões dos cavalos
+   ficam por cima do canvas, postos pelo jogo em px de CSS a partir do canto do palco (pastoPoePlaca, pastoPoeBotoes). O
+   palco fica por cima dos rebites do painel (z-index) */
 .vit-palco { position: relative; z-index: 2; overflow: hidden; background: var(--noite-2); }
 .vit-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
-/* o letreiro: o h1 da tela vira a placa de madeira da viga (o veio, o bisel e os pregos do .titulo--tela), numa linha */
-.estb-letreiro.titulo--tela { position: absolute; z-index: 2; left: calc(50% + var(--estb-letreiro-x, 0px)); top: var(--estb-letreiro-y, 0px);
-  transform: translate(-50%, -50%); margin: 0; max-width: calc(100% - 8px); padding: calc(var(--px) * 2) calc(var(--px) * 12);
-  font-size: var(--t-m); line-height: var(--lh-m); white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--sombra), 0 calc(var(--px) * 2) 0 0 var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -2px 0 0 var(--madeira-2); }
-/* a plaquinha de latão com o nome, na porteira */
-.estb-plaquinha { position: absolute; z-index: 2; left: calc(50% + var(--estb-placa-x, 0px)); top: var(--estb-placa-y, 0px); transform: translate(-50%, -50%);
+.vit-palco > h1.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0; box-shadow: none; }
+/* a plaquinha de latão com o nome, na estaca da cena (o toque passa por ela) */
+.estb-plaquinha { position: absolute; z-index: 20; left: 50%; top: 0; transform: translate(-50%, -50%); pointer-events: none;
   display: block; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: 0 calc(var(--px) * 6); font-family: var(--fonte-display); font-size: var(--t-s); line-height: calc(var(--px) * 12);
   letter-spacing: var(--px); text-transform: uppercase; color: var(--tinta); background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ouro-claro), inset 0 -2px 0 0 var(--ouro-escuro); }
-/* as miniaturas: uma coluna no canto de cima à esquerda, sobre o céu e o beiral; com mais de 4, rola por dentro e a 5ª
-   aparece pela metade (o sinal de que há mais), e a do cavalo mostrado é rolada para a vista (vitTroca). Com a cena baixa,
-   a coluna para antes do cavalo (--estb-minis-fim, do estbPoeNaCena) */
-.estb-minis { position: absolute; z-index: 3; left: 0; top: 0; margin: 0; padding: calc(var(--px) * 4); list-style: none;
-  display: flex; flex-direction: column; gap: calc(var(--px) * 3); scrollbar-width: none;
-  max-height: min(calc(4.5 * max(44px, var(--px) * 30) + 4 * var(--px) * 3 + 4 * var(--px)), 100%, var(--estb-minis-fim, 100%)); overflow-y: auto; }
-.estb-minis > li { display: flex; }
-.estb-mini { appearance: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: 0; padding: calc(var(--px) * 2);
-  border: 0; cursor: pointer; background: var(--madeira-2); box-shadow: inset 0 0 0 var(--px) var(--sombra); }
-.estb-mini:hover { background: var(--madeira); }
-.estb-mini[aria-current="true"] { background: var(--ouro); }
-.estb-mini-cena { display: block; image-rendering: pixelated; }
+/* um botão transparente sobre cada cavalo de trás (sem texto: o nome vai no aria-label); o z-index de cada um, a ordem de
+   desenho (o mais da frente ganha) */
+.pasto-cavalos { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.pasto-cavalo { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+  pointer-events: auto; min-width: 44px; min-height: 44px; }
+.pasto-cavalo:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
 /* o cartão de madeira do cavalo mostrado (spec §4.6): o veio, o bisel e um prego em cada canto; texto em --texto (o
    --texto-2 não dá 4,5:1 na madeira); os status num painel escuro, como na maquete */
 .estb-info { display: flex; flex-direction: column; gap: 8px; }
@@ -2011,11 +2002,12 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--ouro); background: var(--noite-2);
   box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--painel-2); }
 .vit-na-cena[hidden] { display: none; }
-/* o cavalo novo entra do lado dele na ordem do estábulo (4 passos, 160 ms); com movimento reduzido o jogo nem põe a classe */
+/* o cartão do cavalo novo entra do lado de onde ele veio (4 passos, 160 ms; o cavalo desliza no canvas); com movimento
+   reduzido o jogo nem põe a classe */
 @keyframes vit-entra-d { from { transform: translateX(calc(var(--px) * 8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
 @keyframes vit-entra-e { from { transform: translateX(calc(var(--px) * -8)); opacity: 0.25; } to { transform: none; opacity: 1; } }
-.vit--entra-d .vit-cena, .vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
-.vit--entra-e .vit-cena, .vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
+.vit--entra-d .estb-cartao { animation: vit-entra-d 160ms steps(4, end); }
+.vit--entra-e .estb-cartao { animation: vit-entra-e 160ms steps(4, end); }
 /* celular (abaixo de 900 px), a maquete aprovada: o painel da cena vai de uma borda à outra da tela (sai do recuo da página,
    --gl/--gr, sem depender do 100vw; a .app corta o que passa, overflow-x: clip) e a cena encosta no cabeçalho (sobe o
    recuo do topo da página: 16 px da .app + 8 px da .app-conteudo abaixo do cabeçalho de 48, mais a área segura; os dois
@@ -2076,10 +2068,10 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
-  .estb-mini, .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
+  .pasto-cavalo:focus-visible { outline: 2px solid Highlight; }
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
-  .estb-mini[aria-current="true"] { border-color: Highlight; }
   .estb-barra > i { background: CanvasText; }
 }
 .trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
@@ -21337,544 +21329,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 })(typeof self !== 'undefined' ? self : this);
 </script>
 <script>
-/* src/baia.js */
-/*
- * MMORPG Horse — a cena da baia do Estábulo E1, desenhada por código (prototype/src/baia.js). Spec
- * docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5, §4.6, §6 e §7. Arte provisória: porta do desenho da
- * maquete aprovada (research_notes/Interface fazenda e estábulo/exemplos-2, js/cenas.js assaBaia/cenaBaia/LB.cel,
- * js/tinta.js, receita e1) até a arte definitiva chegar.
- *
- * Só apresentação: sem estado do jogo, sem regra, sem Math.random (o "acaso" do desenho é um hash fixo). Mesma entrada,
- * mesmos pixels.
- *
- * Exceções E1 do guia de arte (docs/arte/guia.md, "Exceção E1 (2026-12-09)"):
- *   - o cenário parado pode ser assado na grade 2× mais fina (g = 2, só com escala de aparelho par: Baia.grade);
- *   - UMA camada de luz suave com alfa parcial (B.luz): as fontes da maquete (luz da tarde, lampião, vinheta), cada uma
- *     tingida com uma cor da paleta (Baia.LUZ_TINTAS), em degradê contínuo; onde se cruzam, misturam (composição comum
- *     dentro da camada). O cavalo recebe no máximo 40% dela;
- *   - contorno "de cor" (tom escuro do vizinho) na baia, mesmo sendo clicável.
- * Todo o resto sai com alfa 0 ou 255 e cores da Resurrect 64: a passada final de cada camada parada é o pixeliza. O que
- * anima (nuvens, mariposa, pó) anda na grade normal (pixel de arte inteiro).
- * Orçamento (guia §9): a imagem de uma cena (as camadas assadas) fica em ≤ 16 MB — por isso o céu e a luz são
- * assados na grade de arte (W × H), e só o fundo, a frente e a frenteLuz na grade fina; depois de assadas, as camadas são
- * copiadas para telas comuns (as de leitura frequente ficam na CPU e custariam o envio inteiro a cada quadro).
- *
- * API (UMD: window.Baia no navegador):
- *   Baia.LUZ_CAVALO          0.4: a parte da luz que o cavalo recebe
- *   Baia.LUZ_TINTAS          as cores (da Resurrect 64) de que a camada de luz é feita
- *   Baia.grade(s)            2 (grade fina) quando a escala do aparelho s é par, senão 1
- *   Baia.assa(o)             o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), mural?: [bool, bool, bool] }
- *                            -> B = { W, H, g, bx, by, ceu, nuvens, fundo, frente, frenteLuz, luz, luzFontes,
- *                                     cavalo: { cx, base, w, h, pe } }
- *                            W e H em pixels de arte; fundo, frente e frenteLuz são canvas de W*g × H*g; ceu e luz, de
- *                            W × H (desenhados ampliados); nuvens, a faixa de 384 de largura da região que repete (na
- *                            grade g). A baia (272 de largura) fica centrada em W (W < 272 corta os beirais por igual) e
- *                            apoiada no chão; o céu acima do telhado é o que encolhe com H (de 316 a 286; abaixo de 286
- *                            a cumeeira sai pelo alto e o chão da frente encolhe junto, até 8 pixels de arte a menos, para
- *                            a ferradura da empena ficar inteira até H = 240). Sem as imagens da região
- *                            (ainda carregando), céu e chão só por código. Cache por W|H|g|mural|região pronta: a 2ª
- *                            chamada devolve o mesmo objeto; no máximo 2 guardados (o mais antigo é solto); assar com a
- *                            região solta a mesma cena sem ela. luzFontes: as fontes de luz (pixels de arte), só leitura.
- *                            cavalo: onde fica o cavalo, em pixels de arte: centro cx e pés em base; w, h e pe dão o vão
- *                            da baia que o cavalo deve ocupar (largura w; de base - h até base + pe: pe, a faixa do chão
- *                            sob os cascos, onde cai a sombra e a palha da frente), com folga para o molde de 96 em 2×
- *                            com crina e orelhas. O cavalo é recortado nele (o ui-test confere que nada fica de fora), e
- *                            o fundo é opaco no vão inteiro (o ui-test confere: a cena só compõe o fundo atrás do cavalo).
- *   Baia.cena(ctx, B, t, o)  um quadro em ctx (pixels do aparelho, a partir de 0,0); o = { k, parado, cavalo(c2, t) }. k:
- *                            pixels do aparelho por pixel de arte (o do setupCanvasGrade); as camadas são ampliadas,
- *                            sem suavização. O quadro é limpo e pintado inteiro, do zero. O cavalo é pintado por o.cavalo
- *                            no próprio ctx (c2 === ctx, sem transformação, no vão ainda vazio e recortado nele), e
- *                            recebe LUZ_CAVALO da luz (source-atop); no vão, a luz e o fundo entram atrás dele
- *                            (destination-over); fora do vão, o cenário na ordem direta. Com o.parado não há
- *                            vida e o quadro é sempre o mesmo (o.cavalo recebe t = 0).
- *   Baia.guardados()         quantas cenas assadas estão no cache
- */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Baia = factory();
-}(typeof self !== 'undefined' ? self : this, function () {
-  'use strict';
-
-  var LUZ_CAVALO = 0.4;
-  var LARG = 272;            // largura da baia em pixels de arte (o LB.cel da maquete: o meio dela em x = 136)
-  var NUVENS_W = 384;        // a faixa de nuvens da região repete a cada 384
-
-  // as cores da maquete (todas da Resurrect 64)
-  var C = {
-    tinta: '#2e222f', roxo1: '#3e3546', roxo2: '#625565', areiaP: '#ab947a', vio: '#694f62', lilas: '#7f708a',
-    cinza: '#9babb2', claro: '#c7dcd0', branco: '#ffffff', vinho: '#6e2727', verm1: '#b33831', verm2: '#ea4f36',
-    ouro1: '#f79617', ouro2: '#f9c22b', mad1: '#9e4539', mad2: '#cd683d', mad3: '#e6904e', palha: '#fbb954',
-    mad0: '#4c3e24', creme: '#fbff86', verde1: '#239063', verde2: '#1ebc73', verde3: '#91db69', verde4: '#cddf6c',
-    mar4: '#8ff8e2', azul2: '#4d65b4', azul3: '#4d9be6', ceu: '#8fd3ff', ameixa: '#45293f', rosa1: '#f04f78',
-    pele2: '#fdcbb0'
-  };
-  // a Resurrect 64 inteira (a mesma do prototype/tools/arte-paleta.mjs): o pixeliza só devolve estas cores
-  var PAL = ('2e222f 3e3546 625565 966c6c ab947a 694f62 7f708a 9babb2 c7dcd0 ffffff 6e2727 b33831 ea4f36 f57d4a ae2334 ' +
-    'e83b3b fb6b1d f79617 f9c22b 7a3045 9e4539 cd683d e6904e fbb954 4c3e24 676633 a2a947 d5e04b fbff86 165a4c 239063 ' +
-    '1ebc73 91db69 cddf6c 313638 374e4a 547e64 92a984 b2ba90 0b5e65 0b8a8f 0eaf9b 30e1b9 8ff8e2 323353 484a77 4d65b4 ' +
-    '4d9be6 8fd3ff 45293f 6b3e75 905ea9 a884f3 eaaded 753c54 a24b6f cf657f ed8099 831c5d c32454 f04f78 f68181 fca790 ' +
-    'fdcbb0').split(' ');
-  function rgb(hex) { var n = parseInt(hex.replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
-  var PRGB = PAL.map(rgb);
-  // distância de cor "redmean" (a da maquete)
-  function dist(r, g, b, p) {
-    var dr = r - p[0], dg = g - p[1], db = b - p[2], rm = (r + p[0]) / 2;
-    return (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
-  }
-  function perto(r, g, b) {
-    var m = 0, e = 1e12;
-    for (var i = 0; i < PRGB.length; i++) { var d = dist(r, g, b, PRGB[i]); if (d < e) { e = d; m = i; } }
-    return m;
-  }
-  // tabela de cor (6 bits por canal), preenchida aos poucos: a cor exata da paleta sempre volta para ela mesma
-  var LUT = null;
-  function lut(r, g, b) {
-    if (!LUT) {
-      LUT = new Int16Array(262144); LUT.fill(-1);
-      PRGB.forEach(function (p, i) { LUT[((p[0] >> 2) << 12) | ((p[1] >> 2) << 6) | (p[2] >> 2)] = i; });
-    }
-    r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
-    var i = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2), v = LUT[i];
-    if (v < 0) v = LUT[i] = perto((r >> 2) * 4 + 2, (g >> 2) * 4 + 2, (b >> 2) * 4 + 2);
-    return v;
-  }
-  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  // o "acaso" do desenho: hash fixo (o PX.hash da maquete)
-  function hs(x, y, s) { var n = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; n = (n ^ (n >> 13)) * 1274126177 | 0; return ((n ^ (n >> 16)) >>> 0) / 4294967296; }
-
-  /* ---------- telas e passadas de pixel (tinta.js da maquete) ---------- */
-  // leitura: tela de leitura frequente (na CPU), só para o que o pixeliza e o contorno leem
-  function canvas(w, h, leitura) {
-    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    cv.getContext('2d', leitura ? { willReadFrequently: true } : undefined);
-    return cv;
-  }
-  // a cópia de uma camada pronta numa tela comum, a que o quadro desenha
-  function comum(cv) {
-    var c = canvas(cv.width, cv.height), x = c.getContext('2d');
-    x.drawImage(cv, 0, 0);
-    return c;
-  }
-  // tela em pixels de arte numa grade g (o contexto já vem escalado)
-  function tela(w, h, g) {
-    var cv = canvas(Math.max(1, Math.round(w * g)), Math.max(1, Math.round(h * g)), true), c = cv.getContext('2d');
-    c.scale(g, g); c._g = g; c.imageSmoothingEnabled = false; cv._g = g; cv._w = w; cv._h = h;
-    return cv;
-  }
-  // vira pixel: alfa binário + cor da paleta; pontilhado Bayer só onde a cor pintada cai entre dois tons (pont = 0: sem)
-  function pixeliza(cv, pont) {
-    var c = cv.getContext('2d'), w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h), p = d.data, sp = pont == null ? 12 : pont;
-    for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i += 4) {
-      if (p[i + 3] < 128) { p[i] = p[i + 1] = p[i + 2] = p[i + 3] = 0; continue; }
-      var r = p[i], g = p[i + 1], b = p[i + 2], q = PRGB[lut(r, g, b)];
-      if (sp && Math.abs(r - q[0]) + Math.abs(g - q[1]) + Math.abs(b - q[2]) > 20) {
-        var t = Math.round((BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * sp * 2);
-        q = PRGB[lut(r + t, g + t, b + t)];
-      }
-      p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; p[i + 3] = 255;
-    }
-    c.putImageData(d, 0, 0);
-    return cv;
-  }
-  // contorno "de cor" de 1 pixel da grade: o tom escuro do vizinho (puxado para o ameixa), da paleta
-  function contorno(cv) {
-    var c = cv.getContext('2d'), w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h), p = d.data, s = new Uint8ClampedArray(p), A = rgb(C.ameixa);
-    function op(x, y) { return x >= 0 && y >= 0 && x < w && y < h && s[(y * w + x) * 4 + 3] > 0; }
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var i = (y * w + x) * 4; if (s[i + 3]) continue;
-      var nb = op(x, y + 1) ? [x, y + 1, 1] : op(x + 1, y) ? [x + 1, y, 1] : op(x, y - 1) ? [x, y - 1, 0] : op(x - 1, y) ? [x - 1, y, 0] : null;
-      if (!nb) continue;
-      var j = (nb[1] * w + nb[0]) * 4, f = nb[2] ? 0.5 : 0.72;
-      var q = PRGB[lut(Math.round(s[j] + (A[0] - s[j]) * f), Math.round(s[j + 1] + (A[1] - s[j + 1]) * f), Math.round(s[j + 2] + (A[2] - s[j + 2]) * f))];
-      p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; p[i + 3] = 255;
-    }
-    c.putImageData(d, 0, 0);
-    return cv;
-  }
-  // peça com margem de 2 px de arte (lugar do contorno): desenha, vira pixel e ganha o contorno de cor
-  function spr(w, h, g, fn) {
-    var cv = tela(w + 4, h + 4, g), c = cv.getContext('2d');
-    c.translate(2, 2); fn(c); c.translate(-2, -2);
-    return contorno(pixeliza(cv));
-  }
-  function poe(c, s, x, y) { c.drawImage(s, Math.round((x - 2) * c._g) / c._g, Math.round((y - 2) * c._g) / c._g, s._w, s._h); }
-
-  /* ---------- traço ---------- */
-  function ret(c, x, y, w, h, col) {
-    var g = c._g, x0 = Math.round(x * g), y0 = Math.round(y * g), x1 = Math.round((x + w) * g), y1 = Math.round((y + h) * g);
-    if (w > 0 && x1 <= x0) x1 = x0 + 1; if (h > 0 && y1 <= y0) y1 = y0 + 1;
-    c.fillStyle = col; c.fillRect(x0 / g, y0 / g, (x1 - x0) / g, (y1 - y0) / g);
-  }
-  function caminho(c, pts) {
-    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) { var p = pts[i]; if (p.length === 4) c.quadraticCurveTo(p[0], p[1], p[2], p[3]); else if (p.length === 6) c.bezierCurveTo(p[0], p[1], p[2], p[3], p[4], p[5]); else c.lineTo(p[0], p[1]); }
-    c.closePath();
-  }
-  function pol(c, pts, col) { caminho(c, pts); c.fillStyle = col; c.fill(); }
-  function elp(c, cx, cy, rx, ry, col) { c.fillStyle = col; c.beginPath(); c.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.2832); c.fill(); }
-  function lin(c, pts, col, w) {
-    c.strokeStyle = col; c.lineWidth = Math.max(w || 1, 1 / c._g); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) { var p = pts[i]; if (p.length === 4) c.quadraticCurveTo(p[0], p[1], p[2], p[3]); else c.lineTo(p[0], p[1]); }
-    c.stroke();
-  }
-  // degradês: só antes do pixeliza, que os achata em pontilhado de cores da paleta
-  function grad(c, x0, y0, x1, y1, stops) { var g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(function (s) { g.addColorStop(s[0], s[1]); }); return g; }
-  function gradR(c, cx, cy, r0, r1, stops) { var g = c.createRadialGradient(cx, cy, r0, cx, cy, r1); stops.forEach(function (s) { g.addColorStop(s[0], s[1]); }); return g; }
-  function rgba(hex, a) { var q = rgb(hex); return 'rgba(' + q[0] + ',' + q[1] + ',' + q[2] + ',' + a + ')'; }
-
-  /* ---------- materiais e peças (tinta.js da maquete) ---------- */
-  var MADEIRA = [C.mad2, C.mad1, C.mad3, C.vinho];
-  // tábuas: veio no sentido da tábua, fresta escura, fio de luz, nós
-  function tabuas(c, x, y, w, h, p, passo, sem, vert) {
-    var u = 1 / c._g, n = Math.ceil((vert ? w : h) / passo), i, k;
-    ret(c, x, y, w, h, p[0]);
-    for (i = 0; i < n; i++) {
-      var a = i * passo, r = hs(i, sem, 3), comp = vert ? h : w;
-      if (vert) { ret(c, x + a, y, u, h, p[1]); if (r < 0.6) ret(c, x + a + u, y, u, h, p[2]); }
-      else { ret(c, x, y + a, w, u, p[1]); if (r < 0.6) ret(c, x, y + a + u, w, u, p[2]); }
-      for (k = 0; k < Math.max(1, Math.round(comp / 26)); k++) {
-        var t = hs(i, k, sem), pos = Math.round(t * (comp - 8)), lado = 2 + Math.round(hs(k, i, sem + 1) * (passo - 4)), tam = 3 + Math.round(hs(i + 3, k, sem) * 6);
-        if (vert) ret(c, x + a + lado, y + pos, u, tam, t < 0.5 ? p[1] : p[2]); else ret(c, x + pos, y + a + lado, tam, u, t < 0.5 ? p[1] : p[2]);
-      }
-      if (r > 0.86) { if (vert) elp(c, x + a + passo / 2, y + hs(i, 9, sem) * h, 1, 1.4, p[1]); else elp(c, x + hs(i, 9, sem) * w, y + a + passo / 2, 1.4, 1, p[1]); }
-    }
-  }
-  // água de telhado: fiadas de telha dentro de um contorno
-  function agua(c, pts, p, alt, sem, larg) {
-    var u = 1 / c._g, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    pts.forEach(function (q) { var X = q[q.length - 2], Y = q[q.length - 1]; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); });
-    x0 -= 4; x1 += 4; y0 -= 6;
-    c.save(); caminho(c, pts); c.clip();
-    ret(c, x0, y0, x1 - x0, y1 - y0 + 2, p[0]);
-    for (var j = 0, y = y0; y < y1 + alt; y += alt, j++) {
-      ret(c, x0, y + alt - u, x1 - x0, u, p[1]);
-      for (var x = x0 - (j & 1) * (larg / 2); x < x1; x += larg) {
-        var r = hs(j, Math.round(x * 2), sem);
-        ret(c, x, y, u, alt - u, p[1]);
-        if (r < 0.34) ret(c, x + u, y, larg - 2 * u, u, p[2]);
-        else if (r > 0.9) ret(c, x + u, y, larg - u, alt - u, p[1]);
-        else if (r > 0.82 && p[4]) ret(c, x + u, y + u, larg - 2 * u, alt - 2 * u, p[4]);
-      }
-    }
-    c.restore();
-  }
-  function pedras(c, x, y, w, h, sem) { ret(c, x, y, w, h, C.lilas); for (var i = 0, px = x; px < x + w; i++) { var pw = 4 + hs(i, 1, sem) * 5; ret(c, px, y, 1 / c._g, h, C.roxo2); if (hs(i, 2, sem) < 0.4) ret(c, px + 1, y, pw - 2, 1 / c._g, C.cinza); px += pw; } ret(c, x, y + h - 1 / c._g, w, 1 / c._g, C.roxo2); }
-  function tufo(c, x, y, col, t) { var u = 1 / c._g; lin(c, [[x, y], [x - 1.5, y - t]], col, u * 1.2); lin(c, [[x + 1, y], [x + 1, y - t - 1]], col, u * 1.2); lin(c, [[x + 2, y], [x + 4, y - t + 0.5]], col, u * 1.2); }
-  function fardo(c, x, by, w, h, sem) {
-    var u = 1 / c._g, y = by - h, i;
-    pol(c, [[x + 1.5, y], [x + w - 1.5, y], [x + w, y + 1.5], [x + w, by], [x, by], [x, y + 1.5]], C.palha);
-    ret(c, x + 1, y, w - 2, Math.max(u, 1.5), C.creme); ret(c, x, by - 2.5, w, 2.5, C.ouro1); ret(c, x + w - 2, y + 2, 2, h - 4, C.ouro1);
-    for (i = 0; i < w * h / 9; i++) { var fx = x + 1 + hs(i, 1, sem) * (w - 4), fy = y + 2 + hs(i, 2, sem) * (h - 5); lin(c, [[fx, fy], [fx + 2.5, fy - 1]], hs(i, 3, sem) < 0.5 ? C.ouro1 : C.creme, u); }
-    ret(c, x + w * 0.28, y, Math.max(u, 0.8), h, C.mad1); ret(c, x + w * 0.7, y, Math.max(u, 0.8), h, C.mad1);
-    for (i = 0; i < 4; i++) lin(c, [[x + hs(i, 5, sem) * w, y + 1], [x + hs(i, 5, sem) * w + (i & 1 ? 2 : -2), y - 2]], C.palha, u);
-  }
-  function barril(c, x, by, w, h) {
-    var u = 1 / c._g, y = by - h;
-    pol(c, [[x + 1.5, y], [x + w - 1.5, y], [x + w + 0.5, y + h * 0.5, x + w - 1.5, by], [x + 1.5, by], [x - 0.5, y + h * 0.5, x + 1.5, y]], C.mad1);
-    for (var i = 1; i < 4; i++) ret(c, x + w * i / 4, y + 1, u, h - 2, C.vinho);
-    ret(c, x + 1.5, y + 1, Math.max(u, 1), h - 2, C.mad2); ret(c, x + 3, y + 2, u, h - 5, C.mad3);
-    ret(c, x, y + h * 0.2, w, Math.max(1, 2 * u), C.lilas); ret(c, x, y + h * 0.72, w, Math.max(1, 2 * u), C.lilas); ret(c, x, y + h * 0.2 + Math.max(1, 2 * u), w, u, C.roxo1); ret(c, x, y + h * 0.72 + Math.max(1, 2 * u), w, u, C.roxo1);
-    elp(c, x + w / 2, y + 0.8, w / 2 - 1.2, 1.2, C.vinho);
-  }
-  function forcado(c, x, by, alt) { var u = 1 / c._g; lin(c, [[x, by], [x + alt * 0.22, by - alt]], C.mad3, 1.4); lin(c, [[x + alt * 0.22 - 2.5, by - alt - 5], [x + alt * 0.22 - 2.2, by - alt + 1], [x + alt * 0.22 + 2.8, by - alt], [x + alt * 0.22 + 3.2, by - alt - 6]], C.cinza, Math.max(u, 0.9)); lin(c, [[x + alt * 0.22 + 0.3, by - alt], [x + alt * 0.22 + 0.6, by - alt - 6]], C.cinza, Math.max(u, 0.9)); }
-  function balde(c, x, by) { pol(c, [[x, by - 8], [x + 8, by - 8], [x + 7, by], [x + 1, by]], C.cinza); ret(c, x, by - 8, 8, 1.2, C.claro); ret(c, x + 1, by - 3, 6, 1, C.lilas); ret(c, x + 5.5, by - 7, 1, 6, C.lilas); lin(c, [[x + 0.5, by - 8], [x + 4, by - 13, x + 7.5, by - 8]], C.roxo2, 0.8); ret(c, x + 1, by - 7.6, 6, 1, C.azul3); }
-  function caixaFlores(c, x, by, w, sem) {
-    var i; ret(c, x, by - 5, w, 5, C.mad1); ret(c, x, by - 5, w, 1, C.mad3); ret(c, x, by - 1, w, 1, C.vinho);
-    for (i = 0; i < w / 4; i++) elp(c, x + 2 + i * 4, by - 6.5, 2.6, 2.2, i & 1 ? C.verde1 : C.verde2);
-    for (i = 0; i < w / 3; i++) { var fx = x + 1.5 + i * 3 + hs(i, 1, sem) * 1.5; elp(c, fx, by - 7.5 - hs(i, 2, sem) * 3, 1.1, 1.1, [C.ouro2, C.branco, C.rosa1, C.creme][i % 4]); }
-  }
-  function lampiao(c, x, y) { ret(c, x - 0.5, y - 3, 1, 3, C.tinta); ret(c, x - 2.5, y, 5, 1.2, C.roxo1); ret(c, x - 2, y + 1.2, 4, 5, C.ouro2); ret(c, x - 1, y + 2, 2, 3, C.creme); ret(c, x - 2.5, y + 6.2, 5, 1.2, C.roxo1); ret(c, x - 2.5, y + 1.2, 0.6, 5, C.roxo1); ret(c, x + 1.9, y + 1.2, 0.6, 5, C.roxo1); }
-  function ferradura(c, x, y, r) { c.strokeStyle = C.ouro1; c.lineWidth = Math.max(1.4, r * 0.55); c.lineCap = 'butt'; c.beginPath(); c.arc(x, y, r, 0.2, Math.PI - 0.2, true); c.stroke(); c.strokeStyle = C.ouro2; c.lineWidth = Math.max(0.8, r * 0.3); c.beginPath(); c.arc(x - 0.3, y - 0.3, r, 0.5, Math.PI - 0.2, true); c.stroke(); }
-  // medalha de uma moldura do mural (x, y: o canto do quadro de 24 × 24): fita em V e o disco de ouro
-  function medalha(c, x, y) {
-    pol(c, [[x + 7, y], [x + 11, y], [x + 13.4, y + 9], [x + 10.4, y + 11]], C.verm2);
-    pol(c, [[x + 13, y], [x + 17, y], [x + 13.6, y + 11], [x + 10.6, y + 9]], C.verm1);
-    elp(c, x + 12, y + 15.5, 6, 6, C.ouro1); elp(c, x + 11.4, y + 14.9, 4.4, 4.4, C.ouro2); ret(c, x + 9.4, y + 12.4, 1.4, 2.4, C.creme);
-  }
-
-  /* ---------- a baia (caixa de 270 × 270 da maquete; chão em y = 258, meio em x = 136) ---------- */
-  // parede do fundo, prateleira, mural, palha e balde
-  function baiaFundo(c, mural) {
-    var u = 1 / c._g, i, MOLD = [[68, 92], [100, 92], [132, 92]];
-    tabuas(c, 26, 84, 220, 152, [C.mad1, C.vinho, C.mad2, C.ameixa], 13, 61, true);
-    c.fillStyle = grad(c, 0, 84, 0, 240, [[0, rgba(C.tinta, 0.8)], [0.3, rgba(C.ameixa, 0.9)], [1, rgba(C.ameixa, 0.72)]]); c.fillRect(26, 84, 220, 156);
-    c.fillStyle = gradR(c, 56, 110, 4, 84, [[0, rgba(C.palha, 0.85)], [0.22, rgba(C.mad3, 0.6)], [0.55, rgba(C.mad1, 0.4)], [1, rgba(C.mad1, 0)]]); c.fillRect(26, 84, 220, 156);
-    ret(c, 26, 150, 220, 3, C.vinho); ret(c, 26, 153, 220, 1, C.mad2);
-    // prateleira com escovas e um cabresto (canto direito, atrás do cavalo)
-    ret(c, 196, 104, 44, 2.4, C.mad2); ret(c, 196, 106.4, 44, 1.2, C.vinho); ret(c, 202, 98, 8, 6, C.areiaP); ret(c, 202, 98, 8, 1.6, C.pele2); ret(c, 214, 96, 6, 8, C.verm1); ret(c, 224, 99, 9, 5, C.azul2); ret(c, 224, 99, 9, 1.4, C.azul3);
-    // mural das vitórias: 3 molduras; medalha só onde o mural diz
-    MOLD.forEach(function (m, n) {
-      ret(c, m[0] - 3, m[1] - 3, 30, 30, C.mad0); ret(c, m[0] - 2, m[1] - 2, 28, 28, C.ouro1); ret(c, m[0] - 2, m[1] - 2, 28, 1.4, C.ouro2); ret(c, m[0], m[1], 24, 24, C.pele2); ret(c, m[0], m[1], 24, 2, C.areiaP); ret(c, m[0] + 11.4, m[1] - 7, 1.2, 4, C.tinta);
-      if (mural[n]) medalha(c, m[0], m[1]);
-    });
-    // palha do chão
-    ret(c, 14, 232, 244, 30, C.palha);
-    c.fillStyle = grad(c, 0, 228, 0, 246, [[0, rgba(C.mad2, 0.95)], [0.5, rgba(C.ouro1, 0.7)], [1, rgba(C.palha, 0)]]); c.fillRect(14, 228, 244, 20);
-    for (i = 0; i < 150; i++) { var x = 16 + hs(i, 1, 70) * 238, y = 234 + hs(i, 2, 70) * 24; lin(c, [[x, y], [x + 3 + hs(i, 3, 70) * 3, y - 1.5 + hs(i, 4, 70) * 2]], [C.creme, C.ouro1, C.creme, C.mad3][i % 4], Math.max(u, 0.8)); }
-    balde(c, 206, 246);
-  }
-  // pilares, empena aberta com a tesoura, telhado de duas águas, viga do letreiro, ferradura e lampião
-  function baiaTeto(c) {
-    var by = 258, i;
-    [[14, 0], [244, 1]].forEach(function (q) {
-      tabuas(c, q[0], 78, 14, by - 78, MADEIRA, 7, 80 + q[1], true); ret(c, q[0], 78, 2, by - 78, C.mad3); ret(c, q[0] + 12, 78, 2, by - 78, C.vinho);
-      pedras(c, q[0] - 2, by - 8, 18, 9, 82 + q[1]);
-      pol(c, q[1] ? [[244, 84], [244, 96], [226, 84]] : [[28, 84], [28, 96], [46, 84]], C.mad1); lin(c, q[1] ? [[244, 97], [225, 84.6]] : [[28, 97], [47, 84.6]], C.vinho, 1.4);
-    });
-    c.save(); caminho(c, [[-8, 76], [40, 40, 136, 2], [232, 40, 280, 76], [280, 86], [-8, 86]]); c.clip();
-    ret(c, -10, 0, 292, 90, C.ameixa);
-    c.fillStyle = gradR(c, 60, 86, 4, 110, [[0, rgba(C.mad2, 0.7)], [1, rgba(C.ameixa, 0)]]); c.fillRect(-10, 0, 292, 90);
-    lin(c, [[-8, 80], [40, 47, 136, 12], [232, 47, 280, 80]], C.mad1, 7); lin(c, [[-8, 78], [40, 45, 136, 10]], C.mad3, 1.4);
-    lin(c, [[136, 14], [136, 74]], C.mad1, 7); lin(c, [[134, 14], [134, 74]], C.mad2, 1.4);
-    lin(c, [[136, 62], [86, 34]], C.mad1, 5); lin(c, [[136, 62], [186, 34]], C.mad1, 5); lin(c, [[135, 60], [87, 33]], C.mad2, 1.2);
-    c.restore();
-    agua(c, [[-10, 76], [40, 42, 136, 6], [232, 42, 282, 76], [282, 62], [232, 28, 136, -10], [40, 28, -10, 62]], [C.roxo2, C.roxo1, C.lilas, C.tinta, C.vio], 6, 90, 9);
-    lin(c, [[-10, 62], [40, 28, 136, -9]], C.lilas, 1.6); lin(c, [[136, -9], [232, 28, 282, 62]], C.roxo1, 1.6);
-    // viga do letreiro (o letreiro "Meu Estábulo" é HTML)
-    tabuas(c, -8, 70, 286, 14, MADEIRA, 14, 95, false); ret(c, -8, 70, 286, 2, C.mad3); ret(c, -8, 82, 286, 2.4, C.vinho);
-    ferradura(c, 136, 49, 9);
-    for (i = 0; i < 6; i++) elp(c, 128 + (i < 3 ? 0 : 16) + (i % 3 === 1 ? -2.4 : 0), 44 + (i % 3) * 5.4, 0.9, 0.9, C.tinta);
-    // lampião pendurado (a luz dele está em B.luz)
-    ret(c, 51.4, 84, 1.2, 12, C.tinta); c.save(); c.translate(52, 98); c.scale(3, 3); lampiao(c, 0, 0); c.restore();
-  }
-  // meia-porta dupla da baia (fica na frente do cavalo; a plaquinha do nome é HTML)
-  function porteira(c, w, h) {
-    var m = w / 2;
-    [0, m].forEach(function (x, n) {
-      tabuas(c, x + 2, 4, m - 4, h - 4, MADEIRA, 11, 120 + n, true);
-      c.fillStyle = grad(c, 0, 4, 0, h, [[0, rgba(C.mad3, 0.35)], [0.4, rgba(C.mad3, 0)], [1, rgba(C.vinho, 0.4)]]); c.fillRect(x + 2, 4, m - 4, h - 4);
-      lin(c, n ? [[x + 6, h - 8], [x + m - 6, 12]] : [[x + 6, 12], [x + m - 6, h - 8]], C.mad1, 8); lin(c, n ? [[x + 6, h - 10.4], [x + m - 6, 9.6]] : [[x + 6, 9.6], [x + m - 6, h - 10.4]], C.mad3, 1.4);
-      ret(c, x + 2, 2, m - 4, 9, C.mad2); ret(c, x + 2, 2, m - 4, 2, C.mad3); ret(c, x + 2, 9.6, m - 4, 1.6, C.vinho);
-      ret(c, x + 2, h - 10, m - 4, 9, C.mad2); ret(c, x + 2, h - 10, m - 4, 1.6, C.mad3); ret(c, x + 2, h - 2.4, m - 4, 2.4, C.vinho);
-      ret(c, x + 2, 2, 7, h - 3, C.mad2); ret(c, x + 2, 2, 1.6, h - 3, C.mad3); ret(c, x + m - 9, 2, 7, h - 3, C.mad2); ret(c, x + m - 3.6, 2, 1.6, h - 3, C.vinho);
-      [16, h - 16].forEach(function (y) { ret(c, n ? x + m - 14 : x + 1, y, 13, 3, C.roxo1); ret(c, n ? x + m - 14 : x + 1, y, 13, 1, C.lilas); elp(c, n ? x + m - 3 : x + 3, y + 1.5, 1.2, 1.2, C.cinza); });
-    });
-    ret(c, m - 7, h * 0.42, 14, 4, C.roxo1); ret(c, m - 7, h * 0.42, 14, 1.2, C.lilas); elp(c, m + 4, h * 0.42 + 2, 1.6, 1.6, C.cinza);
-  }
-  // manta jogada na porteira
-  function sela(c) {
-    pol(c, [[6, 9], [8, 6.5, 12, 6.5], [32, 6.5], [36, 6.5, 38, 9], [38, 32], [36, 36], [32, 33], [28, 36], [24, 33], [20, 36], [16, 33], [12, 36], [8, 33], [6, 35]], C.verm1);
-    [12, 22].forEach(function (yy) { ret(c, 6, yy, 32, 3, C.pele2); ret(c, 6, yy + 3, 32, 1, C.vinho); }); ret(c, 6, 7, 32, 2.4, C.verm2); ret(c, 35.4, 9, 2.6, 24, C.vinho); ret(c, 6, 9, 1.4, 24, C.verm2);
-  }
-
-  /* ---------- céu, região e chão de fora ---------- */
-  // céu da tarde em faixas (o pixeliza pontilha a passagem) e o sol
-  function ceuDe(W, H, f, g) {
-    var cv = tela(W, H, g), c = cv.getContext('2d');
-    c.fillStyle = grad(c, 0, 0, 0, f, [[0, C.azul3], [0.2, C.azul3], [0.27, C.ceu], [0.78, C.ceu], [0.85, C.mar4], [1, C.mar4]]);
-    c.fillRect(0, 0, W, H);
-    elp(c, 0.16 * W, 0.1 * f, 9, 9, C.creme); elp(c, 0.16 * W - 1, 0.1 * f - 1, 6.5, 6.5, C.branco);
-    return pixeliza(cv);
-  }
-  // camada da região (384 de largura, repete) com véu de distância; o pixeliza (sem pontilhado) volta para a paleta
-  function faixa(im, W, g, dx, veu, alfa) {
-    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, cv = tela(W, ih, g), c = cv.getContext('2d'), x;
-    for (x = ((dx % iw) + iw) % iw - iw; x < W; x += iw) c.drawImage(im, x, 0, iw, ih);
-    if (veu) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = rgba(veu, alfa); c.fillRect(0, 0, W, ih); c.globalCompositeOperation = 'source-over'; }
-    return pixeliza(cv, 0);
-  }
-  // grama, terra batida na frente da baia, palha solta e tufos
-  function chaoDe(W, H, f, bx, g) {
-    var cv = tela(W, H, g), c = cv.getContext('2d'), u = 1 / g, i;
-    ret(c, 0, f - 44, W, H - f + 44, C.verde3); ret(c, 0, f - 44, W, 2, C.verde2);
-    c.fillStyle = grad(c, 0, f - 44, 0, f - 20, [[0, rgba(C.verde2, 0.8)], [1, rgba(C.verde2, 0)]]); c.fillRect(0, f - 44, W, 24);
-    pol(c, [[bx - 30, H + 2], [bx - 6, f - 2], [bx + 60, f - 6, bx + 136, f - 5], [bx + 220, f - 6, bx + 280, f - 2], [bx + 310, H + 2]], C.mad3);
-    for (i = 0; i < 70; i++) ret(c, bx - 10 + hs(i, 1, 31) * 290, f + hs(i, 2, 31) * (H - f), 2 + (i % 4), u, i % 3 ? C.palha : C.mad2);
-    for (i = 0; i < W / 3; i++) { var gx = hs(i, 3, 32) * W, gy = f - 40 + hs(i, 4, 32) * (H - f + 40); if (gx > bx - 14 && gx < bx + 286 && gy > f - 8) continue; tufo(c, gx, gy, i & 1 ? C.verde4 : C.verde2, 3); }
-    return pixeliza(cv);
-  }
-
-  /* ---------- a luz (a única camada com alfa parcial) ---------- */
-  // As fontes da maquete (assaBaia/cenaBaia, receita e1, hora da tarde), cada uma tingida com a cor da paleta mais
-  // próxima (distância redmean) da cor dela: luz da tarde #fff0c0 -> #fdcbb0; lampião #ffb04a -> #fbb954; a vinheta já
-  // era da paleta (#45293f no meio do degradê, #2e222f na borda).
-  var LUZ_TINTAS = Object.freeze(['#fdcbb0', '#fbb954', '#45293f', '#2e222f']);
-  // fontes em pixels de arte: centro, raio de dentro e de fora, paradas [posição, tinta (índice em LUZ_TINTAS), alfa] e
-  // a composição dentro da camada; na ordem da maquete (a luz da tarde, o lampião somando por cima, a vinheta por cima)
-  function fontesLuz(W, H, bx, by) {
-    return [
-      // a luz da tarde pelo alto da esquerda (na maquete, 'screen' com 0,34 × 0,7 no miolo)
-      { x: bx + 30, y: by + 30, r0: 10, r1: 300, p: [[0, 0, 0.238], [0.5, 0, 0.07], [1, 0, 0]], modo: 'source-over' },
-      // o lampião, que soma luz ('lighter', 0,5 × as paradas do brilho da maquete)
-      { x: bx + 52, y: by + 107, r0: 0, r1: 110, p: [[0, 1, 0.45], [0.25, 1, 0.225], [0.6, 1, 0.06], [1, 1, 0]], modo: 'lighter' },
-      // vinheta: os cantos escurecem
-      { x: bx + 136, y: by + 170, r0: Math.min(W, H) * 0.4, r1: Math.max(W, H) * 0.72, p: [[0, 3, 0], [0.7, 2, 0.24], [1, 3, 0.46]], modo: 'source-over' }
-    ];
-  }
-  // a camada de luz na grade de arte (W × H), em degradê contínuo, feita só das tintas de LUZ_TINTAS. A conta é feita
-  // aqui, pixel a pixel (cor multiplicada pelo alfa, como o canvas compõe), e não com degradês do canvas: o degradê do
-  // navegador pontilha (varia de máquina para máquina) e a cor sairia da faixa das tintas nos alfas baixos. Entre duas
-  // paradas a cor multiplicada e o alfa andam em linha reta, e compor ('source-over' ou somar, 'lighter') é uma média
-  // ponderada: todo pixel fica entre as tintas.
-  var RGB_TINTAS = LUZ_TINTAS.map(rgb);
-  function luzDe(W, H, F) {
-    var cv = canvas(W, H), c = cv.getContext('2d'), d = c.createImageData(W, H), p = d.data, x, y, n, j;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      var R = 0, G = 0, Bl = 0, A = 0;
-      for (n = 0; n < F.length; n++) {
-        var f = F[n], dx = x + 0.5 - f.x, dy = y + 0.5 - f.y, t = (Math.sqrt(dx * dx + dy * dy) - f.r0) / (f.r1 - f.r0);
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        for (j = 0; j < f.p.length - 2 && t > f.p[j + 1][0]; j++);
-        var s0 = f.p[j], s1 = f.p[j + 1], v = (t - s0[0]) / (s1[0] - s0[0]), q0 = RGB_TINTAS[s0[1]], q1 = RGB_TINTAS[s1[1]];
-        var a0 = s0[2], a1 = s1[2], sa = a0 + (a1 - a0) * v;
-        if (sa <= 0) continue;
-        var sr = q0[0] * a0 + (q1[0] * a1 - q0[0] * a0) * v, sg = q0[1] * a0 + (q1[1] * a1 - q0[1] * a0) * v, sb = q0[2] * a0 + (q1[2] * a1 - q0[2] * a0) * v;
-        if (f.modo === 'lighter') { R += sr; G += sg; Bl += sb; A += sa; }
-        else { var e = 1 - sa; R = sr + R * e; G = sg + G * e; Bl = sb + Bl * e; A = sa + A * e; }
-      }
-      if (A > 1) { R /= A; G /= A; Bl /= A; A = 1; } else { R /= A || 1; G /= A || 1; Bl /= A || 1; }
-      var i = (y * W + x) * 4, a8 = Math.round(A * 255);
-      if (!a8) continue;
-      p[i] = Math.round(R); p[i + 1] = Math.round(G); p[i + 2] = Math.round(Bl); p[i + 3] = a8;
-    }
-    c.putImageData(d, 0, 0);
-    return cv;
-  }
-
-  /* ---------- assar ---------- */
-  var CACHE = [];   // [{ chave, B }], o mais recente no fim
-  // o vão do cavalo (B.cavalo.w, h e pe); pe: a sombra e a palha sob os cascos passam 4 pixels de arte da linha dos
-  // cascos (o molde de 96 em 2×, medido com todos os modelos, portes e o efeito Mítico na vitrine do Estábulo)
-  var CAVALO_W = 224, CAVALO_H = 192, CAVALO_PE = 6;
-  // quanto do chão da frente (20 pixels de arte abaixo da baia) pode sair com a cena baixa (o resto sai do céu e do telhado)
-  var CORTE_CHAO = 8;
-  function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
-  function assa(o) {
-    var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, i;
-    var mural = [0, 1, 2].map(function (n) { return !!(o.mural && o.mural[n]); });
-    var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
-    var chave = [W, H, g, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
-    for (i = 0; i < CACHE.length; i++) if (CACHE[i].chave === chave) { var e = CACHE.splice(i, 1)[0]; CACHE.push(e); return e.B; }
-    // a baia centrada (W < 272 corta os dois lados por igual) e apoiada no chão (f), 20 de chão na frente. Abaixo de 286
-    // (a cumeeira já sai pelo alto), cada pixel de arte a menos sai metade do alto e metade do chão da frente, até 8 do
-    // chão (com H = 240 ficam 12 de chão e a ferradura da empena inteira)
-    var corte = Math.min(CORTE_CHAO, Math.max(0, Math.round((286 - H) / 2)));
-    var bx = Math.floor((W - LARG) / 2), by = H - 276 + corte, f = by + 256;
-    // o vão do cavalo: o vão da baia (do pilar da esquerda, bx + 28, até bx + 252; de by + 62, um pouco acima da viga,
-    // até os pés, mais a faixa pe sob eles), com folga para o molde de 96 em 2× (~170 × 172) mais crina e orelhas
-    var B = { W: W, H: H, g: g, bx: bx, by: by, nuvY: Math.max(0, Math.min(18, by - 22)), cavalo: { cx: bx + 140, base: by + 254, w: CAVALO_W, h: CAVALO_H, pe: CAVALO_PE } };
-    // o céu na grade de arte (o orçamento de memória; ele é liso)
-    B.ceu = ceuDe(W, H, f, 1);
-    B.nuvens = comRegiao ? faixa(reg.nuvens, NUVENS_W, g, 0, null) : tela(NUVENS_W, 1, g);
-    // fundo: região ao longe, chão de fora e a baia (paredes, telhado, mural, palha)
-    var fundo = tela(W, H, g), c = fundo.getContext('2d'), cv;
-    if (comRegiao) {
-      cv = faixa(reg.horizonte, W, g, bx - 80, C.ceu, 0.34); c.drawImage(cv, 0, by, W, cv._h);
-      cv = faixa(reg.meio, W, g, bx + 40, C.ceu, 0.14); c.drawImage(cv, 0, f - 150, W, cv._h);
-    }
-    c.drawImage(chaoDe(W, H, f, bx, g), 0, 0, W, H);
-    poe(c, spr(340, 280, g, function (k) { k.translate(14, 14); baiaFundo(k, mural); baiaTeto(k); }), bx - 14, by - 14);
-    B.fundo = pixeliza(fundo);
-    // frente: porteira, manta, fardos, forcado, barril e floreira (ficam na frente do cavalo)
-    var fr = tela(W, H, g), k = fr.getContext('2d');
-    poe(k, spr(218, 70, g, function (q) { porteira(q, 216, 68); }), bx + 28, by + 190);
-    poe(k, spr(44, 40, g, sela), bx + 170, by + 185);
-    [[-10, 262, 30, 20], [14, 264, 24, 16], [-6, 243, 26, 19]].forEach(function (fd, n) {
-      poe(k, spr(fd[2] + 4, fd[3] + 6, g, function (q) { fardo(q, 2, fd[3] + 4, fd[2], fd[3], 20 + n); }), bx + fd[0] - 2, by + fd[1] - fd[3] - 4);
-    });
-    poe(k, spr(30, 72, g, function (q) { forcado(q, 6, 70, 62); }), bx + 4 - 6, by + 258 - 62 - 8);
-    poe(k, spr(21, 28, g, function (q) { barril(q, 2, 26, 17, 24); }), bx + 34 - 2, by + 262 - 24 - 2);
-    poe(k, spr(34, 22, g, function (q) { q.save(); q.translate(2, 0); q.scale(1.5, 1.5); caixaFlores(q, 0, 13, 20, 14); q.restore(); }), bx + 218 - 2, by + 260 - 19);
-    B.frente = pixeliza(fr);
-    // a luz (grade de arte), e a frente com a luz já assada (o quadro não paga um source-atop por ela; o alfa continua 0
-    // ou 255)
-    B.luzFontes = fontesLuz(W, H, bx, by);
-    B.luz = luzDe(W, H, B.luzFontes);
-    var fl = canvas(W * g, H * g), x = fl.getContext('2d');
-    x.imageSmoothingEnabled = false;
-    x.drawImage(B.frente, 0, 0); x.globalCompositeOperation = 'source-atop'; x.drawImage(B.luz, 0, 0, W * g, H * g); x.globalCompositeOperation = 'source-over';
-    B.frenteLuz = fl;
-    // as camadas que o pixeliza leu (telas de leitura frequente, na CPU) viram cópias em telas comuns
-    B.ceu = comum(B.ceu); B.nuvens = comum(B.nuvens); B.fundo = comum(B.fundo); B.frente = comum(B.frente);
-    // a mesma cena sem a região (assada enquanto as imagens chegavam) já não serve
-    if (comRegiao) CACHE = CACHE.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
-    CACHE.push({ chave: chave, B: B });
-    while (CACHE.length > 2) CACHE.shift();
-    return B;
-  }
-
-  /* ---------- um quadro ---------- */
-  var TREMOR = [1, 0.92, 0.84];   // os 3 degraus da luz do lampião
-  // A ordem do quadro (decisão T3-D do Estábulo E1, que corrige a T3-C): tudo no ctx, sem tela auxiliar, e a composição
-  // cara só no vão do cavalo. O custo de verdade é a rasterização (fica para o fim do quadro; medir só a chamada não a
-  // vê): medianas com a rasterização forçada, Chromium sem GPU, 270x316 z4, cavalo de verdade — a tela auxiliar de antes
-  // ~5,9 ms por quadro; destination-over no quadro inteiro (T3-C) ~10,9 ms; esta ordem ~6,8–7,2 ms (as 5 camadas em
-  // source-over, sem cavalo, ~2,5 ms). Cada cópia do tamanho do vão em source-atop ou destination-over custa ~1,2 ms,
-  // ~4× a mesma em source-over: são 3, e é por isso que ficam só no vão. Fora do vão, em 4 faixas (as camadas recortadas
-  // pelo retângulo de origem; um recorte evenodd com cópias de quadro inteiro saiu um pouco mais caro, ~7,2 contra
-  // ~7,0 ms), a ordem direta: céu, nuvens e fundo. No vão (ainda vazio): o cavalo,
-  // recortado nele (o que ele pintar fora do vão não aparece), e a luz nele com source-atop (só onde ele pintou, na
-  // proporção do alfa dele). Com o tremor, a luz: por cima do fundo nas faixas e, com destination-over, atrás do cavalo
-  // no vão. Atrás de tudo no vão, o fundo (opaco no vão inteiro — o ui-test confere —, então o céu não aparece ali).
-  // Por fim, no quadro inteiro, a frente com a luz e a vida.
-  function cena(ctx, B, t, o) {
-    o = o || {};
-    var k = o.k || 1, g = B.g, W = B.W, H = B.H, parado = !!o.parado, i;
-    if (parado) t = 0;
-    // tremor do lampião: 3 degraus na camada de luz inteira
-    var fl = 0.88 + 0.08 * Math.sin(t * 7) + 0.05 * Math.sin(t * 17), tr = parado ? 0 : fl >= 0.93 ? 0 : fl >= 0.84 ? 1 : 2;
-    // o vão (pixels de arte inteiros, dentro do quadro) e as 4 faixas em volta dele
-    var c = B.cavalo, vx = Math.max(0, c.cx - c.w / 2), vy = Math.max(0, c.base - c.h);
-    var vw = Math.min(W, c.cx + c.w / 2) - vx, vh = Math.min(H, c.base + c.pe) - vy;
-    var faixas = [[0, 0, W, vy], [0, vy + vh, W, H - vy - vh], [0, vy, vx, vh], [vx + vw, vy, W - vx - vw, vh]].filter(function (f) { return f[2] > 0 && f[3] > 0; });
-    // uma camada de quadro inteiro (W·f × H·f) só no retângulo f = [x, y, w, h] (pixels de arte)
-    function parte(img, f) { var e = img.width / W; ctx.drawImage(img, f[0] * e, f[1] * e, f[2] * e, f[3] * e, f[0] * k, f[1] * k, f[2] * k, f[3] * k); }
-    var vao = [vx, vy, vw, vh];
-    var nx0 = Math.round(((((-30 - t * 1.6) % NUVENS_W) + NUVENS_W) % NUVENS_W) - NUVENS_W), nw = B.nuvens.width / g, nh = B.nuvens.height / g;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    // fora do vão: o céu, as nuvens andando (pixel de arte inteiro) e o fundo
-    for (i = 0; i < faixas.length; i++) {
-      var f = faixas[i];
-      parte(B.ceu, f);
-      for (var dx = nx0; dx < W; dx += NUVENS_W) {
-        var ax = Math.max(f[0], dx), bx = Math.min(f[0] + f[2], dx + nw), ay = Math.max(f[1], B.nuvY), by = Math.min(f[1] + f[3], B.nuvY + nh);
-        if (bx > ax && by > ay) ctx.drawImage(B.nuvens, (ax - dx) * g, (ay - B.nuvY) * g, (bx - ax) * g, (by - ay) * g, ax * k, ay * k, (bx - ax) * k, (by - ay) * k);
-      }
-      parte(B.fundo, f);
-    }
-    // no vão: o cavalo, que recebe só LUZ_CAVALO da luz
-    if (o.cavalo) {
-      ctx.save(); ctx.beginPath(); ctx.rect(vx * k, vy * k, vw * k, vh * k); ctx.clip(); o.cavalo(ctx, t); ctx.restore();
-      ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO * TREMOR[tr];
-      parte(B.luz, vao);
-    }
-    // a luz com o tremor: nas faixas por cima do fundo, no vão atrás do cavalo
-    ctx.globalAlpha = TREMOR[tr]; ctx.globalCompositeOperation = 'source-over';
-    for (i = 0; i < faixas.length; i++) parte(B.luz, faixas[i]);
-    ctx.globalCompositeOperation = 'destination-over'; parte(B.luz, vao);
-    // atrás de tudo no vão, o fundo
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-over'; parte(B.fundo, vao);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(B.frenteLuz, 0, 0, W * k, H * k);
-    if (!parado) {
-      var lx = B.bx + 52, ly = B.by + 107;
-      // mariposa em volta do lampião
-      var an = t * 2.2, mx = Math.round(lx + Math.cos(an) * 12 + Math.sin(an * 2.7) * 3), my = Math.round(ly + Math.sin(an * 1.3) * 9);
-      ctx.fillStyle = C.pele2; ctx.fillRect(mx * k, my * k, 2 * k, k); ctx.fillRect((mx + ((Math.floor(t * 9) & 1) ? 1 : 0)) * k, (my - 1) * k, k, k);
-      // pó na luz do lampião
-      ctx.fillStyle = C.creme;
-      for (i = 0; i < 14; i++) {
-        if (Math.sin(t * 1.3 + i * 2.1) < -0.2) continue;
-        var ph = (hs(i, 1, 60) + t * (0.02 + hs(i, 2, 60) * 0.03)) % 1, px = B.bx + 32 + hs(i, 3, 60) * 50 + Math.sin(t + i) * 4, py = B.by + 92 + ph * 46;
-        ctx.fillRect(Math.round(px) * k, Math.round(py) * k, k, k);
-      }
-    }
-    ctx.restore();
-  }
-
-  return {
-    LUZ_CAVALO: LUZ_CAVALO,
-    LUZ_TINTAS: LUZ_TINTAS,
-    grade: function (s) { return s % 2 === 0 ? 2 : 1; },
-    assa: assa,
-    cena: cena,
-    guardados: function () { return CACHE.length; }
-  };
-}));
-</script>
-<script>
 /* src/pasto.js */
 /*
  * MMORPG Horse — o pasto do Estábulo (P1), desenhado por código (prototype/src/pasto.js). Spec
@@ -22750,9 +22204,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // os PNG de 16 e 24 não encolhem); o RaceFx.setIconImages continua para quem quiser passar imagens 1:1.
   // Camadas das regiões na corrida (window.__REGIOES, embutidas pelo build; etapa 2.3 da direção de arte): uma Image por
   // camada; a cada onload o Sprites recebe as regiões (só desenha a que tem as 5 camadas; antes disso, o cenário por código).
-  // A baia do Estábulo (baia.js) usa três camadas do Cerrado (nuvens, horizonte e meio): baiaRegiao guarda as mesmas Image,
-  // e quando o Cerrado chega inteiro a baia é refeita com elas (baiaRegiaoChegou)
-  var baiaRegiao = {};
+  // O pasto do Estábulo (pasto.js) usa três camadas do Cerrado (nuvens, horizonte e meio): pastoRegiao guarda as mesmas
+  // Image, e quando o Cerrado chega inteiro o pasto é refeito com elas (pastoRegiaoChegou)
+  var pastoRegiao = {};
   function carregarRegioes() {
     var m = window.__REGIOES;
     if (typeof Image !== 'function' || !m || typeof m !== 'object') return;
@@ -22765,9 +22219,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var chaves = Object.keys(cam).filter(function (k) { return typeof cam[k] === 'string'; }), faltam = chaves.length;
       chaves.forEach(function (k) {
         var img = new Image();
-        if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) baiaRegiao[k] = img;
+        if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) pastoRegiao[k] = img;
         // a região entra quando todas as imagens dela chegaram (o meio sem as pás do Planalto junto com as 5 camadas)
-        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') baiaRegiaoChegou(); } };
+        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); } };
         img.src = cam[k];
       });
     });
@@ -23296,6 +22750,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // toda troca de tela
     item: null, itemMsg: null,
     estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
+    pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -23618,9 +23073,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
-    var minis = root.querySelectorAll('canvas[data-estb-mini]');
-    for (var wi = 0; wi < minis.length; wi++) drawEstbMini(minis[wi]);
-    if (minis.length) estbMiniAVista(root);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
     for (var wn = 0; wn < mundos.length; wn++) drawMapaMundo(mundos[wn]);
     var mapas = root.querySelectorAll('canvas[data-mapa]');
@@ -23935,6 +23387,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
+    ui.pasto = null;         // nem as trocas de lugar do pasto (spec do pasto §5.7: a cena recomeça do jeito inicial)
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -24944,6 +24397,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
+    if (ui.screen !== 'estabulo') pastoConfere();
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
@@ -25471,12 +24925,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
-  // ---- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a): a cena da
-  // baia (drawVitrine) com o letreiro "Meu Estábulo" (o h1 da tela) na viga da fachada e a plaquinha com o nome do cavalo
-  // na porteira, HTML por cima do canvas, postos pela geometria da própria cena (estbPoeNaCena); com 2 cavalos ou mais, as
-  // miniaturas numa coluna à esquerda, sobre a cena (mais de 4: a coluna rola por dentro); embaixo, o cartão de madeira do
-  // cavalo mostrado, as ações dele e o painel da comida (no mesmo [data-vit-info]) e o "Preparar para a corrida".
-  // As miniaturas e as linhas da lista só MOSTRAM: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só
+  // ---- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5 e §9a) e o pasto
+  // (2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md): a cena do pasto (drawVitrine) com todos
+  // os cavalos, a plaquinha com o nome do cavalo da frente na estaca e um botão por cavalo de trás, HTML por cima do canvas,
+  // postos pela geometria da própria cena (pastoPoePlaca, pastoPoeBotoes); o h1 "Meu Estábulo" só para o leitor de tela;
+  // embaixo, o cartão de madeira do cavalo mostrado, as ações dele e o painel da comida (no mesmo [data-vit-info]) e o
+  // "Preparar para a corrida". Os botões dos cavalos e as linhas da lista só MOSTRAM: o cavalo mostrado é da interface (ui.vit), nunca do save, e a ativa só
   // muda no "Tornar ativa" do cartão (a ação 'ativar' de sempre, com as mesmas recusas). Sem nada escolhido, a cena mostra
   // a ativa; se a ativa mudar por outro caminho (ficha, sala de largada, Haras) ou o cavalo mostrado sair do estábulo, volta
   // para a ativa. Quando o save inteiro é trocado (outra aba, código importado, perfil zerado, recomeço), ui.vit é zerado
@@ -25629,43 +25083,26 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var na = m.uid === vitMostrado().uid;
     return { acao: 'vitrine', fim: 'Mostrar na cena.', atual: na, meta: '<span class="vit-na-cena"' + (na ? '' : ' hidden') + '>na cena</span>' };
   }
-  // as miniaturas (só com 2 cavalos ou mais): um botão por cavalo, na ordem do estábulo, com a cabeça do cavalo num quadro
-  // parado (drawEstbMini); o mostrado com aria-current. O nome para o leitor de tela tem o número, como a linha da lista
-  // (dois cavalos com o mesmo nome)
-  function estbMinisHtml(mostrado) {
-    if (state.mounts.length < 2) return '';
-    return '<ul class="estb-minis" aria-label="Cavalos do estábulo">' + state.mounts.map(function (m) {
-      return '<li><button type="button" class="estb-mini" data-acao="estb-mini" data-id="' + esc(m.uid) + '" aria-label="' + esc(m.name + ' #' + uidNum(m.uid)) + '"' +
-        (m.uid === mostrado.uid ? ' aria-current="true"' : '') + '><canvas class="estb-mini-cena" data-estb-mini="' + esc(m.uid) + '" aria-hidden="true"></canvas></button></li>';
-    }).join('') + '</ul>';
-  }
-  // a miniatura do cavalo mostrado à vista na coluna, que rola por dentro com mais de 4 cavalos (rola só a coluna, nunca a
-  // página)
-  function estbMiniAVista(raiz) {
-    var ul = raiz && raiz.querySelector('.estb-minis'), b = ul && ul.querySelector('.estb-mini[aria-current="true"]');
-    if (!b || ul.scrollHeight <= ul.clientHeight) return;
-    var li = b.parentNode, pad = parseFloat(getComputedStyle(ul).paddingTop) || 0;
-    if (li.offsetTop - pad < ul.scrollTop) ul.scrollTop = li.offsetTop - pad;
-    else if (li.offsetTop + li.offsetHeight + pad > ul.scrollTop + ul.clientHeight) ul.scrollTop = li.offsetTop + li.offsetHeight + pad - ul.clientHeight;
-  }
-  // o palco é o pai do canvas (o baiaMedidas mede a largura dele); a plaquinha repete o nome do cartão (escondida do leitor
-  // de tela, que já ouve o nome no cartão). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o
-  // refaz: não depende do cavalo mostrado) e só leva à aba Correr. aviso: o noticeHtml() da tela, entre o palco e o
-  // [data-vit-info] (na 1ª tela: logo abaixo da cena; no PC com a coluna, em cima dela; o vitTroca também não o refaz, e
-  // o baiaAltura o deixa fora da conta da altura da cena)
+  // o palco é o pai do canvas (o pastoMedidas mede a largura dele); o h1 fica só para o leitor de tela (a 1ª tela é a cena);
+  // a plaquinha repete o nome do cartão (escondida do leitor de tela, que já ouve o nome no cartão); os botões dos cavalos
+  // de trás (pastoBotoesHtml). O "Preparar para a corrida" fica fora do [data-vit-info] (o vitTroca não o refaz: não
+  // depende do cavalo mostrado) e só leva à aba Correr. aviso: o noticeHtml() da tela, entre o palco e o [data-vit-info]
+  // (na 1ª tela: logo abaixo da cena; no PC com a coluna, em cima dela; o vitTroca também não o refaz, e o pastoAltura o
+  // deixa fora da conta da altura da cena)
   function vitrineHtml(aviso) {
     var m = vitMostrado();
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
-        '<h1 class="titulo titulo--tela estb-letreiro" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
+        '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + estbMinisHtml(m) +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
   }
-  // O cavalo da cena mudou (ui.vit): troca só o que é dele — o cavalo do canvas, a plaquinha, o cartão (e as ações), a marca
-  // das miniaturas e a "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão). dir: -1 | 1, o
-  // lado de onde o cavalo novo entra (a transição curta; nenhuma com movimento reduzido)
+  // O cavalo da cena mudou (ui.vit): troca só o que é dele — os cavalos do canvas, a plaquinha, o cartão (e as ações), os
+  // nomes dos botões dos cavalos e a "na cena" da lista —, sem redesenhar a tela (a rolagem e o foco ficam onde estão).
+  // dir: -1 | 1, o lado de onde o cavalo novo chega (o deslize curto dele e a entrada do cartão; nada com movimento
+  // reduzido)
   function vitTroca(dir) {
     var raiz = ui.screen === 'estabulo' ? telaEl.querySelector('[data-vit]') : null;
     if (!raiz) { rerenderKeepScroll(); return; }
@@ -25679,11 +25116,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (acaoFoco) focusAction(acaoFoco, acaoFoco === 'estb-dar' ? foco.getAttribute('data-id') : m.uid);
     var nome = raiz.querySelector('[data-vit-nome]');
     if (nome) nome.textContent = m.name;
-    var minis = raiz.querySelectorAll('.estb-mini');
-    for (j = 0; j < minis.length; j++) {
-      if (minis[j].getAttribute('data-id') === m.uid) minis[j].setAttribute('aria-current', 'true'); else minis[j].removeAttribute('aria-current');
-    }
-    estbMiniAVista(raiz);
+    pastoBotoesAtualiza(raiz);
     var linhas = telaEl.querySelectorAll('.montarias .montaria-linha');
     for (j = 0; j < linhas.length; j++) {
       var na = linhas[j].getAttribute('data-id') === m.uid, marca = linhas[j].querySelector('.vit-na-cena');
@@ -25691,21 +25124,26 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (marca) marca.hidden = !na;
     }
     var cv = raiz.querySelector('canvas[data-vitrine]');
-    if (cv && cv.__vit) cv.__vit.troca(m);
+    if (cv && cv.__vit) cv.__vit.troca(m, dir);
     raiz.classList.remove('vit--entra-e', 'vit--entra-d');
     if (dir && !reduced()) { void raiz.offsetWidth; raiz.classList.add(dir < 0 ? 'vit--entra-e' : 'vit--entra-d'); }
     var an = raiz.querySelector('[data-vit-anuncio]');
     if (an) an.textContent = vitAnuncioTxt(m);
     acordaLaco();
   }
-  // mostra o cavalo uid na cena (miniatura ou linha da lista); o novo entra do lado dele na ordem do estábulo. false fora
-  // do Estábulo ou com um uid que não existe (nada muda)
+  // mostra o cavalo uid na cena (botão do cavalo ou linha da lista): ele e o da frente trocam de lugar (Pasto.troca; os
+  // outros ficam onde estão), e ele chega do lado em que estava. false fora do Estábulo ou com um uid que não existe (nada
+  // muda)
   function vitMostra(uid) {
     if (ui.screen !== 'estabulo' || !mountByUid(uid)) return false;
-    var era = vitIndice();
+    var A = pastoAtrib().uids, j = A.indexOf(uid), dir = 0;
+    if (j > 0) {
+      var cv = telaEl.querySelector('canvas[data-vitrine]'), L = cv && cv.__vit && cv.__vit.L;
+      dir = L && L.lugares[j] && L.lugares[j].cx < L.lugares[0].cx ? -1 : 1;
+      ui.pasto = { uids: window.Pasto.troca(A, uid) };
+    }
     vitEscolhe(uid);
-    var novo = vitIndice();
-    vitTroca(novo === era ? 0 : novo < era ? -1 : 1);
+    vitTroca(dir);
     return true;
   }
 
@@ -26256,7 +25694,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // ---------------------------------------------------------------------------------------------
   // Etapa 6 da direção de arte: a cena de cada aba (256×160, window.__TELAS.cenas, com o pontilhado de baixo assado no
   // build) numa faixa no topo, com a placa do título por cima da borda de baixo; no Estábulo, a cena é a da vitrine do
-  // cavalo (drawVitrine: desde o Estábulo E1, a baia desenhada por código, baia.js). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
+  // cavalo (drawVitrine: desde o Estábulo em pasto, o pasto desenhado por código, pasto.js). E o mapa de cada trilha de ginásio (256×384, só o terreno): o caminho, as 5 paradas e os oponentes de pé
   // (corpo 32×48) por código, de baixo para cima. Numa coluna mais estreita, a arte corta as laterais por igual. Só
   // desenho: nada grava nem muda o state. Sem a arte, nada (a tela fica como antes).
   // ---------------------------------------------------------------------------------------------
@@ -26288,7 +25726,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
   // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo saiu daqui (Estábulo E1): a cena dele é
-  // a baia do baia.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
+  // o pasto do pasto.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
   var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], haras: ['cavalos', 'telas/haras'], loja: ['loja', 'telas/loja'] };
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
@@ -26408,47 +25846,49 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
     telaItems.push(item);
   }
-  // A cena da vitrine do Estábulo (Estábulo E1, 2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md):
-  // a baia desenhada por código (baia.js) com o cavalo mostrado dentro dela, no vão da porteira, os pés em B.cavalo.base.
-  // O cenário parado é assado uma vez por tamanho (Baia.assa, de 75 a 600 ms conforme o aparelho): no aquecimento das telas
-  // (baiaPasso), para a troca para o Estábulo só achar a baia pronta no cache; quem abre o Estábulo antes disso (a carga do
-  // jogo, a tela redimensionada) assa na hora. Enquanto as imagens do Cerrado não chegam, a baia sai sem elas (céu e chão
-  // por código) e é refeita quando elas chegam (baiaRegiaoChegou). A cada quadro do laço vivo (~14 q/s) o Baia.cena pinta
-  // as camadas, a vida (nuvens, lampião, mariposa, pó) e o cavalo, que continua desenhado na resolução do aparelho
-  // (cavaloParado, 2 pixels de arte por pixel do molde: o efeito da raridade e a sombra não saem iguais desenhados a 1× e
-  // ampliados), animado como antes (idle e gestos). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido,
-  // um quadro parado e nenhuma medida. O jogo anota o tamanho em data-arte ("LxA zK": K é a escala da grade, pixels do
-  // aparelho por pixel de arte); só nos builds de teste, também o cavalo mostrado (data-uid), a caixa dele (data-cavalo:
-  // Sprites.horseBox, em pixels de arte), o vão do cavalo B.cavalo e a grade da baia (data-baia: cx, base, w, h, g, pe) e o
-  // item.cavalo que o gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca o cavalo.
-  var baiaUlt = null;   // as medidas da última vitrine desenhada: o aquecimento assa nelas
+  // A cena do Estábulo: o pasto P1 (Estábulo em pasto, 2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md
+  // §5–§8), desenhado por código (pasto.js), com todos os cavalos do jogador: o mostrado inteiro na frente, em 1,5× (2
+  // pixels de arte por pixel do molde, como a baia do E1), sobre o anel dourado; até 4 no meio (≈ 2/3) e, com mais de 5, até
+  // 3 no fundo (≈ 1/3), atrás da cerca. Os lugares saem do Pasto.lugares (W|H|k|n, determinístico) e a tabela lugar -> uid é
+  // da interface (ui.pasto, pastoAtrib): começa na ordem de state.mounts com o mostrado na frente e, a cada toque num cavalo,
+  // só ele e o da frente trocam de lugar (Pasto.troca); nada é gravado, e ao trocar de tela volta ao começo (go()).
+  // O cenário parado é assado uma vez por tamanho (Pasto.assa) no aquecimento das telas (pastoPasso), como a baia do E1; os
+  // cavalos do fundo ficam assados numa tela só (Pasto.assaFundo, guardada em pastoFundoMem) e só são assados de novo quando
+  // um deles muda. A cada quadro do laço vivo o Pasto.cena pinta as camadas, a vida (nuvens, pássaros), os cavalos do meio e
+  // o da frente (cavaloParado, idle e gestos; os do meio sem o efeito da raridade) e as marcas (fitinha da ativa, balão do
+  // "+"). O custo de cada quadro entra em ambMs.estabulo; com movimento reduzido, um quadro parado e nenhuma medida.
+  // Por cima do canvas, um botão transparente por cavalo que não está na frente (pastoPoeBotoes), na ordem dos lugares (a do
+  // Tab), com o z-index da ordem de desenho (o mais da frente ganha). O jogo anota o tamanho em data-arte ("LxA zK"); só nos
+  // builds de teste, os lugares (data-pasto), o cavalo da frente (data-uid), as marcas (data-marcas) e o item.cavalo que o
+  // gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca os cavalos.
+  var pastoUlt = null;   // as medidas da última cena desenhada (e o n do último aquecimento): o aquecimento assa nelas
+  var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
-  // altura da cena (baiaAltura) e a grade da baia (fina só com escala par: Baia.grade)
-  function baiaMedidas(cv) {
+  // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
+  function pastoMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
     var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: baiaAltura(cv.parentElement, css), g: window.Baia.grade(k) };
+    return { W: W, H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
   }
   // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
-  // página já montada (só o desenho da vitrine pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: baiaUlt):
-  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400 (abaixo de 286 a cumeeira e o chão
-  //    da frente começam a sair; de 400 a 286 só sai céu);
+  // página já montada (só o desenho da cena pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: pastoUlt):
+  //  - PC com a coluna (ESTB_COLUNA px ou mais): a cena inteira na janela, de 286 a 400;
   //  - celular (abaixo de 900 px): o que sobra da 1ª tela (com a página no topo) para o "Preparar para a corrida" caber
-  //    inteiro acima da barra de abas, de 240 a 316 (o céu é o primeiro a sair: Baia.assa);
+  //    inteiro acima da barra de abas, de 240 a 316;
   //  - de 900 a ESTB_COLUNA px (a coluna única): a mesma conta do celular, com o fim da janela como limite (a barra de abas
   //    é a coluna da esquerda), de 240 a 400.
   // Conta o que fica entre a cena e o verde sem o painel da comida e sem o aviso da tela (o painel aberto, a mensagem da
-  // comida e o aviso, entre a cena e o cartão, empurram o verde para baixo sem mudar a cena: um aviso nunca faz assar outra
-  // baia; a frase do motivo, dentro do cartão, entra na conta)
-  var BAIA_H = [240, 316], BAIA_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
-  function baiaAltura(palco, css) {
+  // comida e o aviso, entre a cena e o cartão, empurram o verde para baixo sem mudar a cena: um aviso nunca faz assar outro
+  // pasto; a frase do motivo, dentro do cartão, entra na conta)
+  var PASTO_H = [240, 316], PASTO_H_PC = [286, 400], ESTB_FOLGA = 8, ESTB_COLUNA = 1180;
+  function pastoAltura(palco, css) {
     var larg = window.innerWidth || 0, janela = window.innerHeight || 0;
     var raiz = palco && palco.closest ? palco.closest('[data-vit]') : null;
     var acoes = raiz && raiz.querySelector('.estb-acoes'), verde = raiz && raiz.querySelector('.estb-verde');
-    if (!palco || !(css > 0)) return larg >= 900 ? BAIA_H_PC[1] : BAIA_H[1];
+    if (!palco || !(css > 0)) return larg >= 900 ? PASTO_H_PC[1] : PASTO_H[1];
     var p = palco.getBoundingClientRect(), topo = p.top + (window.scrollY || 0);
-    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), BAIA_H_PC[0], BAIA_H_PC[1]);
-    var lim = larg >= 900 ? [BAIA_H[0], BAIA_H_PC[1]] : BAIA_H;
+    if (larg >= ESTB_COLUNA) return clamp(Math.floor((janela - ESTB_FOLGA - topo) / css + 1e-6), PASTO_H_PC[0], PASTO_H_PC[1]);
+    var lim = larg >= 900 ? [PASTO_H[0], PASTO_H_PC[1]] : PASTO_H;
     if (!acoes || !verde) return lim[1];
     var a = acoes.getBoundingClientRect(), v = verde.getBoundingClientRect(), abas = document.querySelector('.app-abas');
     var mg = function (el, lado) { return parseFloat(getComputedStyle(el)['margin' + lado]) || 0; };
@@ -26458,134 +25898,255 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var fim = larg < 900 && abas ? abas.getBoundingClientRect().top : janela;
     return clamp(Math.floor((fim - ESTB_FOLGA - topo - abaixo) / css + 1e-6), lim[0], lim[1]);
   }
-  // o letreiro e a plaquinha do nome (HTML, Estábulo E1) sobre a fachada, pela geometria da cena em pixels de arte a partir
-  // de B.bx e B.by, como o baia.js desenha: a viga do letreiro vai de by + 70 a by + 84, com a ferradura no meio da baia
-  // (bx + 136); a porteira começa em bx + 28, by + 190 e tem 218 de largura, e a plaquinha fica logo abaixo da travessa de
-  // cima dela, no meio (como na maquete aprovada). Vão para o palco em px de CSS (css: o tamanho de um pixel de arte): o x
-  // como distância do meio do canvas, que fica centrado no palco; o y a partir do topo do canvas, que é o topo do palco
-  var ESTB_LETREIRO = [136, 77], ESTB_PLAQUINHA = [137, 211];
-  // até onde a coluna das miniaturas desce (by + 150, em pixels de arte): com a cena baixa (H < 286 sobe a baia e o
-  // cavalo), o rabo dos cavalos grandes passa pela faixa da coluna a partir de by + 154 (medido com os 15 modelos no nível
-  // 30, a 360 px @2, H = 240); com H de 286 para cima, o teto de 4,5 miniaturas do CSS vem antes
-  var ESTB_MINIS_FIM = 150;
-  function estbPoeNaCena(palco, B, css) {
-    if (!palco || !palco.style) return;
-    var px = function (n) { return (n * css) + 'px'; };
-    palco.style.setProperty('--estb-letreiro-x', px(B.bx + ESTB_LETREIRO[0] - B.W / 2));
-    palco.style.setProperty('--estb-letreiro-y', px(B.by + ESTB_LETREIRO[1]));
-    palco.style.setProperty('--estb-placa-x', px(B.bx + ESTB_PLAQUINHA[0] - B.W / 2));
-    palco.style.setProperty('--estb-placa-y', px(B.by + ESTB_PLAQUINHA[1]));
-    palco.style.setProperty('--estb-minis-fim', px(B.by + ESTB_MINIS_FIM));
+  // a tabela lugar -> uid da cena (ui.pasto): refeita do começo (Pasto.distribui: o mostrado na frente, os outros na ordem
+  // de state.mounts) quando não existe, quando os cavalos do estábulo mudaram ou quando o da frente não é mais o mostrado
+  // (a ativa mudou por outro caminho, o mostrado saiu do estábulo)
+  function pastoAtrib() {
+    var uids = state.mounts.map(function (m) { return m.uid; }), f = vitMostrado().uid, p = ui.pasto;
+    var igual = !!p && p.uids.length === uids.length && p.uids[0] === f && uids.every(function (u) { return p.uids.indexOf(u) >= 0; });
+    if (!igual) ui.pasto = { uids: window.Pasto.distribui(uids, f) };
+    return ui.pasto;
   }
-  // a miniatura do Estábulo: a cabeça e o pescoço do cavalo (1 pixel de arte por pixel do molde) num quadro parado, sem
-  // laço de animação (as opções com movimento reduzido: o brilho da raridade fica parado; sem `anima`, o idle não usa o
-  // animador do cavalo da cena), com a caixa do cavalo encostada no canto de cima à direita, a 2 pixels de arte das bordas
-  // (o cavalo olha para a direita)
-  var ESTB_MINI = [30, 26];
-  function drawEstbMini(cv) {
-    var m = mountByUid(cv.getAttribute('data-estb-mini'));
-    if (!m) return;
-    var s = setupCanvasGrade(cv, ESTB_MINI[0], ESTB_MINI[1]), k = s.k, ctx = s.ctx, vis = opcoesVisuais(m, null);
-    vis.reduzido = true;
-    var op = function (cx, base) {
-      return comVisuais({ palette: m.palette, element: m.element, idle: true, t: 0.5, scale: k, jockey: false, silks: PLAYER_SILKS, chao: null,
-        quadro: { topo: -1e6, base: base * k, grade: k, centro: cx * k } }, vis);
-    };
-    var b = SP.horseBox(-20 * k, -36 * k, op(0, 0));
-    var cx = Math.round(ESTB_MINI[0] - 2 - (b.x + b.w) / k), base = Math.round(2 - b.y / k);
-    ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height);
-    SP.drawHorse(ctx, (cx - 20) * k, (base - 36) * k, op(cx, base));
+  // o nome do botão de um cavalo na cena (o número separa dois cavalos com o mesmo nome)
+  function pastoRotulo(m) {
+    var p = RS.freePoints(m);
+    return m.name + ' #' + uidNum(m.uid) + (m.uid === state.activeId ? ', ativa' : '') + (p > 0 ? ', ' + p + (p === 1 ? ' ponto livre' : ' pontos livres') : '');
   }
-  // as opções do Baia.assa para essas medidas: a região (as Image do Cerrado; o Baia só as usa prontas) e o mural, com a
-  // medalha de cada insígnia conquistada
-  function baiaOpcoes(M) {
-    return { W: M.W, H: M.H, g: M.g, regiao: baiaRegiao, mural: GD.GYM_ORDER.map(ginTemInsignia) };
+  // os botões dos cavalos que não estão na frente, na ordem dos lugares (1 a n − 1); a posição vem no desenho
+  function pastoBotoesHtml() {
+    var A = pastoAtrib().uids;
+    if (A.length < 2) return '';
+    return '<div class="pasto-cavalos">' + A.slice(1).map(function (u, j) {
+      return '<button type="button" class="pasto-cavalo" data-acao="pasto-cavalo" data-lugar="' + (j + 1) + '" data-id="' + esc(u) + '" aria-label="' + esc(pastoRotulo(mountByUid(u))) + '"></button>';
+    }).join('') + '</div>';
+  }
+  // depois de uma troca: cada botão passa a nomear o cavalo que está no lugar dele
+  function pastoBotoesAtualiza(raiz) {
+    var A = pastoAtrib().uids, bs = raiz.querySelectorAll('.pasto-cavalo');
+    for (var j = 0; j < bs.length; j++) {
+      var u = A[Number(bs[j].getAttribute('data-lugar'))], m = u && mountByUid(u);
+      if (!m) continue;
+      bs[j].setAttribute('data-id', u);
+      bs[j].setAttribute('aria-label', pastoRotulo(m));
+    }
+  }
+  function pastoCruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+  // as áreas de toque dos lugares (pixels de arte), do mais da frente para o mais de trás (L.ordem ao contrário): a caixa de
+  // cada um sem o que fica debaixo dos que são desenhados depois dele (o da frente inteiro e as áreas dos outros), cortando
+  // cada vez o maior pedaço que sobra (em cima, embaixo, à esquerda ou à direita); o que ficaria sem nada guarda a cabeça
+  function pastoAlvos(L) {
+    var out = [], frente = [];
+    for (var q = L.ordem.length - 1; q >= 0; q--) {
+      var j = L.ordem[q], a = L.lugares[j].caixa;
+      if (j > 0) {
+        for (var f = 0; f < frente.length && a; f++) {
+          var o = frente[f];
+          if (!pastoCruza(a, o)) continue;
+          var op = [
+            { x: a.x, y: a.y, w: a.w, h: o.y - a.y },
+            { x: a.x, y: o.y + o.h, w: a.w, h: a.y + a.h - (o.y + o.h) },
+            { x: a.x, y: a.y, w: o.x - a.x, h: a.h },
+            { x: o.x + o.w, y: a.y, w: a.x + a.w - (o.x + o.w), h: a.h }
+          ].filter(function (r) { return r.w > 0 && r.h > 0; });
+          op.sort(function (r1, r2) { return r2.w * r2.h - r1.w * r1.h; });
+          a = op[0] || null;
+        }
+        if (!a) a = L.lugares[j].cabeca;
+        out[j] = a;
+      }
+      frente.push(a);
+    }
+    return out;
+  }
+  // os botões sobre a cena (px de CSS a partir do canto do palco), com 44 × 44 no mínimo em volta do meio da área de toque,
+  // e a plaquinha do nome na estaca (geo.plaquinha), sem sair do palco
+  function pastoPoeBotoes(cv, L, css) {
+    var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop, alvos = pastoAlvos(L);
+    for (var i = 0; i < bs.length; i++) {
+      var j = Number(bs[i].getAttribute('data-lugar')), a = alvos[j];
+      if (!a) continue;
+      var w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), cx = ox + (a.x + a.w / 2) * css, cy = oy + (a.y + a.h / 2) * css;
+      var st = bs[i].style;
+      st.left = (cx - w / 2) + 'px'; st.top = (cy - h / 2) + 'px'; st.width = w + 'px'; st.height = h + 'px';
+      st.zIndex = String(1 + L.ordem.indexOf(j));
+    }
+  }
+  function pastoPoePlaca(cv, P, css) {
+    var palco = cv.parentElement, pl = palco && palco.querySelector('[data-vit-nome]');
+    if (!pl || !P) return;
+    var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
+    pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
+    pl.style.top = y + 'px';
+  }
+  // as opções do Pasto.assa: a região (as Image do Cerrado; o Pasto só as usa prontas), o pasto cheio (n > 5: o fundo sobe)
+  // e o mural do celeiro, com a medalha de cada insígnia conquistada
+  function pastoOpcoes(M, n) {
+    return { W: M.W, H: M.H, g: M.g, regiao: pastoRegiao, cheio: n > 5, mural: GD.GYM_ORDER.map(ginTemInsignia) };
   }
   // as imagens do Cerrado existem e ainda não chegaram?
-  function baiaRegiaoFalta() {
-    return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = baiaRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
+  function pastoRegiaoFalta() {
+    return ['nuvens', 'horizonte', 'meio'].some(function (n) { var im = pastoRegiao[n]; return !!im && !(im.complete && im.naturalWidth); });
   }
-  // o passo do aquecimento: a vitrine na tela é refeita (se a cena dela mudou), senão a baia é assada nas medidas da última
-  // vitrine. Espera as imagens do Cerrado: o aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar;
-  // a baia fica para quando a vitrine abrir ou para quando as imagens chegarem (baiaRegiaoChegou)
-  function baiaPasso() {
-    if (!baiaUlt || !state) return true;
-    if (baiaRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
+  // um cavalo do pasto: o clone, as opções visuais (fora da frente, sem o efeito da raridade) e a cor do chão sob os cascos
+  function pastoCavalo(P, l, uid, i) {
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
+    if (i > 0) delete vis.raridade;
+    var g = P.g, chao = SP.corDoChaoEm(P.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
+    return { h: h, vis: vis, chao: chao };
+  }
+  // o cavalo do lugar l (cx e base em pixels de arte; l.z pixels do aparelho por pixel do molde) em c2, nas coordenadas da
+  // cena inteira; dx: o deslize da entrada (pixels de arte)
+  function pastoDesenha(c2, k, l, c, t, v, dx) {
+    var u = k / l.z;
+    cavaloParado(c2, l.z, c.h, v, (l.cx + (dx || 0)) * u, l.base * u, t, c.chao, null, l.espelha, false);
+  }
+  // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
+  function pastoFundoDe(M, P, L, A) {
+    var idx = [];
+    L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
+    if (!idx.length) return null;
+    var chave = [M.W, M.H, M.k, P.g].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
+    if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
+    var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i) {
+      var cav = pastoCavalo(P, l, A[i], i);
+      cav.vis.reduzido = true;
+      pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0);
+    });
+    pastoFundoMem = { chave: chave, F: F };
+    return F;
+  }
+  // o passo do aquecimento: a cena na tela é refeita (se o cenário dela mudou), senão o pasto é assado nas medidas da
+  // última cena, com os lugares e os cavalos do fundo do número de cavalos de agora. Espera as imagens do Cerrado: o
+  // aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar; o pasto fica para quando a cena abrir ou
+  // para quando as imagens chegarem (pastoRegiaoChegou)
+  function pastoPasso() {
+    if (!pastoUlt || !state) return true;
+    if (pastoRegiaoFalta()) return false;
+    var naTela = telaItems.filter(function (it) { return it.refaz; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
-    else window.Baia.assa(baiaOpcoes(baiaUlt));
+    else {
+      var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: n });
+      pastoFundoDe(M, P, L, window.Pasto.distribui(state.mounts.map(function (m) { return m.uid; }), vitMostrado().uid));
+    }
+    pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
   }
-  // o Cerrado chegou: a vitrine na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
-  // assa a baia com a região (o aquecimento já pronto ganha esse passo de volta)
-  function baiaRegiaoChegou() {
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
-    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
-    if (!aqueceFila || !baiaUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
-    aqueceFila.push(baiaPasso);
+  // as insígnias do mural do celeiro (a chave do Pasto.assa)
+  function pastoMural() { return GD.GYM_ORDER.map(ginTemInsignia).join(); }
+  // o número de cavalos (cruzamento, vaga, liberar, save de outra aba) ou o mural (insígnia nova) mudou fora do Estábulo:
+  // o aquecimento ganha um passo que assa o pasto, os lugares e o fundo novos, para a volta ao Estábulo não assar dentro da
+  // troca
+  function pastoConfere() {
+    if (!pastoUlt || !state || !aqueceFila || aqueceFila.indexOf(pastoPasso) >= 0) return;
+    if (pastoUlt.n === state.mounts.length && pastoUlt.mural === pastoMural()) return;
+    aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
   }
+  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
+  // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
+  function pastoRegiaoChegou() {
+    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
+    aqueceFila.push(pastoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // o deslize do cavalo que chega na frente: 6 pixels de arte do lado de onde ele veio, em 4 passos de 40 ms
+  var PASTO_ENTRA = 6, PASTO_ENTRA_MS = 160;
   function drawVitrine(cv) {
-    var M = baiaMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx, kz = 2 * k;
-    var B = null, chao = null, h, vis;
-    baiaUlt = M;
+    var M = pastoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx, css = k / dpr();
+    var P = null, L = null, F = null, cav = [], A = null, entraDir = 0, entraT0 = 0;
+    M.k = k;
+    pastoUlt = M;
     cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
-    // a baia das medidas (do cache, se já assada); devolve se mudou. chao: a cor da palha sob os cascos, para a sombra
+    function entraAgora() {
+      if (!entraDir || reduced()) { entraDir = 0; return 0; }
+      var p = (window.performance.now() - entraT0) / PASTO_ENTRA_MS;
+      if (p >= 1) { entraDir = 0; return 0; }
+      return Math.round(entraDir * PASTO_ENTRA * (1 - Math.floor(p * 4) / 4));
+    }
+    // o pasto das medidas (do cache, se já assado); devolve se mudou
     function assa() {
-      var novo = window.Baia.assa(baiaOpcoes(M));
-      if (novo === B) return false;
-      B = novo;
-      estbPoeNaCena(cv.parentElement, B, k / dpr());
-      chao = SP.corDoChaoEm(B.fundo, (B.cavalo.cx - 16) * B.g, (B.cavalo.cx + 16) * B.g, (B.cavalo.base + 1) * B.g, (B.cavalo.base + 4) * B.g) || C.palha2;
-      /*@teste:inicio*/
-      cv.setAttribute('data-baia', [B.cavalo.cx, B.cavalo.base, B.cavalo.w, B.cavalo.h, B.g, B.cavalo.pe].join(','));
-      /*@teste:fim*/
+      var novo = window.Pasto.assa(pastoOpcoes(M, state.mounts.length));
+      if (novo === P) return false;
+      P = novo;
+      pastoPoePlaca(cv, P, css);
       return true;
     }
-    // só o cavalo (com a sombra e a palha na frente dos cascos), no ctx dado, nas coordenadas do canvas (o centro e a linha
-    // dos cascos em unidades do cavalo, 2 pixels de arte cada); v: as opções visuais (as dele ou, no ui-test, as da medida)
-    function cavalo(c2, t, v) {
-      cavaloParado(c2, kz, h, v, B.cavalo.cx / 2, B.cavalo.base / 2, reduced() ? 0.5 : t, chao);
+    // os cavalos nos lugares de agora (ui.pasto): os lugares, os cavalos, o fundo assado e as marcas
+    function monta() {
+      A = pastoAtrib().uids.slice();
+      if (!L || L.lugares.length !== A.length) {
+        L = window.Pasto.lugares({ W: M.W, H: M.H, k: k, n: A.length });
+        item.L = L;
+        pastoPoeBotoes(cv, L, css);
+      }
+      cav = A.map(function (u, i) { return pastoCavalo(P, L.lugares[i], u, i); });
+      F = pastoFundoDe(M, P, L, A);
+      var marcas = [], dados = [];
+      A.forEach(function (u, i) {
+        var m = mountByUid(u), l = L.lugares[i], sc = l.z / k, x = l.cx - 4, y = Math.max(0, Math.round(l.base - 62 * sc - 11));
+        var ativa = u === state.activeId, pontos = RS.freePoints(m) > 0;
+        if (ativa && pontos) { marcas.push({ x: x - 5, y: y, tipo: 'ativa' }, { x: x + 6, y: y, tipo: 'pontos' }); }
+        else if (ativa) marcas.push({ x: x, y: y, tipo: 'ativa' });
+        else if (pontos) marcas.push({ x: x, y: y, tipo: 'pontos' });
+        dados.push({ uid: u, ativa: ativa, pontos: pontos });
+      });
+      op.L = L; op.fundo = F; op.marcas = marcas;
+      /*@teste:inicio*/
+      cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, caixa: l.caixa, cabeca: l.cabeca }; }) }));
+      cv.setAttribute('data-uid', A[0]);
+      cv.setAttribute('data-marcas', JSON.stringify(dados));
+      /*@teste:fim*/
     }
-    var op = { k: k, parado: false, cavalo: function (c2, t) { cavalo(c2, t, vis); } };
+    // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), no ctx dado, nas coordenadas da cena inteira
+    function cavalos(c2, t) {
+      var tt = reduced() ? 0.5 : t, dx = entraAgora();
+      for (var q = 0; q < L.ordem.length; q++) {
+        var i = L.ordem[q], l = L.lugares[i];
+        if (l.plano === 'fundo') continue;
+        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0);
+      }
+    }
+    var op = { k: k, parado: false, L: null, fundo: null, marcas: [], entra: 0, cavalos: cavalos };
     var item = {
       drawn: false,
-      troca: function (m) {
-        h = clone(m); vis = opcoesVisuais(h, null);
-        /*@teste:inicio*/
-        var cx = B.cavalo.cx / 2, base = B.cavalo.base / 2;
-        var cb = SP.horseBox((cx - 20) * kz, (base - 36) * kz, opcoesParado(kz, h, vis, cx, base, 0, null));
-        cv.setAttribute('data-cavalo', [cb.x / k, cb.y / k, cb.w / k, cb.h / k].join(','));
-        cv.setAttribute('data-uid', h.uid);
-        /*@teste:fim*/
+      // os cavalos da cena mudaram (a troca, a ativa, os pontos): dir, o lado de onde o novo da frente chega (-1 | 1; 0 sem
+      // deslize, e nenhum com movimento reduzido). Só os cavalos do fundo assados de novo se um deles mudou (pastoFundoDe)
+      troca: function (m, dir) {
+        var antes = A && A[0];
+        monta();
+        if (dir && antes !== A[0] && !reduced()) { entraDir = dir; entraT0 = window.performance.now(); } else entraDir = 0;
         item.drawn = false;
         item.draw(item.t || 0);
       },
-      // a baia pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, desenha
-      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      // o pasto pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, monta e desenha
+      refaz: function () { if (assa()) { monta(); item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
         item.drawn = true; item.t = t;
         op.parado = reduced();
+        op.entra = entraAgora();
         var t0 = window.performance.now();
-        window.Baia.cena(ctx, B, t, op);
+        window.Pasto.cena(ctx, P, t, op);
         if (!op.parado && t !== 0) ambConta('estabulo', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
       }
     };
     /*@teste:inicio*/
-    // a medida do ui-test (vitrineOcupa): o mesmo cavalo sem o efeito da raridade (faíscas soltas em volta) e com outra
+    // a medida do ui-test (vitrineOcupa): o cavalo da frente sem o efeito da raridade (faíscas soltas em volta) e com outra
     // semente — o animador do idle é guardado por semente (Sprites, idleRegistro), e assim a medida usa um animador só
     // dela e não adianta ~30 s o do cavalo que está na tela (as marcas mudam de lugar, a silhueta e os gestos são os mesmos)
     item.cavalo = function (c2, t) {
-      var v = comVisuais({}, vis);
+      var v = comVisuais({}, cav[0].vis);
       delete v.raridade;
       v.semente = ((v.semente >>> 0) ^ 0x5eed5eed) >>> 0;
-      cavalo(c2, t, v);
+      pastoDesenha(c2, k, L.lugares[0], cav[0], t, v, 0);
     };
     /*@teste:fim*/
     assa();
     cv.__vit = item;
-    item.troca(vitMostrado());
+    item.troca(vitMostrado(), 0);
+    M.n = state.mounts.length; M.mural = pastoMural();
     vivo(item, cv);
     telaItems.push(item);
   }
@@ -26946,9 +26507,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         return true;
       });
     });
-    // 2b. a baia do Estábulo (baia.js) no tamanho da última vitrine, com as imagens do Cerrado: assar leva de 75 a 600 ms
-    // (celular simples) e não pode cair dentro da troca para o Estábulo
-    passos.push(baiaPasso);
+    // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
+    // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
+    passos.push(pastoPasso);
     // 3. o mapa-múndi, com um quadro (o progresso é posto de novo no 1º desenho da tela)
     passos.push(function () {
       if (!temMapaMundo() || mapaArte.falhou) return true;
@@ -31813,8 +31374,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
       case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, na sub-aba Status
         goMontaria(id, 'status'); break;
-      case 'estb-mini':               // miniatura do Estábulo: só mostra aquele cavalo na cena (nada é gravado); o foco fica nela
-        vitMostra(id); break;
+      case 'pasto-cavalo':            // um cavalo do pasto: ele vem para a frente e troca de lugar com o da frente (nada é
+        vitMostra(id); break;         // gravado); o foco fica no mesmo botão, que passa a nomear o cavalo que saiu da frente
       case 'vitrine': {               // linha do Estábulo: aquele cavalo vai para a cena, e a tela sobe até ela
         if (!vitMostra(id)) break;
         try { window.scrollTo(0, 0); } catch (eV) { /* ignora */ }
@@ -32778,7 +32339,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
     // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
     // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
-    // a altura da janela (baiaAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // a altura da janela (pastoAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
     // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;

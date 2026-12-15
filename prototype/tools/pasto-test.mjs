@@ -4,17 +4,11 @@
 // lugares cumprem as regras (a)–(h) (cavalos inteiros, nenhuma cabeça coberta), são determinísticos, e a troca muda só
 // os dois cavalos envolvidos. A última linha é "pasto-test: N casos, F falhas".
 import { createRequire } from 'node:module'
-import { CASOS, problemasDosLugares } from './pasto-casos.mjs'
+import { CASOS, PENDENTES, problemasDosLugares } from './pasto-casos.mjs'
 
 const require = createRequire(import.meta.url)
 const Pasto = require('../src/pasto.js')
 const falhas = [], pendentes = []
-// Casos em que nenhum arranjo cumpre as regras (d)/(e) com 4 cavalos no meio: a cena baixa (H = 240, a de 360x640@2) ou
-// estreita para o da frente em 2 pixels de arte por pixel do molde. A regra não é afrouxada: o caso fica PENDENTE (impresso a
-// cada rodada, com os problemas) até o dono decidir no checkpoint (Task 7, G9). Um caso pendente que passar a cumprir as
-// regras é falha (tire-o da lista); um caso fora da lista que falhar também.
-const PENDENTES = new Set(['360x640@2 n5', '360x640@2 n6', '360x640@2 n7', '360x640@2 n8', '270x240 k4 n6', '270x240 k4 n7', '270x240 k4 n8',
-  '240x316 k3 n7', '240x316 k3 n8'])
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 // os lugares de cada caso, duas vezes (determinismo)

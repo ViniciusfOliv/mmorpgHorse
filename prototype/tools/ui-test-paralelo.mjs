@@ -33,7 +33,6 @@ const EM_SERIE = {
   fluidez: 'o tempo de cada troca de tela (do toque ao 2º quadro, performance.now(), CPU 4× mais lenta) contra o teto de cada troca (80 a 170 ms)',
   'ginasio-corrida': 'três duelos assistidos sem tocar: o duelo em x2 mais curto que em x1 (segundos reais, performance.now()) e a faixa do lugar no fim de cada um',
   'fluxo-capturas-ginasio': 'o custo de desenho da cena do desafio e do mapa-múndi (ms por quadro, performance.now()) contra a régua de 1,2 ms; com o idle dos cavalos na cena, a fila paralela já passava da régua (1,3–1,7 ms) com o bloco sozinho em 0,7',
-  'estabulo-baia': 'o custo de um quadro da cena da baia com o cavalo (mediana de 40 quadros apresentados, performance.now()) contra 2 ms × REGUA_FATOR; com 4 cópias juntas a mediana em k4 já passava de 2 ms (2,05–2,3) com o bloco sozinho em 1,4–1,5; e a régua da rasterização, mediana(cena) <= 3,5 × mediana(camadas), na melhor de duas medidas'
 }
 
 // Duração de cada bloco da fase 1 em segundos (o processo inteiro, com o Chromium), medida com UI_JOBS=4 numa máquina de 4
@@ -49,7 +48,7 @@ const DURACOES = {
   areasegura: 3, texto: 3, 'vaga-tipo': 3, gravacao: 4, 'nivel-pontos': 3, 'fluxo-saves': 3, adulterado: 2,
   corrompido: 2, treino: 2, 'fluxo-equipamento': 2, aviso: 2, 'fluxo-sem-icones': 2, 'build-nivel1': 2, inicial: 2,
   'fluxo-build-teste': 2, 'valor-peca': 1, 'fluxo-loja': 1, ginasio: 104, 'ginasio-corrida': 86, 'fluxo-capturas-ginasio': 14, 'expedicao-mapa': 8,
-  afk: 40, bestiario: 5, equipamento: 30, forja: 6, reforja: 8, 'estabulo-vitrine': 60, 'estabulo-baia': 15, 'estabulo-pasto': 15, 'estabulo-acoes': 30, 'estabulo-metas': 20, 'abas-barra': 5, 'movimento-css': 2
+  afk: 40, bestiario: 5, equipamento: 30, forja: 6, reforja: 8, 'estabulo-vitrine': 60, 'estabulo-pasto': 15, 'estabulo-acoes': 30, 'estabulo-metas': 20, 'abas-barra': 5, 'movimento-css': 2
 }
 
 const lista = execFileSync(process.execPath, [UI, '--blocos'], { encoding: 'utf8' }).split('\n').map((x) => x.trim()).filter(Boolean)
