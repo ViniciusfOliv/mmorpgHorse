@@ -607,7 +607,7 @@ effort, sources, 2 opinions.
     "Diária" and "vaga" use, keeping the worst case at 30.
 - **G2.** The **ribbon** "Ativa" is drawn as an icon with no visible word. The spec says the marks add no words;
   "Ativa" is in the button's accessible name.
-- **G3.** The E1 gym-insignia mural and the lantern leave with the stall (spec §7 "A baia em si sai").
+- **G3 (owner, 2026-12-15).** The E1 gym-insignia mural moves to the wall of the barn in the background ("Sim, mural no celeiro"): same medals per insignia won, drawn small on the barn, part of the baked scenery (bake key includes the mural, as in E1). The lantern leaves with the stall.
 - **G4.** Middle and back horse sizes are integer device px per mold px.
   - The formulas: `round(4k/3)` and `max(1, round(2k/3))`.
   - The ratios: 5/8 at 360@3 (target 2/3), exactly 2/3 and 1/3 at 360@2, 3/4 and 1/4 on PC.
