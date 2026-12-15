@@ -800,6 +800,7 @@
     estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
     pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
     diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
+    diariaAberta: false,   // o painel da Diária aberto sobre o cartão do Estábulo (a caixa de correio do pasto); fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
@@ -1436,6 +1437,7 @@
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
     ui.pasto = null;         // nem as trocas de lugar do pasto (spec do pasto §5.7: a cena recomeça do jeito inicial)
+    ui.diariaAberta = false; // nem o painel da Diária
     // treino AFK: a corrida assistida só vive na tela de corrida; a escolha do treino e os avisos, só na tela dele
     if (ui.afk && screen !== 'corrida') { window.clearTimeout(afkEsperaTimer); ui.afk.ver = null; }
     if (ui.afk && screen !== 'afk') { ui.afk.escolha = null; ui.afk.msg = null; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
@@ -2319,6 +2321,15 @@
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
+  // o painel da Diária fecha com Esc e com um toque fora dele (e fora da caixa de correio, que fecha no próprio toque)
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && ui.diariaAberta && ui.screen === 'estabulo') { e.preventDefault(); diariaFecha(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (!ui.diariaAberta || ui.screen !== 'estabulo' || !e.target || !e.target.closest) return;
+    if (e.target.closest('#estb-diaria') || e.target.closest('.estb-correio')) return;
+    diariaFecha(!e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]'));
+  }, true);
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
     var tg = e.target && e.target.tagName;
@@ -3120,7 +3131,32 @@
         (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m); }
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbDiariaPainelHtml(); }
+  // A Diária no pasto (spec do pasto §5.4 e §9a): a caixa de correio na cerca, do lado direito (geo.correio; posta pelo
+  // pastoPoePlaca), sempre na cena, com o selo só quando dá para resgatar (também com a mochila cheia: o painel explica).
+  // O toque abre o painel sobre a área do cartão, com o cartão de sempre (diariaCartaoHtml: o grande com prêmio, a linha de
+  // amanhã sem); depois do Resgatar o painel continua aberto, com a linha de amanhã. Fecha no Fechar, com um toque fora
+  // dele ou com Esc, e o foco volta para a caixa de correio. Fica no [data-vit-info] (o vitTroca o refaz junto)
+  function estbCorreioHtml() {
+    var pode = IT.diariaEstado(state.diaria, hojeDia()).pode;
+    return '<button type="button" class="estb-correio" data-acao="diaria-abrir" aria-expanded="' + !!ui.diariaAberta + '" aria-controls="estb-diaria">' +
+      'Diária' + (pode ? '<span class="estb-selo" aria-hidden="true">!</span><span class="sr">, recompensa pronta para resgatar</span>' : '') + '</button>';
+  }
+  function estbDiariaPainelHtml() {
+    if (!ui.diariaAberta) return '';
+    return '<section class="estb-painel estb-diaria" id="estb-diaria" role="dialog" aria-label="Recompensa do dia">' + diariaCartaoHtml() +
+      '<button type="button" class="btn estb-diaria-fechar" data-acao="diaria-fechar">Fechar</button></section>';
+  }
+  // fecha sem redesenhar a tela (o toque fora segue para onde foi dado: uma aba, uma ação); foca: o foco volta para a caixa
+  // de correio (no Fechar, no Esc e num toque fora que não caiu num controle)
+  function diariaFecha(foca) {
+    if (!ui.diariaAberta) return;
+    ui.diariaAberta = false; ui.diariaVer = false;
+    var p = telaEl.querySelector('#estb-diaria'), c = telaEl.querySelector('.estb-correio');
+    if (p) p.parentNode.removeChild(p);
+    if (c) c.setAttribute('aria-expanded', 'false');
+    if (foca !== false) focusAction('diaria-abrir');
+  }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
     return m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + ', ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).name +
@@ -3142,7 +3178,7 @@
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() + estbCorreioHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
@@ -3199,7 +3235,7 @@
   // jogo abre, e o aviso fica na 1ª tela), o cartão da recompensa diária e a lista de montarias
   function renderEstabulo() {
     return '<section class="tela tela--larga estb-tela" aria-labelledby="t-estabulo">' + vitrineHtml(noticeHtml()) +
-      diariaCartaoHtml() + montariasHtml() +
+      montariasHtml() +
       '</section>';
   }
 
@@ -4025,6 +4061,13 @@
     var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
     pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
     pl.style.top = y + 'px';
+    // a caixa de correio: no poste da cerca do lado direito, de pé sobre a linha da cerca
+    var cr = palco.querySelector('.estb-correio');
+    if (cr) {
+      var cw = cr.offsetWidth;
+      cr.style.left = clamp(cv.offsetLeft + P.geo.correio[0] * css - cw / 2, 2, Math.max(2, palco.clientWidth - cw - 2)) + 'px';
+      cr.style.top = Math.max(2, cv.offsetTop + (P.geo.correio[1] + 4) * css - cr.offsetHeight) + 'px';
+    }
   }
   // as opções do Pasto.assa: a região (as Image do Cerrado; o Pasto só as usa prontas), o pasto cheio (n > 5: o fundo sobe)
   // e o mural do celeiro, com a medalha de cada insígnia conquistada
@@ -9277,6 +9320,16 @@
         motivoVivo('Você recebeu ' + premioTxt({ ouro: rD.ouro, itens: rD.itens }) + '.');
         break;
       }
+      case 'diaria-abrir':            // a caixa de correio do pasto: abre (ou fecha) o painel da Diária; o foco entra nele
+        if (ui.screen !== 'estabulo') break;
+        if (ui.diariaAberta) { diariaFecha(); break; }
+        ui.diariaAberta = true;
+        rerenderKeepScroll();
+        var pD = telaEl.querySelector('#estb-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"], .diaria-linha');
+        if (fD) { try { fD.focus({ preventScroll: true }); } catch (e4) { fD.focus(); } }
+        break;
+      case 'diaria-fechar':
+        diariaFecha(); break;
       case 'diaria-ver':
         if (ui.screen !== 'estabulo') break;
         ui.diariaVer = !ui.diariaVer;

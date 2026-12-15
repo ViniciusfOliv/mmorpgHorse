@@ -3422,6 +3422,13 @@ try {
       ? { ...PREMIOS_DIARIA[6], estrela: 1, txt: '200 de Ouro, 1 Rédea nova e 1 Estrela de treino' } : PREMIOS_DIARIA[(k - 1) % 7]
     const diariaHelpers = (pg, label) => {
       const h = {}
+      // desde o pasto do Estábulo (plano docs/superpowers/plans/2026-12-15-estabulo-pasto.md, Task 4) o cartão só existe no
+      // painel da Diária, aberto pela caixa de correio da cena: h.abre o abre (se ainda não estiver aberto)
+      h.abre = async () => {
+        if (await pg.locator('#estb-diaria').count()) return
+        await pg.locator('#tela .estb-correio').click()
+        await pg.waitForSelector('#estb-diaria')
+      }
       h.cartao = () => pg.locator('#tela .diaria')
       h.botao = () => pg.locator('#tela [data-acao="diaria-resgatar"]')
       h.ver = () => pg.locator('#tela [data-acao="diaria-ver"]')
@@ -3443,6 +3450,7 @@ try {
       h.preparar = async () => { await pg.waitForSelector('#t-estabulo'); await devAbrir(pg); await pg.setChecked('#dev-ouroinf', false); await devFechar(pg) }
       // o cartão grande: o título, o dia "N / 7", o prêmio de hoje e o botão Resgatar (≥ 44 px), no topo do Estábulo; o ponto na aba
       h.grande = async (dia, txt, tag) => {
+        await h.abre()
         const t = await h.texto()
         if ((await h.cartao().count()) !== 1 || !(await h.cartao().evaluate((c) => c.classList.contains('diaria--grande')))) problems.push(`${label} ${tag}: sem o cartão grande (${await h.cartao().count()})`)
         if (!t.includes('Recompensa do dia') || !t.includes(`${dia} / 7`) || !t.includes(txt)) problems.push(`${label} ${tag}: o cartão diz "${t}" (esperado "Recompensa do dia", "${dia} / 7" e "${txt}")`)
@@ -3453,12 +3461,11 @@ try {
         // aria-controls só aponta para um id que existe na tela (a lista dos 7 dias só existe aberta)
         const ctl = await h.ver().evaluateAll((bs) => bs.map((b) => { const id = b.getAttribute('aria-controls'); return id === null || !!document.getElementById(id) }))
         if (ctl.some((x) => !x)) problems.push(`${label} ${tag}: o "Ver os 7 dias" tem aria-controls para um id que não está na tela`)
-        const topo = await pg.evaluate(() => { const c = document.querySelector('#tela .diaria'), l = document.querySelector('#tela .caixa[aria-label="Suas montarias"]'); return !!(c && l && c.getBoundingClientRect().bottom <= l.getBoundingClientRect().top) })
-        if (!topo) problems.push(`${label} ${tag}: o cartão não está acima da lista de cavalos`)
         if ((await h.pontos()) !== 'estabulo') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado só o do Estábulo)`)
       }
       // o cartão de uma linha: sem botão, o texto pedido e sem o ponto na aba
       h.linha = async (re, tag) => {
+        await h.abre()
         const t = await h.texto()
         if ((await h.cartao().count()) !== 1 || !(await h.cartao().evaluate((c) => c.classList.contains('diaria--linha')))) problems.push(`${label} ${tag}: sem o cartão de uma linha`)
         if ((await h.botao().count()) !== 0 || (await h.ver().count()) !== 0) problems.push(`${label} ${tag}: o cartão de uma linha tem botão`)
@@ -3477,6 +3484,7 @@ try {
       // o cartão vira uma linha com o prêmio de amanhã, o ponto some e a região viva diz o que entrou
       h.resgata = async (k, tag) => {
         const p = premioDiaria(k), a = await estadoDe(pg), hoje = await h.hoje()
+        await h.abre()
         await h.botao().click()
         const d = await estadoDe(pg)
         const esperado = { gold: a.gold + (p.ouro || 0), redeas: a.redeas + (p.redea || 0), diaria: { prox: k % 7, ciclos: Math.floor(k / 7), ultimo: hoje },
@@ -3603,6 +3611,68 @@ try {
         await pg.context().close()
       }
     }
+    // 11f. a caixa de correio do pasto (plano docs/superpowers/plans/2026-12-15-estabulo-pasto.md, Task 4; spec §9a) a
+    //      360x780@3: sempre na cena, o selo só com prêmio; o toque abre o painel sobre o cartão; Resgatar deixa o painel
+    //      aberto com a linha de amanhã; Fechar, Esc e um toque na cena fecham, com o foco de volta na caixa de correio
+    {
+      const label = 'itens-diaria-correio'
+      const pg = await newPage(browser, VP, label, { ...saveT4(), deviceScaleFactor: 3 })
+      const h = diariaHelpers(pg, label)
+      try {
+        await h.preparar()
+        const correio = () => pg.evaluate(() => {
+          const c = document.querySelector('#tela .vit-palco button.estb-correio[type="button"][data-acao="diaria-abrir"][aria-controls="estb-diaria"]'), r = c && c.getBoundingClientRect()
+          return c ? { selo: !!c.querySelector('.estb-selo[aria-hidden="true"]'), sr: (c.querySelector('.sr') || {}).textContent || '', txt: c.textContent.replace(/\s+/g, ' ').trim(), exp: c.getAttribute('aria-expanded'), w: r.width, h: r.height } : null
+        })
+        const pode = () => pg.evaluate(() => window.Itens.diariaEstado(window.__galope.state.diaria, window.__galope.hojeDia()).pode)
+        let c = await correio()
+        // 1. a caixa de correio, com o selo porque dá para resgatar (save novo); 44 × 44
+        if (!c || !(await pode()) || !c.selo || c.sr !== ', recompensa pronta para resgatar' || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false') problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com o selo, 44 × 44, fechada)`)
+        // 5. fechado, nenhum cartão da Diária fora do painel
+        if (await pg.locator('#tela .diaria').count()) problems.push(`${label} 5: com o painel fechado há um cartão .diaria na tela`)
+        // 6. o ponto da aba Estábulo segue o pode
+        if ((await h.pontos()) !== 'estabulo') problems.push(`${label} 6: pontos na barra de abas "${await h.pontos()}" (esperado o do Estábulo)`)
+        // 2. o toque abre o painel sobre o cartão, com o cartão grande
+        await pg.locator('#tela .estb-correio').click()
+        const pa = await pg.evaluate(() => {
+          const p = document.querySelector('#tela #estb-diaria[role="dialog"]'), k = document.querySelector('#tela .estb-cartao')
+          if (!p || !k) return null
+          const a = p.getBoundingClientRect(), b = k.getBoundingClientRect()
+          return { cruza: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, alto: a.height, grande: !!p.querySelector('.diaria--grande'), txt: p.textContent.replace(/\s+/g, ' '),
+            exp: document.querySelector('#tela .estb-correio').getAttribute('aria-expanded'), noInfo: !!p.closest('[data-vit-info]') }
+        })
+        if (!pa || !pa.cruza || !(pa.alto > 0) || !pa.grande || !/1 \/ 7/.test(pa.txt) || !pa.txt.includes('60 de Ouro') || !pa.txt.includes('Ver os 7 dias') || !pa.txt.includes('Resgatar') || pa.exp !== 'true') problems.push(`${label} 2: o painel aberto ${JSON.stringify(pa)} (esperado sobre o cartão, com o cartão grande do dia 1 e a caixa com aria-expanded="true")`)
+        // 3. Resgatar: o painel continua aberto, agora com a linha de amanhã; a caixa perde o selo
+        await h.resgata(1, 'pela caixa de correio')
+        const linha = await pg.evaluate(() => { const l = document.querySelector('#tela #estb-diaria .diaria-linha'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : null })
+        if (!linha || !/^Recompensa: (amanhã .+|volte amanhã)$/.test(linha)) problems.push(`${label} 3: depois do resgate o painel diz ${JSON.stringify(linha)} (esperado aberto, com a linha de amanhã)`)
+        c = await correio()
+        if (!c || c.selo || c.sr) problems.push(`${label} 1: depois do resgate a caixa de correio ainda tem o selo ${JSON.stringify(c)}`)
+        if ((await h.pontos()) !== '') problems.push(`${label} 6: depois do resgate, pontos na barra de abas "${await h.pontos()}"`)
+        // 4. os três jeitos de fechar; o foco volta para a caixa de correio
+        // um ponto da cena sem botão em cima (o canvas mesmo é o que está ali)
+        const cena = await pg.evaluate(() => {
+          const cv = document.querySelector('#tela canvas.vit-cena'), r = cv.getBoundingClientRect()
+          for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) if (document.elementFromPoint(x, y) === cv) return { x, y }
+          return null
+        })
+        for (const [como, fecha] of [
+          ['Fechar', () => pg.locator('#estb-diaria [data-acao="diaria-fechar"]').click()],
+          ['Esc', () => pg.keyboard.press('Escape')],
+          ['toque na cena', () => pg.mouse.click(cena.x, cena.y)]]) {
+          if (!(await pg.locator('#estb-diaria').count())) await pg.locator('#tela .estb-correio').click()
+          await fecha()
+          const r = await pg.evaluate(() => ({ aberto: !!document.querySelector('#estb-diaria'), foco: !!(document.activeElement && document.activeElement.classList.contains('estb-correio')),
+            exp: (document.querySelector('#tela .estb-correio') || {}).getAttribute && document.querySelector('#tela .estb-correio').getAttribute('aria-expanded') }))
+          if (r.aberto || !r.foco || r.exp !== 'false') problems.push(`${label} 4: ${como}: ${JSON.stringify(r)} (esperado fechado e o foco na caixa de correio)`)
+        }
+        await checkOverflow(pg, label)
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
+      } finally {
+        await pg.context().close()
+      }
+    }
     // 11b. o teto de cada prêmio: mochila com 99 torrões no dia 2 e 999 Rédeas no dia 7 apagam o botão com o motivo e o
     //      calendário não anda; gastando 1 (o Torrão usado em Brasa, a Rédea pela gaveta), resgata
     for (const [label, o, motivo, id] of [
@@ -3613,6 +3683,7 @@ try {
       try {
         await h.preparar()
         const k = o.diaria.prox + 1
+        if (!(await pg.locator('#tela .estb-correio .estb-selo').count())) problems.push(`${label}: com a mochila cheia a caixa de correio ficou sem o selo (o painel é que explica)`)
         await h.grande(k, PREMIOS_DIARIA[k - 1].txt, 'no teto')
         if (!(await indisp(h.botao()))) problems.push(`${label}: o botão Resgatar não está apagado (aria-disabled)`)
         const m = (await h.botao().getAttribute('data-motivo')) || ''
@@ -3684,6 +3755,7 @@ try {
         await hb.preparar()
         await ha.resgata(1, 'na 1ª aba')
         const depoisA = await ha.marcaDisco()
+        await hb.abre()
         if ((await hb.botao().count()) !== 1) problems.push(`${label}: a 2ª aba já não mostra o Resgatar (o teste não prova nada)`)
         await hb.botao().click()
         await sleep(150)
@@ -3703,6 +3775,7 @@ try {
       const pg = await newPage(browser, VP, label, { ...saveT4({ diaria: { prox: 2, ciclos: 0, ultimo: null } }), forcedColors: 'active' })
       try {
         await pg.waitForSelector('#t-estabulo')
+        await pg.locator('#tela .estb-correio').click()
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         const fc = await pg.evaluate(() => {
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
@@ -3735,6 +3808,7 @@ try {
       }
       try {
         await pg.waitForSelector('#t-estabulo')
+        await pg.locator('#tela .estb-correio').click()
         await parado('cartão grande')
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         await parado('7 dias abertos')
@@ -3908,13 +3982,14 @@ try {
       try {
         await h.preparar()   // o perfil de teste novo (o deslocamento de dias da gaveta fica em 0: o dia é o do relógio)
         if ((await h.hoje()) !== D17) problems.push(`${label}: o dia do jogo é ${await h.hoje()} (esperado ${D17}, o relógio do teste)`)
+        await h.abre()
         await h.botao().click()
         await h.linha(/amanhã 1 Torrão de açúcar/, 'resgatado às 23:58')
         await pg.evaluate(() => { window.__semRecarregar = true })
         await visibilidade(pg, 'hidden')
         await pg.clock.setSystemTime(new Date('2026-11-18T00:01:00-03:00'))
         await visibilidade(pg, 'visible')
-        await pg.waitForFunction(() => !!document.querySelector('#tela .diaria--grande'), null, { timeout: 3000 }).catch(() => problems.push(`${label}: ao voltar à aba no dia seguinte, o cartão não voltou a ser grande`))
+        await pg.waitForFunction(() => !!document.querySelector('#tela .diaria--grande') || !!document.querySelector('#tela .estb-correio .estb-selo'), null, { timeout: 3000 }).catch(() => problems.push(`${label}: ao voltar à aba no dia seguinte, a caixa de correio não ganhou o selo (nem o cartão voltou a ser grande)`))
         await h.grande(2, '1 Torrão de açúcar', 'ao voltar à aba no dia seguinte')
         const onde = await pg.evaluate(() => ({ mesma: window.__semRecarregar === true, tela: window.__galope.ui.screen }))
         if (!onde.mesma || onde.tela !== 'estabulo') problems.push(`${label}: a volta à aba recarregou ou navegou ${JSON.stringify(onde)}`)
