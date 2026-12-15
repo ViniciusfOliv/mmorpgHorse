@@ -51,6 +51,9 @@ node prototype/tools/genes-test.mjs > "$SHOTS_DIR/genes.txt" || { cat "$SHOTS_DI
 tail -n 1 "$SHOTS_DIR/genes.txt"
 # os cavalos sem `genes` (catálogo e saves antigos) desenhados como antes dos genes (pelagem-antigos-referencia.json)
 node prototype/tools/pelagem-antigos.mjs --check
+# os lugares do pasto do Estábulo (spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §6 e §9)
+node prototype/tools/pasto-test.mjs > "$SHOTS_DIR/pasto.txt" || { cat "$SHOTS_DIR/pasto.txt"; exit 1; }
+tail -n 1 "$SHOTS_DIR/pasto.txt"
 node prototype/tools/arte-check.mjs > "$SHOTS_DIR/arte.txt" || { cat "$SHOTS_DIR/arte.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/arte.txt"
 
