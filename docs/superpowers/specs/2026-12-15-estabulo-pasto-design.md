@@ -1,131 +1,176 @@
-# Estábulo em pasto (P1): design
+# Estábulo em pasto (P1) — design
 
-Status: draft, waiting for the builder check and the owner's approval.
-Date: 2026-12-15.
-Previous mockup: `research_notes/Interface fazenda e estábulo/exemplos-3/index.html`, variant P1. This is outside the repo, next to `mmorpgHorse/`.
-Base design: `docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md`.
+Status: aguardando a aprovação do dono. O builder check foi feito em 2026-12-15 e as respostas do dono já estão incorporadas.
+Data: 2026-12-15.
+Maquete escolhida: `research_notes/Interface fazenda e estábulo/exemplos-3/index.html`, variante P1. A pasta fica fora do repositório, ao lado de `mmorpgHorse/`.
+Design de base: `docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md`.
 
-## 1. Why
-The approved Estábulo E1, now in `main`, shows one horse inside a closed stall, with mini portraits on the left and two blocks below the screen: the Diária line and the "Suas montarias" list with "Expandir estábulo".
+## 1. Por quê
+O Estábulo E1 aprovado, que já está na `main`, mostra um cavalo dentro de uma baia fechada. As miniaturas ficam à esquerda e, embaixo da tela, há dois blocos: a linha da Diária e a lista "Suas montarias" com "Expandir estábulo".
 
-The owner (Vinicius) wants the screen to feel like a place where **all of his horses live together**:
-- an open pasture, not a cramped one;
-- each horse shown whole;
-- the selected horse in front, the others behind it.
+O dono (Vinicius) quer que a tela pareça um lugar onde **todos os cavalos dele vivem juntos**:
+- um pasto aberto, não apertado;
+- cada cavalo inteiro;
+- o selecionado na frente e os outros atrás.
 
-He also wants to drop the lower blocks ("não precisamos mais da parte de baixo").
+Ele também quer tirar os blocos de baixo ("não precisamos mais da parte de baixo").
 
-He saw P1 (meadow with the barn in the background) and P2 (open field) and chose **P1** on 2026-12-10. He also said the current phone version "está boa também", so the stall is not a defect. P1 is a deliberate change of direction.
+Ele viu duas maquetes em 2026-12-10, P1 (pasto com o celeiro ao fundo) e P2 (campo aberto), e escolheu a **P1**. Ele também disse que a versão atual do celular "está boa também": a baia não tem defeito, e o pasto é uma mudança de direção escolhida.
 
-## 2. Goals, non-goals, anti-goals
-**Goals**
-- The Estábulo scene becomes the P1 pasture with **all** the player's horses (2 to 5 slots; old saves up to 8).
-- The selected horse stands in front, whole. The others stand behind it in depth. Tapping a horse in the pasture selects it.
-- The screen has no lower blocks. The Diária and slot buying move into the scene as signs.
-- The Estábulo's first screen keeps the E1 rules: ≤ 30 words at 360×780, nothing behind the tab bar, targets ≥ 44 px, contrast as in E1.
+## 2. Metas, não-metas e antimetas
+**Metas**
+- A cena do Estábulo vira o pasto P1 com **todos** os cavalos do jogador: 2 a 5 vagas, e até 8 em saves antigos.
+- O selecionado fica na frente, inteiro, e os outros ficam atrás, em profundidade. Tocar num cavalo do pasto o seleciona.
+- Sem blocos embaixo da tela. A Diária e a compra de vaga viram placas na cena.
+- A primeira tela segue as regras do E1:
+  - no máximo 30 palavras a 360×780;
+  - nada atrás da barra de abas;
+  - alvos de toque com 44 px ou mais;
+  - o mesmo contraste do E1.
 
-**Non-goals**
-- Changing the card, the 5 actions, "Preparar para a corrida" or the happiness face and bar. They stay exactly as they are in `main`.
-- Changing any gameplay rule or price. The slot keeps the price `stableSlotPrices` and the limit `stableSlotsMax` from `data.js`.
-- The Rancho (A4), which is stage 2. Its horses at the fence stay separate from the pasture.
-- New paid art. Everything is drawn by code, like the stall (`baia.js`), unless the owner approves a budget later.
+**Não-metas**
+- Mudar o cartão, as 5 ações, o "Preparar para a corrida" ou o rostinho e a barrinha da felicidade. Eles ficam como estão na `main`.
+- Mudar qualquer regra de jogo ou preço. A vaga segue com `stableSlotPrices` e `stableSlotsMax`, de `data.js`.
+- O Rancho (A4), que é a etapa 2. Os cavalos na cerca do Rancho são outra coisa.
+- Arte paga. Tudo é desenhado por código, como a baia (`baia.js`), salvo se o dono aprovar um orçamento depois.
 
-**Anti-goals** (failure even if it "works")
-- The switch to the Estábulo gets slower than today. It is already about 2× main: 98 vs 50 ms with the machine idle, over the 130 ms ceiling under load.
-- Horses overlapping each other's heads, or cropped by the edges.
-- A busy, cluttered scene with 8 horses.
-- Losing a way to buy a slot or to collect the Diária.
+**Antimetas** (é falha mesmo que "funcione")
+- A troca para o Estábulo ficar mais lenta que hoje. Hoje ela já custa cerca de 2× a da `main`: 98 contra 50 ms com a máquina livre, e acima do teto de 130 ms com a máquina carregada.
+- Cavalos cobrindo a cabeça de outro, ou cortados pela borda.
+- Cena poluída com 8 cavalos.
+- Perder o jeito de comprar vaga ou de resgatar a Diária.
 
-## 3. Constraints
-- **Art guide `docs/arte/guia.md`:** RESURRECT64 palette, the grid, and the E1 exceptions already approved (fine grid for static scenery, one soft light layer, coloured outlines, icons at 2×).
-  - **New exception, approved by the owner on 2026-12-10:** the horse in front is drawn at **1.5×** the normal sprite. It goes into the guide as an exception, written like the others.
-- **Visual rule:** this change goes through study, a review by Fable at high effort, sources and 2 opinions before the final proposal. Fable is back on 2026-12-16.
-- **Frame budget:** the existing guide §9 limits apply, the same ones `baia.js` meets: memory ≤ 16 MB per screen, JS ≤ 2 ms per frame.
-  - The fluidez ceiling for the Estábulo switch (`TETO_FLUIDEZ.estabulo`) stays as it is.
-  - Target: the switch at most as slow as today's E1, preferably faster.
-- **Determinism:** nothing about the pasture changes save, race or seed. The positions of the horses in the pasture are a pure function of the order of `state.mounts` and the selected horse, with no randomness.
-- Build only with `node prototype/build.mjs`; no dependencies; commit on a `feat/...` branch.
+## 3. Restrições
+- **Guia de arte (`docs/arte/guia.md`):** valem a paleta RESURRECT64, a grade e as exceções do E1 já aprovadas: grade fina no cenário parado, uma camada de luz suave, contorno colorido e ícones a 2×.
+  - **Exceção nova, aprovada em 2026-12-10:** o cavalo da frente aparece em **1,5×** (ver o §6). Ela entra no guia escrita como as outras.
+- **Regra visual:** a mudança passa por estudo, revisão do Fable com esforço alto, fontes e 2 opiniões antes da proposta final (ver o §10a). O Fable volta em 2026-12-16.
+- **Orçamento do quadro:** valem os limites do §9 do guia, os mesmos que o `baia.js` cumpre: até 16 MB de memória por tela e até 2 ms de JS por quadro.
+  - O teto da troca de tela, `TETO_FLUIDEZ.estabulo`, não muda.
+  - O alvo é a troca não ficar mais lenta que a do E1 de hoje; de preferência, mais rápida.
+- **Determinismo:** o pasto não mexe em save, corrida nem seed. Os lugares dos cavalos dependem só da ordem de `state.mounts` e das trocas feitas na tela, sem nenhum sorteio.
+- Build só com `node prototype/build.mjs`, sem dependências e com commit num ramo `feat/...`.
 
-## 4. Approaches considered
-| | What | Trade-off | Decision |
+## 4. Abordagens consideradas
+| | O quê | Troca | Decisão |
 |---|---|---|---|
-| P1 | Meadow with a low fence, the barn small in the background, hills and trees | Still reads as "your stable"; loses the lantern's warm light | **chosen** |
-| P2 | Open field with a pond and an ipê tree, no building | The airiest and cheapest, but turns into scenery | discarded |
-| Keep E1 | The current stall | Already approved and in `main`; shows one horse at a time | stays until P1 ships |
+| P1 | Pasto com cerca baixa, o celeiro pequeno ao fundo, morros e árvores | Ainda passa "seu estábulo"; perde o calor do lampião | **escolhida** |
+| P2 | Campo aberto com lago e ipê, sem construção | É a mais arejada e a mais leve, mas vira só cenário | descartada |
+| Manter o E1 | A baia atual | Já aprovada e na `main`; mostra um cavalo por vez | fica até o P1 sair |
 
-## 5. What the owner decided (2026-12-10)
-1. **Pasture P1.** The selected horse stands in front, whole, with a gold ring on the grass and the name plate on a stake. The others stand behind it in depth.
-2. **Front horse at 1.5×.** This is a guide exception.
-3. **Removed:** the "Recompensa…" line (`diariaCartaoHtml`) and the "Suas montarias" block (`montariasHtml`) with "Expandir estábulo".
-4. **Diária:** a small sign or mailbox on the pasture fence. It shows a badge when there is a reward to collect, and tapping it opens the Diária. It stays there until the Rancho exists.
-5. **Buying a slot:** a "+ vaga · 2.000" sign on the fence, with the real price from `precoVaga()`. It appears only when a slot can still be bought. Tapping it runs the existing `expandir` action, same rules, notices and confirmation.
-6. **Order:** felicidade first (done, in `main` as `aaf47a59`), then the pasture.
+## 5. O que o dono decidiu
+1. **Pasto P1 (2026-12-10).** O selecionado fica inteiro na frente, com um anel dourado na grama e a plaquinha com o nome numa estaca. Os outros ficam atrás, em profundidade.
+2. **Cavalo da frente em 1,5× (2026-12-10).** É uma exceção ao guia.
+3. **Saem (2026-12-10):**
+   - a linha "Recompensa…" (`diariaCartaoHtml`);
+   - o bloco "Suas montarias" (`montariasHtml`), com o "Expandir estábulo";
+   - as miniaturas da esquerda (`estb-mini`, `drawEstbMini`).
+4. **Diária (2026-12-10):** vira uma caixa de correio pequena na cerca do pasto. Ela tem um selo quando há prêmio para pegar, e o toque abre a Diária. Fica ali até o Rancho existir. Os estados estão no §9a.
+5. **Comprar vaga (2026-12-10 e 2026-12-15):** uma placa "+ vaga · 2.000" na cerca, com o preço real de `precoVaga()`. Ela aparece só quando ainda existe vaga para comprar (`precoVaga() != null`).
+   - O toque **pede confirmação**, com um painel pequeno: "Comprar 1 vaga por 2.000 de Ouro?", e os botões Comprar e Cancelar.
+   - Comprar roda a ação `expandir` que já existe, com as mesmas regras, o mesmo preço e `gravaGasto`.
+   - Sem Ouro, ou com a reserva do páreo travando, o toque mostra o motivo de hoje ("Falta Ouro…" ou `reservaTxt()`) e não compra.
+   - Hoje o "Expandir" cobra no toque; a confirmação é nova e vale só na placa.
+6. **Ordem (2026-12-10):** primeiro a felicidade, que já está na `main` em `aaf47a59`, depois o pasto.
+7. **Troca de seleção (2026-12-15): os dois cavalos trocam de lugar.**
+   - Tocar num cavalo o traz para a frente, e o que estava na frente vai para o lugar exato dele. Os outros não se mexem: fica fácil achar um cavalo de novo, e só dois cavalos mudam.
+   - O fundo só é assado de novo quando um dos dois está no plano do fundo.
+   - Os lugares iniciais seguem a ordem de `state.mounts`, com o cavalo mostrado na frente.
+   - A troca não muda `state.mounts` nem o save; vale só para a tela. Ao voltar para a aba, a cena recomeça do jeito inicial.
+8. **Marcas na cena (2026-12-15).** Elas substituem o que só existia em "Suas montarias":
+   - uma fitinha "Ativa" sobre o cavalo ativo, mesmo quando ele não é o da frente; o cartão continua mostrando Ativa ou Tornar ativa;
+   - um balãozinho "+" sobre cada cavalo com pontos livres;
+   - a contagem de vagas, como "3/4", na placa de vaga; com o estábulo cheio, uma plaquinha só com "5/5".
 
-## 6. How it looks
-**Phone (360×780), with the scene on top:** the same areas as E1. Scene on top, card + actions + green button below, and everything above the tab bar.
+   Nada disso põe palavras novas na primeira tela, porque são números e ícones. O leitor de tela ouve o texto completo.
+
+## 6. Como fica
+**Celular (360×780).** Tem as mesmas áreas do E1: a cena em cima; o cartão, as ações e o botão verde embaixo; tudo acima da barra de abas.
 ```
 [logo]              [pedras] [ouro] [capacete]
   céu · serra · nuvens
-  ── celeiro pequeno no morro ──      [Diária ✉ •]
-  ═══ cerca baixa ══════ [+ vaga · 2.000] ═══
-     🐴(meio)        🐴(meio)
+  ── celeiro pequeno no morro ──      [✉ Diária •]
+  ═══ cerca baixa ═══ [+ vaga · 2.000 · 3/4] ═══
+     🐴(meio) ⁺        🐴(meio) 🎗Ativa
         🐎  (frente, 1,5×, anel dourado)   [BRASA]
-[ cartão de madeira: nome, sexo, Ativa, estrelas, Nv, elemento, raridade, rosto+barra, Poder, 6 status ]
+[ cartão: nome, sexo, Ativa, estrelas, Nv, elemento, raridade, rosto+barra, Poder, 6 status ]
 [ Treinar ][ Pontos ][ Cruzar ][ Equipar ][ Alimentar ]
 [        Preparar para a corrida        ]
 [ abas ]
 ```
-**PC (1280×800):** the scene in the centre and the card on the right, as in E1.
+**PC (1280×800):** a cena fica no centro e o cartão à direita, como no E1.
 
-**Depth.** There are three planes. The bottom row is drawn as an inline numbered list so the "front" and "middle" labels read correctly; their sizes come from the mockup.
-- **Front:** the selected horse at 1.5×, animated.
-- **Middle:** 1×, animated with little motion (idle).
-- **Back:** 0.5×, drawn still as part of the scenery, lightened by snapping to the palette, with no partial alpha.
+**Profundidade e tamanhos.** São três planos, e "1×" é o cavalo do plano do meio.
+- **Frente:** só o selecionado, em 1,5× o do meio. Ele tem o tamanho do cavalo da baia do E1 no mesmo aparelho (no E1, `kz = 2k`), então cabe em 360×640@2 com a altura de cena do E1.
+- **Meio:** 1×, ou seja 2/3 do da frente. Animado, com pouco movimento (idle).
+- **Fundo:** 0,5×, ou seja 1/3 do da frente. Parado e assado junto do cenário, mais claro por encaixe na paleta, sem alfa parcial.
 
-The order and the slots in each plane are fixed by the horse's index in `state.mounts`, skipping the selected one. With 2–3 horses everyone sits in front or middle; the back plane is used only when needed.
+Nenhum cavalo além do selecionado fica no plano da frente. O meio tem até 4 lugares (2 de cada lado do da frente) e o fundo até 3. Com 2 a 5 cavalos, ninguém vai para o fundo.
 
-**Selection.** Tapping a horse in the pasture selects it, the same as the mini portraits do today. It moves to the front, and the card, placa and `vitAnuncioTxt` change. Keyboard and screen-reader users get an equivalent: a hidden list of horses, or buttons with the same names over the scene, in the same order. This replaces the mini portraits and their hint.
+**Altura da cena:** é a mesma do E1 em cada tamanho, e a função de lugares recebe esse W×H fixo. Com 6 a 8 cavalos, o conteúdo se aperta dentro da cena: o fundo sobe e o céu encurta. A cena nunca empurra o cartão nem os botões.
 
-**Removed:** the left column of mini portraits (`estb-mini`, `drawEstbMini`), the Diária card and the "Suas montarias" block. "Tornar ativa" stays on the card.
+**Seleção.**
+- Tocar num cavalo faz ele trocar de lugar com o da frente (§5.7). O cartão, a plaquinha e o `vitAnuncioTxt` mudam junto.
+- Cada cavalo que não está na frente tem um **botão transparente sobre ele**:
+  - a área de toque tem 44×44 px ou mais e pode passar do desenho; onde duas áreas se cruzam, vence o cavalo mais à frente;
+  - o `aria-label` traz o nome e o estado, por exemplo "Ventania, ativa, 4 pontos livres";
+  - não tem texto visível, então não conta nas 30 palavras.
+- A ordem do Tab vai da frente para o fundo e da esquerda para a direita.
+- A troca usa a mesma entrada curta do E1 (`vit--entra-e/d`) no cavalo que vem para a frente. Com movimento reduzido, a troca é seca.
 
-## 7. Art
-- **Scenery:** drawn by code in the style of `baia.js`, with layers baked once per size (sky, hills, barn, fence, grass) and painted per frame.
-  - Reuse what fits from `baia.js`: the bake per size, the soft light, the life (clouds, birds).
-  - The stall itself goes. Whether `baia.js` becomes `pasto.js` or the stall stays as a separate module is left to the builder (§11).
-- **Region:** the hills come from the Cerrado region layers that the stall already uses (`baiaRegiao`).
-- **Horses:** the game's own sprites (`SP.drawHorse` with their real coats, `comVisuais`), not the recoloured placeholders from the mockup.
-- **New exception (1.5×):** the front horse lands on whole device pixels. The builder chooses how, e.g. drawing it at grade `k*3/2` when `k` is even, or rounding to the nearest integer grade. The guide records the rule.
-- **Signs:** Diária (a mailbox with a badge) and "+ vaga" (a wooden sign) are drawn by code in the palette, with HTML text over them for readability and touch, like the E1 letreiro.
+## 7. Arte
+- **Cenário:** desenhado por código no estilo do `baia.js`, com as camadas assadas uma vez por tamanho (céu, morros, celeiro, cerca, grama) e pintadas a cada quadro.
+  - Do `baia.js`, aproveita o que servir: o assado por tamanho, a luz suave e a vida da cena (nuvens, pássaros).
+  - A baia em si sai.
+- **Região:** os morros vêm das camadas da região do Cerrado que a baia já usa (`baiaRegiao`).
+- **Cavalos:** os sprites do próprio jogo, com as pelagens de verdade (`SP.drawHorse`, `comVisuais`), não as cores trocadas da maquete.
+- **1,5×:** o cavalo da frente cai em pixels inteiros de tela. Como o construtor garante isso fica com ele (§11), e o guia registra a regra.
+- **Placas e marcas:** a caixa de correio da Diária, a placa de vaga, a fitinha "Ativa" e o balãozinho "+" são desenhados por código na paleta. O texto e os números ficam por cima, em HTML, para leitura e toque, como o letreiro do E1.
 
-## 8. Performance
-- Back-plane horses are baked into the static layer and redrawn only when the list of horses or the selected horse changes.
-- At most 1 front horse and up to 4 middle horses are animated per frame.
-- The bake must not land inside the measured tab switch, the same lesson as E1 (warm-up step, `baiaPasso`).
-- Measure with `fluidez.mjs` and the ui-test rulers already used for the stall: per-frame cost, memory, and the switch at CPU 4×. Report next to main and next to E1.
+## 8. Desempenho
+- Os cavalos do fundo ficam assados na camada parada e só são redesenhados quando muda a lista de cavalos ou quando uma troca envolve o fundo.
+- Por quadro, no máximo 1 cavalo da frente e 4 do meio são animados.
+- O assado não pode cair dentro da troca de tela medida; vale a mesma lição do E1 (passo de aquecimento, `baiaPasso`).
+- Medir com o `fluidez.mjs` e com as réguas do ui-test já usadas na baia: custo por quadro, memória e troca de tela com a CPU 4× mais lenta. Relatar ao lado da `main` e do E1.
 
-## 9. Tests (minimum)
-- Pure layout function (positions per plane for 1–8 horses):
-  - no front-horse head overlaps;
-  - every horse is fully inside the scene at 360×780@3, 360×640@2 and 1280×800;
-  - the result is deterministic.
-- ui-test, Estábulo:
-  - tapping a horse in the pasture selects it;
-  - the hidden list or buttons work by keyboard;
-  - the Diária sign has a badge only when `IT.diariaEstado(...).pode`, and the Diária opens;
-  - "+ vaga" appears only when `precoVaga() != null` and runs `expandir`;
-  - ≤ 30 words; nothing behind the bar; the `icones` rule and contrast pass.
-- Regressions:
-  - the old Estábulo ui-test assertions that relied on the mini portraits, the Diária card and "Suas montarias" are rewritten, with no coverage lost: Diária collection, slot purchase and the reservation notice;
-  - official captures `final-02-estabulo` and `final-22-diaria` are re-recorded on purpose.
+## 9. Testes (mínimo)
+- **Função pura de lugares, de 1 a 8 cavalos:**
+  - nenhum cavalo cobre a cabeça do da frente;
+  - todos ficam inteiros dentro da cena em 360×780@3, 360×640@2 e 1280×800;
+  - o resultado é determinístico;
+  - uma troca muda só os dois cavalos envolvidos.
+- **ui-test do Estábulo:**
+  - tocar num cavalo o seleciona e troca só dois lugares;
+  - os botões funcionam pelo teclado e pelo leitor de tela;
+  - a Diária tem selo só quando dá para resgatar, e o painel abre e resgata;
+  - a placa de vaga aparece só quando `precoVaga() != null`, confirma antes de comprar, e Cancelar não gasta nada;
+  - sem Ouro, a placa mostra o motivo;
+  - a fitinha "Ativa", o "+" e o "3/4" estão certos;
+  - no máximo 30 palavras, nada atrás da barra, e a regra dos `icones` e o contraste passam.
+- **Regressões:**
+  - as conferências antigas que dependiam das miniaturas, do cartão da Diária e de "Suas montarias" são reescritas sem perder cobertura: resgate da Diária, compra de vaga e aviso de reserva;
+  - as capturas oficiais `final-02-estabulo` e `final-22-diaria` são regravadas de propósito.
 
-## 10. Minor calls I made (owner, please check)
-- **The mini portraits go.** The pasture does their job.
-- **The Diária is a mailbox on the right side of the fence**, as in the Rancho A4 design ("caixa de correio Diária"), so both scenes match.
-- **Tapping the Diária** opens the same content as today's large card, as a panel over the card area. It closes by tapping outside it or with Esc.
-- **"+ vaga" on a full stable:** with 5/5, or legacy 6–8, the sign doesn't appear. The rule ("Expandir" doesn't show when it can't buy) is the same as today.
-- **Phone with 6–8 horses:** the sky gets shorter, as in the mockup.
+## 9a. Diária (estados)
+- A placa da Diária está sempre na cerca.
+- O **selo** aparece só quando dá para resgatar (`IT.diariaEstado(...).pode`). Isso vale também com a mochila cheia; nesse caso o painel explica, como hoje.
+- O toque abre um painel sobre a área do cartão:
+  - com prêmio, o mesmo conteúdo do cartão grande de hoje: dia n/7, o prêmio, "Ver os 7 dias", Resgatar e o motivo de mochila cheia;
+  - sem prêmio, a linha de hoje: "Recompensa: amanhã X" ou "volte amanhã".
+- Depois de Resgatar, o painel continua aberto e mostra a linha de amanhã.
+- O painel fecha com Fechar, com toque fora ou com Esc, e o foco volta para a placa.
+- O painel aberto não conta nas 30 palavras da primeira tela, porque é o jogador quem o abre, como o painel da comida.
 
-## 11. Left to the builder
-- Whether `baia.js` becomes `pasto.js` or the two coexist. If the stall goes, decide about its tests, and about the embedded image `telas/estabulo`, which E1 already flagged as unused.
-- The exact positions and spacing of each plane, within §9.
-- How to land the 1.5× horse on whole pixels.
+## 10. Decisões menores minhas (dono, confira)
+- A caixa de correio da Diária fica do lado direito da cerca, como no design do Rancho A4 ("caixa de correio Diária"), para as duas cenas combinarem.
+- Com o estábulo cheio (5/5, ou 6 a 8 em saves antigos), a placa "+ vaga" some e fica só a plaquinha "5/5". É a mesma regra de hoje: o "Expandir" não aparece quando não dá para comprar.
+
+## 10a. Ordem do trabalho e revisão visual
+1. Protótipo no ramo: cena, lugares, marcas e placas funcionando, ainda sem capturas oficiais.
+2. Revisão do protótipo pelo Fable com esforço alto, mais 2 opiniões (regra visual), com as medições do §8.
+3. Ajustes, lugares e tamanhos travados, e a exceção escrita no guia.
+4. Testes finais, capturas oficiais regravadas de propósito, `check.sh` e memória.
+
+## 11. Deixado para o construtor
+- **Destino do `baia.js`:** virar `pasto.js` ou conviver com ele. Se a baia sair, decidir também sobre os testes dela e sobre a imagem embutida `telas/estabulo`, que o E1 já apontou como sem uso.
+- **Posições:** os lugares e o espaçamento exatos de cada plano, dentro do §9.
+- **Pixels inteiros:** como fazer o cavalo da frente cair em pixels inteiros de tela em todos os tamanhos.
