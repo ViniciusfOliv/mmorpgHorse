@@ -49,7 +49,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-baia', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -14703,6 +14703,95 @@ try {
     } catch (e) {
       problems.push(`${label} 360x780@3 reduzido: ` + e.message)
     } finally { await pr.context().close() }
+  }
+  // Estábulo em pasto (plano docs/superpowers/plans/2026-12-15-estabulo-pasto.md, Task 2): o desenho do pasto (pasto.js),
+  // as camadas assadas (paleta, alfa 0/255, memória, cache), a geometria das placas, os cavalos do fundo assados, o mural
+  // das insígnias no celeiro (G3) e a cena parada determinística
+  if (quer('estabulo-pasto')) {
+    const label = 'estabulo-pasto'
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-teste.html', deviceScaleFactor: 2 })
+    try {
+      const r = await pg.evaluate((PAL) => {
+        const Pasto = window.Pasto
+        if (typeof Pasto !== 'object' || !Pasto || typeof Pasto.assa !== 'function') return { falta: true }
+        const pal = new Set(PAL.map((h) => parseInt(h, 16)))
+        const dados = (cv) => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+        const parada = (cv) => {
+          const d = dados(cv); let alfa = 0, fora = 0, opacos = 0
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] !== 0 && d[i + 3] !== 255) alfa++
+            if (d[i + 3] === 255) { opacos++; if (!pal.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) fora++ }
+          }
+          return { alfa, fora, opacos }
+        }
+        const out = { grade: [4, 3, 2, 1].map((s) => Pasto.grade(s)), luzCavalo: Pasto.LUZ_CAVALO, veu: Pasto.VEU_FUNDO,
+          tintasFora: (Pasto.LUZ_TINTAS || []).filter((h) => !pal.has(parseInt(h.replace('#', ''), 16))), nTintas: (Pasto.LUZ_TINTAS || []).length, casos: [] }
+        const W = 270, H = 288, k = 4
+        // um cavalo de mentira (bloco de cor) para o assaFundo: pinta a caixa do lugar com uma cor fora da paleta
+        const bloco = (c, l) => { c.fillStyle = '#123456'; c.fillRect(l.caixa.x * k, l.caixa.y * k, l.caixa.w * k, l.caixa.h * k) }
+        for (const g of [1, 2]) for (const cheio of [false, true]) {
+          const P = Pasto.assa({ W, H, g, cheio })
+          const o = { g, cheio, dims: {}, camadas: {} }
+          for (const n of ['ceu', 'nuvens', 'fundo', 'luz']) o.dims[n] = P[n] ? [P[n].width, P[n].height] : null
+          for (const n of ['ceu', 'nuvens', 'fundo']) o.camadas[n] = parada(P[n])
+          // 3. memória: as camadas da cena + a maior tela do fundo (8 cavalos, k = 4)
+          const L8 = Pasto.lugares({ W, H, k, n: 8 }), F8 = Pasto.assaFundo(P, L8, k, bloco)
+          o.bytes = ['ceu', 'nuvens', 'fundo', 'luz', 'anel'].reduce((s, n) => s + (P[n] ? P[n].width * P[n].height * 4 : 0), 0) + (F8 ? F8.cv.width * F8.cv.height * 4 : 0)
+          // 5. geo
+          o.geo = P.geo
+          // 6. o fundo assado: alfa 0/255 e paleta; sem cavalo no fundo, null
+          o.fundo8 = F8 ? parada(F8.cv) : null
+          o.fundo5 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 5 }), k, bloco)
+          out.casos.push(o)
+        }
+        // 4. cache: no máximo 2 guardados; os mesmos argumentos devolvem o mesmo objeto
+        const A = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false })
+        out.mesmo = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false }) === A
+        Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false })
+        out.guardados = Pasto.guardados()
+        // G3: o mural das insígnias na parede do celeiro: outra chave de cache e outros pixels (só no celeiro)
+        const M0 = Pasto.assa({ W, H, g: 2, cheio: false, mural: [false, false, false] })
+        const M1 = Pasto.assa({ W, H, g: 2, cheio: false, mural: [true, false, true] })
+        out.mural = { outro: M0 !== M1, m0: M0.mural, m1: M1.mural, difere: M0.fundo.toDataURL() !== M1.fundo.toDataURL() }
+        // 7. a cena parada: dois quadros iguais; viva, a faixa do céu muda entre t = 1 e t = 2
+        const P = Pasto.assa({ W, H, g: 2, cheio: false }), L = Pasto.lugares({ W, H, k, n: 3 })
+        const quadro = (t, parado) => { const c = document.createElement('canvas'); c.width = W * k; c.height = H * k; Pasto.cena(c.getContext('2d'), P, t, { k, parado, L, cavalos (c2) { bloco(c2, L.lugares[0]) } }); return c }
+        out.parado = quadro(1, true).toDataURL() === quadro(9, true).toDataURL()
+        const ceu = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, P.geo.hc * k).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0; return h }
+        out.vivo = ceu(quadro(1, false)) !== ceu(quadro(2, false))
+        return out
+      }, RESURRECT64)
+      if (r.falta) problems.push(`${label}: window.Pasto.assa não existe`)
+      else {
+        notes[label] = { bytes: Object.fromEntries(r.casos.map((o) => [`g${o.g}${o.cheio ? '-cheio' : ''}`, +(o.bytes / 1048576).toFixed(2)])) }
+        if (r.grade.join() !== '2,1,2,1') problems.push(`${label} 1: Pasto.grade(4, 3, 2, 1) deu ${r.grade.join(', ')} (esperado 2, 1, 2, 1)`)
+        if (r.luzCavalo !== 0.4) problems.push(`${label} 1: Pasto.LUZ_CAVALO = ${r.luzCavalo} (esperado 0.4)`)
+        if (r.veu !== 0.24) problems.push(`${label} 1: Pasto.VEU_FUNDO = ${r.veu} (esperado 0.24)`)
+        if (!r.nTintas || r.tintasFora.length) problems.push(`${label} 1: tintas da luz fora da Resurrect 64: ${r.tintasFora.join(' ') || '(nenhuma tinta)'}`)
+        for (const o of r.casos) {
+          const tag = `${label} g=${o.g}${o.cheio ? ' cheio' : ''}`
+          for (const [n, d] of Object.entries(o.dims)) {
+            if (n === 'nuvens') continue
+            const e = n === 'ceu' || n === 'luz' ? 1 : o.g, h = n === 'ceu' ? o.geo.hc : 288
+            if (!d || d[0] !== 270 * e || d[1] !== h * e) problems.push(`${tag} 2: a camada ${n} com ${d ? d.join('x') : 'nada'} (esperado ${270 * e}x${h * e})`)
+          }
+          for (const [n, c] of Object.entries(o.camadas)) if (c.alfa || c.fora) problems.push(`${tag} 2: a camada ${n} com ${c.alfa} pixel(s) de alfa parcial e ${c.fora} fora da paleta`)
+          if (o.bytes > 16 * 1048576) problems.push(`${tag} 3: ${(o.bytes / 1048576).toFixed(1)} MB de imagem (teto 16 MB)`)
+          const dentro = (p) => Array.isArray(p) && p[0] >= 0 && p[0] <= 270 && p[1] >= 0 && p[1] <= 288
+          for (const n of ['plaquinha', 'correio', 'vaga']) if (!dentro(o.geo[n])) problems.push(`${tag} 5: geo.${n} ${JSON.stringify(o.geo[n])} fora da cena`)
+          if (!(o.geo.correio && o.geo.correio[0] > 135)) problems.push(`${tag} 5: a caixa de correio em x ${o.geo.correio && o.geo.correio[0]} (esperado do lado direito da cerca, spec §10)`)
+          if (!o.fundo8 || o.fundo8.alfa || o.fundo8.fora || !o.fundo8.opacos) problems.push(`${tag} 6: os cavalos do fundo assados ${JSON.stringify(o.fundo8)} (esperado alfa 0/255 e só paleta)`)
+          if (o.fundo5 !== null) problems.push(`${tag} 6: com 5 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
+        }
+        if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
+        if (!(r.guardados <= 2)) problems.push(`${label} 4: ${r.guardados} cenas no cache (teto 2)`)
+        if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
+        if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
+        if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)
+      }
+    } catch (e) {
+      problems.push(`${label}: ` + e.message)
+    } finally { await pg.context().close() }
   }
   // Estábulo E1 (plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 5): os 5 botões de ação debaixo do cartão
   // (Treinar, Pontos, Cruzar, Equipar, Alimentar; o Alimentar só ganha estado e ação na Task 6) e o "Preparar para a

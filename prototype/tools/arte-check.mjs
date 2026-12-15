@@ -41,7 +41,9 @@ console.log(`\n${n} camadas de arte conferidas`);
 // baia.js (Estábulo E1, 2026-12-09; exceção E1 do guia §3): 15 nos degradês que o pixeliza achata (os helpers grad, gradR
 // e rgba e as paradas da parede, da palha, da empena, da porteira e do chão) e 2 no desenho da camada de luz por quadro
 // (o tremor do lampião e os 40% do cavalo). A camada de luz em si é montada pixel a pixel, sem nenhuma destas fontes.
-const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'baia.js': 17 };
+// pasto.js (Estábulo em pasto, 2026-12-15; a mesma exceção E1): 5 nos degradês e manchas que o pixeliza achata (os helpers
+// grad e rgba, a parede do celeiro, o véu do celeiro e as manchas de capim) e 1 no desenho por quadro (os 40% da luz no cavalo).
+const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'baia.js': 17, 'pasto.js': 6 };
 const FONTES_ALFA = [
   /\b(rgba|hsla)\(\s*[^)]*?,\s*0?\.\d+\s*\)/g,
   /['"](rgba|hsla)\(['"]\s*\+/g,
