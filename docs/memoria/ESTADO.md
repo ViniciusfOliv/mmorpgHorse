@@ -11,9 +11,12 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V1 a V7 estão na
   `main`, junto com a arte mais rica, as pelagens, a foto de chegada, o Estábulo E1 e a felicidade.
 - Em curso: o Estábulo em pasto (P1). Fila da Fase 2: entrada do jogo, V8 (som) e V9 (tutorial).
-- Organização do Claude Code: os blocos A (travas) e B (CLAUDE.md enxuto) estão na `main`, o C (memória única) está
-  no ramo `chore/memoria-unica` e o D (skills `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) vem
-  depois.
+- Organização do Claude Code: os blocos A (travas), B (CLAUDE.md enxuto) e C (memória única) estão na `main` e no
+  GitHub. O D (skills `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) está no ramo
+  `chore/skills-projeto`, sem push.
+- CI da `main` verde em `091fb3d5` (2026-12-16), depois de dois consertos: o cartão compacto do Estábulo estourava a
+  360 px no Linux (a barra de XP agora encolhe) e o prazo das esperas do `ui-test` agora segue `UI_REGUA_FATOR`
+  (60 s no CI).
 
 ## Ramos abertos
 - `feat/estabulo-pasto` (13 commits à frente da `main`). Spec: `docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md`.
@@ -31,7 +34,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
     9 linhas, o `icones` com 4), as alturas, as duas capturas, o `check.sh` e a memória.
   - Atenção no merge: o ramo leva 3 commits de guia e travas que entraram na `main` com outro hash (`24d5effe`,
     `39935226`, `f4eaaf58` = `687d410f`, `c0912b01`, `bcc02817`). Tire-os num rebase antes de integrar.
-- `chore/memoria-unica`: este bloco C, sem push.
+- `chore/skills-projeto`: o bloco D (skills e `REVIEW.md`), sem push.
 - Os outros 46 ramos locais já estão na `main` (0 commits à frente). Apagá-los é decisão do Vinicius.
 - Fora do git: `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste) estão sem commit. Falta
   decidir se entram.
@@ -51,10 +54,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
 5. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
 6. V9, o tutorial.
-7. Bloco D do Claude Code (as skills e o `REVIEW.md`).
+7. Integrar o bloco D (`chore/skills-projeto`) depois do sim do Vinicius.
 
 ## Pendências do Vinicius
-- Sim para o merge e o envio de cada ramo pronto (hoje, o `chore/memoria-unica`).
+- Sim para o merge e o envio de cada ramo pronto (hoje, o `chore/skills-projeto`).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

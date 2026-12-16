@@ -74,6 +74,8 @@ Guia completo (subagentes, MCP, permissões, tokens): `docs/guia-ferramentas.md`
 - Geração paga (PixelLab, Canva, ElevenLabs) só com confirmação explícita antes; detalhes em `.claude/rules/arte.md`.
 - Artefato do claude.ai (onde o Vinicius joga): publicar `prototype/dist/jogo.html`; para o DEV, publicar
   `prototype/dist/jogo-dev.html` como outro artefato (o artefato não repassa `?dev=1`).
+- Skills em `.claude/skills/`: `/revisao-visual` (toda mudança visual), `/publicar-jogo` e `/fechar-ticket`.
+  O `/code-review` segue o `REVIEW.md`.
 
 ## 8. Regras de design que não podem quebrar
 - Ouro nunca é vendido, nem por dinheiro nem por Gemas. Vantagem paga (VIP, Gemas) só as da spec da loja, cada uma
