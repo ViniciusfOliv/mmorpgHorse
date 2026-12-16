@@ -279,6 +279,41 @@ const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-c
 // desenho de todos os retratos espera os adiados acabarem
 const retratosProntos = (page) => page.waitForFunction(() => ![...document.querySelectorAll('#tela canvas.retrato')].some((c) => c.__adiado), null, { timeout: 5000 }).catch(() => {})
 
+// Espera a pista (#pista) e, se ela não aparecer, imprime no log o que a tela mostrava (ui.screen, o h1 ativo, os botões,
+// o aviso, a sala e os cliques registrados por registraCliques) e grava uma captura em SHOTS: no CI o log é o que fica.
+async function esperaPista(page, label, opts) {
+  try {
+    return await page.waitForSelector('#pista', opts)
+  } catch (e) {
+    const diag = await page.evaluate(() => {
+      const g = window.__galope || {}, ui = g.ui || {}, st = g.state, L = ui.lobby
+      const h1 = document.querySelector('#tela h1[id]')
+      return {
+        screen: ui.screen, h1: h1 && h1.id, titulo: h1 && h1.textContent.trim().slice(0, 80), notice: ui.notice || null,
+        botoes: [...document.querySelectorAll('#tela button')].slice(0, 20).map((b) => (b.getAttribute('data-acao') || '') + ':' + b.textContent.trim().slice(0, 30) + (b.disabled || b.getAttribute('aria-disabled') === 'true' ? '(off)' : '')),
+        lobby: L ? { counter: L.counter, sim: !!L.sim, training: !!L.training, fee: L.fee } : null,
+        result: ui.result ? { place: ui.result.place } : null,
+        state: st ? { gold: st.gold, pending: !!st.pending, races: st.races } : null,
+        cliques: window.__cliques || null, visivel: document.visibilityState, foco: document.hasFocus()
+      }
+    }).catch((e2) => ({ erroAoLer: String(e2 && e2.message) }))
+    const arq = join(SHOTS, 'diag-' + label + '-sem-pista.png')
+    await page.screenshot({ path: arq }).catch(() => {})
+    console.error(`ui-test: [${label}] #pista não apareceu (${e.message.split('\n')[0]}); tela: ${JSON.stringify(diag)}; captura: ${arq}`)
+    problems.push(`[${label}] #pista não apareceu: ${JSON.stringify(diag)}`)
+    throw e
+  }
+}
+// registra cada clique na tela (fase de captura, antes do jogo): a tela em que caiu e o data-acao do alvo; vai para o
+// diagnóstico do esperaPista
+const registraCliques = (page) => page.evaluate(() => {
+  window.__cliques = []
+  document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-acao]') : null
+    window.__cliques.push({ t: Math.round(performance.now()), tela: window.__galope.ui.screen, acao: b ? b.getAttribute('data-acao') : null, x: ev.clientX, y: ev.clientY })
+  }, true)
+})
+
 async function checkOverflow(page, label) {
   const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
   if (o.sw > o.cw) problems.push(`[${label}] rolagem horizontal: scrollWidth ${o.sw} > ${o.cw}`)
@@ -15754,8 +15789,24 @@ try {
     })
     obs.observe(tela, { subtree: true, childList: true, characterData: true })
   })
-  await page.getByRole('button', { name: /^Largar/ }).dblclick()
-  await page.waitForSelector('#pista')
+  // toque duplo no "Largar!": o 2º toque cai no "Pular" da corrida que abriu e não pode pular (guarda PULAR_GUARDA_MS do
+  // game.js). O toque vai no lado direito do botão, que fica sobre o "Pular", e a CPU fica 6× mais lenta durante ele: a
+  // abertura da corrida passa de 1 s e o 2º toque espera na fila, como no CI (#32–#35, quando o toque no meio do botão
+  // caiu no "Pular" do Linux, 2 px mais largo) e num celular lento
+  await registraCliques(page)
+  const largarBtn = page.getByRole('button', { name: /^Largar/ })
+  const largarCaixa = await largarBtn.boundingBox()
+  const cdpFluxo = await page.context().newCDPSession(page)
+  await cdpFluxo.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+  try {
+    await largarBtn.dblclick({ position: { x: largarCaixa.width - 24, y: largarCaixa.height / 2 } })
+  } finally {
+    await cdpFluxo.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  }
+  await esperaPista(page, 'fluxo')
+  notes.fluxoCliques = await page.evaluate(() => window.__cliques)
+  const clique2 = notes.fluxoCliques[1]
+  if (!clique2 || clique2.tela !== 'corrida' || clique2.acao !== 'pular') problems.push('fluxo: o 2º toque do Largar não caiu no Pular da corrida (o teste não confere mais a guarda): ' + JSON.stringify(notes.fluxoCliques))
   await startCamMonitor(page)
   const shot = await pickShotTime(page)
   notes.shot = shot

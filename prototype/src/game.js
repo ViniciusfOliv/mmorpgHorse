@@ -1412,9 +1412,17 @@
   // corrida ficou mais baixa e o "Pular" passou a ficar onde estava o "Largar!"). Um clique que é o 2º de um toque duplo
   // (event.detail ≥ 2) até PULAR_GUARDA_MS depois de a corrida abrir não pula; um toque de propósito no "Pular", por mais
   // rápido que seja, é um clique simples (detail 1) e vale, como o teclado (detail 0).
-  var PULAR_GUARDA_MS = 1000, corridaDesde = 0;
+  // A guarda conta da hora em que o toque aconteceu (event.timeStamp) até a tela da corrida ficar desenhada (fim do go),
+  // não da hora em que o clique é tratado: num aparelho lento a abertura da corrida (a simulação, o desenho e o 1º quadro)
+  // passa de 1 s, e o 2º toque, que esperou na fila, chegava com mais de PULAR_GUARDA_MS e pulava a corrida (CI #32–#35).
+  var PULAR_GUARDA_MS = 1000, corridaDesde = -Infinity;
+  // a hora do toque, na base do performance.now(); navegador antigo com timeStamp em ms desde 1970 (ou sem) usa o agora
+  function horaDoToque(e) {
+    var agora = performance.now(), t = e && e.timeStamp;
+    return typeof t === 'number' && t > 0 && t <= agora + 1000 ? t : agora;
+  }
   function go(screen) {
-    if (screen === 'corrida' && ui.screen !== 'corrida') corridaDesde = Date.now();
+    var abreCorrida = screen === 'corrida' && ui.screen !== 'corrida';
     if (saveBloqueado) screen = 'bloqueio';   // a tela de bloqueio não tem saída (só o Recarregar)
     // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Estábulo); sem corrida, a aba
     // Correr (não acontece: só garante que a tela de corrida e o cartão nunca são desenhados vazios)
@@ -1465,6 +1473,7 @@
     ui.screen = screen;
     if (appEl) appEl.classList.toggle('app--corrida', screen === 'corrida');
     render();
+    if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
     var h = telaEl.querySelector('[data-foco]');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e2) { h.focus(); } }
@@ -9848,7 +9857,7 @@
       }
       case 'pular':
         if (ui.afk && ui.afk.ver) { afkSai(); break; }   // treino AFK: "Voltar ao treino" (o tempo do treino é o do relógio, não se pula)
-        if (e.detail >= 2 && Date.now() - corridaDesde < PULAR_GUARDA_MS) break;   // o 2º toque do "Largar!" (ver PULAR_GUARDA_MS)
+        if (e.detail >= 2 && horaDoToque(e) - corridaDesde < PULAR_GUARDA_MS) break;   // o 2º toque do "Largar!" (ver PULAR_GUARDA_MS)
         if (raceView) raceView.skip(); else corridaAtual().fim();
         break;
       case 'denovo':
