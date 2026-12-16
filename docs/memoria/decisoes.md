@@ -1632,3 +1632,8 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   os pontos de controle (o Claude conduz, o Vinicius confirma plano, push, merge, gasto e regra) e o ritmo de testes
   (rápidos na iteração, `check.sh` no fim do ticket); tabela completa de comandos em `docs/comandos.md`; regras de arte
   em `.claude/rules/arte.md` (carrega por `paths:`); §8 compactado sem mudar o sentido.
+- 2026-12-16 · Pasto, perguntas da revisão do Fable (Vinicius: "Sim, todas"): P1 volta aos tamanhos da maquete (frente
+  25% menor, até 2 no meio, o resto pequeno ao fundo; muda a spec §6); P2 a 360×640@2 a frente fica 1,33× o meio; P3 a
+  imagem `telas/estabulo` sai num commit próprio; P4 o botão verde diz "Preparar com <ativa>" quando outro cavalo está
+  na frente; P5 as capturas oficiais são regravadas de uma vez no fim do pasto. Correções da tarefa 8 no `progress.md`
+  do pasto e resumo no ESTADO.md.
