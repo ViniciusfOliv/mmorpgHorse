@@ -22,14 +22,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - `feat/estabulo-pasto` (13 commits à frente da `main`). Spec: `docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md`.
   Plano: `docs/superpowers/plans/2026-12-15-estabulo-pasto.md`. Registro das tarefas:
   `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md`.
-  - Feitas as tarefas 1 a 6 (até `4a47975a`). Parou na tarefa 7, que é a revisão do Fable no esforço alto com 2
-    opiniões. Ela espera a cota do Fable, que volta em 2026-12-16 às 7h. As capturas do protótipo estão no scratchpad
-    (`pasto/`).
-  - Os revisores decidem G1 a G8, listados na tarefa 7 do plano. O G3, o mural no celeiro, já foi aprovado pelo
-    Vinicius.
-  - Achado aberto G10: com 8 cavalos e a CPU 4× mais lenta, o aquecimento passa de 30 s (timeout em 5 de 6 rodadas
-    do `fluidez`; no E1 leva de 9 a 11 s). A troca de aba, quando roda, é mais rápida que a do E1 (114 contra 151–173 ms).
-    Uma poda tentada (tirar o vão U dos passos 1 e 3) não entrou no ramo.
+  - Feitas as tarefas 1 a 7 (código até `4a47975a`; a 7 é a revisão do Fable, resumida no passo 1 abaixo).
   - Depois vêm as tarefas 8 a 10: aplicar a revisão, as regressões herdadas (`itens-diaria-altura`, o `celular` com
     9 linhas, o `icones` com 4), as alturas, as duas capturas, o `check.sh` e a memória.
   - Atenção no merge: o ramo leva 3 commits de guia e travas que entraram na `main` com outro hash (`24d5effe`,
@@ -39,13 +32,15 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   decidir se entram.
 
 ## Próximos passos, em ordem
-1. Revisão do Fable, a partir de 2026-12-16 às 7h, no esforço alto:
-   - a tarefa 7 do pasto (G1 a G8 e o G10);
-   - a revisão extra do `feat/rancho-estabulo` (`2777c91..97d4e154`, já na `main`);
-   - a felicidade (rostinho e barrinha, já na `main`);
-   - o custo da troca para o Estábulo, cerca de 2× a da `main` (98 contra 50 ms com a máquina livre; 143–156 contra
-     o teto de 130 com carga);
-   - os achados menores no ledger `.superpowers/sdd/2026-12-09-estabulo-e1/progress.md`.
+1. Revisão do Fable feita em 2026-12-16 (veredito completo no `progress.md` do pasto, fora do git):
+   - O pasto segue, com correções antes da `main`. Aceitos: G1, G5, G6, G7. Corrigir: G2, G3 (contraste) e G10.
+   - Erro achado: com 6+ cavalos, os do fundo ficam com o desenho antigo (a chave do assado não vê os moldes).
+   - Também corrigir: profundidade, placas sobre cavalos, marcas, capim num canto só, véu, anel e painéis.
+   - G10: o trabalho é o mesmo (~2 s); cresce a espera por folga, por causa dos cavalos animados.
+   - Troca para o Estábulo (máquina ocupada): pasto 122 ms, `main` 182, antes do E1 84. Remedir com ela livre.
+   - Rancho aceito. Felicidade aceita, menos a boca do "Contente". Triagem dos menores do E1 no registro.
+   - Esperam o Vinicius: tamanhos da maquete (G4/G9), 1,33× a 360×640, `telas/estabulo` (G8), o texto do
+     Preparar quando a ativa não está na frente e regravar as capturas oficiais.
 2. As tarefas 8 a 10 do pasto, o `check.sh` e o pedido de merge e envio.
 3. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
@@ -67,7 +62,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Decisões que sobraram do E1:
   - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
   - remover a imagem embutida `telas/estabulo`, sem uso (G8);
-  - a arte definitiva e a cor do halo;
+  - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
 - Ritmo de testes, propostas ainda não aprovadas:
   - (3) o `ui-test` regravar só as capturas dos blocos do `UI_SO`;
