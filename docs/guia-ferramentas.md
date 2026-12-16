@@ -30,6 +30,16 @@ Code mudam: na dúvida, vale a documentação oficial (https://code.claude.com/d
   (que está no `.gitignore`).
 - Os comandos frequentes e seguros estão liberados em `.claude/settings.json`; ajustes pessoais vão
   em `.claude/settings.local.json` (fora do Git).
+- Travas (valem em qualquer modo, inclusive o automático; só carregam com a sessão aberta **nesta pasta**, com a
+  pasta marcada como confiável):
+  - projeto (`.claude/settings.json`): qualquer comando com `--gerar` (geração paga) pede confirmação; editar
+    `prototype/dist/` é negado (regenerar com o build).
+  - usuário (`~/.claude/settings.json`, todos os projetos): `git push`, `git merge`, `gh pr merge`, `git reset --hard`,
+    `git clean`, `git branch -D` e `rm -r` pedem confirmação; push forçado e leitura de `.env`, `.pem`, `.keystore` e
+    `.jks` são negados.
+- Hook `Stop` (`scripts/hooks/stop-check.mjs`): se houver mudança não commitada em `prototype/src/` ou no
+  `build.mjs`, roda o build e o `sim-test` (~9 s) antes de o Claude encerrar o turno; se falhar, devolve o erro
+  uma vez. Não substitui o `check.sh` do fim do ticket.
 - Pedem confirmação: apagar arquivos, `git push --force`, ações fora da pasta do projeto e tudo que
   gaste créditos.
 

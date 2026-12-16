@@ -4,6 +4,16 @@
       "Bash(./scripts/check.sh)",
       "Bash(node prototype/build.mjs)",
       "Bash(node prototype/tools/sim-test.js)",
+      "Bash(node prototype/tools/afk-test.js)",
+      "Bash(node prototype/tools/fx-test.js)",
+      "Bash(node prototype/tools/mapa-test.js)",
+      "Bash(node prototype/tools/moldes-test.mjs)",
+      "Bash(node prototype/tools/sala-test.mjs)",
+      "Bash(node prototype/tools/wiki-test.mjs)",
+      "Bash(node prototype/tools/corrida-referencia.mjs --check)",
+      "Bash(node prototype/tools/conta-referencia.mjs --check)",
+      "Bash(node prototype/tools/save-referencia.mjs --check)",
+      "Bash(node prototype/tools/sala-referencia.mjs --check)",
       "Bash(node prototype/tools/balance.js:*)",
       "Bash(node prototype/tools/ui-test.mjs)",
       "Bash(git status:*)",
@@ -11,9 +21,27 @@
       "Bash(git log:*)",
       "Bash(git show:*)"
     ],
+    "ask": [
+      "Bash(*--gerar*)",
+      "PowerShell(*--gerar*)"
+    ],
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(./.env.*)",
+      "Edit(./prototype/dist/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/stop-check.mjs\"",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }
