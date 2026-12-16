@@ -1992,6 +1992,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-ativar.btn { min-height: 48px; margin-block: 0; padding-block: 0; }
   /* a linha do nível numa linha só, também com "Lendário" e Poder de 5 algarismos (a barra de XP é o que encolhe) */
   .estb-cartao-meta { flex-wrap: nowrap; column-gap: 4px; margin-bottom: 0; }
+  /* com a felicidade na linha, a 360 px ela já passava 7 px do espaço com a barra no mínimo de 24 px (e, no Linux do CI,
+     estourava o cartão): no compacto a barra encolhe até sumir antes de a linha sair do cartão */
+  .estb-xp { min-width: 0; }
   /* os 6 status em 3 colunas de 2 (uma cor por coluna: vel/acel, man/forca, est/garra) */
   .estb-barras { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); grid-auto-flow: column;
     gap: 2px 8px; padding: 4px 6px; }
