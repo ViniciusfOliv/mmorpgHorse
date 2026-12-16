@@ -3,6 +3,18 @@
 Formato: **decisão** — motivo. A mais nova fica no topo. O detalhe de cada frente está na spec dela
 (`docs/superpowers/specs/`) e o design no `docs/GDD.md`; aqui fica o *quando* e o *porquê*.
 
+## Índice das decisões que ainda regem o jogo
+Os números são linhas deste arquivo. As seções `##` logo abaixo vão de 2026-11-26 para trás. A partir de 2026-11-25
+(fluidez), as decisões estão em lista no fim do arquivo, da mais velha para a mais nova.
+- D1 a D9, decididas uma a uma pelo Vinicius: linha 89. Implementações: D1 vagas 44, D2 preparação 59,
+  D3 e D5 37, D4 ginásios 68, D6 ramos 18, D7 CI 1539, D8 Sorte 51, D9 salas 82.
+- D11, tamanho do `jogo.html` e `dist/` no git até o empacotamento do Play: 1551.
+- Fase 2 (V1 a V9): plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V2 a V7: 1552 a 1560.
+- Grade 2 das corridas: 1561. Treino AFK fechado a 70 % exatos: 1589 (a regra original está em 31).
+- Estábulo E1: de 1590 em diante. Felicidade: de 1600 em diante.
+- Steam no escopo: 703. Engine fica web: 711. Redesenho dos cavalos e da economia em blocos: 1387.
+- CLAUDE.md enxuto (Bloco B): 1631.
+
 ## 2026-11-26 — D6: fluidez integrada; os outros ramos ficam (Vinicius: "Integrar" e "Confirmo")
 - `claude/fluidez` entrou por merge (4 conflitos de "manter os dois"; `dist/` regenerado). Medição `fluidez.mjs` (CPU 4×
   mais lenta), main → integrado, em ms: Expedição 601 → 55; viagem ao ginásio 504 → 41; Haras 378 → 104; Desafiar 171 → 96;

@@ -50,7 +50,8 @@ Code mudam: na dúvida, vale a documentação oficial (https://code.claude.com/d
 `npm ci --prefix prototype/tools` (o `node_modules/` fica fora do Git). Nas sessões na nuvem ele já vem instalado no
 ambiente e também serve.
 - No Windows, o bloco `celular` só roda sozinho (em paralelo dá `ERR_NO_BUFFER_SPACE`). As medições de tempo
-  (`fluidez`, `largada`, `ambiente`) oscilam com a carga da máquina: antes de culpar o ramo, meça a `main` na mesma hora.
+  (`fluidez`, `largada`, `ambiente`) oscilam com a carga da máquina, e o bloco `portes` já oscilou uma vez no
+  `check.sh`: antes de culpar o ramo, meça a `main` na mesma hora.
 
 ## Teste manual no navegador do app
 - Servidor sem dependências: `prototype/tools/servir-dist.mjs [porta]` (padrão 5179) serve `prototype/dist/` em
