@@ -30,9 +30,9 @@ Code mudam: na dúvida, vale a documentação oficial (https://code.claude.com/d
   (que está no `.gitignore`).
 - Os comandos frequentes e seguros estão liberados em `.claude/settings.json`; ajustes pessoais vão
   em `.claude/settings.local.json` (fora do Git).
-- Travas (valem em qualquer modo, inclusive o automático, e só carregam quando a sessão começa). As do projeto
-  também estão repetidas no `~/.claude/settings.json`, e o hook também está em `../.claude/settings.json`, para valer
-  com a sessão aberta nesta pasta ou na de cima:
+- Travas (valem em qualquer modo, inclusive o automático, e só carregam quando a sessão começa). Abra as sessões
+  **nesta pasta** (`mmorpgHorse/`), não na de cima; a trava do `dist/` e a do `--gerar` também estão repetidas no
+  `~/.claude/settings.json`, como reserva:
   - projeto (`.claude/settings.json`): qualquer comando com `--gerar` (geração paga) pede confirmação; editar
     `prototype/dist/` é negado (regenerar com o build).
   - usuário (`~/.claude/settings.json`, todos os projetos): `git push`, `git merge`, `gh pr merge`, `git reset --hard`,
