@@ -49,3 +49,20 @@ Code mudam: na dúvida, vale a documentação oficial (https://code.claude.com/d
 `prototype/tools/package.json` (só ferramentas; o jogo continua sem dependências). Instalar uma vez:
 `npm ci --prefix prototype/tools` (o `node_modules/` fica fora do Git). Nas sessões na nuvem ele já vem instalado no
 ambiente e também serve.
+- No Windows, o bloco `celular` só roda sozinho (em paralelo dá `ERR_NO_BUFFER_SPACE`). As medições de tempo
+  (`fluidez`, `largada`, `ambiente`) oscilam com a carga da máquina: antes de culpar o ramo, meça a `main` na mesma hora.
+
+## Teste manual no navegador do app
+- Servidor sem dependências: `prototype/tools/servir-dist.mjs [porta]` (padrão 5179) serve `prototype/dist/` em
+  http://127.0.0.1:5179/preview.html (`?dev=1` para o DEV). No app, `preview_start "dist"` usa o
+  `.claude/launch.json` desta pasta, e `preview_start "jogo"` usa o da pasta de cima. Os dois arquivos ainda estão sem
+  commit.
+- O app desliga o servidor de vez em quando. Para religar, rode o `preview_start` de novo.
+
+## CI e git
+- O repositório é público, então os minutos do GitHub Actions não têm limite. Para ler o log de um job, é preciso
+  estar logado no GitHub no navegador do painel (fetch de `/commit/<sha>/checks/<job>/logs`).
+- O modo automático bloqueia o `git push` que vem no mesmo comando do commit. Commite primeiro, mostre o resultado e
+  peça o "Sim, envie" para o push separado.
+- No bash, não ponha texto com crases dentro de `node -e "..."` entre aspas duplas: a crase vira substituição de
+  comando. Para editar arquivos, use a ferramenta Edit.
