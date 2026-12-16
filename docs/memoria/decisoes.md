@@ -1616,3 +1616,7 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   código com cores da Resurrect 64 e contorno; as faixas diferem pela forma dos olhos e da boca) e uma barrinha `.barra`
   cheia até o valor (Feliz verde `--grama`, Contente `--ouro`, Triste cinza `#9babb2`). As comidas mostram "+10" com o
   rostinho feliz (o leitor de tela ouve "mais 10 de felicidade"). Sem arte gerada.
+- 2026-12-15 · CLAUDE.md enxuto (Bloco B, aprovado pelo Vinicius): limite de 150 linhas, sem ênfase em negrito; §3 com
+  os pontos de controle (o Claude conduz, o Vinicius confirma plano, push, merge, gasto e regra) e o ritmo de testes
+  (rápidos na iteração, `check.sh` no fim do ticket); tabela completa de comandos em `docs/comandos.md`; regras de arte
+  em `.claude/rules/arte.md` (carrega por `paths:`); §8 compactado sem mudar o sentido.
