@@ -62,7 +62,9 @@ Tabela completa (referências de determinismo, conta, save, sala, fluidez, medid
 
 ## 6. Memória do projeto
 Na nuvem o contêiner é descartável: só sobrevive o que for commitado.
-- Em andamento e próximos passos: `docs/memoria/ESTADO.md`. Decisões (data · decisão · motivo):
+- Duas memórias. Fatos do projeto (estado, pendências, decisões, links de artefato, lições técnicas) vão para
+  `docs/memoria/`. A memória automática guarda só como o Vinicius quer trabalhar e ponteiros curtos, sem diário de commits.
+- Em andamento e próximos passos: `docs/memoria/ESTADO.md` (só o presente, < 100 linhas). Decisões (data · decisão · motivo):
   `docs/memoria/decisoes.md`. Consulte a parte que importa à tarefa e atualize ao final.
 - Assets gerados: `docs/memoria/assets.md`. Sistemas e bugs: `docs/memoria/sistemas/<sistema>.md` e
   `docs/memoria/bugs.md`, quando houver conteúdo.
