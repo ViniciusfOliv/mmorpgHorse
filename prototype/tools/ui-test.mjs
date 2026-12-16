@@ -142,6 +142,9 @@ async function newPage(browser, viewport, label, extra = {}) {
   if (SHOTS_SAO_OFICIAIS && !vivo && !/[?&]quadro=/.test(query)) query += (query.includes('?') ? '&' : '?') + 'quadro=' + QUADRO_CAPTURAS
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, ...ctxExtra })
   const page = await ctx.newPage()
+  // o prazo padrão das esperas segue a régua do CI (UI_REGUA_FATOR=2 → 60 s): com 4 blocos em paralelo no runner, a
+  // largada do bloco fluxo passou de 30 s duas vezes (#32 e #33), e aqui leva ~1 s
+  page.setDefaultTimeout(30000 * REGUA_FATOR)
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`[${label}] console: ${m.text()}`) })
   page.on('pageerror', (e) => problems.push(`[${label}] pageerror: ${e.message}` + (process.env.UI_PILHA ? ' ' + e.stack : '')))
   for (const padrao of bloquear) await ctx.route(padrao, (r) => r.abort())   // sem rede para esses endereços
