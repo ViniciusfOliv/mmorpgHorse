@@ -14746,6 +14746,17 @@ try {
         out.parado = quadro(1, true).toDataURL() === quadro(9, true).toDataURL()
         const ceu = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, P.geo.hc * k).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0; return h }
         out.vivo = ceu(quadro(1, false)) !== ceu(quadro(2, false))
+        // 7'. os retângulos sujos: o quadro t = 2,4 desenhado por cima do t = 1 (o mesmo canvas, só o que mudou) é igual pixel a
+        // pixel ao t = 2,4 desenhado inteiro num canvas novo; com o cavalo da frente andando (entra) e as marcas mudando
+        const op = (t, e, m) => ({ k, L, entra: e, marcas: m, cavalos (c2) { bloco(c2, L.lugares[0]) } })
+        const cA = document.createElement('canvas'); cA.width = W * k; cA.height = H * k
+        Pasto.cena(cA.getContext('2d'), P, 1, op(1, 0, [{ x: 40, y: 30, tipo: 'ativa' }]))
+        Pasto.cena(cA.getContext('2d'), P, 2.4, op(2.4, 4, [{ x: 90, y: 60, tipo: 'pontos' }]))
+        const cB = document.createElement('canvas'); cB.width = W * k; cB.height = H * k
+        Pasto.cena(cB.getContext('2d'), P, 2.4, op(2.4, 4, [{ x: 90, y: 60, tipo: 'pontos' }]))
+        const dA = cA.getContext('2d').getImageData(0, 0, cA.width, cA.height).data, dB = cB.getContext('2d').getImageData(0, 0, cB.width, cB.height).data
+        let dif = 0; for (let i = 0; i < dA.length; i++) if (dA[i] !== dB[i]) dif++
+        out.sujos = { parcial: !!(cA.__pastoUlt && cA.__pastoUlt.B), dif }
         return out
       }, RESURRECT64)
       if (r.falta) problems.push(`${label}: window.Pasto.assa não existe`)
@@ -14775,6 +14786,7 @@ try {
         if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
         if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
         if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)
+        if (r.sujos.dif) problems.push(`${label} 7': o quadro refeito só nos retângulos sujos difere do quadro inteiro em ${r.sujos.dif} valores de canal`)
       }
     } catch (e) {
       problems.push(`${label}: ` + e.message)
@@ -15286,13 +15298,17 @@ try {
       const visivel = (e) => { const cs = getComputedStyle(e), b = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
       return {
         scrollY: window.scrollY, docH: document.documentElement.scrollHeight, winH: innerHeight, arte: cv && cv.getAttribute('data-arte'),
-        verde: v && r(v), abas: ab && r(ab), cena: cv && r(cv), prox: vit && vit.nextElementSibling ? r(vit.nextElementSibling) : null,
+        // o que vem depois do painel da cena: o bloco seguinte ou, sem bloco depois (o pasto tirou a lista), o fim da tela
+        verde: v && r(v), abas: ab && r(ab), cena: cv && r(cv), prox: vit && vit.nextElementSibling ? r(vit.nextElementSibling) : vit ? { t: vit.closest('.tela').getBoundingClientRect().bottom } : null,
         botoes: vit ? [...vit.querySelectorAll('button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('estb-')) || b.className, btn: b.classList.contains('btn'), acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) })) : []
       }
     })
     // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
     // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
-    const CONTRASTE_SEL = ['.estb-letreiro', '.estb-plaquinha', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
+    // (o pasto, Task 6: sai o letreiro; entram a caixa de correio, a placa de vaga e a plaquinha N/S — esta só com o estábulo
+    // no máximo pelo Ouro: os casos que não a têm não a cobram)
+    const CONTRASTE_SEL = ['.estb-plaquinha', '.estb-correio', '.estb-vaga', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
+    const CONTRASTE_TALVEZ = ['.estb-vagas']
     const contraste = (p, sels) => p.evaluate((sels) => {
       const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
       const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
@@ -15355,17 +15371,20 @@ try {
     }
     // o m2 na cena, já parado (a entrada do cartão e da cena anima: mede depois dela)
     const mostraM2 = async (p) => {
-      await p.locator('#tela .estb-mini[data-id="m2"]').click()
+      await p.locator('#tela .pasto-cavalo[data-id="m2"]').click()
       await p.waitForFunction(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === 'm2')
       await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))
     }
 
-    // 1–5 e a linha das ações, a 360 × 780 @3 e @2: o jogador novo (um cavalo, "Ativa") e o SAVE_3A com o m2 na cena (o pior
-    // caso: "Tornar ativa")
+    // n cópias do 1º cavalo do SAVE_METAS (o mesmo nome, como o save do fluidez), n vagas
+    const saveN = (n) => Object.assign({}, SAVE_METAS, { mounts: Array.from({ length: n }, (_, i) => Object.assign(JSON.parse(JSON.stringify(SAVE_METAS.mounts[0])), { uid: 'm' + (i + 1) })), nextUid: n + 1, stableSlots: n })
+    // 1–5 e a linha das ações, a 360 × 780 @3 e @2: o jogador novo (um cavalo, "Ativa"), o SAVE_3A com o m2 na cena (o pior
+    // caso: "Tornar ativa") e o pasto com 5 e com 8 cavalos (Task 6 do plano do pasto)
     for (const d of [3, 2]) {
-      for (const caso of ['novo', 'm2']) {
-        const t = `${label} 360x780@${d} ${caso === 'novo' ? 'jogador novo' : 'SAVE_3A com o m2'}`
-        const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: d, ...(caso === 'novo' ? {} : comSave(SAVE_METAS)) })
+      for (const caso of ['novo', 'm2', 'n5', 'n8']) {
+        const nCav = caso === 'novo' ? 1 : caso === 'm2' ? 3 : Number(caso.slice(1))
+        const t = `${label} 360x780@${d} ${caso === 'novo' ? 'jogador novo' : caso === 'm2' ? 'SAVE_3A com o m2' : nCav + ' cavalos'}`
+        const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: d, ...(caso === 'novo' ? {} : comSave(caso === 'm2' ? SAVE_METAS : saveN(nCav))) })
         try {
           if (caso === 'novo') { await pg.waitForSelector('.inicial'); await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
           await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
@@ -15388,11 +15407,12 @@ try {
           // 3. alvos: todo botão visível do [data-vit] (o nome, o "Tornar ativa", as miniaturas, as ações, o verde)
           confereAlvos(a.botoes, t)
           const tem = (q) => a.botoes.filter((b) => b.q === q).length
-          const espera = caso === 'novo' ? { 'estb-nome': 1, 'estb-acao': 5, 'estb-verde': 1 } : { 'estb-nome': 1, 'estb-ativar': 1, 'estb-mini': 3, 'estb-acao': 5, 'estb-verde': 1 }
+          const espera = caso === 'm2' ? { 'estb-nome': 1, 'estb-ativar': 1, 'pasto-cavalo': nCav - 1, 'estb-acao': 5, 'estb-verde': 1 } : { 'estb-nome': 1, 'pasto-cavalo': nCav - 1, 'estb-acao': 5, 'estb-verde': 1 }
           for (const [q, n] of Object.entries(espera)) if (tem(q) !== n) problems.push(`${t}: ${tem(q)} botões .${q} visíveis conferidos (esperado ${n})`)
           // 4. contraste
-          const cont = await contraste(pg, CONTRASTE_SEL)
-          for (const s of CONTRASTE_SEL) if (!cont.some((c) => c.sel === s)) problems.push(`${t}: contraste: nenhum ${s} na tela`)
+          // a placa "+ vaga" só existe com vaga para comprar; no máximo pelo Ouro fica a plaquinha N/S (uma ou outra)
+          const cont = await contraste(pg, CONTRASTE_SEL.concat(CONTRASTE_TALVEZ))
+          for (const s of CONTRASTE_SEL) if (!cont.some((c) => c.sel === (s === '.estb-vaga' && !cont.some((x) => x.sel === s) ? '.estb-vagas' : s))) problems.push(`${t}: contraste: nenhum ${s} na tela`)
           for (const c of cont) if (!c.fgA || !c.fundo || c.razao < 4.5) problems.push(`${t}: contraste de ${c.sel} "${c.txt}": ${c.razao.toFixed(2)}:1 (${c.cor} sobre ${c.fundo}; mínimo 4,5:1 sobre placa sólida)`)
           // 5. imagens e ícones
           const ic = await icones(pg)
@@ -15434,6 +15454,48 @@ try {
         } finally {
           await pg.context().close()
         }
+      }
+    }
+    // 6 (pasto). 360 × 640 @2 com 8 cavalos: os lugares de verdade (data-pasto) pelas regras do pasto-casos; o caso está entre
+    // os PENDENTES (G9, Task 7): os problemas vão para as notas e um pendente que passar a cumprir é falha
+    {
+      const t = `${label} 360x640@2 8 cavalos`
+      const pg = await newPage(browser, { width: 360, height: 640 }, t, { deviceScaleFactor: 2, ...comSave(saveN(8)) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
+        const nome = `${P.W === 240 && P.H === 240 && P.k === 3 ? '360x640@2' : P.W + 'x' + P.H + ' k' + P.k} n8`
+        const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n: 8 })
+        notes[t] = { arte: [P.W, P.H, P.k], caso: nome, problemas: pr }
+        if (PENDENTES_PASTO.has(nome)) { if (!pr.length) problems.push(`${t}: o caso pendente ${nome} passou a cumprir as regras (tire-o dos PENDENTES)`) }
+        else if (pr.length) problems.push(`${t}: os lugares ${nome} ${JSON.stringify(pr)}`)
+        const a = await tela1(pg)
+        confereAlvos(a.botoes, t)   // (a 640 de altura a página rola: o verde acima das abas é meta só dos 780, abaixo)
+        await checkOverflow(pg, t)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 7 (pasto). o custo do quadro com 8 cavalos (1 da frente e 4 do meio animados, o fundo assado) a 360 × 780 @3: o
+    // ambienteMs().estabulo (o mesmo laço do jogo) depois de 2,5 s na tela; guia §9: <= 2 ms × REGUA_FATOR por quadro
+    for (const n of [3, 8]) {
+      const t = `${label} 360x780@3 custo ${n} cavalos`
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 3, vivo: true, ...comSave(saveN(n)) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await pg.waitForTimeout(2500)
+        const m = (await pg.evaluate(() => window.__galope.ambienteMs())).estabulo
+        notes[t] = m
+        if (!m || m.por60 == null) problems.push(`${t}: sem medida de custo (${JSON.stringify(m)})`)
+        // a régua do plano (por60: os ms gastos por segundo ÷ 60); o porDesenho (cada quadro que a cena desenha) vai para as
+        // notas e para o relatório do checkpoint (Task 7)
+        else if (!(m.por60 <= 2 * REGUA_FATOR)) problems.push(`${t}: ${m.por60.toFixed(3)} ms por quadro a 60 q/s (teto ${2 * REGUA_FATOR} ms, guia §9; ${m.porDesenho.toFixed(3)} ms por desenho)`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
       }
     }
     // 4'. o contraste acusa o que não passa: o mesmo cálculo num texto --madeira-luz sobre a madeira do cartão (1,7:1)
@@ -15583,7 +15645,7 @@ try {
         const a = await tela1(pg)
         const q = await pg.evaluate(() => {
           const r = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
-          return { palco: r('.vit-palco'), cartao: r('.estb-cartao'), acoes: r('.estb-acoes'), verde: r('.estb-verde'), letreiro: r('.estb-letreiro'), placa: r('.estb-plaquinha') }
+          return { palco: r('.vit-palco'), cartao: r('.estb-cartao'), acoes: r('.estb-acoes'), verde: r('.estb-verde'), correio: r('.estb-correio'), vaga: r('.estb-vaga') || r('.estb-vagas'), placa: r('.estb-plaquinha') }
         })
         if (!/^\d+x240 /.test(a.arte)) problems.push(`${t}: a cena saiu ${a.arte} (esperado 240 de altura, o mínimo)`)
         if (!(a.docH > a.winH)) problems.push(`${t}: a página não rola (${a.docH} px numa janela de ${a.winH})`)
@@ -15591,7 +15653,7 @@ try {
         const bs = a.botoes
         for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (cobre(bs[i], bs[j])) problems.push(`${t}: ${bs[i].q}[${bs[i].acao}] e ${bs[j].q}[${bs[j].acao}] se cobrem`)
         if (!(q.cartao.t >= a.cena.b - 0.5 && q.acoes.t >= q.cartao.b && q.verde.t >= q.acoes.b)) problems.push(`${t}: cena, cartão, ações e verde fora de ordem ou sobrepostos: ${JSON.stringify({ cena: a.cena, cartao: q.cartao, acoes: q.acoes, verde: q.verde })}`)
-        for (const [n, x] of [['o letreiro', q.letreiro], ['a plaquinha', q.placa]]) if (!x || x.l < q.palco.l || x.r > q.palco.r || x.t < q.palco.t || x.b > q.palco.b) problems.push(`${t}: ${n} ${JSON.stringify(x)} cortado pela cena ${JSON.stringify(q.palco)}`)
+        for (const [n, x] of [['a caixa de correio', q.correio], ['a placa de vaga', q.vaga], ['a plaquinha', q.placa]]) if (!x || x.l < q.palco.l || x.r > q.palco.r || x.t < q.palco.t || x.b > q.palco.b) problems.push(`${t}: ${n} ${JSON.stringify(x)} cortado pela cena ${JSON.stringify(q.palco)}`)
         for (const b of bs) if (b.l < -0.5 || b.r > 360.5) problems.push(`${t}: ${b.q}[${b.acao}] passa da largura da tela (${b.l.toFixed(1)} a ${b.r.toFixed(1)})`)
         await checkOverflow(pg, t)
         await foto(pg, 'estabulo-metas-360x640-2.png')

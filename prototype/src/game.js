@@ -4037,8 +4037,10 @@
   // as áreas de toque dos lugares (pixels de arte), do mais da frente para o mais de trás (L.ordem ao contrário): a caixa de
   // cada um sem o que fica debaixo dos que são desenhados depois dele (o da frente inteiro e as áreas dos outros), cortando
   // cada vez o maior pedaço que sobra (em cima, embaixo, à esquerda ou à direita); o que ficaria sem nada guarda a cabeça
-  function pastoAlvos(L) {
-    var out = [], frente = [];
+  // obst: retângulos (pixels de arte) de HTML por cima da cena (a caixa de correio, a placa de vaga): contam como o que
+  // está na frente de todos os cavalos
+  function pastoAlvos(L, obst) {
+    var out = [], frente = (obst || []).slice();
     for (var q = L.ordem.length - 1; q >= 0; q--) {
       var j = L.ordem[q], a = L.lugares[j].caixa;
       if (j > 0) {
@@ -4064,11 +4066,24 @@
   // os botões sobre a cena (px de CSS a partir do canto do palco), com 44 × 44 no mínimo em volta do meio da área de toque,
   // e a plaquinha do nome na estaca (geo.plaquinha), sem sair do palco
   function pastoPoeBotoes(cv, L, css) {
-    var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop, alvos = pastoAlvos(L);
+    var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop;
+    // a caixa de correio e a placa de vaga (já postas pelo pastoPoePlaca), em px de CSS a partir do palco e em pixels de arte
+    var obs = palco ? Array.prototype.slice.call(palco.querySelectorAll('.estb-correio, .estb-vaga, .estb-vagas')).map(function (e) {
+      return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight };
+    }) : [];
+    var alvos = pastoAlvos(L, obs.map(function (o) { return { x: (o.l - ox) / css, y: (o.t - oy) / css, w: (o.r - o.l) / css, h: (o.b - o.t) / css }; }));
     for (var i = 0; i < bs.length; i++) {
       var j = Number(bs[i].getAttribute('data-lugar')), a = alvos[j];
       if (!a) continue;
       var w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), cx = ox + (a.x + a.w / 2) * css, cy = oy + (a.y + a.h / 2) * css;
+      // os 44 px de alvo mínimo podem crescer por cima da caixa de correio ou da placa: o botão sai dela pelo lado mais curto
+      for (var q = 0; q < obs.length; q++) {
+        var o = obs[q], x0 = cx - w / 2, y0 = cy - h / 2;
+        if (!(x0 < o.r && o.l < x0 + w && y0 < o.b && o.t < y0 + h)) continue;
+        var mv = [[o.r - x0, 0], [o.l - (x0 + w), 0], [0, o.b - y0], [0, o.t - (y0 + h)]];
+        mv.sort(function (m1, m2) { return Math.abs(m1[0] + m1[1]) - Math.abs(m2[0] + m2[1]); });
+        cx += mv[0][0]; cy += mv[0][1];
+      }
       var st = bs[i].style;
       st.left = (cx - w / 2) + 'px'; st.top = (cy - h / 2) + 'px'; st.width = w + 'px'; st.height = h + 'px';
       st.zIndex = String(1 + L.ordem.indexOf(j));
@@ -4227,6 +4242,7 @@
       // deslize, e nenhum com movimento reduzido). Só os cavalos do fundo assados de novo se um deles mudou (pastoFundoDe)
       troca: function (m, dir) {
         var antes = A && A[0];
+        pastoPoePlaca(cv, P, css);   // o nome novo na plaquinha tem outra largura: ela volta para dentro do palco
         monta();
         if (dir && antes !== A[0] && !reduced()) { entraDir = dir; entraT0 = window.performance.now(); } else entraDir = 0;
         item.drawn = false;
