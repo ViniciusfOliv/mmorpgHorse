@@ -15,8 +15,8 @@ Republica o build atual nos dois artefatos privados onde o Vinicius joga.
    bloco `UI_SO=`; tabela em `docs/comandos.md`). Se falhar, pare e mostre a saída.
 3. **Pegar os slugs** em `docs/memoria/ESTADO.md`, seção "Onde jogar": o do jogo e o do DEV (o fim de cada link
    `https://claude.ai/artifact/<slug>`).
-4. **Publicar cada um** com `get_artifact` (para a versão viva e o `read`) e depois `publish_files`, sem tocar no
-   título:
+4. **Publicar cada um**, sem tocar no título: `get_artifact` com o slug curto (devolve o slug UUID, a versão viva e o
+   `read`), `list_files` (o `publish_files` exige) e `publish_files` com o slug UUID:
    - jogo: `prototype/dist/jogo.html` servido como `index.html`;
    - DEV: `prototype/dist/jogo-dev.html` servido como `index.html` (o artefato não repassa `?dev=1`).
    Passe `base_version` e, quando o `read` não for `owner`, `shared_live`. Se der conflito de versão, releia e repita.
