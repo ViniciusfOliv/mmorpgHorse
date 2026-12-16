@@ -1,0 +1,42 @@
+# Comandos do protótipo
+
+Tabela completa, separada do `CLAUDE.md` (lá ficam só os do dia a dia). Todos rodam na raiz do repositório.
+
+| Para quê | Comando | Tempo |
+|---|---|---|
+| Gerar o jogo e o wiki (`prototype/dist/`, `docs/wiki.md`) | `node prototype/build.mjs` | 1 s |
+| Testes unitários da simulação | `node prototype/tools/sim-test.js` | 3 s |
+| Testes do treino AFK e da forja | `node prototype/tools/afk-test.js` | 12 s |
+| Testes dos efeitos da corrida (dados, skills, clima, vento, curvas, ambiente) e do desenho do mapa dos ginásios | `node prototype/tools/fx-test.js` / `node prototype/tools/mapa-test.js` | 5 s / <1 s |
+| Testes dos moldes de cavalo (PNGs e âncoras gerados) | `node prototype/tools/moldes-test.mjs` | <1 s |
+| Sala (pareamento, `sala.js`): testes em Node / as 200 salas do jogo no navegador contra `sala-referencia.json` | `node prototype/tools/sala-test.mjs` / `node prototype/tools/sala-referencia.mjs --check` | 2 s / 5 s |
+| Determinismo da corrida (T12): 48 corridas e os 15 desafios de ginásio no Node e no navegador contra `corrida-referencia.json` (sem `--check` regrava; só de propósito, quando o motor ou um número de regra muda) | `node prototype/tools/corrida-referencia.mjs --check` | ~10 s |
+| Liquidação do fim da corrida (T14, `conta.js`): 400 liquidações no jogo e no Node contra `conta-referencia.json` (gravada com o jogo de antes; regravar só de propósito) | `node prototype/tools/conta-referencia.mjs --check` | ~15 s |
+| Saneamento e migração do save (T16, `save.js`): 1.424 saves (v1 a v10, lixo e campos estragados, jogo normal e DEV) no jogo e no Node contra `save-referencia.json` (gravada com o jogo de antes; regravar só de propósito) | `node prototype/tools/save-referencia.mjs --check` | ~10 s |
+| Wiki: regerar (`--check` só confere) / testar (determinismo, cobertura, navegador) | `node prototype/tools/wiki.mjs` / `node prototype/tools/wiki-test.mjs` | <1 s / 2 s |
+| Balanceamento rápido (falha se meta quebrar) | `node prototype/tools/balance.js --quick` | ~45 s |
+| Balanceamento completo / corrida de exemplo | `node prototype/tools/balance.js [--exemplo]` | ~5 min |
+| Fluidez: ms de cada troca de tela, CPU 4× mais lenta (`--teto N`, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~12 min |
+| Medidor do aparelho (T17): cópia do `jogo.html` com um painel de 1ª tela e quadros por segundo de cada corrida, gravada fora do `dist/` (publicar como artefato à parte; o progresso entra pelo código do T7) | `node prototype/tools/medicao-aparelho.mjs [--saida X.html]` | <1 s |
+| Teste de interface num processo só + capturas em `prototype/screens/` (`UI_SO=bloco` roda só um; `--blocos` lista) | `node prototype/tools/ui-test.mjs` | ~20 min |
+| Verificação completa (8 etapas: build, simulação, efeitos, dist, moldes, wiki, balanço, UI; não toca nas capturas) | `./scripts/check.sh` | ~13 min |
+| Playwright dos testes, uma vez por máquina (versão fixa só das ferramentas; o jogo não tem dependências) | `npm ci --prefix prototype/tools` | ~5 s |
+
+## Quando rodar o quê
+
+- Mudou número de regra (status, skill, pista, peça, Poder, ginásio)? Rode também o `balance.js` completo: as metas
+  M6, M9, P1, S1 e A1 só contam nele (no `--quick`, que o `check.sh` usa, são só informação), e as dos ginásios G1,
+  G2, G3, G5 e G7 só rodam nele.
+- CI: `.github/workflows/check.yml` roda o `check.sh` e o `balance.js` completo em cada envio para a `main` e em cada
+  PR (Linux); também falha se `prototype/dist/` ou `docs/wiki.md` não estiverem commitados em dia.
+- Capturas oficiais em `prototype/screens/` só mudam quando a interface muda de propósito (rodar `ui-test.mjs` direto
+  e commitar as imagens).
+
+## Abrir o jogo
+
+- Local: `prototype/dist/preview.html` no navegador. O `prototype/dist/jogo.html` é o build de produção: sai sem modo
+  DEV e sem gancho de teste (o build falha se sobrar algum).
+- Modo DEV: `preview.html?dev=1` ou o build de teste `prototype/dist/jogo-dev.html` (liga sozinho, sem query); save
+  separado (`galope-elemental:dev`) e gaveta "DEV" para montar cavalo, itens e condições da corrida.
+- Artefato do claude.ai (onde o Vinicius joga): publicar `prototype/dist/jogo.html`; para o modo DEV, publicar
+  `prototype/dist/jogo-dev.html` como outro artefato (o artefato não repassa `?dev=1`).
