@@ -31,6 +31,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
     barra começa em 717. O limite virou a regra da spec: o verde acima da barra e a mesma altura com 3 e 6 cavalos.
   - Tarefa 10: troca para o Estábulo com 8 montarias medida no `fluidez.mjs` (7 rodadas, CPU 4×, nenhum teste rodando;
     a máquina tinha outros node abertos): ramo 106 ms (106 na repetição), `main` 142; carga 1.620 contra 1.840 ms.
+    Capturas: só `final-02-estabulo` e `final-22-diaria` regravadas. `check.sh` (2026-12-17, 21 min): tudo ok, menos o
+    `largada-aquecida` na fase paralela (667 ms contra o teto de 400, a instabilidade conhecida do CI); sozinho, 4 de 4.
 - Os outros 46 ramos locais já estão na `main` (0 commits à frente). Apagá-los é decisão do Vinicius.
 - Fora do git: `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste) estão sem commit. Falta
   decidir se entram.
