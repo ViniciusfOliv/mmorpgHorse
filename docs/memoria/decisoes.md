@@ -1637,3 +1637,10 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   imagem `telas/estabulo` sai num commit próprio; P4 o botão verde diz "Preparar com <ativa>" quando outro cavalo está
   na frente; P5 as capturas oficiais são regravadas de uma vez no fim do pasto. Correções da tarefa 8 no `progress.md`
   do pasto e resumo no ESTADO.md.
+- 2026-12-16 · Pasto, estudo de profundidade e movimento do Fable (Vinicius: "Sim, todas"): entra na tarefa 8 a versão
+  mínima (profundidade amarrada ao horizonte, ar e sombra no fundo, e o pastar desenhado por código, sem geração paga);
+  o gesto raro no fundo pode vir logo depois; o passo fica para depois e só no PC; a paralaxe fica de fora. Spec §6: meio
+  até 2, o resto no fundo em até dois tamanhos, "+" no dorso, "+" e tábuas como obstáculo, pastar por agenda fixa sem
+  sorteio e parado com movimento reduzido. §8: no máximo 1 da frente e 2 do meio animados por quadro, fundo assado,
+  quadros do pastar gerados no aquecimento, laço a 2 quadros por segundo enquanto aquece. Estudo em
+  `../reports/estudo-profundidade/estudo.md`.
