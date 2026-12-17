@@ -4018,8 +4018,9 @@
     return ui.pasto;
   }
   // o nome do botão de um cavalo na cena (o número separa dois cavalos com o mesmo nome)
+  // os pontos são os do selo "+N" (pontosQueCabem: os que sobram enquanto algum cabe), como no Pontos do cartão
   function pastoRotulo(m) {
-    var p = RS.freePoints(m);
+    var p = pontosQueCabem(m);
     return m.name + ' #' + uidNum(m.uid) + (m.uid === state.activeId ? ', ativa' : '') + (p > 0 ? ', ' + p + (p === 1 ? ' ponto livre' : ' pontos livres') : '');
   }
   // o pasto tem no máximo PASTO_MAX cavalos (as vagas vão até 5 pelo Ouro e até 8 em saves antigos: data.js
@@ -4276,7 +4277,7 @@
       A.forEach(function (u, i) {
         // no dorso, para o lado da garupa (Pasto.marcaDe; a busca dos lugares já a pôs longe das cabeças e das tábuas). A
         // fitinha da ativa não vai no da frente: o cartão logo abaixo já diz "Ativa" (o estudo de profundidade)
-        var m = mountByUid(u), l = L.lugares[i], ativa = u === state.activeId, pontos = RS.freePoints(m) > 0, fita = ativa && i > 0;
+        var m = mountByUid(u), l = L.lugares[i], ativa = u === state.activeId, pontos = pontosQueCabem(m) > 0, fita = ativa && i > 0;
         var q = window.Pasto.marcaDe(l.cx, l.base, l.z / k, l.espelha, fita && pontos);
         if (fita && pontos) marcas.push({ x: q.x, y: q.y, tipo: 'ativa' }, { x: q.x2, y: q.y, tipo: 'pontos' });
         else if (fita) marcas.push({ x: q.x, y: q.y, tipo: 'ativa' });

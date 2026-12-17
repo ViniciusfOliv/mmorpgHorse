@@ -1770,7 +1770,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .gin-time .montaria-linha[aria-pressed="true"] { border-color: Highlight; }
   .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
   /* a plaquinha "Ativa" da linha perde o contorno de sombra: borda na cor do texto do botão em volta (3c §9.3) */
-  .montaria-linha .badge-ativa { border: 2px solid ButtonText; }
+  .montaria-linha .badge-ativa, .estb-cartao .badge-ativa { border: 2px solid ButtonText; }   /* o selo "Ativa" do cartão do pasto (3c §9.3) */
   .motivo-alvo { outline-color: Highlight; }   /* a frase do motivo destacada: o item atual */
   .ordem-item { border: 2px solid CanvasText; }   /* faixa de ordem da corrida: o item do jogador em Highlight */
   .ordem-item--voce { border-color: Highlight; }

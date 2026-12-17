@@ -64,10 +64,11 @@ const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Bool
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
 const REGUA_QUADRO = 1.2 * REGUA_FATOR
-// retratos na grade, em pixels de arte (RETRATO_ARTE no game.js): o pequeno (linha do Estábulo) e a altura do grande (ficha).
+// retratos na grade, em pixels de arte (RETRATO_ARTE no game.js): a altura do grande (ficha; o pequeno da linha do Estábulo
+// saiu com o pasto, 2026-12-16).
 // Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde
 // 128×96): o cavalo parado tem ~86 px de altura, e a baia passou de 64 × 56 e 96 de altura para 96 × 92 e 104
-const RETRATO_PEQUENO = [96, 92], RETRATO_GRANDE_ALT = 104
+const RETRATO_GRANDE_ALT = 104
 const SO_FORA = SO.filter((n) => !BLOCOS.includes(n))
 if (SO_FORA.length) throw new Error(`ui-test: UI_SO com bloco que não existe: ${SO_FORA.join(', ')} (a lista: node tools/ui-test.mjs --blocos)`)
 // prototype/dist/ servido por http://127.0.0.1:<porta livre> (node:http, sem dependências; fecha no fim): em
@@ -244,30 +245,12 @@ async function ginComeca(page) {
 }
 // quantas cores há na faixa da cena onde o oponente fica (x 120–144, y 4–60 em pixels de arte): o fundo tem poucas; com a
 // arte do oponente desenhada, passa de 12
-// Etapa 6 da direção de arte: a cena do Estábulo (256×160, a placa do título por cima das 40 linhas de baixo) soma ~120
-// pixels de arte ao topo da aba; a 360×780 (densidade 2, --px 1,5) isso dá 180 px de CSS + o espaço entre os blocos (16).
-// Os limites de altura do Estábulo das specs (3b §2, itens §8) ganham essa parcela.
-// V5 (2026-12-01, vitrine do cavalo, de propósito): a cena do Estábulo passou de 160 para 225 pixels de arte a 360 px (o
-// cavalo em 3× e a faixa de chão das setas), sem a placa do título por cima das últimas 40 linhas, e ganhou embaixo a placa
-// do cavalo e os botões "Ver ficha" e "Tornar ativa": o painel foi de 239 para 513 px (a página de 3 cavalos com a diária
-// resgatada, de 965 para 1.238). A parcela sobe os mesmos 273 px: de 196 para 469 (a folga de cada limite fica a de antes).
-// Estábulo E1 (2026-12-10, spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §2): a vitrine virou a baia
-// (cena de 240 a 316 pixels de arte de altura, borda a borda), com o cartão, a linha das ações e o "Preparar para a
-// corrida" embaixo. Medido a 360 × 780 @2 com a diária resgatada (preview.html): a página de 3 cavalos foi de 1.434
-// (79e30fcf) para 1.579 e a de 6 de 1.991 para 2.136, +145 nas duas; 39 disso são da lista (o título "Suas montarias"
-// que entrou na caixa: 620 → 659 e 1.177 → 1.216, ver LISTA_TITULO) e 106 da vitrine: de 469 para 575.
-const CENA_ESTABULO = 469 + 106
-// Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde): o
-// retrato pequeno da linha passou de 64 × 56 para 96 × 92 pixels de arte (o cavalo 1:1 inteiro), e cada linha da lista, a
-// 360×780, de 108 para 162–173 px (o retrato mais largo também quebra mais o texto): a lista de 3 cavalos foi de 447 para 620 px
-// e a de 6 de 835 para 1.177; com a vitrine 2× (8 px mais baixa a 360), a página de 3 cavalos com a diária resgatada foi de
-// 1.245 para 1.410 (+165) e a de 6 de 1.633 para 1.966 (+333). Pelagens genéticas (f334037f, decisão do Vinicius de
-// 2026-12-07): a placa da vitrine ganhou a linha da pelagem, +24. Os limites de altura do Estábulo ganham essa parcela, por
-// número de cavalos do save (a folga de cada limite fica a de antes)
-const ESTABULO_96 = { 3: 165 + 24, 6: 333 + 24 }
-// Estábulo E1 (2026-12-10): a caixa da lista ganhou o título "Suas montarias" (h2 de 27 px + 12 de espaço), +39 com 3 e
-// com 6 cavalos (medido como em CENA_ESTABULO: a lista foi de 620 para 659 e de 1.177 para 1.216)
-const LISTA_TITULO = 39
+// Altura do Estábulo. Até o E1 os limites das specs (3b §2, itens §8) somavam parcelas medidas da cena e da lista
+// (CENA_ESTABULO 469 + 106, ESTABULO_96 { 3: 189, 6: 357 } e LISTA_TITULO 39; o histórico está no git, antes de
+// 2026-12-16). Estábulo em pasto (2026-12-16, tarefa 9 do pasto): a lista e o cartão da Diária saíram da página (todos os
+// cavalos na cena; a Diária no painel da caixa de correio), e a página é a 1ª tela: a 360 × 780 ela tem 780 px com 3, 6 ou
+// 8 cavalos, com ou sem a diária resgatada (medido no ramo, preview.html @2), e esse é o limite dos blocos itens,
+// acabamento e celular. No E1 (main 85ae186f) a mesma página tinha 1.579 (3 cavalos) e 2.136 (6)
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
 const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
@@ -406,6 +389,22 @@ const fichaDe = async (pg, uid) => {
   if (!(await ver.count())) await pg.locator(`#tela .pasto-cavalo[data-id="${uid}"]`).click()
   await ver.click()
 }
+// a 1ª tela do Estábulo em pasto (spec 2026-12-15 §2: "nada atrás da barra de abas"): o fim do botão verde na página (o
+// topo da 1ª tela é 0) e o topo da barra de abas, fixa; e a altura da página, que tem por baixo o espaço da barra (a
+// 360 × 780 @2 dá 833 com o verde em 708 e a barra em 717, medido em 2026-12-16)
+const ESTB_ALTURA_360 = 833
+const estbPrimeira = (pg) => pg.evaluate(() => {
+  const v = document.querySelector('#tela .estb-verde'), a = document.querySelector('.app-abas')
+  return { doc: document.documentElement.scrollHeight, verde: v ? Math.round(v.getBoundingClientRect().bottom + scrollY) : Infinity, abas: a ? Math.round(a.getBoundingClientRect().top) : innerHeight }
+})
+// o "+N" de um cavalo no pasto do Estábulo (2026-12-16; era o selo .pontos-livres da linha da lista): o da frente, no selo
+// do Pontos do cartão; os de trás, no nome acessível do botão deles ("…, N pontos livres"; na cena, o "+" desenhado)
+const seloPasto = (pg, uid) => pg.evaluate((u) => {
+  const cv = document.querySelector('#tela canvas[data-vitrine]')
+  if (cv && cv.getAttribute('data-uid') === u) { const e = document.querySelector('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-selo'); return e ? e.textContent.replace(/\s+/g, '') : '' }
+  const b = document.querySelector(`#tela .pasto-cavalo[data-id="${u}"]`), m = b && (b.getAttribute('aria-label') || '').match(/, (\d+) pontos? livres?$/)
+  return m ? '+' + m[1] : ''
+}, uid)
 // o toque forçado em "expandir" (um botão posto à mão, sem a placa nem a confirmação): o handler confere tudo de novo
 const forcaExpandir = (pg) => pg.evaluate(() => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-acao', 'expandir'); b.textContent = 'x'; document.querySelector('#tela .tela').appendChild(b); b.click() })
 // botão indisponível pela regra da 3b: aria-disabled="true" e NÃO disabled (o toque e o teclado ainda o alcançam e mostram o motivo)
@@ -1258,8 +1257,9 @@ try {
       if (!(livres > 0) || info.free !== livres || info.left !== livres || info.used !== 0) problems.push('migracao: pontos livres do nível 12 ' + JSON.stringify(info))
       const gravado = await mg.evaluate(() => JSON.parse(localStorage.getItem('galope-elemental:v1')))
       if (gravado.v !== SAVE_V) problems.push('migracao: o save migrado não foi gravado (v ' + gravado.v + ')')
-      // o Pangaré (sem modelo) aparece no estábulo sem erro, com retrato
-      if ((await mg.locator('canvas.retrato').count()) < 3) problems.push('migracao: o estábulo não mostra os três cavalos')
+      // o Pangaré (sem modelo) aparece no estábulo sem erro: os três cavalos no pasto (2026-12-16; era o retrato da lista)
+      const noPasto = await mg.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine][data-pasto]'); return c ? JSON.parse(c.getAttribute('data-pasto')).uids.length : 0 })
+      if (noPasto < 3) problems.push(`migracao: o pasto mostra ${noPasto} cavalos (esperado os três)`)
       // a sala: mesma seed, e recarregar duas vezes dá exatamente a mesma sala
       const sala = async () => {
         const a = await abrirSala(mg)
@@ -1750,7 +1750,8 @@ try {
         const r = await pg.evaluate(() => {
           const box = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) } }
           const topo = document.querySelector('.app-topo'), cs = getComputedStyle(topo)
-          return { topo: box('.app-topo'), logo: box('.app-topo .logo-mini'), titulo: box('#t-estabulo'), faixa: box('.dev-faixa'), padTopo: parseFloat(cs.paddingTop) }
+          // o h1 do Estábulo é só para leitor de tela (pasto, G1): o 1º conteúdo à vista é a cena
+          return { topo: box('.app-topo'), logo: box('.app-topo .logo-mini'), titulo: box('#tela .vit-palco'), faixa: box('.dev-faixa'), padTopo: parseFloat(cs.paddingTop) }
         })
         const faixa = query ? 24 : 0
         // o conteúdo do cabeçalho começa abaixo do inset (e da faixa DEV), o título abaixo do cabeçalho
@@ -2340,7 +2341,7 @@ try {
       if (process.env.SHOTS_DIR) { await tx.locator('.inicial .status').first().scrollIntoViewIfNeeded(); await tx.screenshot({ path: join(SHOTS, 'texto-360-inicial.png') }) }   // só na pasta temporária
       await tx.getByRole('button', { name: 'Escolher Brasa' }).click()
       await tx.waitForSelector('#t-estabulo')
-      confere(await tamanhos(['.montaria-linha .selo-nivel', '.app-aba-rotulo', '.badge-ativa']), 'estábulo')
+      confere(await tamanhos(['#tela [data-vit-info] .estb-nv', '.app-aba-rotulo', '.badge-ativa']), 'estábulo')   // o nível no cartão do pasto (era o selo da linha)
       await checkOverflow(tx, 'texto-estabulo')
       if (process.env.SHOTS_DIR) await tx.screenshot({ path: join(SHOTS, 'texto-360-estabulo.png') })   // só na pasta temporária
       await abrirSala(tx)
@@ -9220,7 +9221,7 @@ try {
   // a aba Status explica a sobra (bloco 1b: no lugar do teto da raridade, o custo por faixa) ----------------
   if (quer('selo-teto')) {
     const sq = await newPage(browser, { width: 360, height: 780 }, 'selo-teto')
-    const seloDe = async (uid) => ((await sq.locator(`.montaria-linha[data-id="${uid}"] .pontos-livres`).first().textContent({ timeout: 500 }).catch(() => '')) || '').trim()
+    const seloDe = (uid) => seloPasto(sq, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
     try {
       await sq.getByRole('button', { name: 'Escolher Brasa' }).click()
       await sq.waitForSelector('#t-estabulo')
@@ -9235,8 +9236,11 @@ try {
       const i2 = S.allocInfo(ms[1]), i3 = S.allocInfo(ms[2])
       if (i2.left !== 13 || podeComprar(ms[1]) !== 13 || i3.left !== 1 || podeComprar(ms[2]) !== 0) problems.push('selo-teto: montarias de teste ' + JSON.stringify({ m2: [i2.left, podeComprar(ms[1])], m3: [i3.left, podeComprar(ms[2])] }))
       if ((await seloDe('m2')) !== '+13') problems.push(`selo-teto: com 13 sobrando e o ponto a 2, o selo é "${await seloDe('m2')}" (esperado "+13", o número do topo da aba Status)`)
-      if (!/^Sobram 13 pontos para distribuir na aba Status$/.test((await sq.locator('.montaria-linha[data-id="m2"] .pontos-livres').first().getAttribute('title').catch(() => '')) || '')) problems.push('selo-teto: o title do selo da m2 não é "Sobram 13 pontos para distribuir na aba Status"')
-      if (await seloDe('m3')) problems.push('selo-teto: a linha do Estábulo mostra "+N" sem nenhum ponto que caiba: ' + await seloDe('m3'))
+      // (era o title do selo da linha; no pasto, o Pontos do cartão da m2 na frente diz "13 livres" e leva o selo "+13")
+      await sq.locator('#tela .pasto-cavalo[data-id="m2"]').click()
+      await sq.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+      if ((await seloDe('m2')) !== '+13' || !/13 livres/.test((await sq.locator('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-acao-estado').first().textContent().catch(() => '')) || '')) problems.push(`selo-teto: com a m2 na frente o Pontos do cartão tem o selo "${await seloDe('m2')}" (esperado "+13" e "13 livres")`)
+      if (await seloDe('m3')) problems.push('selo-teto: o pasto mostra "+N" para a m3 sem nenhum ponto que caiba: ' + await seloDe('m3'))
       await fichaDe(sq, 'm3')
       await sq.waitForSelector('#t-montaria')
       if (await sq.locator('.montaria-cabeca .pontos-livres').count()) problems.push('selo-teto: o retrato da Montaria mostra "+N" sem nenhum ponto que caiba')
@@ -9268,8 +9272,10 @@ try {
     try {
       await b1.getByRole('button', { name: 'Escolher Brasa' }).click()
       await b1.waitForSelector('#t-estabulo')
-      if ((await b1.locator('.montaria-linha').count()) !== 1) problems.push('build-nivel1: o Estábulo sem a linha da Brasa')
-      if ((await b1.locator('.montaria-linha .pontos-livres').count()) !== 0) problems.push('build-nivel1: a linha do Estábulo avisa pontos no nível 1')
+      // o pasto com a Brasa só, na frente (2026-12-16; era a linha da lista)
+      const naCena = await b1.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine][data-pasto]'); return c ? JSON.parse(c.getAttribute('data-pasto')).uids : null })
+      if (!naCena || naCena.length !== 1 || naCena[0] !== 'm1') problems.push(`build-nivel1: o pasto com ${JSON.stringify(naCena)} (esperado só a Brasa, m1)`)
+      if ((await seloPasto(b1, 'm1')) !== '') problems.push('build-nivel1: o Pontos do cartão avisa pontos no nível 1')   // o pasto (era a linha da lista)
       await fichaDe(b1, 'm1')
       await b1.waitForSelector('#t-montaria')
       const txt = ((await b1.locator('.build-topo').first().textContent()) || '').replace(/\s+/g, ' ')
@@ -9309,18 +9315,13 @@ try {
         await sl.getByRole('button', { name: 'Escolher Brasa' }).click()
         await sl.waitForSelector('#t-estabulo')
         await montaSave(sl, (raw) => { raw.mounts[0].level = 12; raw.mounts[0].xp = 40; raw.mounts.push(Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { sex: 'f', level: 7 })); raw.nextUid = 3; raw.stableSlots = 3 })
-        // Estábulo: selo no retrato, "+N" e sem "Nv" no texto da linha; a barra de XP saiu da linha (3b §4) e fica na
-        // ficha (conferida abaixo)
-        if ((await seloEm('.montaria-linha[data-id="m1"] .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(`${tag}: selo da linha do Estábulo = "${await seloEm('.montaria-linha[data-id="m1"] .selo-nivel')}"`)
-        if ((await sl.locator('.montaria-linha[data-id="m1"] .barra--xp').count()) !== 0) problems.push(tag + ': a linha do Estábulo com barra de XP (3b §4: o XP fica na ficha)')
-        // os pontos que sobram, como no topo da aba Status: a Brasa nível 12 tem 28 (era "+13" no bloco 1)
+        // Estábulo em pasto (2026-12-16; era a linha da lista com o selo no retrato): o "Nv 12" no cartão do cavalo da frente
+        // (o cartão do E1 também leva a barra de XP) e os pontos que sobram, como no topo da aba Status, no Pontos do cartão:
+        // a Brasa nível 12 tem 28 (era "+13" no bloco 1)
+        if ((await seloEm('#tela [data-vit-info] .estb-nv')) !== 'Nv 12') problems.push(`${tag}: o nível no cartão do Estábulo = "${await seloEm('#tela [data-vit-info] .estb-nv')}"`)
         const espSelo = '+' + podeComprar(await sl.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0]))))
-        if (espSelo !== '+28' || (await seloEm('.montaria-linha[data-id="m1"] .pontos-livres')) !== espSelo) problems.push(`${tag}: aviso de pontos da linha = "${await seloEm('.montaria-linha[data-id="m1"] .pontos-livres')}" (esperado "${espSelo}")`)
-        if ((await sl.locator('.montaria-linha[data-id="m1"] .pontos-livres').first().getAttribute('title')) !== 'Sobram 28 pontos para distribuir na aba Status') problems.push(`${tag}: o title do selo não é "Sobram 28 pontos para distribuir na aba Status"`)
-        // o texto das linhas fora do retrato (nome, raridade, tipo, Poder): o nível só no selo do retrato
-        const etiquetas = await sl.evaluate(() => Array.from(document.querySelectorAll('.montaria-linha')).map((b) => { const c = b.cloneNode(true); c.querySelectorAll('.retrato-moldura').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }).join(' | '))
-        if (!etiquetas || /Nv\s*\d/.test(etiquetas)) problems.push(tag + ': "Nv" no texto da linha do Estábulo (ou linha sem texto): ' + etiquetas)
-        await confereLegivel(sl, ['.montaria-linha .selo-nivel', '.montaria-linha .pontos-livres'], tag + '-estabulo')
+        if (espSelo !== '+28' || (await seloPasto(sl, 'm1')) !== espSelo || !/28 livres/.test(await seloEm('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-acao-estado'))) problems.push(`${tag}: os pontos no Pontos do cartão = "${await seloPasto(sl, 'm1')}" e "${await seloEm('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-acao-estado')}" (esperado ${espSelo} e "28 livres")`)
+        await confereLegivel(sl, ['#tela [data-vit-info] .estb-nv', '#tela [data-vit-info] [data-acao="estb-pontos"] .estb-selo'], tag + '-estabulo')
         if (vp.width === 360) await capT6(sl, tag + '-estabulo.png')
         // Montaria
         await fichaDe(sl, 'm1')
@@ -10268,18 +10269,26 @@ try {
         // nome (ajustes 1, 2026-11-23): ícone decorativo num <span role="img"> com "macho"/"fêmea", e o nome acessível da
         // linha (o aria-label do botão) diz o sexo
         // (etapa 4: a medalha de raridade, de 24 px, fica só na ficha e na escolha inicial; a lista leva só o nome)
-        espera(est, 'estábulo', ['ui-perfil', 'ui-estrela', 'ui-estrela-vazia', 'ui-macho', 'ui-femea'])
-        const sexoLinhas = await pg.evaluate(() => Array.prototype.map.call(document.querySelectorAll('button.montaria-linha'), (b) => {
-          const s = b.querySelector('.montaria-linha-nome .sexo-icone')
-          return { id: b.getAttribute('data-id'), rot: b.getAttribute('aria-label'), sexo: s && s.getAttribute('aria-label'), role: s && s.getAttribute('role') }
-        }))
+        // Estábulo em pasto (2026-12-16): a lista saiu; o símbolo do sexo fica no cartão do cavalo mostrado. Confere o m1
+        // (macho) e, tocando no m2 no pasto, a m2 (fêmea)
+        espera(est, 'estábulo', ['ui-perfil', 'ui-estrela', 'ui-estrela-vazia', 'ui-macho'])
+        const sexoCartao = () => pg.evaluate(() => {
+          const cv = document.querySelector('#tela canvas[data-vitrine]'), s = document.querySelector('#tela [data-vit-info] .estb-cartao .sexo-icone')
+          const b = cv && document.querySelector(`#tela .pasto-cavalo[data-id="${cv.getAttribute('data-uid')}"]`)
+          return { id: cv && cv.getAttribute('data-uid'), sexo: s && s.getAttribute('aria-label'), role: s && s.getAttribute('role'), anuncio: (document.querySelector('#tela [data-vit-anuncio]') || {}).textContent || '', botao: !!b }
+        })
         const sexoEsperado = { m1: 'macho', m2: 'fêmea' }
+        const sexoLinhas = [await sexoCartao()]
+        await pg.locator('#tela .pasto-cavalo[data-id="m2"]').click()
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+        sexoLinhas.push(await sexoCartao())
+        espera(await confereTela(pg, tag + ' estábulo, m2 na frente'), 'estábulo, m2 na frente', ['ui-femea'])
         for (const l of sexoLinhas) {
           const e = sexoEsperado[l.id]
           if (!e) continue
-          if (l.sexo !== e || l.role !== 'img' || !new RegExp(', ' + e + ',').test(l.rot || '')) problems.push(`${tag} estábulo: símbolo do sexo da linha ${l.id} ${JSON.stringify(l)} (esperado "${e}")`)
+          if (l.sexo !== e || l.role !== 'img' || (l.id === 'm2' && !new RegExp(', ' + e + ',').test(l.anuncio))) problems.push(`${tag} estábulo: símbolo do sexo no cartão de ${l.id} ${JSON.stringify(l)} (esperado "${e}")`)
         }
-        if (sexoLinhas.filter((l) => sexoEsperado[l.id]).length !== 2) problems.push(`${tag} estábulo: linhas m1/m2 não achadas ${JSON.stringify(sexoLinhas)}`)
+        if (sexoLinhas.filter((l) => sexoEsperado[l.id]).length !== 2) problems.push(`${tag} estábulo: cartões do m1 e da m2 não achados ${JSON.stringify(sexoLinhas)}`)
         // a cabeça da ficha: o símbolo ao lado do nome, dentro do h1 (o leitor de tela lê "Brasa, macho, #1")
         const sexoCabeca = () => pg.evaluate(() => {
           const s = document.querySelector('#t-montaria .montaria-nome .sexo-icone')
@@ -10518,12 +10527,17 @@ try {
           if (!igual(got, m) || !B.marcasValidas(got)) problems.push(`${label}: ${uid} abriu com marcas ${JSON.stringify(got)} (esperado ${mStr(m)})`)
         }
         if (!igual(s.joquei, JQ0)) problems.push(`${label}: save sem joquei abriu com ${JSON.stringify(s.joquei)} (esperado ${JSON.stringify(JQ0)})`)
-        // retratos do estábulo: as marcas, a semente e a raridade de cada montaria (o retrato não tem jóquei)
+        // o pasto do Estábulo (2026-12-16; eram os retratos da lista): as marcas e a semente de cada cavalo desenhado ao vivo
+        // (o da frente e os do meio; os do fundo são assados uma vez, conferidos no estabulo-pasto), sem jóquei; a raridade
+        // só no da frente (os outros, sem o efeito)
         await espia(pg)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
-        await retratosProntos(pg)
-        confereDesenhos(await desenhos(pg), s.mounts.map((m) => ({ chave: m.uid, marcas: esperadas[m.uid], joquei: null, raridade: m.rarity })), 'estábulo', (d) => d.quadro)
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await sleep(300)
+        const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
+        const vivos = P.uids.filter((u, i) => P.lugares[i] && P.lugares[i].plano !== 'fundo')
+        if (vivos.length < 3) problems.push(`${label}: o pasto com ${vivos.length} cavalos ao vivo (esperado a frente e 2 no meio com 6 cavalos)`)
+        confereDesenhos(await desenhos(pg), vivos.map((u, i) => { const m = s.mounts.find((x) => x.uid === u); return { chave: u, marcas: esperadas[u], joquei: null, raridade: i === 0 ? m.rarity : '(ausente)' } }), 'estábulo', (d) => d.quadro)
         await semQuebra(pg, label + '-estabulo')
         // RF1: jóquei com lixo volta ao inicial; válido fica (capacete sem diferença de maiúsculas)
         for (const [joq, esp] of [[{ capacete: 'red' }, JQ0], ['lixo', JQ0], [{ padrao: 'xadrez', capacete: '#123456' }, JQ0],
@@ -10926,8 +10940,10 @@ try {
               const o = (f === 'horseBox' ? a[2] : f === 'prepararCavalo' ? a[0] : a[3]) || {}
               const c = { porte: o.porte === undefined ? '(ausente)' : o.porte, semente: o.semente, element: o.element, quadro: !!o.quadro, idle: !!o.idle }
               if (f === 'drawHorse' && o.quadro && a[0] && a[0].canvas) {
+                // o pasto do Estábulo (2026-12-16): o canvas da cena (a lista de linhas com retrato saiu)
                 const cv = a[0].canvas, card = cv.closest ? cv.closest('.montaria-linha') : null
                 c.cartao = card ? card.getAttribute('data-id') : null
+                c.pasto = !!(cv.matches && cv.matches('canvas[data-vitrine][data-pasto]'))
                 c.cv = [cv.width, cv.height]
                 c.caixa = O.horseBox(a[1], a[2], o)
               }
@@ -11030,8 +11046,13 @@ try {
         await espia(pg)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.waitForSelector('#t-estabulo')
-        await retratosProntos(pg)
-        confereRetratos(await espiado(pg), Object.entries(esperados).map(([chave, porte]) => ({ chave, porte })), label + ' (estábulo)')
+        // o pasto (2026-12-16; eram os retratos da lista): os desenhados ao vivo (a frente e o meio; o do fundo é assado)
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await sleep(300)
+        const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
+        const vivos = P.uids.filter((u, i) => P.lugares[i] && P.lugares[i].plano !== 'fundo')
+        if (vivos.length !== 3) problems.push(`${label}: o pasto de 4 cavalos com ${vivos.length} ao vivo (esperado 3: a frente e 2 no meio)`)
+        confereRetratos(await espiado(pg), vivos.map((chave) => ({ chave, porte: esperados[chave] })), label + ' (estábulo)')
         await espia(pg, false)
         await confereFicha(pg, 'm1', 'padrao', label + '-ficha-brasa')
         await confereFicha(pg, 'm2', 'robusto', label + '-ficha-ticao')
@@ -11181,30 +11202,30 @@ try {
           if (a.porte !== p || !noDisco || noDisco.porte !== p) problems.push(`${tag}: "Aplicar na ativa" deixou o porte ${a.porte} (no save DEV: ${noDisco && noDisco.porte}; esperado ${p})`)
           if ((await seletor()) !== (opc ? p : '(sem seletor)')) problems.push(`${tag}: o seletor ficou em ${await seletor()} depois de aplicar`)
           await devFechar(pg)
-          // linha do estábulo: o retrato com o porte, o cavalo inteiro no canvas (o topo pode passar no máximo 10 % da
-          // altura, o CORTE_MAX do sprites.js) e o canvas inteiro no cartão, que fica na largura da tela
+          // o pasto do Estábulo (era a linha da lista, até 2026-12-16): a ativa desenhada no canvas da cena com o porte, o
+          // cavalo inteiro na cena (o topo pode passar no máximo 10 % da altura, o CORTE_MAX do sprites.js) e a cena na
+          // largura da tela
           await espia(pg)
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
           await pg.waitForSelector('#t-estabulo')
           await sleep(150)
           let reg = await espiado(pg)
           await espia(pg, false)
-          const doCartao = reg.drawHorse.filter((d) => d.cartao === a.uid)
-          if (!doCartao.length) problems.push(`${tag}: nenhum retrato no cartão de ${a.uid}`)
+          const doPasto = reg.drawHorse.filter((d) => d.pasto && d.porte === p)
+          if (!doPasto.length) problems.push(`${tag}: nenhum cavalo de porte ${p} desenhado no pasto (a ativa ${a.uid})`)
           else {
-            const d = doCartao[doCartao.length - 1], c = d.caixa, corte = Math.max(0, -c.y)
-            if (d.porte !== p) problems.push(`${tag}: retrato do cartão com porte ${d.porte} (esperado ${p})`)
-            if (c.x < 0 || c.x + c.w > d.cv[0] || c.y + c.h > d.cv[1] || corte > 0.1 * c.h) problems.push(`${tag}: cavalo fora do retrato do cartão: caixa ${JSON.stringify(c)} no canvas ${d.cv}`)
+            const d = doPasto[doPasto.length - 1], c = d.caixa, corte = Math.max(0, -c.y)
+            if (c.x < 0 || c.x + c.w > d.cv[0] || c.y + c.h > d.cv[1] || corte > 0.1 * c.h) problems.push(`${tag}: cavalo fora da cena do pasto: caixa ${JSON.stringify(c)} no canvas ${d.cv}`)
             casas[p] = { caixa: c, cv: d.cv }
           }
-          const r = await pg.evaluate((uid) => {
-            const card = document.querySelector(`.montaria-linha[data-id="${uid}"]`), cv = card && card.querySelector('canvas.retrato')
-            if (!card || !cv) return null
-            const A = card.getBoundingClientRect(), C = cv.getBoundingClientRect()
-            return { card: [A.left, A.top, A.right, A.bottom], cv: [C.left, C.top, C.right, C.bottom], vw: document.documentElement.clientWidth }
-          }, a.uid)
-          if (!r) problems.push(`${tag}: sem o cartão de ${a.uid} no estábulo`)
-          else if (r.cv[0] < r.card[0] - 0.5 || r.cv[1] < r.card[1] - 0.5 || r.cv[2] > r.card[2] + 0.5 || r.cv[3] > r.card[3] + 0.5 || r.card[0] < -0.5 || r.card[2] > r.vw + 0.5) problems.push(`${tag}: retrato fora do cartão ou cartão fora da tela ${JSON.stringify(r)}`)
+          const r = await pg.evaluate(() => {
+            const cv = document.querySelector('#tela canvas[data-vitrine][data-pasto]')
+            if (!cv) return null
+            const C = cv.getBoundingClientRect()
+            return { card: [C.left, C.top, C.right, C.bottom], cv: [C.left, C.top, C.right, C.bottom], vw: document.documentElement.clientWidth }
+          })
+          if (!r) problems.push(`${tag}: sem o pasto no estábulo`)
+          else if (r.cv[0] < r.card[0] - 0.5 || r.cv[1] < r.card[1] - 0.5 || r.cv[2] > r.card[2] + 0.5 || r.cv[3] > r.card[3] + 0.5 || r.card[0] < -0.5 || r.card[2] > r.vw + 0.5) problems.push(`${tag}: a cena do pasto fora da tela ${JSON.stringify(r)}`)
           await checkOverflow(pg, tag + '-estabulo')
           // corrida: a ativa inteira na raia (câmera, quadro a quadro) e o porte de cada corredor
           await espia(pg)
@@ -11223,7 +11244,7 @@ try {
           const esperados = sala.racers.map((x) => ({ chave: x.isPlayer ? x.id : semRaia(x.id), element: x.element, porte: x.isPlayer ? p : doModelo(semRaia(x.id)) }))
           if (!sala.racers.some((x) => !x.isPlayer)) problems.push(`${tag}: sala sem rivais`)
           confereCorrida(reg, esperados, tag + ' (corrida)')
-          casas[p].cam = cc
+          ;(casas[p] = casas[p] || {}).cam = cc
           await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
           await pg.waitForSelector('#t-resultado')
           await pg.locator('[data-acao="voltar"]').click()
@@ -11608,38 +11629,40 @@ try {
     // 2026-11-21 (Galmuri, etapa 1a): a lista medida com a fonte nova (era 412 e 748 com a Jersey)
     // 2026-11-21, etapa 1b: o retrato pequeno passou a 64 × 56 pixels de arte (o cavalo 1:1 inteiro): +12 px por linha
     // 2026-11-22, etapa 4: os ícones 1:1 na grade (o de elemento passa de 16 px de CSS a 16 × --px): +14 na lista de 6
-    // lote 96 (e88e70ff): o retrato pequeno de 96 × 92 (ver ESTABULO_96); eram 447 e 835
-    // Estábulo E1 (2026-12-10): o título "Suas montarias" na caixa, +39 (ver LISTA_TITULO); eram 620 e 1.177
-    const LISTA_ANTES = { 3: 620 + LISTA_TITULO, 6: 1177 + LISTA_TITULO }
     const v7 = (save, diaria) => Object.assign({}, save, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, diaria, itemCounter: 0,
       lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null } })
     // [nome, diária do save (null: o save da v6, que migra no dia 1), o dia "N / 7" esperado]
     const DIAS = [['dia 1', null, 1], ['dia 6', { prox: 5, ciclos: 0, ultimo: null }, 6], ['dia 7', { prox: 6, ciclos: 0, ultimo: null }, 7],
       ['dia 7 do 4º calendário', { prox: 6, ciclos: 3, ultimo: null }, 7]]
-    for (const [n, save, comPremio, resgatada] of [[3, SAVE_3A, 926 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO, 856 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO], [6, SAVE_3B_6, 1299 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO, 1229 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO]]) {   // + as linhas mais altas do retrato pequeno (etapa 1b)   // 6: +15 px da lista com a Galmuri (761 − 748; 2026-11-21)
+    // Estábulo em pasto (2026-12-16, tarefa 9 do pasto): a Diária saiu da página e foi para o painel da caixa de correio
+    // (absoluto sobre o cartão), e a lista de montarias saiu da tela. A altura da página deixa de depender do cartão e da
+    // lista: a 1ª tela (360 × 780) mostra tudo até o verde acima da barra de abas, fechado, com o painel aberto e depois
+    // do resgate, e a página não muda de altura ao abrir o painel. Ficam o dia "N / 7", a Estrela do 28º resgate e a grade de 2 px
+    for (const [n, save] of [[3, SAVE_3A], [6, SAVE_3B_6]]) {
       for (const [dia, diaria, k] of DIAS) {
         const tag = `${n} cavalos, ${dia}`
         const p = await newPage(browser, { width: 360, height: 780 }, `${label}-${n}`, comSave(diaria ? v7(save, diaria) : save))
-        const mede = () => p.evaluate(() => { const c = document.querySelector('#tela .diaria'); return { doc: document.documentElement.scrollHeight,
-          lista: Math.round(document.querySelector('#tela .caixa[aria-label="Suas montarias"]').getBoundingClientRect().height),
-          cartao: c ? c.getBoundingClientRect().height : null, txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '',
-          grande: !!document.querySelector('#tela .diaria--grande'), linha: !!document.querySelector('#tela .diaria--linha') } })
+        const mede = () => p.evaluate(() => { const c = document.querySelector('#tela #estb-diaria .diaria'), v = document.querySelector('#tela .estb-verde'), ab = document.querySelector('.app-abas'); return { doc: document.documentElement.scrollHeight,
+          verde: v ? Math.round(v.getBoundingClientRect().bottom + scrollY) : Infinity, abas: ab ? Math.round(ab.getBoundingClientRect().top) : innerHeight,
+          cartao: c ? c.getBoundingClientRect().height : null, txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', fora: document.querySelectorAll('#tela .diaria').length - document.querySelectorAll('#tela #estb-diaria .diaria').length,
+          grande: !!document.querySelector('#tela #estb-diaria .diaria--grande'), linha: !!document.querySelector('#tela #estb-diaria .diaria--linha') } })
         const par = (h) => h != null && Math.abs(h - 2 * Math.round(h / 2)) < 0.01
         try {
-          await p.waitForSelector('#t-estabulo')
+          await p.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+          const z = await mede()
+          if (z.fora || z.cartao !== null) problems.push(`${label} ${tag}: com o painel fechado há cartão da Diária na tela (${z.fora} fora do painel)`)
+          await p.locator('#tela .estb-correio').click()
           const a = await mede()
-          if (!a.grande || !a.txt.includes(`${k} / 7`)) problems.push(`${label} ${tag}: o save não abriu com o cartão grande do dia ${k}: "${a.txt}"`)
+          if (!a.grande || !a.txt.includes(`${k} / 7`)) problems.push(`${label} ${tag}: o painel não abriu com o cartão grande do dia ${k}: "${a.txt}"`)
           if (dia.includes('4º') && !a.txt.includes('Estrela de treino')) problems.push(`${label} ${tag}: o cartão do 28º resgate não mostra a Estrela: "${a.txt}"`)
-          if (a.doc > comPremio) problems.push(`${label} ${tag}: com prêmio para resgatar, o Estábulo tem ${a.doc}px (limite ${comPremio}; cartão ${a.cartao}px)`)
+          if (a.verde > a.abas || a.doc !== z.doc) problems.push(`${label} ${tag}: com o painel aberto a página tem ${a.doc}px (fechado ${z.doc}) e o verde acaba em ${a.verde} (a barra de abas em ${a.abas}; esperado a mesma altura e o verde acima da barra)`)
           if (!par(a.cartao)) problems.push(`${label} ${tag}: o cartão grande tem ${a.cartao}px (altura ímpar, fora da grade de 2 px)`)
-          if (a.lista !== LISTA_ANTES[n]) problems.push(`${label} ${tag}: com o cartão grande, a lista tem ${a.lista}px (antes do cartão ${LISTA_ANTES[n]})`)
           await p.locator('#tela [data-acao="diaria-resgatar"]').click()
           const b = await mede()
-          if (!b.linha) problems.push(`${label} ${tag}: depois do resgate, sem o cartão de uma linha`)
-          if (b.doc > resgatada) problems.push(`${label} ${tag}: com a diária resgatada, o Estábulo tem ${b.doc}px (limite ${resgatada})`)
+          if (!b.linha) problems.push(`${label} ${tag}: depois do resgate, sem o cartão de uma linha no painel`)
+          if (b.verde > b.abas || b.doc !== z.doc) problems.push(`${label} ${tag}: depois do resgate a página tem ${b.doc}px (fechado ${z.doc}) e o verde acaba em ${b.verde} (a barra de abas em ${b.abas}; esperado a mesma altura e o verde acima da barra)`)
           if (!par(b.cartao)) problems.push(`${label} ${tag}: o cartão de uma linha tem ${b.cartao}px (altura ímpar, fora da grade de 2 px)`)
-          if (b.lista !== LISTA_ANTES[n]) problems.push(`${label} ${tag}: com o cartão de uma linha, a lista tem ${b.lista}px (antes do cartão ${LISTA_ANTES[n]})`)
-          notes[`${label} ${tag}`] = { comPremio: { doc: a.doc, cartao: a.cartao }, resgatada: { doc: b.doc, cartao: b.cartao } }
+          notes[`${label} ${tag}`] = { fechado: z.doc, comPremio: { doc: a.doc, cartao: a.cartao }, resgatada: { doc: b.doc, cartao: b.cartao } }
         } catch (e) {
           problems.push(`[${label} ${tag}] ` + e.message)
         } finally {
@@ -11697,7 +11720,8 @@ try {
     }
     // o texto do título fica dentro da placa (quebra a linha em vez de sair dela)
     const tituloCabe = async (pg, tag) => {
-      const fora = await pg.evaluate(() => [...document.querySelectorAll('h1.titulo--tela')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))
+      // o h1 só para leitor de tela (.sr, o do Estábulo em pasto, G1) não tem placa: fica de fora
+      const fora = await pg.evaluate(() => [...document.querySelectorAll('h1.titulo--tela')].filter((e) => !e.classList.contains('sr') && e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))
       if (fora.length) problems.push(`acabamento (${tag}): o texto sai da placa do título (${fora.join(', ')})`)
     }
     // ---- Tarefa 4: botões, abas, barras, selos, ⓘ e fonte display ----
@@ -11861,20 +11885,17 @@ try {
       try {
         await pg.waitForSelector('#t-estabulo')
         const altura = () => pg.evaluate(() => document.documentElement.scrollHeight)
-        const aEst = await altura()
-        notes.alturaAcabamento = { estabulo: aEst }
-        // 3b §2: o Estábulo em lista de linhas cabia numa tela (780); o cartão da diária de uma linha mede 40 px e custa 64 px de
-        // altura ao Estábulo, com o espaço até a lista (medido com 6 cavalos: 1.012 antes do cartão, 1.076 com ele; spec de itens §8)
-        if (!(await pg.locator('#tela .diaria--linha').count())) problems.push('acabamento: o Estábulo não abriu com a diária resgatada (cartão de uma linha)')
-        if (aEst > 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO) problems.push(`acabamento: Estábulo com ${aEst}px (limite ${820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO} com a diária resgatada: 820 da spec de itens §8 + a cena da etapa 6 + o retrato do lote 96; antes da 3a ${ALTURA_ANTES_3A.estabulo})`)
+        const ft = await estbPrimeira(pg), aEst = ft.doc
+        notes.alturaAcabamento = { estabulo: aEst, verde: ft.verde, abas: ft.abas }
+        // Estábulo em pasto (2026-12-16): a Diária foi para o painel da caixa de correio e a lista saiu; a 1ª tela mostra
+        // tudo, até o verde, acima da barra de abas (eram 820 + as parcelas da cena e da lista)
+        if (ft.verde > ft.abas) problems.push(`acabamento: o verde do Estábulo acaba em ${ft.verde}, atrás da barra de abas (topo ${ft.abas}; página ${aEst}px)`)
         await semBorderImage(pg, 'estabulo')
-        // painel, saldo e título com as peças; molduras do painel, do destaque (montaria ativa), do saldo e do retrato
-        await pecasNoLugar(pg, 'estabulo', ['.caixa', '.saldo', 'h1.titulo--tela', '.montaria--ativa'])
+        // painel e saldo com as peças; molduras do painel e do saldo (no pasto, o h1 é só para leitor de tela, e o destaque da
+        // ativa e o retrato saíram com a lista: o cartão de madeira tem as cores conferidas no estabulo-vitrine)
+        await pecasNoLugar(pg, 'estabulo', ['.caixa', '.saldo'])
         await temCores(pg, 'estabulo', '.caixa', ['--sombra', '--linha', '--linha-luz', '--painel-3', '--noite-2'])
-        await temCores(pg, 'estabulo', '.montaria--ativa', ['--sombra', '--ouro-escuro', '--ouro'])
         await temCores(pg, 'estabulo', '.saldo', ['--sombra', '--ouro-escuro'])
-        await temCores(pg, 'estabulo', 'h1.titulo--tela', ['--sombra', '--madeira-luz', '--madeira-2'])
-        await temCores(pg, 'estabulo', '.retrato', ['--sombra', '--madeira', '--madeira-luz'])
         await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
@@ -11927,9 +11948,15 @@ try {
         await pg.evaluate((nome) => { const s = window.__galope.state; s.stableSlots = 10; s.mounts[0].name = nome }, NOME_LONGO)
         await aba('correr')   // redesenha com o estado reposto
         await aba('estabulo')
-        // Estábulo E1: as vagas saíram do título (o letreiro "Meu Estábulo") para o título da lista, #t-montarias
-        const t = await pg.evaluate(() => ({ est: document.getElementById('t-montarias').textContent, titulo: document.getElementById('t-estabulo').textContent.replace(/\s+/g, ' ').trim(), n: document.querySelectorAll('.montaria-linha').length }))
-        if (!/10\/10 vagas/.test(t.est) || t.titulo !== 'Meu Estábulo' || t.n !== 10) problems.push(`acabamento-longo: o Estábulo não ficou com 10/10 vagas na lista e "Meu Estábulo" no título (${JSON.stringify(t)})`)
+        // Estábulo em pasto (2026-12-16): as vagas ficam na plaquinha da cerca ("10/10" sem vaga para comprar), o pasto
+        // mostra 8 dos 10 (PASTO_MAX) e a plaquinha do da frente leva o nome de 24 caracteres sem sair do palco
+        const t = await pg.evaluate(() => {
+          const v = document.querySelector('#tela .estb-vagas, #tela .estb-vaga'), pl = document.querySelector('#tela [data-vit-nome]'), pa = document.querySelector('#tela .vit-palco')
+          const cv = document.querySelector('#tela canvas[data-vitrine][data-pasto]'), a = pl && pl.getBoundingClientRect(), b = pa && pa.getBoundingClientRect()
+          return { est: v ? v.textContent.replace(/\s+/g, ' ').trim() : null, titulo: document.getElementById('t-estabulo').textContent.replace(/\s+/g, ' ').trim(), n: cv ? JSON.parse(cv.getAttribute('data-pasto')).uids.length : 0,
+            placa: pl ? pl.textContent : null, dentro: !!(a && b && a.left >= b.left - 0.5 && a.right <= b.right + 0.5) }
+        })
+        if (!/10\/10/.test(t.est || '') || t.titulo !== 'Meu Estábulo' || t.n !== 8 || t.placa !== NOME_LONGO || !t.dentro) problems.push(`acabamento-longo: o Estábulo não ficou com "10/10" na placa da cerca, 8 cavalos no pasto, "Meu Estábulo" no título e o nome longo na plaquinha, dentro do palco (${JSON.stringify(t)})`)
         await confere('estabulo')
         await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
@@ -12696,19 +12723,20 @@ try {
       await pg.context().close()
     }
 
-    // 3c §9.3: em cores forçadas, a plaquinha "Ativa" da linha do Estábulo tem contorno (borda de 2 px em cor do sistema)
+    // 3c §9.3: em cores forçadas, a plaquinha "Ativa" do Estábulo tem contorno (borda de 2 px em cor do sistema). Com o
+    // pasto (2026-12-16) a lista saiu: é o selo do cartão de madeira (o cavalo da frente é a ativa no save novo)
     {
       const pf = await newPage(browser, { width: 360, height: 780 }, label + '-forcado', { forcedColors: 'active', ...comSave(SAVE_3A) })
       try {
         await pf.waitForSelector('#t-estabulo')
         const pl = await pf.evaluate(() => {
-          const e = document.querySelector('.montaria-linha .badge-ativa')
+          const e = document.querySelector('#tela .estb-cartao .badge-ativa')
           if (!e) return null
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
           const cs = getComputedStyle(e)
           return { largura: parseFloat(cs.borderTopWidth), estilo: cs.borderTopStyle, cor: cs.borderTopColor, sistema: ['ButtonText', 'CanvasText'].map(sonda) }
         })
-        if (!pl || !(pl.largura >= 2) || pl.estilo !== 'solid' || !pl.sistema.includes(pl.cor)) problems.push(`${label}: cores forçadas: a plaquinha "Ativa" da linha do Estábulo ${JSON.stringify(pl)} (esperado borda sólida de 2 px ou mais em ButtonText/CanvasText)`)
+        if (!pl || !(pl.largura >= 2) || pl.estilo !== 'solid' || !pl.sistema.includes(pl.cor)) problems.push(`${label}: cores forçadas: o selo "Ativa" do cartão do Estábulo ${JSON.stringify(pl)} (esperado borda sólida de 2 px ou mais em ButtonText/CanvasText)`)
       } catch (e) {
         problems.push(`${label} cores forçadas: ${e.message}`)
       } finally {
@@ -12716,62 +12744,45 @@ try {
       }
     }
 
-    // ---- Estábulo em lista de linhas (3b §4): um botão por cavalo, na ordem de state.mounts; altura; foco ao voltar ----
-    // cada linha: uid, tipo, ação, destaque, nome acessível, texto à vista, selo "Ativa", o retrato (escondido do leitor de
-    // tela e desenhado na escala 2: o canvas tem 96x72 px de CSS e 48x36 × round(2 × dpr) pixels, sem encolher pelo CSS)
-    const linhasDe = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#tela .montaria-linha')).map((b) => {
-      const cv = b.querySelector('canvas.retrato'), oculto = cv && cv.closest('[aria-hidden="true"]'), r = cv ? cv.getBoundingClientRect() : null, bb = b.getBoundingClientRect()
-      const semRetrato = b.cloneNode(true)
-      semRetrato.querySelectorAll('.retrato-moldura').forEach((x) => x.remove())
-      return { id: b.getAttribute('data-id'), tag: b.tagName, tipo: b.getAttribute('type'), acao: b.getAttribute('data-acao'), ativa: b.classList.contains('montaria--ativa'),
-        rotulo: b.getAttribute('aria-label'), txt: semRetrato.textContent.replace(/\s+/g, ' ').trim(), selosAtiva: b.querySelectorAll('.badge-ativa').length,
-        estrelas: b.querySelectorAll('.estrelas').length, retratoOculto: !!(oculto && b.contains(oculto)), dpr: window.devicePixelRatio,
-        cv: cv ? [cv.width, cv.height, Math.round(r.width), Math.round(r.height)] : null, x: Math.round(bb.left), w: Math.round(bb.width), h: Math.round(bb.height), sw: b.scrollWidth, cw: b.clientWidth }
-    }))
-    // confere a lista contra o estado do jogo (alturaMax: altura do documento, ou null para não medir); devolve a altura
+    // ---- Estábulo em pasto (2026-12-16; era a lista de linhas da 3b §4): todos os cavalos na cena (até 8), um botão por
+    // cavalo fora o da frente, cada um com o nome acessível do cavalo; altura (a 1ª tela inteira); foco ao voltar ----
+    const linhasDe = (p) => p.evaluate(() => {
+      const cv = document.querySelector('#tela canvas[data-vitrine][data-pasto]'), P = cv ? JSON.parse(cv.getAttribute('data-pasto')) : null
+      return { uids: P ? P.uids : [], botoes: Array.from(document.querySelectorAll('#tela .pasto-cavalo')).map((b) => {
+        const r = b.getBoundingClientRect()
+        return { id: b.getAttribute('data-id'), tag: b.tagName, tipo: b.getAttribute('type'), acao: b.getAttribute('data-acao'), rotulo: b.getAttribute('aria-label'), w: r.width, h: r.height }
+      }) }
+    })
+    // confere o pasto contra o estado do jogo (alturaMax: altura do documento, ou null para não medir); devolve a altura
     const confereLista = async (p, tag, alturaMax) => {
       const s = await p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const ls = await linhasDe(p)
-      const ids = ls.map((l) => l.id), esperado = s.mounts.map((m) => m.uid)
-      if (JSON.stringify(ids) !== JSON.stringify(esperado)) problems.push(`${label} ${tag}: linhas ${JSON.stringify(ids)} fora da ordem de state.mounts ${JSON.stringify(esperado)}`)
+      const n = Math.min(8, s.mounts.length), uids = s.mounts.map((m) => m.uid)
+      if (ls.uids.length !== n || new Set(ls.uids).size !== n || ls.uids.some((u) => !uids.includes(u))) problems.push(`${label} ${tag}: o pasto tem ${JSON.stringify(ls.uids)} (esperado ${n} cavalos de state.mounts, cada um uma vez)`)
+      if (await p.locator('#tela .montarias, #tela .montaria-linha').count()) problems.push(`${label} ${tag}: a lista de montarias continua no Estábulo`)
       // Estábulo E1: o "Tornar ativa" fica no cartão de madeira (um só, o do cavalo mostrado) e só quando o mostrado não é o
-      // ativo (com o ativo na cena o cartão tem o selo "Ativa" e nenhum botão); nunca nas linhas
-      if (await p.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push(`${label} ${tag}: "Tornar ativa" na lista do Estábulo`)
+      // ativo (com o ativo na cena o cartão tem o selo "Ativa" e nenhum botão)
       {
         const mostradoAtivo = await p.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine]'); return !!c && c.getAttribute('data-uid') === window.__galope.state.activeId })
-        const n = mostradoAtivo ? 0 : 1, total = await p.locator('#tela [data-acao="ativar"]').count()
-        if (total !== n || (await p.locator('#tela [data-vit-info] [data-acao="ativar"]').count()) !== n) problems.push(`${label} ${tag}: o Estábulo devia ter ${n} "Tornar ativa" (${mostradoAtivo ? 'o ativo está na cena' : 'o do cartão do cavalo mostrado'}), tem ${total}`)
+        const k = mostradoAtivo ? 0 : 1, total = await p.locator('#tela [data-acao="ativar"]').count()
+        if (total !== k || (await p.locator('#tela [data-vit-info] [data-acao="ativar"]').count()) !== k) problems.push(`${label} ${tag}: o Estábulo devia ter ${k} "Tornar ativa" (${mostradoAtivo ? 'o ativo está na cena' : 'o do cartão do cavalo mostrado'}), tem ${total}`)
       }
       if (await p.locator('#tela .montaria').count()) problems.push(`${label} ${tag}: o cartão antigo (.montaria) continua no Estábulo`)
-      for (const l of ls) {
-        const m = s.mounts.find((x) => x.uid === l.id)
+      // um botão por cavalo fora o da frente, na ordem dos lugares, com o nome acessível do cavalo (nome, #N, ativa, pontos)
+      if (ls.botoes.length !== n - 1 || ls.botoes.some((b, j) => b.id !== ls.uids[j + 1])) problems.push(`${label} ${tag}: ${ls.botoes.length} botões de cavalo ${JSON.stringify(ls.botoes.map((b) => b.id))} (esperado os ${n - 1} de trás, na ordem ${JSON.stringify(ls.uids.slice(1))})`)
+      for (const b of ls.botoes) {
+        const m = s.mounts.find((x) => x.uid === b.id)
         if (!m) continue
-        const ativa = m.uid === s.activeId, num = m.uid.replace(/\D+/g, '')
-        const pts = podeComprar(m)
-        const rot = `${m.name} #${num}, ${m.sex === 'f' ? 'fêmea' : 'macho'}, nível ${m.level}${ativa ? ', ativa' : ''}${pts ? `, ${pts} ${pts === 1 ? 'ponto' : 'pontos'} para distribuir` : ''}. Mostrar na cena.`   // V5: a linha leva o cavalo para a cena (a ficha abre pelo nome no cartão de madeira)
-        if (l.tag !== 'BUTTON' || l.tipo !== 'button' || l.acao !== 'vitrine') problems.push(`${label} ${tag}: linha de ${m.uid} não é um <button type="button" data-acao="vitrine"> (${l.tag} ${l.tipo} ${l.acao})`)
-        if (l.rotulo !== rot) problems.push(`${label} ${tag}: aria-label da linha de ${m.uid} "${l.rotulo}" (esperado "${rot}")`)
-        if (l.ativa !== ativa || l.selosAtiva !== (ativa ? 1 : 0)) problems.push(`${label} ${tag}: linha de ${m.uid} com destaque ${l.ativa} e ${l.selosAtiva} selo(s) "Ativa" (ativa: ${ativa})`)
-        // à vista: nome e #N, estrelas, raridade, tipo e Poder (sem equipamento); fora da linha: cruzas, Corcel e XP (3b §4); o
-        // sexo só pelo símbolo ao lado do nome (ajustes 1), sem a palavra
-        const visiveis = [m.name, '#' + num, G.RARITIES[m.rarity].name, G.ELEMENTS[m.element].name, 'Poder ' + S.powerRating(m)]
-        const faltam = visiveis.filter((t) => !l.txt.includes(t))
-        if (faltam.length || l.estrelas !== 1) problems.push(`${label} ${tag}: linha de ${m.uid} sem ${JSON.stringify(faltam)}${l.estrelas !== 1 ? ' e sem as estrelas' : ''}: "${l.txt}"`)
-        if (/Macho|Fêmea|cruza|Corcel|XP/.test(l.txt)) problems.push(`${label} ${tag}: linha de ${m.uid} com sexo, cruzas, Corcel ou XP (ficam na ficha): "${l.txt}"`)
-        if (!l.retratoOculto) problems.push(`${label} ${tag}: o retrato da linha de ${m.uid} não está aria-hidden`)
-        // na grade (etapa 1b da direção de arte): RETRATO_PEQUENO pixels de arte (96 × 92 desde o lote 96, e88e70ff; eram 64 × 56),
-        // k pixels do canvas por pixel de arte (k inteiro), sem o CSS ampliar nem encolher
-        const [RPW, RPH] = RETRATO_PEQUENO
-        const k = l.cv ? Math.round(l.cv[0] / RPW) : 0
-        if (!l.cv || k < 1 || l.cv[0] !== RPW * k || l.cv[1] !== RPH * k || Math.abs(l.cv[2] - RPW * k / l.dpr) > 0.5 || Math.abs(l.cv[3] - RPH * k / l.dpr) > 0.5) problems.push(`${label} ${tag}: retrato da linha de ${m.uid} ${JSON.stringify(l.cv)} (esperado ${RPW}x${RPH} pixels de arte × k inteiro, em CSS sem ampliar nem encolher)`)
-        if (l.w < 44 || l.h < 44) problems.push(`${label} ${tag}: linha de ${m.uid} com ${l.w}x${l.h} px (alvo mínimo 44x44)`)
-        if (l.sw > l.cw + 1) problems.push(`${label} ${tag}: o conteúdo sai da linha de ${m.uid} (scrollWidth ${l.sw} > ${l.cw})`)
+        const pts = podeComprar(m), rot = `${m.name} #${m.uid.replace(/\D+/g, '')}${m.uid === s.activeId ? ', ativa' : ''}${pts ? `, ${pts} ${pts === 1 ? 'ponto livre' : 'pontos livres'}` : ''}`
+        if (b.tag !== 'BUTTON' || b.tipo !== 'button' || b.acao !== 'pasto-cavalo') problems.push(`${label} ${tag}: o botão de ${m.uid} não é um <button type="button" data-acao="pasto-cavalo"> (${b.tag} ${b.tipo} ${b.acao})`)
+        if (b.rotulo !== rot) problems.push(`${label} ${tag}: aria-label do botão de ${m.uid} "${b.rotulo}" (esperado "${rot}")`)
+        if (b.w < 44 || b.h < 44) problems.push(`${label} ${tag}: botão de ${m.uid} com ${b.w.toFixed(1)}x${b.h.toFixed(1)} px (alvo mínimo 44x44)`)
       }
-      // uma coluna também no computador (3b §4)
-      if (new Set(ls.map((l) => l.x)).size > 1) problems.push(`${label} ${tag}: linhas em mais de uma coluna (x ${JSON.stringify(ls.map((l) => l.x))})`)
-      const h = await p.evaluate(() => document.documentElement.scrollHeight)
-      notes[`${label} ${tag}`] = { altura: h, linhas: ls.map((l) => l.h) }
-      if (alturaMax != null && h > alturaMax) problems.push(`${label} ${tag}: Estábulo com ${h}px de altura (limite ${alturaMax}, spec 3b §2)`)
+      // a 1ª tela mostra tudo, até o verde, acima da barra de abas, e a altura não cresce com o número de cavalos (alturaMax:
+      // a da página com 1 cavalo a 360 × 780, 833 em 2026-12-16; null nas telas que não conferem)
+      const ft = await estbPrimeira(p), h = ft.doc
+      notes[`${label} ${tag}`] = { altura: h, verde: ft.verde, abas: ft.abas, uids: ls.uids }
+      if (alturaMax != null && (h > alturaMax || ft.verde > ft.abas)) problems.push(`${label} ${tag}: Estábulo com ${h}px de altura e o verde acabando em ${ft.verde} (limite ${alturaMax}; a barra de abas em ${ft.abas})`)
       await checkOverflow(p, `${label} ${tag}`)
       return h
     }
@@ -12799,11 +12810,12 @@ try {
       if ((await p.evaluate(() => window.__galope.state.activeId)) !== uid) problems.push(`${label}: "Tornar ativa" da ficha não ativou ${uid}`)
     }
     {
-      // SAVE_3A (3 cavalos) a 360x780: ≤ 820 px com a diária resgatada (o cartão de uma linha; spec de itens §8, eram 780)
+      // SAVE_3A (3 cavalos) a 360x780, com a diária resgatada: a 1ª tela inteira (pasto, 2026-12-16; eram 820 px com a lista,
+      // spec de itens §8)
       const p3 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo3', comSaveResgatada(SAVE_3A))
       try {
         await p3.waitForSelector('#t-estabulo')
-        await confereLista(p3, '3 cavalos', 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO)
+        await confereLista(p3, '3 cavalos', ESTB_ALTURA_360)
         // V5: tocar na 2ª linha leva aquele cavalo para a cena (sem sair do Estábulo); o nome dele no cartão de madeira
         // (Estábulo E1; na V5, o "Ver ficha") abre a ficha; "Voltar" devolve o foco ao nome (antes da V5 a linha abria a
         // ficha direto e o foco voltava para ela)
@@ -12824,14 +12836,14 @@ try {
         await p3.goBack()
         await p3.waitForSelector('#t-estabulo')
         await focoNaLinha(p3, 'm2', '3 cavalos, voltar do aparelho da m2')
-        // trocar a ativa pela ficha e voltar: a ordem das linhas não muda (só o destaque passa para a nova ativa)
+        // trocar a ativa pela ficha e voltar: os mesmos 3 cavalos no pasto, com o m3 (o mostrado) na frente
         await ativaPelaFicha(p3, 'm3')
         await p3.locator('[data-acao="montaria-voltar"]').click()
         await p3.waitForSelector('#t-estabulo')
         await focoNaLinha(p3, 'm3', '3 cavalos, Voltar depois de ativar a m3')
-        const ordem = (await linhasDe(p3)).map((l) => l.id)
-        if (JSON.stringify(ordem) !== '["m1","m2","m3"]') problems.push(`${label}: depois de trocar a ativa, as linhas ficaram na ordem ${JSON.stringify(ordem)} (esperado m1, m2, m3)`)
-        await confereLista(p3, '3 cavalos, m3 ativa', 820 + CENA_ESTABULO + ESTABULO_96[3] + LISTA_TITULO)
+        const ordem = (await linhasDe(p3)).uids
+        if (ordem[0] !== 'm3' || JSON.stringify(ordem.slice().sort()) !== '["m1","m2","m3"]') problems.push(`${label}: depois de trocar a ativa, o pasto ficou com ${JSON.stringify(ordem)} (esperado m1, m2 e m3, com o m3 na frente)`)
+        await confereLista(p3, '3 cavalos, m3 ativa', ESTB_ALTURA_360)
       } catch (e) {
         problems.push(`${label}-estabulo3: ${e.message}`)
       } finally {
@@ -12839,12 +12851,12 @@ try {
       }
     }
     {
-      // SAVE_3B_6 (6 cavalos) a 360x780: ≤ 1.140 px com a diária resgatada (spec de itens §8, eram 1.100); a 6ª linha (abaixo
-      // da dobra) recebe o foco e aparece ao voltar
+      // SAVE_3B_6 (6 cavalos) a 360x780, com a diária resgatada: a 1ª tela inteira (pasto; eram 1.140 com a lista); o nome do
+      // 6º no cartão recebe o foco e aparece ao voltar
       const p6 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo6', comSaveResgatada(SAVE_3B_6))
       try {
         await p6.waitForSelector('#t-estabulo')
-        await confereLista(p6, '6 cavalos', 1200 + CENA_ESTABULO + ESTABULO_96[6] + LISTA_TITULO)   // 1140 + 6 × 12 px: o retrato pequeno na grade (64 × 56, etapa 1b), um pouco mais alto; + o lote 96
+        await confereLista(p6, '6 cavalos', ESTB_ALTURA_360)
         await fichaDe(p6, 'm6')
         await p6.waitForSelector('#t-montaria')
         await p6.locator('[data-acao="montaria-voltar"]').click()
@@ -12866,7 +12878,8 @@ try {
         await pl.waitForSelector('#t-correr')
         await pl.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pl.waitForSelector('#t-estabulo')
-        if ((await pl.locator('#tela .montaria-linha').count()) !== 10) problems.push(`${label} longo ${larg}: o Estábulo não mostra as 10 linhas`)
+        // com 10 cavalos o pasto mostra 8 (PASTO_MAX; os outros, pela ficha): 7 botões de cavalo
+        if ((await pl.locator('#tela .pasto-cavalo').count()) !== 7) problems.push(`${label} longo ${larg}: o pasto com 10 cavalos não tem os 7 botões dos de trás`)
         await confereLista(pl, `longo ${larg}`, null)
         // a ficha do nome de 24 caracteres nas três abas: sem rolagem lateral e o nome quebrando dentro da placa
         await fichaDe(pl, 'm1')
@@ -13890,7 +13903,7 @@ try {
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
       }
-      const seloDe = async (uid) => limpo(await pg.locator(`.montaria-linha[data-id="${uid}"] .pontos-livres`).first().textContent({ timeout: 500 }).catch(() => ''))
+      const seloDe = (uid) => seloPasto(pg, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
         await pg.waitForSelector('#t-estabulo')
@@ -15797,7 +15810,8 @@ try {
     const anim = (pg, classes) => pg.evaluate((cl) => {
       const h = document.documentElement, antes = h.className
       h.classList.remove('mov-reduzido', 'mov-completo'); for (const c of cl) h.classList.add(c)
-      const d = document.createElement('div'); d.className = 'vit--entra-d'; d.innerHTML = '<div class="vit-cena"></div>'; document.body.appendChild(d)
+      // o cartão do pasto (2026-12-16: a entrada anima só o cartão; a cena desliza no canvas)
+      const d = document.createElement('div'); d.className = 'vit--entra-d'; d.innerHTML = '<div class="estb-cartao"></div>'; document.body.appendChild(d)
       const nome = getComputedStyle(d.firstChild).animationName
       d.remove(); h.className = antes
       return nome
@@ -16265,7 +16279,7 @@ try {
     await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
     await cz.waitForSelector('#t-estabulo')
     // 3b §4: "Tornar ativa" saiu da lista (só na ficha): a lista não tem o botão, e o da ficha de outra montaria fica indisponível
-    if (await cz.locator('#tela .montarias [data-acao="ativar"]').count()) problems.push('cruzamento: "Tornar ativa" na lista do Estábulo')
+    if (await cz.locator('#tela .montarias, #tela .montaria-linha').count()) problems.push('cruzamento: a lista de montarias voltou ao Estábulo (o pasto a substituiu)')
     const outraCz = await cz.evaluate(() => { const s = window.__galope.state; const m = s.mounts.find((x) => x.uid !== s.activeId); return m ? m.uid : null })
     await fichaDe(cz, outraCz)
     await cz.waitForSelector('#t-montaria')
@@ -16886,7 +16900,12 @@ try {
       await devFechar(dv)
       await dv.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await dv.waitForSelector('#t-estabulo')
-      const card = ((await dv.locator('.montaria--ativa').textContent()) || '').replace(/\s+/g, ' ')
+      // o pasto (2026-12-16; era o cartão da linha ativa): o cavalo criado (m2) na frente, e o cartão de madeira dele
+      if ((await dv.evaluate(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid'))) !== 'm2') {
+        await dv.locator('#tela .pasto-cavalo[data-id="m2"]').click()
+        await dv.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+      }
+      const card = ((await dv.locator('#tela [data-vit-info] .estb-cartao').textContent()) || '').replace(/\s+/g, ' ')
       if (!/Teste DEV/.test(card) || !/Mítico/i.test(card) || !/Nv 30/.test(card) || !/Água/.test(card)) problems.push('dev: estábulo sem o cavalo criado: ' + card)
       // 4. peça Lendária +7 (Armadura da Chuva) no inventário
       await devAbrir(dv)
@@ -17570,8 +17589,11 @@ try {
         s.mochila = { torrao: 3, estrela: 1, cupom: 0, manual: 1 }
       })
       await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await it.waitForSelector('#tela .diaria--grande')
-      if (!/4 \/ 7/.test((await it.locator('#tela .diaria-num').textContent()) || '')) problems.push('itens-capturas: o cartão da diária não mostra o 4º dia')
+      // o pasto (2026-12-16): a Diária abre no painel da caixa de correio, sobre o cartão (a captura mostra o painel aberto)
+      await it.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+      await it.locator('#tela .estb-correio').click()
+      await it.waitForSelector('#tela #estb-diaria .diaria--grande')
+      if (!/4 \/ 7/.test((await it.locator('#tela #estb-diaria .diaria-num').textContent()) || '')) problems.push('itens-capturas: o cartão da diária não mostra o 4º dia')
       await it.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
       await checkOverflow(it, 'itens-capturas-estabulo')
       await it.screenshot({ path: join(SHOTS, 'final-22-diaria.png') })
@@ -18050,9 +18072,10 @@ try {
         const n = await sem.evaluate(() => ({ icones: document.querySelectorAll('img.icone').length, quebradas: Array.prototype.filter.call(document.images, (i) => i.complete && i.naturalWidth === 0).length }))
         if (n.icones || n.quebradas) problems.push(`sem-icones: ${tela} com ${n.icones} img.icone e ${n.quebradas} imagem(ns) quebrada(s)`)
       }
-      const estTxt = (await sem.locator('.montarias').textContent()) || ''
+      // o cartão de madeira do pasto (2026-12-16; era a lista de montarias)
+      const estTxt = (await sem.locator('#tela [data-vit-info] .estb-cartao').textContent()) || ''
       if (!/★★☆/.test(estTxt)) problems.push('sem-icones: estábulo sem a reserva das estrelas: ' + estTxt.replace(/\s+/g, ' ').slice(0, 200))
-      if ((await sem.locator('.montaria-linha .estrelas').first().getAttribute('aria-label')) !== '2 de 3 estrelas') problems.push('sem-icones: estrelas sem o aria-label')
+      if ((await sem.locator('#tela [data-vit-info] .estb-cartao .estrelas').first().getAttribute('aria-label')) !== '2 de 3 estrelas') problems.push('sem-icones: estrelas sem o aria-label')
       if (((await sem.locator('.app-perfil').textContent()) || '').trim() !== '👤') problems.push('sem-icones: botão do Perfil sem o emoji')
       await fichaDe(sem, 'm1')
       await sem.waitForSelector('#t-montaria')
@@ -18171,27 +18194,28 @@ try {
         }), sel)
         await vai('[data-acao="aba"][data-id="correr"]', '#t-correr')
         await vai('[data-acao="aba"][data-id="estabulo"]', '#t-estabulo')
-        // no 1º quadro: os retratos que estão na tela já pintados; os de fora podem esperar
-        const naTela = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok([...document.querySelectorAll('#tela canvas.retrato')].map((c) => {
-          const r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+        // Estábulo em pasto (2026-12-16; eram os 8 retratos da lista): no 2º quadro depois da troca, o pasto com os 8 cavalos
+        // (data-pasto), os 7 botões dos de trás e a cena já pintada
+        const naTela = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const c = document.querySelector('#tela canvas[data-vitrine][data-pasto]')
+          if (!c) return ok(null)
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
           let n = 0
-          for (let i = 3; i < d.length; i += 4) if (d[i]) n++
-          return { dentro: r.bottom > 0 && r.top < window.innerHeight, n }
-        }))))))
-        if (naTela.length < 8) problems.push(`${label}: o Estábulo com 8 montarias mostrou ${naTela.length} retratos`)
-        if (naTela.some((x) => x.dentro && !x.n)) problems.push(`${label}: retrato na tela sem desenho no 2º quadro ${JSON.stringify(naTela)}`)
+          for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) n++
+          ok({ lugares: JSON.parse(c.getAttribute('data-pasto')).lugares.length, botoes: document.querySelectorAll('#tela .pasto-cavalo').length, n })
+        }))))
+        if (!naTela || naTela.lugares !== 8 || naTela.botoes !== 7) problems.push(`${label}: o Estábulo com 8 montarias no 2º quadro: ${JSON.stringify(naTela)} (esperado 8 lugares no pasto e 7 botões de cavalo)`)
+        else if (!naTela.n) problems.push(`${label}: o pasto sem desenho no 2º quadro ${JSON.stringify(naTela)}`)
         await sleep(600)
-        const p1 = await pintados('#tela canvas.retrato')
-        if (p1.some((n) => !n)) problems.push(`${label}: retratos sem desenho 0,6 s depois da troca ${JSON.stringify(p1)}`)
         const foco = await pg.evaluate(() => document.activeElement && document.activeElement.id)
         if (foco !== 't-estabulo') problems.push(`${label}: o foco não foi para o título do Estábulo (${foco})`)
-        // rolar até o fim logo depois da troca: o retrato que entra na tela é desenhado na hora (IntersectionObserver)
+        // a página do pasto cabe na 1ª tela: rolar até o fim não muda nada (a cena continua pintada)
         await vai('[data-acao="aba"][data-id="correr"]', '#t-correr')
         await vai('[data-acao="aba"][data-id="estabulo"]', '#t-estabulo')
         await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         await sleep(300)
-        const p2 = await pintados('#tela canvas.retrato')
-        if (p2.some((n) => !n)) problems.push(`${label}: retrato sem desenho depois de rolar até o fim ${JSON.stringify(p2)}`)
+        const p2 = await pintados('#tela canvas[data-vitrine]')
+        if (p2.length !== 1 || p2.some((n) => !n)) problems.push(`${label}: o pasto sem desenho depois de rolar até o fim ${JSON.stringify(p2)}`)
         await pg.evaluate(() => window.scrollTo(0, 0))
         // o aquecimento acaba sozinho, parado no Estábulo
         const aq = await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 20000 }).then(() => true, () => false)
