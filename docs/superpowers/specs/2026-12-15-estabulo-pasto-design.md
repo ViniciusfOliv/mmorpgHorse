@@ -99,12 +99,28 @@ Ele viu duas maquetes em 2026-12-10, P1 (pasto com o celeiro ao fundo) e P2 (cam
 ```
 **PC (1280×800):** a cena fica no centro e o cartão à direita, como no E1.
 
-**Profundidade e tamanhos.** São três planos, e "1×" é o cavalo do plano do meio.
-- **Frente:** só o selecionado, em 1,5× o do meio. Ele tem o tamanho do cavalo da baia do E1 no mesmo aparelho (no E1, `kz = 2k`), então cabe em 360×640@2 com a altura de cena do E1.
-- **Meio:** 1×, ou seja 2/3 do da frente. Animado, com pouco movimento (idle).
-- **Fundo:** 0,5×, ou seja 1/3 do da frente. Parado e assado junto do cenário, mais claro por encaixe na paleta, sem alfa parcial.
+**Profundidade e tamanhos** (revisão do Fable, P1 e P2, e o estudo de profundidade, versão mínima: decisões de
+2026-12-16). São três planos, e todo cavalo cai em pixel inteiro de tela (`Pasto.escalas`).
+- **Frente:** só o selecionado, de pé sobre o anel dourado. A 360×780@3 (k = 4) usa 6 pixels do aparelho por pixel do
+  molde. A 360×640@2 (k = 3) usa 4, ou seja 1,33× o do meio. No PC (k = 2) usa 3.
+- **Meio:** até 2 cavalos, 4, 3 e 2 pixels do aparelho por pixel do molde nos mesmos aparelhos. Respiram, piscam e mexem
+  rabo e orelha (idle), e pastam.
+- **Fundo:** o resto, parado e assado junto do cenário, em até dois tamanhos: a k = 4, 3 e 2; a k = 3, 2 e 1; a k = 2,
+  só 1. Mais claro por um véu de ar (mais forte nos menores), com o contorno escuro também clareado, encaixe na paleta e
+  sem alfa parcial. Parte deles já assada pastando.
 
-Nenhum cavalo além do selecionado fica no plano da frente. O meio tem até 4 lugares (2 de cada lado do da frente) e o fundo até 3. Com 2 a 5 cavalos, ninguém vai para o fundo.
+Tamanho e altura saem da mesma linha do horizonte: a base de cada cavalo fica em
+`yh + (baseFrente − yh) × z / zFrente`, com folga de 4,5% de H, e os cascos sempre no pasto. A sombra é centrada sob os
+cascos e encolhe com o cavalo. A ordem de desenho é a da base (o mais alto primeiro).
+
+Os lugares não deixam nenhuma cabeça coberta: nem a do cavalo de pé, nem o lugar da cabeça baixa de quem pasta. O "+"
+e a fitinha da ativa vão no dorso de cada cavalo. As marcas, a caixa de correio e a placa de vaga contam como
+obstáculos, e as tábuas são menores (cerca de 16 pixels de arte), com o toque de 44 px invisível. Só pasta quem tem
+livre o lugar da cabeça baixa.
+
+Os gestos novos seguem uma agenda fixa por hash do lugar e do tempo, sem sorteio. O da frente pasta pouco; os do meio,
+cerca de metade do tempo. Com movimento reduzido, a cena fica parada. Depois, à parte: um gesto raro no fundo (um
+cavalo por vez). O passo de andar fica para depois e só no PC; a paralaxe fica de fora.
 
 **Altura da cena:** é a mesma do E1 em cada tamanho, e a função de lugares recebe esse W×H fixo. Com 6 a 8 cavalos, o conteúdo se aperta dentro da cena: o fundo sobe e o céu encurta. A cena nunca empurra o cartão nem os botões.
 
@@ -127,8 +143,11 @@ Nenhum cavalo além do selecionado fica no plano da frente. O meio tem até 4 lu
 - **Placas e marcas:** a caixa de correio da Diária, a placa de vaga, a fitinha "Ativa" e o balãozinho "+" são desenhados por código na paleta. O texto e os números ficam por cima, em HTML, para leitura e toque, como o letreiro do E1.
 
 ## 8. Desempenho
-- Os cavalos do fundo ficam assados na camada parada e só são redesenhados quando muda a lista de cavalos ou quando uma troca envolve o fundo.
-- Por quadro, no máximo 1 cavalo da frente e 4 do meio são animados.
+- Os cavalos do fundo ficam assados na camada parada e só são redesenhados quando muda a lista de cavalos ou quando uma
+  troca envolve o fundo. Os que pastam no fundo já entram assados nessa pose: custo zero por quadro.
+- Por quadro, no máximo 1 cavalo da frente e 2 do meio são animados.
+- Os quadros do pastar (4 por cavalo da frente ou do meio, gerados por código a partir do molde) e os lugares são feitos
+  no aquecimento, nunca na troca de tela. Enquanto o jogo aquece, o laço do pasto desenha 2 quadros por segundo.
 - O assado não pode cair dentro da troca de tela medida; vale a mesma lição do E1 (passo de aquecimento, `baiaPasso`).
 - Medir com o `fluidez.mjs` e com as réguas do ui-test já usadas na baia: custo por quadro, memória e troca de tela com a CPU 4× mais lenta. Relatar ao lado da `main` e do E1.
 
