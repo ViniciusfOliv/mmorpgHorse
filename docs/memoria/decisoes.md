@@ -1644,3 +1644,16 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   sorteio e parado com movimento reduzido. §8: no máximo 1 da frente e 2 do meio animados por quadro, fundo assado,
   quadros do pastar gerados no aquecimento, laço a 2 quadros por segundo enquanto aquece. Estudo em
   `../reports/estudo-profundidade/estudo.md`.
+- 2026-12-16 · Pasto, tarefa 8 (escolhas do executor, sem mudar regra de design; o Vinicius confere na revisão): (1) os
+  lugares saem de uma busca determinística com cache por tamanho, sem tabela congelada; o `pasto-test` trava as
+  posições nos 3 tamanhos de aparelho (`PASTO_TRAVA`) e exige que neles a busca não relaxe; nos tamanhos raros a busca
+  afrouxa a folga do horizonte e, no último caso (240×300 k1), aceita placa sobre corpo como penalidade; (2) com `k = 1`
+  numa cena baixa a frente fica em 1 (em 2 as orelhas chegavam às tábuas); (3) a sombra do pasto é centrada (vista
+  `'pasto'` do `sprites.js`; as outras cenas não mudam); (4) o da frente, se for a ativa, não leva a fita (o cartão já
+  diz "Ativa"), só o "+"; (5) a cena ambiente de lampiões, o retoque e a imagem `telas/estabulo` saem do build e os PNG
+  ficam em `assets/` (P3); (6) o aquecimento roda vários passos na mesma folga do navegador (G10).
+- 2026-12-16 · Pasto, tarefas 9 e 10: a altura do Estábulo deixa de ser um teto em px somado de parcelas da cena e da
+  lista (`CENA_ESTABULO`, `ESTABULO_96`, `LISTA_TITULO` saíram do `ui-test`) e passa à regra da spec §2 ("nada atrás da
+  barra de abas"): o botão verde acima da barra na 1ª tela e a página com a mesma altura com 3 e 6 cavalos e com a
+  Diária aberta ou resgatada. Motivo: o pasto tem altura fixa, e os 833 px a 360×780 @2 são o espaço da barra fixa. O
+  selo "+N" dos botões do pasto passa a usar os pontos que cabem (`pontosQueCabem`), o mesmo número do Pontos do cartão.
