@@ -34,6 +34,7 @@ const { chromium } = require('playwright')
 const G = require('../src/data.js')
 const S = require('../src/sim.js')
 const B = require('../src/breed.js')
+const PASTO = require('../src/pasto.js')   // as caixas, as escalas e as tábuas do pasto do Estábulo (pasto-casos.mjs)
 const PEL = require('../src/genes.js')   // pelagens genéticas (2026-12-07): o nome da pelagem que a ficha, o Haras e a vitrine mostram
 const GR = require('../src/gear.js')
 const IT = require('../src/itens.js')
@@ -3629,13 +3630,14 @@ try {
       try {
         await h.preparar()
         const correio = () => pg.evaluate(() => {
-          const c = document.querySelector('#tela .vit-palco button.estb-correio[type="button"][data-acao="diaria-abrir"][aria-controls="estb-diaria"]'), r = c && c.getBoundingClientRect()
-          return c ? { selo: !!c.querySelector('.estb-selo[aria-hidden="true"]'), sr: (c.querySelector('.sr') || {}).textContent || '', txt: c.textContent.replace(/\s+/g, ' ').trim(), exp: c.getAttribute('aria-expanded'), w: r.width, h: r.height } : null
+          // aria-controls só com o painel aberto (fechado, o painel não existe; revisão do pasto, item 11)
+          const c = document.querySelector('#tela .vit-palco button.estb-correio[type="button"][data-acao="diaria-abrir"]'), r = c && c.getBoundingClientRect()
+          return c ? { selo: !!c.querySelector('.estb-selo[aria-hidden="true"]'), sr: (c.querySelector('.sr') || {}).textContent || '', txt: c.textContent.replace(/\s+/g, ' ').trim(), exp: c.getAttribute('aria-expanded'), ctl: c.getAttribute('aria-controls'), w: r.width, h: r.height } : null
         })
         const pode = () => pg.evaluate(() => window.Itens.diariaEstado(window.__galope.state.diaria, window.__galope.hojeDia()).pode)
         let c = await correio()
         // 1. a caixa de correio, com o selo porque dá para resgatar (save novo); 44 × 44
-        if (!c || !(await pode()) || !c.selo || c.sr !== ', recompensa pronta para resgatar' || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false') problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com o selo, 44 × 44, fechada)`)
+        if (!c || !(await pode()) || !c.selo || c.sr !== ', recompensa pronta para resgatar' || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false' || c.ctl !== null) problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com o selo, 44 × 44, fechada)`)
         // 5. fechado, nenhum cartão da Diária fora do painel
         if (await pg.locator('#tela .diaria').count()) problems.push(`${label} 5: com o painel fechado há um cartão .diaria na tela`)
         // 6. o ponto da aba Estábulo segue o pode
@@ -3647,9 +3649,9 @@ try {
           if (!p || !k) return null
           const a = p.getBoundingClientRect(), b = k.getBoundingClientRect()
           return { cruza: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, alto: a.height, grande: !!p.querySelector('.diaria--grande'), txt: p.textContent.replace(/\s+/g, ' '),
-            exp: document.querySelector('#tela .estb-correio').getAttribute('aria-expanded'), noInfo: !!p.closest('[data-vit-info]') }
+            exp: document.querySelector('#tela .estb-correio').getAttribute('aria-expanded'), ctl: document.querySelector('#tela .estb-correio').getAttribute('aria-controls'), noInfo: !!p.closest('[data-vit-info]') }
         })
-        if (!pa || !pa.cruza || !(pa.alto > 0) || !pa.grande || !/1 \/ 7/.test(pa.txt) || !pa.txt.includes('60 de Ouro') || !pa.txt.includes('Ver os 7 dias') || !pa.txt.includes('Resgatar') || pa.exp !== 'true') problems.push(`${label} 2: o painel aberto ${JSON.stringify(pa)} (esperado sobre o cartão, com o cartão grande do dia 1 e a caixa com aria-expanded="true")`)
+        if (!pa || !pa.cruza || !(pa.alto > 0) || !pa.grande || !/1 \/ 7/.test(pa.txt) || !pa.txt.includes('60 de Ouro') || !pa.txt.includes('Ver os 7 dias') || !pa.txt.includes('Resgatar') || pa.exp !== 'true' || pa.ctl !== 'estb-diaria') problems.push(`${label} 2: o painel aberto ${JSON.stringify(pa)} (esperado sobre o cartão, com o cartão grande do dia 1 e a caixa com aria-expanded="true")`)
         // 3. Resgatar: o painel continua aberto, agora com a linha de amanhã; a caixa perde o selo
         await h.resgata(1, 'pela caixa de correio')
         const linha = await pg.evaluate(() => { const l = document.querySelector('#tela #estb-diaria .diaria-linha'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : null })
@@ -14111,7 +14113,7 @@ try {
         barras: cartao ? [...cartao.querySelectorAll('ul.estb-barras > li')].map((li) => ({ st: li.getAttribute('data-stat'), num: li.querySelector('b.estb-num') ? li.querySelector('b.estb-num').textContent.trim() : null,
           rot: li.querySelector('[aria-label]') ? li.querySelector('[aria-label]').getAttribute('aria-label') : null })) : [],
         marcas: cv && cv.getAttribute('data-marcas') ? JSON.parse(cv.getAttribute('data-marcas')) : [],
-        anuncio: txt('[data-vit-anuncio]'), motivo: txt('.motivo'), motivoNoCartao: !!(cartao && cartao.querySelector('.motivo')),
+        anuncio: txt('[data-vit-anuncio]'), motivo: txt('.motivo'), motivoNoCartao: !!(cartao && cartao.querySelector('.motivo')), verde: txt('.estb-verde'),
         entra: raiz ? /vit--entra-/.test(raiz.className) : null, entraD: raiz ? raiz.classList.contains('vit--entra-d') : null,
         foco: a ? (a.classList && a.classList.contains('estb-nome') ? 'estb-nome' : (a.id || a.getAttribute('data-acao') || a.tagName)) + (a.getAttribute && a.getAttribute('data-id') ? ':' + a.getAttribute('data-id') : '') : null,
         rev: g.state.rev, save: localStorage.getItem('galope-elemental:v1'), n: g.state.mounts.length
@@ -14192,6 +14194,8 @@ try {
         if (v.foco !== 'pasto-cavalo:m1') problems.push(`${t}: depois do botão do m3 o foco ficou em ${v.foco} (esperado o mesmo botão, agora do m1)`)
         if (!(v.anuncio || '').includes(m3.name)) problems.push(`${t}: o anúncio ao leitor de tela depois da miniatura: "${v.anuncio}" (esperado com ${m3.name})`)
         if (v.entra !== true) problems.push(`${t}: sem a transição de entrada vit--entra-* depois do botão do m3 (animações ligadas)`)
+        // P4 (revisão do pasto): com outro cavalo na frente, o verde diz com qual cavalo se corre (a ativa)
+        if (v.verde !== 'Preparar com ' + nomeDe('m1')) problems.push(`${t}: com o m3 na frente o botão verde diz "${v.verde}" (esperado "Preparar com ${nomeDe('m1')}")`)
         if (!(await pg.evaluate(() => document.querySelector('#tela .vit-palco').__mesma === true))) problems.push(`${t}: o botão do m3 redesenhou a tela inteira (o palco foi trocado)`)
         if (v.save !== save0 || v.rev !== rev0 || /"vit"/.test(v.save || '')) problems.push(`${t}: mostrar outro cavalo mexeu no save`)
         const vivo = await pg.evaluate(() => document.querySelector('#tela [data-vit-anuncio]').getAttribute('aria-live'))
@@ -14472,10 +14476,14 @@ try {
             const g = window.__galope, cv = document.querySelector('#tela canvas[data-vitrine]'), P = JSON.parse(cv.getAttribute('data-pasto'))
             const marcas = JSON.parse(cv.getAttribute('data-marcas'))
             const livres = Object.fromEntries(g.state.mounts.map((m) => [m.uid, window.RaceSim.freePoints(m) > 0]))
-            const i = P.uids.indexOf(g.state.activeId), cx = P.lugares[i].caixa, kk = cv.width / P.W
+            const i = P.uids.indexOf(g.state.activeId), l = P.lugares[i], kk = cv.width / P.W
+            const q = (P.marcas || []).find((m) => m.tipo === 'ativa') || { x: -99, y: -99 }
             const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
             let achou = 0
-            for (let y = Math.max(0, Math.round(cx.y - 11)); y < Math.max(0, Math.round(cx.y - 11)) + 10; y++) for (let x = Math.round(P.lugares[i].cx - 4); x < Math.round(P.lugares[i].cx - 4) + 9; x++) {
+            // a fitinha no dorso da ativa (Pasto.marcaDe: o lugar dela, para o lado da garupa)
+            const esp = window.Pasto.marcaDe(l.cx, l.base, l.z / P.k, l.espelha, livres[g.state.activeId])
+            if (esp.x !== q.x || esp.y !== q.y) return { marcas, livres, ativa: g.state.activeId, frente: P.uids[0], achou: -1, q, esp }
+            for (let y = q.y; y < q.y + 10; y++) for (let x = q.x; x < q.x + 9; x++) {
               const o = (Math.floor((y + 0.5) * kk) * cv.width + Math.floor((x + 0.5) * kk)) * 4
               if (d[o] === 0xea && d[o + 1] === 0x4f && d[o + 2] === 0x36) achou++
             }
@@ -14485,7 +14493,8 @@ try {
           const esperaMais = Object.keys(r.livres).filter((u) => r.livres[u]).sort()
           if (JSON.stringify(fita) !== JSON.stringify([r.ativa]) || r.frente === r.ativa) problems.push(`${tv} 9: a fitinha em ${JSON.stringify(fita)} com ${r.frente} na frente (esperado só a ativa ${r.ativa}, fora da frente)`)
           if (JSON.stringify(mais) !== JSON.stringify(esperaMais) || !mais.includes('m2')) problems.push(`${tv} 9: o "+" em ${JSON.stringify(mais)} (esperado ${JSON.stringify(esperaMais)}, com o m2)`)
-          if (r.achou < 4) problems.push(`${tv} 9: a sonda não achou a cor da fitinha acima da caixa da ativa (${r.achou} pixels)`)
+          if (r.achou === -1) problems.push(`${tv} 9: a fitinha em ${JSON.stringify(r.q)} (esperado no dorso da ativa, ${JSON.stringify(r.esp)})`)
+          else if (r.achou < 4) problems.push(`${tv} 9: a sonda não achou a cor da fitinha no dorso da ativa (${r.achou} pixels)`)
         } catch (e) {
           problems.push(`${tv} 9: ${e.message}`)
         } finally {
@@ -14545,7 +14554,7 @@ try {
           if (JSON.stringify(P.uids) !== JSON.stringify(uids) || v.uid !== 'm1') problems.push(`${t} 2: lugares iniciais ${JSON.stringify(P.uids)} (frente ${v.uid}; esperado ${JSON.stringify(uids)})`)
           if (JSON.stringify(v.botoes.map((b) => b.lugar)) !== JSON.stringify(uids.slice(1).map((_, i) => i + 1)) || JSON.stringify(v.botoes.map((b) => b.id)) !== JSON.stringify(uids.slice(1))) problems.push(`${t} 2: botões ${JSON.stringify(v.botoes.map((b) => [b.lugar, b.id]))} (esperado na ordem dos lugares)`)
           // 8. as regras dos lugares, no tamanho real
-          const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n }), pend = pendente(P.W, P.H, P.k, n)
+          const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n }, PASTO), pend = pendente(P.W, P.H, P.k, n)
           if (pr.length && pend) notes[`${t} pendente`] = `${pend} (G9): ${pr.slice(0, 3).join('; ')}`
           else if (pr.length) problems.push(`${t} 8: os lugares de ${P.W}x${P.H} k${P.k} n${n}: ${pr.join('; ')}`)
           // 6. os nomes dos botões (com o mesmo nome, o número separa); as marcas
@@ -14638,8 +14647,14 @@ try {
         let v = await pastoDe(pg)
         const falta = await pg.evaluate(() => { window.Pasto.assa = window.__assaOrig; return window.__assaFalta })
         const nf = v.pasto.lugares.filter((l) => l.plano === 'fundo').length
-        if (v.pasto.uids.length !== 6 || new Set(v.pasto.uids).size !== 6 || nf !== 1) problems.push(`${t} 9: com 6 cavalos ${JSON.stringify(v.pasto.uids)} e ${nf} no fundo (esperado cada uid uma vez e 1 no fundo)`)
+        if (v.pasto.uids.length !== 6 || new Set(v.pasto.uids).size !== 6 || nf !== 3) problems.push(`${t} 9: com 6 cavalos ${JSON.stringify(v.pasto.uids)} e ${nf} no fundo (esperado cada uid uma vez e 3 no fundo)`)
         if (falta !== 0) problems.push(`${t} 9: a volta ao Estábulo chamou o Pasto.assa sem o cache ${falta} vez(es) (o aquecimento devia ter assado)`)
+        // 9'. o aquecimento fez os 4 quadros do pastar de cada cavalo da frente e do meio que pasta (o passo engole erro:
+        // sem esta conferência, um erro nele deixaria todos em pé sem nenhum aviso)
+        await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 15000 })
+        const prontas = await pg.evaluate(() => window.__galope.pastoPosesProntas())
+        const pastam = v.pasto.lugares.map((l, i) => (l.plano !== 'fundo' && l.pasta ? v.pasto.uids[i] : null)).filter(Boolean)
+        if (!pastam.length || pastam.some((u) => prontas[u] !== 4)) problems.push(`${t} 9': quadros do pastar prontos ${JSON.stringify(prontas)} para quem pasta na frente e no meio ${JSON.stringify(pastam)} (esperado 4 de cada)`)
         // 10. o cavalo mostrado sai do estábulo (pelo gancho): a cena volta para a ativa, sem uid velho
         await pg.locator('#tela .pasto-cavalo[data-lugar="2"]').click()
         v = await pastoDe(pg)
@@ -14723,12 +14738,18 @@ try {
           for (const n of ['ceu', 'nuvens', 'fundo']) o.camadas[n] = parada(P[n])
           // 3. memória: as camadas da cena + a maior tela do fundo (8 cavalos, k = 4)
           const L8 = Pasto.lugares({ W, H, k, n: 8 }), F8 = Pasto.assaFundo(P, L8, k, bloco)
-          o.bytes = ['ceu', 'nuvens', 'fundo', 'luz', 'anel'].reduce((s, n) => s + (P[n] ? P[n].width * P[n].height * 4 : 0), 0) + (F8 ? F8.cv.width * F8.cv.height * 4 : 0)
+          // e as camadas do tamanho do aparelho que o Pasto.cena monta (céu e resto, a k = 4)
+          const cv8 = document.createElement('canvas'); cv8.width = W * k; cv8.height = H * k
+          Pasto.cena(cv8.getContext('2d'), P, 0, { k, L: L8, fundo: F8, cavalos () {} })
+          o.camadasAparelho = Pasto.camadasBytes()
+          o.bytes = ['ceu', 'nuvens', 'fundo', 'luz', 'anel'].reduce((s, n) => s + (P[n] ? P[n].width * P[n].height * 4 : 0), 0) + (F8 ? F8.cv.width * F8.cv.height * 4 : 0) + o.camadasAparelho
+          Pasto.solta()
+          if (Pasto.camadasBytes() !== 0) o.naoSolta = true
           // 5. geo
           o.geo = P.geo
           // 6. o fundo assado: alfa 0/255 e paleta; sem cavalo no fundo, null
           o.fundo8 = F8 ? parada(F8.cv) : null
-          o.fundo5 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 5 }), k, bloco)
+          o.fundo3 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 3 }), k, bloco)
           out.casos.push(o)
         }
         // 4. cache: no máximo 2 guardados; os mesmos argumentos devolvem o mesmo objeto
@@ -14764,7 +14785,7 @@ try {
         notes[label] = { bytes: Object.fromEntries(r.casos.map((o) => [`g${o.g}${o.cheio ? '-cheio' : ''}`, +(o.bytes / 1048576).toFixed(2)])) }
         if (r.grade.join() !== '2,1,2,1') problems.push(`${label} 1: Pasto.grade(4, 3, 2, 1) deu ${r.grade.join(', ')} (esperado 2, 1, 2, 1)`)
         if (r.luzCavalo !== 0.4) problems.push(`${label} 1: Pasto.LUZ_CAVALO = ${r.luzCavalo} (esperado 0.4)`)
-        if (r.veu !== 0.24) problems.push(`${label} 1: Pasto.VEU_FUNDO = ${r.veu} (esperado 0.24)`)
+        if (JSON.stringify(r.veu) !== '[0.07,0.17]') problems.push(`${label} 1: Pasto.VEU_FUNDO = ${JSON.stringify(r.veu)} (esperado [0.07, 0.17]: o tamanho maior e o menor do fundo)`)
         if (!r.nTintas || r.tintasFora.length) problems.push(`${label} 1: tintas da luz fora da Resurrect 64: ${r.tintasFora.join(' ') || '(nenhuma tinta)'}`)
         for (const o of r.casos) {
           const tag = `${label} g=${o.g}${o.cheio ? ' cheio' : ''}`
@@ -14774,12 +14795,13 @@ try {
             if (!d || d[0] !== 270 * e || d[1] !== h * e) problems.push(`${tag} 2: a camada ${n} com ${d ? d.join('x') : 'nada'} (esperado ${270 * e}x${h * e})`)
           }
           for (const [n, c] of Object.entries(o.camadas)) if (c.alfa || c.fora) problems.push(`${tag} 2: a camada ${n} com ${c.alfa} pixel(s) de alfa parcial e ${c.fora} fora da paleta`)
-          if (o.bytes > 16 * 1048576) problems.push(`${tag} 3: ${(o.bytes / 1048576).toFixed(1)} MB de imagem (teto 16 MB)`)
+          if (o.bytes > 16 * 1048576) problems.push(`${tag} 3: ${(o.bytes / 1048576).toFixed(1)} MB de imagem, com ${(o.camadasAparelho / 1048576).toFixed(1)} MB das camadas do aparelho (teto 16 MB)`)
+          if (!(o.camadasAparelho > 0) || o.naoSolta) problems.push(`${tag} 3: as camadas do aparelho ${o.camadasAparelho} bytes${o.naoSolta ? ', e o Pasto.solta não as soltou' : ''}`)
           const dentro = (p) => Array.isArray(p) && p[0] >= 0 && p[0] <= 270 && p[1] >= 0 && p[1] <= 288
           for (const n of ['plaquinha', 'correio', 'vaga']) if (!dentro(o.geo[n])) problems.push(`${tag} 5: geo.${n} ${JSON.stringify(o.geo[n])} fora da cena`)
           if (!(o.geo.correio && o.geo.correio[0] > 135)) problems.push(`${tag} 5: a caixa de correio em x ${o.geo.correio && o.geo.correio[0]} (esperado do lado direito da cerca, spec §10)`)
           if (!o.fundo8 || o.fundo8.alfa || o.fundo8.fora || !o.fundo8.opacos) problems.push(`${tag} 6: os cavalos do fundo assados ${JSON.stringify(o.fundo8)} (esperado alfa 0/255 e só paleta)`)
-          if (o.fundo5 !== null) problems.push(`${tag} 6: com 5 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
+          if (o.fundo3 !== null) problems.push(`${tag} 6: com 3 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
         }
         if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
         if (!(r.guardados <= 2)) problems.push(`${label} 4: ${r.guardados} cenas no cache (teto 2)`)
@@ -14999,6 +15021,7 @@ try {
         focoNoPainel: !!(a && a.closest && a.matches('button') && a.closest('[data-estb-comida]')),
         alim: bA && { estado: txt(bA.querySelector('.estb-acao-estado')), exp: bA.getAttribute('aria-expanded'), dis: bA.getAttribute('aria-disabled'), id: bA.getAttribute('data-id') },
         painel: document.querySelectorAll('#tela [data-estb-comida]').length,
+        grupo: (document.querySelector('#tela [data-estb-comida][role="group"]') || { getAttribute: () => null }).getAttribute('aria-label'),
         painelLugar: !!document.querySelector('#tela [data-vit-info] > .estb-acoes + div.estb-comida[data-estb-comida]'),
         itens: [...document.querySelectorAll('#tela [data-estb-comida] button.estb-comida-item[data-acao="estb-dar"]')].map((b) => {
           const r = b.getBoundingClientRect()
@@ -15051,7 +15074,8 @@ try {
       if (a1.save !== b.save) problems.push(`${t6}: o save gravado pelo Estábulo é diferente do da Mochila`)
       if (b.foco !== 'estb-dar:feno') problems.push(`${t6}: depois de dar o Feno (sobrou 1) o foco ficou em ${b.foco} (esperado no mesmo item)`)
       // 2. a mensagem aparece no Estábulo
-      if (b.msgTela.length !== 1 || b.msgTela[0].txt !== b.msg || b.msgTela[0].role !== 'status' || !b.msgTela[0].noInfo) problems.push(`${t6}: a mensagem no Estábulo ${JSON.stringify(b.msgTela)} (esperado um p.estb-comida-msg[role="status"] com "${b.msg}")`)
+      if (b.msgTela.length !== 1 || b.msgTela[0].txt !== b.msg || b.msgTela[0].role !== null || !b.msgTela[0].noInfo) problems.push(`${t6}: a mensagem no Estábulo ${JSON.stringify(b.msgTela)} (esperado um p.estb-comida-msg sem role, com "${b.msg}": quem anuncia é o motivoVivo)`)
+      if (b.grupo !== 'Comidas da mochila') problems.push(`${t6}: o painel da comida sem nome acessível (${JSON.stringify(b.grupo)}; esperado role="group" aria-label="Comidas da mochila")`)
       if (b.alim.estado !== '3 comidas') problems.push(`${t6}: depois do Feno o Alimentar diz "${b.alim.estado}" (esperado "3 comidas")`)
       // contraste dos itens e da mensagem (fórmula do WCAG, nas cores calculadas): 4,5:1 ou mais sobre placa sólida
       const cont6 = await pB.evaluate(() => {
@@ -15317,6 +15341,9 @@ try {
         for (const e of document.querySelectorAll('#tela ' + s)) {
           const fg = rgb(getComputedStyle(e).color)
           let el = e, bg = null
+          // as tábuas da cerca: o texto fica sobre a faixa do ::before (o botão em volta é toque transparente)
+          const antes = rgb(getComputedStyle(e, '::before').backgroundColor)
+          if (getComputedStyle(e, '::before').content !== 'none' && (antes.length === 3 || antes[3] === 1)) { bg = antes; el = null }
           for (; el && el.nodeType === 1; el = el.parentElement) {
             const c = rgb(getComputedStyle(el).backgroundColor)
             if (c.length === 3 || c[3] === 1) { bg = c; break }
@@ -15465,7 +15492,7 @@ try {
         await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
         const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
         const nome = `${P.W === 240 && P.H === 240 && P.k === 3 ? '360x640@2' : P.W + 'x' + P.H + ' k' + P.k} n8`
-        const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n: 8 })
+        const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n: 8 }, PASTO)
         notes[t] = { arte: [P.W, P.H, P.k], caso: nome, problemas: pr }
         if (PENDENTES_PASTO.has(nome)) { if (!pr.length) problems.push(`${t}: o caso pendente ${nome} passou a cumprir as regras (tire-o dos PENDENTES)`) }
         else if (pr.length) problems.push(`${t}: os lugares ${nome} ${JSON.stringify(pr)}`)

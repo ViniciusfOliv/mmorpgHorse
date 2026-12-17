@@ -2460,7 +2460,7 @@
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
-    if (ui.screen !== 'estabulo') pastoConfere();
+    if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
@@ -2925,7 +2925,7 @@
     var preco = precoVaga(), ns = state.mounts.length + '/' + state.stableSlots, sr = state.mounts.length + ' de ' + state.stableSlots + ' vagas ocupadas';
     if (preco == null) return '<p class="estb-vagas" tabindex="-1"><span aria-hidden="true">' + ns + '</span><span class="sr">' + esc(sr) + '</span></p>';
     return '<button type="button" class="estb-vaga" data-acao="vaga-placa" data-preco="' + preco + '" aria-expanded="' + !!ui.vagaConfirma +
-      '" aria-controls="estb-vaga-painel"' + indisponivel(vagaMotivo(preco)) + '>+ vaga · ' + fmt(preco) +
+      '"' + (ui.vagaConfirma ? ' aria-controls="estb-vaga-painel"' : '') + indisponivel(vagaMotivo(preco)) + '>+ vaga · ' + fmt(preco) +
       ' <span class="estb-vaga-n" aria-hidden="true">' + ns + '</span><span class="sr">. ' + esc(sr) + '</span></button>';
   }
   // a confirmação da compra, sobre a área do cartão (como o painel da Diária): o Comprar leva o preço que mostrou
@@ -2943,7 +2943,7 @@
     ui.vagaConfirma = false;
     var p = telaEl.querySelector('#estb-vaga-painel'), c = telaEl.querySelector('.estb-vaga');
     if (p) p.parentNode.removeChild(p);
-    if (c) c.setAttribute('aria-expanded', 'false');
+    if (c) { c.setAttribute('aria-expanded', 'false'); c.removeAttribute('aria-controls'); }   // o painel saiu: nada a controlar
     if (foca !== false) vagaFoca();
   }
   function vagaFoca() {
@@ -3069,12 +3069,13 @@
   function felDe(m) { var v = AF.felAtual(m, agoraMin()).valor; return { valor: v, faixa: AF.felFaixa(v) }; }
   // os rostinhos (pedido do Vinicius em 2026-12-10, no lugar do coração): 16 × 16 pixels de arte na grade dos ícones,
   // desenhados por código com cores da Resurrect 64 e contorno (guia de arte); as três faixas diferem pela FORMA (olhos e
-  // boca), não só pela cor: Feliz com olhos ^ ^ e sorriso, Contente com olhos de ponto e boca reta, Triste com
+  // boca), não só pela cor: Feliz com olhos ^ ^ e sorriso, Contente com olhos de ponto e meio sorriso, Triste com
   // sobrancelhas caídas e boca para baixo. Sem arte gerada.
   var ROSTO_CORES = { o: '#2e222f', y: '#f9c22b', s: '#f79617', w: '#fbff86', k: '#2e222f' };
   var ROSTO_TRACOS = {
     feliz: [[4, 7], [5, 6], [6, 7], [9, 7], [10, 6], [11, 7], [4, 10], [11, 10], [5, 11], [6, 11], [7, 11], [8, 11], [9, 11], [10, 11]],
-    contente: [[5, 6], [5, 7], [10, 6], [10, 7], [6, 11], [7, 11], [8, 11], [9, 11]],
+    // Contente: os cantos da boca 1 px acima (a boca reta lia como indiferente; revisão do pasto)
+    contente: [[5, 6], [5, 7], [10, 6], [10, 7], [5, 10], [6, 11], [7, 11], [8, 11], [9, 11], [10, 10]],
     triste: [[6, 4], [5, 5], [9, 4], [10, 5], [5, 7], [5, 8], [10, 7], [10, 8], [6, 10], [7, 10], [8, 10], [9, 10], [5, 11], [10, 11]]
   };
   var rostoCache = {};
@@ -3147,10 +3148,12 @@
   // o motivo de recusa da comida no cavalo mostrado (a Aveia, sem cavalo: o mesmo do "Usar" da Mochila)
   function estbComidaMotivo(id, m) { return comidaMotivo(id, GD.ITEMS[id].aveiaMin ? null : m); }
   function estbComidaHtml(m) {
-    var msg = ui.comidaMsg ? '<p class="estb-comida-msg" role="status">' + esc(ui.comidaMsg.txt) + '</p>' : '';
+    // a mensagem fica à vista sem região viva: quem a anuncia é o motivoVivo (com role="status" ela era lida duas vezes);
+    // o painel é um grupo com nome (revisão do pasto)
+    var msg = ui.comidaMsg ? '<p class="estb-comida-msg">' + esc(ui.comidaMsg.txt) + '</p>' : '';
     var ids = ui.estbComida ? estbComidas() : [];
     if (!ids.length) return msg;
-    return '<div class="estb-comida" data-estb-comida><div class="estb-comida-itens">' + ids.map(function (id) {
+    return '<div class="estb-comida" data-estb-comida role="group" aria-label="Comidas da mochila"><div class="estb-comida-itens">' + ids.map(function (id) {
       var n = itemQtd(id);
       return '<button type="button" class="estb-comida-item" data-acao="estb-dar" data-id="' + esc(id) + '"' + indisponivel(estbComidaMotivo(id, m)) + '>' +
         itemIconeHtml(id) + '<span class="estb-comida-nome">' + esc(GD.ITEMS[id].name) + '</span>' +
@@ -3167,7 +3170,7 @@
   // dele ou com Esc, e o foco volta para a caixa de correio. Fica no [data-vit-info] (o vitTroca o refaz junto)
   function estbCorreioHtml() {
     var pode = IT.diariaEstado(state.diaria, hojeDia()).pode;
-    return '<button type="button" class="estb-correio" data-acao="diaria-abrir" aria-expanded="' + !!ui.diariaAberta + '" aria-controls="estb-diaria">' +
+    return '<button type="button" class="estb-correio' + (pode ? ' estb-correio--pronta' : '') + '" data-acao="diaria-abrir" aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="estb-diaria"' : '') + '>' +
       'Diária' + (pode ? '<span class="estb-selo" aria-hidden="true">!</span><span class="sr">, recompensa pronta para resgatar</span>' : '') + '</button>';
   }
   function estbDiariaPainelHtml() {
@@ -3182,7 +3185,7 @@
     ui.diariaAberta = false; ui.diariaVer = false;
     var p = telaEl.querySelector('#estb-diaria'), c = telaEl.querySelector('.estb-correio');
     if (p) p.parentNode.removeChild(p);
-    if (c) c.setAttribute('aria-expanded', 'false');
+    if (c) { c.setAttribute('aria-expanded', 'false'); c.removeAttribute('aria-controls'); }   // o painel saiu: nada a controlar
     if (foca !== false) focusAction('diaria-abrir');
   }
   // o que o leitor de tela ouve quando o cavalo da cena muda
@@ -3203,8 +3206,14 @@
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
         '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
-      '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">Preparar para a corrida</button>' +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">' + esc(estbVerdeTxt()) + '</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
+  }
+  // o botão verde: "Preparar para a corrida" com a ativa na frente; com outro cavalo na frente, "Preparar com <ativa>" (quem
+  // corre é sempre a ativa: o botão só leva à aba Correr; decisão P4 da revisão do pasto, 2026-12-16)
+  function estbVerdeTxt() {
+    var a = mountByUid(state.activeId);
+    return !a || vitMostrado().uid === a.uid ? 'Preparar para a corrida' : 'Preparar com ' + a.name;
   }
   // O cavalo da cena mudou (ui.vit): troca só o que é dele — os cavalos do canvas, a plaquinha, o cartão (e as ações) e os
   // nomes dos botões dos cavalos —, sem redesenhar a tela (a rolagem e o foco ficam onde estão).
@@ -3228,6 +3237,8 @@
     if (cv && cv.__vit) cv.__vit.troca(m, dir);
     raiz.classList.remove('vit--entra-e', 'vit--entra-d');
     if (dir && !reduced()) { void raiz.offsetWidth; raiz.classList.add(dir < 0 ? 'vit--entra-e' : 'vit--entra-d'); }
+    var verde = raiz.querySelector('.estb-verde');
+    if (verde) verde.textContent = estbVerdeTxt();
     var an = raiz.querySelector('[data-vit-anuncio]');
     if (an) an.textContent = vitAnuncioTxt(m);
     acordaLaco();
@@ -4117,26 +4128,71 @@
   function pastoCavalo(P, l, uid, i) {
     var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
     if (i > 0) delete vis.raridade;
+    vis.vista = 'pasto';   // a sombra centrada sob o corpo (Sprites, SOMBRA.ryPasto)
     var g = P.g, chao = SP.corDoChaoEm(P.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
     return { h: h, vis: vis, chao: chao };
   }
+  // Os quadros do pastar (Pasto.pasta, ~9 ms cada), guardados por cavalo e aparência (o uid, a pelagem, o elemento, o porte
+  // e as marcas): 4 por cavalo (a cabeça descendo em 0,35 e 0,7, no chão e mastigando), no máximo PASTO_POSES_MAX cavalos.
+  // São feitos no aquecimento (pastoPoses) e no assado do fundo; o laço vivo só usa os prontos (o que falta fica em pé)
+  var pastoPosesMem = new Map(), PASTO_POSES_MAX = 10;
+  function pastoPoseChave(c, porte) { return c.h.uid + '|' + porte + '|' + JSON.stringify([c.h.palette, c.h.element, c.vis.marcas || null]); }
+  function pastoPoseId(q) { return 'p' + q.u + (q.m ? 'm' : ''); }
+  function pastoPoseQuadro(c, img, porte, q, faz) {
+    var ch = pastoPoseChave(c, porte), m = pastoPosesMem.get(ch), id = pastoPoseId(q);
+    if (!m) {
+      if (!faz) return null;
+      pastoPosesMem.set(ch, m = {});
+      while (pastoPosesMem.size > PASTO_POSES_MAX) pastoPosesMem.delete(pastoPosesMem.keys().next().value);
+    }
+    if (!m[id] && faz) m[id] = window.Pasto.pasta(img, porte, q.u, q.m);
+    return m[id] || null;
+  }
   // o cavalo do lugar l (cx e base em pixels de arte; l.z pixels do aparelho por pixel do molde) em c2, nas coordenadas da
-  // cena inteira; dx: o deslize da entrada (pixels de arte)
-  function pastoDesenha(c2, k, l, c, t, v, dx) {
+  // cena inteira; dx: o deslize da entrada (pixels de arte); q: a pose (Pasto.pose: pastando) ou null; faz: monta o quadro
+  // da pose se faltar (só no aquecimento e no assado do fundo)
+  function pastoDesenha(c2, k, l, c, t, v, dx, q, faz) {
     var u = k / l.z;
+    v.troca = q ? function (img, porte) { return pastoPoseQuadro(c, img, porte, q, faz); } : null;
     cavaloParado(c2, l.z, c.h, v, (l.cx + (dx || 0)) * u, l.base * u, t, c.chao, null, l.espelha, false);
+    v.troca = null;
+  }
+  // o passo do aquecimento que monta os quadros do pastar dos cavalos da frente e do meio que podem pastar (nas medidas da
+  // última cena), um quadro por vez: enquanto falta algum, o passo volta para a fila logo atrás do atual
+  var PASTO_POSES = [{ u: 1, m: 0 }, { u: 1, m: 1 }, { u: 0.35, m: 0 }, { u: 0.7, m: 0 }];
+  function pastoPoses() {
+    if (!pastoUlt || !state || !SP.moldsReady || reduced()) return true;
+    var A = pastoNaCena();   // a tabela de agora (depois das trocas), não a do save
+    var L = window.Pasto.lugares({ W: pastoUlt.W, H: pastoUlt.H, k: pastoUlt.k, n: A.length }), cv = document.createElement('canvas'), c2 = cv.getContext('2d');
+    cv.width = cv.height = 8;
+    for (var i = 0; i < L.lugares.length; i++) {
+      var l = L.lugares[i];
+      if (l.plano === 'fundo' || !l.pasta) continue;
+      var h = clone(mountByUid(A[i])), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
+      delete vis.raridade;
+      var m = pastoPosesMem.get(pastoPoseChave(cav, vis.porte));
+      for (var j = 0; j < PASTO_POSES.length; j++) {
+        if (m && m[pastoPoseId(PASTO_POSES[j])]) continue;
+        vis.reduzido = true;
+        pastoDesenha(c2, pastoUlt.k, l, cav, 0.5, vis, 0, PASTO_POSES[j], true);
+        if (aqueceFila) aqueceFila.splice(1, 0, pastoPoses);
+        return true;
+      }
+    }
+    return true;
   }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
     var idx = [];
     L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
     if (!idx.length) return null;
-    var chave = [M.W, M.H, M.k, P.g].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
+    // com os moldes (sem eles, os cavalos de código; quando chegam, o fundo é assado de novo)
+    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
     if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
-    var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i) {
+    var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i, u) {
       var cav = pastoCavalo(P, l, A[i], i);
       cav.vis.reduzido = true;
-      pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0);
+      pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0, u && SP.moldsReady ? { u: 1, m: 0 } : null, true);
     });
     pastoFundoMem = { chave: chave, F: F };
     return F;
@@ -4156,6 +4212,13 @@
     }
     pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
+  }
+  // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
+  // dos quadros de volta (até eles ficarem prontos, o cavalo fica em pé)
+  function pastoPosesConfere() {
+    if (!aqueceFila || aqueceFila.indexOf(pastoPoses) >= 0) return;
+    aqueceFila.push(pastoPoses);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
   }
   // as insígnias do mural do celeiro (a chave do Pasto.assa)
   function pastoMural() { return GD.GYM_ORDER.map(ginTemInsignia).join(); }
@@ -4211,28 +4274,30 @@
       F = pastoFundoDe(M, P, L, A);
       var marcas = [], dados = [];
       A.forEach(function (u, i) {
-        // logo acima do topo da caixa do cavalo (a fitinha e o balão têm 10 pixels de arte), sem sair da cena
-        var m = mountByUid(u), l = L.lugares[i], x = Math.round(l.cx - 4), y = Math.max(0, Math.round(l.caixa.y - 11));
-        var ativa = u === state.activeId, pontos = RS.freePoints(m) > 0;
-        if (ativa && pontos) { marcas.push({ x: x - 5, y: y, tipo: 'ativa' }, { x: x + 6, y: y, tipo: 'pontos' }); }
-        else if (ativa) marcas.push({ x: x, y: y, tipo: 'ativa' });
-        else if (pontos) marcas.push({ x: x, y: y, tipo: 'pontos' });
+        // no dorso, para o lado da garupa (Pasto.marcaDe; a busca dos lugares já a pôs longe das cabeças e das tábuas). A
+        // fitinha da ativa não vai no da frente: o cartão logo abaixo já diz "Ativa" (o estudo de profundidade)
+        var m = mountByUid(u), l = L.lugares[i], ativa = u === state.activeId, pontos = RS.freePoints(m) > 0, fita = ativa && i > 0;
+        var q = window.Pasto.marcaDe(l.cx, l.base, l.z / k, l.espelha, fita && pontos);
+        if (fita && pontos) marcas.push({ x: q.x, y: q.y, tipo: 'ativa' }, { x: q.x2, y: q.y, tipo: 'pontos' });
+        else if (fita) marcas.push({ x: q.x, y: q.y, tipo: 'ativa' });
+        else if (pontos) marcas.push({ x: q.x, y: q.y, tipo: 'pontos' });
         dados.push({ uid: u, ativa: ativa, pontos: pontos });
       });
       op.L = L; op.fundo = F; op.marcas = marcas;
       /*@teste:inicio*/
-      cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, caixa: l.caixa, cabeca: l.cabeca }; }) }));
+      cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, yh: L.yh, folga: L.folga, duro: L.duro, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa, cabeca: l.cabeca, pasta: l.pasta }; }), marcas: marcas }));
       cv.setAttribute('data-uid', A[0]);
       cv.setAttribute('data-marcas', JSON.stringify(dados));
       /*@teste:fim*/
     }
     // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), no ctx dado, nas coordenadas da cena inteira
+    // (no máximo 1 da frente e 2 do meio; com movimento reduzido, todos em pé e parados)
     function cavalos(c2, t) {
-      var tt = reduced() ? 0.5 : t, dx = entraAgora();
+      var tt = reduced() ? 0.5 : t, dx = entraAgora(), pode = !reduced() && SP.moldsReady;
       for (var q = 0; q < L.ordem.length; q++) {
         var i = L.ordem[q], l = L.lugares[i];
         if (l.plano === 'fundo') continue;
-        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0);
+        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
       }
     }
     var op = { k: k, parado: false, L: null, fundo: null, marcas: [], entra: 0, cavalos: cavalos };
@@ -4244,6 +4309,7 @@
         var antes = A && A[0];
         pastoPoePlaca(cv, P, css);   // o nome novo na plaquinha tem outra largura: ela volta para dentro do palco
         monta();
+        pastoPosesConfere();
         if (dir && antes !== A[0] && !reduced()) { entraDir = dir; entraT0 = window.performance.now(); } else entraDir = 0;
         item.drawn = false;
         item.draw(item.t || 0);
@@ -4252,6 +4318,10 @@
       refaz: function () { if (assa()) { monta(); item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
+        // enquanto o jogo aquece (os passos dividem a linha principal com o laço), 2 quadros por segundo; o deslize da
+        // entrada e o quadro da troca de tela (t = 0) passam sempre
+        if (item.drawn && !entraDir && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
+        item.tq = t;
         item.drawn = true; item.t = t;
         op.parado = reduced();
         op.entra = entraAgora();
@@ -4638,6 +4708,8 @@
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
+    passos.push(pastoPoses);
     // 3. o mapa-múndi, com um quadro (o progresso é posto de novo no 1º desenho da tela)
     passos.push(function () {
       if (!temMapaMundo() || mapaArte.falhou) return true;
@@ -4701,15 +4773,20 @@
       else aquecePasso();
     }, ms);
   }
-  function aquecePasso() {
+  // dl: o prazo do requestIdleCallback. Na mesma folga roda quantos passos couberem (sobrando 8 ms): a espera por
+  // folga, não o trabalho, é que alongava o aquecimento com o pasto cheio (G10 da revisão do pasto). Sem folga (timeout
+  // ou sem requestIdleCallback), um passo só
+  function aquecePasso(dl) {
     if (!aqueceFila || !aqueceFila.length) return;
     var tipo = kindOf(ui.screen);
     if (!state || saveBloqueado || viagem || (tipo !== 'aba' && tipo !== 'sub') || document.visibilityState === 'hidden') { aqueceAgenda(1000); return; }
     var ok = true;
-    aquecendo = true;
-    try { ok = aqueceFila[0]() !== false; } catch (e) { ok = true; } finally { aquecendo = false; }
-    // um passo que espera imagem tenta de novo (até ~3 s); depois disso fica para quando a tela abrir
-    if (ok || ++aqueceTent > 20) { aqueceFila.shift(); aqueceTent = 0; }
+    do {
+      aquecendo = true;
+      try { ok = aqueceFila[0]() !== false; } catch (e) { ok = true; } finally { aquecendo = false; }
+      // um passo que espera imagem tenta de novo (até ~3 s); depois disso fica para quando a tela abrir
+      if (ok || ++aqueceTent > 20) { aqueceFila.shift(); aqueceTent = 0; }
+    } while (ok && aqueceFila.length && dl && !dl.didTimeout && dl.timeRemaining() > 8);
     if (aqueceFila.length) aqueceAgenda(ok ? 20 : 150);
   }
   // a tela de desafio do duelo k (go() só chega aqui com o desafio pago e o duelo k gravado)
@@ -10581,6 +10658,8 @@
         });
         return { dentro: tot, caixa: x1 < 0 ? null : [x0 / q, y0 / q, (x1 + 1 - x0) / q, (y1 + 1 - y0) / q] };
       },
+      // os quadros do pastar prontos: { chave do cavalo: quantos } (o passo do aquecimento engole erro; o teste confere)
+      pastoPosesProntas: function () { var o = {}; pastoPosesMem.forEach(function (v, k) { o[k.split('|')[0]] = Object.keys(v).length; }); return o; },
       // o aquecimento das telas acabou? (fluidez: a medição espera por ele; null = nem começou)
       aquecido: function () { return aqueceFila ? !aqueceFila.length : null; },
       // custo das cenas animadas (etapa 3): por desenho e o equivalente por quadro a 60 q/s (ms gastos por segundo ÷ 60)

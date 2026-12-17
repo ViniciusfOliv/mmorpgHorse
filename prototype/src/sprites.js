@@ -1701,7 +1701,9 @@
   //             da esquerda, guia §4), mais a faixa de contato logo abaixo de cada casco
   //   'cima'    (cenas vistas de cima: arena, desafio, trilha): a silhueta inteira deslocada 3 px à direita e 2 para baixo,
   //             em 1 tom, mais o contato sob os cascos
-  var SOMBRA = { dxLateral: 2, ryLateral: 1.7, rxFrac: 0.42, dxCima: 3, dyCima: 2 };
+  //   'pasto'   (o pasto do Estábulo, spec §6): a lateral centrada sob o corpo e um pouco mais alta (ryPasto), porque a
+  //             luz do pasto vem de cima e o cavalo pequeno do fundo precisa de chão
+  var SOMBRA = { dxLateral: 2, ryLateral: 1.7, ryPasto: 2.4, rxFrac: 0.42, dxCima: 3, dyCima: 2 };
   function pixelsSombra(idx, w, h, ancora, chao, vista, espelho) {
     var L = luzApi(), S = L ? L.sombraDoChao(chao || '#cd683d') : { projetada: '#9e4539', contato: '#6e2727' };
     var out = [], foot = ancora.footY, b = ancora.bbox, x, y;
@@ -1710,7 +1712,7 @@
       var dxC = espelho ? -SOMBRA.dxCima : SOMBRA.dxCima;
       for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (idx[y * w + x]) out.push({ x: x + dxC, y: y + SOMBRA.dyCima, cor: S.projetada, n: -1 });
     } else {
-      var cx = b.x + b.w / 2 + (espelho ? -SOMBRA.dxLateral : SOMBRA.dxLateral), rx = Math.max(6, Math.round(b.w * SOMBRA.rxFrac)), ry = SOMBRA.ryLateral, cy = foot + 0.5;
+      var dxL = vista === 'pasto' ? 0 : SOMBRA.dxLateral, cx = b.x + b.w / 2 + (espelho ? -dxL : dxL), rx = Math.max(6, Math.round(b.w * SOMBRA.rxFrac)), ry = vista === 'pasto' ? SOMBRA.ryPasto : SOMBRA.ryLateral, cy = foot + 0.5;
       for (y = foot - 1; y <= foot + 2; y++) for (x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
         var ex = (x - cx) / rx, ey = (y - cy) / ry;
         if (ex * ex + ey * ey <= 1 && x >= 0 && x < w + 4) out.push({ x: x, y: y, cor: S.projetada, n: -1 });
@@ -2136,12 +2138,15 @@
     crisp(ctx);
     if (o.shadow !== false) {   // sombra opaca na rampa do chão (o.chao, o.vista; padrão: terra da pista, lateral)
       var em = typeof o.chaoEm === 'function' ? { fn: o.chaoEm, chave: String(o.chaoChave || ''), x: Math.round(L.ox / L.S) - 4, y: Math.round(L.oy / L.S) - 4 } : null;
-      var som = sombraMolde(nome, estado, quadro, (o.chao || '#cd683d').toLowerCase(), o.vista === 'cima' ? 'cima' : 'lateral', !!o.espelhado, em);
+      var som = sombraMolde(nome, estado, quadro, (o.chao || '#cd683d').toLowerCase(), o.vista === 'cima' || o.vista === 'pasto' ? o.vista : 'lateral', !!o.espelhado, em);
       ctx.drawImage(som, L.ox - 4 * L.S, L.oy - 4 * L.S, som.width * L.S, som.height * L.S);
     }
     // parado vivo (o.anima): o mapa montado pelo idle; fora isso (e no movimento reduzido), o quadro do molde
     var vivo = o.anima && !o.reduzido && (estado === 'parado' || estado === 'retrato' || estado === 'frente' || estado === 'costas');
-    ctx.drawImage(vivo ? moldeIdle(nome, estado, o) : moldeRecolorido(nome, estado, quadro, o), L.ox, L.oy, M.w * L.S, M.h * L.S);
+    var img = vivo ? moldeIdle(nome, estado, o) : moldeRecolorido(nome, estado, quadro, o);
+    // o.troca(img, porte): outro quadro do mesmo tamanho no lugar deste (o pasto: a cabeça baixa, Pasto.pasta), ou null
+    if (o.troca) img = o.troca(img, porteDe(o.porte)) || img;
+    ctx.drawImage(img, L.ox, L.oy, M.w * L.S, M.h * L.S);
   }
 
   // o quadro do idle vivo que o drawHorse desenharia agora (o canvas guardado; o mesmo objeto enquanto o idle não muda),

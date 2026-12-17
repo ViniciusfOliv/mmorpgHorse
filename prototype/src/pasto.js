@@ -7,29 +7,34 @@
  * mesmos pixels e mesmos lugares.
  *
  * Metade pura (o Node faz require; sem document):
- *   Pasto.escalas(k)         { frente, meio, fundo }: pixels do aparelho por pixel do molde, inteiros. frente = 2k (o
- *                            cavalo da baia do E1, 2 pixels de arte por pixel do molde), meio = round(4k/3) (≈ 2/3 do da
- *                            frente), fundo = max(1, round(2k/3)) (≈ 1/3). É assim que todo cavalo cai em pixel inteiro
- *                            de tela (spec §11).
- *   Pasto.CAIXA              { esq, dir, topo }: a caixa do cavalo olhando para a direita, em pixels do molde, a partir do
- *                            centro dos cascos (cx, base): x de cx + esq a cx + dir, y de base + topo a base. A união do
- *                            Sprites.horseBox 'parado' de todos os modelos e portes (sem o efeito da raridade), com folga
- *                            para os gestos do idle (o ui-test confere contra o horseBox).
- *   Pasto.CABECA             { esq, dir, topo, fundo }: a cabeça, nas mesmas unidades (o focinho 'parado' de todo modelo
- *                            cai dentro dela). O cavalo espelhado espelha as duas.
+ *   Pasto.escalas(k)         { frente, meio, fundo: [maior, menor] }: pixels do aparelho por pixel do molde, inteiros (todo
+ *                            cavalo cai em pixel inteiro de tela). frente = 1,5k para baixo, meio = k, fundo = k − 1 e
+ *                            k − 2 (no mínimo 1); com k = 1, 2 / 1 / 1 (revisão P1 e P2, estudo de profundidade).
+ *   Pasto.CAIXA, CABECA, CORPO, PASTA
+ *                            caixas em pixels do molde a partir do centro dos cascos (cx, base), olhando para a direita (o
+ *                            espelhado espelha). CAIXA ({ esq, dir, topo }): o cavalo inteiro, a união do Sprites.horseBox
+ *                            'parado' de todos os modelos e portes com folga para o idle (o ui-test confere); CABECA: a
+ *                            cabeça (o focinho 'parado' de todo modelo cai nela); CORPO: o corpo sem o pescoço (o que tapa
+ *                            a cabeça de quem está atrás); PASTA: o lugar da cabeça baixa de quem pasta.
+ *   Pasto.caixaQ(q, cx, base, s, espelha)  a caixa q em pixels de arte (s: pixels de arte por pixel do molde)
+ *   Pasto.placas(W, H, n)    { correio, vaga }: as tábuas da cerca em pixels de arte (o jogo põe a caixa de correio e a
+ *                            placa de vaga dentro delas: 14 de altura, de pé em cerca + 4, mais 10 em cima para o selo).
+ *   Pasto.marcaDe(cx, base, s, espelha, duas)  { x, x2, y }: o canto da marca (9 × 10 pixels de arte) no dorso; duas (a
+ *                            fitinha e o "+"): a 2ª em x2.
  *   Pasto.lugares({ W, H, k, n })
- *                            -> L = { z, cheio, lugares: [{ plano, cx, base, z, espelha, caixa, cabeca }], ordem }
+ *                            -> L = { z, cheio, yh, folga, duro, lugares: [{ plano, cx, base, z, espelha, caixa, cabeca,
+ *                            pasta }], ordem }
  *                            W × H: a cena em pixels de arte; k: pixels do aparelho por pixel de arte; n: 1 a 8 cavalos.
  *                            lugares[0] é o da frente; depois o meio por cx crescente; depois o fundo por cx crescente (a
- *                            ordem do Tab e a de preenchimento do distribui). 1 na frente, min(n − 1, 4) no meio,
- *                            max(0, n − 5) no fundo; cheio = n > 5. cx e base em pixels de arte inteiros; caixa e cabeca
- *                            em pixels de arte ({ x, y, w, h }). ordem: os índices do fundo para a frente (base
- *                            crescente), o da frente por último. Os lugares saem de uma busca determinística (sem sorteio):
- *                            cada plano tem pontos ideais (frações de W e H) e cada cavalo fica no ponto válido mais perto
- *                            do seu ideal; válido = inteiro na cena, sem cobrir a cabeça do da frente nem a de quem é
- *                            desenhado antes (pasto-casos.mjs, regras (a)–(h)). O da frente é procurado do meio da cena
- *                            para os lados até todos caberem; sem nenhum arranjo válido, fica o de menos problemas (e o
- *                            pasto-test acusa). Guardado por W|H|k|n.
+ *                            ordem do Tab e a de preenchimento do distribui). 1 na frente, min(n − 1, 2) no meio e o resto
+ *                            no fundo, em até dois tamanhos; cheio = n > 5. A base de cada um sai da linha do horizonte do
+ *                            tamanho dele (yh; spec §6). cx e base em pixels de arte inteiros; caixa e cabeca em pixels de
+ *                            arte ({ x, y, w, h }); pasta: o lugar da cabeça baixa está livre. ordem: os índices do fundo
+ *                            para a frente (base crescente), o da frente por último. Busca determinística (sem sorteio):
+ *                            ver busca(); folga 1 a 3 e duro dizem quanto ela precisou afrouxar (pasto-casos.mjs, regras
+ *                            (a)–(j)). Guardado por W|H|k|n.
+ *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
+ *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
  */
@@ -39,119 +44,208 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  /* ---------- metade pura: escalas, caixas e lugares ---------- */
+  /* ---------- metade pura: escalas, caixas, placas e lugares ---------- */
+  // as caixas em pixels do molde, a partir do centro dos cascos (cx, base), com o cavalo olhando para a direita
   var CAIXA = Object.freeze({ esq: -45, dir: 45, topo: -88 });
-  var CABECA = Object.freeze({ esq: 9, dir: 45, topo: -88, fundo: -44 });
+  var CABECA = Object.freeze({ esq: 8, dir: 45, topo: -88, fundo: -44 });
+  // o corpo sem o pescoço e a cabeça (o que tapa a cabeça de quem está atrás) e o lugar da cabeça baixa de quem pasta
+  var CORPO = Object.freeze({ esq: -45, dir: 24, topo: -58, fundo: 0 });
+  var PASTA = Object.freeze({ esq: 20, dir: 54, topo: -50, fundo: 0 });
+  // o focinho e a cauda: um focinho nunca encosta na cauda de outro (o estudo de profundidade, 360 × 780 com 5 e 8)
+  var FOCINHO = Object.freeze({ esq: 32, dir: 47, topo: -62, fundo: -40 }), CAUDA = Object.freeze({ esq: -47, dir: -28, topo: -60, fundo: -8 });
+  // as escalas de cada plano (pixels do aparelho por pixel do molde, inteiros: todo cavalo cai em pixel inteiro de tela).
+  // A frente é 1,5k arredondado para baixo (6 a k = 4, 4 a k = 3, 3 a k = 2), o meio é k e o fundo tem dois tamanhos,
+  // k − 1 e k − 2 (no mínimo 1). Com k = 1 não há meio-termo: a frente fica em 2 e o resto em 1 (revisão P1 e P2)
   function escalas(k) {
     k = Math.max(1, Math.round(k));
-    return { frente: 2 * k, meio: Math.round(4 * k / 3), fundo: Math.max(1, Math.round(2 * k / 3)) };
+    if (k === 1) return { frente: 2, meio: 1, fundo: [1, 1] };
+    return { frente: Math.floor(1.5 * k), meio: k, fundo: [Math.max(1, k - 1), Math.max(1, k - 2)] };
   }
-  // a caixa e a cabeça (pixels de arte) do cavalo com os cascos em (cx, base), s pixels de arte por pixel do molde
-  function caixaDe(cx, base, s) { return { x: cx + CAIXA.esq * s, y: base + CAIXA.topo * s, w: (CAIXA.dir - CAIXA.esq) * s, h: -CAIXA.topo * s }; }
-  function cabecaDe(cx, base, s, esp) {
-    var x0 = esp ? cx - CABECA.dir * s : cx + CABECA.esq * s;
-    return { x: x0, y: base + CABECA.topo * s, w: (CABECA.dir - CABECA.esq) * s, h: (CABECA.fundo - CABECA.topo) * s };
+  // os tamanhos do fundo (índice 0 ou 1 de escalas(k).fundo) com c cavalos nele: os maiores primeiro, mais perto do meio
+  var FUNDO = { 1: [0], 2: [0, 1], 3: [0, 1, 1], 4: [0, 0, 1, 1], 5: [0, 0, 1, 1, 1] }, FUNDO3 = [0, 1, 1, 1, 1];
+  function planosDe(k, n) {
+    var z = escalas(k), out = [], j, nm = Math.min(n - 1, 2), nf = Math.max(0, n - 3);
+    // a profundidade de cada tamanho (a fração do da frente) é a da tabela de k ≥ 2, também com k = 1
+    var zv = escalas(Math.max(2, k)), dep = function (q) { return q / zv.frente; };
+    for (j = 0; j < nm; j++) out.push({ plano: 'meio', z: z.meio, d: dep(zv.meio) });
+    var tam = nf ? (k === 3 && nf === 5 ? FUNDO3 : FUNDO[nf]) : [];
+    for (j = 0; j < nf; j++) out.push({ plano: 'fundo', z: z.fundo[tam[j]], d: dep(zv.fundo[tam[j]]) });
+    return out;
   }
-  function cruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+  // a linha do pasto e a da cerca (pixels de arte): a cerca sobe com o pasto cheio (mais de 5 cavalos)
+  function linhas(H, cheio) { var mt = Math.round(H * (cheio ? 0.28 : 0.34)); return { mt: mt, cerca: mt + Math.round(H * 0.035) }; }
+  // as tábuas de madeira na cerca (pixels de arte; postas pelo jogo de pé sobre cerca + 4, com 14 de altura e no máximo
+  // estas larguras): a caixa de correio da Diária e a placa de vaga, mais 10 em cima para o selo da Diária e a bandeirinha
+  // levantada. Contam como obstáculos
+  var PLACA_H = 14, PLACA_SELO = 10, CORREIO_W = 42, VAGA_W = [84, 28];
+  function placas(W, H, n) {
+    var c = linhas(H, n > 5).cerca, y = c + 4 - PLACA_H - PLACA_SELO, vw = VAGA_W[n < 5 ? 0 : 1];
+    var cx = Math.round(W - Math.max(20, W * 0.07)), vx = Math.round(W * 0.45);
+    var x0 = Math.max(2, Math.min(W - CORREIO_W - 2, cx - CORREIO_W / 2));
+    return {
+      correio: { x: x0, y: y, w: CORREIO_W, h: PLACA_H + PLACA_SELO },
+      vaga: { x: Math.max(2, Math.min(W - vw - 2, vx - vw / 2)), y: y, w: vw, h: PLACA_H + PLACA_SELO }
+    };
+  }
+  // a marca do cavalo (a fitinha da ativa e o "+" dos pontos livres, lado a lado quando são as duas): no dorso, a 12 pixels
+  // do molde do centro, para o lado da garupa; x0: o canto esquerdo da 1ª marca (9 × 10 pixels de arte, 2 entre as duas)
+  var MARCA_W = 9, MARCA_H = 10;
+  function marcaDe(cx, base, s, esp, duas) {
+    var mx = Math.round(cx + (esp ? 12 : -12) * s), y = Math.max(1, Math.round(base - 61 * s - MARCA_H));
+    return { x: duas ? mx - MARCA_W - 1 : mx - 4, x2: mx + 1, y: y, duas: !!duas };
+  }
+  // a caixa que a marca (uma ou duas) pode ocupar, com 1 de folga
+  function caixaMarca(cx, base, s, esp) { var m = marcaDe(cx, base, s, esp, true); return { x: m.x - 1, y: m.y - 1, w: 2 * MARCA_W + 4, h: MARCA_H + 2 }; }
+  // uma caixa q (pixels do molde) do cavalo em (cx, base), s pixels de arte por pixel do molde, espelhado ou não
+  function caixaQ(q, cx, base, s, esp) {
+    return { x: esp ? cx - q.dir * s : cx + q.esq * s, y: base + q.topo * s, w: (q.dir - q.esq) * s, h: ((q.fundo || 0) - q.topo) * s };
+  }
+  function caixaDe(cx, base, s) { return caixaQ(CAIXA, cx, base, s, false); }
+  function cabecaDe(cx, base, s, esp) { return caixaQ(CABECA, cx, base, s, esp); }
   function area(a, b) {
     var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
     return w > 0 && h > 0 ? w * h : 0;
   }
-  // folga sob os cascos (a sombra) e o passo da busca, em pixels de arte
-  var PE = 3, PASSO = 3;
-  // os pontos ideais de cada plano, em frações de W (cx) e de H (base), na ordem em que os lugares são preenchidos. O meio:
-  // um de cada lado do da frente, depois mais um de cada lado, um pouco mais atrás; o fundo: na faixa da cerca (com o pasto
-  // cheio, a faixa sobe: spec §6, "o fundo sobe e o céu encurta")
-  // cheio, a faixa sobe: spec §6, "o fundo sobe e o céu encurta"). Com a cena estreita (o da frente toma quase toda a
-  // largura), a 2ª tabela empilha o meio numa coluna ao lado dele, as cabeças para fora
-  var IDEAIS = [
-    { meio: [[0.2, 0.62], [0.82, 0.6], [0.42, 0.5], [0.64, 0.48]], fundo: [[0.3, 0.4], [0.56, 0.38], [0.8, 0.4]] },
-    { meio: [[0.2, 0.46, -1], [0.56, 0.46, 1], [0.26, 0.69, -1], [0.2, 0.92, -1]], fundo: [[0.3, 0.3], [0.56, 0.28], [0.8, 0.3]] }
-  ];
+  function cresce(r, d) { return { x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d }; }
+  // folga sob os cascos do da frente (a sombra e o anel), pixels de arte
+  var PE = 9;
+  // as peças de um lugar candidato: o corpo, a cabeça (com 2 de folga), a cabeça baixa e a marca
+  function pecas(l, s) {
+    return { c: caixaQ(CORPO, l.cx, l.base, s, l.e), h: cresce(caixaQ(CABECA, l.cx, l.base, s, l.e), 2), g: caixaQ(PASTA, l.cx, l.base, s, l.e), m: caixaMarca(l.cx, l.base, s, l.e),
+      f: cresce(caixaQ(FOCINHO, l.cx, l.base, s, l.e), 2), t: caixaQ(CAUDA, l.cx, l.base, s, l.e) };
+  }
+  // A busca (o estudo de profundidade, lei.cjs): o da frente em baseF = H − PE, e cada outro cavalo com a base na linha do
+  // horizonte do tamanho dele, base = yh + (baseF − yh) × d (d: a fração do tamanho da frente), com folga de 4,5% de H;
+  // yh faz o menor cair logo abaixo da cerca. Para cada cx do da frente, três voltas gulosas: cada cavalo vai para o ponto
+  // de menor nota sem cobrir nenhuma cabeça (nem a do da frente, nem a de quem fica atrás dele), sem pôr a marca sobre uma
+  // cabeça, fora da cena ou sobre uma tábua, e sem a cabeça debaixo de uma tábua. A nota pesa a distância da linha, o
+  // quanto um tapa o corpo ou a cabeça baixa do outro, as tábuas sobre o corpo e a cabeça baixa fora da cena. Os passos da
+  // busca crescem com a cena (a busca fica em dezenas de ms em todo tamanho); o resultado é guardado por W|H|k|n.
+  function busca(W, H, k, n, folga, zF, duro) {
+    var sF = zF / k, ps = planosDe(k, n), cheio = n > 5, li = linhas(H, cheio), baseF = H - PE;
+    var P = placas(W, H, n), obst = [P.correio, P.vaga];
+    var dmin = ps.length ? Math.min.apply(null, ps.map(function (p) { return p.d; })) : 0.5;
+    var yh = Math.max(H * 0.2, (li.cerca + 7 - baseF * dmin) / (1 - dmin)), tol = Math.round(H * 0.045) * folga;
+    var lei = function (d) { return yh + (baseF - yh) * d; };
+    var plaq = { x: W - 56, y: H - 28, w: 56, h: 22 };
+    var passoX = Math.max(3, Math.round(W / 60)), passoB = Math.max(3, Math.round(H / 90));
+    function acha(j, lg, PF, cxF) {
+      var pl = ps[j], s = pl.z / k, L0 = lei(pl.d), m = null, mn = 1e9, x0 = Math.ceil(45 * s), cx, b, e;
+      var b0 = Math.max(li.cerca + 5, Math.round(L0 - tol)), b1 = Math.min(baseF - 10, Math.round(L0 + tol));
+      for (cx = x0; cx <= W - x0; cx += passoX) for (b = b0; b <= b1; b += passoB) for (e = 0; e < 2; e++) {
+        var l = { z: pl.z, cx: cx, base: b, e: e === 0 }, p = pecas(l, s), i, q, ok = true;
+        if (p.h.y < -2 || p.m.y < 0 || p.m.x < 0 || p.m.x + p.m.w > W) continue;
+        for (i = 0; i < obst.length && ok; i++) if (area(obst[i], p.m) || area(obst[i], p.h) || (duro && area(obst[i], p.c))) ok = false;
+        if (!ok) continue;
+        q = 3 * Math.pow((b - L0) / H, 2) + (l.e !== cx > cxF ? 0.01 : 0);
+        var A = p.c.w * p.c.h, Ag = p.g.w * p.g.h;
+        for (i = 0; i < obst.length; i++) q += 2.5 * area(obst[i], p.c) / A;
+        if (p.g.x < 0 || p.g.x + p.g.w > W) q += 0.6;
+        for (i = 0; i < lg.length && ok; i++) {
+          if (!lg[i] || i === j + 1) continue;
+          var o = lg[i], Q = PF[i], fr = o.base >= b ? Q : p, tr = o.base >= b ? p : Q;
+          if (area(fr.c, tr.h) || area(fr.h, tr.h) || area(Q.m, p.h) || area(p.m, Q.h) || area(p.m, Q.m)) { ok = false; break; }
+          // na mesma base, a ordem de desenho sai do índice: nenhum dos dois cobre a cabeça do outro
+          if (o.base === b && (area(p.c, Q.h) || area(p.h, Q.h))) { ok = false; break; }
+          if (area(p.f, Q.t) || area(Q.f, p.t)) { if (duro) { ok = false; break; } q += 0.5; }
+          if (o.z === pl.z && Math.abs(o.base - b) < 4 + 2 * s) q += 0.08;
+          q += 0.5 * (area(Q.m, p.g) + area(Q.m, p.c) + area(p.m, Q.g) + area(p.m, Q.c)) / 110;
+          q += 1.6 * (area(Q.c, p.c) + area(fr.h, tr.c)) / A + 0.7 * (area(fr.c, tr.g) + area(fr.h, tr.g)) / Ag + 0.03 * Math.max(0, 1 - Math.abs(o.cx - cx) / (W * 0.3));
+        }
+        if (ok && q < mn) { mn = q; m = l; }
+      }
+      return [m, mn];
+    }
+    var best = null, xF0 = Math.ceil(45 * sF), xF1 = Math.floor(W - 45 * sF), cxF;
+    if (xF1 < xF0) xF0 = xF1 = Math.round(W / 2);
+    var passoF = Math.max(5, Math.ceil((xF1 - xF0) / 11));
+    for (cxF = xF0; cxF <= xF1; cxF += passoF) {
+      var F = { z: zF, cx: cxF, base: baseF, e: false }, lg = [F], PF = [pecas(F, sF)], notas = [0];
+      var n0 = 0.4 * Math.abs(cxF / W - 0.46) + area(caixaQ({ esq: -45, dir: 30, topo: -88 }, cxF, baseF, sF, false), plaq) / 600;
+      // a cabeça e a marca do da frente longe das tábuas (e a marca dentro da cena)
+      if (PF[0].m.x < 0 || PF[0].m.x + PF[0].m.w > W || PF[0].m.y < 0) n0 += 20;
+      for (var t = 0; t < obst.length; t++) if (area(obst[t], PF[0].h) || area(obst[t], PF[0].m)) n0 += 20;
+      for (var volta = 0; volta < 3; volta++) for (var j = 0; j < ps.length; j++) {
+        var r = acha(j, lg, PF, cxF);
+        if (r[0]) { lg[j + 1] = r[0]; PF[j + 1] = pecas(r[0], r[0].z / k); notas[j + 1] = r[1]; } else if (!lg[j + 1]) notas[j + 1] = 10;
+      }
+      var nota = n0 + notas.reduce(function (a, b) { return a + b; }, 0), falta = 0;
+      for (j = 0; j < ps.length; j++) if (!lg[j + 1]) falta++;
+      if (!best || falta < best.falta || (falta === best.falta && nota < best.nota)) best = { nota: nota, falta: falta, lg: lg.slice(), yh: yh, folga: folga, duro: duro };
+    }
+    return best;
+  }
+  // o tamanho do da frente: o de escalas(k), menos com k = 1 na cena baixa, onde as orelhas dele (2 pixels de arte por
+  // pixel do molde) chegariam nas tábuas da cerca: aí fica em 1, como os outros
+  function frenteDe(W, H, k, n) {
+    var z = escalas(k).frente;
+    if (k === 1 && H - PE - 90 * z < linhas(H, n > 5).cerca + 6) z = 1;
+    return z;
+  }
+  // a busca com a folga de 4,5% de H; na cena apertada (alguém sem lugar), a faixa dobra e triplica e, por último, uma
+  // tábua sobre o corpo e um focinho na cauda passam a só pesar na nota (duro = false). Quem ainda ficar sem ponto vai
+  // para a frente da cena (o pasto-test acusa)
+  var ETAPAS = [[1, true], [2, true], [3, true], [3, false]];
+  function buscaToda(W, H, k, n) {
+    var B = null;
+    for (var e = 0; e < ETAPAS.length && (!B || B.falta); e++) { var r = busca(W, H, k, n, ETAPAS[e][0], frenteDe(W, H, k, n), ETAPAS[e][1]); if (!B || r.falta < B.falta) B = r; }
+    var ps = planosDe(k, n);
+    for (var q = 0; q < ps.length; q++) if (!B.lg[q + 1]) B.lg[q + 1] = { z: ps[q].z, cx: Math.round(W / 2), base: H - PE - 20, e: false };
+    return B;
+  }
+  // só pasta quem tem livre o lugar da cabeça baixa: até 8% dele atrás de um cavalo mais na frente ou fora da cena
+  function podePastar(l, lista, k, W) {
+    var s = l.z / k, h = caixaQ({ esq: 22, dir: 50, topo: -42, fundo: -2 }, l.cx, l.base, s, l.espelha), A = h.w * h.h;
+    var tapa = (Math.max(0, -h.x) + Math.max(0, h.x + h.w - W)) * h.h;
+    for (var i = 0; i < lista.length; i++) {
+      var o = lista[i], u = o.z / k;
+      if (o === l || o.base < l.base) continue;
+      tapa += area(h, caixaQ({ esq: -34, dir: 24, topo: -60, fundo: 0 }, o.cx, o.base, u, o.espelha)) + area(h, caixaQ({ esq: 14, dir: 42, topo: -88, fundo: -48 }, o.cx, o.base, u, o.espelha));
+    }
+    return tapa <= 0.08 * A;
+  }
   var CACHE = {};
   function lugares(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), n = Math.max(1, Math.min(8, Math.round(o.n)));
     var chave = [W, H, k, n].join('|');
     if (CACHE[chave]) return clona(CACHE[chave]);
-    var z = escalas(k), nm = Math.min(n - 1, 4), nf = Math.max(0, n - 5), cheio = n > 5;
-    var s = { frente: z.frente / k, meio: z.meio / k, fundo: z.fundo / k };
-    var baseF = H - PE;
-    // o da frente: cx do meio da cena para os lados (direita primeiro: a cabeça olha para lá e o resto cabe à esquerda)
-    var minF = Math.ceil(-CAIXA.esq * s.frente), maxF = Math.floor(W - CAIXA.dir * s.frente), meioF = Math.round(W / 2), cands = [], d;
-    for (d = 0; meioF + d <= maxF || meioF - d >= minF; d += PASSO) {
-      if (meioF + d <= maxF && meioF + d >= minF) cands.push(meioF + d);
-      if (d && meioF - d >= minF && meioF - d <= maxF) cands.push(meioF - d);
-    }
-    if (!cands.length) cands.push(Math.round(W / 2));
-    var melhor = null;
-    // duas ordens de busca: o meio antes do fundo e, se não der, o fundo antes (ele fica na faixa de cima e o meio se
-    // acomoda embaixo)
-    busca: for (var t = 0; t < IDEAIS.length; t++) for (var i = 0; i < cands.length; i++) for (var f1 = 0; f1 < (nf ? 2 : 1); f1++) {
-      var r = arranja(W, H, s, cands[i], baseF, nm, nf, cheio, f1 === 1, IDEAIS[t]);
-      if (!melhor || r.ruins < melhor.ruins) melhor = r;
-      if (!r.ruins) break busca;
-    }
-    var lg = melhor.lugares;
-    // ordem dos índices: a frente, o meio por cx, o fundo por cx
-    var meio = lg.filter(function (l) { return l.plano === 'meio'; }).sort(function (a, b) { return a.cx - b.cx; });
-    var fundo = lg.filter(function (l) { return l.plano === 'fundo'; }).sort(function (a, b) { return a.cx - b.cx; });
-    var lista = [lg[0]].concat(meio, fundo).map(function (l) {
-      return { plano: l.plano, cx: l.cx, base: l.base, z: z[l.plano], espelha: l.espelha, caixa: l.caixa, cabeca: l.cabeca };
+    var B = buscaToda(W, H, k, n), ps = planosDe(k, n);
+    var lista = B.lg.map(function (l, i) {
+      var s = l.z / k, esp = !l.e ? false : true;
+      return { plano: i ? ps[i - 1].plano : 'frente', cx: l.cx, base: l.base, z: l.z, espelha: esp, caixa: caixaDe(l.cx, l.base, s), cabeca: cabecaDe(l.cx, l.base, s, esp) };
     });
+    lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
+    var rk = { frente: 0, meio: 1, fundo: 2 };
+    lista.sort(function (a, b) { return rk[a.plano] - rk[b.plano] || a.cx - b.cx || a.base - b.base; });
     var ordem = lista.map(function (l, j) { return j; }).filter(function (j) { return j; })
       .sort(function (a, b) { return lista[a].base - lista[b].base || a - b; });
     ordem.push(0);
-    var L = { z: z, cheio: cheio, lugares: lista, ordem: ordem };
+    var z = escalas(k);
+    var L = { z: { frente: B.lg[0].z, meio: z.meio, fundo: z.fundo.slice() }, cheio: n > 5, yh: Math.round(B.yh * 10) / 10, folga: B.folga, duro: B.duro, lugares: lista, ordem: ordem };
     CACHE[chave] = L;
     return clona(L);
   }
   function clona(L) { return JSON.parse(JSON.stringify(L)); }
-  // um arranjo com o da frente em cxF: cada cavalo do meio e do fundo no ponto válido mais perto do ideal dele. ruins: os
-  // cavalos que ficaram sem ponto válido (no ideal, com problema)
-  function arranja(W, H, s, cxF, baseF, nm, nf, cheio, fundoAntes, ID) {
-    var frente = { plano: 'frente', cx: cxF, base: baseF, espelha: false, caixa: caixaDe(cxF, baseF, s.frente), cabeca: cabecaDe(cxF, baseF, s.frente, false) };
-    var lg = [frente], ruins = 0, j;
-    if (fundoAntes) for (j = 0; j < nf; j++) ruins += posiciona(lg, W, H, 'fundo', s.fundo, ID.fundo[j], cxF, baseF, cheio);
-    for (j = 0; j < nm; j++) ruins += posiciona(lg, W, H, 'meio', s.meio, ID.meio[j], cxF, baseF, false);
-    if (!fundoAntes) for (j = 0; j < nf; j++) ruins += posiciona(lg, W, H, 'fundo', s.fundo, ID.fundo[j], cxF, baseF, cheio);
-    return { lugares: lg, ruins: ruins };
+  // a agenda dos gestos, sem sorteio: um hash inteiro (Math.imul) do lugar e do ciclo, de 0 a 1
+  function hi(a, b) {
+    var n = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   }
-  // os planos ficam em camadas de profundidade: todo cavalo do fundo atrás (base menor) de todo cavalo do meio, e todos
-  // atrás do da frente — a ordem de desenho (o fundo assado, o meio, o da frente) é a da base
-  function posValida(lg, nv) {
-    for (var i = 0; i < lg.length; i++) {
-      var o = lg[i];
-      if (nv.plano === 'meio' && (o.plano === 'frente' ? nv.base >= o.base : o.plano === 'fundo' ? nv.base <= o.base : false)) return false;
-      if (nv.plano === 'fundo' && (o.plano !== 'fundo' && nv.base >= o.base)) return false;
-      // quem é desenhado depois não cobre a cabeça de quem vem antes; ninguém cobre a cabeça do da frente
-      var depois = nv.base > o.base || (nv.base === o.base && o.plano === 'frente');
-      if (o.plano === 'frente' && cruza(nv.caixa, o.cabeca)) return false;
-      if (depois ? cruza(nv.caixa, o.cabeca) : cruza(o.caixa, nv.cabeca)) return false;
-    }
-    return true;
+  // a pose do cavalo do lugar i no instante t (s): null (em pé, com o idle de sempre) ou { u, m } (pastando: u 0,35, 0,7 ou 1,
+  // a cabeça descendo e subindo em 3 degraus; m 1 mastigando). Cada lugar tem um ciclo próprio (15 a 22 s no meio, 22 a 29 na
+  // frente); o do meio pasta de 7 a 10 s por ciclo (cerca de metade do tempo), o da frente 4,5 s em 60% dos ciclos. pode:
+  // o lugar da cabeça baixa está livre (l.pasta)
+  function pose(i, plano, t, pode) {
+    if (!pode || plano === 'fundo') return null;
+    var P = (plano === 'frente' ? 22 : 15) + hi(i, 1) * 7, tt = t + hi(i, 2) * P, c = Math.floor(tt / P), s = tt - c * P;
+    var dur = plano === 'frente' ? (hi(i, c + 20) < 0.6 ? 4.5 : 0) : 7 + hi(i, c + 20) * 3, ini = 2.5;
+    if (!dur || s < ini || s >= ini + dur) return null;
+    var a = s - ini, q = Math.min(a, ini + dur - s), u = q < 0.14 ? 0.35 : q < 0.28 ? 0.7 : 1;
+    return { u: u, m: u === 1 && Math.floor(a * 2.2) % 4 === 1 ? 1 : 0 };
   }
-  function posiciona(lg, W, H, plano, sc, ideal, cxF, baseF, cheio) {
-    var w2 = CAIXA.dir * sc, alt = -CAIXA.topo * sc;
-    var ix = ideal[0] * W, iy = (ideal[1] - (cheio ? 0.06 : 0)) * H;
-    var x0 = Math.ceil(w2), x1 = Math.floor(W - w2), y0 = Math.ceil(alt), y1 = Math.min(H, baseF - 1);
-    var melhor = null, nota = Infinity, cx, base, e;
-    for (cx = x0; cx <= x1; cx += PASSO) for (base = y0; base <= y1; base += PASSO) for (e = 0; e < 2; e++) {
-      var esp = e === 1;
-      var dx = (cx - ix) / W, dy = (base - iy) / H, n = dx * dx + dy * dy;
-      // a cabeça olha para o lado do ideal (ideal[2]: -1 esquerda, 1 direita) ou, sem ele, para fora (longe do da frente)
-      if (esp !== (ideal[2] ? ideal[2] < 0 : cx < cxF)) n += 0.004;
-      if (n >= nota) continue;
-      var nv = { plano: plano, cx: cx, base: base, espelha: esp, caixa: caixaDe(cx, base, sc), cabeca: cabecaDe(cx, base, sc, esp) };
-      // espalhados: pesa o quanto a caixa cobre as dos outros (fora o da frente)
-      for (var i = 1; i < lg.length; i++) n += 0.6 * area(nv.caixa, lg[i].caixa) / (nv.caixa.w * nv.caixa.h);
-      if (n >= nota || !posValida(lg, nv)) continue;
-      melhor = nv; nota = n;
-    }
-    if (melhor) { lg.push(melhor); return 0; }
-    cx = Math.round(Math.max(x0, Math.min(x1, ix))); base = Math.round(Math.max(y0, Math.min(y1, iy)));
-    lg.push({ plano: plano, cx: cx, base: base, espelha: cx < cxF, caixa: caixaDe(cx, base, sc), cabeca: cabecaDe(cx, base, sc, cx < cxF) });
-    return 1;
-  }
+  // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
+  function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
   function distribui(uids, frente) {
     var out = [frente];
     for (var i = 0; i < uids.length; i++) if (uids[i] !== frente) out.push(uids[i]);
@@ -169,7 +263,7 @@
    * feita só das tintas de LUZ_TINTAS; o cavalo recebe no máximo LUZ_CAVALO dela. Todo o resto sai com alfa 0 ou 255 e
    * cores da Resurrect 64 (a passada final de cada camada parada é o pixeliza). O que anima (nuvens, pássaros) anda na
    * grade normal. Os helpers de pixel vêm do baia.js do E1 (tinta.js da maquete).
-   *   Pasto.LUZ_CAVALO, Pasto.LUZ_TINTAS, Pasto.VEU_FUNDO (0,24: o véu de distância dos cavalos do fundo, para #c7dcd0)
+   *   Pasto.LUZ_CAVALO, Pasto.LUZ_TINTAS, Pasto.VEU_FUNDO ([0,07, 0,17]: o véu de distância dos cavalos do fundo, para #c7dcd0, no tamanho maior e no menor)
    *   Pasto.grade(s)           2 quando a escala do aparelho s é par, senão 1
    *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3] }
    *                            -> P = { W, H, g, cheio, mural, ceu, nuvens, fundo, anel, luz, geo }
@@ -182,8 +276,10 @@
    *                            W|H|g|cheio|mural|região pronta, no máximo 2 guardados, como o Baia.assa.
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
-   *                            deles; desenha(ctx, lugar, i) pinta cada um em coordenadas da cena inteira (o ctx já vem
-   *                            transladado). Depois, o véu VEU_FUNDO e o encaixe na paleta (sem alfa parcial).
+   *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
+   *                            transladado; u = 1 pastando). Cada um com o véu VEU_FUNDO do tamanho dele e o encaixe na
+   *                            paleta (sem alfa parcial).
+   *   Pasto.pasta(cv, porte, u, m)  o quadro do molde com a cabeça baixa (ver Gestos)
    *                            -> { cv, x, y } (x, y: o canto em pixels do aparelho) ou null sem cavalo no fundo
    *   Pasto.cena(ctx, P, t, o) um quadro inteiro em ctx (pixels do aparelho). o = { k, parado, L, fundo (o assaFundo),
    *                            cavalos(ctx2, t), marcas: [{ x, y, tipo: 'ativa' | 'pontos' }], entra }. Ordem (só
@@ -195,7 +291,7 @@
    *                            dos cavalos: por cima deles eles receberiam mais que LUZ_CAVALO.
    *   Pasto.guardados()        quantas cenas assadas estão no cache
    * ====================================================================================================================== */
-  var LUZ_CAVALO = 0.4, VEU_FUNDO = 0.24, NUVENS_W = 384;
+  var LUZ_CAVALO = 0.4, VEU_FUNDO = Object.freeze([0.07, 0.17]), NUVENS_W = 384;
   var C = {
     tinta: '#2e222f', roxo1: '#3e3546', roxo2: '#625565', areiaP: '#ab947a', vio: '#694f62', lilas: '#7f708a',
     cinza: '#9babb2', claro: '#c7dcd0', branco: '#ffffff', vinho: '#6e2727', verm1: '#b33831', verm2: '#ea4f36',
@@ -232,7 +328,13 @@
     return v;
   }
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function hs(x, y, s) { var n = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; n = (n ^ (n >> 13)) * 1274126177 | 0; return ((n ^ (n >> 16)) >>> 0) / 4294967296; }
+  // o "acaso" do desenho: um hash inteiro de 32 bits, de 0 a 1 (Math.imul: a multiplicação comum passava de 2^53, perdia
+  // os bits de baixo e só dava de 0 a 0,5 — revisão do pasto, item 5)
+  function hs(x, y, s) {
+    var n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul((s || 0) | 0, 2147483647)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
 
   /* ---------- telas e passadas de pixel ---------- */
   function canvas(w, h, leitura) {
@@ -369,9 +471,11 @@
     lin(c, [[7.5, 28], [13.4, 17.6], [32, 10.6], [50.6, 17.6], [56.5, 28]], C.claro, 1);
     ret(c, 27, 13, 10, 8, C.claro); ret(c, 28.2, 14.2, 7.6, 5.6, C.ameixa); elp(c, 32, 19.4, 3.2, 1.6, C.palha);
     // o mural: 3 molduras de madeira acima da porta
+    // (G3, revisão: a moldura vazia é escura, de madeira, com um prego — clara, parecia janela acesa; a medalha ganha um
+    // fundo de pano azul e o contorno, para não sumir no vermelho da parede)
     [19, 28.5, 38].forEach(function (x, n) {
-      ret(c, x - 0.8, 23.2, 8.6, 8.6, C.mad0); ret(c, x, 24, 7, 7, C.pele2); ret(c, x, 24, 7, 0.8, C.areiaP);
-      if (mural[n]) medalha(c, x, 24);
+      ret(c, x - 0.8, 23.2, 8.6, 8.6, C.tinta); ret(c, x, 24, 7, 7, mural[n] ? C.azul2 : C.mad0);
+      if (mural[n]) medalha(c, x, 24); else ret(c, x + 3, 25.2, 1, 1, C.areiaP);
     });
     // a porta de correr com o X e o batente claro
     ret(c, 22, 34, 20, by - 34, C.claro); ret(c, 23.4, 35.4, 17.2, by - 35.4, C.mad1);
@@ -465,7 +569,7 @@
     var mt = Math.round(H * (cheio ? 0.28 : 0.34)), cercaY = mt + Math.round(H * 0.035);
     return {
       horY: Math.max(0, mt - 74), mt: mt, cercaY: cercaY, nuvY: Math.max(0, Math.round(mt * 0.12)), hc: mt + 12,
-      anel: [44, 6], sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
+      anel: [58, 8], sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
       celeiro: [Math.round(W * 0.7), mt + 4, Math.max(0.8, Math.min(1.2, H / 300))],
       arvores: [[Math.round(W * 0.05), mt + 2, 30, 3], [Math.round(W * 0.95), mt + 1, 26, 9]],
       plaquinha: [Math.round(W - Math.max(26, W * 0.1)), H - 6],
@@ -486,10 +590,14 @@
     var fundo = tela(W, H, g), c = fundo.getContext('2d');
     if (comRegiao) { var hz = faixa(reg.horizonte, W, g, -40, C.ceu, 0.4); c.drawImage(hz, 0, G.horY, W, hz._h); }
     c.drawImage(chaoDe(W, H, G.mt, g), 0, 0, W, H);
-    // o celeiro com o véu de distância (troca de paleta, puxa para o céu) e as árvores
-    var ce = G.celeiro, cel = spr(64, 58, g, function (k) { celeiro(k, mural); });
+    // o celeiro com o véu de distância (troca de paleta, puxa para o céu) e as árvores. Desenhado já na escala dele (0,8 a
+    // 1,2) e só então pixelizado, com a grade dos ret e o traço fino (1/_g) na escala também: todo pixel do celeiro fica do
+    // tamanho dos outros (antes, o celeiro pronto era esticado e misturava pixels de dois tamanhos; revisão, item 9)
+    var ce = G.celeiro, es = ce[2], cel = spr(Math.ceil(64 * es), Math.ceil(58 * es), g, function (k) {
+      var g0 = k._g; k.scale(es, es); k._g = g0 * es; celeiro(k, mural); k._g = g0;
+    });
     var vc = tela(W, H, g), vk = vc.getContext('2d');
-    vk.drawImage(cel, ce[0] - 34 * ce[2], ce[1] - 58 * ce[2], cel._w * ce[2], cel._h * ce[2]);
+    vk.drawImage(cel, Math.round((ce[0] - 32 * es - 2) * g) / g, Math.round((ce[1] - 56 * es - 2) * g) / g, cel._w, cel._h);
     vk.globalCompositeOperation = 'source-atop'; vk.fillStyle = rgba(C.ceu, 0.16); vk.fillRect(0, 0, W, H);
     elp(c, ce[0], ce[1] - 1, 34 * ce[2], 2.4, C.musgo1);
     c.drawImage(pixeliza(vc, 0), 0, 0, W, H);
@@ -509,33 +617,137 @@
   }
 
   // a união (pixels do aparelho, inteiros) das caixas dos lugares que passam no filtro, com folga de m pixels de arte
+  // a união das caixas (pixels do aparelho, com m pixels de arte de margem) dos lugares do filtro, com o lugar da cabeça
+  // baixa de quem pode pastar
   function uniao(L, k, filtro, m) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     L.lugares.forEach(function (l) {
       if (!filtro(l)) return;
-      var c = l.caixa; x0 = Math.min(x0, c.x - m); y0 = Math.min(y0, c.y - m); x1 = Math.max(x1, c.x + c.w + m); y1 = Math.max(y1, c.y + c.h + m);
+      [l.caixa].concat(l.pasta ? [caixaQ(PASTA, l.cx, l.base, l.z / k, l.espelha)] : []).forEach(function (c) {
+        x0 = Math.min(x0, c.x - m); y0 = Math.min(y0, c.y - m); x1 = Math.max(x1, c.x + c.w + m); y1 = Math.max(y1, c.y + c.h + m);
+      });
     });
     if (x0 === Infinity) return null;
     return { x: Math.floor(x0 * k), y: Math.floor(y0 * k), w: Math.ceil(x1 * k) - Math.floor(x0 * k), h: Math.ceil(y1 * k) - Math.floor(y0 * k) };
   }
+  // Os cavalos do fundo, assados numa tela só (a união das caixas): cada um desenhado sozinho (desenha(c, l, i, u): u = 1
+  // pastando, 0 em pé; fundoPasta) e clareado pelo ar antes de entrar, por encaixe na paleta (sem alfa parcial). O véu
+  // cresce com a distância: VEU_FUNDO[0] no tamanho maior do fundo, VEU_FUNDO[1] no menor; o contorno escuro do molde
+  // (#2e222f) clareia junto (CONTORNO_FUNDO), senão o cavalo pequeno vira uma mancha de traço. Do fundo para a frente
+  // (L.ordem). Devolve { cv, x, y } (pixels do aparelho) ou null sem cavalo no fundo.
+  var CONTORNO_FUNDO = [0.12, 0.36];
   function assaFundo(P, L, k, desenha) {
     var U = uniao(L, k, function (l) { return l.plano === 'fundo'; }, 3);
     if (!U) return null;
-    var cv = canvas(U.w, U.h, true), c = cv.getContext('2d');
+    var cv = canvas(U.w, U.h, true), c = cv.getContext('2d'), V = rgb(C.claro), tinta = rgb(C.tinta), zMax = 0;
     c.imageSmoothingEnabled = false;
-    c.translate(-U.x, -U.y);
-    L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') { c.save(); desenha(c, l, i); c.restore(); } });
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    var d = c.getImageData(0, 0, U.w, U.h), p = d.data, V = rgb(C.claro), cache = {};
-    for (var i = 0; i < p.length; i += 4) {
-      if (p[i + 3] < 128) { p[i] = p[i + 1] = p[i + 2] = p[i + 3] = 0; continue; }
-      var ch = (p[i] << 16) | (p[i + 1] << 8) | p[i + 2], q = cache[ch];
-      if (!q) q = cache[ch] = PRGB[lut(Math.round(p[i] + (V[0] - p[i]) * VEU_FUNDO), Math.round(p[i + 1] + (V[1] - p[i + 1]) * VEU_FUNDO), Math.round(p[i + 2] + (V[2] - p[i + 2]) * VEU_FUNDO))];
-      p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; p[i + 3] = 255;
-    }
-    c.putImageData(d, 0, 0);
+    L.lugares.forEach(function (l) { if (l.plano === 'fundo') zMax = Math.max(zMax, l.z); });
+    function tom(R, G, B, v) { return lut(Math.round(R + (V[0] - R) * v), Math.round(G + (V[1] - G) * v), Math.round(B + (V[2] - B) * v)); }
+    L.ordem.forEach(function (i) {
+      var l = L.lugares[i];
+      if (l.plano !== 'fundo') return;
+      var longe = l.z < zMax ? 1 : 0, veu = VEU_FUNDO[longe], qT = tom(tinta[0], tinta[1], tinta[2], CONTORNO_FUNDO[longe]);
+      // a tela do cavalo: só a caixa dele (e a da cabeça baixa), com a mesma margem
+      var R = uniao(L, k, function (o) { return o === l; }, 3), u = canvas(R.w, R.h, true), cu = u.getContext('2d'), cache = {};
+      cu.imageSmoothingEnabled = false;
+      cu.translate(-R.x, -R.y);
+      cu.save(); desenha(cu, l, i, fundoPasta(i, l) ? 1 : 0); cu.restore();
+      cu.setTransform(1, 0, 0, 1, 0, 0);
+      var d = cu.getImageData(0, 0, R.w, R.h), p = d.data;
+      for (var j = 0; j < p.length; j += 4) {
+        if (p[j + 3] < 128) { p[j] = p[j + 1] = p[j + 2] = p[j + 3] = 0; continue; }
+        var ch = (p[j] << 16) | (p[j + 1] << 8) | p[j + 2], q = cache[ch];
+        if (q == null) {
+          var T = p[j] === tinta[0] && p[j + 1] === tinta[1] && p[j + 2] === tinta[2];
+          q = T ? qT : tom(p[j], p[j + 1], p[j + 2], veu);
+          // uma cor do corpo que cairia no tom do contorno clareia mais um pouco (o contorno segue separado do corpo)
+          for (var e = 1; !T && q === qT && e < 5; e++) q = tom(p[j], p[j + 1], p[j + 2], veu + e * 0.06);
+          cache[ch] = q;
+        }
+        q = PRGB[q]; p[j] = q[0]; p[j + 1] = q[1]; p[j + 2] = q[2]; p[j + 3] = 255;
+      }
+      cu.putImageData(d, 0, 0);
+      c.drawImage(u, R.x - U.x, R.y - U.y);
+    });
     return { cv: comum(cv), x: U.x, y: U.y };
   }
+
+  /* ---------- o pastar (o estudo de profundidade, degrau 2): por código, a partir do quadro já pintado do molde ---------- */
+  // Gestos.pasta(cv, porte, u, mast): cv, o quadro de 128 × 96 do molde (recolorido); u: 0 em pé a 1 com o focinho na grama;
+  // mast: 0 | 1 (mastigando, a cabeça sobe um pouco). O pescoço dobra numa curva contínua a partir da cernelha (sem vinco),
+  // a cabeça gira inteira na nuca; a amostragem sai de uma cópia ampliada 4× sem borrar (Scale2x duas vezes, como no
+  // RotSprite) e cada pixel de saída fica com a cor mais votada. Uma faixa de espessura mínima na garganta (lar) segura o
+  // pescoço de cima a baixo; a crina é cortada quando a cabeça desce; furos fechados e pedaços soltos (menos de 12 pixels)
+  // saem. Só cores do quadro de entrada (a paleta do cavalo) e alfa 0 ou 255. ~9 ms por quadro: os quadros são feitos no
+  // aquecimento (game.js, pastoPoses) e guardados por cavalo.
+  var Gestos = (function () {
+    var TINTA = [46, 34, 47]
+    // por porte: a base do pescoço (P1), a nuca (P2), o polígono do pescoço, o da cabeça, os ângulos (graus) e o esticar do pescoço
+    var D = {
+      esguio: { P1: [68, 35], P2: [88, 13], pesc: [[65, 31], [76, 14], [88, 6], [94, 20], [89, 26], [86, 38], [84, 50], [74, 47]], cab: [[86, 3], [98, 3], [108, 24], [103, 33], [93, 28], [86, 20]], a1: 106, a2: 70, est: 2.0, lar: [17, 10] },
+      padrao: { P1: [67, 35], P2: [86, 14], pesc: [[64, 32], [74, 18], [86, 8], [93, 20], [93, 40], [89, 56], [82, 52], [74, 47]], cab: [[84, 5], [98, 5], [106, 27], [101, 35], [90, 30], [84, 21]], a1: 106, a2: 70, est: 2.0, lar: [18, 10] },
+      robusto: { P1: [71, 35], P2: [88, 15], pesc: [[68, 33], [74, 18], [86, 8], [95, 22], [92, 34], [93, 47], [82, 52], [74, 46]], cab: [[85, 6], [99, 6], [111, 30], [104, 39], [92, 34], [85, 24]], a1: 106, a2: 70, est: 1.95, lar: [22, 12] }
+    }
+    function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+    function dentro(p, x, y) { for (var i = 0, j = p.length - 1, d = false; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d }
+    function le(cv) { var t = tela(128, 96), c = t.getContext('2d', { willReadFrequently: true }); c.drawImage(cv, 0, 0); return new Uint32Array(c.getImageData(0, 0, 128, 96).data.buffer) }
+    // Scale2x: dobra sem borrar (a rotação amostra daqui, como no RotSprite)
+    function dobra(p, w, h) {
+      var o = new Uint32Array(w * h * 4)
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var e = p[y * w + x], b = y ? p[(y - 1) * w + x] : 0, d = x ? p[y * w + x - 1] : 0, f = x < w - 1 ? p[y * w + x + 1] : 0, g = y < h - 1 ? p[(y + 1) * w + x] : 0, i = (y * 2 * w + x) * 2, m = b !== g && d !== f
+        o[i] = m && d === b ? d : e; o[i + 1] = m && b === f ? f : e; o[i + 2 * w] = m && d === g ? d : e; o[i + 2 * w + 1] = m && g === f ? f : e
+      }
+      return o
+    }
+    function poe(p) { var t = tela(128, 96), c = t.getContext('2d'), d = c.createImageData(128, 96); new Uint32Array(d.data.buffer).set(p); c.putImageData(d, 0, 0); return t }
+    var T32 = (255 << 24 | TINTA[2] << 16 | TINTA[1] << 8 | TINTA[0]) >>> 0
+    // u: 0 em pé, 1 com o focinho na grama; mast: 0 | 1 (a cabeça sobe um pouco, mastigando). O pescoço dobra numa curva
+    // contínua (sem vinco na cernelha); a cabeça gira inteira na nuca. Cada pixel de saída fica com a cor mais votada.
+    function pasta(p, porte, u, mast) {
+      var G = D[porte], W = 128, H = 96, q = dobra(dobra(p, W, H), W * 2, H * 2), o = new Uint32Array(W * H), x, y, i
+      var vx = G.P2[0] - G.P1[0], vy = G.P2[1] - G.P1[1], L = Math.hypot(vx, vy), ex = vx / L, ey = vy / L, a1 = G.a1 * u * Math.PI / 180, es = 1 + (G.est - 1) * u
+      var rh = a1 - (G.a2 * u * Math.PI / 180 + (mast ? 0.1 : 0)), N = 80, S0 = -3, esp = []
+      function ang(s) { var t = Math.max(0, Math.min(1, (s - S0) / (L * 0.5 - S0))); return a1 * t * t * (3 - 2 * t) }
+      for (var n = 0, X = G.P1[0] + ex * S0, Y = G.P1[1] + ey * S0, ds = (L - S0) / N; n <= N; n++) { var s = S0 + n * ds, th = ang(s), c = Math.cos(th), k = Math.sin(th), e2 = s > 0 ? es : 1; esp.push([X, Y, c, k]); X += (ex * c - ey * k) * ds * e2; Y += (ex * k + ey * c) * ds * e2 }
+      var fim = esp[N], ch = Math.cos(rh), sh = Math.sin(rh), votos = new Map()
+      function vota(fx, fy, v, peso) { var ix = Math.floor(fx), iy = Math.floor(fy); if (ix < 0 || iy < 0 || ix >= W || iy >= H) return; var i = iy * W + ix, m = votos.get(i); if (!m) votos.set(i, m = new Map()); m.set(v, (m.get(v) || 0) + peso) }
+      for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var v = p[y * W + x]; if (v && !dentro(G.pesc, x + 0.5, y + 0.5) && !dentro(G.cab, x + 0.5, y + 0.5)) o[y * W + x] = v }
+      // as cores do pescoço: a mais comum (corpo), a sombra dele (a mais comum entre as mais escuras) e as da crina (as da linha de cima)
+      var cont = new Map(), lum = function (v) { return (v & 255) * 0.3 + (v >> 8 & 255) * 0.59 + (v >> 16 & 255) * 0.11 }, crina = new Set(), topo = new Map()
+      for (y = 0; y < 60; y++) for (x = 60; x < W; x++) { v = p[y * W + x]; if (!v || v === T32) continue; if (dentro(G.pesc, x + 0.5, y + 0.5)) { var pe0 = -(x - G.P1[0]) * ey + (y - G.P1[1]) * ex; (pe0 < 2.5 ? topo : cont).set(v, ((pe0 < 2.5 ? topo : cont).get(v) || 0) + 1) } }
+      var corpo = 0, n0 = 0, somb = 0; cont.forEach(function (n, v) { if (n > n0 && !((topo.get(v) || 0) > n)) { n0 = n; corpo = v } }); n0 = 0; cont.forEach(function (n, v) { if (n > n0 && lum(v) < lum(corpo) - 8 && v !== corpo) { n0 = n; somb = v } }); somb = somb || corpo
+      var tronco = new Set(); for (y = 36; y < 56; y++) for (x = 40; x < 62; x++) tronco.add(p[y * W + x])
+      for (y = 30; y < 75; y++) for (x = 0; x < 26; x++) { v = p[y * W + x]; if (v && v !== T32 && !tronco.has(v)) crina.add(v) }
+      topo.forEach(function (n, v) { if (v !== corpo && v !== somb && n > (cont.get(v) || 0) * 0.5) crina.add(v) })
+      for (var iy = 0; iy < 60 * 4; iy++) for (var ix = 60 * 4; ix < W * 4; ix++) {
+        v = q[iy * W * 4 + ix]; if (!v) continue
+        var fx = (ix + 0.5) / 4, fy = (iy + 0.5) / 4, cab = dentro(G.cab, fx, fy)
+        if (!cab && !dentro(G.pesc, fx, fy)) continue
+        if (cab) { var dx = fx - G.P2[0], dy = fy - G.P2[1]; vota(fim[0] + dx * ch - dy * sh, fim[1] + dx * sh + dy * ch, v, 1.6); continue }
+        dx = fx - G.P1[0]; dy = fy - G.P1[1]; var al = dx * ex + dy * ey, pe = -dx * ey + dy * ex
+        if (u > 0.2 && pe > G.lar[0] - 6 && al > S0 && (crina.has(v) || (v === T32 && pe > G.lar[0] - 2))) continue
+        if (al <= S0) { vota(fx, fy, v, 1); continue }
+        var m = Math.min(N, Math.round((Math.min(al, L) - S0) / ds)), E = esp[m], sob = Math.max(0, al - L)
+        vota(E[0] + (-ey * E[2] - ex * E[3]) * pe + (ex * E[2] - ey * E[3]) * sob, E[1] + (-ey * E[3] + ex * E[2]) * pe + (ex * E[3] + ey * E[2]) * sob, v, 1)
+      }
+      var novo = new Uint8Array(W * H)
+      votos.forEach(function (m, i) { var tot = 0, mel = 0, cor = 0; m.forEach(function (n, v) { tot += n; if (n > mel) { mel = n; cor = v } }); if (tot < 5 && !o[i]) return; o[i] = cor; novo[i] = 1 })
+      if (u > 0) for (n = 0; n <= N; n++) { var E = esp[n], q1 = n / N, lw = G.lar[0] + (G.lar[1] - G.lar[0]) * q1; if (q1 < 0.12) continue
+        for (var w = 0.5; w < lw; w += 0.5) { var bx = Math.floor(E[0] + (-ey * E[2] - ex * E[3]) * w), by = Math.floor(E[1] + (-ey * E[3] + ex * E[2]) * w); if (bx < 0 || by < 0 || bx >= W || by >= H) continue; i = by * W + bx; if (!o[i] || (o[i] === T32 && w < lw - 1.5 && novo[i])) { o[i] = w > lw * 0.62 ? somb : corpo; novo[i] = 1 } } }
+      for (var volta = 0; volta < 2; volta++) for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; if (o[i]) continue; var z = [o[i - 1], o[i + 1], o[i - W], o[i + W]].filter(Boolean); if (z.length >= 3) { o[i] = z[0] === T32 ? z[1] : z[0]; novo[i] = 1 } }
+      for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; if (o[i] && (y < 70 || novo[i]) && x > 58 && o[i] !== T32 && (!o[i - 1] || !o[i + 1] || !o[i - W] || !o[i + W])) novo[i] = 2; if (novo[i] && !o[i - 1] + !o[i + 1] + !o[i - W] + !o[i + W] >= 4) o[i] = 0 }
+      if (u > 0) for (i = 0; i < o.length; i++) if (novo[i] === 2 && o[i]) o[i] = T32
+      // furos fechados por dentro (a garganta que dobrou): pegam a cor do vizinho de cima
+      if (u > 0) { var fora = new Uint8Array(W * H), fila = [0], g = 0; fora[0] = 1; while (g < fila.length) { var r0 = fila[g++], cx = r0 % W; [cx ? r0 - 1 : -1, cx < W - 1 ? r0 + 1 : -1, r0 - W, r0 + W].forEach(function (t) { if (t >= 0 && t < o.length && !o[t] && !fora[t]) { fora[t] = 1; fila.push(t) } }) }
+        var furos = {}; for (i = W; i < o.length; i++) if (!o[i] && !fora[i] && i % W > 62 && i < 72 * W) o[i] = o[i - W] }
+      // peças soltas (menos de 12 pixels) saem
+      var viu = new Uint8Array(W * H)
+      for (i = 0; i < o.length; i++) { if (!o[i] || viu[i]) continue; var f = [i], j = 0; viu[i] = 1; while (j < f.length) { var r = f[j++]; [r - 1, r + 1, r - W, r + W, r - W - 1, r - W + 1, r + W - 1, r + W + 1].forEach(function (t) { if (t >= 0 && t < o.length && o[t] && !viu[t]) { viu[t] = 1; f.push(t) } }) } if (f.length < 12) f.forEach(function (t) { o[t] = 0 }) }
+      return o
+    }
+    return { pasta: function (cv, porte, u, m) { return poe(pasta(le(cv), porte, u, m)) }, D: D }
+  })()
 
   /* ---------- um quadro ---------- */
   // as marcas: fitinha da ativa (vermelha com as pontas em V) e o balão do "+" (ouro, com a cruz), 9 × 10 pixels de arte
@@ -619,8 +831,16 @@
       } else if (nh > 1) ctx.drawImage(P.nuvens, -30 * k, G.nuvY * k, nw * k, nh * k);
     }
     vida();
-    // 3. o cenário, o fundo assado e a luz, 1:1 nos mesmos retângulos
-    todos.forEach(function (r) { ctx.drawImage(B.resto, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); });
+    // 3. o cenário, o fundo assado e a luz, 1:1 nos mesmos retângulos: uma cópia só, recortada na união deles (a luz tem
+    // alfa parcial no céu: dois retângulos que se cruzam, copiados um a um, clareavam duas vezes o pedaço em comum)
+    if (sujos) {
+      var bx0 = Infinity, by0 = Infinity, bx1 = 0, by1 = 0;
+      ctx.save(); ctx.beginPath();
+      todos.forEach(function (r) { ctx.rect(r.x, r.y, r.w, r.h); bx0 = Math.min(bx0, r.x); by0 = Math.min(by0, r.y); bx1 = Math.max(bx1, r.x + r.w); by1 = Math.max(by1, r.y + r.h); });
+      ctx.clip();
+      ctx.drawImage(B.resto, bx0, by0, bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0);
+      ctx.restore();
+    } else ctx.drawImage(B.resto, 0, 0);
     if (anel) ctx.drawImage(P.anel, anel.x, anel.y, anel.w, anel.h);
     // 4. os cavalos do meio e da frente direto no quadro, no vão U (a ordem da decisão T3-D do E1: uma tela auxiliar
     // desenhada e copiada no mesmo quadro força a rasterização dela dentro da chamada, ~3 ms com o cavalo da frente em 1,5×).
@@ -656,11 +876,23 @@
     assa: assa,
     assaFundo: assaFundo,
     cena: cena,
+    // as camadas paradas do tamanho do aparelho (céu e resto, ~6,7 MB a 360x780@3): quanto ocupam e soltá-las ao sair da
+    // tela (a volta ao Estábulo as monta de novo no 1º quadro, alguns ms; revisão do pasto, régua de memória)
+    camadasBytes: function () { return BG ? (BG.ceu.width * BG.ceu.height + BG.resto.width * BG.resto.height) * 4 : 0; },
+    solta: function () { BG = null; },
     guardados: function () { return CENAS.length; },
     CAIXA: CAIXA,
     CABECA: CABECA,
+    CORPO: CORPO,
+    PASTA: PASTA,
     escalas: escalas,
+    placas: placas,
+    marcaDe: marcaDe,
+    caixaQ: caixaQ,
     lugares: lugares,
+    pose: pose,
+    fundoPasta: fundoPasta,
+    pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,
     troca: troca
   };
