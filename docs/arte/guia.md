@@ -210,8 +210,9 @@ Técnicas aceitas, e o limite de cada uma:
   dos lampiões) escolhe o pixel pela cor do material **e** fica fora das caixas do manifesto (`animacao.json`,
   `retoque.fora`: sela, balde, arreio, placas, fardos). Onde a animação ambiente cicla cores (os lampiões), só entra a
   luz e o conjunto dos pixels que tremulam fica o mesmo. A sombra na palha é rala (1 pixel em 4, no máximo) e só a meio
-  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build
-  (`prototype/tools/retoque-estabulo.js`), fora do jogo.
+  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build,
+  fora do jogo. (A cena do Estábulo saiu do jogo com o pasto, P3 de 2026-12-16, e o retoque dela junto; a regra fica
+  para o próximo retoque de imagem pronta.)
 - **Camada de código com a paleta da região.** A cerquinha e o varal usam só cores da lista de 32 da região
   (`arte-paleta.mjs`); o `arte-check` confere as duas coisas (a lista com até 32, e a camada dentro dela). Objeto do
   plano da pista: sem contorno `2e222f`, borda no tom escuro da madeira (§5).
@@ -679,8 +680,9 @@ Técnicas aceitas, e o limite de cada uma:
   dos lampiões) escolhe o pixel pela cor do material **e** fica fora das caixas do manifesto (`animacao.json`,
   `retoque.fora`: sela, balde, arreio, placas, fardos). Onde a animação ambiente cicla cores (os lampiões), só entra a
   luz e o conjunto dos pixels que tremulam fica o mesmo. A sombra na palha é rala (1 pixel em 4, no máximo) e só a meio
-  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build
-  (`prototype/tools/retoque-estabulo.js`), fora do jogo.
+  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build,
+  fora do jogo. (A cena do Estábulo saiu do jogo com o pasto, P3 de 2026-12-16, e o retoque dela junto; a regra fica
+  para o próximo retoque de imagem pronta.)
 - **Camada de código com a paleta da região.** A cerquinha e o varal usam só cores da lista de 32 da região
   (`arte-paleta.mjs`); o `arte-check` confere as duas coisas (a lista com até 32, e a camada dentro dela). Objeto do
   plano da pista: sem contorno `2e222f`, borda no tom escuro da madeira (§5).

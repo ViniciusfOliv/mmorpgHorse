@@ -3385,69 +3385,6 @@ test('cerquinha e varal: 384 × 30, 2 quadros, só cores da mestra, sem o contor
   assert.deepStrictEqual(SP4.coresVaral('nao-existe', 0), SP4.coresVaral('cerrado', 0));
 });
 
-section('Arte rica: retoque do Estábulo');
-test('retoque do Estábulo: máscara por material (nada muda nas caixas dos objetos nem na poeira dourada; no lampião só a luz entra e ninguém passa a tremular; só madeira e palha mudam), cores da mestra, determinístico', function () {
-  var AMBr = require('./retoque-estabulo.js'), W = 256, H = 160;
-  var TREME = ['fbb954', 'fbff86', 'ffffff'];   // a rampa do lampião do índice 2 para cima: o que o ciclo de cor faz tremular
-  var M = { lampioes: { rampa: ['cd683d', 'e6904e'].concat(TREME), caixas: [[58, 34, 70, 54]] }, brilho: { caixa: [176, 46, 194, 112] }, retoque: { chao: 112, luzes: [[64, 44], [186, 44]], fora: [[54, 56, 74, 100], [0, 84, 48, 132]] } };
-  function cena() {
-    var px = new Uint8ClampedArray(W * H * 4);
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-      // madeira em cima, palha embaixo; uma faixa de "ferro" (374e4a) que não é nenhum dos dois, fora de qualquer caixa
-      var h = y >= 112 ? 'fbb954' : (x >= 100 && x < 110 ? '374e4a' : (x % 9 === 0 ? '6e2727' : '9e4539')), i = (y * W + x) * 4;
-      if (x >= 62 && x < 67 && y >= 40 && y < 49) h = 'fbb954';   // a chama, dentro da caixa do lampião
-      if (x === 60 && y >= 36 && y < 52) h = 'cd683d';              // madeira clara dentro da caixa (índice 0 da rampa: não tremula)
-      px[i] = parseInt(h.slice(0, 2), 16); px[i + 1] = parseInt(h.slice(2, 4), 16); px[i + 2] = parseInt(h.slice(4, 6), 16); px[i + 3] = 255;
-    }
-    return px;
-  }
-  var mestra = {}; Object.keys(LZ4.RAMPAS).forEach(function (r) { LZ4.RAMPAS[r].forEach(function (c) { mestra[c] = true; }); });
-  var a = cena(), b = cena(), n = AMBr.retocaEstabulo(b, W, H, M), c2 = cena();
-  assert.ok(n > 1000, 'pixels mudados: ' + n);
-  assert.strictEqual(AMBr.retocaEstabulo(c2, W, H, M), n, 'determinístico');
-  assert.deepStrictEqual(Array.from(c2), Array.from(b));
-  var caixas = M.retoque.fora.concat([[175, 45, 195, 113]]), LAMP = [57, 33, 71, 55], mud = 0, madeira = 0, palha = 0, luzNaCaixa = 0;
-  function hexDe(px, i) { return [px[i], px[i + 1], px[i + 2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
-  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-    var i = (y * W + x) * 4, igual = a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
-    var hex = '#' + hexDe(b, i), naLamp = x >= LAMP[0] && y >= LAMP[1] && x < LAMP[2] && y < LAMP[3];
-    assert.ok(mestra[hex], hex + ' fora da mestra');
-    assert.strictEqual(b[i + 3], 255);
-    // na caixa do lampião, o conjunto dos pixels que tremulam é o mesmo: quem tremula não muda e ninguém vira um deles
-    if (naLamp) assert.strictEqual(TREME.indexOf(hexDe(a, i)) >= 0, TREME.indexOf(hexDe(b, i)) >= 0, 'o conjunto que tremula mudou em ' + x + ',' + y);
-    if (igual) continue;
-    mud++;
-    caixas.forEach(function (k) { assert.ok(!(x >= k[0] && y >= k[1] && x < k[2] && y < k[3]), 'mudou dentro da máscara em ' + x + ',' + y); });
-    if (naLamp) {   // ali só a luz entra (1 degrau mais claro), sem veio: o halo não tem buraco em volta da chama
-      assert.ok(LZ4.claridade('#' + hexDe(b, i)) > LZ4.claridade('#' + hexDe(a, i)), 'na caixa do lampião um pixel escureceu em ' + x + ',' + y);
-      luzNaCaixa++;
-    }
-    assert.ok(!(x >= 100 && x < 110 && y < 112), 'mudou o que não é madeira nem palha em ' + x + ',' + y);
-    if (y < 112) madeira++; else palha++;
-  }
-  assert.strictEqual(mud, n);
-  assert.ok(madeira > 300 && palha > 300, 'madeira ' + madeira + ', palha ' + palha);
-  assert.ok(luzNaCaixa > 100, 'o halo tem um buraco na caixa do lampião: só ' + luzNaCaixa + ' pixels acesos nela');
-  // a sombra na palha é rala e fica a meio caminho entre dois lampiões: a palha não escurece em mais de 15% do chão, e
-  // nada escurece na coluna de um lampião (aqui, x de 44 a 84)
-  var esc = 0, chaoN = 0, sobLamp = 0;
-  for (y = 112; y < H; y++) for (x = 0; x < W; x++) {
-    var j = (y * W + x) * 4; chaoN++;
-    if (LZ4.claridade('#' + hexDe(b, j)) < LZ4.claridade('#' + hexDe(a, j)) - 6) { esc++; if (x >= 44 && x < 84) sobLamp++; }
-  }
-  assert.ok(esc <= chaoN * 0.15, 'a palha escureceu em ' + (100 * esc / chaoN).toFixed(1) + '% do chão');
-  assert.ok(sobLamp <= 40 * 48 * 0.06, 'palha escurecida sob o lampião: ' + sobLamp + ' pixels');
-  // a luz do lampião: perto dele (fora da caixa) a tábua clareia 1 degrau; longe, não
-  function cor(px, x, y) { var i = (y * W + x) * 4; return [px[i], px[i + 1], px[i + 2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
-  var perto = 0, longe = 0;
-  for (y = 36; y < 52; y++) for (x = 46; x < 54; x++) { if (cor(b, x, y) === 'cd683d') perto++; }
-  for (y = 36; y < 52; y++) for (x = 140; x < 148; x++) { if (cor(b, x, y) === 'cd683d') longe++; }
-  assert.ok(perto > 40 && perto > longe * 4, 'tábuas claras perto do lampião ' + perto + ', longe ' + longe);
-  // sem a entrada de retoque ou com outro tamanho: nada muda
-  assert.strictEqual(AMBr.retocaEstabulo(cena(), W, H, { lampioes: M.lampioes }), 0);
-  assert.strictEqual(AMBr.retocaEstabulo(new Uint8ClampedArray(16), 2, 2, M), 0);
-});
-
 // troca de galope (lote 96, spec 2026-12-04-cavalos-96 §3): esforço a partir de 97% da maior velocidade da raia e acima
 // de 12 m/s, volta abaixo de 94%, e fica pelo menos 0,7 s em cada modo (só visual)
 test('troca de galope: entra no esforço a 97% e acima de 12 m/s', function () {
