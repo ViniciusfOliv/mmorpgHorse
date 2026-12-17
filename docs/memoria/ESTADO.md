@@ -41,6 +41,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    - Rancho aceito. Felicidade aceita, menos a boca do "Contente". Triagem dos menores do E1 no registro.
    - Esperam o Vinicius: tamanhos da maquete (G4/G9), 1,33× a 360×640, `telas/estabulo` (G8), o texto do
      Preparar quando a ativa não está na frente e regravar as capturas oficiais.
+   - Estudo de profundidade e movimentos leves feito em 2026-12-16 (folha no `progress.md` do pasto). Proposta para a
+     tarefa 8: profundidade e cavalos pastando. Espera o Vinicius: o degrau e a mudança das §6 e §8 da spec.
 2. As tarefas 8 a 10 do pasto, o `check.sh` e o pedido de merge e envio.
 3. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
