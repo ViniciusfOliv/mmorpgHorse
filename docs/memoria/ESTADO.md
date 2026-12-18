@@ -38,12 +38,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   decidir se entram.
 
 ## Próximos passos, em ordem
-1. Pasto: o Vinicius testou nos artefatos em 2026-12-17 e aprovou ("parece bom"). Pediu os ícones de cada cavalo,
-   na lateral ou numa barra em cima, como atalho de escolha. Feito em 2026-12-17: a barra de fichas sobre o céu (V3 da
-   prévia, adendo na spec §6, bloco `estabulo-barra`). `check.sh` de 2026-12-18: tudo ok menos o `largada-aquecida`
-   (instável: sozinho, falhou 2 de 3 sem a barra e 1 de 3 com ela). Falta o Vinicius testar a barra nos artefatos;
-   depois, o pedido de merge e envio. Sessão do pasto: "Galope: Estábulo em pasto (até o merge)"; a sessão
-   "Galope: coordenação" abre as próximas etapas.
+1. Pasto (Estábulo em pasto + barra de fichas V3): **na `main` desde 2026-12-18** (merge `b53ba106`), testado e
+   aprovado pelo Vinicius nos artefatos. Pendência conhecida: o `largada-aquecida` é instável sob carga (falha com e
+   sem o pasto). A sessão "Galope: coordenação" abre a próxima etapa.
 2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
 3. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
