@@ -1,6 +1,7 @@
 // Teste de interface em paralelo: um processo `node ui-test.mjs` por bloco (UI_SO=<nome>), sem dependências.
 //   node tools/ui-test-paralelo.mjs              (é o que o scripts/check.sh roda na etapa 8/8)
-//   UI_JOBS=2 node tools/ui-test-paralelo.mjs    -> 2 processos ao mesmo tempo (padrão: 4)
+//   UI_JOBS=2 node tools/ui-test-paralelo.mjs    -> 2 processos ao mesmo tempo (padrão: metade das CPUs lógicas, de 1 a 8;
+//                                                   6 numa máquina de 12; o CI fixa UI_JOBS=4 no check.yml)
 // Os blocos saem de `node ui-test.mjs --blocos` (a lista BLOCOS do ui-test.mjs): roda cada um exatamente uma vez.
 // Fase 1: os blocos comuns, numa fila com UI_JOBS trabalhadores, os mais demorados primeiro (DURACOES abaixo; bloco que
 // não está lá entra como demorado). Fase 2: os blocos sensíveis a tempo (EM_SERIE), um por vez, sem concorrência.
@@ -10,7 +11,8 @@
 // O jeito antigo (num processo só, regravando as capturas oficiais) continua: node tools/ui-test.mjs, sem UI_SO.
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { existsSync } from 'node:fs'
+import { tmpdir, availableParallelism, cpus } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -56,7 +58,8 @@ const lista = execFileSync(process.execPath, [UI, '--blocos'], { encoding: 'utf8
 if (!lista.length) { console.log('PROBLEMAS:\nui-test.mjs --blocos não devolveu nenhum bloco'); process.exit(1) }
 const foraDaLista = Object.keys(EM_SERIE).filter((n) => !lista.includes(n))
 if (foraDaLista.length) { console.log('PROBLEMAS:\nEM_SERIE com bloco que não existe no ui-test.mjs: ' + foraDaLista.join(', ')); process.exit(1) }
-const JOBS = Math.max(1, Math.floor(Number(process.env.UI_JOBS) || 4))
+const CPUS = typeof availableParallelism === 'function' ? availableParallelism() : cpus().length
+const JOBS = Math.max(1, Math.floor(Number(process.env.UI_JOBS) || Math.min(8, Math.floor(CPUS / 2)) || 1))
 
 const pastaPropria = !process.env.SHOTS_DIR
 const SHOTS = process.env.SHOTS_DIR || await mkdtemp(join(tmpdir(), 'ui-paralelo-'))
@@ -99,6 +102,16 @@ console.log(`fase 1: ${fila.length} blocos, ${JOBS} por vez`)
 await Promise.all(Array.from({ length: Math.min(JOBS, fila.length) }, async () => {
   while (fila.length) await rodaBloco(fila.shift())
 }))
+// UI_FASE2_ESPERA=<arquivo>: a fase 2 (a que mede tempo) só começa quando o arquivo existir. O check.sh roda as etapas
+// 2 a 7 (só Node) durante a fase 1 e cria o arquivo quando elas acabam: a fase 2 roda com a máquina livre.
+if (process.env.UI_FASE2_ESPERA) {
+  const tE = Date.now()
+  while (!existsSync(process.env.UI_FASE2_ESPERA)) {
+    if (Date.now() - tE > 30 * 60e3) { console.log('PROBLEMAS:\nUI_FASE2_ESPERA: o arquivo não apareceu em 30 min: ' + process.env.UI_FASE2_ESPERA); encerra(); process.exit(1) }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  console.log(`fase 2 esperou ${fmt(seg(Date.now() - tE))} pelas outras etapas do check.sh`)
+}
 const T1 = Date.now()
 console.log(`fase 2 (em série, sensíveis a tempo): ${serie.length} blocos`)
 for (const n of serie) await rodaBloco(n)

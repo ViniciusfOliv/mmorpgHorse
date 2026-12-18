@@ -3,8 +3,11 @@
 # moldes e arte (docs/arte/guia.md), wiki, balanceamento rápido e interface.
 #   ./scripts/check.sh
 # Não altera as capturas oficiais (prototype/screens/): o teste de UI grava numa pasta temporária.
-# A interface roda em paralelo (prototype/tools/ui-test-paralelo.mjs: um processo por bloco, UI_JOBS=4, e os blocos
-# sensíveis a tempo depois, um por vez). Para regravar as capturas oficiais: node prototype/tools/ui-test.mjs (sem UI_SO).
+# A interface roda em paralelo (prototype/tools/ui-test-paralelo.mjs: um processo por bloco, UI_JOBS por vez — padrão
+# metade das CPUs lógicas, de 1 a 8; o CI usa 4 —, e os blocos sensíveis a tempo depois, um por vez). Ela começa logo
+# depois do build: a fase paralela dela (que não mede tempo) corre junto com as etapas 2 a 7, e a fase em série só
+# começa quando essas etapas acabam (UI_FASE2_ESPERA), com a máquina livre. Para regravar as capturas oficiais:
+# node prototype/tools/ui-test.mjs (sem UI_SO).
 # Sai com código diferente de zero se qualquer etapa falhar.
 set -euo pipefail
 
@@ -13,12 +16,19 @@ cd "$ROOT"
 
 SHOTS_DIR="$(mktemp -d)"
 export SHOTS_DIR
-trap 'rm -rf "$SHOTS_DIR"' EXIT
+UI_PID=""
+trap '[ -n "$UI_PID" ] && kill "$UI_PID" 2>/dev/null; rm -rf "$SHOTS_DIR"' EXIT
 
 step() { printf '\n== %s ==\n' "$1"; }
 
 step "1/8 Build (prototype/dist e docs/wiki.md)"
 node prototype/build.mjs
+
+# a interface (etapa 8) começa já, em segundo plano: precisa do Playwright (conferido aqui) e do dist recém-gerado
+node -e "require('module').createRequire(process.cwd() + '/prototype/tools/ui-test.mjs').resolve('playwright')" 2>/dev/null || {
+  echo "Falta o Playwright dos testes: rode  npm ci --prefix prototype/tools  (o Chromium: npx --prefix prototype/tools playwright install chromium)"; exit 1; }
+UI_FASE2_ESPERA="$SHOTS_DIR/fase2.ok" node prototype/tools/ui-test-paralelo.mjs > "$SHOTS_DIR/ui.txt" 2>&1 &
+UI_PID=$!
 
 step "2/8 Simulação, AFK e sala"
 node prototype/tools/sim-test.js > "$SHOTS_DIR/unit.txt" || { cat "$SHOTS_DIR/unit.txt"; exit 1; }
@@ -58,9 +68,8 @@ node prototype/tools/arte-check.mjs > "$SHOTS_DIR/arte.txt" || { cat "$SHOTS_DIR
 tail -n 1 "$SHOTS_DIR/arte.txt"
 
 step "6/8 Wiki"
-# wiki-test e ui-test usam o Playwright das ferramentas (prototype/tools/package.json) ou o do ambiente (nuvem).
-node -e "require('module').createRequire(process.cwd() + '/prototype/tools/ui-test.mjs').resolve('playwright')" 2>/dev/null || {
-  echo "Falta o Playwright dos testes: rode  npm ci --prefix prototype/tools  (o Chromium: npx --prefix prototype/tools playwright install chromium)"; exit 1; }
+# wiki-test e ui-test usam o Playwright das ferramentas (prototype/tools/package.json) ou o do ambiente (nuvem),
+# conferido depois do build.
 node prototype/tools/wiki-test.mjs > "$SHOTS_DIR/wiki.txt" 2>&1 || { cat "$SHOTS_DIR/wiki.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/wiki.txt"
 # a sala montada pelo jogo no navegador igual à referência (sala-referencia.json; regravar só de propósito)
@@ -77,8 +86,11 @@ step "7/8 Balanceamento rápido"
 node prototype/tools/balance.js --quick > "$SHOTS_DIR/balance.txt" || { cat "$SHOTS_DIR/balance.txt"; exit 1; }
 grep -E 'metas passaram|❌' "$SHOTS_DIR/balance.txt" || true
 
-step "8/8 Interface (Playwright, em paralelo)"
-node prototype/tools/ui-test-paralelo.mjs > "$SHOTS_DIR/ui.txt" 2>&1 || { cat "$SHOTS_DIR/ui.txt"; exit 1; }
+step "8/8 Interface (Playwright, em paralelo; começou depois do build)"
+touch "$SHOTS_DIR/fase2.ok"
+UI_RC=0; wait "$UI_PID" || UI_RC=$?
+UI_PID=""
+[ "$UI_RC" -eq 0 ] || { cat "$SHOTS_DIR/ui.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/ui.txt"
 
 printf '\nVERIFICAÇÃO COMPLETA: OK\n'
