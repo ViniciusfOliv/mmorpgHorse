@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dist",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["prototype/tools/servir-dist.mjs", "5179"],
+      "port": 5179
+    }
+  ]
+}
