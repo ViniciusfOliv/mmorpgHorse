@@ -44,7 +44,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -59,7 +59,7 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // UI_SO=reserva,gravacao,...: roda só os blocos com esses nomes (para desenvolver um teste sem esperar o resto); sem UI_SO
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
-// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; largada, 400 ms;
+// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; engasgo da largada, 200 ms de CPU;
 // baia, 2 ms). Só o CI do GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
@@ -778,33 +778,70 @@ try {
       if (depois !== antes) problems.push(`${label}: ao voltar para a mesma sala, o toque recoloriu ${depois - antes} quadros`)
     } catch (e) { problems.push(`${label} volta: ${e.message}`) }
     await pv.context().close()
+  }
 
-    // 4. o engasgo (teto folgado, roda no CI): CPU 4× mais lenta, sala aquecida, o maior intervalo entre quadros do toque
-    //    até 1,5 s depois. Antes do V1: 950 ms (2026-11-29). O tempo de quadro varia com a máquina: o teto só pega a volta
-    //    do engasgo grande; a medição fina é a do medidor do T17.
-    const TETO_LARGADA_MS = 400 * REGUA_FATOR // CI: 800 (lá deu 600 ms em 2026-11-30)
-    const pe = await newPage(browser, { width: 390, height: 844 }, label + ' engasgo')
-    try {
-      await abreSala(pe, false)
-      const t0 = Date.now()
-      while (Date.now() - t0 < 8000) { const a = await aq(pe); if (a && a.pronto) break; await sleep(150) }
-      const cdp = await pe.context().newCDPSession(pe)
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-      await pe.evaluate(() => {
-        window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
-        window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
-        const f = (t) => { if (u !== null && t <= window.__qAte) { window.__qMax = Math.max(window.__qMax, t - u); u = t } if (t < fim) requestAnimationFrame(f) }
-        requestAnimationFrame(f)
-      })
-      await pe.evaluate(() => window.__qIni())
-      await pe.getByRole('button', { name: /^Largar/ }).click()
-      await sleep(2500)
-      const max = await pe.evaluate(() => window.__qMax)
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-      notes[label + ' engasgo'] = { maiorQuadroMs: Math.round(max), teto: TETO_LARGADA_MS }
-      if (!(max > 0) || max > TETO_LARGADA_MS) problems.push(`${label}: maior quadro do 1º segundo e meio da corrida ${Math.round(max)} ms (teto ${TETO_LARGADA_MS}, CPU 4×)`)
-    } catch (e) { problems.push(`${label} engasgo: ${e.message}`) }
-    await pe.context().close()
+  // ---------------- o engasgo do toque em "Largar!" (V1): bloco à parte, na fase em série do ui-test-paralelo ----------------
+  // CPU 4× mais lenta, sala aquecida: a MAIOR TAREFA da thread principal da página entre o toque e 1,5 s depois, medida
+  // em TEMPO DE CPU (o `tdur` do trace do Chromium), mediana de 3 largadas, cada uma numa página nova.
+  // Por que assim (2026-12-18, ramo chore/testes-rapidos): até aqui era a parte 4 do bloco largada-aquecida, que roda na
+  // fila paralela, e media o maior intervalo entre quadros (rAF) em tempo de PAREDE, com teto de 400 ms. Dois defeitos:
+  //  - instável: o intervalo de parede soma o freio de 4× e qualquer preempção do sistema. O engasgo de hoje já é ~90 ms
+  //    de CPU (~360–400 ms de parede, encostado no teto); com outros Chromiums na fila paralela ou um programa pesado
+  //    aberto, deu 433, 650 e 667 ms (CI #35: 1150 contra 800). A mesma tarefa em CPU fica em 83–94 ms com ou sem carga;
+  //  - cego à regressão que existe para pegar: sem o aquecimento (__GALOPE_SEM_AQUECER) o toque trava a página por mais
+  //    de 1,5 s, o quadro que cruzava o fim da janela não entrava na conta, e o teste passava com 17 ms.
+  // Régua: 200 ms de CPU (× UI_REGUA_FATOR; o CI tem CPU ~3× mais lenta). Medido nesta máquina: normal 83–94 ms; sem o
+  // aquecimento 494–1033 ms (o engasgo de antes do V1, 950 ms de parede, era ~240 ms de CPU). O maior intervalo entre
+  // quadros (agora contando o quadro que cruza o fim da janela) segue nas notas, só como informação.
+  // Para provar que o teste pega: UI_ENGASGO_INIT='window.__GALOPE_SEM_AQUECER = true' UI_SO=largada-engasgo node tools/ui-test.mjs
+  if (quer('largada-engasgo')) {
+    const label = 'largada-engasgo'
+    const TETO_TAREFA_CPU_MS = 200 * REGUA_FATOR
+    const TENTATIVAS = 3
+    const init = process.env.UI_ENGASGO_INIT || undefined   // só para provar o teste (ver acima)
+    const cpuMs = [], quadroMs = [], paredeMs = []
+    for (let i = 0; i < TENTATIVAS; i++) {
+      const pe = await newPage(browser, { width: 390, height: 844 }, `${label} ${i + 1}`, init ? { init } : undefined)
+      try {
+        await pe.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await pe.waitForSelector('#t-estabulo')
+        await pe.locator('[data-acao="aba"][data-id="correr"]').click()
+        await pe.locator('[data-acao="procurar"]').click()
+        await pe.waitForSelector('#t-largada')
+        const t0 = Date.now()
+        while (Date.now() - t0 < 8000) { const a = await pe.evaluate(() => window.RaceFx._stats.aquecimento || null); if (a && a.pronto) break; await sleep(150) }
+        const cdp = await pe.context().newCDPSession(pe)
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+        await pe.evaluate(() => {
+          window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
+          window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
+          // o intervalo que COMEÇA dentro da janela entra, mesmo terminando depois dela
+          const f = (t) => { if (u !== null && u <= window.__qAte) { window.__qMax = Math.max(window.__qMax, t - u); u = t } if (t < fim) requestAnimationFrame(f) }
+          requestAnimationFrame(f)
+        })
+        await browser.startTracing(pe, { categories: ['toplevel', 'devtools.timeline', '__metadata'] })
+        await pe.evaluate(() => { console.timeStamp('engasgo-ini'); window.__qIni() })
+        await pe.getByRole('button', { name: /^Largar/ }).click()
+        await sleep(2500)
+        const tr = JSON.parse((await browser.stopTracing()).toString('utf8'))
+        const evs = tr.traceEvents || tr
+        // a marca dá o processo e a thread principal da página; as tarefas são as que se sobrepõem à janela de 1,5 s
+        const ini = evs.find((e) => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'engasgo-ini')
+        if (!ini) throw new Error('o trace não trouxe a marca engasgo-ini')
+        const tarefas = evs.filter((e) => (e.name === 'ThreadControllerImpl::RunTask' || e.name === 'RunTask') && e.ph === 'X' &&
+          e.pid === ini.pid && e.tid === ini.tid && e.ts + e.dur >= ini.ts && e.ts <= ini.ts + 1.5e6)
+        if (!tarefas.length || tarefas.some((e) => !(e.tdur >= 0))) throw new Error(`o trace não trouxe as tarefas com tempo de CPU (${tarefas.length})`)
+        const maior = tarefas.reduce((m, e) => (e.tdur > m.tdur ? e : m))
+        cpuMs.push(Math.round(maior.tdur / 1000)); paredeMs.push(Math.round(maior.dur / 1000))
+        quadroMs.push(Math.round(await pe.evaluate(() => window.__qMax)))
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+      } catch (e) { problems.push(`${label} ${i + 1}: ${e.message}`) }
+      await pe.context().close()
+    }
+    const mediana = (xs) => { const o = [...xs].sort((a, b) => a - b); return o.length ? o[Math.floor(o.length / 2)] : 0 }
+    const med = mediana(cpuMs)
+    notes[label] = { tarefaCpuMs: cpuMs, mediana: med, teto: TETO_TAREFA_CPU_MS, tarefaParedeMs: paredeMs, maiorQuadroMs: quadroMs }
+    if (cpuMs.length !== TENTATIVAS || !(med > 0) || med > TETO_TAREFA_CPU_MS) problems.push(`${label}: maior tarefa da página do toque em "Largar!" até 1,5 s depois, mediana de ${TENTATIVAS} largadas ${med} ms de CPU (teto ${TETO_TAREFA_CPU_MS}; cada uma: ${cpuMs.join(', ')} ms; maior quadro: ${quadroMs.join(', ')} ms, CPU 4×)`)
   }
 
   if (quer('preparacao')) {

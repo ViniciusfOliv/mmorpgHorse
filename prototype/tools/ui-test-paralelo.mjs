@@ -21,6 +21,7 @@ const OFICIAL = resolve(AQUI, '..', 'screens')
 // Blocos com asserção sobre tempo real medido (performance.now(), o relógio do quadro ou um intervalo de timer): com
 // outros processos disputando a CPU, eles podem falhar sem o jogo ter piorado. Rodam na fase 2, sozinhos.
 const EM_SERIE = {
+  'largada-engasgo': 'a maior tarefa da página do toque em "Largar!" até 1,5 s depois, em tempo de CPU (trace), mediana de 3 largadas; a medida já não sofre com a carga (normal 76 ms, com a CPU toda ocupada 85), mas o bloco é curto (~20 s) e fica sozinho por garantia',
   corrida: 'a lista da faixa de ordem 300 ms parada (limite de 15 s), reescritas com >= 240 ms de intervalo e atraso <= 320 ms (performance.now()), >= 10 escritas da linha dos vizinhos (timer de 500 ms) e a faixa do lugar 2,4–2,7 s reais na tela',
   'corrida-8': 'a lista da faixa de ordem 300 ms parada (performance.now(), limite de 15 s) e a próxima escrita da linha dos vizinhos',
   'corrida-faixa-lugar': 'a faixa do lugar 2,4–2,7 s reais na tela (relógio do quadro, s.tReal)',
