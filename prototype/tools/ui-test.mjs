@@ -12,9 +12,10 @@
 //   node tools/ui-test.mjs --blocos             -> imprime os nomes, um por linha (sem abrir navegador nem servidor)
 //   UI_SO=reserva,corrida-8,fluxo-loja node tools/ui-test.mjs  -> só esses (nome fora da lista é erro)
 //   node tools/ui-test-paralelo.mjs             -> todos, um processo por bloco (é o que o scripts/check.sh roda)
-// Sem UI_SO roda tudo, num processo só, e regrava as capturas oficiais (é assim que elas são regeneradas). Com UI_SO,
-// os blocos do fluxo (fluxo, fluxo-*) gravam numa pasta temporária se não houver SHOTS_DIR, e a captura oficial do bloco
-// build (final-03b/03c) só sai fora da pasta oficial: uma rodada à mão com UI_SO nunca regrava essas capturas.
+// Sem UI_SO roda tudo, num processo só, e regrava as capturas oficiais (é assim que elas são regeneradas). Com UI_SO
+// (e sem SHOTS_DIR) regrava só as capturas oficiais dos blocos escolhidos: cada captura é tirada dentro do bloco dono, e
+// uma gravação em prototype/screens/ fora de um bloco escolhido vira problema (e não grava). As regravadas saem nas
+// notas (capturasOficiais). Com SHOTS_DIR (check.sh, ui-test-paralelo.mjs) nada vai para prototype/screens/.
 // O tempo de cada bloco executado sai nas notas (temposBlocos, em segundos).
 // Equipamento suspenso (bloco 1b, GEAR_ON = false no game.js): os blocos das telas de peças e da Loja conferem que elas
 // não aparecem e que as ações de peça não fazem nada; com GEAR_ON = true voltam a testar as telas (GEAR_ON abaixo).
@@ -99,13 +100,13 @@ const servidor = createServer(async (req, res) => {
 await new Promise((ok, falha) => { servidor.once('error', falha); servidor.listen(0, '127.0.0.1', ok) })
 const BASE = `http://127.0.0.1:${servidor.address().port}/`
 const URL = BASE + 'preview.html'
-// SHOTS_DIR: usado pelo scripts/check.sh e pelo ui-test-paralelo.mjs. Com UI_SO de um bloco do fluxo e sem SHOTS_DIR, as
-// capturas (que levam os nomes das oficiais) vão para uma pasta temporária
+// SHOTS_DIR: usado pelo scripts/check.sh e pelo ui-test-paralelo.mjs. Sem ele, as capturas vão para prototype/screens/
+// (com UI_SO, só as dos blocos escolhidos: ver o guarda das capturas oficiais, logo depois do chromium.launch())
 const SHOTS_OFICIAL = join(ROOT, 'screens')
-const SHOTS = process.env.SHOTS_DIR ||
-  (SO.some((n) => n === 'fluxo' || n.startsWith('fluxo-')) ? await mkdtemp(join(tmpdir(), 'ui-test-fluxo-')) : SHOTS_OFICIAL)
+const SHOTS = process.env.SHOTS_DIR || SHOTS_OFICIAL
 const SHOTS_SAO_OFICIAIS = resolve(SHOTS) === resolve(SHOTS_OFICIAL)
-if (SHOTS !== process.env.SHOTS_DIR && !SHOTS_SAO_OFICIAIS) console.error('ui-test: capturas do fluxo em ' + SHOTS + ' (sem SHOTS_DIR)')
+// capturas de diagnóstico (falhas): nunca na pasta oficial
+const DIAG_DIR = SHOTS_SAO_OFICIAIS ? await mkdtemp(join(tmpdir(), 'ui-test-diag-')) : SHOTS
 if (process.env.UI_PARALELO === '1' && SHOTS_SAO_OFICIAIS) throw new Error('ui-test: o modo paralelo nunca grava em prototype/screens/ (passe SHOTS_DIR)')
 // versão do save e equipamento (spec 1b §8, §10), lidos do jogo gerado: o teste segue o que o build tem
 const PREVIEW_JS = await readFile(join(DIST, 'preview.html'), 'utf8')
@@ -282,7 +283,7 @@ async function esperaPista(page, label, opts) {
         cliques: window.__cliques || null, visivel: document.visibilityState, foco: document.hasFocus()
       }
     }).catch((e2) => ({ erroAoLer: String(e2 && e2.message) }))
-    const arq = join(SHOTS, 'diag-' + label + '-sem-pista.png')
+    const arq = join(DIAG_DIR, 'diag-' + label + '-sem-pista.png')
     await page.screenshot({ path: arq }).catch(() => {})
     console.error(`ui-test: [${label}] #pista não apareceu (${e.message.split('\n')[0]}); tela: ${JSON.stringify(diag)}; captura: ${arq}`)
     problems.push(`[${label}] #pista não apareceu: ${JSON.stringify(diag)}`)
@@ -367,6 +368,30 @@ async function pickShotTime(page) {
 }
 
 const browser = await chromium.launch()
+// guarda das capturas oficiais: toda captura (page/locator.screenshot) com caminho em prototype/screens/ só grava dentro
+// de um bloco que está rodando (com UI_SO, um dos escolhidos); fora disso vira problema e não grava. A lista das
+// regravadas sai nas notas (capturasOficiais, por bloco).
+const capturasOficiais = {}
+{
+  const ctx0 = await browser.newContext()
+  const p0 = await ctx0.newPage()
+  const oficial = resolve(SHOTS_OFICIAL) + sep
+  for (const proto of [Object.getPrototypeOf(p0), Object.getPrototypeOf(p0.locator('body'))]) {
+    const orig = proto.screenshot
+    proto.screenshot = function (opts = {}) {
+      if (opts && opts.path && resolve(opts.path).startsWith(oficial)) {
+        const nome = resolve(opts.path).slice(oficial.length)
+        if (!blocoAberto || (SO.length && !SO.includes(blocoAberto))) {
+          problems.push(`ui-test: captura oficial ${nome} fora de um bloco escolhido (bloco aberto: ${blocoAberto || 'nenhum'}); não gravada`)
+          return Promise.resolve(Buffer.alloc(0))
+        }
+        ;(capturasOficiais[blocoAberto] = capturasOficiais[blocoAberto] || []).push(nome)
+      }
+      return orig.call(this, opts)
+    }
+  }
+  await ctx0.close()
+}
 // quer(nome): roda o bloco? (sem UI_SO, sempre). Também anota a ordem em que os blocos aparecem (conferida com BLOCOS no
 // fim) e o tempo de cada bloco executado: os blocos rodam um depois do outro, então o tempo de um vai do quer() dele até o
 // quer() do próximo bloco executado (ou até o fim)
@@ -8979,9 +9004,8 @@ try {
         if (!l.barra || l.mais !== (l.k === 'sorte' ? '' : '1,5,10')) problems.push('build: linha sem barra ou com os botões errados ' + JSON.stringify(l))
       }
       await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '.selo-nivel', '[data-status]'], 'build-360')
-      // capturas oficiais (na rodada completa; com UI_SO, só fora da pasta oficial, como no ui-test-paralelo.mjs):
-      // aba Status com os pontos e aba Skills com a vaga de tipo
-      if (!SO.length || !SHOTS_SAO_OFICIAIS) {
+      // capturas oficiais: aba Status com os pontos e aba Skills com a vaga de tipo
+      {
         // janela de 360 px com as sub-abas no topo (página inteira deixaria a barra de abas fixa no meio)
         const subabasNoTopo = () => bd.evaluate(() => { const e = document.querySelector('.subabas'); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 8) })
         await subabasNoTopo()
@@ -18396,6 +18420,7 @@ try {
     if (c && (c.partial > 0 || c.off > 0)) problems.push(`${k}: cavalo do jogador saiu da tela (${c.partial} quadros parciais, ${c.off} fora de ${c.frames})`)
   }
   fechaBloco()
+  if (SHOTS_SAO_OFICIAIS) notes.capturasOficiais = capturasOficiais
   notes.temposBlocos = Object.fromEntries(Object.entries(temposBlocos).map(([k, ms]) => [k, +(ms / 1000).toFixed(1)]))
   // a lista BLOCOS é a do arquivo: todo nome dela tem o seu if (quer(...)), na mesma ordem
   const semBloco = BLOCOS.filter((n) => !perguntados.includes(n))
