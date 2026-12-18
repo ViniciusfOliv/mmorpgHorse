@@ -174,7 +174,7 @@
       ouroEscuro: t('--ouro-escuro', '#9c7210'), prata: t('--prata', '#c9d3dc'), bronze: t('--bronze', '#c98a52'),
       ganho: t('--ganho', '#7be07a'), perda: t('--perda', '#ff6b5e'),
       palha: t('--palha', '#a5823f'), palha2: t('--palha-2', '#6f5526'), tabua: t('--tabua', '#243a31'),
-      fogo: t('--fogo', '#ff8a4c'), agua: t('--agua', '#62b8ff'),
+      fogo: t('--fogo', '#ff8a4c'), agua: t('--agua', '#62b8ff'), grama: t('--grama', '#91db69'),
       veu: t('--veu', 'rgba(6,13,10,0.74)'), escuro: t('--escuro-25', 'rgba(0,0,0,0.25)'),
       brilho: t('--brilho-33', 'rgba(255,255,255,0.33)'), brilho08: t('--brilho-08', 'rgba(255,255,255,0.08)'), holofote: t('--holofote', 'rgba(255,226,122,0.06)')
     };
@@ -1123,6 +1123,8 @@
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
+    var barras = root.querySelectorAll('canvas[data-barra]');
+    for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
     for (var wn = 0; wn < mundos.length; wn++) drawMapaMundo(mundos[wn]);
     var mapas = root.querySelectorAll('canvas[data-mapa]');
@@ -3204,7 +3206,7 @@
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBarraHtml() + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">' + esc(estbVerdeTxt()) + '</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
@@ -4031,12 +4033,98 @@
   function pastoBotoesHtml() {
     var A = pastoNaCena();
     if (A.length < 2) return '';
-    return '<div class="pasto-cavalos">' + A.slice(1).map(function (u, j) {
-      return '<button type="button" class="pasto-cavalo" data-acao="pasto-cavalo" data-lugar="' + (j + 1) + '" data-id="' + esc(u) + '" aria-label="' + esc(pastoRotulo(mountByUid(u))) + '"></button>';
+    return '<div class="pasto-cavalos" aria-hidden="true">' + A.slice(1).map(function (u, j) {
+      return '<button type="button" class="pasto-cavalo" data-acao="pasto-cavalo" data-lugar="' + (j + 1) + '" data-id="' + esc(u) + '" aria-label="' + esc(pastoRotulo(mountByUid(u))) + '" tabindex="-1"></button>';
     }).join('') + '</div>';
+  }
+  // A barra de fichas sobre o céu da cena (pedido do Vinicius em 2026-12-17, variação V3 da prévia): a cabeça de cada cavalo
+  // da cena numa ficha de PASTO_FICHA pixels de arte, na ordem de state.mounts (fixa: não segue a troca de lugares), com o
+  // mostrado em aria-current (a borda de ouro e a setinha, no CSS) e a ativa marcada (data-ativa). Ela é a lista que o
+  // leitor de tela e o teclado usam (ordem fixa e o da frente incluído); os botões da cena ficam só para o toque (os
+  // .pasto-cavalos são aria-hidden e fora do Tab). Com um cavalo só, não há barra (como não há botões na cena)
+  var PASTO_FICHA = 24;
+  function pastoBarraHtml() {
+    var A = pastoNaCena();
+    if (A.length < 2) return '';
+    var f = vitMostrado().uid;
+    var ms = state.mounts.filter(function (m) { return A.indexOf(m.uid) >= 0; });
+    // uma tira só (um canvas e um contexto para as fichas todas; 8 canvas custavam ~12 ms na troca com a CPU 4×), por baixo
+    // dos botões; cada botão leva o quadro da ficha (.pasto-ficha-q: a borda do mostrado)
+    return '<div class="pasto-barra-faixa"><canvas class="pasto-barra-cv" data-barra="' + esc(ms.map(function (m) { return m.uid; }).join(',')) + '" aria-hidden="true"></canvas>' +
+      '<ul class="pasto-barra" aria-label="Cavalos do estábulo">' + ms.map(function (m) {
+      return '<li><button type="button" class="pasto-ficha" data-acao="pasto-cavalo" data-id="' + esc(m.uid) + '" aria-label="' + esc(pastoRotulo(m)) + '"' +
+        (m.uid === f ? ' aria-current="true"' : '') + (m.uid === state.activeId ? ' data-ativa' : '') + '><span class="pasto-ficha-q" aria-hidden="true"></span></button></li>';
+    }).join('') + '</ul></div>';
+  }
+  // a ficha de um cavalo: o fundo de painel, a cabeça e o pescoço (o cavalo parado, encostado no canto de cima à direita e
+  // cortado pela ficha, como as miniaturas do E1), o filete do elemento na base e o contorno escuro. Guardada por aparência e
+  // tamanho (pastoFichaMem): a troca de tela só copia; as que faltam são feitas no aquecimento (pastoFichas) ou na hora
+  var pastoFichaMem = new Map(), PASTO_FICHA_MAX = 24;
+  function pastoFichaChave(m, k) { return m.uid + '|' + k + '|' + JSON.stringify([m.palette, m.element, m.marcas || null, m.genes || null, m.porte || null, m.templateId]); }
+  function pastoFichaFaz(m, k) {
+    var T = PASTO_FICHA, cv = document.createElement('canvas'), ctx = cv.getContext('2d'), vis = opcoesVisuais(m, null);
+    cv.width = cv.height = T * k;
+    ctx.imageSmoothingEnabled = false;
+    delete vis.raridade;
+    vis.reduzido = true;
+    var op = function (cx, base) {
+      return comVisuais({ palette: m.palette, element: m.element, idle: true, t: 0.5, scale: k, jockey: false, silks: PLAYER_SILKS, chao: null,
+        quadro: { topo: -1e6, base: base * k, grade: k, centro: cx * k } }, vis);
+    };
+    var b = SP.horseBox(-20 * k, -36 * k, op(0, 0));
+    var cx = Math.round(T - 1 - (b.x + b.w) / k), base = Math.round(1 - b.y / k);
+    ctx.fillStyle = C.painel3; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.save(); ctx.beginPath(); ctx.rect(k, k, cv.width - 2 * k, cv.height - 2 * k); ctx.clip();
+    SP.drawHorse(ctx, (cx - 20) * k, (base - 36) * k, op(cx, base));
+    ctx.restore();
+    ctx.fillStyle = C[m.element] || C.texto3; ctx.fillRect(k, (T - 3) * k, (T - 2) * k, 2 * k);
+    ctx.fillStyle = C.sombra;
+    ctx.fillRect(0, 0, cv.width, k); ctx.fillRect(0, cv.height - k, cv.width, k); ctx.fillRect(0, 0, k, cv.height); ctx.fillRect(cv.width - k, 0, k, cv.height);
+    if (pastoFichaMem.size >= PASTO_FICHA_MAX) pastoFichaMem.delete(pastoFichaMem.keys().next().value);
+    return cv;
+  }
+  function pastoFichaDe(m, k) {
+    var ch = pastoFichaChave(m, k), f = pastoFichaMem.get(ch);
+    if (!f) { f = pastoFichaFaz(m, k); pastoFichaMem.set(ch, f); }
+    return f;
+  }
+  // a tira: cada ficha no meio do alvo de 44 px de CSS dela (em px do aparelho; a grade de cada ficha é a dela)
+  function drawPastoBarra(cv) {
+    if (!SP.moldsReady) return;
+    var us = cv.getAttribute('data-barra').split(','), r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), passo = 44 * r, T = PASTO_FICHA * k;
+    cv.width = Math.round(us.length * passo); cv.height = T;
+    cv.style.width = (cv.width / r) + 'px'; cv.style.height = (T / r) + 'px';
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    for (var i = 0; i < us.length; i++) {
+      var m = mountByUid(us[i]);
+      if (m) ctx.drawImage(pastoFichaDe(m, k), Math.round(i * passo + (passo - T) / 2), 0);
+    }
+  }
+  // passo do aquecimento: as fichas dos cavalos da cena que faltam, uma por passo, no k da grade
+  function pastoFichas() {
+    if (!state || !SP.moldsReady) return true;
+    var k = gradeS || Math.max(1, Math.round(1.5 * dpr())), A = pastoNaCena();
+    if (A.length < 2) return true;
+    for (var i = 0; i < A.length; i++) {
+      var m = mountByUid(A[i]);
+      if (!m || pastoFichaMem.has(pastoFichaChave(m, k))) continue;
+      pastoFichaDe(m, k);
+      if (aqueceFila) aqueceFila.splice(1, 0, pastoFichas);
+      return true;
+    }
+    return true;
   }
   // depois de uma troca: cada botão passa a nomear o cavalo que está no lugar dele
   function pastoBotoesAtualiza(raiz) {
+    var fs = raiz.querySelectorAll('.pasto-ficha'), f = vitMostrado().uid;
+    for (var q = 0; q < fs.length; q++) {
+      var fu = fs[q].getAttribute('data-id'), fm = mountByUid(fu);
+      if (!fm) continue;
+      if (fu === f) fs[q].setAttribute('aria-current', 'true'); else fs[q].removeAttribute('aria-current');
+      if (fu === state.activeId) fs[q].setAttribute('data-ativa', ''); else fs[q].removeAttribute('data-ativa');
+      fs[q].setAttribute('aria-label', pastoRotulo(fm));
+    }
     var A = pastoNaCena(), bs = raiz.querySelectorAll('.pasto-cavalo');
     for (var j = 0; j < bs.length; j++) {
       var u = A[Number(bs[j].getAttribute('data-lugar'))], m = u && mountByUid(u);
@@ -4711,6 +4799,8 @@
     passos.push(pastoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
+    // 2d. as fichas da barra do pasto (uma por passo)
+    passos.push(pastoFichas);
     // 3. o mapa-múndi, com um quadro (o progresso é posto de novo no 1º desenho da tela)
     passos.push(function () {
       if (!temMapaMundo() || mapaArte.falhou) return true;
@@ -9591,8 +9681,9 @@
       }
       case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, na sub-aba Status
         goMontaria(id, 'status'); break;
-      case 'pasto-cavalo':            // um cavalo do pasto: ele vem para a frente e troca de lugar com o da frente (nada é
-        vitMostra(id); break;         // gravado); o foco fica no mesmo botão, que passa a nomear o cavalo que saiu da frente
+      case 'pasto-cavalo':            // um cavalo do pasto (na cena ou na barra de fichas): ele vem para a frente e troca de
+        if (id === vitMostrado().uid) break;   // lugar com o da frente (nada é gravado); o foco fica no mesmo botão (o da
+        vitMostra(id); break;                  // cena passa a nomear o cavalo que saiu da frente); a ficha do mostrado não faz nada
       case 'equipar-tela':            // "Equipar" da aba Correr e da largada
         goMontaria(id, 'equip'); break;
       case 'podio-aba':               // Pódio | Foto do palco do resultado

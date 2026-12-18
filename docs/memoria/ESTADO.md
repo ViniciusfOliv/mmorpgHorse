@@ -39,8 +39,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Próximos passos, em ordem
 1. Pasto: o Vinicius testou nos artefatos em 2026-12-17 e aprovou ("parece bom"). Pediu os ícones de cada cavalo,
-   na lateral ou numa barra em cima, como atalho de escolha. Em estudo (`/revisao-visual`, duas opiniões do Fable).
-   Depois disso, o pedido de merge e envio. Sessão do pasto: "Galope: Estábulo em pasto (até o merge)"; a sessão
+   na lateral ou numa barra em cima, como atalho de escolha. Feito em 2026-12-17: a barra de fichas sobre o céu (V3 da
+   prévia, adendo na spec §6, bloco `estabulo-barra`). Falta o Vinicius testar a barra nos artefatos; depois, o pedido
+   de merge e envio. Sessão do pasto: "Galope: Estábulo em pasto (até o merge)"; a sessão
    "Galope: coordenação" abre as próximas etapas.
 2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.

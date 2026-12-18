@@ -51,7 +51,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparaca
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -14615,11 +14615,12 @@ try {
             await pg.waitForFunction((u) => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === u, u1, { timeout: 3000 })
             const v4 = await pastoDe(pg)
             if (v4.foco !== `pasto-cavalo:1:${v.pasto.uids[0]}`) problems.push(`${t} 4: Enter no lugar 1 deixou o foco em ${v4.foco}`)
-            // a ordem do Tab: do h1 da tela para os botões, na ordem dos lugares
+            // a ordem do Tab: do h1 da tela para as fichas da barra (2026-12-17: os botões da cena saíram do Tab), na ordem
+            // de state.mounts, com o da frente incluído (a ordem não muda com a troca de lugares)
             await pg.evaluate(() => document.getElementById('t-estabulo').focus())
             const ordem = []
-            for (let q = 0; q < n - 1; q++) { await pg.keyboard.press('Tab'); ordem.push(await pg.evaluate(() => document.activeElement.getAttribute('data-lugar'))) }
-            if (ordem.join() !== uids.slice(1).map((_, i) => String(i + 1)).join()) problems.push(`${t} 4: o Tab passa pelos botões na ordem ${JSON.stringify(ordem)}`)
+            for (let q = 0; q < n; q++) { await pg.keyboard.press('Tab'); ordem.push(await pg.evaluate(() => document.activeElement.classList.contains('pasto-ficha') ? document.activeElement.getAttribute('data-id') : document.activeElement.className)) }
+            if (ordem.join() !== uids.join()) problems.push(`${t} 4: o Tab passa por ${JSON.stringify(ordem)} (esperado as fichas da barra na ordem ${JSON.stringify(uids)})`)
           }
           // 5. ir para Correr e voltar: os lugares iniciais de novo (a ordem de state.mounts, com o mostrado na frente)
           const mostrado = (await pastoDe(pg)).uid
@@ -15800,6 +15801,102 @@ try {
       await pg.locator('.app-aba[data-id="estabulo"]').hover()
       if ((await fundo('estabulo')) !== antesAtiva) problems.push(`${label}: a aba atual muda com o mouse por cima`)
     } finally { await pg.context().close() }
+  }
+
+  // A barra de fichas sobre o céu do pasto (pedido do Vinicius em 2026-12-17, V3 da prévia): uma ficha por cavalo da cena
+  // na ordem de state.mounts (fixa: não segue a troca), a lista do leitor de tela ("Cavalos do estábulo", o mostrado em
+  // aria-current, o nome de cada uma como o dos botões da cena), alvos de 44 × 44, as cabeças desenhadas, nenhuma ficha
+  // sobre um cavalo (caixa ou cabeça de um lugar do data-pasto) nem sobre as placas; os botões da cena só para o toque
+  // (aria-hidden, fora do Tab). Tocar numa ficha traz o cavalo para a frente sem mudar a ordem da barra, e o foco fica
+  // nela; a ficha do mostrado não faz nada. Com um cavalo só, não há barra
+  if (quer('estabulo-barra')) {
+    const label = 'estabulo-barra'
+    const ler = (pg) => pg.evaluate(() => {
+      const cv = document.querySelector('#tela canvas[data-vitrine][data-pasto]'), P = JSON.parse(cv.getAttribute('data-pasto')), c = cv.getBoundingClientRect(), css = c.width / P.W
+      const ul = document.querySelector('#tela ul.pasto-barra'), fs = [...document.querySelectorAll('#tela ul.pasto-barra > li > .pasto-ficha')], st = window.__galope.state
+      const arte = (r) => ({ x: (r.left - c.left) / css, y: (r.top - c.top) / css, w: r.width / css, h: r.height / css })
+      const cr = (a, q) => a.x < q.x + q.w - 0.01 && q.x < a.x + a.w - 0.01 && a.y < q.y + q.h - 0.01 && q.y < a.y + a.h - 0.01
+      const B = ul && arte(ul.getBoundingClientRect())
+      const placas = [...document.querySelectorAll('#tela .estb-correio, #tela .estb-vaga, #tela .estb-vagas, #tela [data-vit-nome]')]
+      return {
+        ul: !!ul, rotulo: ul && ul.getAttribute('aria-label'), ids: fs.map((f) => f.getAttribute('data-id')), mounts: st.mounts.map((m) => m.uid), frente: cv.getAttribute('data-uid'),
+        atual: fs.filter((f) => f.getAttribute('aria-current') === 'true').map((f) => f.getAttribute('data-id')), ativa: fs.filter((f) => f.hasAttribute('data-ativa')).map((f) => f.getAttribute('data-id')),
+        activeId: st.activeId, rotulos: fs.map((f) => [f.getAttribute('data-id'), f.getAttribute('aria-label')]),
+        tam: fs.map((f) => { const r = f.getBoundingClientRect(); return [r.width, r.height] }), tags: fs.map((f) => f.tagName + ':' + f.type + ':' + f.getAttribute('data-acao')),
+        bate: B ? P.lugares.map((l, i) => [i, l]).filter(([, l]) => cr(B, l.caixa) || (l.cabeca && cr(B, l.cabeca))).map(([i]) => i) : [],
+        placas: B ? placas.filter((e) => cr(B, arte(e.getBoundingClientRect()))).map((e) => e.className) : [],
+        // a tira (um canvas só, por baixo dos botões): pixels pintados dentro do quadro de cada ficha, e o quadro no meio do
+        // botão dele
+        pintadas: (() => {
+          const tc = document.querySelector('#tela canvas.pasto-barra-cv')
+          if (!tc || !tc.width) return fs.map(() => 0)
+          const T = tc.getBoundingClientRect(), sx = tc.width / T.width, d = tc.getContext('2d').getImageData(0, 0, tc.width, tc.height).data
+          return fs.map((f) => {
+            const q = f.querySelector('.pasto-ficha-q').getBoundingClientRect(), x0 = Math.round((q.left - T.left) * sx), x1 = Math.round((q.right - T.left) * sx)
+            let n = 0
+            for (let y = 0; y < tc.height; y++) for (let x = Math.max(0, x0); x < Math.min(tc.width, x1); x++) if (d[(y * tc.width + x) * 4 + 3] === 255) n++
+            return Math.abs(n - (x1 - x0) * tc.height) <= 2 * tc.height ? n : 0
+          })
+        })(),
+        cenaOculta: (document.querySelector('#tela .pasto-cavalos') || { getAttribute: () => null }).getAttribute('aria-hidden'),
+        tabCena: [...document.querySelectorAll('#tela .pasto-cavalo')].map((b) => b.getAttribute('tabindex')),
+        foco: document.activeElement && document.activeElement.classList.contains('pasto-ficha') ? document.activeElement.getAttribute('data-id') : null
+      }
+    })
+    for (const [vp, d, save, n] of [[{ width: 360, height: 780 }, 2, SAVE_3B_6, 6], [{ width: 360, height: 640 }, 2, SAVE_3A, 3], [{ width: 1280, height: 800 }, 1, SAVE_3B_6, 6]]) {
+      const t = `${label} ${vp.width}x${vp.height}, ${n} cavalos`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, ...comSave(save) })
+      try {
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await sleep(400)
+        const confere = async (tag) => {
+          const r = await ler(pg), s = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+          if (!r.ul || r.rotulo !== 'Cavalos do estábulo') problems.push(`${t} ${tag}: sem a lista "Cavalos do estábulo" (${r.rotulo})`)
+          if (r.ids.join() !== r.mounts.slice(0, 8).join()) problems.push(`${t} ${tag}: fichas na ordem ${r.ids} (esperado a de state.mounts ${r.mounts})`)
+          if (r.atual.join() !== r.frente) problems.push(`${t} ${tag}: aria-current em [${r.atual}] (esperado só o da frente, ${r.frente})`)
+          if (r.ativa.join() !== r.activeId) problems.push(`${t} ${tag}: a marca de ativa em [${r.ativa}] (esperado ${r.activeId})`)
+          for (const [u, rot] of r.rotulos) {
+            const m = s.mounts.find((x) => x.uid === u), pts = podeComprar(m), esp = `${m.name} #${u.replace(/\D+/g, '')}${u === s.activeId ? ', ativa' : ''}${pts ? `, ${pts} ${pts === 1 ? 'ponto livre' : 'pontos livres'}` : ''}`
+            if (rot !== esp) problems.push(`${t} ${tag}: a ficha de ${u} se chama "${rot}" (esperado "${esp}")`)
+          }
+          if (r.tam.some(([w, h]) => w < 44 || h < 44)) problems.push(`${t} ${tag}: ficha com alvo menor que 44 × 44 ${JSON.stringify(r.tam)}`)
+          if (r.tags.some((x) => x !== 'BUTTON:button:pasto-cavalo')) problems.push(`${t} ${tag}: ficha que não é <button type="button" data-acao="pasto-cavalo"> ${r.tags}`)
+          if (r.bate.length || r.placas.length) problems.push(`${t} ${tag}: a barra cobre os lugares [${r.bate}] e as placas [${r.placas}]`)
+          if (r.pintadas.some((x) => !x)) problems.push(`${t} ${tag}: ficha sem desenho ${JSON.stringify(r.pintadas)}`)
+          if (r.cenaOculta !== 'true' || r.tabCena.some((x) => x !== '-1')) problems.push(`${t} ${tag}: os botões da cena não estão só para o toque (aria-hidden ${r.cenaOculta}, tabindex ${r.tabCena})`)
+          return r
+        }
+        const r0 = await confere('ao abrir')
+        // tocar na última ficha: o cavalo vem para a frente, a barra não muda de ordem e o foco fica na ficha
+        const alvo = r0.ids[r0.ids.length - 1]
+        await pg.locator(`#tela .pasto-ficha[data-id="${alvo}"]`).click()
+        await pg.waitForSelector(`#tela canvas[data-vitrine][data-uid="${alvo}"]`, { timeout: 5000 })
+        const r1 = await confere('depois do toque')
+        if (r1.ids.join() !== r0.ids.join() || r1.foco !== alvo) problems.push(`${t}: depois do toque na ficha de ${alvo} a barra ficou [${r1.ids}] e o foco em ${r1.foco}`)
+        // tocar na ficha do mostrado não troca nada
+        await pg.locator(`#tela .pasto-ficha[data-id="${alvo}"]`).click()
+        await sleep(200)
+        const r2 = await ler(pg)
+        if (r2.frente !== alvo) problems.push(`${t}: a ficha do mostrado trocou o cavalo da frente para ${r2.frente}`)
+        await checkOverflow(pg, t)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + ' 1 cavalo')
+      try {
+        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        if (await pg.locator('#tela .pasto-barra, #tela .pasto-ficha').count()) problems.push(`${label}: com um cavalo só há barra de fichas`)
+      } catch (e) {
+        problems.push(`${label} 1 cavalo: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
   }
 
   // V7: o movimento reduzido no CSS não depende do JavaScript. Antes do 1º render (nenhuma classe no <html>) vale o

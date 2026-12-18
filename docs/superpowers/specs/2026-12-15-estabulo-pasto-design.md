@@ -133,6 +133,24 @@ cavalo por vez). O passo de andar fica para depois e só no PC; a paralaxe fica 
 - A ordem do Tab vai da frente para o fundo e da esquerda para a direita.
 - A troca usa a mesma entrada curta do E1 (`vit--entra-e/d`) no cavalo que vem para a frente. Com movimento reduzido, a troca é seca.
 
+**Adendo de 2026-12-17: barra de fichas sobre o céu.** O dono testou o pasto e pediu os ícones de cada cavalo "na lateral
+ou numa barra em cima". Passou pela `/revisao-visual`: as duas opiniões do Fable rejeitaram a coluna lateral (cobre os
+cavalos da borda) e a faixa nova (empurra o verde para trás da barra de abas). O dono escolheu a V3 da prévia.
+- Uma ficha de 24 pixels de arte por cavalo da cena, soltas sobre o céu no canto de cima à esquerda do palco, cada uma no
+  meio de um alvo de 44×44. Com 8 cavalos são 352 px, que cabem em 360. Não acrescenta altura nem palavras.
+- A ficha mostra a cabeça do cavalo com a pelagem e as marcas, um filete na cor do elemento na base e, na ativa, o
+  quadradinho de ouro no canto. Sem o selo "+", que a cena já mostra.
+- Ordem fixa, a de `state.mounts`: a barra não muda com a troca de lugares.
+- O mostrado tem a borda de ouro de 2 pixels de arte e uma setinha para a cena. Tocar na ficha dele não faz nada.
+- A barra é a lista do leitor de tela e do teclado ("Cavalos do estábulo", `aria-current` no mostrado, o mesmo nome dos
+  botões da cena). Os botões transparentes da cena ficam só para o toque (`aria-hidden`, fora do Tab). Isso troca a
+  ordem do Tab descrita acima.
+- Com um cavalo só, não há barra. A barra nunca cobre a caixa ou a cabeça de um lugar nem as placas (conferido em
+  360×780, 360×640 e 1280×800, com 2, 5 e 8 cavalos; bloco `estabulo-barra` do `ui-test`).
+- As fichas ficam guardadas por aparência; as que faltam saem no aquecimento. A tela as copia numa tira só (um canvas
+  por baixo dos botões): com um canvas por ficha a troca para o Estábulo custava de 15 a 28 ms a mais com a CPU 4×; com
+  a tira, a diferença ficou dentro do ruído da medição (2026-12-17, máquina carregada).
+
 ## 7. Arte
 - **Cenário:** desenhado por código no estilo do `baia.js`, com as camadas assadas uma vez por tamanho (céu, morros, celeiro, cerca, grama) e pintadas a cada quadro.
   - Do `baia.js`, aproveita o que servir: o assado por tamanho, a luz suave e a vida da cena (nuvens, pássaros).

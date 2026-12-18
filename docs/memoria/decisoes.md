@@ -1657,3 +1657,8 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   barra de abas"): o botão verde acima da barra na 1ª tela e a página com a mesma altura com 3 e 6 cavalos e com a
   Diária aberta ou resgatada. Motivo: o pasto tem altura fixa, e os 833 px a 360×780 @2 são o espaço da barra fixa. O
   selo "+N" dos botões do pasto passa a usar os pontos que cabem (`pontosQueCabem`), o mesmo número do Pontos do cartão.
+- 2026-12-17 · Pasto, barra de fichas (pedido do Vinicius depois do teste; escolheu a V3 da prévia): as fichas dos
+  cavalos ficam sobre o céu, na ordem de `state.mounts`, e a barra vira a lista acessível ("Cavalos do estábulo"); os
+  botões da cena ficam só para o toque. Motivo: ordem fixa e o da frente incluído. A coluna lateral e a faixa nova
+  foram rejeitadas pelas duas opiniões do Fable (cobrem cavalos ou empurram o verde para trás da barra de abas). Adendo
+  na spec do pasto, §6.
