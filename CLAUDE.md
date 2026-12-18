@@ -43,7 +43,7 @@ Tabela completa (referências de determinismo, conta, save, sala, fluidez, medid
 | Determinismo da corrida (sem `--check` regrava; só de propósito) | `node prototype/tools/corrida-referencia.mjs --check` | ~10 s |
 | Balanceamento rápido / completo | `node prototype/tools/balance.js --quick` / `node prototype/tools/balance.js` | ~45 s / ~5 min |
 | Interface, um bloco só (`--blocos` lista) | `UI_SO=bloco node prototype/tools/ui-test.mjs` | varia |
-| Verificação completa (8 etapas; não toca nas capturas) | `./scripts/check.sh` | ~13 min |
+| Verificação completa (8 etapas; não toca nas capturas) | `./scripts/check.sh` | ~18 min |
 
 - Mudou número de regra (status, skill, pista, peça, Poder, ginásio)? Rode também o `balance.js` completo: as metas
   M6, M9, P1, S1, A1 e as dos ginásios (G1, G2, G3, G5, G7) só contam nele.

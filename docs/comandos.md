@@ -16,11 +16,33 @@ Tabela completa, separada do `CLAUDE.md` (lá ficam só os do dia a dia). Todos 
 | Wiki: regerar (`--check` só confere) / testar (determinismo, cobertura, navegador) | `node prototype/tools/wiki.mjs` / `node prototype/tools/wiki-test.mjs` | <1 s / 2 s |
 | Balanceamento rápido (falha se meta quebrar) | `node prototype/tools/balance.js --quick` | ~45 s |
 | Balanceamento completo / corrida de exemplo | `node prototype/tools/balance.js [--exemplo]` | ~5 min |
-| Fluidez: ms de cada troca de tela, CPU 4× mais lenta (`--teto N`, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~12 min |
+| Fluidez: ms de cada troca de tela, CPU 4× mais lenta (`--teto N`, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas; `UI_JOBS=N` processos por vez, padrão metade das CPUs lógicas, de 1 a 8) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~18 min |
 | Medidor do aparelho (T17): cópia do `jogo.html` com um painel de 1ª tela e quadros por segundo de cada corrida, gravada fora do `dist/` (publicar como artefato à parte; o progresso entra pelo código do T7) | `node prototype/tools/medicao-aparelho.mjs [--saida X.html]` | <1 s |
-| Teste de interface num processo só + capturas em `prototype/screens/` (`UI_SO=bloco` roda só um; `--blocos` lista) | `node prototype/tools/ui-test.mjs` | ~20 min |
-| Verificação completa (8 etapas: build, simulação, efeitos, dist, moldes, wiki, balanço, UI; não toca nas capturas) | `./scripts/check.sh` | ~13 min |
+| Teste de interface num processo só + capturas em `prototype/screens/` (`UI_SO=bloco` roda só esses e regrava só as capturas deles; `--blocos` lista) | `node prototype/tools/ui-test.mjs` | ~20 min |
+| Verificação completa (8 etapas: build, simulação, efeitos, dist, moldes, wiki, balanço, UI; não toca nas capturas) | `./scripts/check.sh` | ~18 min |
 | Playwright dos testes, uma vez por máquina (versão fixa só das ferramentas; o jogo não tem dependências) | `npm ci --prefix prototype/tools` | ~5 s |
+
+## Variáveis do teste de interface
+
+- `UI_SO=a,b`: o `ui-test.mjs` roda só esses blocos. Sem `SHOTS_DIR`, regrava em `prototype/screens/` só as capturas
+  oficiais deles (um guarda recusa qualquer outra e acusa; as regravadas saem nas notas, `capturasOficiais`).
+- `SHOTS_DIR=pasta`: as capturas vão para lá, nunca para `prototype/screens/` (o `check.sh` e o paralelo usam).
+- `UI_JOBS=N`: processos ao mesmo tempo na fase paralela do `ui-test-paralelo.mjs`. Padrão: metade das CPUs lógicas,
+  de 1 a 8 (6 numa máquina de 12). O CI fixa 4 no `check.yml`.
+- `UI_REGUA_FATOR=2`: réguas de tempo e de custo em dobro. Só o CI usa.
+- `UI_FASE2_ESPERA=arquivo`: a fase em série do paralelo só começa quando o arquivo existir. O `check.sh` usa para rodar
+  as etapas 2 a 7 durante a fase paralela e deixar a máquina livre para a fase em série.
+- `UI_ENGASGO_INIT='window.__GALOPE_SEM_AQUECER = true'` com `UI_SO=largada-engasgo`: prova que o bloco do engasgo
+  pega a volta do engasgo (sem o aquecimento, a mediana passa de 600 ms de CPU contra o teto de 200).
+
+## Tempos do `check.sh` (máquina local, Ryzen 5 5600G, 12 CPUs lógicas)
+
+- 2026-12-18, antes: 1.315 s (~22 min). Interface 1.123 s: fase paralela 508 s com 4 por vez e fase em série 614 s,
+  depois das etapas 1 a 7 (192 s).
+- 2026-12-18, depois: 1.055 s (~18 min). A interface começa depois do build e corre junto com as etapas 2 a 7; fase
+  paralela 433 s com 6 por vez, fase em série 619 s (13 blocos, com o `largada-engasgo` novo).
+- O que segura o tempo agora: a fase em série (~10 min, 13 blocos que medem tempo) e o bloco `ginasio` (290 a 390 s
+  sozinho, o caminho crítico da fase paralela).
 
 ## Quando rodar o quê
 

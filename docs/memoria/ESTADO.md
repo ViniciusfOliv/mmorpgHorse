@@ -39,8 +39,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Próximos passos, em ordem
 1. Pasto (Estábulo em pasto + barra de fichas V3): **na `main` desde 2026-12-18** (merge `b53ba106`), testado e
-   aprovado pelo Vinicius nos artefatos. Pendência conhecida: o `largada-aquecida` é instável sob carga (falha com e
-   sem o pasto). A sessão "Galope: coordenação" abre a próxima etapa.
+   aprovado pelo Vinicius nos artefatos. A instabilidade do `largada-aquecida` sob carga tem conserto no ramo
+   `chore/testes-rapidos`. A sessão "Galope: coordenação" abre a próxima etapa.
 2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
 3. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
@@ -63,8 +63,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
 - Ritmo de testes, propostas ainda não aprovadas:
-  - (3) o `ui-test` regravar só as capturas dos blocos do `UI_SO`;
-  - (4) paralelizar os 12 blocos que hoje rodam em série.
+  - (3) e o `largada-engasgo` estável: no ramo `chore/testes-rapidos` (2026-12-18), esperando push e merge;
+  - (4) os 13 blocos da fase em série seguem em série; dividir o `ginasio` (caminho crítico da fase paralela) é o próximo ganho.
 - Arte paga em espera:
   - as amostras 2, 3 e 4 da arte mais rica (`62dTYeCuAfJ4eL18TPiiHE`; lote mínimo de 44 a 45 gerações, `--teto 60`);
   - a 2c, animações novas dos portes, que leva o pedido do galope com mais esforço.
