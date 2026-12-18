@@ -7,49 +7,35 @@ o Vinicius quer trabalhar e ponteiros curtos. Nada de diário de commits: isso j
 Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inteiro em
 `docs/memoria/historico/ESTADO-ate-2026-12-15.md`. Decisões ficam em `decisoes.md`, com um índice no topo.
 
-## Fase atual (conferido com o git em 2026-12-15)
+## Fase atual (conferido com o git em 2026-12-18)
 - Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V1 a V7 estão na
-  `main`, junto com a arte mais rica, as pelagens, a foto de chegada, o Estábulo E1 e a felicidade.
-- Em curso: o Estábulo em pasto (P1). Fila da Fase 2: entrada do jogo, V8 (som) e V9 (tutorial).
+  `main`, junto com a arte mais rica, as pelagens, a foto de chegada, o Estábulo E1, a felicidade e o Estábulo em
+  pasto com a barra de fichas (merge `b53ba106`, 2026-12-18). Fila da Fase 2: Rancho etapa 2, entrada do jogo, V8 (som)
+  e V9 (tutorial).
 - Organização do Claude Code: os blocos A (travas), B (CLAUDE.md enxuto), C (memória única) e D (skills
   `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) estão na `main` e no GitHub.
-- CI da `main` verde em `76321436` (2026-12-16). Consertos: o cartão compacto do Estábulo a 360 px (a barra de XP
+- CI da `main` verde em `4b892a31` (2026-12-18, run #38). Consertos: o cartão compacto do Estábulo a 360 px (a barra de XP
   encolhe) e a guarda do "Pular", que agora conta da hora do toque (o 2º clique do duplo clique no "Largar!" pulava a
   corrida quando ela abria em mais de 1 s). Ainda pode falhar às vezes: o `largada-aquecida` no CI (quadro de 1150 ms
   contra o teto de 800, run #35).
 
 ## Ramos abertos
-- `feat/estabulo-pasto` (rebase na `main` `85ae186f` feito em 2026-12-16, só os commits do pasto). Spec:
-  `docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md` (§6 e §8 já com a versão mínima do estudo). Plano:
-  `docs/superpowers/plans/2026-12-15-estabulo-pasto.md`. Registro: `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md`.
-  - Tarefa 8 feita (2026-12-16, `fc57eb29` a `25c68317`): a versão mínima do estudo (profundidade amarrada ao
-    horizonte, fundo com véu e assado já pastando, pastar por código com agenda fixa), as 16 correções da revisão, o
-    P3 (a imagem `telas/estabulo` saiu do build) e o P4 ("Preparar com <ativa>"). Escolhas do executor em
-    `decisoes.md` (2026-12-16, tarefa 8).
-  - Tarefa 9 feita (`db891473`): as conferências antigas do Estábulo (lista, retratos, h1 visível, alturas somadas)
-    leem o pasto. A 360×780 @2 a página tem 833 px por causa do espaço sob a barra de abas; o verde acaba em 708 e a
-    barra começa em 717. O limite virou a regra da spec: o verde acima da barra e a mesma altura com 3 e 6 cavalos.
-  - Tarefa 10: troca para o Estábulo com 8 montarias medida no `fluidez.mjs` (7 rodadas, CPU 4×, nenhum teste rodando;
-    a máquina tinha outros node abertos): ramo 106 ms (106 na repetição), `main` 142; carga 1.620 contra 1.840 ms.
-    Capturas: só `final-02-estabulo` e `final-22-diaria` regravadas. `check.sh` (2026-12-17, 21 min): tudo ok, menos o
-    `largada-aquecida` na fase paralela (667 ms contra o teto de 400, a instabilidade conhecida do CI); sozinho, 4 de 4.
-- Os outros 46 ramos locais já estão na `main` (0 commits à frente). Apagá-los é decisão do Vinicius.
+- Nenhum ramo à frente da `main`. Sobram 54 ramos locais já integrados e 25 no GitHub (`origin/claude/*` e
+  outros); apagá-los é decisão do Vinicius. O detalhe do pasto (tarefas 8 a 10, medições) está no registro
+  `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md` e em `decisoes.md`.
 - Fora do git: `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste) estão sem commit. Falta
   decidir se entram.
 
 ## Próximos passos, em ordem
-1. Pasto (Estábulo em pasto + barra de fichas V3): **na `main` desde 2026-12-18** (merge `b53ba106`), testado e
-   aprovado pelo Vinicius nos artefatos. Pendência conhecida: o `largada-aquecida` é instável sob carga (falha com e
-   sem o pasto). A sessão "Galope: coordenação" abre a próxima etapa.
-2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
+1. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
-3. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
+2. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
    no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
-4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-5. V9, o tutorial.
+3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+4. V9, o tutorial.
 
 ## Pendências do Vinicius
-- Sim para o merge e o envio de cada ramo pronto (hoje, o `chore/skills-projeto`).
+- Sim para o merge e o envio de cada ramo pronto.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
@@ -57,7 +43,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - as auras;
   - o enquadramento no PC;
   - o `guia.md` duplicado.
-- Teste manual do Estábulo (E1 e pasto). A lista "O que olhar" está no histórico, na entrada do E1.
+- Teste manual do Estábulo (E1 e pasto; o pasto já foi testado nos artefatos). A lista "O que olhar" está no histórico, na entrada do E1.
 - Decisões que sobraram do E1:
   - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
