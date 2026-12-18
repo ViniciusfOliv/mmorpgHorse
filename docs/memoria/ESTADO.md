@@ -38,7 +38,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   decidir se entram.
 
 ## Próximos passos, em ordem
-1. Pasto: o teste manual do Vinicius e o pedido de merge e envio (capturas e `check.sh` no fim da tarefa 10).
+1. Pasto: o Vinicius testou nos artefatos em 2026-12-17 e aprovou ("parece bom"). Pediu os ícones de cada cavalo,
+   na lateral ou numa barra em cima, como atalho de escolha. Em estudo (`/revisao-visual`, duas opiniões do Fable).
+   Depois disso, o pedido de merge e envio. Sessão do pasto: "Galope: Estábulo em pasto (até o merge)"; a sessão
+   "Galope: coordenação" abre as próximas etapas.
 2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
 3. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
