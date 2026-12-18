@@ -19,37 +19,37 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   contra o teto de 800, run #35).
 
 ## Ramos abertos
-- `feat/estabulo-pasto` (13 commits à frente da `main`). Spec: `docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md`.
-  Plano: `docs/superpowers/plans/2026-12-15-estabulo-pasto.md`. Registro das tarefas:
-  `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md`.
-  - Feitas as tarefas 1 a 7 (código até `4a47975a`; a 7 é a revisão do Fable, resumida no passo 1 abaixo).
-  - Depois vêm as tarefas 8 a 10: aplicar a revisão, as regressões herdadas (`itens-diaria-altura`, o `celular` com
-    9 linhas, o `icones` com 4), as alturas, as duas capturas, o `check.sh` e a memória.
-  - Atenção no merge: o ramo leva 3 commits de guia e travas que entraram na `main` com outro hash (`24d5effe`,
-    `39935226`, `f4eaaf58` = `687d410f`, `c0912b01`, `bcc02817`). Tire-os num rebase antes de integrar.
+- `feat/estabulo-pasto` (rebase na `main` `85ae186f` feito em 2026-12-16, só os commits do pasto). Spec:
+  `docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md` (§6 e §8 já com a versão mínima do estudo). Plano:
+  `docs/superpowers/plans/2026-12-15-estabulo-pasto.md`. Registro: `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md`.
+  - Tarefa 8 feita (2026-12-16, `fc57eb29` a `25c68317`): a versão mínima do estudo (profundidade amarrada ao
+    horizonte, fundo com véu e assado já pastando, pastar por código com agenda fixa), as 16 correções da revisão, o
+    P3 (a imagem `telas/estabulo` saiu do build) e o P4 ("Preparar com <ativa>"). Escolhas do executor em
+    `decisoes.md` (2026-12-16, tarefa 8).
+  - Tarefa 9 feita (`db891473`): as conferências antigas do Estábulo (lista, retratos, h1 visível, alturas somadas)
+    leem o pasto. A 360×780 @2 a página tem 833 px por causa do espaço sob a barra de abas; o verde acaba em 708 e a
+    barra começa em 717. O limite virou a regra da spec: o verde acima da barra e a mesma altura com 3 e 6 cavalos.
+  - Tarefa 10: troca para o Estábulo com 8 montarias medida no `fluidez.mjs` (7 rodadas, CPU 4×, nenhum teste rodando;
+    a máquina tinha outros node abertos): ramo 106 ms (106 na repetição), `main` 142; carga 1.620 contra 1.840 ms.
+    Capturas: só `final-02-estabulo` e `final-22-diaria` regravadas. `check.sh` (2026-12-17, 21 min): tudo ok, menos o
+    `largada-aquecida` na fase paralela (667 ms contra o teto de 400, a instabilidade conhecida do CI); sozinho, 4 de 4.
 - Os outros 46 ramos locais já estão na `main` (0 commits à frente). Apagá-los é decisão do Vinicius.
 - Fora do git: `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste) estão sem commit. Falta
   decidir se entram.
 
 ## Próximos passos, em ordem
-1. Revisão do Fable feita em 2026-12-16 (veredito completo no `progress.md` do pasto, fora do git):
-   - O pasto segue, com correções antes da `main`. Aceitos: G1, G5, G6, G7. Corrigir: G2, G3 (contraste) e G10.
-   - Erro achado: com 6+ cavalos, os do fundo ficam com o desenho antigo (a chave do assado não vê os moldes).
-   - Também corrigir: profundidade, placas sobre cavalos, marcas, capim num canto só, véu, anel e painéis.
-   - G10: o trabalho é o mesmo (~2 s); cresce a espera por folga, por causa dos cavalos animados.
-   - Troca para o Estábulo (máquina ocupada): pasto 122 ms, `main` 182, antes do E1 84. Remedir com ela livre.
-   - Rancho aceito. Felicidade aceita, menos a boca do "Contente". Triagem dos menores do E1 no registro.
-   - Esperam o Vinicius: tamanhos da maquete (G4/G9), 1,33× a 360×640, `telas/estabulo` (G8), o texto do
-     Preparar quando a ativa não está na frente e regravar as capturas oficiais.
-   - Estudo de profundidade e movimentos leves feito em 2026-12-16 (folha no `progress.md` do pasto). Proposta para a
-     tarefa 8: profundidade e cavalos pastando. Espera o Vinicius: o degrau e a mudança das §6 e §8 da spec.
-2. As tarefas 8 a 10 do pasto, o `check.sh` e o pedido de merge e envio.
-3. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
+1. Pasto: o Vinicius testou nos artefatos em 2026-12-17 e aprovou ("parece bom"). Pediu os ícones de cada cavalo,
+   na lateral ou numa barra em cima, como atalho de escolha. Feito em 2026-12-17: a barra de fichas sobre o céu (V3 da
+   prévia, adendo na spec §6, bloco `estabulo-barra`). `check.sh` de 2026-12-18: tudo ok menos o `largada-aquecida`
+   (instável: sozinho, falhou 2 de 3 sem a barra e 1 de 3 com ela). Falta o Vinicius testar a barra nos artefatos;
+   depois, o pedido de merge e envio. Sessão do pasto: "Galope: Estábulo em pasto (até o merge)"; a sessão
+   "Galope: coordenação" abre as próximas etapas.
+2. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
    cavalo.
-4. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
+3. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
    no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
-5. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-6. V9, o tutorial.
+4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+5. V9, o tutorial.
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto (hoje, o `chore/skills-projeto`).
@@ -63,7 +63,6 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Teste manual do Estábulo (E1 e pasto). A lista "O que olhar" está no histórico, na entrada do E1.
 - Decisões que sobraram do E1:
   - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
-  - remover a imagem embutida `telas/estabulo`, sem uso (G8);
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
 - Ritmo de testes, propostas ainda não aprovadas:

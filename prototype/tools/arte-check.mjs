@@ -38,10 +38,9 @@ console.log(`\n${n} camadas de arte conferidas`);
 // exceção permanente é o relâmpago (guia §3: o clarão da tela, fx.js).
 // Ponto de partida (2026-11-24, depois de sair a sombra translúcida dos cavalos): o guia contou 23, 24 e 5 com outro
 // critério (lá as restaurações do globalAlpha contavam; aqui, os tokens de cor da interface em game.js contam).
-// baia.js (Estábulo E1, 2026-12-09; exceção E1 do guia §3): 15 nos degradês que o pixeliza achata (os helpers grad, gradR
-// e rgba e as paradas da parede, da palha, da empena, da porteira e do chão) e 2 no desenho da camada de luz por quadro
-// (o tremor do lampião e os 40% do cavalo). A camada de luz em si é montada pixel a pixel, sem nenhuma destas fontes.
-const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'baia.js': 17 };
+// pasto.js (Estábulo em pasto, 2026-12-15; a exceção E1 do guia §3, herdada do baia.js): 5 nos degradês e manchas que o pixeliza achata (os helpers
+// grad e rgba, a parede do celeiro, o véu do celeiro e as manchas de capim) e 1 no desenho por quadro (os 40% da luz no cavalo).
+const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'pasto.js': 6 };
 const FONTES_ALFA = [
   /\b(rgba|hsla)\(\s*[^)]*?,\s*0?\.\d+\s*\)/g,
   /['"](rgba|hsla)\(['"]\s*\+/g,
@@ -137,64 +136,6 @@ for (const [f, teto] of Object.entries(CATRACA_ALFA)) {
     linhas.push(`${piso}: ${partes.join('; ')}`);
   }
   console.log(`  ok  piso rico, leitura (L*): ${linhas.join(' · ')}`);
-}
-
-// Retoque da cena do Estábulo (arte mais rica, 2026-12-01; arte-embutida.mjs cenaRetocada → tools/retoque-estabulo.js), na
-// imagem de verdade: (a) máscara por material — dentro das caixas "fora" do manifesto (sela, balde, arreio, placas, saco,
-// fardos) e da caixa da poeira dourada (1 px de folga) nenhum pixel muda; nas caixas dos lampiões só entra a luz (nada
-// escurece), o halo não tem buraco e o conjunto dos pixels que tremulam (a rampa do índice 2 para cima) é o mesmo;
-// (b) só pixels que eram madeira ou palha mudam; (c) nenhuma cor fora da mestra e nenhuma cor nova na cena; (d) a cor
-// mais comum sob os cascos do cavalo da vitrine continua a mesma, e em todo o chão à vista (linhas 112 a 135) a palha
-// escurece em no máximo 12% dos pixels, sem trocar a cor que manda sob o cavalo; (e) o retoque fez algo em cada material.
-{
-  const { createRequire } = await import('node:module');
-  const { cenaRetocada } = await import('./arte-embutida.mjs');
-  const LZ = createRequire(import.meta.url)('../src/luz.js');
-  const R64 = new Set([].concat(...Object.values(LZ.RAMPAS)).map((h) => h.replace('#', '')));
-  const ROOT = path.join(DIR, '..', '..');
-  const M = JSON.parse(fs.readFileSync(path.join(DIR, 'animacao.json'), 'utf8')).imagens['telas/estabulo'];
-  const a = decodePng(fs.readFileSync(path.join(DIR, 'telas', 'finais', 'cena-estabulo.png'))), b = cenaRetocada(ROOT, 'estabulo', a);
-  const W = a.width, H = a.height, hx = (im, i) => [0, 1, 2].map((k) => im.rgba[i * 4 + k].toString(16).padStart(2, '0')).join('');
-  const caixas = [...M.retoque.fora, [M.brilho.caixa[0] - 1, M.brilho.caixa[1] - 1, M.brilho.caixa[2] + 1, M.brilho.caixa[3] + 1]];
-  const lamps = M.lampioes.caixas.map((c) => [c[0] - 1, c[1] - 1, c[2] + 1, c[3] + 1]), TREME = M.lampioes.rampa.slice(2);
-  const MAD = ['9e4539', '6e2727', 'b33831', 'cd683d', '7a3045'], PAL = ['fbb954', 'e6904e', 'f79617'];
-  let naMascara = 0, outroMaterial = 0, foraMestra = 0, mudMad = 0, mudPal = 0, tremeMudou = 0, lampEscureceu = 0, lampAcesos = 0, esc = 0, escMeio = 0, nChao = 0, nMeio = 0;
-  const antes = new Set(), depois = new Set(), chao = [{}, {}], chaoTodo = [{}, {}];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, ca = hx(a, i), cb = hx(b, i);
-    antes.add(ca); depois.add(cb);
-    if (!R64.has(cb)) foraMestra++;
-    if (x >= 112 && x <= 144 && y >= 113 && y <= 118) { chao[0][ca] = (chao[0][ca] || 0) + 1; chao[1][cb] = (chao[1][cb] || 0) + 1; }
-    // todo o chão de palha à vista na vitrine (não só as 6 linhas dos cascos): a cor que manda e quanto escureceu
-    if (y >= M.retoque.chao && y < 136) {
-      const meio = x >= 96 && x < 160, dl = LZ.claridade('#' + cb) - LZ.claridade('#' + ca);
-      nChao++; if (dl < -6) esc++;
-      if (meio) { nMeio++; if (dl < -6) escMeio++; chaoTodo[0][ca] = (chaoTodo[0][ca] || 0) + 1; chaoTodo[1][cb] = (chaoTodo[1][cb] || 0) + 1; }
-    }
-    const naLamp = lamps.some((c) => x >= c[0] && y >= c[1] && x < c[2] && y < c[3]);
-    if (naLamp && TREME.includes(ca) !== TREME.includes(cb)) tremeMudou++;
-    if (ca === cb) continue;
-    if (naLamp) { if (LZ.claridade('#' + cb) > LZ.claridade('#' + ca)) lampAcesos++; else lampEscureceu++; }
-    if (caixas.some((c) => x >= c[0] && y >= c[1] && x < c[2] && y < c[3])) naMascara++;
-    if (y < M.retoque.chao - 6 ? !MAD.includes(ca) : y >= M.retoque.chao ? !PAL.includes(ca) : !MAD.includes(ca) && !PAL.includes(ca)) outroMaterial++;
-    if (y < M.retoque.chao) mudMad++; else mudPal++;
-  }
-  const maisComum = (o) => Object.entries(o).sort((p, q) => q[1] - p[1])[0][0], novas = [...depois].filter((c) => !antes.has(c));
-  const erros = [];
-  if (naMascara) erros.push(`${naMascara} pixels mudaram dentro da máscara (objetos pendurados, fardos, poeira dourada)`);
-  if (tremeMudou) erros.push(`${tremeMudou} pixels entraram ou saíram do conjunto que tremula nos lampiões (rampa do índice 2 para cima)`);
-  if (lampEscureceu) erros.push(`${lampEscureceu} pixels escureceram dentro das caixas dos lampiões (ali só entra a luz)`);
-  if (lampAcesos < 150) erros.push(`halo com buraco: só ${lampAcesos} pixels acesos dentro das caixas dos 5 lampiões`);
-  if (esc > nChao * 0.12) erros.push(`a palha escureceu em ${(100 * esc / nChao).toFixed(1)}% do chão à vista (teto 12%)`);
-  if (escMeio > nMeio * 0.12) erros.push(`a palha escureceu em ${(100 * escMeio / nMeio).toFixed(1)}% do chão sob o cavalo da vitrine (teto 12%)`);
-  if (maisComum(chaoTodo[0]) !== maisComum(chaoTodo[1])) erros.push(`a cor que manda no chão sob o cavalo mudou (${maisComum(chaoTodo[0])} → ${maisComum(chaoTodo[1])})`);
-  if (outroMaterial) erros.push(`${outroMaterial} pixels mudados não eram madeira nem palha`);
-  if (foraMestra) erros.push(`${foraMestra} pixels fora da mestra`);
-  if (novas.length) erros.push(`cores novas na cena: ${novas.join(' ')}`);
-  if (maisComum(chao[0]) !== maisComum(chao[1])) erros.push(`a cor do chão sob os cascos mudou (${maisComum(chao[0])} → ${maisComum(chao[1])})`);
-  if (mudMad < 1500 || mudPal < 800) erros.push(`retoque fraco: ${mudMad} pixels de madeira e ${mudPal} de palha`);
-  if (erros.length) { falhas++; console.log(`  FALHA retoque do Estábulo: ${erros.join('; ')}`); }
-  else console.log(`  ok  retoque do Estábulo: ${mudMad} pixels de madeira e ${mudPal} de palha mudados, nenhum dentro da máscara; ${depois.size} cores (antes ${antes.size}), todas da mestra`);
 }
 
 // Ícone do Ouro (arte mais rica, 2026-12-01): o final embutido (assets/arte/icones/moeda-ouro.png) é o mapa de código

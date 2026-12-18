@@ -43,12 +43,14 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   360.
 - **Largura de referência: 256 px de arte** (faixa aceita: 224 a 288). Tudo é desenhado para ler bem nessa largura; um
   aparelho mais largo mostra um pouco mais de pista, não um cavalo maior.
-- **A mesma `s` vale para a tela inteira**: canvas da corrida, cenas (desafio, estábulo), ícones, painéis, texto. Na
+- **A mesma `s` vale para a tela inteira** (salvo as exceções escritas abaixo: a pista, a grade 2× do cenário parado e os
+  tamanhos do pasto): canvas da corrida, cenas (desafio, estábulo), ícones, painéis, texto. Na
   interface HTML, o CSS recebe `--px: calc(s / devicePixelRatio * 1px)` e toda medida de arte é múltiplo de `--px`
   (bordas, cantos, ícones, alturas de botão). O `ui-test` confere em 2, 2,625 e 3 (a densidade 2,625 já mostrou
   emendas em `border-image`; por isso as molduras continuam em peças, não em `border-image`).
 - **Exceção escrita (Grade 2, decisão do Vinicius em 2026-12-06): a pista da corrida tem grade própria.** É o único
-  lugar do jogo com dois tamanhos de pixel na mesma tela, e os dois continuam inteiros e sem suavização.
+  lugar do jogo com dois tamanhos de pixel em movimento na mesma tela (fora o pasto do Estábulo, exceção P1), e os dois
+  continuam inteiros e sem suavização.
   - **Pista** (cavalos, cenário, piso, cercas e os efeitos do mundo: poeira, aura, anel, sombra, chuva, névoa): grade
     `sPista = s − 2`, nunca abaixo de 2 pixels do aparelho por pixel de arte (com `s ≤ 2`, `sPista = s`, e nada muda).
     Motivo: o cavalo do lote 96 (~116 px de arte de largura) é sempre 1:1 na grade de arte, e na grade da interface
@@ -121,6 +123,12 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
 - **Exceção E1 (2026-12-09): ícones de 16 px podem aparecer em 2×** (32 px de arte) nos botões do Estábulo e no
   retrato do NPC do balão de fala, sempre em múltiplo inteiro da grade `s` e sem suavização. Fora desses dois lugares, o ícone continua no
   tamanho nativo.
+- **Exceção P1 (2026-12-16), tamanhos do pasto (spec do pasto §6): os cavalos do pasto do Estábulo têm até quatro
+  tamanhos na mesma cena**, para dar profundidade. Com a grade da interface `k`, em pixels do aparelho por pixel do molde:
+  o da frente `floor(1,5 k)`, até dois no meio `k`, o resto ao fundo em `k − 1` e `k − 2` (nunca abaixo de 1; com `k = 1`
+  numa cena baixa, a frente fica em 1 para as orelhas não chegarem às tábuas da cerca). Todos inteiros e sem suavização;
+  o pé de cada um sai da lei do horizonte (o menor mais alto). O fundo leva um véu de ar (7% e 17% de céu) e o contorno
+  `2e222f` clareado (12% e 36%), como o celeiro e a serra. Cenário, ícones, plaquinhas e tábuas seguem na grade `k`.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -202,8 +210,9 @@ Técnicas aceitas, e o limite de cada uma:
   dos lampiões) escolhe o pixel pela cor do material **e** fica fora das caixas do manifesto (`animacao.json`,
   `retoque.fora`: sela, balde, arreio, placas, fardos). Onde a animação ambiente cicla cores (os lampiões), só entra a
   luz e o conjunto dos pixels que tremulam fica o mesmo. A sombra na palha é rala (1 pixel em 4, no máximo) e só a meio
-  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build
-  (`prototype/tools/retoque-estabulo.js`), fora do jogo.
+  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build,
+  fora do jogo. (A cena do Estábulo saiu do jogo com o pasto, P3 de 2026-12-16, e o retoque dela junto; a regra fica
+  para o próximo retoque de imagem pronta.)
 - **Camada de código com a paleta da região.** A cerquinha e o varal usam só cores da lista de 32 da região
   (`arte-paleta.mjs`); o `arte-check` confere as duas coisas (a lista com até 32, e a camada dentro dela). Objeto do
   plano da pista: sem contorno `2e222f`, borda no tom escuro da madeira (§5).
@@ -361,8 +370,7 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
 - **Cenário: sem contorno.** Separação por valor e cor. Objetos do plano da pista (placas, poste da chegada, cerca)
   podem ter contorno de 1 px no tom mais escuro da sua rampa.
 - **Exceção E1 (2026-12-09): contorno colorido nas construções do cenário, mesmo sendo clicáveis.** Só os prédios
-  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho (o da rampa do próprio material ou do fundo ao lado), em
-  vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
+  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho, em vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
   com `2e222f`; o cenário que não é construção segue sem contorno.
 - **Interface**: contorno externo de 1 px `2e222f` e bisel de 1 px (claro em cima e à esquerda, escuro embaixo e à direita).
 
@@ -376,7 +384,7 @@ A Galmuri deixava as telas com cara de "coisa antiga". Junto veio o tom azul dos
 continua no canvas da corrida** (balões, HUD do céu, placas, contagem), pelo atlas de glifos; a tabela abaixo vale para ele.
 
 **Exceção E1 (2026-12-09):** a fonte fica como na decisão de 23/11 (Nunito + azul), sem mudança; os painéis do
-Rancho e do Estábulo passam a **madeira** (rampa `4c3e24` / `9e4539` / `cd683d` da paleta), em vez do azul dos outros painéis.
+Rancho e do Estábulo passam a **madeira** (a rampa de madeira da paleta, §3), em vez do azul dos outros painéis.
 
 **No canvas da corrida: Galmuri** (Minseo Lee, licença OFL 1.1 sem nome reservado; github.com/quiple/galmuri). Três
 tamanhos da mesma grade e da mesma autora, desenhados pixel a pixel, com Bold de verdade e o português inteiro
@@ -505,12 +513,14 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   360.
 - **Largura de referência: 256 px de arte** (faixa aceita: 224 a 288). Tudo é desenhado para ler bem nessa largura; um
   aparelho mais largo mostra um pouco mais de pista, não um cavalo maior.
-- **A mesma `s` vale para a tela inteira**: canvas da corrida, cenas (desafio, estábulo), ícones, painéis, texto. Na
+- **A mesma `s` vale para a tela inteira** (salvo as exceções escritas abaixo: a pista, a grade 2× do cenário parado e os
+  tamanhos do pasto): canvas da corrida, cenas (desafio, estábulo), ícones, painéis, texto. Na
   interface HTML, o CSS recebe `--px: calc(s / devicePixelRatio * 1px)` e toda medida de arte é múltiplo de `--px`
   (bordas, cantos, ícones, alturas de botão). O `ui-test` confere em 2, 2,625 e 3 (a densidade 2,625 já mostrou
   emendas em `border-image`; por isso as molduras continuam em peças, não em `border-image`).
 - **Exceção escrita (Grade 2, decisão do Vinicius em 2026-12-06): a pista da corrida tem grade própria.** É o único
-  lugar do jogo com dois tamanhos de pixel na mesma tela, e os dois continuam inteiros e sem suavização.
+  lugar do jogo com dois tamanhos de pixel em movimento na mesma tela (fora o pasto do Estábulo, exceção P1), e os dois
+  continuam inteiros e sem suavização.
   - **Pista** (cavalos, cenário, piso, cercas e os efeitos do mundo: poeira, aura, anel, sombra, chuva, névoa): grade
     `sPista = s − 2`, nunca abaixo de 2 pixels do aparelho por pixel de arte (com `s ≤ 2`, `sPista = s`, e nada muda).
     Motivo: o cavalo do lote 96 (~116 px de arte de largura) é sempre 1:1 na grade de arte, e na grade da interface
@@ -583,6 +593,12 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
 - **Exceção E1 (2026-12-09): ícones de 16 px podem aparecer em 2×** (32 px de arte) nos botões do Estábulo e no
   retrato do NPC do balão de fala, sempre em múltiplo inteiro da grade `s` e sem suavização. Fora desses dois lugares, o ícone continua no
   tamanho nativo.
+- **Exceção P1 (2026-12-16), tamanhos do pasto (spec do pasto §6): os cavalos do pasto do Estábulo têm até quatro
+  tamanhos na mesma cena**, para dar profundidade. Com a grade da interface `k`, em pixels do aparelho por pixel do molde:
+  o da frente `floor(1,5 k)`, até dois no meio `k`, o resto ao fundo em `k − 1` e `k − 2` (nunca abaixo de 1; com `k = 1`
+  numa cena baixa, a frente fica em 1 para as orelhas não chegarem às tábuas da cerca). Todos inteiros e sem suavização;
+  o pé de cada um sai da lei do horizonte (o menor mais alto). O fundo leva um véu de ar (7% e 17% de céu) e o contorno
+  `2e222f` clareado (12% e 36%), como o celeiro e a serra. Cenário, ícones, plaquinhas e tábuas seguem na grade `k`.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -664,8 +680,9 @@ Técnicas aceitas, e o limite de cada uma:
   dos lampiões) escolhe o pixel pela cor do material **e** fica fora das caixas do manifesto (`animacao.json`,
   `retoque.fora`: sela, balde, arreio, placas, fardos). Onde a animação ambiente cicla cores (os lampiões), só entra a
   luz e o conjunto dos pixels que tremulam fica o mesmo. A sombra na palha é rala (1 pixel em 4, no máximo) e só a meio
-  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build
-  (`prototype/tools/retoque-estabulo.js`), fora do jogo.
+  caminho entre dois lampiões. Ele só reusa cores que a cena já tem (a contagem de cores não sobe) e roda no build,
+  fora do jogo. (A cena do Estábulo saiu do jogo com o pasto, P3 de 2026-12-16, e o retoque dela junto; a regra fica
+  para o próximo retoque de imagem pronta.)
 - **Camada de código com a paleta da região.** A cerquinha e o varal usam só cores da lista de 32 da região
   (`arte-paleta.mjs`); o `arte-check` confere as duas coisas (a lista com até 32, e a camada dentro dela). Objeto do
   plano da pista: sem contorno `2e222f`, borda no tom escuro da madeira (§5).
@@ -823,8 +840,7 @@ baixo nos quatro", "Calçado alto traseiro", "Calçado alto nos quatro"; não se
 - **Cenário: sem contorno.** Separação por valor e cor. Objetos do plano da pista (placas, poste da chegada, cerca)
   podem ter contorno de 1 px no tom mais escuro da sua rampa.
 - **Exceção E1 (2026-12-09): contorno colorido nas construções do cenário, mesmo sendo clicáveis.** Só os prédios
-  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho (o da rampa do próprio material ou do fundo ao lado), em
-  vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
+  do Rancho e a baia do Estábulo: o contorno de 1 px sai no tom escuro do vizinho, em vez do `2e222f` que a regra acima manda para todo objeto com que se interage. Personagens, cavalos e ícones seguem
   com `2e222f`; o cenário que não é construção segue sem contorno.
 - **Interface**: contorno externo de 1 px `2e222f` e bisel de 1 px (claro em cima e à esquerda, escuro embaixo e à direita).
 
@@ -838,7 +854,7 @@ A Galmuri deixava as telas com cara de "coisa antiga". Junto veio o tom azul dos
 continua no canvas da corrida** (balões, HUD do céu, placas, contagem), pelo atlas de glifos; a tabela abaixo vale para ele.
 
 **Exceção E1 (2026-12-09):** a fonte fica como na decisão de 23/11 (Nunito + azul), sem mudança; os painéis do
-Rancho e do Estábulo passam a **madeira** (rampa `4c3e24` / `9e4539` / `cd683d` da paleta), em vez do azul dos outros painéis.
+Rancho e do Estábulo passam a **madeira** (a rampa de madeira da paleta, §3), em vez do azul dos outros painéis.
 
 **No canvas da corrida: Galmuri** (Minseo Lee, licença OFL 1.1 sem nome reservado; github.com/quiple/galmuri). Três
 tamanhos da mesma grade e da mesma autora, desenhados pixel a pixel, com Bold de verdade e o português inteiro
