@@ -20,11 +20,12 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   contra o teto de 800, run #35).
 
 ## Ramos abertos
-- Nenhum ramo à frente da `main`. Sobram 54 ramos locais já integrados e 25 no GitHub (`origin/claude/*` e
-  outros); apagá-los é decisão do Vinicius. O detalhe do pasto (tarefas 8 a 10, medições) está no registro
+- Faxina em 2026-12-18: só a `main` local; no GitHub ficam `claude/nifty-newton-e8u133` (arte paga, D6) e
+  `claude/salas-economia` (referência). O detalhe do pasto está em
   `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md` e em `decisoes.md`.
-- Fora do git: `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste) estão sem commit. Falta
-  decidir se entram.
+- Em andamento: sessão `testes-rapidos` (ramo `chore/testes-rapidos`): `largada-aquecida` estável, `UI_SO` só
+  regrava os blocos escolhidos e blocos do `ui-test` em paralelo. Sem push nem merge até o Vinicius aprovar.
+- `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste da prévia) commitados em `0b7ac7de`.
 
 ## Próximos passos, em ordem
 1. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
@@ -48,9 +49,6 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
-- Ritmo de testes, propostas ainda não aprovadas:
-  - (3) o `ui-test` regravar só as capturas dos blocos do `UI_SO`;
-  - (4) paralelizar os 12 blocos que hoje rodam em série.
 - Arte paga em espera:
   - as amostras 2, 3 e 4 da arte mais rica (`62dTYeCuAfJ4eL18TPiiHE`; lote mínimo de 44 a 45 gerações, `--teto 60`);
   - a 2c, animações novas dos portes, que leva o pedido do galope com mais esforço.
