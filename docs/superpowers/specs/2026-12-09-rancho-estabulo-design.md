@@ -43,7 +43,8 @@ Estábulo: **E1 baia do print** (escolhido) × E2 baia na grade do cavalo (desca
 2. **Balão "Próximo" do peão** (NPC no canto, com retrato e uma frase curta e um botão), uma sugestão por vez, nesta
    ordem fixa, **só lendo o estado** (não muda regra; só abre a tela que já existe):
    resultado de corrida esperando → baú do treino com prêmio para coletar → recompensa do dia → pontos livres → revanche do líder →
-   "Correr". Quando há páreo aberto, o balão não mostra nada sobre o resultado.
+   "Correr". Quando há páreo aberto, o balão não mostra nada sobre o resultado. *(20/12: a ordem nova, com a sala aberta
+   e a Diária antes do baú, e os selos estão em §4a; D2, D11 e D12 do plano da etapa 2.)*
 3. **Ir correr pelo Rancho:** pela **pista** (o portão) e pela **aba Correr**. O balão só diz "Correr" quando não há
    mais nada a sugerir.
 4. **Alimentar entra; Cuidados não.** Alimentar é um **atalho** para o uso de comida que já existe na Mochila
@@ -78,6 +79,12 @@ Vale o que está aqui quando contradiz §4.2, §9a ou §10. Plano: `docs/superpo
   Rancho não acende estando nela.
 - **Diária:** o cartão abre no lugar do balão, com botões de 44 px; não abre sozinho.
 - **Carinha:** só no cavalo Triste, sem moldura.
+- **Revisão do Fable (20/12, aceita pelo Vinicius: V1 a V4):** no Rancho, o aviso "O relógio zerou…" não aparece quando
+  o balão já diz "Sua corrida terminou!" (o balão é o aviso); o balão é o de fala creme da prévia (retrato por fora,
+  rabicho, "▶" no botão verde de 44 px); no PC com DPR 1 e a cena estreita, 2 cavalos no tamanho cheio em vez de 3
+  menores; a cena não tem camada do céu no tamanho do aparelho (a 1ª tela cabe nos 16 MB do guia). O portão da Pista com
+  a corrida pronta abre a corrida, como a aba Correr; a placa de cada prédio também abre o prédio; com pontos livres o
+  Estábulo mostra só o "+N", sem o "!".
 
 ## 5. Como fica (resumo)
 
@@ -130,13 +137,17 @@ cartão e botões embaixo.
 ## 9a. Respostas do Vinicius à leitura de construtor (9/12)
 
 - **Baú:** o peão avisa "Tem prêmio no baú!" sempre que o baú do treino AFK tiver algo para coletar (o baú não tem
-  limite; não existe "baú cheio").
+  limite; não existe "baú cheio"). *(20/12, D11: depois de visto, o baú dá a vez até o jogo ser aberto de novo; o "!" e
+  o baú aberto e brilhando continuam na cena. D2: a recompensa do dia vem antes do baú no balão.)*
 - **Diária:** a caixa de correio do Rancho abre o **cartão da diária por cima da cena** (pega e fecha); o cartão sai do
   Estábulo. Mesmas regras de hoje (`IT.diariaEstado`).
 - **Miniaturas do Estábulo:** só **mostram** o cavalo na cena; quando ele não é o ativo, o cartão ganha um botão pequeno
   "Tornar ativa" (com as recusas de hoje, `motivoAtivar`); tocar no nome abre a ficha completa.
 
 ## 10. Decisões menores (do autor, 9/12; o Vinicius pode trocar)
+
+*(20/12: os selos e o resultado esperando ficaram como em §4a. D12: o "!" só no prédio para onde o balão aponta, e as
+abas ganham o ponto da pendência delas. Com páreo aberto, o balão diz "Sua sala está aberta" e leva à aba Correr.)*
 
 - **Haras** vira tela `'sub'` (no `SCREEN_KIND`) com Voltar para a origem (Rancho ou Estábulo); a tela do Haras não
   muda.
