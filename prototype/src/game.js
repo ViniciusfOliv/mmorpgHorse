@@ -804,8 +804,8 @@
     item: null, itemMsg: null,
     estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
     pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
-    diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
-    diariaAberta: false,   // o painel da Diária aberto sobre o cartão do Estábulo (a caixa de correio do pasto); fecha ao trocar de tela
+    diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Rancho); fecha ao trocar de tela
+    diariaAberta: false,   // o cartão da Diária aberto sobre a cena do Rancho (a caixa de correio); fecha ao trocar de tela
     vagaConfirma: false,   // o painel "Comprar 1 vaga por P de Ouro?" da placa de vaga do pasto; fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -2349,16 +2349,18 @@
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
-  // o painel da Diária fecha com Esc e com um toque fora dele (e fora da caixa de correio, que fecha no próprio toque)
+  // o cartão da Diária (Rancho) e a confirmação da vaga (Estábulo) fecham com Esc e com um toque fora deles (e fora do botão
+  // que os abriu, que fecha no próprio toque)
   document.addEventListener('keydown', function (e) {
-    if ((e.key !== 'Escape' && e.key !== 'Esc') || ui.screen !== 'estabulo') return;
-    if (ui.diariaAberta) { e.preventDefault(); diariaFecha(); } else if (ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    if (ui.screen === 'rancho' && ui.diariaAberta) { e.preventDefault(); diariaFecha(); }
+    else if (ui.screen === 'estabulo' && ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
   });
   document.addEventListener('click', function (e) {
-    if (ui.screen !== 'estabulo' || !e.target || !e.target.closest) return;
+    if ((ui.screen !== 'estabulo' && ui.screen !== 'rancho') || !e.target || !e.target.closest) return;
     var solto = !e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]');
-    if (ui.diariaAberta && !e.target.closest('#estb-diaria') && !e.target.closest('.estb-correio')) diariaFecha(solto);
-    if (ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
+    if (ui.screen === 'rancho' && ui.diariaAberta && !e.target.closest('#rancho-diaria') && !e.target.closest('.rancho-predio[data-id="diaria"]')) diariaFecha(solto);
+    if (ui.screen === 'estabulo' && ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
   }, true);
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3024,12 +3026,14 @@
   // linhas); o "Ver os 7 dias" e o Resgatar na mesma linha. Depois do resgate, uma linha com o prêmio de amanhã (com o relógio
   // para trás, só "volte amanhã"). A mochila cheia daquele item apaga o botão e o cartão diz por quê. O leitor de tela lê o
   // título, o dia e o prêmio num texto só (o h2).
-  function diariaCartaoHtml() {
+  // fecho: o botão Fechar do cartão do Rancho, na mesma linha dos outros (Rancho A4, Tarefa 8)
+  function diariaCartaoHtml(fecho) {
     var hoje = hojeDia(), e = IT.diariaEstado(state.diaria, hoje), n = GD.DAILY.dias.length;
+    fecho = fecho || '';
     if (!e.pode) {
       var atras = state.diaria.ultimo !== null && hoje < state.diaria.ultimo;
       return '<section class="caixa diaria diaria--linha" aria-label="Recompensa do dia"><p class="diaria-linha" tabindex="-1">' +
-        esc(atras ? 'Recompensa: volte amanhã' : 'Recompensa: amanhã ' + premioTxt(e.amanha)) + '</p></section>';
+        esc(atras ? 'Recompensa: volte amanhã' : 'Recompensa: amanhã ' + premioTxt(e.amanha)) + '</p>' + fecho + '</section>';
     }
     var r = IT.resgatar(state.diaria, hoje, diariaCabe), motivo = r && r.cheia ? diariaCheiaTxt(r.cheia) : '', premio = premioTxt(e.premio);
     return '<section class="caixa diaria diaria--grande" aria-label="Recompensa do dia">' +
@@ -3040,7 +3044,7 @@
         // aria-controls só aponta para a lista quando ela está na tela (aberta)
         '"' + (ui.diariaVer ? ' aria-controls="diaria-dias"' : '') + '>Ver os 7 dias</button>' +
         '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="diaria-resgatar"' + indisponivel(motivo) + '>Resgatar' +
-          '<span class="sr"> ' + esc(premio) + '</span></button></div>' +
+          '<span class="sr"> ' + esc(premio) + '</span></button>' + fecho + '</div>' +
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
@@ -3194,31 +3198,39 @@
         (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbDiariaPainelHtml() + estbVagaPainelHtml(); }
-  // A Diária no pasto (spec do pasto §5.4 e §9a): a caixa de correio na cerca, do lado direito (geo.correio; posta pelo
-  // pastoPoePlaca), sempre na cena, com o selo só quando dá para resgatar (também com a mochila cheia: o painel explica).
-  // O toque abre o painel sobre a área do cartão, com o cartão de sempre (diariaCartaoHtml: o grande com prêmio, a linha de
-  // amanhã sem); depois do Resgatar o painel continua aberto, com a linha de amanhã. Fecha no Fechar, com um toque fora
-  // dele ou com Esc, e o foco volta para a caixa de correio. Fica no [data-vit-info] (o vitTroca o refaz junto)
-  function estbCorreioHtml() {
-    var pode = IT.diariaEstado(state.diaria, hojeDia()).pode;
-    return '<button type="button" class="estb-correio' + (pode ? ' estb-correio--pronta' : '') + '" data-acao="diaria-abrir" aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="estb-diaria"' : '') + '>' +
-      'Diária' + (pode ? '<span class="estb-selo" aria-hidden="true">!</span><span class="sr">, recompensa pronta para resgatar</span>' : '') + '</button>';
-  }
-  function estbDiariaPainelHtml() {
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbVagaPainelHtml(); }
+  // A Diária no Rancho (Rancho A4, Tarefa 8; antes era a caixa de correio do pasto): o toque na caixa de correio do Rancho
+  // abre o cartão sobre a cena, no lugar do balão (L.diaria; o balão some enquanto ele está aberto), com o cartão de sempre
+  // (diariaCartaoHtml: o grande com prêmio, a linha de amanhã sem) e o Fechar na mesma linha; depois do Resgatar o cartão
+  // continua aberto, com a linha de amanhã. Fecha no Fechar, com um toque fora dele ou com Esc, e o foco volta para a caixa
+  // de correio. Não abre sozinho
+  function ranchoDiariaHtml() {
     if (!ui.diariaAberta) return '';
-    return '<section class="estb-painel estb-diaria" id="estb-diaria" role="dialog" aria-label="Recompensa do dia">' + diariaCartaoHtml() +
-      '<button type="button" class="btn estb-diaria-fechar" data-acao="diaria-fechar">Fechar</button></section>';
+    return '<section class="rancho-diaria" id="rancho-diaria" role="dialog" aria-label="Recompensa do dia">' +
+      diariaCartaoHtml('<button type="button" class="btn rancho-diaria-fechar" data-acao="diaria-fechar">Fechar</button>') + '</section>';
   }
-  // fecha sem redesenhar a tela (o toque fora segue para onde foi dado: uma aba, uma ação); foca: o foco volta para a caixa
-  // de correio (no Fechar, no Esc e num toque fora que não caiu num controle)
+  // abre o cartão e põe o foco nele (no Resgatar, ou na linha de amanhã)
+  function diariaAbre() {
+    ui.diariaAberta = true;
+    rerenderKeepScroll();
+    var pD = telaEl.querySelector('#rancho-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"]:not([aria-disabled="true"]), .diaria-linha, [data-acao="diaria-resgatar"]');
+    if (fD) { try { fD.focus({ preventScroll: true }); } catch (e4) { fD.focus(); } }
+  }
+  // fecha e redesenha (o balão volta), com o foco de volta na caixa de correio: no Fechar, no Esc e num toque fora que não
+  // caiu num controle. foca === false (um toque fora num controle): só tira o cartão, sem redesenhar no meio do toque, que
+  // segue para onde foi dado (o controle redesenha, se mudar de tela)
   function diariaFecha(foca) {
     if (!ui.diariaAberta) return;
     ui.diariaAberta = false; ui.diariaVer = false;
-    var p = telaEl.querySelector('#estb-diaria'), c = telaEl.querySelector('.estb-correio');
-    if (p) p.parentNode.removeChild(p);
-    if (c) { c.setAttribute('aria-expanded', 'false'); c.removeAttribute('aria-controls'); }   // o painel saiu: nada a controlar
-    if (foca !== false) focusAction('diaria-abrir');
+    if (ui.screen !== 'rancho') return;
+    if (foca === false) {
+      var pD = telaEl.querySelector('#rancho-diaria'), cD = telaEl.querySelector('.rancho-predio[data-id="diaria"]');
+      if (pD) pD.parentNode.removeChild(pD);
+      if (cD) { cD.setAttribute('aria-expanded', 'false'); cD.removeAttribute('aria-controls'); }   // o cartão saiu: nada a controlar
+      return;
+    }
+    rerenderKeepScroll();
+    focoNoPredio('diaria');
   }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
@@ -3236,7 +3248,7 @@
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBarraHtml() + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBarraHtml() + pastoBotoesHtml() + estbVagaHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">' + esc(estbVerdeTxt()) + '</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
@@ -3344,7 +3356,7 @@
     if (P.id !== id) { render(); return; }
     if (id === 'corrida') { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); }
     else if (id === 'sala' || id === 'correr') go('correr');
-    else if (id === 'diaria') go('estabulo');   // a Diária abre no lugar do balão na Tarefa 8
+    else if (id === 'diaria') diariaAbre();   // o mesmo cartão da caixa de correio
     else if (id === 'bau') afkAbre('rancho');
     else if (id === 'pontos') { var e = ranchoEstado(); ranchoVisto('pontos'); goMontaria(e.pontos.uid, 'status'); }
     else if (id === 'revanche') { ranchoVisto('revanche'); go('expedicao'); }
@@ -3368,7 +3380,8 @@
       var est = ranchoEstadoDe(p[0], e), selos = '';
       if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo' + (p[0] === P.alvo ? ' rancho-selo--esq' : '') + '">+' + nPontos + '</span>';
       if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
-      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '" aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
+      var exp = p[0] === 'diaria' ? ' aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="rancho-diaria"' : '') : '';
+      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '"' + exp + ' aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
     // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
@@ -3382,7 +3395,7 @@
       '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
-      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs + ranchoProximoHtml(P) +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs + (ui.diariaAberta ? ranchoDiariaHtml() : ranchoProximoHtml(P)) +
       (av ? '<div class="rancho-aviso">' + av + '</div>' : '') + '</div>' +
     '</section>';
   }
@@ -3513,6 +3526,21 @@
       st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
       if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
     }
+    var dc = palco && palco.querySelector('.rancho-diaria');
+    if (dc && L.diaria) {
+      // o cartão cresce a partir do lugar (o "Ver os 7 dias" aberto, um prêmio de duas linhas), sem sair do palco: no celular
+      // para cima, da base do balão; no PC (o balão no alto) para baixo
+      var d = L.diaria, alto = !!(L.balao && L.balao.onde === 'alto');
+      dc.style.left = (ox + d.x * css) + 'px'; dc.style.width = (d.w * css) + 'px';
+      if (alto) {
+        dc.style.top = (oy + d.y * css) + 'px'; dc.style.bottom = '';
+        dc.style.maxHeight = Math.max(d.h * css, palco.clientHeight - (oy + d.y * css) - 4) + 'px';
+      } else {
+        dc.style.top = ''; dc.style.bottom = Math.max(0, palco.clientHeight - (oy + (d.y + d.h) * css)) + 'px';
+        dc.style.maxHeight = Math.max(d.h * css, oy + (d.y + d.h) * css - 4) + 'px';
+      }
+      dc.setAttribute('data-onde', alto ? 'alto' : 'baixo');
+    }
     var bx = palco && palco.querySelector('.rancho-prox');
     if (bx && L.balao) {
       var b = L.balao;
@@ -3533,6 +3561,7 @@
   }
   // o toque num prédio: a tela dele (o Haras e o Treino voltam ao Rancho; a Diária abre no lugar do balão, Tarefa 8)
   function ranchoAbre(id) {
+    if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
     if (id === 'pista') go('correr');
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
@@ -4447,8 +4476,8 @@
   // e a plaquinha do nome na estaca (geo.plaquinha), sem sair do palco
   function pastoPoeBotoes(cv, L, css) {
     var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop;
-    // a caixa de correio e a placa de vaga (já postas pelo pastoPoePlaca), em px de CSS a partir do palco e em pixels de arte
-    var obs = palco ? Array.prototype.slice.call(palco.querySelectorAll('.estb-correio, .estb-vaga, .estb-vagas')).map(function (e) {
+    // a placa de vaga (já posta pelo pastoPoePlaca), em px de CSS a partir do palco e em pixels de arte
+    var obs = palco ? Array.prototype.slice.call(palco.querySelectorAll('.estb-vaga, .estb-vagas')).map(function (e) {
       return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight };
     }) : [];
     var alvos = pastoAlvos(L, obs.map(function (o) { return { x: (o.l - ox) / css, y: (o.t - oy) / css, w: (o.r - o.l) / css, h: (o.b - o.t) / css }; }));
@@ -4456,7 +4485,7 @@
       var j = Number(bs[i].getAttribute('data-lugar')), a = alvos[j];
       if (!a) continue;
       var w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), cx = ox + (a.x + a.w / 2) * css, cy = oy + (a.y + a.h / 2) * css;
-      // os 44 px de alvo mínimo podem crescer por cima da caixa de correio ou da placa: o botão sai dela pelo lado mais curto
+      // os 44 px de alvo mínimo podem crescer por cima da placa: o botão sai dela pelo lado mais curto
       for (var q = 0; q < obs.length; q++) {
         var o = obs[q], x0 = cx - w / 2, y0 = cy - h / 2;
         if (!(x0 < o.r && o.l < x0 + w && y0 < o.b && o.t < y0 + h)) continue;
@@ -4475,8 +4504,8 @@
     var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
     pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
     pl.style.top = y + 'px';
-    // a caixa de correio (no poste da cerca do lado direito) e a placa de vaga, de pé sobre a linha da cerca
-    [['.estb-correio', P.geo.correio], ['.estb-vaga, .estb-vagas', P.geo.vaga]].forEach(function (q) {
+    // a placa de vaga, de pé sobre a linha da cerca (a tábua da caixa de correio continua nos lugares: Pasto.placas)
+    [['.estb-vaga, .estb-vagas', P.geo.vaga]].forEach(function (q) {
       var el = palco.querySelector(q[0]);
       if (!el) return;
       var ew = el.offsetWidth;
@@ -9782,14 +9811,14 @@
         motivoVivo(ui.lojaMsg.txt);   // a região viva anuncia (o aviso na linha é só para ver)
         break;
       }
-      // ---- Recompensa diária (cartão do Estábulo): o resgate no padrão do item-comprar e o "Ver os 7 dias" ----
+      // ---- Recompensa diária (o cartão do Rancho): o resgate no padrão do item-comprar e o "Ver os 7 dias" ----
       case 'diaria-resgatar': {
         // nunca confia no botão: sincroniza com outras abas, confere de novo pelo Itens com o dia deste instante, e o Ouro, os
         // itens e a diária vão numa gravação só; um toque recusado só diz o porquê (não grava nada)
-        if (ui.screen !== 'estabulo') break;
+        if (ui.screen !== 'rancho' || !ui.diariaAberta) break;
         var sD = state;
         persist();
-        if (state !== sD) break;      // outra aba gravou depois: adoptExternal já levou ao Estábulo com o save dela
+        if (state !== sD) break;      // outra aba gravou depois: adoptExternal já levou ao Rancho com o save dela
         var hojeD = hojeDia();
         var rD = IT.resgatar(state.diaria, hojeD, diariaCabe);
         if (!rD || rD.cheia) {
@@ -9816,19 +9845,10 @@
         motivoVivo('Você recebeu ' + premioTxt({ ouro: rD.ouro, itens: rD.itens }) + '.');
         break;
       }
-      case 'diaria-abrir':            // a caixa de correio do pasto: abre (ou fecha) o painel da Diária; o foco entra nele
-        if (ui.screen !== 'estabulo') break;
-        if (ui.diariaAberta) { diariaFecha(); break; }
-        vagaFecha(false);
-        ui.diariaAberta = true;
-        rerenderKeepScroll();
-        var pD = telaEl.querySelector('#estb-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"], .diaria-linha');
-        if (fD) { try { fD.focus({ preventScroll: true }); } catch (e4) { fD.focus(); } }
-        break;
       case 'diaria-fechar':
         diariaFecha(); break;
       case 'diaria-ver':
-        if (ui.screen !== 'estabulo') break;
+        if (ui.screen !== 'rancho' || !ui.diariaAberta) break;
         ui.diariaVer = !ui.diariaVer;
         rerenderKeepScroll(); break;   // o foco volta ao botão, agora com o aria-expanded novo
       // ---- Usar os itens (seção "Usar os itens"): nunca confia no botão; cada passo confere de novo com o estado atual ----
@@ -10611,7 +10631,6 @@
       case 'vaga-placa':              // a placa "+ vaga" do pasto: abre a confirmação (o motivo, se apagada, já saiu acima)
         if (ui.screen !== 'estabulo' || precoVaga() == null || vagaMotivo(precoVaga())) { rerenderKeepScroll(); break; }
         if (ui.vagaConfirma) { vagaFecha(); break; }
-        diariaFecha(false);
         ui.vagaConfirma = true;
         rerenderKeepScroll();
         focusAction('expandir');

@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -427,6 +427,18 @@ const esperaNoEstabulo = async (pg, sel) => {
   await pg.waitForSelector('#t-rancho, ' + sel)
   if (await pg.locator('#t-rancho').count()) await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
   await pg.waitForSelector(sel)
+}
+// o Rancho pela aba (Rancho A4); abreDiaria: o cartão da Diária pela caixa de correio do Rancho (Tarefa 8), se ainda não
+// estiver aberto
+const vaiRancho = async (pg) => {
+  if (!(await pg.locator('#t-rancho').count())) await pg.locator('[data-acao="aba"][data-id="rancho"]').click()
+  await pg.waitForSelector('#t-rancho')
+}
+const abreDiaria = async (pg) => {
+  if (await pg.locator('#rancho-diaria').count()) return
+  await vaiRancho(pg)
+  await pg.locator('#tela .rancho-predio[data-id="diaria"]').click()
+  await pg.waitForSelector('#rancho-diaria')
 }
 const vaiEstabulo = async (pg) => {
   await pg.waitForSelector('#t-rancho, #t-estabulo')
@@ -3521,13 +3533,11 @@ try {
       ? { ...PREMIOS_DIARIA[6], estrela: 1, txt: '200 de Ouro, 1 Rédea nova e 1 Estrela de treino' } : PREMIOS_DIARIA[(k - 1) % 7]
     const diariaHelpers = (pg, label) => {
       const h = {}
-      // desde o pasto do Estábulo (plano docs/superpowers/plans/2026-12-15-estabulo-pasto.md, Task 4) o cartão só existe no
-      // painel da Diária, aberto pela caixa de correio da cena: h.abre o abre (se ainda não estiver aberto)
-      h.abre = async () => {
-        if (await pg.locator('#estb-diaria').count()) return
-        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
-        await pg.waitForSelector('#estb-diaria')
-      }
+      // desde o Rancho A4 (Tarefa 8) o cartão só existe sobre a cena do Rancho, aberto pela caixa de correio: h.abre o abre
+      // (se ainda não estiver aberto)
+      h.abre = () => abreDiaria(pg)
+      // a caixa de correio diz ao leitor de tela se há prêmio (os selos são só para os olhos)
+      h.pronta = () => pg.locator('#tela .rancho-predio[data-id="diaria"]').getAttribute('aria-label').then((t) => /Recompensa do dia para pegar/.test(t || ''))
       h.cartao = () => pg.locator('#tela .diaria')
       h.botao = () => pg.locator('#tela [data-acao="diaria-resgatar"]')
       h.ver = () => pg.locator('#tela [data-acao="diaria-ver"]')
@@ -3561,8 +3571,10 @@ try {
         // aria-controls só aponta para um id que existe na tela (a lista dos 7 dias só existe aberta)
         const ctl = await h.ver().evaluateAll((bs) => bs.map((b) => { const id = b.getAttribute('aria-controls'); return id === null || !!document.getElementById(id) }))
         if (ctl.some((x) => !x)) problems.push(`${label} ${tag}: o "Ver os 7 dias" tem aria-controls para um id que não está na tela`)
-        // desde o Rancho A4 o ponto da Diária fica na aba Rancho (o cartão ainda está no Estábulo até a Tarefa 8)
-        if ((await h.pontos()) !== 'rancho') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado só o do Rancho)`)
+        // desde o Rancho A4 o ponto da Diária fica na aba Rancho, menos com o Rancho aberto (onde o cartão está): a caixa de
+        // correio é que diz que há prêmio
+        if ((await h.pontos()) !== '') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado nenhum no Rancho)`)
+        if (!(await h.pronta())) problems.push(`${label} ${tag}: a caixa de correio não diz que há prêmio`)
       }
       // o cartão de uma linha: sem botão, o texto pedido e sem o ponto na aba
       h.linha = async (re, tag) => {
@@ -3572,6 +3584,7 @@ try {
         if ((await h.botao().count()) !== 0 || (await h.ver().count()) !== 0) problems.push(`${label} ${tag}: o cartão de uma linha tem botão`)
         if (!re.test(t)) problems.push(`${label} ${tag}: o cartão diz "${t}" (esperado ${re})`)
         if ((await h.pontos()) !== '') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado nenhum)`)
+        if (await h.pronta()) problems.push(`${label} ${tag}: a caixa de correio diz que há prêmio sem prêmio`)
       }
       // o toque na ação sem o botão na tela (um botão posto à mão): nada muda, nem no state nem no disco
       h.forcado = async (tag) => {
@@ -3722,51 +3735,51 @@ try {
       try {
         await h.preparar()
         const correio = () => pg.evaluate(() => {
-          // aria-controls só com o painel aberto (fechado, o painel não existe; revisão do pasto, item 11)
-          const c = document.querySelector('#tela .vit-palco button.estb-correio[type="button"][data-acao="diaria-abrir"]'), r = c && c.getBoundingClientRect()
-          return c ? { selo: !!c.querySelector('.estb-selo[aria-hidden="true"]'), sr: (c.querySelector('.sr') || {}).textContent || '', txt: c.textContent.replace(/\s+/g, ' ').trim(), exp: c.getAttribute('aria-expanded'), ctl: c.getAttribute('aria-controls'), w: r.width, h: r.height } : null
+          // aria-controls só com o cartão aberto (fechado, o cartão não existe)
+          const c = document.querySelector('#tela .rancho-palco button.rancho-predio[type="button"][data-id="diaria"]'), r = c && c.getBoundingClientRect()
+          return c ? { pronta: /Recompensa do dia para pegar/.test(c.getAttribute('aria-label') || ''), txt: c.textContent.replace(/\s+/g, ' ').trim(), exp: c.getAttribute('aria-expanded'), ctl: c.getAttribute('aria-controls'), w: r.width, h: r.height } : null
         })
         const pode = () => pg.evaluate(() => window.Itens.diariaEstado(window.__galope.state.diaria, window.__galope.hojeDia()).pode)
-        let c = await correio()
-        // 1. a caixa de correio, com o selo porque dá para resgatar (save novo); 44 × 44
-        if (!c || !(await pode()) || !c.selo || c.sr !== ', recompensa pronta para resgatar' || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false' || c.ctl !== null) problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com o selo, 44 × 44, fechada)`)
-        // 5. fechado, nenhum cartão da Diária fora do painel
-        if (await pg.locator('#tela .diaria').count()) problems.push(`${label} 5: com o painel fechado há um cartão .diaria na tela`)
-        // 6. o ponto da aba Rancho segue o pode (desde o Rancho A4; o Estábulo acende só com pontos livres)
+        // 6. fora do Rancho, o ponto da aba Rancho segue o pode (o Estábulo acende só com pontos livres)
         if ((await h.pontos()) !== 'rancho') problems.push(`${label} 6: pontos na barra de abas "${await h.pontos()}" (esperado o do Rancho)`)
-        // 2. o toque abre o painel sobre o cartão, com o cartão grande
-        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
+        await vaiRancho(pg)
+        let c = await correio()
+        // 1. a caixa de correio, dizendo que há prêmio (save novo); 44 × 44
+        if (!c || !(await pode()) || !c.pronta || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false' || c.ctl !== null) problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com prêmio, 44 × 44, fechada)`)
+        // 5. fechado, nenhum cartão da Diária na tela
+        if (await pg.locator('#tela .diaria').count()) problems.push(`${label} 5: com o cartão fechado há um .diaria na tela`)
+        // 2. o toque abre o cartão grande sobre a cena
+        await abreDiaria(pg)
         const pa = await pg.evaluate(() => {
-          const p = document.querySelector('#tela #estb-diaria[role="dialog"]'), k = document.querySelector('#tela .estb-cartao')
+          const p = document.querySelector('#tela .rancho-palco > #rancho-diaria[role="dialog"]'), k = document.querySelector('#tela .rancho-palco')
           if (!p || !k) return null
-          const a = p.getBoundingClientRect(), b = k.getBoundingClientRect()
-          return { cruza: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, alto: a.height, grande: !!p.querySelector('.diaria--grande'), txt: p.textContent.replace(/\s+/g, ' '),
-            exp: document.querySelector('#tela .estb-correio').getAttribute('aria-expanded'), ctl: document.querySelector('#tela .estb-correio').getAttribute('aria-controls'), noInfo: !!p.closest('[data-vit-info]') }
+          const a = p.getBoundingClientRect(), b = k.getBoundingClientRect(), cx = document.querySelector('#tela .rancho-predio[data-id="diaria"]')
+          return { dentro: a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5, alto: a.height, grande: !!p.querySelector('.diaria--grande'), txt: p.textContent.replace(/\s+/g, ' '),
+            exp: cx.getAttribute('aria-expanded'), ctl: cx.getAttribute('aria-controls') }
         })
-        if (!pa || !pa.cruza || !(pa.alto > 0) || !pa.grande || !/1 \/ 7/.test(pa.txt) || !pa.txt.includes('60 de Ouro') || !pa.txt.includes('Ver os 7 dias') || !pa.txt.includes('Resgatar') || pa.exp !== 'true' || pa.ctl !== 'estb-diaria') problems.push(`${label} 2: o painel aberto ${JSON.stringify(pa)} (esperado sobre o cartão, com o cartão grande do dia 1 e a caixa com aria-expanded="true")`)
-        // 3. Resgatar: o painel continua aberto, agora com a linha de amanhã; a caixa perde o selo
+        if (!pa || !pa.dentro || !(pa.alto > 0) || !pa.grande || !/1 \/ 7/.test(pa.txt) || !pa.txt.includes('60 de Ouro') || !pa.txt.includes('Ver os 7 dias') || !pa.txt.includes('Resgatar') || pa.exp !== 'true' || pa.ctl !== 'rancho-diaria') problems.push(`${label} 2: o cartão aberto ${JSON.stringify(pa)} (esperado sobre a cena, grande, dia 1, aria-expanded e aria-controls)`)
+        // 3. Resgatar: o cartão continua aberto, agora com a linha de amanhã; a caixa deixa de dizer que há prêmio
         await h.resgata(1, 'pela caixa de correio')
-        const linha = await pg.evaluate(() => { const l = document.querySelector('#tela #estb-diaria .diaria-linha'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : null })
-        if (!linha || !/^Recompensa: (amanhã .+|volte amanhã)$/.test(linha)) problems.push(`${label} 3: depois do resgate o painel diz ${JSON.stringify(linha)} (esperado aberto, com a linha de amanhã)`)
+        const linha = await pg.evaluate(() => { const l = document.querySelector('#tela #rancho-diaria .diaria-linha'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : null })
+        if (!linha || !/^Recompensa: (amanhã .+|volte amanhã)$/.test(linha)) problems.push(`${label} 3: depois do resgate o cartão diz ${JSON.stringify(linha)} (esperado aberto, com a linha de amanhã)`)
         c = await correio()
-        if (!c || c.selo || c.sr) problems.push(`${label} 1: depois do resgate a caixa de correio ainda tem o selo ${JSON.stringify(c)}`)
+        if (!c || c.pronta) problems.push(`${label} 1: depois do resgate a caixa de correio ainda diz que há prêmio ${JSON.stringify(c)}`)
         if ((await h.pontos()) !== '') problems.push(`${label} 6: depois do resgate, pontos na barra de abas "${await h.pontos()}"`)
         // 4. os três jeitos de fechar; o foco volta para a caixa de correio
         // um ponto da cena sem botão em cima (o canvas mesmo é o que está ali)
         const cena = await pg.evaluate(() => {
-          const cv = document.querySelector('#tela canvas.vit-cena'), r = cv.getBoundingClientRect()
+          const cv = document.querySelector('#tela canvas.rancho-cena'), r = cv.getBoundingClientRect()
           for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) if (document.elementFromPoint(x, y) === cv) return { x, y }
           return null
         })
         for (const [como, fecha] of [
-          ['Fechar', () => pg.locator('#estb-diaria [data-acao="diaria-fechar"]').click()],
+          ['Fechar', () => pg.locator('#rancho-diaria [data-acao="diaria-fechar"]').click()],
           ['Esc', () => pg.keyboard.press('Escape')],
           ['toque na cena', () => pg.mouse.click(cena.x, cena.y)]]) {
-          if (!(await pg.locator('#estb-diaria').count())) { await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click() }
+          await abreDiaria(pg)
           await fecha()
-          const r = await pg.evaluate(() => ({ aberto: !!document.querySelector('#estb-diaria'), foco: !!(document.activeElement && document.activeElement.classList.contains('estb-correio')),
-            exp: (document.querySelector('#tela .estb-correio') || {}).getAttribute && document.querySelector('#tela .estb-correio').getAttribute('aria-expanded') }))
-          if (r.aberto || !r.foco || r.exp !== 'false') problems.push(`${label} 4: ${como}: ${JSON.stringify(r)} (esperado fechado e o foco na caixa de correio)`)
+          const r = await pg.evaluate(() => { const cx = document.querySelector('#tela .rancho-predio[data-id="diaria"]'); return { aberto: !!document.querySelector('#rancho-diaria'), foco: document.activeElement === cx, exp: cx && cx.getAttribute('aria-expanded'), balao: !!document.querySelector('#tela .rancho-prox') } })
+          if (r.aberto || !r.foco || r.exp !== 'false' || !r.balao) problems.push(`${label} 4: ${como}: ${JSON.stringify(r)} (esperado fechado, o foco na caixa de correio e o balão de volta)`)
         }
         await checkOverflow(pg, label)
       } catch (e) {
@@ -3785,7 +3798,8 @@ try {
       try {
         await h.preparar()
         const k = o.diaria.prox + 1
-        if (!(await pg.locator('#tela .estb-correio .estb-selo').count())) problems.push(`${label}: com a mochila cheia a caixa de correio ficou sem o selo (o painel é que explica)`)
+        await vaiRancho(pg)
+        if (!(await h.pronta())) problems.push(`${label}: com a mochila cheia a caixa de correio deixou de dizer que há prêmio (o cartão é que explica)`)
         await h.grande(k, PREMIOS_DIARIA[k - 1].txt, 'no teto')
         if (!(await indisp(h.botao()))) problems.push(`${label}: o botão Resgatar não está apagado (aria-disabled)`)
         const m = (await h.botao().getAttribute('data-motivo')) || ''
@@ -3876,8 +3890,7 @@ try {
       const label = 'itens-diaria-forcado'
       const pg = await newPage(browser, VP, label, { ...saveT4({ diaria: { prox: 2, ciclos: 0, ultimo: null } }), forcedColors: 'active' })
       try {
-        await vaiEstabulo(pg)
-        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
+        await abreDiaria(pg)
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         const fc = await pg.evaluate(() => {
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
@@ -3909,8 +3922,7 @@ try {
         if (!r.n || r.anim || r.css.length) problems.push(`[${label}] ${tag}: algo se move no cartão ${JSON.stringify(r)}`)
       }
       try {
-        await vaiEstabulo(pg)
-        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
+        await abreDiaria(pg)
         await parado('cartão grande')
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         await parado('7 dias abertos')
@@ -4091,10 +4103,10 @@ try {
         await visibilidade(pg, 'hidden')
         await pg.clock.setSystemTime(new Date('2026-11-18T00:01:00-03:00'))
         await visibilidade(pg, 'visible')
-        await pg.waitForFunction(() => !!document.querySelector('#tela .diaria--grande') || !!document.querySelector('#tela .estb-correio .estb-selo'), null, { timeout: 3000 }).catch(() => problems.push(`${label}: ao voltar à aba no dia seguinte, a caixa de correio não ganhou o selo (nem o cartão voltou a ser grande)`))
+        await pg.waitForFunction(() => !!document.querySelector('#tela .diaria--grande') || /para pegar/.test((document.querySelector('#tela .rancho-predio[data-id="diaria"]') || { getAttribute: () => '' }).getAttribute('aria-label') || ''), null, { timeout: 3000 }).catch(() => problems.push(`${label}: ao voltar à aba no dia seguinte, a caixa de correio não ganhou o selo (nem o cartão voltou a ser grande)`))
         await h.grande(2, '1 Torrão de açúcar', 'ao voltar à aba no dia seguinte')
         const onde = await pg.evaluate(() => ({ mesma: window.__semRecarregar === true, tela: window.__galope.ui.screen }))
-        if (!onde.mesma || onde.tela !== 'estabulo') problems.push(`${label}: a volta à aba recarregou ou navegou ${JSON.stringify(onde)}`)
+        if (!onde.mesma || onde.tela !== 'rancho') problems.push(`${label}: a volta à aba recarregou ou navegou ${JSON.stringify(onde)}`)
         if (!(await vivoTem(pg, /Virou o dia/))) problems.push(`${label}: a região viva não diz que o dia virou`)
         await h.resgata(2, 'o resgate do dia novo')
       } catch (e) {
@@ -11730,25 +11742,25 @@ try {
       for (const [dia, diaria, k] of DIAS) {
         const tag = `${n} cavalos, ${dia}`
         const p = await newPage(browser, { width: 360, height: 780 }, `${label}-${n}`, comSave(diaria ? v7(save, diaria) : save))
-        const mede = () => p.evaluate(() => { const c = document.querySelector('#tela #estb-diaria .diaria'), v = document.querySelector('#tela .estb-verde'), ab = document.querySelector('.app-abas'); return { doc: document.documentElement.scrollHeight,
-          verde: v ? Math.round(v.getBoundingClientRect().bottom + scrollY) : Infinity, abas: ab ? Math.round(ab.getBoundingClientRect().top) : innerHeight,
-          cartao: c ? c.getBoundingClientRect().height : null, txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', fora: document.querySelectorAll('#tela .diaria').length - document.querySelectorAll('#tela #estb-diaria .diaria').length,
-          grande: !!document.querySelector('#tela #estb-diaria .diaria--grande'), linha: !!document.querySelector('#tela #estb-diaria .diaria--linha') } })
+        const mede = () => p.evaluate(() => { const c = document.querySelector('#tela #rancho-diaria .diaria'), v = document.querySelector('#tela canvas[data-rancho]'), ab = document.querySelector('.app-abas'); return { doc: document.documentElement.scrollHeight,
+          verde: v ? Math.round(v.getBoundingClientRect().top + scrollY) : Infinity, abas: ab ? Math.round(ab.getBoundingClientRect().top) : innerHeight,
+          cartao: c ? c.getBoundingClientRect().height : null, txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', fora: document.querySelectorAll('#tela .diaria').length - document.querySelectorAll('#tela #rancho-diaria .diaria').length,
+          grande: !!document.querySelector('#tela #rancho-diaria .diaria--grande'), linha: !!document.querySelector('#tela #rancho-diaria .diaria--linha') } })
         const par = (h) => h != null && Math.abs(h - 2 * Math.round(h / 2)) < 0.01
         try {
-          await esperaNoEstabulo(p, '#tela canvas[data-vitrine][data-pasto]')
+          await vaiRancho(p)
           const z = await mede()
-          if (z.fora || z.cartao !== null) problems.push(`${label} ${tag}: com o painel fechado há cartão da Diária na tela (${z.fora} fora do painel)`)
-          await vaiEstabulo(p); await p.locator('#tela .estb-correio').click()
+          if (z.fora || z.cartao !== null) problems.push(`${label} ${tag}: com o cartão fechado há cartão da Diária na tela (${z.fora} fora do cartão)`)
+          await abreDiaria(p)
           const a = await mede()
           if (!a.grande || !a.txt.includes(`${k} / 7`)) problems.push(`${label} ${tag}: o painel não abriu com o cartão grande do dia ${k}: "${a.txt}"`)
           if (dia.includes('4º') && !a.txt.includes('Estrela de treino')) problems.push(`${label} ${tag}: o cartão do 28º resgate não mostra a Estrela: "${a.txt}"`)
-          if (a.verde > a.abas || a.doc !== z.doc) problems.push(`${label} ${tag}: com o painel aberto a página tem ${a.doc}px (fechado ${z.doc}) e o verde acaba em ${a.verde} (a barra de abas em ${a.abas}; esperado a mesma altura e o verde acima da barra)`)
+          if (a.verde !== z.verde || a.doc !== z.doc) problems.push(`${label} ${tag}: com o cartão aberto a página tem ${a.doc}px (fechado ${z.doc}) e a cena começa em ${a.verde} (fechado ${z.verde}; esperado nada empurrado)`)
           if (!par(a.cartao)) problems.push(`${label} ${tag}: o cartão grande tem ${a.cartao}px (altura ímpar, fora da grade de 2 px)`)
           await p.locator('#tela [data-acao="diaria-resgatar"]').click()
           const b = await mede()
-          if (!b.linha) problems.push(`${label} ${tag}: depois do resgate, sem o cartão de uma linha no painel`)
-          if (b.verde > b.abas || b.doc !== z.doc) problems.push(`${label} ${tag}: depois do resgate a página tem ${b.doc}px (fechado ${z.doc}) e o verde acaba em ${b.verde} (a barra de abas em ${b.abas}; esperado a mesma altura e o verde acima da barra)`)
+          if (!b.linha) problems.push(`${label} ${tag}: depois do resgate, sem o cartão de uma linha`)
+          if (b.verde !== z.verde || b.doc !== z.doc) problems.push(`${label} ${tag}: depois do resgate a página tem ${b.doc}px (fechado ${z.doc}) e a cena começa em ${b.verde} (fechado ${z.verde}; esperado nada empurrado)`)
           if (!par(b.cartao)) problems.push(`${label} ${tag}: o cartão de uma linha tem ${b.cartao}px (altura ímpar, fora da grade de 2 px)`)
           notes[`${label} ${tag}`] = { fechado: z.doc, comPremio: { doc: a.doc, cartao: a.cartao }, resgatada: { doc: b.doc, cartao: b.cartao } }
         } catch (e) {
@@ -14490,10 +14502,8 @@ try {
         await pg.locator('#tela .estb-vaga').click(); await pg.keyboard.press('Escape')
         v = await placa(pg)
         if (v.painel !== null || v.foco !== 'vaga') problems.push(`${tv} Esc: ${JSON.stringify({ painel: v.painel, foco: v.foco })} (esperado fechado e o foco na placa)`)
-        // a Diária e a vaga não ficam abertas juntas
-        await pg.locator('#tela .estb-vaga').click(); await pg.locator('#tela .estb-correio').click()
-        if ((await pg.locator('#estb-vaga-painel').count()) || !(await pg.locator('#estb-diaria').count())) problems.push(`${tv}: abrir a Diária com a confirmação aberta deixou os dois painéis (ou nenhum)`)
-        await pg.keyboard.press('Escape')
+        // (a Diária e a vaga não ficam abertas juntas: desde o Rancho A4 a Diária mora no Rancho)
+        if (await pg.locator('#tela .rancho-diaria, #tela [data-acao="diaria-resgatar"]').count()) problems.push(`${tv}: há cartão da Diária no Estábulo`)
         // 4. Comprar: cobra o preço, grava e a placa passa para a próxima
         await pg.locator('#tela .estb-vaga').click(); await pg.locator('#estb-vaga-painel [data-acao="expandir"]').click()
         v = await placa(pg)
@@ -15530,7 +15540,7 @@ try {
     // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
     // (o pasto, Task 6: sai o letreiro; entram a caixa de correio, a placa de vaga e a plaquinha N/S — esta só com o estábulo
     // no máximo pelo Ouro: os casos que não a têm não a cobram)
-    const CONTRASTE_SEL = ['.estb-plaquinha', '.estb-correio', '.estb-vaga', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
+    const CONTRASTE_SEL = ['.estb-plaquinha', '.estb-vaga', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
     const CONTRASTE_TALVEZ = ['.estb-vagas']
     const contraste = (p, sels) => p.evaluate((sels) => {
       const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
@@ -15871,7 +15881,7 @@ try {
         const a = await tela1(pg)
         const q = await pg.evaluate(() => {
           const r = (s) => { const e = document.querySelector('#tela ' + s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }
-          return { palco: r('.vit-palco'), cartao: r('.estb-cartao'), acoes: r('.estb-acoes'), verde: r('.estb-verde'), correio: r('.estb-correio'), vaga: r('.estb-vaga') || r('.estb-vagas'), placa: r('.estb-plaquinha') }
+          return { palco: r('.vit-palco'), cartao: r('.estb-cartao'), acoes: r('.estb-acoes'), verde: r('.estb-verde'), vaga: r('.estb-vaga') || r('.estb-vagas'), placa: r('.estb-plaquinha') }
         })
         if (!/^\d+x240 /.test(a.arte)) problems.push(`${t}: a cena saiu ${a.arte} (esperado 240 de altura, o mínimo)`)
         if (!(a.docH > a.winH)) problems.push(`${t}: a página não rola (${a.docH} px numa janela de ${a.winH})`)
@@ -15879,7 +15889,7 @@ try {
         const bs = a.botoes
         for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (cobre(bs[i], bs[j])) problems.push(`${t}: ${bs[i].q}[${bs[i].acao}] e ${bs[j].q}[${bs[j].acao}] se cobrem`)
         if (!(q.cartao.t >= a.cena.b - 0.5 && q.acoes.t >= q.cartao.b && q.verde.t >= q.acoes.b)) problems.push(`${t}: cena, cartão, ações e verde fora de ordem ou sobrepostos: ${JSON.stringify({ cena: a.cena, cartao: q.cartao, acoes: q.acoes, verde: q.verde })}`)
-        for (const [n, x] of [['a caixa de correio', q.correio], ['a placa de vaga', q.vaga], ['a plaquinha', q.placa]]) if (!x || x.l < q.palco.l || x.r > q.palco.r || x.t < q.palco.t || x.b > q.palco.b) problems.push(`${t}: ${n} ${JSON.stringify(x)} cortado pela cena ${JSON.stringify(q.palco)}`)
+        for (const [n, x] of [['a placa de vaga', q.vaga], ['a plaquinha', q.placa]]) if (!x || x.l < q.palco.l || x.r > q.palco.r || x.t < q.palco.t || x.b > q.palco.b) problems.push(`${t}: ${n} ${JSON.stringify(x)} cortado pela cena ${JSON.stringify(q.palco)}`)
         for (const b of bs) if (b.l < -0.5 || b.r > 360.5) problems.push(`${t}: ${b.q}[${b.acao}] passa da largura da tela (${b.l.toFixed(1)} a ${b.r.toFixed(1)})`)
         await checkOverflow(pg, t)
         await foto(pg, 'estabulo-metas-360x640-2.png')
@@ -16559,6 +16569,98 @@ try {
     async function balaoPontos(p) { return p.evaluate(() => [...document.querySelectorAll('.app-abas .app-aba--ponto')].map((a) => a.getAttribute('data-id'))) }
   }
 
+  // ---------------- Rancho A4: a Diária no Rancho (plano 2026-12-20-rancho-a4, Tarefa 8) ----------------
+  // As conferências 1 a 5 (a caixa de correio, abrir, Resgatar, a mochila cheia e os três jeitos de fechar) moram no
+  // itens-diaria-correio e no itens-diaria-cheia (bloco itens), reescritos para o caminho novo. Aqui: o cartão não empurra
+  // nada e o balão some e volta; os botões do cartão (44 px, sem cruzar o texto do prêmio) nos dois estados e nas duas
+  // larguras; o Estábulo sem caixa de correio; o balão "Recompensa do dia!" abre o mesmo cartão; o dia que vira com o cartão
+  // aberto; o Resgatar recusado fora do cartão.
+  if (quer('rancho-diaria')) {
+    const label = 'rancho-diaria'
+    const SAVE_D = Object.assign({}, SAVE_3A, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null }, itemCounter: 0, diaria: { prox: 0, ciclos: 0, ultimo: null } })
+    const cartao = (p) => p.evaluate(() => {
+      const r = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height } }
+      const c = document.querySelector('#tela #rancho-diaria'), cv = document.querySelector('#tela canvas[data-rancho]')
+      const bts = c ? [...c.querySelectorAll('button')].map((b) => ({ txt: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 14), ...r(b) })) : []
+      const texto = c && (c.querySelector('.diaria-premio') || c.querySelector('.diaria-linha'))
+      return { aberto: !!c, caixa: r(c), bts, texto: r(texto), cena: r(cv), cenaY: cv.getBoundingClientRect().top + scrollY, doc: document.documentElement.scrollHeight, balao: !!document.querySelector('#tela .rancho-prox') }
+    })
+    const cruza = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5
+    for (const [vp, d] of [[{ width: 360, height: 780 }, 2], [{ width: 1280, height: 800 }, 1]]) {
+      const t = `${label} ${vp.width}x${vp.height}`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, ...comSave(SAVE_D) })
+      try {
+        await vaiRancho(pg)
+        const z = await cartao(pg)
+        if (z.aberto) problems.push(`${t}: o cartão da Diária abriu sozinho`)
+        if (!z.balao) problems.push(`${t}: sem o balão com o cartão fechado`)
+        // 8. o balão diz a Diária e o botão Abrir abre o mesmo cartão
+        const P = await pg.evaluate(() => window.__galope.rancho().p)
+        if (P.id !== 'diaria') problems.push(`${t}: o balão diz ${P.id} (esperado diaria)`)
+        await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+        await pg.waitForSelector('#rancho-diaria')
+        // 6. não empurra nada; o balão some; o cartão fora das 20 palavras (só o que já havia, mais o texto do próprio cartão)
+        const a = await cartao(pg)
+        if (a.doc !== z.doc || Math.abs(a.cenaY - z.cenaY) > 0.5 || Math.abs(a.cena.h - z.cena.h) > 0.5) problems.push(`${t}: abrir o cartão mexeu na página ${JSON.stringify({ doc: [z.doc, a.doc], cena: [z.cena, a.cena] })}`)
+        if (a.balao) problems.push(`${t}: o balão continua com o cartão aberto`)
+        if (a.caixa.r > vp.width + 0.5 || a.caixa.l < -0.5 || a.caixa.t < -0.5) problems.push(`${t}: o cartão passa da janela ${JSON.stringify(a.caixa)}`)
+        const confereBotoes = (q, tag) => {
+          const nomes = q.bts.map((b) => b.txt).join('|')
+          if (q.bts.length < 1) problems.push(`${t} ${tag}: o cartão sem botões`)
+          for (const b of q.bts) {
+            if (b.w < 44 - 0.01 || b.h < 44 - 0.01) problems.push(`${t} ${tag}: o botão "${b.txt}" tem ${b.w.toFixed(1)} × ${b.h.toFixed(1)}`)
+            if (q.texto && cruza(b, q.texto)) problems.push(`${t} ${tag}: o botão "${b.txt}" cruza o texto do prêmio`)
+          }
+          for (let i = 0; i < q.bts.length; i++) for (let j = i + 1; j < q.bts.length; j++) if (cruza(q.bts[i], q.bts[j])) problems.push(`${t} ${tag}: "${q.bts[i].txt}" e "${q.bts[j].txt}" se cruzam`)
+          return nomes
+        }
+        const n1 = confereBotoes(a, 'com prêmio')
+        // os três botões numa linha só
+        if (a.bts.length !== 3 || Math.max(...a.bts.map((b) => b.t)) - Math.min(...a.bts.map((b) => b.t)) > 8) problems.push(`${t}: com prêmio, os botões ${n1} não estão numa linha só ${JSON.stringify(a.bts.map((b) => [b.txt, b.t]))}`)
+        // os 7 dias abertos: cabe na tela, sem rolar a página
+        await pg.locator('#rancho-diaria [data-acao="diaria-ver"]').click()
+        const v = await cartao(pg)
+        if (v.doc !== z.doc || v.caixa.t < -0.5) problems.push(`${t}: com os 7 dias abertos o cartão ${JSON.stringify(v.caixa)} (a página ${v.doc}, antes ${z.doc})`)
+        await checkOverflow(pg, `${t} 7 dias`)
+        await pg.locator('#rancho-diaria [data-acao="diaria-ver"]').click()
+        // o Resgatar: o mesmo prêmio de sempre (dia 1: 60 de Ouro); o cartão de uma linha continua aberto, com o Fechar
+        const g0 = await pg.evaluate(() => window.__galope.state.gold)
+        await pg.locator('#rancho-diaria [data-acao="diaria-resgatar"]').click()
+        const b = await cartao(pg)
+        const g1 = await pg.evaluate(() => window.__galope.state.gold)
+        if (g1 !== g0 + 60) problems.push(`${t}: o Resgatar deu ${g1 - g0} de Ouro (esperado 60)`)
+        if (!b.aberto || b.bts.length !== 1) problems.push(`${t}: depois do resgate o cartão ${JSON.stringify({ aberto: b.aberto, bts: b.bts.map((x) => x.txt) })} (esperado aberto, com o Fechar)`)
+        confereBotoes(b, 'sem prêmio')
+        if (b.doc !== z.doc) problems.push(`${t}: o cartão de uma linha mudou a altura da página (${b.doc}, antes ${z.doc})`)
+        // 9. o dia vira com o cartão aberto: o próximo desenho mostra o prêmio novo (dia 2: 1 Torrão de açúcar)
+        // (o dia "vira": a tela foi desenhada ontem e a Diária foi pega ontem; o próximo toque redesenha e não vale)
+        await pg.evaluate(() => { const g = window.__galope; g.state.diaria.ultimo -= 1; g.ui.diaTela -= 1 })
+        await pg.locator('#rancho-diaria [data-acao="diaria-fechar"]').click()
+        if (!(await pg.locator('#rancho-diaria').count())) problems.push(`${t}: o toque do dia virado fechou o cartão (esperado só redesenhar)`)
+        const tx = (await pg.locator('#rancho-diaria').textContent()).replace(/\s+/g, ' ')
+        if (!/2 \/ 7/.test(tx) || !/1 Torrão de açúcar/.test(tx)) problems.push(`${t}: no dia seguinte o cartão diz "${tx}" (esperado o dia 2)`)
+        // o Resgatar fora do cartão (um botão posto à mão com o cartão fechado): nada muda
+        await pg.keyboard.press('Escape')
+        const s1 = await pg.evaluate(() => JSON.stringify(window.__galope.state))
+        await pg.evaluate(() => { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('data-acao', 'diaria-resgatar'); document.querySelector('#tela .tela').appendChild(x); x.click() })
+        await sleep(100)
+        if ((await pg.evaluate(() => JSON.stringify(window.__galope.state))) !== s1) problems.push(`${t}: o Resgatar com o cartão fechado mudou o save`)
+        if (!(await cartao(pg)).balao) problems.push(`${t}: o balão não voltou depois de fechar o cartão`)
+        // 7. o Estábulo: sem caixa de correio nem cartão da Diária
+        await vaiEstabulo(pg)
+        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        const est = await pg.evaluate(() => ({ correio: document.querySelectorAll('#tela .estb-correio, #tela [data-acao="diaria-abrir"]').length, cartao: document.querySelectorAll('#tela .diaria, #tela #rancho-diaria').length }))
+        if (est.correio || est.cartao) problems.push(`${t}: o Estábulo ainda tem a Diária ${JSON.stringify(est)}`)
+        await checkOverflow(pg, t)
+        await pg.screenshot({ path: join(SHOTS, `${label}-${vp.width}.png`) })
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+  }
+
   if (quer('estabulo-barra')) {
     const label = 'estabulo-barra'
     const ler = (pg) => pg.evaluate(() => {
@@ -16567,7 +16669,7 @@ try {
       const arte = (r) => ({ x: (r.left - c.left) / css, y: (r.top - c.top) / css, w: r.width / css, h: r.height / css })
       const cr = (a, q) => a.x < q.x + q.w - 0.01 && q.x < a.x + a.w - 0.01 && a.y < q.y + q.h - 0.01 && q.y < a.y + a.h - 0.01
       const B = ul && arte(ul.getBoundingClientRect())
-      const placas = [...document.querySelectorAll('#tela .estb-correio, #tela .estb-vaga, #tela .estb-vagas, #tela [data-vit-nome]')]
+      const placas = [...document.querySelectorAll('#tela .estb-vaga, #tela .estb-vagas, #tela [data-vit-nome]')]
       return {
         ul: !!ul, rotulo: ul && ul.getAttribute('aria-label'), ids: fs.map((f) => f.getAttribute('data-id')), mounts: st.mounts.map((m) => m.uid), frente: cv.getAttribute('data-uid'),
         atual: fs.filter((f) => f.getAttribute('aria-current') === 'true').map((f) => f.getAttribute('data-id')), ativa: fs.filter((f) => f.hasAttribute('data-ativa')).map((f) => f.getAttribute('data-id')),
@@ -18433,12 +18535,10 @@ try {
         s.gold = 1500
         s.mochila = { torrao: 3, estrela: 1, cupom: 0, manual: 1 }
       })
-      await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      // o pasto (2026-12-16): a Diária abre no painel da caixa de correio, sobre o cartão (a captura mostra o painel aberto)
-      await esperaNoEstabulo(it, '#tela canvas[data-vitrine][data-pasto]')
-      await vaiEstabulo(it); await it.locator('#tela .estb-correio').click()
-      await it.waitForSelector('#tela #estb-diaria .diaria--grande')
-      if (!/4 \/ 7/.test((await it.locator('#tela #estb-diaria .diaria-num').textContent()) || '')) problems.push('itens-capturas: o cartão da diária não mostra o 4º dia')
+      // o Rancho A4 (Tarefa 8): a Diária abre sobre a cena do Rancho, pela caixa de correio (a captura mostra o cartão aberto)
+      await abreDiaria(it)
+      await it.waitForSelector('#tela #rancho-diaria .diaria--grande')
+      if (!/4 \/ 7/.test((await it.locator('#tela #rancho-diaria .diaria-num').textContent()) || '')) problems.push('itens-capturas: o cartão da diária não mostra o 4º dia')
       await it.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
       await checkOverflow(it, 'itens-capturas-estabulo')
       await it.screenshot({ path: join(SHOTS, 'final-22-diaria.png') })
