@@ -1,6 +1,7 @@
 // Teste de interface em paralelo: um processo `node ui-test.mjs` por bloco (UI_SO=<nome>), sem dependências.
 //   node tools/ui-test-paralelo.mjs              (é o que o scripts/check.sh roda na etapa 8/8)
-//   UI_JOBS=2 node tools/ui-test-paralelo.mjs    -> 2 processos ao mesmo tempo (padrão: 4)
+//   UI_JOBS=2 node tools/ui-test-paralelo.mjs    -> 2 processos ao mesmo tempo (padrão: metade das CPUs lógicas, de 1 a 8;
+//                                                   6 numa máquina de 12; o CI fixa UI_JOBS=4 no check.yml)
 // Os blocos saem de `node ui-test.mjs --blocos` (a lista BLOCOS do ui-test.mjs): roda cada um exatamente uma vez.
 // Fase 1: os blocos comuns, numa fila com UI_JOBS trabalhadores, os mais demorados primeiro (DURACOES abaixo; bloco que
 // não está lá entra como demorado). Fase 2: os blocos sensíveis a tempo (EM_SERIE), um por vez, sem concorrência.
@@ -10,7 +11,8 @@
 // O jeito antigo (num processo só, regravando as capturas oficiais) continua: node tools/ui-test.mjs, sem UI_SO.
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { existsSync } from 'node:fs'
+import { tmpdir, availableParallelism, cpus } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,6 +23,7 @@ const OFICIAL = resolve(AQUI, '..', 'screens')
 // Blocos com asserção sobre tempo real medido (performance.now(), o relógio do quadro ou um intervalo de timer): com
 // outros processos disputando a CPU, eles podem falhar sem o jogo ter piorado. Rodam na fase 2, sozinhos.
 const EM_SERIE = {
+  'largada-engasgo': 'a maior tarefa da página do toque em "Largar!" até 1,5 s depois, em tempo de CPU (trace), mediana de 3 largadas; a medida já não sofre com a carga (normal 76 ms, com a CPU toda ocupada 85), mas o bloco é curto (~20 s) e fica sozinho por garantia',
   corrida: 'a lista da faixa de ordem 300 ms parada (limite de 15 s), reescritas com >= 240 ms de intervalo e atraso <= 320 ms (performance.now()), >= 10 escritas da linha dos vizinhos (timer de 500 ms) e a faixa do lugar 2,4–2,7 s reais na tela',
   'corrida-8': 'a lista da faixa de ordem 300 ms parada (performance.now(), limite de 15 s) e a próxima escrita da linha dos vizinhos',
   'corrida-faixa-lugar': 'a faixa do lugar 2,4–2,7 s reais na tela (relógio do quadro, s.tReal)',
@@ -55,7 +58,8 @@ const lista = execFileSync(process.execPath, [UI, '--blocos'], { encoding: 'utf8
 if (!lista.length) { console.log('PROBLEMAS:\nui-test.mjs --blocos não devolveu nenhum bloco'); process.exit(1) }
 const foraDaLista = Object.keys(EM_SERIE).filter((n) => !lista.includes(n))
 if (foraDaLista.length) { console.log('PROBLEMAS:\nEM_SERIE com bloco que não existe no ui-test.mjs: ' + foraDaLista.join(', ')); process.exit(1) }
-const JOBS = Math.max(1, Math.floor(Number(process.env.UI_JOBS) || 4))
+const CPUS = typeof availableParallelism === 'function' ? availableParallelism() : cpus().length
+const JOBS = Math.max(1, Math.floor(Number(process.env.UI_JOBS) || Math.min(8, Math.floor(CPUS / 2)) || 1))
 
 const pastaPropria = !process.env.SHOTS_DIR
 const SHOTS = process.env.SHOTS_DIR || await mkdtemp(join(tmpdir(), 'ui-paralelo-'))
@@ -98,6 +102,16 @@ console.log(`fase 1: ${fila.length} blocos, ${JOBS} por vez`)
 await Promise.all(Array.from({ length: Math.min(JOBS, fila.length) }, async () => {
   while (fila.length) await rodaBloco(fila.shift())
 }))
+// UI_FASE2_ESPERA=<arquivo>: a fase 2 (a que mede tempo) só começa quando o arquivo existir. O check.sh roda as etapas
+// 2 a 7 (só Node) durante a fase 1 e cria o arquivo quando elas acabam: a fase 2 roda com a máquina livre.
+if (process.env.UI_FASE2_ESPERA) {
+  const tE = Date.now()
+  while (!existsSync(process.env.UI_FASE2_ESPERA)) {
+    if (Date.now() - tE > 30 * 60e3) { console.log('PROBLEMAS:\nUI_FASE2_ESPERA: o arquivo não apareceu em 30 min: ' + process.env.UI_FASE2_ESPERA); encerra(); process.exit(1) }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  console.log(`fase 2 esperou ${fmt(seg(Date.now() - tE))} pelas outras etapas do check.sh`)
+}
 const T1 = Date.now()
 console.log(`fase 2 (em série, sensíveis a tempo): ${serie.length} blocos`)
 for (const n of serie) await rodaBloco(n)

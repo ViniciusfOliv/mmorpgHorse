@@ -16,15 +16,15 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) estão na `main` e no GitHub.
 - CI da `main` verde em `4b892a31` (2026-12-18, run #38). Consertos: o cartão compacto do Estábulo a 360 px (a barra de XP
   encolhe) e a guarda do "Pular", que agora conta da hora do toque (o 2º clique do duplo clique no "Largar!" pulava a
-  corrida quando ela abria em mais de 1 s). Ainda pode falhar às vezes: o `largada-aquecida` no CI (quadro de 1150 ms
-  contra o teto de 800, run #35).
+  corrida quando ela abria em mais de 1 s). O run #39 (só documentação) falhou no `check.sh`, sem log lido (pede
+  login); o conserto do teste instável entrou em seguida, e o run seguinte confirma.
 
 ## Ramos abertos
 - Faxina em 2026-12-18: só a `main` local; no GitHub ficam `claude/nifty-newton-e8u133` (arte paga, D6) e
   `claude/salas-economia` (referência). O detalhe do pasto está em
   `.superpowers/sdd/2026-12-15-estabulo-pasto/progress.md` e em `decisoes.md`.
-- Em andamento: sessão `testes-rapidos` (ramo `chore/testes-rapidos`): `largada-aquecida` estável, `UI_SO` só
-  regrava os blocos escolhidos e blocos do `ui-test` em paralelo. Sem push nem merge até o Vinicius aprovar.
+- Testes rápidos na `main` desde 2026-12-20 (ramo `chore/testes-rapidos`): `largada-engasgo` mede tempo de CPU,
+  `UI_SO` só regrava os blocos escolhidos e a interface roda em paralelo (`check.sh` ~18 min).
 - `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste da prévia) commitados em `0b7ac7de`.
 
 ## Próximos passos, em ordem
@@ -49,6 +49,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
+- Ritmo de testes: próximo ganho seria dividir o bloco `ginasio` (caminho crítico da fase paralela do `ui-test`).
 - Arte paga em espera:
   - as amostras 2, 3 e 4 da arte mais rica (`62dTYeCuAfJ4eL18TPiiHE`; lote mínimo de 44 a 45 gerações, `--teto 60`);
   - a 2c, animações novas dos portes, que leva o pedido do galope com mais esforço.
@@ -59,7 +60,6 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - as 14 escolhas dos treinadores (`escolhas.json`);
   - o empacotador (a pergunta do Capacitor);
   - a rodada longa do teste de engine no celular;
-  - apagar as branches `claude/*` no GitHub;
   - a conta de desenvolvedor do Play e os 12 testadores.
 
 ## Onde jogar (artefatos privados do claude.ai; republicar a cada etapa)

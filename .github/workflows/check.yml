@@ -38,6 +38,8 @@ jobs:
         env:
           # a máquina do GitHub é ~3× mais lenta: réguas de custo por quadro em dobro só aqui (ui-test.mjs)
           UI_REGUA_FATOR: 2
+          # 4 blocos de interface por vez, como sempre foi lá (o padrão do ui-test-paralelo.mjs é metade das CPUs lógicas)
+          UI_JOBS: 4
       - name: dist e wiki commitados em dia com o src
         run: |
           if ! git diff --quiet -- prototype/dist docs/wiki.md || [ -n "$(git ls-files --others --exclude-standard -- prototype/dist docs/wiki.md)" ]; then

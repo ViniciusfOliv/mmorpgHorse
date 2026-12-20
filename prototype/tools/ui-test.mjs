@@ -12,9 +12,10 @@
 //   node tools/ui-test.mjs --blocos             -> imprime os nomes, um por linha (sem abrir navegador nem servidor)
 //   UI_SO=reserva,corrida-8,fluxo-loja node tools/ui-test.mjs  -> só esses (nome fora da lista é erro)
 //   node tools/ui-test-paralelo.mjs             -> todos, um processo por bloco (é o que o scripts/check.sh roda)
-// Sem UI_SO roda tudo, num processo só, e regrava as capturas oficiais (é assim que elas são regeneradas). Com UI_SO,
-// os blocos do fluxo (fluxo, fluxo-*) gravam numa pasta temporária se não houver SHOTS_DIR, e a captura oficial do bloco
-// build (final-03b/03c) só sai fora da pasta oficial: uma rodada à mão com UI_SO nunca regrava essas capturas.
+// Sem UI_SO roda tudo, num processo só, e regrava as capturas oficiais (é assim que elas são regeneradas). Com UI_SO
+// (e sem SHOTS_DIR) regrava só as capturas oficiais dos blocos escolhidos: cada captura é tirada dentro do bloco dono, e
+// uma gravação em prototype/screens/ fora de um bloco escolhido vira problema (e não grava). As regravadas saem nas
+// notas (capturasOficiais). Com SHOTS_DIR (check.sh, ui-test-paralelo.mjs) nada vai para prototype/screens/.
 // O tempo de cada bloco executado sai nas notas (temposBlocos, em segundos).
 // Equipamento suspenso (bloco 1b, GEAR_ON = false no game.js): os blocos das telas de peças e da Loja conferem que elas
 // não aparecem e que as ações de peça não fazem nada; com GEAR_ON = true voltam a testar as telas (GEAR_ON abaixo).
@@ -44,7 +45,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -59,7 +60,7 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // UI_SO=reserva,gravacao,...: roda só os blocos com esses nomes (para desenvolver um teste sem esperar o resto); sem UI_SO
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
-// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; largada, 400 ms;
+// UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; engasgo da largada, 200 ms de CPU;
 // baia, 2 ms). Só o CI do GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
@@ -99,13 +100,13 @@ const servidor = createServer(async (req, res) => {
 await new Promise((ok, falha) => { servidor.once('error', falha); servidor.listen(0, '127.0.0.1', ok) })
 const BASE = `http://127.0.0.1:${servidor.address().port}/`
 const URL = BASE + 'preview.html'
-// SHOTS_DIR: usado pelo scripts/check.sh e pelo ui-test-paralelo.mjs. Com UI_SO de um bloco do fluxo e sem SHOTS_DIR, as
-// capturas (que levam os nomes das oficiais) vão para uma pasta temporária
+// SHOTS_DIR: usado pelo scripts/check.sh e pelo ui-test-paralelo.mjs. Sem ele, as capturas vão para prototype/screens/
+// (com UI_SO, só as dos blocos escolhidos: ver o guarda das capturas oficiais, logo depois do chromium.launch())
 const SHOTS_OFICIAL = join(ROOT, 'screens')
-const SHOTS = process.env.SHOTS_DIR ||
-  (SO.some((n) => n === 'fluxo' || n.startsWith('fluxo-')) ? await mkdtemp(join(tmpdir(), 'ui-test-fluxo-')) : SHOTS_OFICIAL)
+const SHOTS = process.env.SHOTS_DIR || SHOTS_OFICIAL
 const SHOTS_SAO_OFICIAIS = resolve(SHOTS) === resolve(SHOTS_OFICIAL)
-if (SHOTS !== process.env.SHOTS_DIR && !SHOTS_SAO_OFICIAIS) console.error('ui-test: capturas do fluxo em ' + SHOTS + ' (sem SHOTS_DIR)')
+// capturas de diagnóstico (falhas): nunca na pasta oficial
+const DIAG_DIR = SHOTS_SAO_OFICIAIS ? await mkdtemp(join(tmpdir(), 'ui-test-diag-')) : SHOTS
 if (process.env.UI_PARALELO === '1' && SHOTS_SAO_OFICIAIS) throw new Error('ui-test: o modo paralelo nunca grava em prototype/screens/ (passe SHOTS_DIR)')
 // versão do save e equipamento (spec 1b §8, §10), lidos do jogo gerado: o teste segue o que o build tem
 const PREVIEW_JS = await readFile(join(DIST, 'preview.html'), 'utf8')
@@ -282,7 +283,7 @@ async function esperaPista(page, label, opts) {
         cliques: window.__cliques || null, visivel: document.visibilityState, foco: document.hasFocus()
       }
     }).catch((e2) => ({ erroAoLer: String(e2 && e2.message) }))
-    const arq = join(SHOTS, 'diag-' + label + '-sem-pista.png')
+    const arq = join(DIAG_DIR, 'diag-' + label + '-sem-pista.png')
     await page.screenshot({ path: arq }).catch(() => {})
     console.error(`ui-test: [${label}] #pista não apareceu (${e.message.split('\n')[0]}); tela: ${JSON.stringify(diag)}; captura: ${arq}`)
     problems.push(`[${label}] #pista não apareceu: ${JSON.stringify(diag)}`)
@@ -367,6 +368,30 @@ async function pickShotTime(page) {
 }
 
 const browser = await chromium.launch()
+// guarda das capturas oficiais: toda captura (page/locator.screenshot) com caminho em prototype/screens/ só grava dentro
+// de um bloco que está rodando (com UI_SO, um dos escolhidos); fora disso vira problema e não grava. A lista das
+// regravadas sai nas notas (capturasOficiais, por bloco).
+const capturasOficiais = {}
+{
+  const ctx0 = await browser.newContext()
+  const p0 = await ctx0.newPage()
+  const oficial = resolve(SHOTS_OFICIAL) + sep
+  for (const proto of [Object.getPrototypeOf(p0), Object.getPrototypeOf(p0.locator('body'))]) {
+    const orig = proto.screenshot
+    proto.screenshot = function (opts = {}) {
+      if (opts && opts.path && resolve(opts.path).startsWith(oficial)) {
+        const nome = resolve(opts.path).slice(oficial.length)
+        if (!blocoAberto || (SO.length && !SO.includes(blocoAberto))) {
+          problems.push(`ui-test: captura oficial ${nome} fora de um bloco escolhido (bloco aberto: ${blocoAberto || 'nenhum'}); não gravada`)
+          return Promise.resolve(Buffer.alloc(0))
+        }
+        ;(capturasOficiais[blocoAberto] = capturasOficiais[blocoAberto] || []).push(nome)
+      }
+      return orig.call(this, opts)
+    }
+  }
+  await ctx0.close()
+}
 // quer(nome): roda o bloco? (sem UI_SO, sempre). Também anota a ordem em que os blocos aparecem (conferida com BLOCOS no
 // fim) e o tempo de cada bloco executado: os blocos rodam um depois do outro, então o tempo de um vai do quer() dele até o
 // quer() do próximo bloco executado (ou até o fim)
@@ -778,33 +803,70 @@ try {
       if (depois !== antes) problems.push(`${label}: ao voltar para a mesma sala, o toque recoloriu ${depois - antes} quadros`)
     } catch (e) { problems.push(`${label} volta: ${e.message}`) }
     await pv.context().close()
+  }
 
-    // 4. o engasgo (teto folgado, roda no CI): CPU 4× mais lenta, sala aquecida, o maior intervalo entre quadros do toque
-    //    até 1,5 s depois. Antes do V1: 950 ms (2026-11-29). O tempo de quadro varia com a máquina: o teto só pega a volta
-    //    do engasgo grande; a medição fina é a do medidor do T17.
-    const TETO_LARGADA_MS = 400 * REGUA_FATOR // CI: 800 (lá deu 600 ms em 2026-11-30)
-    const pe = await newPage(browser, { width: 390, height: 844 }, label + ' engasgo')
-    try {
-      await abreSala(pe, false)
-      const t0 = Date.now()
-      while (Date.now() - t0 < 8000) { const a = await aq(pe); if (a && a.pronto) break; await sleep(150) }
-      const cdp = await pe.context().newCDPSession(pe)
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-      await pe.evaluate(() => {
-        window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
-        window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
-        const f = (t) => { if (u !== null && t <= window.__qAte) { window.__qMax = Math.max(window.__qMax, t - u); u = t } if (t < fim) requestAnimationFrame(f) }
-        requestAnimationFrame(f)
-      })
-      await pe.evaluate(() => window.__qIni())
-      await pe.getByRole('button', { name: /^Largar/ }).click()
-      await sleep(2500)
-      const max = await pe.evaluate(() => window.__qMax)
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-      notes[label + ' engasgo'] = { maiorQuadroMs: Math.round(max), teto: TETO_LARGADA_MS }
-      if (!(max > 0) || max > TETO_LARGADA_MS) problems.push(`${label}: maior quadro do 1º segundo e meio da corrida ${Math.round(max)} ms (teto ${TETO_LARGADA_MS}, CPU 4×)`)
-    } catch (e) { problems.push(`${label} engasgo: ${e.message}`) }
-    await pe.context().close()
+  // ---------------- o engasgo do toque em "Largar!" (V1): bloco à parte, na fase em série do ui-test-paralelo ----------------
+  // CPU 4× mais lenta, sala aquecida: a MAIOR TAREFA da thread principal da página entre o toque e 1,5 s depois, medida
+  // em TEMPO DE CPU (o `tdur` do trace do Chromium), mediana de 3 largadas, cada uma numa página nova.
+  // Por que assim (2026-12-18, ramo chore/testes-rapidos): até aqui era a parte 4 do bloco largada-aquecida, que roda na
+  // fila paralela, e media o maior intervalo entre quadros (rAF) em tempo de PAREDE, com teto de 400 ms. Dois defeitos:
+  //  - instável: o intervalo de parede soma o freio de 4× e qualquer preempção do sistema. O engasgo de hoje já é ~90 ms
+  //    de CPU (~360–400 ms de parede, encostado no teto); com outros Chromiums na fila paralela ou um programa pesado
+  //    aberto, deu 433, 650 e 667 ms (CI #35: 1150 contra 800). A mesma tarefa em CPU fica em 83–94 ms com ou sem carga;
+  //  - cego à regressão que existe para pegar: sem o aquecimento (__GALOPE_SEM_AQUECER) o toque trava a página por mais
+  //    de 1,5 s, o quadro que cruzava o fim da janela não entrava na conta, e o teste passava com 17 ms.
+  // Régua: 200 ms de CPU (× UI_REGUA_FATOR; o CI tem CPU ~3× mais lenta). Medido nesta máquina: normal 83–94 ms; sem o
+  // aquecimento 494–1033 ms (o engasgo de antes do V1, 950 ms de parede, era ~240 ms de CPU). O maior intervalo entre
+  // quadros (agora contando o quadro que cruza o fim da janela) segue nas notas, só como informação.
+  // Para provar que o teste pega: UI_ENGASGO_INIT='window.__GALOPE_SEM_AQUECER = true' UI_SO=largada-engasgo node tools/ui-test.mjs
+  if (quer('largada-engasgo')) {
+    const label = 'largada-engasgo'
+    const TETO_TAREFA_CPU_MS = 200 * REGUA_FATOR
+    const TENTATIVAS = 3
+    const init = process.env.UI_ENGASGO_INIT || undefined   // só para provar o teste (ver acima)
+    const cpuMs = [], quadroMs = [], paredeMs = []
+    for (let i = 0; i < TENTATIVAS; i++) {
+      const pe = await newPage(browser, { width: 390, height: 844 }, `${label} ${i + 1}`, init ? { init } : undefined)
+      try {
+        await pe.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await pe.waitForSelector('#t-estabulo')
+        await pe.locator('[data-acao="aba"][data-id="correr"]').click()
+        await pe.locator('[data-acao="procurar"]').click()
+        await pe.waitForSelector('#t-largada')
+        const t0 = Date.now()
+        while (Date.now() - t0 < 8000) { const a = await pe.evaluate(() => window.RaceFx._stats.aquecimento || null); if (a && a.pronto) break; await sleep(150) }
+        const cdp = await pe.context().newCDPSession(pe)
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+        await pe.evaluate(() => {
+          window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
+          window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
+          // o intervalo que COMEÇA dentro da janela entra, mesmo terminando depois dela
+          const f = (t) => { if (u !== null && u <= window.__qAte) { window.__qMax = Math.max(window.__qMax, t - u); u = t } if (t < fim) requestAnimationFrame(f) }
+          requestAnimationFrame(f)
+        })
+        await browser.startTracing(pe, { categories: ['toplevel', 'devtools.timeline', '__metadata'] })
+        await pe.evaluate(() => { console.timeStamp('engasgo-ini'); window.__qIni() })
+        await pe.getByRole('button', { name: /^Largar/ }).click()
+        await sleep(2500)
+        const tr = JSON.parse((await browser.stopTracing()).toString('utf8'))
+        const evs = tr.traceEvents || tr
+        // a marca dá o processo e a thread principal da página; as tarefas são as que se sobrepõem à janela de 1,5 s
+        const ini = evs.find((e) => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'engasgo-ini')
+        if (!ini) throw new Error('o trace não trouxe a marca engasgo-ini')
+        const tarefas = evs.filter((e) => (e.name === 'ThreadControllerImpl::RunTask' || e.name === 'RunTask') && e.ph === 'X' &&
+          e.pid === ini.pid && e.tid === ini.tid && e.ts + e.dur >= ini.ts && e.ts <= ini.ts + 1.5e6)
+        if (!tarefas.length || tarefas.some((e) => !(e.tdur >= 0))) throw new Error(`o trace não trouxe as tarefas com tempo de CPU (${tarefas.length})`)
+        const maior = tarefas.reduce((m, e) => (e.tdur > m.tdur ? e : m))
+        cpuMs.push(Math.round(maior.tdur / 1000)); paredeMs.push(Math.round(maior.dur / 1000))
+        quadroMs.push(Math.round(await pe.evaluate(() => window.__qMax)))
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+      } catch (e) { problems.push(`${label} ${i + 1}: ${e.message}`) }
+      await pe.context().close()
+    }
+    const mediana = (xs) => { const o = [...xs].sort((a, b) => a - b); return o.length ? o[Math.floor(o.length / 2)] : 0 }
+    const med = mediana(cpuMs)
+    notes[label] = { tarefaCpuMs: cpuMs, mediana: med, teto: TETO_TAREFA_CPU_MS, tarefaParedeMs: paredeMs, maiorQuadroMs: quadroMs }
+    if (cpuMs.length !== TENTATIVAS || !(med > 0) || med > TETO_TAREFA_CPU_MS) problems.push(`${label}: maior tarefa da página do toque em "Largar!" até 1,5 s depois, mediana de ${TENTATIVAS} largadas ${med} ms de CPU (teto ${TETO_TAREFA_CPU_MS}; cada uma: ${cpuMs.join(', ')} ms; maior quadro: ${quadroMs.join(', ')} ms, CPU 4×)`)
   }
 
   if (quer('preparacao')) {
@@ -8942,9 +9004,8 @@ try {
         if (!l.barra || l.mais !== (l.k === 'sorte' ? '' : '1,5,10')) problems.push('build: linha sem barra ou com os botões errados ' + JSON.stringify(l))
       }
       await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '.selo-nivel', '[data-status]'], 'build-360')
-      // capturas oficiais (na rodada completa; com UI_SO, só fora da pasta oficial, como no ui-test-paralelo.mjs):
-      // aba Status com os pontos e aba Skills com a vaga de tipo
-      if (!SO.length || !SHOTS_SAO_OFICIAIS) {
+      // capturas oficiais: aba Status com os pontos e aba Skills com a vaga de tipo
+      {
         // janela de 360 px com as sub-abas no topo (página inteira deixaria a barra de abas fixa no meio)
         const subabasNoTopo = () => bd.evaluate(() => { const e = document.querySelector('.subabas'); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 8) })
         await subabasNoTopo()
@@ -18359,6 +18420,7 @@ try {
     if (c && (c.partial > 0 || c.off > 0)) problems.push(`${k}: cavalo do jogador saiu da tela (${c.partial} quadros parciais, ${c.off} fora de ${c.frames})`)
   }
   fechaBloco()
+  if (SHOTS_SAO_OFICIAIS) notes.capturasOficiais = capturasOficiais
   notes.temposBlocos = Object.fromEntries(Object.entries(temposBlocos).map(([k, ms]) => [k, +(ms / 1000).toFixed(1)]))
   // a lista BLOCOS é a do arquivo: todo nome dela tem o seu if (quer(...)), na mesma ordem
   const semBloco = BLOCOS.filter((n) => !perguntados.includes(n))
