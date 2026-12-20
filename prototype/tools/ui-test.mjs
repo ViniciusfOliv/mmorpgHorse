@@ -16334,11 +16334,12 @@ try {
             if (!pl || Math.abs(pl.x - p.x) > 1 || Math.abs(pl.y - p.y) > 1) problems.push(`${t}: a placa ${id} em ${JSON.stringify(pl)} (esperado ${JSON.stringify(p)})`)
           }
           // 4. a cerca: min(n, 3), a ativa primeiro, a plaquinha com o nome dela; cada cavalo desenhado
-          const st = await pg.evaluate(() => ({ ativa: window.__galope.state.activeId, n: window.__galope.state.mounts.length, nomes: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, m.name])) }))
+          const st = await pg.evaluate(() => ({ ativa: window.__galope.state.activeId, n: window.__galope.state.mounts.length, nomes: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, m.name])),
+            faixas: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, window.Afk.felFaixa(window.Afk.felAtual(m, window.__galope.agoraMin()).valor)])) }))
           if (n !== Math.min(3, st.n) || D.uids[0] !== st.ativa) problems.push(`${t}: a cerca tem ${JSON.stringify(D.uids)} (esperado ${Math.min(3, st.n)} cavalos, a ativa ${st.ativa} primeiro)`)
           if (q.nome !== st.nomes[st.ativa] || Math.abs(q.nomeX - L.nome.x) > 1) problems.push(`${t}: a plaquinha diz "${q.nome}" em x ${q.nomeX} (esperado "${st.nomes[st.ativa]}" em ${L.nome.x})`)
           q.cheios.forEach((f, i) => { if (f < 0.15) problems.push(`${t}: o cavalo ${i} (${D.uids[i]}) quase não aparece na caixa dele (${(f * 100).toFixed(0)}% dos pixels)`) })
-          const cav = q.bt.find((x) => x.id === 'cavalos'), esperado = 'Seus cavalos: ' + (() => { const ns = D.uids.map((u, i) => st.nomes[u] + (i ? '' : ' (ativa)')); return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0] })() + '. Abrir o Estábulo.'
+          const cav = q.bt.find((x) => x.id === 'cavalos'), esperado = 'Seus cavalos: ' + D.uids.map((u, i) => st.nomes[u] + (i ? '' : ', ativa') + ', ' + st.faixas[u]).join('; ') + '. Abrir o Estábulo.'
           if (!cav || cav.rot !== esperado) problems.push(`${t}: o botão dos cavalos diz "${cav && cav.rot}" (esperado "${esperado}")`)
           // 5. no centro de cada botão, o próprio botão
           for (const b of q.bt) if (b.centro !== 'ele') problems.push(`${t}: no centro do botão ${b.id}, ${b.centro}`)
@@ -16380,6 +16381,80 @@ try {
         } finally {
           await pg.context().close()
         }
+      }
+    }
+    // 9 a 13 (Tarefa 9). A carinha da felicidade (D4: só em quem está Triste, sem moldura): 3 cavalos nas faixas Feliz,
+    // Contente e Triste; os pixels do rostinho da faixa no lugar L.cavalos[i].cara; a constante trocada pelo gancho; o nome
+    // do botão com a faixa de cada um; a carinha fora das cabeças e das placas; alimentar no Estábulo muda a carinha
+    {
+      const t = `${label} carinhas`
+      const FEL = { m1: 20, m2: 90, m3: 60 }   // Brasa triste (a ativa: o Estábulo abre nela), Ventania feliz, Maré contente
+      const SAVE_F = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: { feno: 2, cenoura: 1 }, mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m, { felicidade: FEL[m.uid], felicidadeMin: 1e12 })) })
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 3, pagina: 'preview.html', ...comSave(SAVE_F) })
+      const caras = () => pg.evaluate(() => {
+        const cv = document.querySelector('#tela canvas[data-rancho]'), D = JSON.parse(cv.getAttribute('data-rancho')), c = cv.getContext('2d'), k = D.k
+        const r = cv.getBoundingClientRect(), css = r.width / D.W
+        // os pixels de cada carinha: o meio de cada bloco k × k, comparado com a grade do rostinho da faixa
+        const px = D.caras.map((cr) => {
+          const R = window.__galope.rosto(cr.faixa), d = c.getImageData(cr.x * k, cr.y * k, 16 * k, 16 * k).data
+          let erros = 0, cheios = 0
+          for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+            const g = R.g[y][x]
+            if (g === '.') continue
+            cheios++
+            const i = ((y * k + (k >> 1)) * 16 * k + x * k + (k >> 1)) * 4, h = '#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')
+            if (h !== R.cores[g]) erros++
+          }
+          return { uid: cr.uid, faixa: cr.faixa, erros, cheios, inteiro: Number.isInteger(cr.x) && Number.isInteger(cr.y) }
+        })
+        const placas = [...document.querySelectorAll('#tela .rancho-placa, #tela .rancho-nome')].map((e) => { const q = e.getBoundingClientRect(); return { x: (q.left - r.left) / css, y: (q.top - r.top) / css, w: q.width / css, h: q.height / css } })
+        return { D, px, placas, rot: document.querySelector('#tela [data-id="cavalos"]').getAttribute('aria-label') }
+      })
+      const cruza = (a, b) => a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+        await pg.waitForTimeout(300)
+        let q = await caras()
+        // 11. só a do Triste, no lugar dela, com os pixels do rostinho
+        if (q.px.map((x) => x.uid + ':' + x.faixa).join() !== 'm1:triste') problems.push(`${t}: as carinhas ${JSON.stringify(q.px.map((x) => [x.uid, x.faixa]))} (esperado só m1, triste)`)
+        for (const x of q.px) if (x.erros || !x.cheios || !x.inteiro) problems.push(`${t}: a carinha de ${x.uid} com ${x.erros} de ${x.cheios} pixels errados (inteiro: ${x.inteiro})`)
+        q.D.caras.forEach((cr) => { const i = q.D.uids.indexOf(cr.uid), c = q.D.L.cavalos[i].cara; if (cr.x !== c.x || cr.y !== c.y) problems.push(`${t}: a carinha de ${cr.uid} em ${cr.x},${cr.y} (o lugar diz ${c.x},${c.y})`) })
+        // 13. o nome do botão diz a faixa de cada um
+        const esperado = 'Seus cavalos: Brasa, ativa, triste; Ventania, feliz; Maré, contente. Abrir o Estábulo.'
+        if (q.rot !== esperado) problems.push(`${t}: o botão dos cavalos diz "${q.rot}" (esperado "${esperado}")`)
+        // 12. a constante: 'falta' Contente e Triste; 'todos' as três; 'nao' nenhuma
+        for (const [v, ids] of [['falta', 'm1,m3'], ['todos', 'm1,m2,m3'], ['nao', '']]) {
+          await pg.evaluate((x) => window.__galope.ranchoCaras(x), v)
+          await pg.waitForTimeout(150)
+          q = await caras()
+          if (q.px.map((x) => x.uid).sort().join() !== ids) problems.push(`${t}: com '${v}' as carinhas ${JSON.stringify(q.px.map((x) => x.uid))} (esperado ${ids})`)
+          for (const x of q.px) if (x.erros) problems.push(`${t}: com '${v}' a carinha de ${x.uid} com ${x.erros} pixels errados`)
+          // 14. nenhuma carinha cobre a cabeça de um cavalo nem uma placa (com todas desenhadas)
+          if (v === 'todos') for (const cr of q.D.caras) {
+            const b = { x: cr.x, y: cr.y, w: 16, h: 16 }
+            q.D.L.cavalos.forEach((h, j) => { if (h.cabeca && cruza(b, h.cabeca)) problems.push(`${t}: a carinha de ${cr.uid} cobre a cabeça do cavalo ${j}`) })
+            for (const pl of q.placas) if (cruza(b, pl)) problems.push(`${t}: a carinha de ${cr.uid} cobre uma placa ${JSON.stringify(pl)}`)
+          }
+        }
+        await pg.evaluate(() => window.__galope.ranchoCaras('triste'))
+        await pg.waitForTimeout(150)
+        await foto(pg, 'rancho-predios-carinha-triste.png')
+        // 15. alimentar a Brasa no Estábulo (Cenoura: 20 + 20 = 40, Contente) e voltar: a carinha some
+        await vaiEstabulo(pg)
+        await pg.locator('#tela [data-acao="estb-alimentar"]').click()
+        await pg.locator('#tela [data-acao="estb-dar"][data-id="cenoura"]').click()
+        await vaiRancho(pg)
+        await pg.waitForTimeout(200)
+        q = await caras()
+        const fel = await pg.evaluate(() => window.__galope.state.mounts[0].felicidade)
+        if (fel !== 40 || q.px.length) problems.push(`${t}: depois da Cenoura a Brasa tem ${fel} e as carinhas ${JSON.stringify(q.px.map((x) => [x.uid, x.faixa]))} (esperado 40 e nenhuma)`)
+        if (!/Brasa, ativa, contente;/.test(q.rot)) problems.push(`${t}: depois da Cenoura o botão dos cavalos diz "${q.rot}"`)
+        await foto(pg, 'rancho-predios-carinhas.png')
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
       }
     }
     // 8. movimento reduzido: dois quadros seguidos iguais e nenhuma medida em ambMs.rancho

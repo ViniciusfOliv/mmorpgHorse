@@ -3115,14 +3115,29 @@
     triste: [[6, 4], [5, 5], [9, 4], [10, 5], [5, 7], [5, 8], [10, 7], [10, 8], [6, 10], [7, 10], [8, 10], [9, 10], [5, 11], [10, 11]]
   };
   var rostoCache = {};
-  function rostoSvg(faixa) {
-    if (rostoCache[faixa]) return rostoCache[faixa];
+  // a grade 16 × 16 do rostinho de uma faixa (as letras de ROSTO_CORES; '.' é transparente): a mesma no cartão (SVG) e no
+  // Rancho (canvas)
+  function rostoGrade(faixa) {
     var g = [], x, y;
     for (y = 0; y < 16; y++) { g.push([]); for (x = 0; x < 16; x++) {
       var dx = x - 7.5, dy = y - 7.5, d = dx * dx + dy * dy;
       g[y].push(d <= 36 ? (dx + dy > 6 ? 's' : (dx + dy < -7 ? 'w' : 'y')) : d <= 52 ? 'o' : '.');
     } }
     (ROSTO_TRACOS[faixa] || []).forEach(function (p) { g[p[1]][p[0]] = 'k'; });
+    return g;
+  }
+  // o mesmo rostinho num canvas de 16 × 16 (a carinha sobre os cavalos do Rancho, desenhada pelo Rancho.cena)
+  var rostoCanvasCache = {};
+  function rostoCanvas(faixa) {
+    if (rostoCanvasCache[faixa]) return rostoCanvasCache[faixa];
+    var cv = document.createElement('canvas'), c, g = rostoGrade(faixa), x, y;
+    cv.width = 16; cv.height = 16; c = cv.getContext('2d');
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if (g[y][x] !== '.') { c.fillStyle = ROSTO_CORES[g[y][x]]; c.fillRect(x, y, 1, 1); }
+    return (rostoCanvasCache[faixa] = cv);
+  }
+  function rostoSvg(faixa) {
+    if (rostoCache[faixa]) return rostoCache[faixa];
+    var g = rostoGrade(faixa), x, y;
     var caminhos = {};
     for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) { var c = g[y][x]; if (c !== '.') caminhos[c] = (caminhos[c] || '') + 'M' + x + ' ' + y + 'h1v1h-1z'; }
     var html = '<svg class="estb-rosto" data-rosto="' + faixa + '" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">' +
@@ -3344,6 +3359,21 @@
     if (id === 'expedicao') return e.revanche ? 'Revanche do líder hoje' : '';
     return '';
   }
+  // D4: a carinha da felicidade sobre os cavalos da cerca só em quem está Triste, sem moldura. Uma constante só, para o
+  // teste de mesa trocar ('falta': quem não está Feliz; 'todos'; 'nao': nenhuma)
+  var RANCHO_CARAS = 'triste';
+  function ranchoCaraMostra(faixa) {
+    return RANCHO_CARAS === 'todos' || (RANCHO_CARAS === 'falta' && faixa !== 'feliz') || (RANCHO_CARAS === 'triste' && faixa === 'triste');
+  }
+  // as carinhas de um desenho: no lugar L.cavalos[i].cara, com o rostinho da faixa de agora
+  function ranchoCaras(L, A) {
+    var out = [];
+    A.forEach(function (u, i) {
+      var m = mountByUid(u), f = m ? felDe(m).faixa : null, c = L.cavalos[i] && L.cavalos[i].cara;
+      if (f && c && ranchoCaraMostra(f)) out.push({ x: c.x, y: c.y, img: rostoCanvas(f), faixa: f, uid: u });
+    });
+    return out;
+  }
   // o balão: o retrato do peão, a frase e o botão verde (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
   function ranchoProximoHtml(P) {
     return '<div class="rancho-prox" data-prox="' + esc(P.id) + '"><canvas class="rancho-prox-retrato" data-rancho-retrato aria-hidden="true"></canvas>' +
@@ -3388,8 +3418,8 @@
     // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
     var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
     // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
-    var nomes = A.map(function (m, i) { return m.name + (i === 0 ? ' (ativa)' : ''); });
-    var lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes.join('');
+    // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
+    var lista = A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ');
     var cav = at ? '<button type="button" class="rancho-cavalos" data-acao="rancho-predio" data-id="cavalos" aria-label="' +
       esc('Seus cavalos: ' + lista + '. Abrir o Estábulo.') + '"></button>' +
       '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
@@ -3455,7 +3485,7 @@
     function cavalos(c2, t) {
       for (var i = 0; i < cav.length; i++) pastoDesenha(c2, k, L.cavalos[i], cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
     }
-    var e = ranchoEstado(), op = { k: k, parado: false, L: L, cavalos: cavalos, caras: [], bau: e.bau, correio: e.diaria };
+    var e = ranchoEstado(), op = { k: k, parado: false, L: L, cavalos: cavalos, caras: ranchoCaras(L, A), bau: e.bau, correio: e.diaria };
     var item = {
       drawn: false, rancho: true,
       // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
@@ -3475,7 +3505,7 @@
     ranchoPoe(cv, L, M.css);
     ranchoRetrato(cv.parentElement);
     /*@teste:inicio*/
-    cv.setAttribute('data-rancho', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, L: L }));
+    cv.setAttribute('data-rancho', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, L: L, caras: op.caras.map(function (c) { return { x: c.x, y: c.y, faixa: c.faixa, uid: c.uid }; }) }));
     /*@teste:fim*/
     item.draw(0);
     vivo(item, cv);
@@ -11042,6 +11072,10 @@
       aviso: function (txt) { ui.notice = txt; render(); },
       // o balão do Rancho: o resumo do estado, o que ele diz e os vistos (D11)
       rancho: function () { return { e: ranchoEstado(), p: ranchoProximo(), vistos: (ui.ranchoVistos || []).slice() }; },
+      // a D4 trocada para o teste ('triste' | 'falta' | 'todos' | 'nao'); redesenha
+      ranchoCaras: function (v) { RANCHO_CARAS = v; render(); },
+      // a grade e as cores do rostinho de uma faixa (o teste confere os pixels da carinha do Rancho)
+      rosto: function (f) { return { g: rostoGrade(f), cores: ROSTO_CORES }; },
       afkTick: function () { afkTick(); },
       afkVoltou: function () { afkVoltou(); },
       // relógio da preparação (D2): liga (true) ou para (false) e dá um passo dele
