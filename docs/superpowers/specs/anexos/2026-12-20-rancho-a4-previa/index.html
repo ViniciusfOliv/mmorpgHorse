@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: Rancho A4 (etapa 2)</title>
+<link rel="stylesheet" href="css/fontes.css">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/previa.css">
+</head>
+<body>
+<main class="pagina">
+
+  <header class="previa-cabeca">
+    <h1>Prévia: Rancho A4 (etapa 2)</h1>
+    <p>É um <b>desenho de tela</b>, não o jogo: nada aqui muda regra nem grava nada. A cena é a da maquete A4 que você escolheu em 9/12, desenhada por código (os marcadores que ficam até a arte final). Os cavalos são os do jogo.</p>
+    <p>O que a etapa 2 traz de novo está ligado nos botões abaixo: a <b>barra sem o Haras</b>, o <b>balão "Próximo"</b> do peão, a <b>Diária</b> no Rancho e a <b>carinha</b> da felicidade sobre o cavalo. Toque num prédio ou botão para ver o que ele abriria.</p>
+  </header>
+
+  <section class="controles" aria-label="O que mostrar">
+    <div class="grupo" role="group" aria-label="Balão Próximo"><span>Balão do peão (uma sugestão por vez, nesta ordem)</span><div>
+      <button type="button" data-ch="prox" data-v="1">1. Corrida terminou</button>
+      <button type="button" data-ch="prox" data-v="2">2. Sala aberta</button>
+      <button type="button" data-ch="prox" data-v="3">3. Diária</button>
+      <button type="button" data-ch="prox" data-v="4">4. Prêmio no baú</button>
+      <button type="button" data-ch="prox" data-v="5">5. Pontos livres</button>
+      <button type="button" data-ch="prox" data-v="6">6. Revanche</button>
+      <button type="button" data-ch="prox" data-v="7">7. Nada pendente</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Diária"><span>Diária (caixa de correio)</span><div>
+      <button type="button" data-ch="diaria" data-v="0">Fechada</button>
+      <button type="button" data-ch="diaria" data-v="1">Aberta, com prêmio</button>
+      <button type="button" data-ch="diaria" data-v="2">Aberta, já pegou</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Carinhas"><span>Carinha sobre o cavalo</span><div>
+      <button type="button" data-ch="caras" data-v="triste">Só em quem está triste</button>
+      <button type="button" data-ch="caras" data-v="falta">Em quem não está feliz</button>
+      <button type="button" data-ch="caras" data-v="todos">Em todos</button>
+      <button type="button" data-ch="caras" data-v="nao">Nenhuma</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Selos"><span>Selos de alerta</span><div>
+      <button type="button" data-ch="selos" data-v="alvo">Só onde o balão aponta</button>
+      <button type="button" data-ch="selos" data-v="todos">Em tudo o que está pendente</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Rótulo do balão"><span>Palavra "PRÓXIMO" no balão</span><div>
+      <button type="button" data-ch="rot" data-v="0">Sem</button>
+      <button type="button" data-ch="rot" data-v="1">Com</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Cavalos"><span>Cavalos na cerca</span><div>
+      <button type="button" data-ch="cav" data-v="1">1 (jogador novo)</button>
+      <button type="button" data-ch="cav" data-v="3">3</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Balão no PC"><span>Balão no PC</span><div>
+      <button type="button" data-ch="pcb" data-v="ceu">No alto, sobre o céu</button>
+      <button type="button" data-ch="pcb" data-v="trilho">Na coluna das abas</button>
+      <button type="button" data-ch="pcb" data-v="baixo">Embaixo (como na maquete)</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Casca"><span>Cabeçalho e barra</span><div>
+      <button type="button" data-ch="casca" data-v="jogo">Os do jogo de hoje (azul)</button>
+      <button type="button" data-ch="casca" data-v="madeira">Os da maquete (madeira)</button>
+    </div></div>
+  </section>
+  <p id="prox-abre"></p>
+
+  <section class="aparelhos">
+    <figure class="aparelho"><div class="moldura"><div id="alvo-cel"></div></div>
+      <figcaption><b>Celular 360 × 780</b><span data-palavras="cel"></span><span class="custo" data-custo="cel"></span></figcaption></figure>
+    <figure class="aparelho"><div class="moldura pc"><div id="alvo-pc"></div></div>
+      <figcaption><b>PC 1280 × 800</b><span data-palavras="pc"></span><span class="custo" data-custo="pc"></span></figcaption></figure>
+  </section>
+
+  <section class="notas">
+    <p><b>O que é diferente do jogo de verdade:</b> o cabeçalho e a barra azuis são uma imitação dos de hoje (no jogo eles já existem e não mudam, só sai o Haras e entra o Rancho). O ícone da aba Rancho, o peão do balão e o lojista são provisórios. As frases do balão e as posições são propostas.</p>
+    <p><b>O que abre recomendado:</b> cada grupo de botões começa pela opção que o plano recomenda (as duas opiniões independentes concordaram nelas, menos no cabeçalho e na barra). As outras opções estão ao lado para você comparar.</p>
+    <p><b>Selos:</b> o "!" vermelho fica só no lugar para onde o balão aponta. O "+4" amarelo do Estábulo conta os pontos livres. As outras pendências aparecem no ponto dourado das abas e no próprio objeto (o baú brilha, a bandeira do correio sobe).</p>
+    <p><b>Ordem do balão:</b> é a de 9/12 com duas mudanças propostas: "Sua sala está aberta" entra em 2º, e a Diária passa à frente do baú. Elas esperam a sua decisão (D2 do plano).</p>
+  </section>
+</main>
+<script src="assets/horses.js"></script>
+<script src="assets/imagens.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/tinta.js"></script>
+<script src="js/cenas.js"></script>
+<script src="js/previa.js"></script>
+</body>
+</html>

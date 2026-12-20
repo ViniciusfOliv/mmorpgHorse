@@ -1,0 +1,60 @@
+/* Prévia do Rancho A4 (etapa 2): o que a página acrescenta ao estilo da maquete (estilo.css) */
+.previa-cabeca h1 { margin: 0 0 6px; font-size: 24px; }
+.previa-cabeca p { margin: 0 0 6px; max-width: 880px; color: var(--texto-2); font-size: 15px; line-height: 1.45; }
+.previa-cabeca p b { color: #fff; }
+.controles { display: flex; flex-wrap: wrap; gap: 12px 22px; padding: 12px 14px; background: #2e222f; border-radius: 10px; box-shadow: 0 0 0 2px #625565; }
+.controles .grupo { display: flex; flex-direction: column; gap: 5px; }
+.controles .grupo > span { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-2); }
+.controles .grupo > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.controles button { font: 700 14px/1 var(--fonte); color: #fff; background: #484a77; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; min-height: 34px; }
+.controles button[aria-pressed="true"] { background: #f9c22b; color: #2e222f; }
+.controles button:focus-visible { outline: 2px solid #8ff8e2; outline-offset: 2px; }
+#prox-abre { margin: 0; font-size: 14px; color: var(--texto-2); }
+.aparelhos { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.conta { font-weight: 800; } .conta.ok { color: #91db69; } .conta.ruim { color: #f68181; }
+.notas { max-width: 880px; font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+.notas b { color: #fff; }
+
+/* a casca do jogo de hoje (azul): cabeçalho opaco, barra mais alta, a aba atual em azul com o rótulo em ouro */
+.tela .cabecalho { top: 0; right: 0; background: #3e3546; box-shadow: inset 0 -1px 0 #2e222f, inset 0 -2px 0 #4d9be6; }
+.tela.cel .cabecalho { left: 0; }
+.tela.jogo .aba.on .fd.bt::before { background: linear-gradient(#8fd3ff 0 1px, #4d65b4 1px calc(100% - 4px), #484a77 calc(100% - 4px) calc(100% - 2px), #2e222f calc(100% - 2px)); }
+.tela.jogo .aba.on span { color: #f9c22b; text-shadow: 1px 1px 0 #2e222f; }
+.tela.jogo .abas .aba { height: 38px; } .tela.jogo .abas .aba span { bottom: 8px; }
+.tela.jogo .trilho { background: #2e222f; }
+.tela.jogo .trilho .aba { left: 4px; width: 91px; height: 26px; }
+.tela.jogo .trilho .aba img { left: 6px; top: 4px; margin-left: 0; } .tela.jogo .trilho .aba img.gd { left: 2px; top: 0; margin-left: 0; }
+.tela.jogo .trilho .aba span { left: 30px; right: auto; bottom: auto; top: 8px; text-align: left; font-size: 10px; }
+.tela.jogo .trilho .ponto { right: auto; left: 20px; top: 2px; }
+
+/* a carinha da felicidade sobre o cavalo */
+/* só o rostinho, sem moldura (com moldura ele lia como mais um selo) */
+.cara { width: 16px; height: 16px; z-index: 1; }
+.cara img { left: 0; top: 0; width: 16px; height: 16px; }
+
+/* o cartão da Diária por cima da cena */
+.diaria { z-index: 3; color: #fff; }
+.diaria .d-tit { left: 10px; top: 8px; font: 800 12px/1 var(--fonte); text-shadow: 1px 1px 0 #2e222f; }
+.diaria .d-premio { left: 10px; top: 27px; font: 700 11px/1 var(--fonte); white-space: nowrap; } .diaria .d-premio b { color: #f9c22b; font-weight: 800; margin-right: 3px; position: static; }
+.diaria .d-ver { left: 10px; top: 49px; font: 700 10px/1 var(--fonte); color: #fdcbb0; text-decoration: underline; }
+.diaria .d-pega { right: 10px; top: 42px; width: 78px; height: 22px; font: 800 11px/20px var(--fonte); color: #2e222f; text-align: center; }
+.diaria .d-fecha { left: 50%; bottom: 8px; margin-left: -32px; width: 64px; height: 20px; font: 800 10px/18px var(--fonte); color: #fff; text-align: center; text-shadow: 1px 1px 0 #2e222f; }
+.fala, .fala-npc { z-index: 2; }
+
+/* o cartão da Diária fica em madeira nas duas cascas (como os painéis do Estábulo de hoje) */
+.tela .diaria { --p-fl: #cd683d; --p-f: #9e4539; --p-fd: #6e2727; --c1: polygon(0 1px, 1px 1px, 1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 100%, 1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px)); }
+.tela .diaria .d-fecha { --b-fl: #e6904e; --b-f: #cd683d; --b-fd: #9e4539; --b-lado: #6e2727; }
+/* o balão na coluna das abas (PC): o retrato em cima, a frase em duas linhas e o botão na largura toda */
+.prox-trilho { left: 0; bottom: 6px; width: 100px; height: 106px; z-index: 2; }
+.prox-trilho .fala .txt { left: 7px; right: 5px; top: 6px; white-space: normal; font-size: 10px; line-height: 1.2; }
+.prox-trilho .fala .ir { left: 5px; right: 5px; top: auto; bottom: 7px; height: 20px; justify-content: center; font-size: 11px; }
+
+/* o cartão da Diária no lugar do balão: três botões de 34 px de arte na mesma linha (nada por cima do texto) */
+.diaria .d-premio { top: 25px; }
+.diaria .d-ver { left: 8px; top: auto; bottom: 8px; width: 88px; height: 34px; font: 700 10px/34px var(--fonte); text-align: center; }
+.diaria .d-pega { right: 62px; top: auto; bottom: 8px; width: 84px; height: 34px; font: 800 12px/31px var(--fonte); }
+.diaria .d-fecha { left: auto; right: 8px; margin-left: 0; bottom: 8px; width: 50px; height: 34px; font: 800 10px/31px var(--fonte); }
+/* o balão sem a palavra PRÓXIMO: a frase centrada na altura */
+.fala .txt.so { top: 50%; transform: translateY(-50%); font-size: 11px; }
+/* o selo fora do canto da placa, para não encostar na letra */
+.placa .selo { right: -9px; top: -8px; }
