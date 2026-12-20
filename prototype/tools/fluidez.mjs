@@ -1,6 +1,6 @@
 // Fluidez das trocas de tela: quanto tempo cada troca leva do toque até a tela nova pintada, num celular simples.
 //   node tools/fluidez.mjs                 -> imprime a tabela (mediana de 5 rodadas)
-//   node tools/fluidez.mjs --teto 60       -> idem, e sai com código 1 se alguma troca (a carga não conta) passar de 60 ms
+//   node tools/fluidez.mjs --teto 30       -> idem, e sai com código 1 se alguma troca (a carga não conta) passar de 30 ms de CPU
 //   node tools/fluidez.mjs --rodadas 9     -> mais rodadas (a mediana oscila menos)
 //   node tools/fluidez.mjs --arquivo X.html -> mede outro build (ex.: o de um commit antigo, para comparar)
 //   node tools/fluidez.mjs --json          -> a medição em JSON (para guardar o "antes")
@@ -15,6 +15,11 @@
 //   'viagem' — a troca que acontece no meio de uma animação (zoom e íris entre o mapa-múndi e a trilha): o número é o
 //              pior intervalo entre dois quadros seguidos do toque até a animação acabar (o engasgo que o jogador vê; um
 //              quadro sem engasgo dá ~17 ms). "resposta" é do toque ao 2º quadro e "total" é a viagem inteira.
+// "cpu" é o número que o bloco "fluidez" do ui-test confere (2026-12-20): o TEMPO DE CPU da thread principal da página
+// (o `tdur` das tarefas no trace do Chromium), que não soma o freio de 4× nem a preempção do sistema. Numa 'troca', é a
+// soma da CPU das tarefas da página do toque ao 2º quadro; numa 'viagem', a maior tarefa do toque ao fim da animação (o
+// engasgo, como o bloco largada-engasgo). "quadro" segue em tempo de parede, só como informação: varia com a carga da
+// máquina (no check.sh de 2026-12-20 o Estábulo deu 142 ms contra um teto de 130 sem o jogo ter piorado).
 // "js" é só o tempo do tratador do toque (montar o HTML e o 1º desenho dos canvas); "imagens" é até as <img> da tela
 // decodificarem (só informação). A carga é do início da navegação até o 2º quadro depois de o título do Estábulo aparecer.
 // Também exporta medirFluidez(browser, url, rodadas), que o bloco "fluidez" do tools/ui-test.mjs usa.
@@ -54,14 +59,18 @@ const mediana = (xs) => { const s = xs.slice().sort((a, b) => a - b), m = s.leng
 
 // o toque e a medição, dentro da página
 /* c8 ignore next */
-async function tocaEMede([sel, chega, tipo]) {
+async function tocaEMede([sel, chega, tipo, marca]) {
   const el = document.querySelector(sel)
   if (!el) return { erro: 'sem ' + sel }
   const quadro = () => new Promise((ok) => requestAnimationFrame(() => ok(performance.now())))
+  // as marcas no trace (console.timeStamp) delimitam a janela da medida em CPU: fz-ini antes do toque, fz-q2 no 2º quadro
+  // e fz-fim no fim da viagem
+  console.timeStamp('fz-ini:' + marca)
   const t = performance.now()
   el.click()
   const js = performance.now() - t
   const q1 = await quadro(), q2 = await quadro()
+  console.timeStamp('fz-q2:' + marca)
   const r = { js: Math.round(js), quadro: Math.round(q2 - t) }
   if (tipo === 'viagem') {
     // a viagem: quadro a quadro até a tela de chegada estar lá e nenhum canvas estar mais na animação (ou 3 s)
@@ -76,6 +85,7 @@ async function tocaEMede([sel, chega, tipo]) {
     r.resposta = r.quadro
     r.quadro = Math.round(pior)
     r.total = Math.round(ant - t)
+    console.timeStamp('fz-fim:' + marca)
   }
   if (!document.querySelector(chega)) return { erro: 'a troca não chegou em ' + chega }
   await Promise.all([...document.querySelectorAll('#tela img')].map((i) => i.decode().catch(() => {})))
@@ -100,9 +110,45 @@ function preparaSave() {
   st.stableSlots = Math.max(st.stableSlots, st.mounts.length)
 }
 
+// a CPU de cada troca, a partir do trace da rodada: as tarefas de nível de cima da thread principal da página (a das
+// marcas) que se sobrepõem à janela da troca. 'troca': a soma da CPU, de fz-ini a fz-q2; 'viagem': a maior tarefa, de
+// fz-ini a fz-fim. Devolve { marca: { cpu, cpuTarefas } }
+export function cpuDoTrace(evs) {
+  const marcas = {}
+  for (const e of evs) {
+    const m = e.name === 'TimeStamp' && e.args && e.args.data && /^fz-(ini|q2|fim):(.+)$/.exec(e.args.data.message || '')
+    if (m) (marcas[m[2]] ||= { pid: e.pid, tid: e.tid })[m[1]] = e.ts
+  }
+  const porThread = new Map()
+  for (const e of evs) {
+    if (e.ph !== 'X' || (e.name !== 'ThreadControllerImpl::RunTask' && e.name !== 'RunTask')) continue
+    const k = e.pid + ':' + e.tid
+    if (!porThread.has(k)) porThread.set(k, [])
+    porThread.get(k).push(e)
+  }
+  // só as de nível de cima: uma tarefa dentro de outra (laço aninhado) não conta duas vezes
+  for (const [k, xs] of porThread) {
+    xs.sort((a, b) => a.ts - b.ts)
+    const cima = []
+    for (const e of xs) if (!cima.length || e.ts >= cima[cima.length - 1].ts + cima[cima.length - 1].dur) cima.push(e)
+    porThread.set(k, cima)
+  }
+  const r = {}
+  for (const [marca, m] of Object.entries(marcas)) {
+    const fim = m.fim ?? m.q2
+    if (m.ini == null || fim == null) throw new Error(`fluidez: o trace não trouxe as marcas da troca ${marca}`)
+    const tarefas = (porThread.get(m.pid + ':' + m.tid) || []).filter((e) => e.ts + e.dur >= m.ini && e.ts <= fim)
+    if (!tarefas.length || tarefas.some((e) => !(e.tdur >= 0))) throw new Error(`fluidez: o trace não trouxe as tarefas com tempo de CPU da troca ${marca} (${tarefas.length})`)
+    const soma = tarefas.reduce((s, e) => s + e.tdur, 0), maior = tarefas.reduce((x, e) => Math.max(x, e.tdur), 0)
+    r[marca] = { cpu: Math.round((m.fim != null ? maior : soma) / 1000), cpuTarefas: tarefas.length }
+  }
+  return r
+}
+
 // uma rodada: contexto novo, carga, e as trocas em sequência. Devolve { carga, trocas: { nome: { quadro, js, imagens, ... } } }
-async function rodada(browser, url, semAquecer) {
+async function rodada(browser, url, semAquecer, init) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 })
+  if (init) await ctx.addInitScript(init)
   try {
     const pg = await ctx.newPage()
     const erros = []
@@ -136,11 +182,22 @@ async function rodada(browser, url, semAquecer) {
     }
     await pg.waitForTimeout(500)
     const trocas = {}
-    for (const [nome, , sel, chega, tipo] of TROCAS) {
-      const r = await pg.evaluate(tocaEMede, [sel, chega, tipo])
-      if (r.erro) throw new Error(`fluidez: ${nome || sel}: ${r.erro}`)
-      if (tipo !== 'prepara') trocas[nome] = r
-      await pg.waitForTimeout(400)   // o desenho adiado (o que ficou fora da tela) termina antes da próxima troca
+    await browser.startTracing(pg, { categories: ['toplevel', 'devtools.timeline', '__metadata'] })
+    let tr
+    try {
+      for (const [nome, , sel, chega, tipo] of TROCAS) {
+        const r = await pg.evaluate(tocaEMede, [sel, chega, tipo, nome || 'prepara'])
+        if (r.erro) throw new Error(`fluidez: ${nome || sel}: ${r.erro}`)
+        if (tipo !== 'prepara') trocas[nome] = r
+        await pg.waitForTimeout(400)   // o desenho adiado (o que ficou fora da tela) termina antes da próxima troca
+      }
+    } finally {
+      tr = JSON.parse((await browser.stopTracing()).toString('utf8'))
+    }
+    const cpu = cpuDoTrace(tr.traceEvents || tr)
+    for (const nome of Object.keys(trocas)) {
+      if (!cpu[nome]) throw new Error(`fluidez: o trace não trouxe a troca ${nome}`)
+      Object.assign(trocas[nome], cpu[nome])
     }
     if (erros.length) throw new Error('fluidez: erro na página: ' + erros.join(' | '))
     return { carga, aquecido, trocas }
@@ -150,10 +207,11 @@ async function rodada(browser, url, semAquecer) {
 }
 
 // mede `rodadas` vezes e devolve as medianas: { carga, trocas: { nome: { quadro, js, imagens, ... } }, rodadas: [...] }
-// semAquecer: não espera o aquecimento (o jogador que toca logo que o jogo abre)
-export async function medirFluidez(browser, url, rodadas = 5, semAquecer = false) {
+// semAquecer: não espera o aquecimento (o jogador que toca logo que o jogo abre); init: um script posto em cada página
+// antes da carga (só para provar o teste: UI_FLUIDEZ_INIT do bloco fluidez)
+export async function medirFluidez(browser, url, rodadas = 5, semAquecer = false, init) {
   const todas = []
-  for (let i = 0; i < rodadas; i++) todas.push(await rodada(browser, url, semAquecer))
+  for (let i = 0; i < rodadas; i++) todas.push(await rodada(browser, url, semAquecer, init))
   const trocas = {}
   for (const [nome] of MEDIDAS) {
     trocas[nome] = {}
@@ -164,10 +222,10 @@ export async function medirFluidez(browser, url, rodadas = 5, semAquecer = false
 }
 
 export function tabelaFluidez(m) {
-  const linhas = ['| Troca | ms (toque → tela pintada) | js | até as imagens | obs. |', '|---|---|---|---|---|', `| carga da página até o Estábulo | ${m.carga} | | | ${m.aquecido != null ? `aquecimento das telas pronto aos ${m.aquecido} ms` : ''} |`]
+  const linhas = ['| Troca | ms de CPU | ms de parede (toque → tela pintada) | js | até as imagens | obs. |', '|---|---|---|---|---|---|', `| carga da página até o Estábulo | | ${m.carga} | | | ${m.aquecido != null ? `aquecimento das telas pronto aos ${m.aquecido} ms` : ''} |`]
   for (const [nome, rotulo, , , tipo] of MEDIDAS) {
     const v = m.trocas[nome]
-    linhas.push(`| ${rotulo} | ${v.quadro} | ${v.js} | ${v.imagens} | ${tipo === 'viagem' ? `pior quadro da animação; resposta ${v.resposta} ms, viagem ${v.total} ms` : ''} |`)
+    linhas.push(`| ${rotulo} | ${v.cpu} | ${v.quadro} | ${v.js} | ${v.imagens} | ${tipo === 'viagem' ? `CPU: maior tarefa; parede: pior quadro da animação; resposta ${v.resposta} ms, viagem ${v.total} ms` : ''} |`)
   }
   return linhas.join('\n')
 }
@@ -193,8 +251,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.log(tabelaFluidez(m))
   }
   if (teto !== null) {
-    const acima = MEDIDAS.filter(([nome]) => m.trocas[nome].quadro > teto).map(([nome, rotulo]) => `${rotulo}: ${m.trocas[nome].quadro} ms`)
+    const acima = MEDIDAS.filter(([nome]) => m.trocas[nome].cpu > teto).map(([nome, rotulo]) => `${rotulo}: ${m.trocas[nome].cpu} ms de CPU`)
     if (acima.length) { console.log(`\nACIMA DO TETO de ${teto} ms:\n  ` + acima.join('\n  ')); process.exit(1) }
-    console.log(`\nOK: todas as trocas em ${teto} ms ou menos`)
+    console.log(`\nOK: todas as trocas em ${teto} ms de CPU ou menos`)
   }
 }

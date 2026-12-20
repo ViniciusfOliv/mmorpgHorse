@@ -3,6 +3,8 @@
 #   - "balanco": node prototype/tools/balance.js completo (metas M6, M9, P1, S1, A1 e G1–G7, que o --quick não cobra).
 # O Playwright vem de prototype/tools/package.json (versão fixa, só das ferramentas; o jogo não tem dependências).
 # Não grava capturas oficiais nem mexe em save: só lê o repositório.
+# Quando uma verificação falha, scripts/anota-falha.sh publica o motivo (a etapa e o trecho "PROBLEMAS:") como anotação
+# ::error::, que a API pública de anotações mostra sem login (o log do run só abre com login).
 name: check
 
 on:
@@ -34,16 +36,22 @@ jobs:
           npm ci --prefix prototype/tools
           npx --prefix prototype/tools playwright install --with-deps chromium
       - name: Verificação completa (check.sh)
-        run: ./scripts/check.sh
+        # shell bash: com -o pipefail, o passo falha se o check.sh falhar (o tee só guarda a saída para a anotação)
+        shell: bash
+        run: ./scripts/check.sh 2>&1 | tee "$RUNNER_TEMP/check.log"
         env:
           # a máquina do GitHub é ~3× mais lenta: réguas de custo por quadro em dobro só aqui (ui-test.mjs)
           UI_REGUA_FATOR: 2
           # 4 blocos de interface por vez, como sempre foi lá (o padrão do ui-test-paralelo.mjs é metade das CPUs lógicas)
           UI_JOBS: 4
+      - name: Motivo da falha (anotação)
+        if: failure()
+        shell: bash
+        run: ./scripts/anota-falha.sh "$RUNNER_TEMP/check.log" check.sh
       - name: dist e wiki commitados em dia com o src
         run: |
           if ! git diff --quiet -- prototype/dist docs/wiki.md || [ -n "$(git ls-files --others --exclude-standard -- prototype/dist docs/wiki.md)" ]; then
-            echo "O build mudou prototype/dist/ ou docs/wiki.md: rode node prototype/build.mjs e commite junto com o src."
+            echo "::error title=dist e wiki fora de dia::O build mudou prototype/dist/ ou docs/wiki.md: rode node prototype/build.mjs e commite junto com o src."
             git status --short -- prototype/dist docs/wiki.md
             exit 1
           fi
@@ -57,4 +65,9 @@ jobs:
         with:
           node-version: 22
       - name: Balanceamento completo
-        run: node prototype/tools/balance.js
+        shell: bash
+        run: node prototype/tools/balance.js 2>&1 | tee "$RUNNER_TEMP/balanco.log"
+      - name: Motivo da falha (anotação)
+        if: failure()
+        shell: bash
+        run: ./scripts/anota-falha.sh "$RUNNER_TEMP/balanco.log" balance.js
