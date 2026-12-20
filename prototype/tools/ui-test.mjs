@@ -61,6 +61,7 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
 // UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; engasgo da largada, 200 ms de CPU;
+// trocas de tela do bloco fluidez, de 20 a 55 ms de CPU;
 // baia, 2 ms). Só o CI do GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
@@ -18311,23 +18312,32 @@ try {
 
   // ---------------- fluidez: o tempo das trocas de tela (tools/fluidez.mjs) ----------------
   // Mede as trocas das abas, da Expedição, do ginásio e das subtelas com a CPU 4× mais lenta (mediana de 3 rodadas) contra
-  // um teto por troca: perto de 2× o medido em 2026-11-25 depois da melhoria (a máquina oscila até 1,3× de uma hora para a
-  // outra), para pegar regressão sem ficar instável — antes dela a aba Expedição levava 555 ms na 1ª vez, a viagem ao
-  // ginásio engasgava 351 ms, o Haras levava 286 ms e o Estábulo 121 ms. Mede tempo real: roda sozinho (EM_SERIE).
+  // um teto por troca, em TEMPO DE CPU da thread principal da página (o `tdur` das tarefas no trace, como o bloco
+  // largada-engasgo): numa troca, a soma do toque ao 2º quadro; numa viagem, a maior tarefa até a animação acabar.
+  // Por que em CPU (2026-12-20, ramo fix/ci-fluidez): até aqui o teto era em tempo de parede (performance.now(), do toque
+  // ao 2º quadro), perto de 2× o medido em 2026-11-25. A parede soma o freio de 4× e a preempção do sistema: no check.sh
+  // de 2026-12-20 o Estábulo deu 142 ms (teto 130) e o "ficha-voltar" 131 (teto 130) sem o jogo ter piorado; com a CPU
+  // toda ocupada de propósito, 184 e 206 ms. Em CPU, os mesmos ficam em 29–30 e 28–32 ms, livre ou ocupada.
+  // Os tetos: o teto antigo ÷ 4 (o freio), subido só onde o medido × 1,3 não cabia (as medianas de 5 rodadas, livre e com a
+  // CPU toda ocupada, em 2026-12-20: ver docs/memoria/decisoes.md), × UI_REGUA_FATOR (o CI tem CPU mais lenta). Antes da
+  // melhoria de 2026-11-25 a aba Expedição levava 555 ms de parede na 1ª vez (~140 de CPU), o Haras 286 (~70): o teto
+  // ainda pega a volta deles. O tempo de parede (quadro) segue nas notas, só como informação.
+  // Para provar que o teto pega: UI_FLUIDEZ_INIT com um script que gasta CPU num toque (ver docs/comandos.md).
   // Confere também o que a melhoria adiou ou guardou: o aquecimento das telas acaba sozinho no Estábulo; os retratos de fora
   // da primeira dobra acabam desenhados; o mapa-múndi e a cena da aba já saem pintados no 1º quadro da Expedição (o quadro
   // guardado do instante 0); o cache dos moldes fica entre os menus e é limpo ao entrar na corrida.
   if (quer('fluidez')) {
     const label = 'fluidez'
-    const TETO_FLUIDEZ = { correr: 90, expedicao: 120, viagem: 110, preparo: 130, voltar: 90, time: 100, desafio: 170, resumo: 80, trilha: 90, 'volta-mapa': 120,
-      haras: 150, loja: 130, mochila: 120, estabulo: 130, ficha: 150, 'ficha-voltar': 130, perfil: 90, 'perfil-voltar': 130, expedicao2: 110 }
+    // ms de CPU (× REGUA_FATOR); o comentário de cada um: o teto antigo de parede ÷ 4, ou o medido × 1,3 quando é maior
+    const TETO_FLUIDEZ_CPU = { correr: 28, expedicao: 30, viagem: 28, preparo: 39, voltar: 23, time: 28, desafio: 55, resumo: 20, trilha: 23, 'volta-mapa': 30,
+      haras: 54, loja: 33, mochila: 30, estabulo: 39, ficha: 38, 'ficha-voltar': 42, perfil: 23, 'perfil-voltar': 36, expedicao2: 28 }
     try {
-      const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3)
-      notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, v.quadro])) }
+      const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined)
+      notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }
       for (const [nome, v] of Object.entries(m.trocas)) {
-        const teto = TETO_FLUIDEZ[nome]
-        if (!(teto > 0)) problems.push(`${label}: a troca "${nome}" não tem teto (TETO_FLUIDEZ)`)
-        else if (v.quadro > teto) problems.push(`${label}: a troca "${nome}" levou ${v.quadro} ms (teto ${teto} ms; mediana de 3, CPU 4× mais lenta)`)
+        const teto = TETO_FLUIDEZ_CPU[nome] * REGUA_FATOR
+        if (!(teto > 0)) problems.push(`${label}: a troca "${nome}" não tem teto (TETO_FLUIDEZ_CPU)`)
+        else if (!(v.cpu > 0) || v.cpu > teto) problems.push(`${label}: a troca "${nome}" levou ${v.cpu} ms de CPU (teto ${teto} ms; mediana de 3, CPU 4× mais lenta; cada rodada: ${m.rodadas.map((r) => r.trocas[nome].cpu).join(', ')} ms; parede ${v.quadro} ms)`)
       }
       if (m.aquecido === null) problems.push(`${label}: o build não tem o aquecimento das telas (window.__galope.aquecido)`)
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-dev.html', deviceScaleFactor: 3, vivo: true })
