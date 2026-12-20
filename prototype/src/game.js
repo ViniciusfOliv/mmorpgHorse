@@ -3374,11 +3374,13 @@
     });
     return out;
   }
-  // o balão: o retrato do peão, a frase e o botão verde (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
+  // o balão (V2, a prévia aprovada): o retrato do peão por fora, à esquerda, e o balão de fala creme com o rabicho para ele,
+  // a frase e o botão verde com "▶" (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
   function ranchoProximoHtml(P) {
     return '<div class="rancho-prox" data-prox="' + esc(P.id) + '"><canvas class="rancho-prox-retrato" data-rancho-retrato aria-hidden="true"></canvas>' +
-      '<p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
-      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) + '</button></div>';
+      '<div class="rancho-prox-fala"><p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
+      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) +
+      '<span class="rancho-prox-seta" aria-hidden="true"> ▶</span></button></div></div>';
   }
   // o toque no botão do balão: confere de novo (o estado pode ter mudado entre o desenho e o toque; aí só redesenha)
   function ranchoProximoToque(id) {
@@ -3401,27 +3403,31 @@
     ['diaria', 'Diária', 'Diária: a recompensa do dia'],
     ['loja', 'Loja', 'Loja: itens e mochila']
   ];
-  // a cena em pixels de arte: de 240 a 640 de largura e de 320 a 620 de altura (Tarefa 6)
-  var RANCHO_W = [240, 640], RANCHO_H = [320, 620];
+  // a cena em pixels de arte: de 240 a 640 de largura e de 340 a 620 de altura (Tarefa 6; 340 desde a revisão de 20/12: em
+  // 320 a placa da Expedição encostava nos cavalos, e abaixo do mínimo a página rola); no molde paisagem (a partir de
+  // 400 de largura) a altura desce a 280, cortando mais céu (o notebook de 768 px no navegador; revisão de 20/12, C4)
+  var RANCHO_W = [240, 640], RANCHO_H = [340, 620], RANCHO_H_PAISAGEM = 280;
   function renderRancho() {
     var e = ranchoEstado(), P = ranchoProximo(), nPontos = ranchoPontosTotal();
     var bs = RANCHO_PREDIOS.map(function (p) {
-      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres (com o "!" junto, ele fica à esquerda)
+      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres. Quando o balão aponta para o
+      // Estábulo (os pontos), o "+N" é o selo dele, sem o "!" junto (a prévia aprovada; revisão de 20/12, C9)
       var est = ranchoEstadoDe(p[0], e), selos = '';
-      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo' + (p[0] === P.alvo ? ' rancho-selo--esq' : '') + '">+' + nPontos + '</span>';
-      if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
+      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo">+' + nPontos + '</span>';
+      else if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
       var exp = p[0] === 'diaria' ? ' aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="rancho-diaria"' : '') : '';
       return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '"' + exp + ' aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
-    // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
-    // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
+    // o aviso pendente (o progresso restaurado, o save de outra aba): por cima do céu, no topo da cena (no PC, à esquerda
+    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. O do páreo que largou sozinho não
+    // aparece no Rancho quando o balão já diz "Sua corrida terminou!" (V1): ele é gasto aqui sem ser mostrado
+    if (P.id === 'corrida' && ui.notice && ui.notice === ui.noticePareo) { ui.notice = null; ui.avisoNaTela = null; }
     var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
     // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
     // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
-    var lista = A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ');
     var cav = at ? '<button type="button" class="rancho-cavalos" data-acao="rancho-predio" data-id="cavalos" aria-label="' +
-      esc('Seus cavalos: ' + lista + '. Abrir o Estábulo.') + '"></button>' +
+      esc(ranchoCavalosRotulo(A)) + '"></button>' +
       '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
@@ -3438,8 +3444,14 @@
     var W = clamp(Math.floor(palco.getBoundingClientRect().width / css + 1e-6) || RANCHO_W[0], RANCHO_W[0], RANCHO_W[1]);
     var topo = palco.getBoundingClientRect().top + (window.scrollY || 0);
     var fim = !pc && abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
-    var H = clamp(Math.floor((fim - topo) / css + 1e-6), RANCHO_H[0], RANCHO_H[1]);
-    return { W: W, H: H, k: k, css: css, pc: pc };
+    var cabe = Math.floor((fim - topo) / css + 1e-6), H = clamp(cabe, W >= 400 ? RANCHO_H_PAISAGEM : RANCHO_H[0], RANCHO_H[1]);
+    // rola: a cena ficou mais alta que o lugar (presa na altura mínima): a página precisa rolar até o fim dela
+    return { W: W, H: H, k: k, css: css, pc: pc, rola: H > cabe };
+  }
+  // o nome acessível do botão dos cavalos: os da cerca, cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré,
+  // triste"); a carinha é só para os olhos
+  function ranchoCavalosRotulo(A) {
+    return 'Seus cavalos: ' + A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ') + '. Abrir o Estábulo.';
   }
   // Os cavalos da cerca (D9): a ativa e os dois primeiros de state.mounts que não são ela
   function ranchoCavalos() {
@@ -3472,9 +3484,17 @@
     var M = ranchoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
     M.k = k;
     var A = ranchoCavalos(), O = ranchoOpcoes(M), L = O.L, R = null, cav = [];
+    // V3: o layout pode mostrar menos cavalos que a lista (2 no tamanho cheio no PC estreito): só os que cabem
+    if (L.cavalos.length < A.length) {
+      A = A.slice(0, L.cavalos.length);
+      var bcv = cv.parentElement.querySelector('.rancho-cavalos');
+      if (bcv) bcv.setAttribute('aria-label', ranchoCavalosRotulo(A.map(mountByUid)));
+    }
     cv.parentElement.style.height = (M.H * M.css) + 'px';
     cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
-    ranchoUlt = M; M.uids = A.join();
+    ranchoUlt = M; M.uids = ranchoCavalos().join();
+    // C3: a cena presa na altura mínima não cabe acima da barra de abas: a página volta a ter a sobra de baixo e rola
+    document.documentElement.classList.toggle('app-rancho-rola', !!M.rola);
     function assa() {
       var novo = window.Rancho.assa(ranchoOpcoes(M));
       if (novo === R) return false;
@@ -3489,7 +3509,7 @@
     var item = {
       drawn: false, rancho: true,
       // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
-      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      refaz: function () { ranchoRetrato(cv.parentElement); if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
         if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
@@ -3554,7 +3574,11 @@
       if (!p) continue;
       var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
       st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
-      if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
+      if (pl) {
+        pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px';
+        // perto do topo da cena o selo sairia por cima dela (atrás do cabeçalho): vai para o lado da placa (C8)
+        pl.classList.toggle('rancho-placa--topo', oy + p.placa.y * css < 18);
+      }
     }
     var dc = palco && palco.querySelector('.rancho-diaria');
     if (dc && L.diaria) {
@@ -3584,10 +3608,15 @@
     var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
     if (bc) { var q = L.toqueCavalos; bc.style.left = (ox + q.x * css) + 'px'; bc.style.top = (oy + q.y * css) + 'px'; bc.style.width = (q.w * css) + 'px'; bc.style.height = (q.h * css) + 'px'; }
     if (nm) {
+      // a plaquinha: no máximo a largura do layout (o nome longo sai com reticências) e 8 px de CSS de cada borda (C10)
+      nm.style.maxWidth = ((L.nome.w || 68) * css) + 'px';
       var w = nm.offsetWidth, lim = palco.clientWidth;
-      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
-      nm.style.top = (oy + L.nome.y * css) + 'px';
+      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 8, Math.max(w / 2 + 8, lim - w / 2 - 8)) + 'px';
+      nm.style.top = Math.min(oy + L.nome.y * css, palco.clientHeight - nm.offsetHeight - 8) + 'px';
     }
+    // o aviso: no PC, à esquerda do balão, sem cobri-lo (B3); no celular, no topo da cena
+    var av = palco && palco.querySelector('.rancho-aviso');
+    if (av && L.balao && L.balao.onde === 'alto') { av.style.left = '8px'; av.style.marginLeft = '0'; av.style.right = Math.max(8, palco.clientWidth - (ox + L.balao.x * css) + 8) + 'px'; }
   }
   function focoNoPredio(id) {
     var el = telaEl.querySelector('.rancho-predio[data-id="' + id + '"]');
@@ -3596,7 +3625,8 @@
   // o toque num prédio: a tela dele (o Haras e o Treino voltam ao Rancho; a Diária abre no lugar do balão, Tarefa 8)
   function ranchoAbre(id) {
     if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
-    if (id === 'pista') go('correr');
+    // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
+    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
     else if (id === 'expedicao') go('expedicao');
@@ -4654,11 +4684,12 @@
     if (!sec || ui.screen === 'estabulo' || !window.Pasto) return null;
     var cp = document.createElement('div');
     cp.innerHTML = ('<section class="tela tela--larga estb-tela" aria-hidden="true">' + vitrineHtml('') + '</section>').replace(/ id="[^"]*"/g, '');
-    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null;
+    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null, sx = window.scrollX || 0, sy = window.scrollY || 0;
     c.style.visibility = 'hidden';
     sec.parentNode.insertBefore(c, sec);
     sec.style.display = 'none';
-    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; }
+    // esconder a tela de agora encurta a página e o navegador pode trazer a rolagem para cima: ela volta no fim (C12)
+    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; if ((window.scrollX || 0) !== sx || (window.scrollY || 0) !== sy) window.scrollTo(sx, sy); }
     return M;
   }
   // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
@@ -9768,6 +9799,7 @@
     if (fundo) {
       ui.pareoPronto = true;
       ui.notice = 'O relógio zerou e o Páreo nº ' + L.counter + ' largou: você chegou em ' + resL.place + 'º. Veja a corrida na aba Correr.';
+      ui.noticePareo = ui.notice;   // o Rancho não mostra este aviso: o balão já diz "Sua corrida terminou!" (V1)
       rerenderKeepScroll(); return;
     }
     go('corrida');
@@ -11032,7 +11064,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

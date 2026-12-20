@@ -14,7 +14,7 @@
  *                            e = { corrida, sala, diaria, bau: bool, pontos: { nome, n } | null, revanche: bool }: o resumo
  *                            do estado, que o jogo monta só lendo. vistos: ids já visitados (opcional); só os de DA_A_VEZ
  *                            são pulados. alvo: o prédio onde acende o selo "!" (D12; vazio em "correr"). frase: até 4
- *                            palavras, o nome do cavalo cortado em 12 caracteres; sr: "Próximo: " e a frase inteira, com o
+ *                            palavras, o nome do cavalo inteiro (até 16 letras); sr: "Próximo: " e a frase inteira, com o
  *                            nome completo (o leitor de tela). Nenhum texto diz colocação, prêmio nem adversário.
  *   Rancho.pendentes(e)      todos os ids ligados, na ordem, sem olhar os vistos (os pontos das abas e o estado de cada
  *                            prédio no nome acessível dele).
@@ -38,7 +38,8 @@
     revanche: ['expedicao', 'Revanche do líder hoje', 'Ir'],
     correr: ['', 'Hora de correr!', 'Correr']
   };
-  var NOME_MAX = 12;
+  // o nome inteiro (o jogo aceita até 16 letras; no balão ele quebra em duas linhas): só um nome maior que isso é cortado
+  var NOME_MAX = 16;
   function ligado(e, id) { return id === 'pontos' ? !!(e.pontos && e.pontos.n > 0) : !!e[id]; }
   function pendentes(e) {
     var out = [];
@@ -88,26 +89,39 @@
     }
   };
   // quanto do molde acima da pista tem de caber (a placa da Pista e o portão) e as medidas do que tem toque
-  var ACIMA = 70, BALAO = { baixo: 36, alto: [228, 38] }, DIARIA = { w: [254, 240], h: 84, botao: 34 };
+  // o balão: a altura em pixels de arte é a do desenho (BALAO.baixo / alto[1]) ou, se maior, a do balão de CSS (o botão
+  // de 44 px, o respiro e a borda: BALAO.css px de CSS), com BALAO.folga de arte até o que fica acima dele e 4 até a borda
+  var ACIMA = 70, BALAO = { baixo: 36, alto: [228, 38], css: 56, folga: 4 }, DIARIA = { w: [254, 240], h: 84, botao: 34 };
   var SPR = { estabulo: [136, 118, 114], haras: [116, 86, 82], expedicao: [40, 52, 50], treino: [110, 44, 40], diaria: [28, 38, 36], loja: [96, 88] };
+  // as placas (o texto delas mede a caixa: ~6 de arte por letra e 6 de cada lado, 16 de altura)
+  var PLACAS = Object.freeze({ pista: 'Pista', estabulo: 'Estábulo', haras: 'Haras', expedicao: 'Expedição', treino: 'Treino', diaria: 'Diária', loja: 'Loja' });
+  var PLACA_H = 16, NOME_W = 12 * 5 + 8;
+  function placaW(t) { return t.length * 6 + 12; }
   function molde(W) { return W >= 400 ? 'paisagem' : 'retrato'; }
-  function encaixe(W, H) {
-    var M = MOLDES[molde(W)], sx = Math.min(1, W / M.TW), abaixo = M.TH - M.zona - M.f, sy = Math.min(1, (H - M.zona - ACIMA) / abaixo);
-    return { M: M, sx: sx, sy: sy, f: Math.round(H - M.zona - abaixo * sy), s: Math.max(0.6, Math.min(1, sx, sy)) };
+  function balaoAlt(css, base) { return css ? Math.max(base, Math.ceil(BALAO.css / css)) : base; }
+  // a faixa do balão embaixo (retrato): o balão, a folga em cima e 4 até a borda. Sem css, a do molde
+  function zonaDe(M, css) { return M.zona ? (css ? balaoAlt(css, BALAO.baixo) + BALAO.folga + 4 : M.zona) : 0; }
+  function encaixe(W, H, css) {
+    var M = MOLDES[molde(W)], z = zonaDe(M, css), sx = Math.min(1, W / M.TW), abaixo = M.TH - M.zona - M.f, sy = Math.min(1, (H - z - ACIMA) / abaixo);
+    return { M: M, z: z, sx: sx, sy: sy, f: Math.round(H - z - abaixo * sy), s: Math.max(0.6, Math.min(1, sx, sy)) };
   }
   // pixels do aparelho por pixel do molde do cavalo, inteiro (todo cavalo cai em pixel inteiro de tela): k, e k − 1 (no
-  // mínimo 1) quando a cena não comporta o molde inteiro (D8: a exceção P1 do guia estendida ao Rancho)
-  function escalas(k, W, H) {
+  // mínimo 1) quando a cena não comporta o molde inteiro (D8: a exceção P1 do guia estendida ao Rancho). V3 (revisão de
+  // 20/12): no PC com k ≤ 2 (DPR 1 a ~1,3), k − 1 é metade do cavalo ou menos; no lugar dele, 2 cavalos no tamanho cheio
+  function escalas(k, W, H, css, pc) {
     k = Math.max(1, Math.round(k));
-    var e = encaixe(W, H);
-    return { cavalo: e.sy >= 1 && e.sx >= 0.9 ? k : Math.max(1, k - 1) };
+    var e = encaixe(W, H, css);
+    if (e.sy >= 1 && e.sx >= 0.9) return { cavalo: k, max: 3 };
+    if (pc && k <= 2) return { cavalo: k, max: 2 };
+    return { cavalo: Math.max(1, k - 1), max: 3 };
   }
-  var LAYOUTS = {};
+  // os layouts já feitos, por tamanho (no máximo LAYOUTS_MAX; o mais antigo sai: a janela que muda de tamanho não acumula)
+  var LAYOUTS = {}, LAYOUTS_ORDEM = [], LAYOUTS_MAX = 12;
   function layout(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), css = o.css || 1, n = Math.max(1, Math.min(3, o.n | 0));
     var chave = [W, H, k, css, n, o.pc ? 1 : 0].join('|');
     if (LAYOUTS[chave]) return copiaL(LAYOUTS[chave]);
-    var e = encaixe(W, H), M = e.M, sx = e.sx, sy = e.sy, f = e.f, s = e.s, min = 44 / css;
+    var e = encaixe(W, H, css), M = e.M, sx = e.sx, sy = e.sy, f = e.f, s = e.s, min = 44 / css, hb;
     var X = function (x) { return W / 2 + (x - M.TW / 2) * sx; };
     var Y = function (y) { return y <= M.f ? y - M.f + f : f + (y - M.f) * sy; };
     var R = Math.round, L = { molde: molde(W), W: W, H: H, k: k, s: s, f: f };
@@ -144,13 +158,17 @@
     b = predio(M.loja, SPR.loja, M.loja[2]);
     var lt = b.base - 76 * b.s - 8;
     P.loja = { ancora: [R(b.x), R(b.base)], s: b.s, caixa: caixa(b.x - 2, lt, b.w, SPR.loja[1] * b.s), placa: { x: R(b.x + 46 * b.s), y: R(b.base) + M.lojaPlaca }, lojista: [R(b.x + (M.lojista[0] - M.loja[0]) * b.s), R(Y(M.lojista[1]))] };
-    for (var id in P) P[id].toque = toque(P[id].caixa);
-    // a Pista: o toque cobre o portão e a placa
-    var pc0 = P.pista.caixa, pw = Math.max(60, 5 * 6 + 12);
-    P.pista.toque = toque(caixa(Math.min(pc0.x, P.pista.placa.x - pw / 2), P.pista.placa.y, Math.max(pc0.w, pw), pc0.y + pc0.h - P.pista.placa.y));
+    // o toque cobre o desenho e a placa (a placa também abre o prédio), crescido até o mínimo de toque
+    for (var id in P) {
+      var c0 = P[id].caixa, pw = placaW(PLACAS[id]), pl = { x: P[id].placa.x - pw / 2, y: P[id].placa.y, w: pw, h: PLACA_H };
+      var ux = Math.min(c0.x, pl.x), uy = Math.min(c0.y, pl.y);
+      P[id].toque = toque(caixa(ux, uy, Math.max(c0.x + c0.w, pl.x + pl.w) - ux, Math.max(c0.y + c0.h, pl.y + pl.h) - uy));
+    }
     L.predios = P;
     // os cavalos: até 3 lugares na cerca (o 0 é a ativa, com a plaquinha); 1 cavalo fica no do meio, 2 nos dos lados
-    var z = escalas(k, W, H).cavalo, r = z / k, lug = n === 1 ? [M.cavalos[1]] : n === 2 ? [M.cavalos[0], M.cavalos[2]] : M.cavalos;
+    var ez = escalas(k, W, H, css, o.pc), z = ez.cavalo, r = z / k;
+    n = Math.min(n, ez.max);
+    var lug = n === 1 ? [M.cavalos[1]] : n === 2 ? [M.cavalos[0], M.cavalos[2]] : M.cavalos;
     var CX = PASTO && PASTO.CAIXA, CB = PASTO && PASTO.CABECA, CO = PASTO && PASTO.CORPO;
     function q2(q, cx, base, esp) { var c = PASTO.caixaQ(q, cx, base, r, esp); return caixa(c.x, c.y, c.w, c.h); }
     L.cavalos = lug.map(function (h) {
@@ -161,13 +179,15 @@
     var ca = L.cavalos, tx = Math.min.apply(null, ca.map(function (h) { return h.caixa.x; })), ty = Math.min.apply(null, ca.map(function (h) { return h.caixa.y; }));
     var tr = Math.max.apply(null, ca.map(function (h) { return h.caixa.x + h.caixa.w; })), tb = Math.max.apply(null, ca.map(function (h) { return h.base; }));
     L.toqueCavalos = caixa(tx, ty, tr - tx, tb - ty);
-    L.nome = { x: ca[0].cx, y: Math.min(ca[0].base + 3, H - 13) };
-    // o balão (D5) e o cartão da Diária no lugar dele (D3)
+    // a plaquinha do nome da ativa: embaixo do cavalo, com 8 px de CSS até a borda (o ranchoPoe prende pela altura real)
+    L.nome = { x: ca[0].cx, y: Math.min(ca[0].base + 3, H - 11 - Math.ceil(8 / css)), w: NOME_W };
+    // o balão (D5) e o cartão da Diária no lugar dele (D3): embaixo, na faixa e.z; o cartão cresce para cima da base dele
     if (L.molde === 'retrato') {
-      L.balao = { onde: 'baixo', x: 8, y: H - M.zona, w: W - 16, h: BALAO.baixo };
-      L.diaria = { x: 8, y: H - M.zona + BALAO.baixo - DIARIA.h, w: W - 16, h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
+      hb = balaoAlt(css, BALAO.baixo);
+      L.balao = { onde: 'baixo', x: 8, y: H - 4 - hb, w: W - 16, h: hb };
+      L.diaria = { x: 8, y: H - 4 - DIARIA.h, w: W - 16, h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
     } else {
-      L.balao = { onde: 'alto', x: W - BALAO.alto[0] - 6, y: 5, w: BALAO.alto[0], h: BALAO.alto[1] };
+      L.balao = { onde: 'alto', x: W - BALAO.alto[0] - 6, y: 5, w: BALAO.alto[0], h: balaoAlt(css, BALAO.alto[1]) };
       L.diaria = { x: W - DIARIA.w[1] - 6, y: 5, w: DIARIA.w[1], h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
     }
     // o que só o desenho usa (o cenário, nas coordenadas da cena)
@@ -178,7 +198,8 @@
       moinho: pt(M.moinho), casinha: pt(M.casinha), trilha: M.trilha.map(pt), ramal: M.ramal.map(pt), cocho: pt(M.cocho), frente: M.frente,
       flores: M.flores.map(pt), arvores: M.arvores.map(pt), moitas: M.moitas.map(pt), aves: M.aves.slice(), lagoa: M.lagoa
     };
-    LAYOUTS[chave] = L;
+    LAYOUTS[chave] = L; LAYOUTS_ORDEM.push(chave);
+    while (LAYOUTS_ORDEM.length > LAYOUTS_MAX) delete LAYOUTS[LAYOUTS_ORDEM.shift()];
     return copiaL(L);
   }
   function copiaL(L) { return JSON.parse(JSON.stringify(L)); }
@@ -228,11 +249,12 @@
     T.pixeliza(cv);
     return cont ? T.contorno(cv) : cv;
   }
-  // os sprites da cena, guardados por receita, grade, contorno e escala
-  var SPRITES = {};
+  // os sprites da cena, guardados por receita, grade, contorno e escala. Só os da última cena assada ficam (cada assa
+  // começa uma guarda nova e reaproveita da anterior o que for igual): a janela que muda de tamanho não acumula sprites
+  var SPRITES = {}, SPRITES_ANT = {};
   function S(chave, w, h, g, fn, o) {
     var e = o && o.esc || 1, k = chave + '|' + g + '|' + (o && o.cont ? 1 : 0) + '|' + e;
-    if (!SPRITES[k]) SPRITES[k] = spr(Math.ceil(w * e), Math.ceil(h * e), g, function (c) { c.scale(e, e); fn(c); }, o && o.cont);
+    if (!SPRITES[k]) SPRITES[k] = SPRITES_ANT[k] || spr(Math.ceil(w * e), Math.ceil(h * e), g, function (c) { c.scale(e, e); fn(c); }, o && o.cont);
     return SPRITES[k];
   }
 
@@ -680,9 +702,10 @@
     var reg = ['nuvens', 'horizonte', 'meio'].every(function (n) { return pronta(rg[n]); }) ? rg : null;
     var arq = pronta(rg.arquibancada) ? rg.arquibancada : null, capim = pronta(rg.capim) ? rg.capim : null;
     var peao = pronta(gt.peao) ? gt.peao : null, lojista = pronta(gt.lojista) ? gt.lojista : null;
-    var chave = [W, Hh, L.f, L.s, g, luz ? 1 : 0, reg ? 1 : 0, arq ? 1 : 0, capim ? 1 : 0, peao ? 1 : 0, lojista ? 1 : 0].join('|');
+    var base = [W, Hh, L.f, L.s, g, luz ? 1 : 0].join('|'), chave = base + '|' + [reg ? 1 : 0, arq ? 1 : 0, capim ? 1 : 0, peao ? 1 : 0, lojista ? 1 : 0].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e0 = CENAS.splice(i, 1)[0]; CENAS.push(e0); return e0.R; }
     ASSADAS++;
+    SPRITES_ANT = SPRITES; SPRITES = {};
     var Q = quadro(L), f = Q.f, co = { cont: true }, hc = f + 8;
     var R = { W: W, H: Hh, g: g, hc: hc, geo: Q };
     R.ceu = T.comum(ceuDe(W, hc));
@@ -719,7 +742,13 @@
     poe(k, S('lojaF', 96, 88, g, function (q) { q.translate(2, 10); lojaFundo(q); }, { esc: ls }), lx - 2, ly);
     if (lojista) k.drawImage(lojista, Q.lojista[0], Q.lojista[1]);
     poe(k, S('lojaR', 96, 88, g, function (q) { q.translate(2, 10); lojaFrente(q); }, { cont: true, esc: ls }), lx - 2, ly);
-    R.frente = T.comum(T.pixeliza(fr, 0));
+    // só a faixa de linhas onde há desenho (R.fy, em pixels de arte, é o topo dela)
+    T.pixeliza(fr, 0);
+    var fx = faixaOpaca(fr);
+    R.fy = fx ? Math.floor(fx.y0) : 0;
+    var fh = fx ? Math.ceil(fx.y1) - R.fy : 1, fc = tela(W, fh, g);
+    if (fx) fc.getContext('2d').drawImage(fr, 0, R.fy * g, W * g, fh * g, 0, 0, W, fh);
+    R.frente = fx ? T.comum(fc) : null;
     // as peças que se mexem (e as que mudam com o estado: o baú e a bandeirinha do correio)
     R.pas = []; for (i = 0; i < 8; i++) R.pas.push(S('pas' + i, 48, 48, g, (function (a) { return function (q) { moinhoPas(q, a); }; })(i * Math.PI / 16), { cont: true, esc: mo[2] }));
     R.bandeiras = [0, 1].map(function (n) {
@@ -731,7 +760,10 @@
     R.bandeira = S('correioB', 28, 38, g, correioBandeira, { cont: true, esc: Q.correio[2] });
     R.capim = capim ? T.comum(faixa(capim, 384, g, 0, null)) : null;
     R.luz = luz ? luzDe(W, Hh, hc) : null;
-    CENAS.push({ chave: chave, R: R });
+    SPRITES_ANT = {};
+    // a cena do mesmo tamanho assada antes de alguma imagem chegar não volta mais: sai do cache
+    CENAS = CENAS.filter(function (c0) { return c0.base !== base; });
+    CENAS.push({ chave: chave, base: base, R: R });
     while (CENAS.length > 2) CENAS.shift();
     return R;
   }
@@ -762,8 +794,9 @@
   }
 
   /* ---------- o quadro ---------- */
-  // as camadas paradas no tamanho do aparelho (uma montagem só, por cena e grade k): o céu, o fundo com a luz por cima e
-  // a frente com a luz só sobre ela (source-atop), recortada na faixa de linhas onde há desenho
+  // as camadas paradas no tamanho do aparelho (uma montagem só, por cena e grade k): o fundo com a luz por cima e a frente
+  // com a luz só sobre ela (source-atop), na faixa de linhas onde há desenho. O céu não tem camada do aparelho (V4, revisão
+  // de 20/12: 3 MB a 360 × 780 @3, e a 1ª tela passava do teto de 16 MB): o de 1× é ampliado a cada quadro
   var BG = null;
   function faixaOpaca(cv) {
     var c = cv.getContext('2d'), w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h).data, y0 = -1, y1 = -1, x, y;
@@ -774,18 +807,17 @@
   function camadasDe(R, k) {
     if (BG && BG.R === R && BG.k === k) return BG;
     var W = R.W, Hh = R.H, c;
-    var ceu = T.canvas(W * k, R.hc * k); c = ceu.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(R.ceu, 0, 0, W * k, R.hc * k);
     var resto = T.canvas(W * k, Hh * k); c = resto.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(R.fundo, 0, 0, W * k, Hh * k);
     if (R.luz) c.drawImage(R.luz, 0, 0, W * k, Hh * k);
-    var fx = faixaOpaca(R.frente), frente = null, fy = 0;
-    if (fx) {
-      fy = Math.floor(fx.y0); var fh = Math.ceil(fx.y1) - fy;
+    var frente = null, fy = R.fy || 0;
+    if (R.frente) {
+      var fh = R.frente._h;
       frente = T.canvas(W * k, fh * k); c = frente.getContext('2d'); c.imageSmoothingEnabled = false;
-      c.drawImage(R.frente, 0, fy * R.g, W * R.g, fh * R.g, 0, 0, W * k, fh * k);
+      c.drawImage(R.frente, 0, 0, W * R.g, fh * R.g, 0, 0, W * k, fh * k);
       if (R.luz) { c.globalCompositeOperation = 'source-atop'; c.drawImage(R.luz, 0, fy, W, fh, 0, 0, W * k, fh * k); c.globalCompositeOperation = 'source-over'; }
     }
-    BG = { R: R, k: k, ceu: ceu, resto: resto, frente: frente, fy: fy };
+    BG = { R: R, k: k, resto: resto, frente: frente, fy: fy };
     return BG;
   }
   function desenha(ctx, im, x, y, k) { ctx.drawImage(im, Math.round(x * k), Math.round(y * k), Math.round(im._w * k), Math.round(im._h * k)); }
@@ -812,7 +844,7 @@
       }
     }
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(B.ceu, 0, 0);
+    ctx.drawImage(R.ceu, 0, 0, W, R.hc, 0, 0, W * k, R.hc * k);
     vida();
     ctx.drawImage(B.resto, 0, 0);
     // o moinho, a fumaça da casinha e as bandeiras do portão
@@ -846,8 +878,8 @@
       ctx.globalCompositeOperation = 'destination-over';
       ctx.drawImage(B.resto, U.x, U.y, U.w, U.h, U.x, U.y, U.w, U.h);
       vida();
-      var hU = Math.min(U.h, B.ceu.height - U.y);
-      if (hU > 0) ctx.drawImage(B.ceu, U.x, U.y, U.w, hU, U.x, U.y, U.w, hU);
+      var hU = Math.min(U.h, R.hc * k - U.y);
+      if (hU > 0) ctx.drawImage(R.ceu, U.x / k, U.y / k, U.w / k, hU / k, U.x, U.y, U.w, hU);
       ctx.restore();
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
     }
@@ -885,6 +917,8 @@
     pendentes: pendentes,
     escalas: escalas,
     layout: layout,
+    PLACAS: PLACAS,
+    layoutsGuardados: function () { return LAYOUTS_ORDEM.length; },
     // o desenho (só no navegador)
     grade: function (k) { return k % 2 === 0 ? 2 : 1; },
     LUZ_CAVALO: LUZ_CAVALO,
@@ -893,10 +927,11 @@
     cena: cena,
     retrato: retrato,
     guardados: function () { return CENAS.length; },
+    spritesGuardados: function () { return Object.keys(SPRITES).length; },
     // quantas vezes uma cena nova foi assada (o rancho-predios confere que a troca de tela não assa)
     assadas: function () { return ASSADAS; },
     // as camadas do tamanho do aparelho: quanto ocupam e soltá-las ao sair da tela (como o Pasto.solta)
-    camadasBytes: function () { return BG ? (BG.ceu.width * BG.ceu.height + BG.resto.width * BG.resto.height + (BG.frente ? BG.frente.width * BG.frente.height : 0)) * 4 : 0; },
+    camadasBytes: function () { return BG ? (BG.resto.width * BG.resto.height + (BG.frente ? BG.frente.width * BG.frente.height : 0)) * 4 : 0; },
     solta: function () { BG = null; }
   };
 }));

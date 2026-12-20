@@ -2021,27 +2021,38 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .tela.rancho { max-width: none; gap: 0; }
 /* a cena do Rancho vai até a barra de abas (ou até o pé da janela, no PC): sem as sobras de baixo da página, que não rola
    (Tarefa 10, meta 2) */
-html.app-no-rancho .app, html.app-no-rancho .app-conteudo { padding-bottom: 0; }
-.rancho-palco { position: relative; overflow: hidden; background: var(--noite-2);
-  margin-top: calc(-24px - var(--sat)); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-rancho-rola) .app-conteudo { padding-bottom: 0; }
+/* a cena encosta no cabeçalho só quando é a primeira coisa da página (com o aviso "sem armazenamento" acima, fica abaixo
+   dele; revisão de 20/12, C13) */
+.rancho-palco { position: relative; overflow: hidden; background: var(--noite-2); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+.app-conteudo > .tela.rancho:first-child > .rancho-palco { margin-top: calc(-24px - var(--sat)); }
 .rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
 .rancho-predio { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--texto); cursor: pointer; }
 .rancho-predio:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 /* os cavalos da cerca: um botão só, transparente, sobre os três; a plaquinha com o nome da ativa (a do pasto) */
 .rancho-cavalos { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .rancho-cavalos:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
-.rancho-nome { z-index: 2; transform: translate(-50%, 0); }
-/* os selos das placas (D12): o "!" do prédio do balão e o "+N" do Estábulo, no canto de cima à direita da placa */
-.rancho-placa .rancho-selo { position: absolute; bottom: calc(100% - 2px); left: calc(100% - 8px); min-width: 18px; height: 18px; padding: 0 3px;
+.rancho-nome { z-index: 2; transform: translate(-50%, 0); box-sizing: border-box; }
+/* os selos das placas (D12): o "!" do prédio do balão e o "+N" do Estábulo, por fora do canto de cima à direita da placa
+   (só a quina encosta); perto do topo da cena, do lado direito da placa (C8) */
+.rancho-placa .rancho-selo { position: absolute; bottom: calc(100% - 2px); left: calc(100% - 2px); min-width: 18px; height: 18px; padding: 0 3px;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 18px; text-align: center; color: var(--tinta); background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra); }
 .rancho-placa .rancho-selo--alvo { color: var(--texto); background: #ae2334; }
-.rancho-placa .rancho-selo--esq { left: auto; right: calc(100% - 8px); }
-/* o balão "Próximo" (D5): o retrato do peão, a frase e o botão verde; embaixo no celular, no alto à direita no PC */
-.rancho-prox { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 8px;
-  background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha); }
-.rancho-prox-retrato { flex: none; image-rendering: pixelated; }
-.rancho-prox-frase { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--fonte-9); font-size: var(--t-m); line-height: 1.2; color: var(--texto); }
+.rancho-placa--topo .rancho-selo { bottom: auto; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); }
+/* o balão "Próximo" (D5; V2, a prévia aprovada): o retrato do peão por fora, à esquerda, e o balão de fala creme com o
+   rabicho apontando para ele, a frase escura e o botão verde; embaixo no celular, no alto à direita no PC */
+.rancho-prox { position: absolute; z-index: 2; display: flex; align-items: flex-end; gap: 10px; box-sizing: border-box; }
+.rancho-prox-retrato { flex: none; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--sombra); }
+.rancho-prox-fala { position: relative; flex: 1 1 auto; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  padding: 4px 4px 4px 10px; background: #fff3dc; box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 #ffffff, inset 0 -2px 0 0 var(--madeira-luz); }
+/* o rabicho: dois triângulos (a borda escura e o creme por dentro) */
+.rancho-prox-fala::before, .rancho-prox-fala::after { content: ''; position: absolute; bottom: 10px; clip-path: polygon(0 55%, 100% 0, 100% 100%); }
+.rancho-prox-fala::before { left: -10px; width: 10px; height: 14px; background: var(--sombra); }
+.rancho-prox-fala::after { left: -6px; bottom: 13px; width: 6px; height: 8px; background: #fff3dc; }
+.rancho-prox-frase { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--fonte-9); font-size: var(--t-m); line-height: 1.2; color: var(--tinta); }
+.rancho-prox-seta { font-size: .8em; }
+@media (forced-colors: active) { .rancho-prox-fala { border: 2px solid CanvasText; } .rancho-prox-fala::before, .rancho-prox-fala::after { display: none; } }
 .rancho-prox-btn.btn { flex: none; min-width: 44px; min-height: 44px; background: var(--ganho); color: var(--tinta);
   box-shadow: 0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra), 0 4px 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico), inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }

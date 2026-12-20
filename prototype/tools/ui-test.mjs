@@ -14964,7 +14964,11 @@ try {
         out.casos = []
         for (const [W, H, k, pc] of [[270, 505, 4, false], [540, 377, 2, true]]) for (const g of [1, 2]) {
           const L = R.layout({ W, H, k, css: k / (pc ? 1 : 3), n: 3, pc }), R0 = R.assa({ L, g, regiao, gente, luz: true })
-          const caso = { W, H, g, tam: {}, ruins: {}, mb: +(bytes(R0) / 1048576).toFixed(2) }
+          // a memória como a do pasto: a cena assada mais as camadas do tamanho do aparelho que o Rancho.cena monta (C1)
+          const cvk = document.createElement('canvas'); cvk.width = W * k; cvk.height = H * k
+          R.cena(cvk.getContext('2d'), R0, 0, { k, parado: true, L })
+          const aparelho = R.camadasBytes(); R.solta()
+          const caso = { W, H, g, k, tam: {}, ruins: {}, mb: +((bytes(R0) + aparelho) / 1048576).toFixed(2), mbAparelho: +(aparelho / 1048576).toFixed(2), fy: R0.fy }
           for (const n of ['ceu', 'fundo', 'frente', 'luz', 'nuvens', 'capim']) caso.tam[n] = R0[n] ? R0[n].width + 'x' + R0[n].height : null
           for (const n of ['ceu', 'nuvens', 'fundo', 'frente', 'capim', 'bandeira']) if (R0[n]) caso.ruins[n] = fora(R0[n])
           caso.ruins.pas = fora(R0.pas[0]); caso.ruins.bau = fora(R0.bau[1])
@@ -14999,6 +15003,17 @@ try {
         // a 3ª cena no cache tira a mais antiga
         R.assa({ L: R.layout({ W: 240, H: 355, k: 3, css: 1.5, n: 2, pc: false }), g: 1, regiao, gente })
         out.guardados3 = R.guardados()
+        // C1: a cena assada antes das imagens chegarem sai do cache quando a do mesmo tamanho com as imagens é assada (a outra
+        // cena guardada fica)
+        const Lx = R.layout({ W: 250, H: 400, k: 3, css: 1.5, n: 3, pc: false })
+        R.assa({ L: L1, g: 2, regiao, gente })
+        R.assa({ L: Lx, g: 2, regiao: {}, gente: {} }); R.assa({ L: Lx, g: 2, regiao, gente })
+        const n0 = R.assadas(); R.assa({ L: L1, g: 2, regiao, gente })
+        out.velhaSai = R.assadas() === n0
+        // C2: os sprites guardados são os da última cena (a janela que muda de largura não acumula)
+        R.assa({ L: R.layout({ W: 300, H: 500, k: 4, css: 4 / 3, n: 3, pc: false }), g: 2, regiao, gente }); out.sprites1 = R.spritesGuardados()
+        for (let w = 240; w < 400; w += 16) R.assa({ L: R.layout({ W: w, H: 500, k: 4, css: 4 / 3, n: 3, pc: false }), g: 2, regiao, gente })
+        out.sprites10 = R.spritesGuardados()
         return out
       })
       if (r.imagens.length) problems.push(`${label}: imagens que não chegaram: ${r.imagens.join(', ')}`)
@@ -15007,19 +15022,23 @@ try {
       if (r.tintasFora.length) problems.push(`${label}: tintas da luz fora da paleta: ${r.tintasFora}`)
       for (const c of r.casos) {
         const t = `${label} ${c.W}x${c.H} g${c.g}`
-        if (c.tam.fundo !== `${c.W * c.g}x${c.H * c.g}` || c.tam.frente !== `${c.W * c.g}x${c.H * c.g}`) problems.push(`${t}: fundo ${c.tam.fundo} e frente ${c.tam.frente} (esperado ${c.W * c.g}x${c.H * c.g})`)
+        // a frente: só a faixa de linhas com desenho (C1)
+        const fr = (c.tam.frente || '0x0').split('x').map(Number)
+        if (c.tam.fundo !== `${c.W * c.g}x${c.H * c.g}` || fr[0] !== c.W * c.g || !(fr[1] > 0 && fr[1] < c.H * c.g / 2)) problems.push(`${t}: fundo ${c.tam.fundo} (esperado ${c.W * c.g}x${c.H * c.g}) e frente ${c.tam.frente} (esperado ${c.W * c.g} de largura e menos da metade da altura)`)
         if (c.tam.ceu !== `${c.W}x${c.hc}` || c.tam.luz !== `${c.W}x${c.H}`) problems.push(`${t}: céu ${c.tam.ceu} (esperado ${c.W}x${c.hc}) e luz ${c.tam.luz} (esperado ${c.W}x${c.H})`)
         for (const [n, q] of Object.entries(c.ruins)) if (q.alfa || q.cor) problems.push(`${t}: a camada ${n} tem ${q.alfa} pixels de alfa parcial e ${q.cor} fora da paleta`)
-        if (c.mb > 16) problems.push(`${t}: as camadas ocupam ${c.mb} MB (teto 16)`)
+        if (c.mb > 16) problems.push(`${t}: as camadas ocupam ${c.mb} MB com as do aparelho (${c.mbAparelho} MB a k ${c.k}; teto 16, guia §9)`)
       }
       if (!r.mesmo) problems.push(`${label}: os mesmos argumentos assaram outra cena (sem cache)`)
       if (r.guardados > 2 || r.guardados3 > 2) problems.push(`${label}: ${r.guardados} / ${r.guardados3} cenas guardadas (teto 2)`)
+      if (!r.velhaSai) problems.push(`${label}: a cena assada sem as imagens ficou no cache e tirou a outra (C1)`)
+      if (!(r.sprites10 <= r.sprites1 + 4)) problems.push(`${label}: ${r.sprites10} sprites guardados depois de 10 larguras (${r.sprites1} com uma: C2)`)
       if (!r.paradoIgual) problems.push(`${label}: com parado, duas chamadas deram pixels diferentes`)
       if (!r.ceuAnda) problems.push(`${label}: sem parado, t = 1 e t = 2 deram o mesmo céu`)
       if (r.chamadas > 300) problems.push(`${label}: ${r.chamadas} chamadas de desenho num quadro (teto 300)`)
       if (!r.semLuz) problems.push(`${label}: com luz: false a cena tem camada de luz`)
       for (const e of r.erros) problems.push(`${label}: ${e}`)
-      console.log(`${label}: ${JSON.stringify({ chamadas: r.chamadas, mb: r.casos.map((c) => c.W + 'x' + c.H + ' g' + c.g + ': ' + c.mb) })}`)
+      console.log(`${label}: ${JSON.stringify({ chamadas: r.chamadas, mb: r.casos.map((c) => c.W + 'x' + c.H + ' g' + c.g + ' k' + c.k + ': ' + c.mb + ' (aparelho ' + c.mbAparelho + ')'), sprites: [r.sprites1, r.sprites10] })}`)
     } catch (err) {
       problems.push(`${label}: ${err.message}`)
     } finally {
@@ -16308,11 +16327,20 @@ try {
         const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, el = document.elementFromPoint(x, y)
         return { id: b.getAttribute('data-id'), l: q.left - r.left, t: q.top - r.top, w: q.width, h: q.height, rot: b.getAttribute('aria-label'), centro: el === b || b.contains(el) ? 'ele' : (el && (el.className || el.tagName)) }
       })
-      const pl = [...document.querySelectorAll('#tela .rancho-placa')].map((e) => { const q = e.getBoundingClientRect(); return { id: e.closest('[data-id]').getAttribute('data-id'), x: (q.left + q.width / 2 - r.left) / css, y: (q.top - r.top) / css } })
-      const nm = document.querySelector('#tela .rancho-nome')
-      return { D, css, arte: cv.getAttribute('data-arte'), cheios, bt, pl, nome: nm && nm.textContent, nomeX: nm && (nm.getBoundingClientRect().left + nm.getBoundingClientRect().width / 2 - r.left) / css }
+      // a placa: o lugar, a caixa de verdade dentro do botão do prédio e o que um toque no meio dela abre (B1)
+      const pl = [...document.querySelectorAll('#tela .rancho-placa')].map((e) => {
+        const q = e.getBoundingClientRect(), b = e.closest('[data-id]'), bq = b.getBoundingClientRect(), el = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2), alvo = el && el.closest && el.closest('[data-acao="rancho-predio"]')
+        return { id: b.getAttribute('data-id'), x: (q.left + q.width / 2 - r.left) / css, y: (q.top - r.top) / css, dentro: q.left >= bq.left - 1 && q.top >= bq.top - 1 && q.right <= bq.right + 1 && q.bottom <= bq.bottom + 1,
+          abre: alvo ? alvo.getAttribute('data-id') : (el && (el.className || el.tagName)) }
+      })
+      const nm = document.querySelector('#tela .rancho-nome'), pr = cv.parentElement.getBoundingClientRect(), nq = nm && nm.getBoundingClientRect()
+      // o retrato do balão desenhado (não em branco)
+      const rt = document.querySelector('#tela canvas[data-rancho-retrato]'), rd = rt && rt.width ? rt.getContext('2d').getImageData(0, 0, rt.width, rt.height).data : []
+      let cheio = 0; for (let i = 3; i < rd.length; i += 4) if (rd[i]) cheio++
+      return { D, css, arte: cv.getAttribute('data-arte'), cheios, bt, pl, nome: nm && nm.textContent, nomeX: nm && (nq.left + nq.width / 2 - r.left) / css,
+        nomeBorda: nq && Math.min(nq.left - pr.left, pr.right - nq.right, pr.bottom - nq.bottom), retrato: rd.length ? cheio / (rd.length / 4) : null }
     })
-    for (const [w, h, d, caso] of [[360, 780, 3, '360x780@3'], [360, 640, 2, '360x640@2'], [1280, 800, 1, '1280x800']]) {
+    for (const [w, h, d, caso] of [[360, 780, 3, '360x780@3'], [360, 640, 2, '360x640@2'], [1280, 800, 1, '1280x800'], [1100, 800, 1, '1100x800']]) {
       for (const [nome, save] of [['jogador novo', null], ['2 montarias', SAVE_2], ['3 montarias', SAVE_3A]]) {
         const t = `${label} ${w}x${h}@${d} ${nome}`
         const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
@@ -16320,6 +16348,8 @@ try {
           if (!save) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
           await pg.waitForSelector('#t-rancho')
           await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+          // o retrato espera a imagem do peão (no jogo novo ela chega depois do 1º desenho: C5)
+          await pg.waitForFunction(() => { const c = document.querySelector('#tela canvas[data-rancho-retrato]'); if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false }, null, { timeout: 4000 }).catch(() => {})
           await pg.waitForTimeout(300)
           const q = await naCena(pg), D = q.D, L = D.L, T = TAMANHOS[caso]
           // 1. o tamanho é o do caso
@@ -16334,11 +16364,17 @@ try {
             const dx = [b.l - c.x * q.css, b.t - c.y * q.css, b.w - c.w * q.css, b.h - c.h * q.css].map(Math.abs)
             if (Math.max(...dx) > 1) problems.push(`${t}: o botão ${id} ${JSON.stringify(b)} não cobre a caixa de toque ${JSON.stringify(c)} (× ${q.css})`)
             if (!pl || Math.abs(pl.x - p.x) > 1 || Math.abs(pl.y - p.y) > 1) problems.push(`${t}: a placa ${id} em ${JSON.stringify(pl)} (esperado ${JSON.stringify(p)})`)
+            // 3b. a placa abre o prédio (revisão de 20/12, B1): fica dentro do botão e o toque no meio dela é dele
+            if (pl && (!pl.dentro || pl.abre !== id)) problems.push(`${t}: a placa ${id} fica fora do botão (${pl.dentro ? 'dentro' : 'fora'}) e o toque no meio dela cai em ${pl.abre}`)
           }
+          // 3c. a plaquinha do nome a 8 px de CSS ou mais das bordas (C10); o retrato do balão desenhado (C5)
+          if (!(q.nomeBorda >= 8 - 0.5)) problems.push(`${t}: a plaquinha do nome a ${q.nomeBorda} px da borda da cena (mínimo 8)`)
+          if (!(q.retrato > 0.5)) problems.push(`${t}: o retrato do balão está em branco (${q.retrato})`)
           // 4. a cerca: min(n, 3), a ativa primeiro, a plaquinha com o nome dela; cada cavalo desenhado
           const st = await pg.evaluate(() => ({ ativa: window.__galope.state.activeId, n: window.__galope.state.mounts.length, nomes: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, m.name])),
             faixas: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, window.Afk.felFaixa(window.Afk.felAtual(m, window.__galope.agoraMin()).valor)])) }))
-          if (n !== Math.min(3, st.n) || D.uids[0] !== st.ativa) problems.push(`${t}: a cerca tem ${JSON.stringify(D.uids)} (esperado ${Math.min(3, st.n)} cavalos, a ativa ${st.ativa} primeiro)`)
+          const nCerca = Math.min(3, st.n, T.nMax || 3)   // V3: 2 cavalos cheios no PC estreito
+          if (n !== nCerca || D.uids[0] !== st.ativa) problems.push(`${t}: a cerca tem ${JSON.stringify(D.uids)} (esperado ${nCerca} cavalos, a ativa ${st.ativa} primeiro)`)
           if (q.nome !== st.nomes[st.ativa] || Math.abs(q.nomeX - L.nome.x) > 1) problems.push(`${t}: a plaquinha diz "${q.nome}" em x ${q.nomeX} (esperado "${st.nomes[st.ativa]}" em ${L.nome.x})`)
           q.cheios.forEach((f, i) => { if (f < 0.15) problems.push(`${t}: o cavalo ${i} (${D.uids[i]}) quase não aparece na caixa dele (${(f * 100).toFixed(0)}% dos pixels)`) })
           const cav = q.bt.find((x) => x.id === 'cavalos'), esperado = 'Seus cavalos: ' + D.uids.map((u, i) => st.nomes[u] + (i ? '' : ', ativa') + ', ' + st.faixas[u]).join('; ') + '. Abrir o Estábulo.'
@@ -16495,7 +16531,9 @@ try {
       const b = document.querySelector('#tela .rancho-prox'), bt = b && b.querySelector('[data-acao="rancho-proximo"]'), fr = b && b.querySelector('.rancho-prox-frase')
       const selos = [...document.querySelectorAll('#tela .rancho-selo')].map((s) => ({ id: s.closest('[data-id]').getAttribute('data-id'), txt: s.textContent }))
       const r = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height } }
-      return { id: b && b.getAttribute('data-prox'), frase: fr && fr.textContent, botao: bt && bt.textContent, sr: bt && bt.getAttribute('aria-label'), btId: bt && bt.getAttribute('data-id'),
+      // o rótulo do botão sem a seta "▶" (só para os olhos, V2)
+      const sem = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent }
+      return { id: b && b.getAttribute('data-prox'), frase: fr && fr.textContent, botao: bt && sem(bt), seta: !!(bt && bt.querySelector('.rancho-prox-seta')), sr: bt && bt.getAttribute('aria-label'), btId: bt && bt.getAttribute('data-id'),
         cabe: fr ? fr.scrollWidth <= fr.clientWidth + 0.5 : null, caixa: b && r(b), bt: bt && r(bt), selos, g: window.__galope.rancho(),
         placas: [...document.querySelectorAll('#tela .rancho-placa')].map(r), texto: document.querySelector('#tela').innerText,
         pontos: [...document.querySelectorAll('.app-abas .app-aba--ponto')].map((a) => a.getAttribute('data-id')).join() }
@@ -16505,8 +16543,11 @@ try {
       const T = TABELA[id]
       if (q.id !== id || q.btId !== id) { problems.push(`${t}: o balão diz ${q.id} (esperado ${id}; ${JSON.stringify(q.g.e)})`); return }
       if ((T[0] && q.frase !== T[0]) || q.botao !== T[1] || q.sr !== 'Próximo: ' + (T[0] || q.g.p.sr.replace(/^Próximo: /, ''))) problems.push(`${t}: o balão de ${id} diz "${q.frase}" / "${q.botao}" / "${q.sr}"`)
-      const alvos = q.selos.filter((s) => s.txt === '!')
-      if (T[2] ? alvos.length !== 1 || alvos[0].id !== T[2] : alvos.length) problems.push(`${t}: os selos "!" em ${JSON.stringify(alvos)} (esperado ${T[2] || 'nenhum'})`)
+      // o "!" no prédio do balão; nos pontos, o "+N" do Estábulo é o selo dele, sem o "!" junto (revisão de 20/12, C9)
+      const alvos = q.selos.filter((s) => s.txt === '!'), esp = id === 'pontos' ? '' : T[2]
+      if (esp ? alvos.length !== 1 || alvos[0].id !== esp : alvos.length) problems.push(`${t}: os selos "!" em ${JSON.stringify(alvos)} (esperado ${esp || 'nenhum'})`)
+      if (id === 'pontos' && !q.selos.some((s) => s.id === 'estabulo' && /^\+\d+$/.test(s.txt))) problems.push(`${t}: nos pontos, o Estábulo sem o "+N" (${JSON.stringify(q.selos)})`)
+      if (q.selos.filter((s) => s.id === 'estabulo').length > 1) problems.push(`${t}: dois selos no Estábulo ${JSON.stringify(q.selos)}`)
       if (!q.cabe) problems.push(`${t}: a frase do balão não cabe na largura`)
     }
     const st = (p) => p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
@@ -16599,12 +16640,23 @@ try {
       await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
       await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto, null, { timeout: 6000 })
       await pg.evaluate(() => window.__galope.relogio(false))
-      await vaiRancho(pg)   // o desenho seguinte (o aviso da largada em segundo plano já foi mostrado uma vez)
+      // V1 (revisão de 20/12, B3): o Rancho na tela não mostra o aviso da largada em segundo plano (o balão já diz a corrida)
+      await pg.waitForSelector('#tela .rancho-prox[data-prox="corrida"]')
+      const avisoLargada = await pg.evaluate(() => { const a = document.querySelector('#tela .rancho-aviso'); return a ? a.textContent : null })
+      if (avisoLargada) problems.push(`${label}: com a corrida pronta, o Rancho mostra o aviso "${avisoLargada}" (V1: o balão é o aviso)`)
+      await vaiRancho(pg)
       q = await balao(pg)
       confere(`${label} corrida`, q, 'corrida')
       if (/\d+º|\d+\.º|lugar|prêmio|de Ouro/i.test(q.texto)) problems.push(`${label}: com a corrida pronta, o Rancho diz o resultado: "${q.texto.replace(/\s+/g, ' ').slice(0, 200)}"`)
       await pg.locator('#tela [data-acao="rancho-proximo"]').click()
       await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 })
+      // B2 (revisão de 20/12): o portão da Pista com a corrida pronta abre a corrida, como o "Ver" e a aba Correr
+      await pg.evaluate(() => { const g = window.__galope; g.ui.pareoPronto = true; g.go('rancho') })
+      await pg.waitForSelector('#tela .rancho-prox[data-prox="corrida"]')
+      await pg.locator('#tela [data-acao="rancho-predio"][data-id="pista"]').click()
+      await pg.waitForTimeout(300)
+      const portao = await pg.evaluate(() => ({ tela: window.__galope.ui.screen, pronto: window.__galope.ui.pareoPronto }))
+      if (portao.tela !== 'corrida' || portao.pronto) problems.push(`${label}: o portão da Pista com a corrida pronta abriu ${JSON.stringify(portao)} (esperado a corrida)`)
       await pg.goto(pg.url(), { waitUntil: 'domcontentloaded' })
       await pg.waitForSelector('#t-rancho')
       // D11: recarregar volta a dizer o baú (com a Diária, a Diária na frente: resgatar e conferir)
@@ -16890,6 +16942,69 @@ try {
         if (!(a0.assadas > 0) || !(a0.guardados > 0)) problems.push(`${t}: o aquecimento não assou o pasto no Rancho (${JSON.stringify(a0)})`)
         if (a0.ids) problems.push(`${t}: a cópia da vitrine ficou na página (${a0.ids} nó(s))`)
         if (a1.assadas !== a0.assadas) problems.push(`${t}: a 1ª ida ao Estábulo assou ${a1.assadas - a0.assadas} pasto(s) dentro da troca (a cena ${a1.arte})`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 9. telas baixas (revisão de 20/12, C3): o celular pequeno no navegador e o celular deitado. A cena fica presa na altura
+    // mínima, maior que o lugar: a página rola, e cada botão do Rancho chega acima da barra de abas e recebe o toque
+    for (const [vp, d] of [[{ width: 360, height: 560 }, 2], [{ width: 780, height: 360 }, 3]]) {
+      const t = `${label} ${vp.width}x${vp.height}@${d} tela baixa`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, pagina: 'preview.html', ...comSave(SAVE_3A) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+        await pg.waitForTimeout(300)
+        const ruins = await pg.evaluate(async () => {
+          const out = [], abas = document.querySelector('.app-abas'), bs = [...document.querySelectorAll('#tela .rancho button')]
+          for (const b of bs) {
+            b.scrollIntoView({ block: 'center' }); await new Promise((ok) => requestAnimationFrame(() => ok()))
+            const q = b.getBoundingClientRect(), topoAbas = abas ? abas.getBoundingClientRect().top : innerHeight
+            // a parte do botão acima da barra: pelo menos 44 px (ou o botão inteiro) e o meio dela é do botão
+            const fim = Math.min(q.bottom, topoAbas), alto = fim - Math.max(0, q.top)
+            const el = document.elementFromPoint(q.left + q.width / 2, (Math.max(0, q.top) + fim) / 2)
+            if (!(alto >= Math.min(44, q.height) - 0.5) || !(el === b || b.contains(el))) out.push(`${b.getAttribute('data-id') || b.className}: ${alto.toFixed(1)} px à vista acima da barra, no meio ${el && (el.className || el.tagName)}`)
+          }
+          return out
+        })
+        for (const x of ruins) problems.push(`${t}: o botão ${x}`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 10. o aviso no PC fica à esquerda do balão, sem cobri-lo (revisão de 20/12, B3)
+    {
+      const t = `${label} 1280x800 aviso`
+      const pg = await newPage(browser, { width: 1280, height: 800 }, t, { deviceScaleFactor: 1, pagina: 'preview.html', ...comSave(SAVE_3A) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.evaluate(() => { const g = window.__galope; g.ui.notice = 'Seu progresso foi restaurado de uma cópia de segurança deste aparelho.'; g.go('rancho') })
+        await pg.waitForSelector('#tela .rancho-aviso')
+        const q = await pg.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } }; return { av: r('#tela .rancho-aviso .aviso'), bl: r('#tela .rancho-prox') } })
+        if (q.av.l < q.bl.r && q.bl.l < q.av.r && q.av.t < q.bl.b && q.bl.t < q.av.b) problems.push(`${t}: o aviso ${JSON.stringify(q.av)} cobre o balão ${JSON.stringify(q.bl)}`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 11. o aquecimento (a cópia escondida do Estábulo) não mexe na rolagem de uma tela longa (revisão de 20/12, C12)
+    {
+      const t = `${label} 360x640@2 rolagem no aquecimento`
+      const pg = await newPage(browser, { width: 360, height: 640 }, t, { deviceScaleFactor: 2, pagina: 'preview.html', ...comSave(SAVE_3A) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.locator('[data-acao="aba"][data-id="loja"]').click()
+        await pg.waitForSelector('#t-loja')
+        const y0 = await pg.evaluate(() => { window.scrollTo(0, 400); return window.scrollY })
+        await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+        await pg.waitForTimeout(200)
+        const y1 = await pg.evaluate(() => window.scrollY)
+        if (y0 > 0 && y1 !== y0) problems.push(`${t}: a rolagem foi de ${y0} para ${y1} durante o aquecimento`)
       } catch (e) {
         problems.push(`${t}: ${e.message}`)
       } finally {

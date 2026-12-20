@@ -1967,27 +1967,38 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .tela.rancho { max-width: none; gap: 0; }
 /* a cena do Rancho vai até a barra de abas (ou até o pé da janela, no PC): sem as sobras de baixo da página, que não rola
    (Tarefa 10, meta 2) */
-html.app-no-rancho .app, html.app-no-rancho .app-conteudo { padding-bottom: 0; }
-.rancho-palco { position: relative; overflow: hidden; background: var(--noite-2);
-  margin-top: calc(-24px - var(--sat)); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-rancho-rola) .app-conteudo { padding-bottom: 0; }
+/* a cena encosta no cabeçalho só quando é a primeira coisa da página (com o aviso "sem armazenamento" acima, fica abaixo
+   dele; revisão de 20/12, C13) */
+.rancho-palco { position: relative; overflow: hidden; background: var(--noite-2); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+.app-conteudo > .tela.rancho:first-child > .rancho-palco { margin-top: calc(-24px - var(--sat)); }
 .rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
 .rancho-predio { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--texto); cursor: pointer; }
 .rancho-predio:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 /* os cavalos da cerca: um botão só, transparente, sobre os três; a plaquinha com o nome da ativa (a do pasto) */
 .rancho-cavalos { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .rancho-cavalos:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
-.rancho-nome { z-index: 2; transform: translate(-50%, 0); }
-/* os selos das placas (D12): o "!" do prédio do balão e o "+N" do Estábulo, no canto de cima à direita da placa */
-.rancho-placa .rancho-selo { position: absolute; bottom: calc(100% - 2px); left: calc(100% - 8px); min-width: 18px; height: 18px; padding: 0 3px;
+.rancho-nome { z-index: 2; transform: translate(-50%, 0); box-sizing: border-box; }
+/* os selos das placas (D12): o "!" do prédio do balão e o "+N" do Estábulo, por fora do canto de cima à direita da placa
+   (só a quina encosta); perto do topo da cena, do lado direito da placa (C8) */
+.rancho-placa .rancho-selo { position: absolute; bottom: calc(100% - 2px); left: calc(100% - 2px); min-width: 18px; height: 18px; padding: 0 3px;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 18px; text-align: center; color: var(--tinta); background: var(--ouro);
   box-shadow: 0 0 0 2px var(--sombra); }
 .rancho-placa .rancho-selo--alvo { color: var(--texto); background: #ae2334; }
-.rancho-placa .rancho-selo--esq { left: auto; right: calc(100% - 8px); }
-/* o balão "Próximo" (D5): o retrato do peão, a frase e o botão verde; embaixo no celular, no alto à direita no PC */
-.rancho-prox { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 8px;
-  background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha); }
-.rancho-prox-retrato { flex: none; image-rendering: pixelated; }
-.rancho-prox-frase { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--fonte-9); font-size: var(--t-m); line-height: 1.2; color: var(--texto); }
+.rancho-placa--topo .rancho-selo { bottom: auto; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); }
+/* o balão "Próximo" (D5; V2, a prévia aprovada): o retrato do peão por fora, à esquerda, e o balão de fala creme com o
+   rabicho apontando para ele, a frase escura e o botão verde; embaixo no celular, no alto à direita no PC */
+.rancho-prox { position: absolute; z-index: 2; display: flex; align-items: flex-end; gap: 10px; box-sizing: border-box; }
+.rancho-prox-retrato { flex: none; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--sombra); }
+.rancho-prox-fala { position: relative; flex: 1 1 auto; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  padding: 4px 4px 4px 10px; background: #fff3dc; box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 #ffffff, inset 0 -2px 0 0 var(--madeira-luz); }
+/* o rabicho: dois triângulos (a borda escura e o creme por dentro) */
+.rancho-prox-fala::before, .rancho-prox-fala::after { content: ''; position: absolute; bottom: 10px; clip-path: polygon(0 55%, 100% 0, 100% 100%); }
+.rancho-prox-fala::before { left: -10px; width: 10px; height: 14px; background: var(--sombra); }
+.rancho-prox-fala::after { left: -6px; bottom: 13px; width: 6px; height: 8px; background: #fff3dc; }
+.rancho-prox-frase { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--fonte-9); font-size: var(--t-m); line-height: 1.2; color: var(--tinta); }
+.rancho-prox-seta { font-size: .8em; }
+@media (forced-colors: active) { .rancho-prox-fala { border: 2px solid CanvasText; } .rancho-prox-fala::before, .rancho-prox-fala::after { display: none; } }
 .rancho-prox-btn.btn { flex: none; min-width: 44px; min-height: 44px; background: var(--ganho); color: var(--tinta);
   box-shadow: 0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra), 0 4px 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico), inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
@@ -21989,7 +22000,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            e = { corrida, sala, diaria, bau: bool, pontos: { nome, n } | null, revanche: bool }: o resumo
  *                            do estado, que o jogo monta só lendo. vistos: ids já visitados (opcional); só os de DA_A_VEZ
  *                            são pulados. alvo: o prédio onde acende o selo "!" (D12; vazio em "correr"). frase: até 4
- *                            palavras, o nome do cavalo cortado em 12 caracteres; sr: "Próximo: " e a frase inteira, com o
+ *                            palavras, o nome do cavalo inteiro (até 16 letras); sr: "Próximo: " e a frase inteira, com o
  *                            nome completo (o leitor de tela). Nenhum texto diz colocação, prêmio nem adversário.
  *   Rancho.pendentes(e)      todos os ids ligados, na ordem, sem olhar os vistos (os pontos das abas e o estado de cada
  *                            prédio no nome acessível dele).
@@ -22013,7 +22024,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     revanche: ['expedicao', 'Revanche do líder hoje', 'Ir'],
     correr: ['', 'Hora de correr!', 'Correr']
   };
-  var NOME_MAX = 12;
+  // o nome inteiro (o jogo aceita até 16 letras; no balão ele quebra em duas linhas): só um nome maior que isso é cortado
+  var NOME_MAX = 16;
   function ligado(e, id) { return id === 'pontos' ? !!(e.pontos && e.pontos.n > 0) : !!e[id]; }
   function pendentes(e) {
     var out = [];
@@ -22063,26 +22075,39 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
   };
   // quanto do molde acima da pista tem de caber (a placa da Pista e o portão) e as medidas do que tem toque
-  var ACIMA = 70, BALAO = { baixo: 36, alto: [228, 38] }, DIARIA = { w: [254, 240], h: 84, botao: 34 };
+  // o balão: a altura em pixels de arte é a do desenho (BALAO.baixo / alto[1]) ou, se maior, a do balão de CSS (o botão
+  // de 44 px, o respiro e a borda: BALAO.css px de CSS), com BALAO.folga de arte até o que fica acima dele e 4 até a borda
+  var ACIMA = 70, BALAO = { baixo: 36, alto: [228, 38], css: 56, folga: 4 }, DIARIA = { w: [254, 240], h: 84, botao: 34 };
   var SPR = { estabulo: [136, 118, 114], haras: [116, 86, 82], expedicao: [40, 52, 50], treino: [110, 44, 40], diaria: [28, 38, 36], loja: [96, 88] };
+  // as placas (o texto delas mede a caixa: ~6 de arte por letra e 6 de cada lado, 16 de altura)
+  var PLACAS = Object.freeze({ pista: 'Pista', estabulo: 'Estábulo', haras: 'Haras', expedicao: 'Expedição', treino: 'Treino', diaria: 'Diária', loja: 'Loja' });
+  var PLACA_H = 16, NOME_W = 12 * 5 + 8;
+  function placaW(t) { return t.length * 6 + 12; }
   function molde(W) { return W >= 400 ? 'paisagem' : 'retrato'; }
-  function encaixe(W, H) {
-    var M = MOLDES[molde(W)], sx = Math.min(1, W / M.TW), abaixo = M.TH - M.zona - M.f, sy = Math.min(1, (H - M.zona - ACIMA) / abaixo);
-    return { M: M, sx: sx, sy: sy, f: Math.round(H - M.zona - abaixo * sy), s: Math.max(0.6, Math.min(1, sx, sy)) };
+  function balaoAlt(css, base) { return css ? Math.max(base, Math.ceil(BALAO.css / css)) : base; }
+  // a faixa do balão embaixo (retrato): o balão, a folga em cima e 4 até a borda. Sem css, a do molde
+  function zonaDe(M, css) { return M.zona ? (css ? balaoAlt(css, BALAO.baixo) + BALAO.folga + 4 : M.zona) : 0; }
+  function encaixe(W, H, css) {
+    var M = MOLDES[molde(W)], z = zonaDe(M, css), sx = Math.min(1, W / M.TW), abaixo = M.TH - M.zona - M.f, sy = Math.min(1, (H - z - ACIMA) / abaixo);
+    return { M: M, z: z, sx: sx, sy: sy, f: Math.round(H - z - abaixo * sy), s: Math.max(0.6, Math.min(1, sx, sy)) };
   }
   // pixels do aparelho por pixel do molde do cavalo, inteiro (todo cavalo cai em pixel inteiro de tela): k, e k − 1 (no
-  // mínimo 1) quando a cena não comporta o molde inteiro (D8: a exceção P1 do guia estendida ao Rancho)
-  function escalas(k, W, H) {
+  // mínimo 1) quando a cena não comporta o molde inteiro (D8: a exceção P1 do guia estendida ao Rancho). V3 (revisão de
+  // 20/12): no PC com k ≤ 2 (DPR 1 a ~1,3), k − 1 é metade do cavalo ou menos; no lugar dele, 2 cavalos no tamanho cheio
+  function escalas(k, W, H, css, pc) {
     k = Math.max(1, Math.round(k));
-    var e = encaixe(W, H);
-    return { cavalo: e.sy >= 1 && e.sx >= 0.9 ? k : Math.max(1, k - 1) };
+    var e = encaixe(W, H, css);
+    if (e.sy >= 1 && e.sx >= 0.9) return { cavalo: k, max: 3 };
+    if (pc && k <= 2) return { cavalo: k, max: 2 };
+    return { cavalo: Math.max(1, k - 1), max: 3 };
   }
-  var LAYOUTS = {};
+  // os layouts já feitos, por tamanho (no máximo LAYOUTS_MAX; o mais antigo sai: a janela que muda de tamanho não acumula)
+  var LAYOUTS = {}, LAYOUTS_ORDEM = [], LAYOUTS_MAX = 12;
   function layout(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), css = o.css || 1, n = Math.max(1, Math.min(3, o.n | 0));
     var chave = [W, H, k, css, n, o.pc ? 1 : 0].join('|');
     if (LAYOUTS[chave]) return copiaL(LAYOUTS[chave]);
-    var e = encaixe(W, H), M = e.M, sx = e.sx, sy = e.sy, f = e.f, s = e.s, min = 44 / css;
+    var e = encaixe(W, H, css), M = e.M, sx = e.sx, sy = e.sy, f = e.f, s = e.s, min = 44 / css, hb;
     var X = function (x) { return W / 2 + (x - M.TW / 2) * sx; };
     var Y = function (y) { return y <= M.f ? y - M.f + f : f + (y - M.f) * sy; };
     var R = Math.round, L = { molde: molde(W), W: W, H: H, k: k, s: s, f: f };
@@ -22119,13 +22144,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     b = predio(M.loja, SPR.loja, M.loja[2]);
     var lt = b.base - 76 * b.s - 8;
     P.loja = { ancora: [R(b.x), R(b.base)], s: b.s, caixa: caixa(b.x - 2, lt, b.w, SPR.loja[1] * b.s), placa: { x: R(b.x + 46 * b.s), y: R(b.base) + M.lojaPlaca }, lojista: [R(b.x + (M.lojista[0] - M.loja[0]) * b.s), R(Y(M.lojista[1]))] };
-    for (var id in P) P[id].toque = toque(P[id].caixa);
-    // a Pista: o toque cobre o portão e a placa
-    var pc0 = P.pista.caixa, pw = Math.max(60, 5 * 6 + 12);
-    P.pista.toque = toque(caixa(Math.min(pc0.x, P.pista.placa.x - pw / 2), P.pista.placa.y, Math.max(pc0.w, pw), pc0.y + pc0.h - P.pista.placa.y));
+    // o toque cobre o desenho e a placa (a placa também abre o prédio), crescido até o mínimo de toque
+    for (var id in P) {
+      var c0 = P[id].caixa, pw = placaW(PLACAS[id]), pl = { x: P[id].placa.x - pw / 2, y: P[id].placa.y, w: pw, h: PLACA_H };
+      var ux = Math.min(c0.x, pl.x), uy = Math.min(c0.y, pl.y);
+      P[id].toque = toque(caixa(ux, uy, Math.max(c0.x + c0.w, pl.x + pl.w) - ux, Math.max(c0.y + c0.h, pl.y + pl.h) - uy));
+    }
     L.predios = P;
     // os cavalos: até 3 lugares na cerca (o 0 é a ativa, com a plaquinha); 1 cavalo fica no do meio, 2 nos dos lados
-    var z = escalas(k, W, H).cavalo, r = z / k, lug = n === 1 ? [M.cavalos[1]] : n === 2 ? [M.cavalos[0], M.cavalos[2]] : M.cavalos;
+    var ez = escalas(k, W, H, css, o.pc), z = ez.cavalo, r = z / k;
+    n = Math.min(n, ez.max);
+    var lug = n === 1 ? [M.cavalos[1]] : n === 2 ? [M.cavalos[0], M.cavalos[2]] : M.cavalos;
     var CX = PASTO && PASTO.CAIXA, CB = PASTO && PASTO.CABECA, CO = PASTO && PASTO.CORPO;
     function q2(q, cx, base, esp) { var c = PASTO.caixaQ(q, cx, base, r, esp); return caixa(c.x, c.y, c.w, c.h); }
     L.cavalos = lug.map(function (h) {
@@ -22136,13 +22165,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var ca = L.cavalos, tx = Math.min.apply(null, ca.map(function (h) { return h.caixa.x; })), ty = Math.min.apply(null, ca.map(function (h) { return h.caixa.y; }));
     var tr = Math.max.apply(null, ca.map(function (h) { return h.caixa.x + h.caixa.w; })), tb = Math.max.apply(null, ca.map(function (h) { return h.base; }));
     L.toqueCavalos = caixa(tx, ty, tr - tx, tb - ty);
-    L.nome = { x: ca[0].cx, y: Math.min(ca[0].base + 3, H - 13) };
-    // o balão (D5) e o cartão da Diária no lugar dele (D3)
+    // a plaquinha do nome da ativa: embaixo do cavalo, com 8 px de CSS até a borda (o ranchoPoe prende pela altura real)
+    L.nome = { x: ca[0].cx, y: Math.min(ca[0].base + 3, H - 11 - Math.ceil(8 / css)), w: NOME_W };
+    // o balão (D5) e o cartão da Diária no lugar dele (D3): embaixo, na faixa e.z; o cartão cresce para cima da base dele
     if (L.molde === 'retrato') {
-      L.balao = { onde: 'baixo', x: 8, y: H - M.zona, w: W - 16, h: BALAO.baixo };
-      L.diaria = { x: 8, y: H - M.zona + BALAO.baixo - DIARIA.h, w: W - 16, h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
+      hb = balaoAlt(css, BALAO.baixo);
+      L.balao = { onde: 'baixo', x: 8, y: H - 4 - hb, w: W - 16, h: hb };
+      L.diaria = { x: 8, y: H - 4 - DIARIA.h, w: W - 16, h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
     } else {
-      L.balao = { onde: 'alto', x: W - BALAO.alto[0] - 6, y: 5, w: BALAO.alto[0], h: BALAO.alto[1] };
+      L.balao = { onde: 'alto', x: W - BALAO.alto[0] - 6, y: 5, w: BALAO.alto[0], h: balaoAlt(css, BALAO.alto[1]) };
       L.diaria = { x: W - DIARIA.w[1] - 6, y: 5, w: DIARIA.w[1], h: DIARIA.h, botao: Math.max(DIARIA.botao, Math.ceil(min)) };
     }
     // o que só o desenho usa (o cenário, nas coordenadas da cena)
@@ -22153,7 +22184,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       moinho: pt(M.moinho), casinha: pt(M.casinha), trilha: M.trilha.map(pt), ramal: M.ramal.map(pt), cocho: pt(M.cocho), frente: M.frente,
       flores: M.flores.map(pt), arvores: M.arvores.map(pt), moitas: M.moitas.map(pt), aves: M.aves.slice(), lagoa: M.lagoa
     };
-    LAYOUTS[chave] = L;
+    LAYOUTS[chave] = L; LAYOUTS_ORDEM.push(chave);
+    while (LAYOUTS_ORDEM.length > LAYOUTS_MAX) delete LAYOUTS[LAYOUTS_ORDEM.shift()];
     return copiaL(L);
   }
   function copiaL(L) { return JSON.parse(JSON.stringify(L)); }
@@ -22203,11 +22235,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     T.pixeliza(cv);
     return cont ? T.contorno(cv) : cv;
   }
-  // os sprites da cena, guardados por receita, grade, contorno e escala
-  var SPRITES = {};
+  // os sprites da cena, guardados por receita, grade, contorno e escala. Só os da última cena assada ficam (cada assa
+  // começa uma guarda nova e reaproveita da anterior o que for igual): a janela que muda de tamanho não acumula sprites
+  var SPRITES = {}, SPRITES_ANT = {};
   function S(chave, w, h, g, fn, o) {
     var e = o && o.esc || 1, k = chave + '|' + g + '|' + (o && o.cont ? 1 : 0) + '|' + e;
-    if (!SPRITES[k]) SPRITES[k] = spr(Math.ceil(w * e), Math.ceil(h * e), g, function (c) { c.scale(e, e); fn(c); }, o && o.cont);
+    if (!SPRITES[k]) SPRITES[k] = SPRITES_ANT[k] || spr(Math.ceil(w * e), Math.ceil(h * e), g, function (c) { c.scale(e, e); fn(c); }, o && o.cont);
     return SPRITES[k];
   }
 
@@ -22655,9 +22688,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var reg = ['nuvens', 'horizonte', 'meio'].every(function (n) { return pronta(rg[n]); }) ? rg : null;
     var arq = pronta(rg.arquibancada) ? rg.arquibancada : null, capim = pronta(rg.capim) ? rg.capim : null;
     var peao = pronta(gt.peao) ? gt.peao : null, lojista = pronta(gt.lojista) ? gt.lojista : null;
-    var chave = [W, Hh, L.f, L.s, g, luz ? 1 : 0, reg ? 1 : 0, arq ? 1 : 0, capim ? 1 : 0, peao ? 1 : 0, lojista ? 1 : 0].join('|');
+    var base = [W, Hh, L.f, L.s, g, luz ? 1 : 0].join('|'), chave = base + '|' + [reg ? 1 : 0, arq ? 1 : 0, capim ? 1 : 0, peao ? 1 : 0, lojista ? 1 : 0].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e0 = CENAS.splice(i, 1)[0]; CENAS.push(e0); return e0.R; }
     ASSADAS++;
+    SPRITES_ANT = SPRITES; SPRITES = {};
     var Q = quadro(L), f = Q.f, co = { cont: true }, hc = f + 8;
     var R = { W: W, H: Hh, g: g, hc: hc, geo: Q };
     R.ceu = T.comum(ceuDe(W, hc));
@@ -22694,7 +22728,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     poe(k, S('lojaF', 96, 88, g, function (q) { q.translate(2, 10); lojaFundo(q); }, { esc: ls }), lx - 2, ly);
     if (lojista) k.drawImage(lojista, Q.lojista[0], Q.lojista[1]);
     poe(k, S('lojaR', 96, 88, g, function (q) { q.translate(2, 10); lojaFrente(q); }, { cont: true, esc: ls }), lx - 2, ly);
-    R.frente = T.comum(T.pixeliza(fr, 0));
+    // só a faixa de linhas onde há desenho (R.fy, em pixels de arte, é o topo dela)
+    T.pixeliza(fr, 0);
+    var fx = faixaOpaca(fr);
+    R.fy = fx ? Math.floor(fx.y0) : 0;
+    var fh = fx ? Math.ceil(fx.y1) - R.fy : 1, fc = tela(W, fh, g);
+    if (fx) fc.getContext('2d').drawImage(fr, 0, R.fy * g, W * g, fh * g, 0, 0, W, fh);
+    R.frente = fx ? T.comum(fc) : null;
     // as peças que se mexem (e as que mudam com o estado: o baú e a bandeirinha do correio)
     R.pas = []; for (i = 0; i < 8; i++) R.pas.push(S('pas' + i, 48, 48, g, (function (a) { return function (q) { moinhoPas(q, a); }; })(i * Math.PI / 16), { cont: true, esc: mo[2] }));
     R.bandeiras = [0, 1].map(function (n) {
@@ -22706,7 +22746,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     R.bandeira = S('correioB', 28, 38, g, correioBandeira, { cont: true, esc: Q.correio[2] });
     R.capim = capim ? T.comum(faixa(capim, 384, g, 0, null)) : null;
     R.luz = luz ? luzDe(W, Hh, hc) : null;
-    CENAS.push({ chave: chave, R: R });
+    SPRITES_ANT = {};
+    // a cena do mesmo tamanho assada antes de alguma imagem chegar não volta mais: sai do cache
+    CENAS = CENAS.filter(function (c0) { return c0.base !== base; });
+    CENAS.push({ chave: chave, base: base, R: R });
     while (CENAS.length > 2) CENAS.shift();
     return R;
   }
@@ -22737,8 +22780,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   /* ---------- o quadro ---------- */
-  // as camadas paradas no tamanho do aparelho (uma montagem só, por cena e grade k): o céu, o fundo com a luz por cima e
-  // a frente com a luz só sobre ela (source-atop), recortada na faixa de linhas onde há desenho
+  // as camadas paradas no tamanho do aparelho (uma montagem só, por cena e grade k): o fundo com a luz por cima e a frente
+  // com a luz só sobre ela (source-atop), na faixa de linhas onde há desenho. O céu não tem camada do aparelho (V4, revisão
+  // de 20/12: 3 MB a 360 × 780 @3, e a 1ª tela passava do teto de 16 MB): o de 1× é ampliado a cada quadro
   var BG = null;
   function faixaOpaca(cv) {
     var c = cv.getContext('2d'), w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h).data, y0 = -1, y1 = -1, x, y;
@@ -22749,18 +22793,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function camadasDe(R, k) {
     if (BG && BG.R === R && BG.k === k) return BG;
     var W = R.W, Hh = R.H, c;
-    var ceu = T.canvas(W * k, R.hc * k); c = ceu.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(R.ceu, 0, 0, W * k, R.hc * k);
     var resto = T.canvas(W * k, Hh * k); c = resto.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(R.fundo, 0, 0, W * k, Hh * k);
     if (R.luz) c.drawImage(R.luz, 0, 0, W * k, Hh * k);
-    var fx = faixaOpaca(R.frente), frente = null, fy = 0;
-    if (fx) {
-      fy = Math.floor(fx.y0); var fh = Math.ceil(fx.y1) - fy;
+    var frente = null, fy = R.fy || 0;
+    if (R.frente) {
+      var fh = R.frente._h;
       frente = T.canvas(W * k, fh * k); c = frente.getContext('2d'); c.imageSmoothingEnabled = false;
-      c.drawImage(R.frente, 0, fy * R.g, W * R.g, fh * R.g, 0, 0, W * k, fh * k);
+      c.drawImage(R.frente, 0, 0, W * R.g, fh * R.g, 0, 0, W * k, fh * k);
       if (R.luz) { c.globalCompositeOperation = 'source-atop'; c.drawImage(R.luz, 0, fy, W, fh, 0, 0, W * k, fh * k); c.globalCompositeOperation = 'source-over'; }
     }
-    BG = { R: R, k: k, ceu: ceu, resto: resto, frente: frente, fy: fy };
+    BG = { R: R, k: k, resto: resto, frente: frente, fy: fy };
     return BG;
   }
   function desenha(ctx, im, x, y, k) { ctx.drawImage(im, Math.round(x * k), Math.round(y * k), Math.round(im._w * k), Math.round(im._h * k)); }
@@ -22787,7 +22830,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       }
     }
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(B.ceu, 0, 0);
+    ctx.drawImage(R.ceu, 0, 0, W, R.hc, 0, 0, W * k, R.hc * k);
     vida();
     ctx.drawImage(B.resto, 0, 0);
     // o moinho, a fumaça da casinha e as bandeiras do portão
@@ -22821,8 +22864,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       ctx.globalCompositeOperation = 'destination-over';
       ctx.drawImage(B.resto, U.x, U.y, U.w, U.h, U.x, U.y, U.w, U.h);
       vida();
-      var hU = Math.min(U.h, B.ceu.height - U.y);
-      if (hU > 0) ctx.drawImage(B.ceu, U.x, U.y, U.w, hU, U.x, U.y, U.w, hU);
+      var hU = Math.min(U.h, R.hc * k - U.y);
+      if (hU > 0) ctx.drawImage(R.ceu, U.x / k, U.y / k, U.w / k, hU / k, U.x, U.y, U.w, hU);
       ctx.restore();
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
     }
@@ -22860,6 +22903,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     pendentes: pendentes,
     escalas: escalas,
     layout: layout,
+    PLACAS: PLACAS,
+    layoutsGuardados: function () { return LAYOUTS_ORDEM.length; },
     // o desenho (só no navegador)
     grade: function (k) { return k % 2 === 0 ? 2 : 1; },
     LUZ_CAVALO: LUZ_CAVALO,
@@ -22868,10 +22913,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     cena: cena,
     retrato: retrato,
     guardados: function () { return CENAS.length; },
+    spritesGuardados: function () { return Object.keys(SPRITES).length; },
     // quantas vezes uma cena nova foi assada (o rancho-predios confere que a troca de tela não assa)
     assadas: function () { return ASSADAS; },
     // as camadas do tamanho do aparelho: quanto ocupam e soltá-las ao sair da tela (como o Pasto.solta)
-    camadasBytes: function () { return BG ? (BG.ceu.width * BG.ceu.height + BG.resto.width * BG.resto.height + (BG.frente ? BG.frente.width * BG.frente.height : 0)) * 4 : 0; },
+    camadasBytes: function () { return BG ? (BG.resto.width * BG.resto.height + (BG.frente ? BG.frente.width * BG.frente.height : 0)) * 4 : 0; },
     solta: function () { BG = null; }
   };
 }));
@@ -25352,11 +25398,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     });
     return out;
   }
-  // o balão: o retrato do peão, a frase e o botão verde (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
+  // o balão (V2, a prévia aprovada): o retrato do peão por fora, à esquerda, e o balão de fala creme com o rabicho para ele,
+  // a frase e o botão verde com "▶" (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
   function ranchoProximoHtml(P) {
     return '<div class="rancho-prox" data-prox="' + esc(P.id) + '"><canvas class="rancho-prox-retrato" data-rancho-retrato aria-hidden="true"></canvas>' +
-      '<p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
-      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) + '</button></div>';
+      '<div class="rancho-prox-fala"><p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
+      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) +
+      '<span class="rancho-prox-seta" aria-hidden="true"> ▶</span></button></div></div>';
   }
   // o toque no botão do balão: confere de novo (o estado pode ter mudado entre o desenho e o toque; aí só redesenha)
   function ranchoProximoToque(id) {
@@ -25379,27 +25427,31 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ['diaria', 'Diária', 'Diária: a recompensa do dia'],
     ['loja', 'Loja', 'Loja: itens e mochila']
   ];
-  // a cena em pixels de arte: de 240 a 640 de largura e de 320 a 620 de altura (Tarefa 6)
-  var RANCHO_W = [240, 640], RANCHO_H = [320, 620];
+  // a cena em pixels de arte: de 240 a 640 de largura e de 340 a 620 de altura (Tarefa 6; 340 desde a revisão de 20/12: em
+  // 320 a placa da Expedição encostava nos cavalos, e abaixo do mínimo a página rola); no molde paisagem (a partir de
+  // 400 de largura) a altura desce a 280, cortando mais céu (o notebook de 768 px no navegador; revisão de 20/12, C4)
+  var RANCHO_W = [240, 640], RANCHO_H = [340, 620], RANCHO_H_PAISAGEM = 280;
   function renderRancho() {
     var e = ranchoEstado(), P = ranchoProximo(), nPontos = ranchoPontosTotal();
     var bs = RANCHO_PREDIOS.map(function (p) {
-      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres (com o "!" junto, ele fica à esquerda)
+      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres. Quando o balão aponta para o
+      // Estábulo (os pontos), o "+N" é o selo dele, sem o "!" junto (a prévia aprovada; revisão de 20/12, C9)
       var est = ranchoEstadoDe(p[0], e), selos = '';
-      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo' + (p[0] === P.alvo ? ' rancho-selo--esq' : '') + '">+' + nPontos + '</span>';
-      if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
+      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo">+' + nPontos + '</span>';
+      else if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
       var exp = p[0] === 'diaria' ? ' aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="rancho-diaria"' : '') : '';
       return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '"' + exp + ' aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
-    // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
-    // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
+    // o aviso pendente (o progresso restaurado, o save de outra aba): por cima do céu, no topo da cena (no PC, à esquerda
+    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. O do páreo que largou sozinho não
+    // aparece no Rancho quando o balão já diz "Sua corrida terminou!" (V1): ele é gasto aqui sem ser mostrado
+    if (P.id === 'corrida' && ui.notice && ui.notice === ui.noticePareo) { ui.notice = null; ui.avisoNaTela = null; }
     var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
     // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
     // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
-    var lista = A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ');
     var cav = at ? '<button type="button" class="rancho-cavalos" data-acao="rancho-predio" data-id="cavalos" aria-label="' +
-      esc('Seus cavalos: ' + lista + '. Abrir o Estábulo.') + '"></button>' +
+      esc(ranchoCavalosRotulo(A)) + '"></button>' +
       '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
@@ -25416,8 +25468,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var W = clamp(Math.floor(palco.getBoundingClientRect().width / css + 1e-6) || RANCHO_W[0], RANCHO_W[0], RANCHO_W[1]);
     var topo = palco.getBoundingClientRect().top + (window.scrollY || 0);
     var fim = !pc && abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
-    var H = clamp(Math.floor((fim - topo) / css + 1e-6), RANCHO_H[0], RANCHO_H[1]);
-    return { W: W, H: H, k: k, css: css, pc: pc };
+    var cabe = Math.floor((fim - topo) / css + 1e-6), H = clamp(cabe, W >= 400 ? RANCHO_H_PAISAGEM : RANCHO_H[0], RANCHO_H[1]);
+    // rola: a cena ficou mais alta que o lugar (presa na altura mínima): a página precisa rolar até o fim dela
+    return { W: W, H: H, k: k, css: css, pc: pc, rola: H > cabe };
+  }
+  // o nome acessível do botão dos cavalos: os da cerca, cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré,
+  // triste"); a carinha é só para os olhos
+  function ranchoCavalosRotulo(A) {
+    return 'Seus cavalos: ' + A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ') + '. Abrir o Estábulo.';
   }
   // Os cavalos da cerca (D9): a ativa e os dois primeiros de state.mounts que não são ela
   function ranchoCavalos() {
@@ -25450,9 +25508,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var M = ranchoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
     M.k = k;
     var A = ranchoCavalos(), O = ranchoOpcoes(M), L = O.L, R = null, cav = [];
+    // V3: o layout pode mostrar menos cavalos que a lista (2 no tamanho cheio no PC estreito): só os que cabem
+    if (L.cavalos.length < A.length) {
+      A = A.slice(0, L.cavalos.length);
+      var bcv = cv.parentElement.querySelector('.rancho-cavalos');
+      if (bcv) bcv.setAttribute('aria-label', ranchoCavalosRotulo(A.map(mountByUid)));
+    }
     cv.parentElement.style.height = (M.H * M.css) + 'px';
     cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
-    ranchoUlt = M; M.uids = A.join();
+    ranchoUlt = M; M.uids = ranchoCavalos().join();
+    // C3: a cena presa na altura mínima não cabe acima da barra de abas: a página volta a ter a sobra de baixo e rola
+    document.documentElement.classList.toggle('app-rancho-rola', !!M.rola);
     function assa() {
       var novo = window.Rancho.assa(ranchoOpcoes(M));
       if (novo === R) return false;
@@ -25467,7 +25533,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var item = {
       drawn: false, rancho: true,
       // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
-      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      refaz: function () { ranchoRetrato(cv.parentElement); if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
         if (item.drawn && reduced()) return;
         if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
@@ -25530,7 +25596,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (!p) continue;
       var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
       st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
-      if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
+      if (pl) {
+        pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px';
+        // perto do topo da cena o selo sairia por cima dela (atrás do cabeçalho): vai para o lado da placa (C8)
+        pl.classList.toggle('rancho-placa--topo', oy + p.placa.y * css < 18);
+      }
     }
     var dc = palco && palco.querySelector('.rancho-diaria');
     if (dc && L.diaria) {
@@ -25560,10 +25630,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
     if (bc) { var q = L.toqueCavalos; bc.style.left = (ox + q.x * css) + 'px'; bc.style.top = (oy + q.y * css) + 'px'; bc.style.width = (q.w * css) + 'px'; bc.style.height = (q.h * css) + 'px'; }
     if (nm) {
+      // a plaquinha: no máximo a largura do layout (o nome longo sai com reticências) e 8 px de CSS de cada borda (C10)
+      nm.style.maxWidth = ((L.nome.w || 68) * css) + 'px';
       var w = nm.offsetWidth, lim = palco.clientWidth;
-      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
-      nm.style.top = (oy + L.nome.y * css) + 'px';
+      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 8, Math.max(w / 2 + 8, lim - w / 2 - 8)) + 'px';
+      nm.style.top = Math.min(oy + L.nome.y * css, palco.clientHeight - nm.offsetHeight - 8) + 'px';
     }
+    // o aviso: no PC, à esquerda do balão, sem cobri-lo (B3); no celular, no topo da cena
+    var av = palco && palco.querySelector('.rancho-aviso');
+    if (av && L.balao && L.balao.onde === 'alto') { av.style.left = '8px'; av.style.marginLeft = '0'; av.style.right = Math.max(8, palco.clientWidth - (ox + L.balao.x * css) + 8) + 'px'; }
   }
   function focoNoPredio(id) {
     var el = telaEl.querySelector('.rancho-predio[data-id="' + id + '"]');
@@ -25572,7 +25647,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o toque num prédio: a tela dele (o Haras e o Treino voltam ao Rancho; a Diária abre no lugar do balão, Tarefa 8)
   function ranchoAbre(id) {
     if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
-    if (id === 'pista') go('correr');
+    // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
+    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
     else if (id === 'expedicao') go('expedicao');
@@ -26630,11 +26706,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!sec || ui.screen === 'estabulo' || !window.Pasto) return null;
     var cp = document.createElement('div');
     cp.innerHTML = ('<section class="tela tela--larga estb-tela" aria-hidden="true">' + vitrineHtml('') + '</section>').replace(/ id="[^"]*"/g, '');
-    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null;
+    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null, sx = window.scrollX || 0, sy = window.scrollY || 0;
     c.style.visibility = 'hidden';
     sec.parentNode.insertBefore(c, sec);
     sec.style.display = 'none';
-    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; }
+    // esconder a tela de agora encurta a página e o navegador pode trazer a rolagem para cima: ela volta no fim (C12)
+    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; if ((window.scrollX || 0) !== sx || (window.scrollY || 0) !== sy) window.scrollTo(sx, sy); }
     return M;
   }
   // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
@@ -31669,6 +31746,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (fundo) {
       ui.pareoPronto = true;
       ui.notice = 'O relógio zerou e o Páreo nº ' + L.counter + ' largou: você chegou em ' + resL.place + 'º. Veja a corrida na aba Correr.';
+      ui.noticePareo = ui.notice;   // o Rancho não mostra este aviso: o balão já diz "Sua corrida terminou!" (V1)
       rerenderKeepScroll(); return;
     }
     go('corrida');
@@ -32927,7 +33005,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

@@ -12,7 +12,14 @@ export const TAMANHOS = {
   '412x915@2.625': { W: 270, H: 527, k: 4, css: 4 / 2.625, pc: false },
   '768x1024@2': { W: 384, H: 448, k: 4, css: 2, pc: false },
   '1280x800': { W: 540, H: 376, k: 2, css: 2, pc: true },
-  '1920x1080': { W: 640, H: 516, k: 2, css: 2, pc: true }
+  '1920x1080': { W: 640, H: 516, k: 2, css: 2, pc: true },
+  // os da revisão de 20/12: o notebook de 768 no navegador (C4), o PC estreito a DPR 1 (V3: 2 cavalos cheios), o celular
+  // pequeno no navegador e o celular deitado (C3: a cena presa no mínimo e a página rola)
+  '1366x650': { W: 583, H: 301, k: 2, css: 2, pc: true },
+  '1024x768': { W: 412, H: 360, k: 2, css: 2, pc: true, nMax: 2 },
+  '1100x800': { W: 450, H: 376, k: 2, css: 2, pc: true, nMax: 2 },
+  '360x560@2': { W: 240, H: 340, k: 3, css: 1.5, pc: false },
+  '780x360@3': { W: 640, H: 280, k: 3, css: 1, pc: false }
 }
 export const CASOS = []
 for (const [nome, t] of Object.entries(TAMANHOS)) for (let n = 1; n <= 3; n++) CASOS.push({ nome: `${nome} n${n}`, ...t, n })
@@ -45,6 +52,9 @@ export function problemasDoRancho(L, c) {
     if (!p) { pr.push(`(a) falta o prédio ${id}`); continue }
     if (!dentro(p.toque, W, H)) pr.push(`(a) o toque de ${id} sai da cena: ${JSON.stringify(p.toque)}`)
     if (!dentro(placaCaixa(id, p), W, H, 2)) pr.push(`(a) a placa de ${id} sai da cena`)
+    // (a2) a placa abre o prédio: a caixa dela fica dentro do toque (revisão de 20/12, B1)
+    const pc = placaCaixa(id, p), t = p.toque
+    if (!(pc.x >= t.x && pc.y >= t.y && pc.x + pc.w <= t.x + t.w && pc.y + pc.h <= t.y + t.h)) pr.push(`(a2) a placa de ${id} sai do toque: placa ${JSON.stringify(pc)}, toque ${JSON.stringify(t)}`)
   }
   if (pr.length) return pr
   // (b) os toques com 44 px de CSS ou mais, e o centro de cada um fora dos outros; o dos cavalos cobre todas as cabeças
@@ -74,7 +84,9 @@ export function problemasDoRancho(L, c) {
     L.cavalos.forEach((h, i) => { if (cruza(b, h.cabeca) || cruza(b, h.corpo)) pr.push(`(d) o balão cruza o cavalo ${i}`) })
   }
   // (e) os cavalos: n, cada caixa na cena, e o corpo de quem está na frente não cobre a cabeça de quem está atrás
-  if (L.cavalos.length !== c.n) pr.push(`(e) ${L.cavalos.length} cavalos, esperava ${c.n}`)
+  // no PC com k ≤ 2 e a cena estreita, 2 cavalos no tamanho cheio no lugar do 3º menor (V3)
+  const nEsperado = c.nMax ? Math.min(c.n, c.nMax) : c.n
+  if (L.cavalos.length !== nEsperado) pr.push(`(e) ${L.cavalos.length} cavalos, esperava ${nEsperado}`)
   L.cavalos.forEach((h, i) => {
     if (!dentro(h.caixa, W, H)) pr.push(`(e) o cavalo ${i} sai da cena: ${JSON.stringify(h.caixa)}`)
     L.cavalos.forEach((o, j) => { if (j !== i && o.base >= h.base && cruza(o.corpo, h.cabeca)) pr.push(`(e) o corpo do cavalo ${j} cobre a cabeça do ${i}`) })
