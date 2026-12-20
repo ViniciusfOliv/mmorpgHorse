@@ -94,6 +94,25 @@ confere(igual(Rancho.pendentes(resumo(0)), []), 'pendentes com tudo desligado n�
   }
 }
 
+/* ---------- o layout (Tarefa 2) ---------- */
+{
+  const { CASOS, problemasDoRancho } = await import('./rancho-casos.mjs')
+  confere(typeof Rancho.layout === 'function' && typeof Rancho.escalas === 'function', 'falta Rancho.layout ou Rancho.escalas')
+  if (typeof Rancho.layout === 'function') {
+    for (const c of CASOS) {
+      const L = Rancho.layout(c), pr = problemasDoRancho(L, c)
+      confere(!pr.length, `${c.nome}: ${pr.join('; ')}`)
+      // (g) o tamanho do cavalo é o de Rancho.escalas; (i) determinismo
+      confere(L.cavalos.every((h) => h.z === Rancho.escalas(c.k, c.W, c.H).cavalo), `${c.nome}: o tamanho do cavalo difere de Rancho.escalas`)
+      confere(igual(L, Rancho.layout({ W: c.W, H: c.H, k: c.k, css: c.css, n: c.n, pc: c.pc })), `${c.nome}: duas chamadas deram layouts diferentes`)
+      confere(L.balao.onde === (c.W >= 400 ? 'alto' : 'baixo'), `${c.nome}: o balão está em ${L.balao.onde}`)
+    }
+    // escalas: k quando a cena tem 270 × 480 ou mais, senão k − 1, no mínimo 1 (D8)
+    confere(Rancho.escalas(4, 270, 505).cavalo === 4 && Rancho.escalas(3, 240, 355).cavalo === 2 && Rancho.escalas(1, 200, 300).cavalo === 1 && Rancho.escalas(2, 540, 377).cavalo === 2,
+      `escalas: ${JSON.stringify([Rancho.escalas(4, 270, 505), Rancho.escalas(3, 240, 355), Rancho.escalas(1, 200, 300), Rancho.escalas(2, 540, 377)])}`)
+  }
+}
+
 for (const f of falhas) console.log('FALHA ' + f)
 console.log(`rancho-test: ${casos} casos, ${falhas.length} falhas`)
 if (falhas.length) process.exit(1)
