@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -7175,7 +7175,7 @@ try {
   // contêiner), e em "Reduzidas" (movimento reduzido) cada tela fica parada, sem o motor e sem medida de custo.
   if (quer('ambiente')) {
     const label = 'ambiente'
-    const TETO = { expedicao: 0.35, cavalos: 0.35, estabulo: 0.35, loja: 0.35 }
+    const TETO = { expedicao: 0.35, cavalos: 0.35, estabulo: 0.35, loja: 0.35, rancho: 0.35 }
     const hashCv = (pg, sel) => pg.locator(sel).first().evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x = 0; for (let k = 0; k < d.length; k += 31) x = (x * 31 + d[k]) >>> 0; return x })
     const quadros = async (pg, sel, n = 10) => { const hs = new Set(); for (let i = 0; i < n; i++) { await pg.waitForTimeout(200); hs.add(await hashCv(pg, sel)) } return hs.size }
     const abreDesafio = async (pg) => {
@@ -7192,12 +7192,13 @@ try {
       const pg = await newPage(browser, { width: 1000, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
         await vaiEstabulo(pg)
-        const vistos = {}, ms = {}, CENA = { expedicao: 'expedicao', haras: 'cavalos', estabulo: 'estabulo', loja: 'loja' }
+        const vistos = {}, ms = {}, CENA = { expedicao: 'expedicao', haras: 'cavalos', estabulo: 'estabulo', loja: 'loja', rancho: 'rancho' }
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
-        for (const aba of ['estabulo', 'loja', 'expedicao', 'haras']) {
+        for (const aba of ['estabulo', 'loja', 'expedicao', 'rancho', 'haras']) {
           if (aba === 'haras') await abreHaras(pg); else await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click()   // o Haras é subtela do Rancho (A4)
           await pg.waitForTimeout(2500)
-          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : 'canvas.cena-aba')   // no Estábulo a cena é a da vitrine (a baia)
+          // no Estábulo a cena é a da vitrine (a baia); no Rancho, a do Rancho A4 (Tarefa 10)
+          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : aba === 'rancho' ? 'canvas[data-rancho]' : 'canvas.cena-aba')
           await leMs(CENA[aba])   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
         }
@@ -15472,58 +15473,83 @@ try {
   // que sobra (240 a 400); 7. numa tela baixa, a cena no mínimo (240) e a página rolando sem nada cortado nem sobreposto. E
   // a linha das ações: nenhum rótulo ou estado passa do botão, e a altura dela é a mesma com qualquer estado (com e sem
   // comida), no celular e no PC
+  // palavrasNaTela e contraste: as contas das metas da 1ª tela (Estábulo E1; o rancho-metas do Rancho A4 usa as mesmas)
+  // palavrasNaTela, o método da auditoria: os nós de texto (TreeWalker), fora os que têm um ancestral com display none,
+  // visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra (números
+  // não contam). Duas contas: a literal (total, só informação) vale cada palavra pela fração da área dos retângulos do nó
+  // que fica dentro da janela, também o que fica ATRÁS das barras fixas; a que o jogador vê (visivel, a que vale o
+  // limite) tira dessa área a parte coberta pelas barras fixas opacas (o cabeçalho .app-topo e, abaixo de 900 px, a barra
+  // de abas .app-abas): o texto escondido atrás delas não está na 1ª tela (a conta do plano, 5 + 2 + 1 + 6 + 5 + 7 + 4 =
+  // 30, não tem nada abaixo do verde); o texto das próprias barras conta inteiro. No jogo de antes (79e30fcf, a 360 × 780
+  // @3, sem save, depois de escolher o cavalo inicial; a auditoria contou 38): a literal dá 37,1 (Brasa), 37,3 (Maré) e
+  // 36,3 (Ipê); a que o jogador vê, 34, 34 e 33 (o nome, "Ativa" e "na cena" da 1ª linha da lista ficavam atrás da barra
+  // de abas). Os dois números vão para as notas (palavras, palavrasLiteral). Um nome de cavalo de duas palavras
+  // ("Tempestade Negra") soma 2 (no cartão e na plaquinha): é dado do jogador, fora da conta do plano
+  const palavrasNaTela = (p) => p.evaluate(() => {
+    const W = innerWidth, H = innerHeight, oculto = new Map()
+    const barras = [document.querySelector('.app-topo')].concat(innerWidth < 900 ? [document.querySelector('.app-abas')] : []).filter(Boolean)
+    const caixaBarras = barras.map((b) => b.getBoundingClientRect())
+    const corte = (r, c) => Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left)) * Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))
+    const some = (el) => {
+      for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+        if (!oculto.has(e)) {
+          const cs = getComputedStyle(e)
+          oculto.set(e, cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || e.hidden || e.classList.contains('sr'))
+        }
+        if (oculto.get(e)) return true
+      }
+      return false
+    }
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
+    let n, total = 0, visivel = 0
+    const janela = { left: 0, top: 0, right: W, bottom: H }
+    while ((n = tw.nextNode())) {
+      const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
+      if (!ps.length || some(n.parentElement)) continue
+      const naBarra = barras.some((b) => b.contains(n))
+      const rg = document.createRange()
+      rg.selectNodeContents(n)
+      let area = 0, dentro = 0, visto = 0
+      for (const r of rg.getClientRects()) {
+        area += r.width * r.height
+        const d = corte(r, janela)
+        dentro += d
+        visto += naBarra ? d : Math.max(0, d - caixaBarras.reduce((s, c) => s + corte(r, c), 0))
+      }
+      if (!area || !dentro) continue
+      total += ps.length * dentro / area
+      visivel += ps.length * visto / area
+      lista.push(ps.join(' ') + (visto < dentro - 0.5 ? ' (atrás da barra)' : ''))
+    }
+    return { total: Math.round(total * 100) / 100, visivel: Math.round(visivel * 100) / 100, lista }
+  })
+  // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
+  // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
+  const contraste = (p, sels) => p.evaluate((sels) => {
+    const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+    const out = []
+    for (const s of sels) {
+      for (const e of document.querySelectorAll('#tela ' + s)) {
+        const fg = rgb(getComputedStyle(e).color)
+        let el = e, bg = null
+        // as tábuas da cerca: o texto fica sobre a faixa do ::before (o botão em volta é toque transparente)
+        const antes = rgb(getComputedStyle(e, '::before').backgroundColor)
+        if (getComputedStyle(e, '::before').content !== 'none' && (antes.length === 3 || antes[3] === 1)) { bg = antes; el = null }
+        for (; el && el.nodeType === 1; el = el.parentElement) {
+          const c = rgb(getComputedStyle(el).backgroundColor)
+          if (c.length === 3 || c[3] === 1) { bg = c; break }
+          if (c.length === 4 && c[3] > 0) break   // fundo meio transparente: não é placa sólida
+        }
+        const razao = bg ? (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05) : 0
+        out.push({ sel: s, txt: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), cor: getComputedStyle(e).color, fundo: bg ? 'rgb(' + bg.slice(0, 3).join(', ') + ')' : null, fgA: fg.length === 3 || fg[3] === 1, razao })
+      }
+    }
+    return out
+  }, sels)
   if (quer('estabulo-metas')) {
     const label = 'estabulo-metas'
     const SAVE_METAS = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: {} })   // sem comida: "sem comida", o pior caso da linha
-    // palavrasNaTela, o método da auditoria: os nós de texto (TreeWalker), fora os que têm um ancestral com display none,
-    // visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra (números
-    // não contam). Duas contas: a literal (total, só informação) vale cada palavra pela fração da área dos retângulos do nó
-    // que fica dentro da janela, também o que fica ATRÁS das barras fixas; a que o jogador vê (visivel, a que vale o
-    // limite) tira dessa área a parte coberta pelas barras fixas opacas (o cabeçalho .app-topo e, abaixo de 900 px, a barra
-    // de abas .app-abas): o texto escondido atrás delas não está na 1ª tela (a conta do plano, 5 + 2 + 1 + 6 + 5 + 7 + 4 =
-    // 30, não tem nada abaixo do verde); o texto das próprias barras conta inteiro. No jogo de antes (79e30fcf, a 360 × 780
-    // @3, sem save, depois de escolher o cavalo inicial; a auditoria contou 38): a literal dá 37,1 (Brasa), 37,3 (Maré) e
-    // 36,3 (Ipê); a que o jogador vê, 34, 34 e 33 (o nome, "Ativa" e "na cena" da 1ª linha da lista ficavam atrás da barra
-    // de abas). Os dois números vão para as notas (palavras, palavrasLiteral). Um nome de cavalo de duas palavras
-    // ("Tempestade Negra") soma 2 (no cartão e na plaquinha): é dado do jogador, fora da conta do plano
-    const palavrasNaTela = (p) => p.evaluate(() => {
-      const W = innerWidth, H = innerHeight, oculto = new Map()
-      const barras = [document.querySelector('.app-topo')].concat(innerWidth < 900 ? [document.querySelector('.app-abas')] : []).filter(Boolean)
-      const caixaBarras = barras.map((b) => b.getBoundingClientRect())
-      const corte = (r, c) => Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left)) * Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))
-      const some = (el) => {
-        for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-          if (!oculto.has(e)) {
-            const cs = getComputedStyle(e)
-            oculto.set(e, cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || e.hidden || e.classList.contains('sr'))
-          }
-          if (oculto.get(e)) return true
-        }
-        return false
-      }
-      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
-      let n, total = 0, visivel = 0
-      const janela = { left: 0, top: 0, right: W, bottom: H }
-      while ((n = tw.nextNode())) {
-        const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
-        if (!ps.length || some(n.parentElement)) continue
-        const naBarra = barras.some((b) => b.contains(n))
-        const rg = document.createRange()
-        rg.selectNodeContents(n)
-        let area = 0, dentro = 0, visto = 0
-        for (const r of rg.getClientRects()) {
-          area += r.width * r.height
-          const d = corte(r, janela)
-          dentro += d
-          visto += naBarra ? d : Math.max(0, d - caixaBarras.reduce((s, c) => s + corte(r, c), 0))
-        }
-        if (!area || !dentro) continue
-        total += ps.length * dentro / area
-        visivel += ps.length * visto / area
-        lista.push(ps.join(' ') + (visto < dentro - 0.5 ? ' (atrás da barra)' : ''))
-      }
-      return { total: Math.round(total * 100) / 100, visivel: Math.round(visivel * 100) / 100, lista }
-    })
     // a 1ª tela: o verde e a barra de abas, a rolagem, os botões visíveis do [data-vit] (e o verde) e o tamanho da cena
     const tela1 = (p) => p.evaluate(() => {
       const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
@@ -15536,34 +15562,10 @@ try {
         botoes: vit ? [...vit.querySelectorAll('button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('estb-')) || b.className, btn: b.classList.contains('btn'), acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) })) : []
       }
     })
-    // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
-    // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
     // (o pasto, Task 6: sai o letreiro; entram a caixa de correio, a placa de vaga e a plaquinha N/S — esta só com o estábulo
     // no máximo pelo Ouro: os casos que não a têm não a cobram)
     const CONTRASTE_SEL = ['.estb-plaquinha', '.estb-vaga', '.estb-nome', '.estb-num', '.estb-acao-rotulo', '.estb-acao-estado', '.estb-verde']
     const CONTRASTE_TALVEZ = ['.estb-vagas']
-    const contraste = (p, sels) => p.evaluate((sels) => {
-      const rgb = (x) => (String(x).match(/rgba?\(([^)]+)\)/) || ['', ''])[1].split(/[\s,/]+/).filter(Boolean).map(Number)
-      const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
-      const out = []
-      for (const s of sels) {
-        for (const e of document.querySelectorAll('#tela ' + s)) {
-          const fg = rgb(getComputedStyle(e).color)
-          let el = e, bg = null
-          // as tábuas da cerca: o texto fica sobre a faixa do ::before (o botão em volta é toque transparente)
-          const antes = rgb(getComputedStyle(e, '::before').backgroundColor)
-          if (getComputedStyle(e, '::before').content !== 'none' && (antes.length === 3 || antes[3] === 1)) { bg = antes; el = null }
-          for (; el && el.nodeType === 1; el = el.parentElement) {
-            const c = rgb(getComputedStyle(el).backgroundColor)
-            if (c.length === 3 || c[3] === 1) { bg = c; break }
-            if (c.length === 4 && c[3] > 0) break   // fundo meio transparente: não é placa sólida
-          }
-          const razao = bg ? (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05) : 0
-          out.push({ sel: s, txt: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), cor: getComputedStyle(e).color, fundo: bg ? 'rgb(' + bg.slice(0, 3).join(', ') + ')' : null, fgA: fg.length === 3 || fg[3] === 1, razao })
-        }
-      }
-      return out
-    }, sels)
     // as imagens e os ícones da cena, do cartão e das ações
     const icones = (p) => p.evaluate(async () => {
       const vit = document.querySelector('#tela [data-vit]'), imgs = [...vit.querySelectorAll('img')]
@@ -16728,6 +16730,183 @@ try {
         if (est.correio || est.cartao) problems.push(`${t}: o Estábulo ainda tem a Diária ${JSON.stringify(est)}`)
         await checkOverflow(pg, t)
         await pg.screenshot({ path: join(SHOTS, `${label}-${vp.width}.png`) })
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+  }
+
+  // ---------- Rancho A4: as metas da 1ª tela (plano 2026-12-20-rancho-a4, Tarefa 10) ----------
+  // No celular (360 × 780 @3 e @2, 360 × 640 @2, 390 × 844 @3), com o jogador novo, o SAVE_3A e o pior balão (pontos livres
+  // de um cavalo de nome comprido): 1. no máximo 20 palavras à vista (palavrasNaTela, a conta do Estábulo; a lista vai para
+  // as notas); 2. sem rolagem e o balão inteiro acima da barra de abas; 3. todo botão visível do Rancho com 44 × 44; 4.
+  // contraste de 4,5 nas placas, nos selos, no balão e na plaquinha do nome. No PC (1280 × 800 e 1920 × 1080 @1): 5. a cena
+  // ao lado da coluna das abas, sem rolagem, e o balão no alto à direita, sobre o céu (D5). 6. Um toque do Rancho a cada
+  // destino (dois para resgatar a Diária). 7. O custo do quadro com 3 cavalos a 360 × 780 @3 (ambienteMs().rancho, o método
+  // do estabulo-metas): no máximo 2 ms × REGUA_FATOR por quadro a 60 q/s
+  if (quer('rancho-metas')) {
+    const label = 'rancho-metas'
+    const SAVE_NOME = Object.assign({}, SAVE_3A, { mounts: SAVE_3A.mounts.map((m, i) => (i ? m : Object.assign({}, m, { name: 'Tempestade Negra' }))) })
+    const SAVE_D = Object.assign({}, SAVE_3A, { v: 7, mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0 }, lojaItens: { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null }, itemCounter: 0, diaria: { prox: 0, ciclos: 0, ultimo: null } })
+    const CONTRASTE_RANCHO = ['.rancho-placa', '.rancho-selo', '.rancho-prox-frase', '.rancho-prox-btn', '.rancho-nome']
+    const foto = (p, nome) => (process.env.SHOTS_DIR ? p.screenshot({ path: join(SHOTS, nome) }) : null)   // só na pasta temporária
+    const tela = (p) => p.evaluate(() => {
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const visivel = (e) => { const cs = getComputedStyle(e), b = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
+      const cv = document.querySelector('#tela canvas[data-rancho]'), D = cv && JSON.parse(cv.getAttribute('data-rancho'))
+      return {
+        docH: document.documentElement.scrollHeight, winH: innerHeight, docW: document.documentElement.scrollWidth, winW: innerWidth,
+        abas: r(document.querySelector('.app-abas')), cena: r(cv), balao: r(document.querySelector('#tela .rancho-prox')), onde: D && D.L.balao && D.L.balao.onde,
+        botoes: [...document.querySelectorAll('#tela .rancho button')].filter(visivel).map((b) => ({ q: b.className.split(' ').find((c) => c.startsWith('rancho-')) || b.className, acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), ...r(b) }))
+      }
+    })
+    const casos = [
+      ['360x780@3', { width: 360, height: 780 }, 3], ['360x780@2', { width: 360, height: 780 }, 2],
+      ['360x640@2', { width: 360, height: 640 }, 2], ['390x844@3', { width: 390, height: 844 }, 3]
+    ]
+    const saves = [['novo', null], ['3a', SAVE_3A], ['nome', SAVE_NOME]]
+    for (const [nomeVp, vp, d] of casos) {
+      for (const [nomeSave, save] of saves) {
+        const t = `${label} ${nomeVp} ${nomeSave}`
+        const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
+        try {
+          if (!save) { await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
+          await pg.waitForSelector('#t-rancho')
+          await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+          await pg.waitForTimeout(300)
+          // o pior balão: a Diária de hoje já resgatada, a vez é dos pontos livres do cavalo de nome comprido
+          if (nomeSave === 'nome') {
+            await pg.evaluate(() => { const st = window.__galope.state; st.diaria = { prox: 1, ciclos: 0, ultimo: window.__galope.hojeDia() } })
+            await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiRancho(pg)   // a tela redesenha com a Diária resgatada
+            await pg.waitForSelector('#tela .rancho-prox[data-prox="pontos"]')
+            await pg.waitForTimeout(150)
+          }
+          // 1. as palavras
+          const pal = await palavrasNaTela(pg)
+          notes[t] = { palavras: pal.visivel, literal: pal.total, lista: pal.lista }
+          if (!(pal.visivel <= 20)) problems.push(`${t}: ${pal.visivel} palavras à vista (meta: 20): ${pal.lista.join(' | ')}`)
+          // 2. a página não rola; o balão acima da barra de abas
+          const a = await tela(pg)
+          if (a.docH > a.winH + 0.5) problems.push(`${t}: a página rola (${a.docH} px numa janela de ${a.winH})`)
+          if (a.docW > a.winW + 0.5) problems.push(`${t}: a página rola de lado (${a.docW} px numa janela de ${a.winW})`)
+          if (!a.balao) problems.push(`${t}: sem o balão Próximo`)
+          else if (a.abas && a.balao.b > a.abas.t + 0.5) problems.push(`${t}: o balão vai até ${a.balao.b.toFixed(1)} px, atrás da barra de abas (topo ${a.abas.t.toFixed(1)})`)
+          if (a.cena && a.abas && a.cena.b > a.abas.t + 1) problems.push(`${t}: a cena vai até ${a.cena.b.toFixed(1)} px, atrás da barra de abas (${a.abas.t.toFixed(1)})`)
+          // 3. os alvos
+          for (const b of a.botoes) if (b.w < 44 - 0.01 || b.h < 44 - 0.01) problems.push(`${t}: o botão ${b.q}${b.id ? '[' + b.id + ']' : ''} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (mínimo 44 × 44)`)
+          // 4. o contraste
+          const c = await contraste(pg, CONTRASTE_RANCHO)
+          for (const s of CONTRASTE_RANCHO) if (s !== '.rancho-selo' && !c.some((x) => x.sel === s)) problems.push(`${t}: nenhum ${s} na tela`)
+          for (const x of c) if (!x.fgA || !(x.razao >= 4.5)) problems.push(`${t}: contraste ${x.razao.toFixed(2)}:1 em ${x.sel} "${x.txt}" (${x.cor} sobre ${x.fundo}; mínimo 4,5)`)
+          await checkOverflow(pg, t)
+          if (nomeSave === 'nome' && nomeVp === '360x780@3') await foto(pg, 'rancho-metas-nome-360.png')
+        } catch (e) {
+          problems.push(`${t}: ${e.message}`)
+        } finally {
+          await pg.context().close()
+        }
+      }
+    }
+    // 5. o PC: a cena ao lado da coluna das abas, sem rolagem, e o balão no alto à direita (D5)
+    for (const vp of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }]) {
+      const t = `${label} ${vp.width}x${vp.height}`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: 1, pagina: 'preview.html', ...comSave(SAVE_NOME) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+        await pg.waitForTimeout(300)
+        await pg.evaluate(() => { const st = window.__galope.state; st.diaria = { prox: 1, ciclos: 0, ultimo: window.__galope.hojeDia() } })
+            await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiRancho(pg)   // a tela redesenha com a Diária resgatada
+        await pg.waitForSelector('#tela .rancho-prox[data-prox="pontos"]')
+        await pg.waitForTimeout(150)
+        const a = await tela(pg), pal = await palavrasNaTela(pg)
+        notes[t] = { palavras: pal.visivel, cena: a.cena, balao: a.balao }
+        if (!a.abas || !a.cena || a.cena.l < a.abas.r - 0.5) problems.push(`${t}: a cena ${JSON.stringify(a.cena)} não fica ao lado da coluna das abas ${JSON.stringify(a.abas)}`)
+        if (a.docH > a.winH + 0.5 || a.docW > a.winW + 0.5) problems.push(`${t}: a página rola (${a.docW} × ${a.docH} numa janela de ${a.winW} × ${a.winH})`)
+        if (a.onde !== 'alto') problems.push(`${t}: o balão "${a.onde}" (a D5 pede no alto)`)
+        if (!a.balao || !a.cena) problems.push(`${t}: sem o balão`)
+        else {
+          const dentro = a.balao.l >= a.cena.l - 0.5 && a.balao.r <= a.cena.r + 0.5 && a.balao.t >= a.cena.t - 0.5 && a.balao.b <= a.cena.b + 0.5
+          if (!dentro) problems.push(`${t}: o balão ${JSON.stringify(a.balao)} sai da cena ${JSON.stringify(a.cena)}`)
+          if (a.balao.l + a.balao.w / 2 < a.cena.l + a.cena.w / 2) problems.push(`${t}: o balão na metade esquerda da cena (a D5 pede à direita)`)
+          if (a.balao.b > a.cena.t + a.cena.h * 0.3) problems.push(`${t}: o balão desce até ${((a.balao.b - a.cena.t) / a.cena.h * 100).toFixed(0)}% da cena (a D5 pede sobre o céu, no terço de cima)`)
+        }
+        for (const b of a.botoes) if (b.w < 44 - 0.01 || b.h < 44 - 0.01) problems.push(`${t}: o botão ${b.q}${b.id ? '[' + b.id + ']' : ''} com ${b.w.toFixed(1)} × ${b.h.toFixed(1)} px (mínimo 44 × 44)`)
+        const c = await contraste(pg, CONTRASTE_RANCHO)
+        for (const x of c) if (!x.fgA || !(x.razao >= 4.5)) problems.push(`${t}: contraste ${x.razao.toFixed(2)}:1 em ${x.sel} "${x.txt}"`)
+        await checkOverflow(pg, t)
+        if (vp.width === 1920) await foto(pg, 'rancho-metas-1920.png')
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 6. os toques: um do Rancho a cada destino; a Diária resgata em dois (abrir e Resgatar)
+    {
+      const t = `${label} toques`
+      const DESTINOS = [
+        ['aba Correr', '[data-acao="aba"][data-id="correr"]', '#t-correr'], ['portão da Pista', '#tela .rancho-predio[data-id="pista"]', '#t-correr'],
+        ['Estábulo', '#tela .rancho-predio[data-id="estabulo"]', '#t-estabulo'], ['cavalos da cerca', '#tela [data-id="cavalos"]', '#t-estabulo'],
+        ['Haras', '#tela .rancho-predio[data-id="haras"]', '#t-haras'], ['Treino', '#tela .rancho-predio[data-id="treino"]', '#t-afk'],
+        ['Loja', '#tela .rancho-predio[data-id="loja"]', '#t-loja'], ['Expedição', '#tela .rancho-predio[data-id="expedicao"]', '#t-expedicao']
+      ]
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, pagina: 'preview.html', ...comSave(SAVE_D) })
+      try {
+        for (const [nome, sel, chega] of DESTINOS) {
+          await vaiRancho(pg)
+          await pg.locator(sel).click()
+          if (!(await pg.waitForSelector(chega, { timeout: 3000 }).then(() => true, () => false))) problems.push(`${t}: um toque em ${nome} não chegou a ${chega}`)
+        }
+        await vaiRancho(pg)
+        const ouro0 = await pg.evaluate(() => window.__galope.state.gold)
+        await pg.locator('#tela .rancho-predio[data-id="diaria"]').click()
+        await pg.locator('#rancho-diaria [data-acao="diaria-resgatar"]').click()
+        const ouro1 = await pg.evaluate(() => window.__galope.state.gold)
+        if (ouro1 !== ouro0 + 60) problems.push(`${t}: dois toques na Diária deram ${ouro1 - ouro0} de Ouro (esperado 60)`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 8. o aquecimento assa o pasto do Estábulo a partir do Rancho (o jogo abre nele): a 1ª ida ao Estábulo não assa dentro
+    // da troca (antes da correção, 206 ms de CPU com a CPU 4× mais lenta), no celular, no PC e com o jogador novo
+    for (const [vp, d, save] of [[{ width: 360, height: 780 }, 3, SAVE_3A], [{ width: 1280, height: 800 }, 1, SAVE_3A], [{ width: 360, height: 640 }, 2, null]]) {
+      const t = `${label} ${vp.width}x${vp.height}@${d} aquecimento${save ? '' : ' novo'}`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
+      try {
+        if (!save) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+        const a0 = await pg.evaluate(() => ({ assadas: window.Pasto.assadas(), guardados: window.Pasto.guardados(), ids: document.querySelectorAll('#t-estabulo, .estb-tela').length }))
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
+        await pg.waitForSelector('#tela canvas.vit-cena[data-arte]')
+        await pg.waitForTimeout(400)
+        const a1 = await pg.evaluate(() => ({ assadas: window.Pasto.assadas(), arte: document.querySelector('#tela canvas.vit-cena').getAttribute('data-arte') }))
+        notes[t] = { antes: a0, depois: a1 }
+        if (!(a0.assadas > 0) || !(a0.guardados > 0)) problems.push(`${t}: o aquecimento não assou o pasto no Rancho (${JSON.stringify(a0)})`)
+        if (a0.ids) problems.push(`${t}: a cópia da vitrine ficou na página (${a0.ids} nó(s))`)
+        if (a1.assadas !== a0.assadas) problems.push(`${t}: a 1ª ida ao Estábulo assou ${a1.assadas - a0.assadas} pasto(s) dentro da troca (a cena ${a1.arte})`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 7. o custo do quadro com 3 cavalos a 360 × 780 @3, o mesmo laço do jogo
+    {
+      const t = `${label} 360x780@3 custo 3 cavalos`
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 3, vivo: true, pagina: 'preview.html', ...comSave(SAVE_3A) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForTimeout(2500)
+        const m = (await pg.evaluate(() => window.__galope.ambienteMs())).rancho
+        notes[t] = m
+        if (!m || m.por60 == null) problems.push(`${t}: sem medida de custo (${JSON.stringify(m)})`)
+        else if (!(m.por60 <= 2 * REGUA_FATOR)) problems.push(`${t}: ${m.por60.toFixed(3)} ms por quadro a 60 q/s (teto ${2 * REGUA_FATOR} ms, guia §9; ${m.porDesenho.toFixed(3)} ms por desenho)`)
       } catch (e) {
         problems.push(`${t}: ${e.message}`)
       } finally {
@@ -19194,9 +19373,10 @@ try {
     const label = 'fluidez'
     // ms de CPU (× REGUA_FATOR): 2× a mediana livre (correr 18, expedicao 20, viagem 11, preparo 30, voltar 12, time 21,
     // desafio 39, resumo 8, trilha 10, volta-mapa 8, haras 39, loja 21, mochila 22, estabulo 29, ficha 21, ficha-voltar 28,
-    // perfil 16, perfil-voltar 26, expedicao2 15), ou o teto antigo ÷ 4 quando é maior (viagem, resumo, trilha, volta-mapa)
+    // perfil 16, perfil-voltar 26, expedicao2 15), ou o teto antigo ÷ 4 quando é maior (viagem, resumo, trilha, volta-mapa).
+    // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, estabulo: 58, ficha: 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
+      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
     try {
       const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined)
       notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }

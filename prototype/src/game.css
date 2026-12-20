@@ -2019,6 +2019,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    640 pixels de arte, a cena fica no meio do palco. Sobre ela, um botão por prédio, na caixa de toque do Rancho.layout
    (ranchoPoe), com a placa do nome no lugar dela */
 .tela.rancho { max-width: none; gap: 0; }
+/* a cena do Rancho vai até a barra de abas (ou até o pé da janela, no PC): sem as sobras de baixo da página, que não rola
+   (Tarefa 10, meta 2) */
+html.app-no-rancho .app, html.app-no-rancho .app-conteudo { padding-bottom: 0; }
 .rancho-palco { position: relative; overflow: hidden; background: var(--noite-2);
   margin-top: calc(-24px - var(--sat)); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
 .rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }

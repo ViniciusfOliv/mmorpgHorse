@@ -48,6 +48,8 @@ export const TROCAS = [
   ['haras', 'prédio do Haras (a partir do Rancho)', '[data-acao="rancho-predio"][data-id="haras"]', '#t-haras', 'troca'],
   ['loja', 'aba Loja', ABA('loja'), '#t-loja', 'troca'],
   ['mochila', 'Loja → Mochila', '[data-acao="loja-parte"][data-id="mochila"]', '[data-acao="loja-parte"][data-id="mochila"][aria-pressed="true"]', 'troca'],
+  // a aba Rancho (Rancho A4, Tarefa 10): depois da Mochila, que precisa da Loja na tela
+  ['rancho', 'aba Rancho', ABA('rancho'), '#t-rancho', 'troca'],
   ['estabulo', 'aba Estábulo (8 montarias)', ABA('estabulo'), '#t-estabulo', 'troca'],
   ['ficha', 'abrir a ficha de um cavalo', '[data-acao="montaria"]', '#t-montaria', 'troca'],
   ['ficha-voltar', 'voltar da ficha ao Estábulo', '[data-acao="montaria-voltar"]', '#t-estabulo', 'troca'],

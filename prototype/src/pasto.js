@@ -562,7 +562,7 @@
   }
 
   /* ---------- assar ---------- */
-  var CENAS = [];
+  var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
   function geoDe(W, H, cheio) {
@@ -583,6 +583,7 @@
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
     var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e = CENAS.splice(i, 1)[0]; CENAS.push(e); return e.P; }
+    ASSADAS++;
     var G = geoDe(W, H, cheio);
     var P = { W: W, H: H, g: g, cheio: cheio, mural: mural, geo: { horY: G.horY, cercaY: G.cercaY, nuvY: G.nuvY, hc: G.hc, anel: G.anel, plaquinha: G.plaquinha, correio: G.correio, vaga: G.vaga } };
     P.ceu = ceuDe(W, G.hc);
@@ -887,6 +888,8 @@
     camadasBytes: function () { return BG ? (BG.ceu.width * BG.ceu.height + BG.resto.width * BG.resto.height) * 4 : 0; },
     solta: function () { BG = null; },
     guardados: function () { return CENAS.length; },
+    // quantas vezes um pasto novo foi assado (o rancho-metas confere que a 1ª ida ao Estábulo, do Rancho, não assa)
+    assadas: function () { return ASSADAS; },
     CAIXA: CAIXA,
     CABECA: CABECA,
     CORPO: CORPO,

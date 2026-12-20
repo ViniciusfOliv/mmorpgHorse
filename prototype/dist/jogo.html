@@ -1965,6 +1965,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    640 pixels de arte, a cena fica no meio do palco. Sobre ela, um botão por prédio, na caixa de toque do Rancho.layout
    (ranchoPoe), com a placa do nome no lugar dela */
 .tela.rancho { max-width: none; gap: 0; }
+/* a cena do Rancho vai até a barra de abas (ou até o pé da janela, no PC): sem as sobras de baixo da página, que não rola
+   (Tarefa 10, meta 2) */
+html.app-no-rancho .app, html.app-no-rancho .app-conteudo { padding-bottom: 0; }
 .rancho-palco { position: relative; overflow: hidden; background: var(--noite-2);
   margin-top: calc(-24px - var(--sat)); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
 .rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
@@ -21623,7 +21626,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   /* ---------- assar ---------- */
-  var CENAS = [];
+  var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
   function geoDe(W, H, cheio) {
@@ -21644,6 +21647,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
     var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e = CENAS.splice(i, 1)[0]; CENAS.push(e); return e.P; }
+    ASSADAS++;
     var G = geoDe(W, H, cheio);
     var P = { W: W, H: H, g: g, cheio: cheio, mural: mural, geo: { horY: G.horY, cercaY: G.cercaY, nuvY: G.nuvY, hc: G.hc, anel: G.anel, plaquinha: G.plaquinha, correio: G.correio, vaga: G.vaga } };
     P.ceu = ceuDe(W, G.hc);
@@ -21948,6 +21952,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     camadasBytes: function () { return BG ? (BG.ceu.width * BG.ceu.height + BG.resto.width * BG.resto.height) * 4 : 0; },
     solta: function () { BG = null; },
     guardados: function () { return CENAS.length; },
+    // quantas vezes um pasto novo foi assado (o rancho-metas confere que a 1ª ida ao Estábulo, do Rancho, não assa)
+    assadas: function () { return ASSADAS; },
     CAIXA: CAIXA,
     CABECA: CABECA,
     CORPO: CORPO,
@@ -25544,7 +25550,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var bx = palco && palco.querySelector('.rancho-prox');
     if (bx && L.balao) {
       var b = L.balao;
-      bx.style.left = (ox + b.x * css) + 'px'; bx.style.top = (oy + b.y * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      // o balão é mais alto que o lugar quando a altura do botão (44 px) passa da do lugar (@3: 36 × 4/3 = 48 px de lugar, 59 de
+      // balão): embaixo ele cresce para cima, da base do lugar, e nunca entra atrás da barra de abas; no alto, para baixo
+      bx.style.left = (ox + b.x * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      if (b.onde === 'alto') { bx.style.top = (oy + b.y * css) + 'px'; bx.style.bottom = ''; }
+      else { bx.style.top = ''; bx.style.bottom = Math.max(0, palco.clientHeight - (oy + (b.y + b.h) * css)) + 'px'; }
       bx.setAttribute('data-onde', b.onde);
     }
     var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
@@ -26600,6 +26610,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar; o pasto fica para quando a cena abrir ou
   // para quando as imagens chegarem (pastoRegiaoChegou)
   function pastoPasso() {
+    if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
     var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
@@ -26610,6 +26621,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
+  }
+  // O Estábulo ainda não desenhado (o jogo abre no Rancho desde o A4): as medidas da cena saem de uma cópia da vitrine
+  // montada no lugar da tela de agora, escondida e sem hidratar (sem ids nem aviso), lida e tirada no mesmo passo. Sem a
+  // cópia, a 1ª ida ao Estábulo assava o pasto dentro da troca (206 ms de CPU com a CPU 4× mais lenta, Tarefa 10)
+  function pastoMedidasFora() {
+    var sec = telaEl.querySelector('.app-conteudo > section.tela');
+    if (!sec || ui.screen === 'estabulo' || !window.Pasto) return null;
+    var cp = document.createElement('div');
+    cp.innerHTML = ('<section class="tela tela--larga estb-tela" aria-hidden="true">' + vitrineHtml('') + '</section>').replace(/ id="[^"]*"/g, '');
+    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null;
+    c.style.visibility = 'hidden';
+    sec.parentNode.insertBefore(c, sec);
+    sec.style.display = 'none';
+    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; }
+    return M;
   }
   // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
   // dos quadros de volta (até eles ficarem prontos, o cavalo fica em pé)

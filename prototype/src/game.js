@@ -3574,7 +3574,11 @@
     var bx = palco && palco.querySelector('.rancho-prox');
     if (bx && L.balao) {
       var b = L.balao;
-      bx.style.left = (ox + b.x * css) + 'px'; bx.style.top = (oy + b.y * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      // o balão é mais alto que o lugar quando a altura do botão (44 px) passa da do lugar (@3: 36 × 4/3 = 48 px de lugar, 59 de
+      // balão): embaixo ele cresce para cima, da base do lugar, e nunca entra atrás da barra de abas; no alto, para baixo
+      bx.style.left = (ox + b.x * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      if (b.onde === 'alto') { bx.style.top = (oy + b.y * css) + 'px'; bx.style.bottom = ''; }
+      else { bx.style.top = ''; bx.style.bottom = Math.max(0, palco.clientHeight - (oy + (b.y + b.h) * css)) + 'px'; }
       bx.setAttribute('data-onde', b.onde);
     }
     var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
@@ -4630,6 +4634,7 @@
   // aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar; o pasto fica para quando a cena abrir ou
   // para quando as imagens chegarem (pastoRegiaoChegou)
   function pastoPasso() {
+    if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
     var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
@@ -4640,6 +4645,21 @@
     }
     pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
+  }
+  // O Estábulo ainda não desenhado (o jogo abre no Rancho desde o A4): as medidas da cena saem de uma cópia da vitrine
+  // montada no lugar da tela de agora, escondida e sem hidratar (sem ids nem aviso), lida e tirada no mesmo passo. Sem a
+  // cópia, a 1ª ida ao Estábulo assava o pasto dentro da troca (206 ms de CPU com a CPU 4× mais lenta, Tarefa 10)
+  function pastoMedidasFora() {
+    var sec = telaEl.querySelector('.app-conteudo > section.tela');
+    if (!sec || ui.screen === 'estabulo' || !window.Pasto) return null;
+    var cp = document.createElement('div');
+    cp.innerHTML = ('<section class="tela tela--larga estb-tela" aria-hidden="true">' + vitrineHtml('') + '</section>').replace(/ id="[^"]*"/g, '');
+    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null;
+    c.style.visibility = 'hidden';
+    sec.parentNode.insertBefore(c, sec);
+    sec.style.display = 'none';
+    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; }
+    return M;
   }
   // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
   // dos quadros de volta (até eles ficarem prontos, o cavalo fica em pé)
