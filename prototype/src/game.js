@@ -786,7 +786,7 @@
   // Estado de UI (não persistido)
   // ===========================================================================
   var state = null;
-  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'estabulo',
+  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
@@ -906,7 +906,7 @@
     // apagado com o motivo); o progresso que andou volta à trilha; o resumo de um desafio já gravado continua
     // (o aviso de uma gravação que falhou nesta aba sai: o save agora é o da outra aba)
     if (ui.screen === 'ginasio' && ui.gym) { ui.gym.msg = null; rerenderKeepScroll(); return; }
-    go(ui.screen === 'inicial' ? 'inicial' : 'estabulo');
+    go(ui.screen === 'inicial' ? 'inicial' : 'rancho');
   }
 
   // ===========================================================================
@@ -1431,10 +1431,10 @@
   function go(screen) {
     var abreCorrida = screen === 'corrida' && ui.screen !== 'corrida';
     if (saveBloqueado) screen = 'bloqueio';   // a tela de bloqueio não tem saída (só o Recarregar)
-    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Estábulo); sem corrida, a aba
+    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Rancho); sem corrida, a aba
     // Correr (não acontece: só garante que a tela de corrida e o cartão nunca são desenhados vazios)
-    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'estabulo'; }
-    if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'estabulo'; }
+    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
+    if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
     /*@dev:inicio*/
@@ -2185,7 +2185,7 @@
         renderDev(); devFoca('[data-acao="dev-zerar"]'); break;
       case 'dev-zerar-sim':
         devZerarPerfil();
-        go('estabulo'); break;
+        go('rancho'); break;
     }
   }
 
@@ -2275,10 +2275,10 @@
     ui.dev.solo = devSoloMonta(devSoloPref());
     go('corrida');
   }
-  // a corrida solo acabou, foi pulada ("Sair") ou o voltar do aparelho: de volta ao estábulo, sem acerto nenhum
+  // a corrida solo acabou, foi pulada ("Sair") ou o voltar do aparelho: de volta ao Rancho, sem acerto nenhum
   function devSoloSai() {
     ui.dev.solo = null;
-    if (state) go('estabulo');
+    if (state) go('rancho');
   }
   function devSoloPainelHtml(S) {
     function seg(rotulo, botoes) {
@@ -2777,7 +2777,7 @@
     ui.motionKeep = null; ui.joqueiKeep = null; guardaMotionKeep(null); guardaJoqueiKeep(null);   // as preferências vêm no código
     if (devHooks) devHooks.escolha(false);   // modo DEV: como escolher um inicial, tira a marca do "Recomeçar"
     ui.notice = ok ? aviso : aviso + ' ' + FALHA_SALVAR;
-    go('estabulo');
+    go('rancho');
   }
   // Copiar: a área de transferência do aparelho; se o navegador não deixar (o artefato pode bloquear), o texto fica todo
   // selecionado para copiar à mão
@@ -3306,9 +3306,13 @@
       return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '" aria-label="' + esc(p[2]) + '">' +
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + '</span></button>';
     }).join('');
+    // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
+    // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
+    var av = noticeHtml();
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
-      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + bs + '</div>' +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + bs +
+      (av ? '<div class="rancho-aviso">' + av + '</div>' : '') + '</div>' +
     '</section>';
   }
   // As medidas da cena, lidas da página já montada: a largura do palco (de uma borda à outra; no PC, ao lado da coluna das
@@ -10118,7 +10122,7 @@
         guardaMotionKeep(null);   // a preferência agora está no save
         guardaJoqueiKeep(null);
         if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
-        go('estabulo');
+        go('rancho');
         break;
       case 'ver-inicial': {
         var card = document.getElementById('ini-' + id);
@@ -10727,7 +10731,7 @@
       if (!state && !saveBloqueado && devHooks && !devHooks.escolha()) { state = devHooks.novoPerfil(); persist(); }
       if (!state && !saveBloqueado) { ui.motionKeep = leMotionKeep(); ui.joqueiKeep = leJoqueiKeep(); }   // "Recomeçar" e a aba fechou na escolha: as escolhas continuam
     }
-    ui.screen = saveBloqueado ? 'bloqueio' : state ? 'estabulo' : 'inicial';
+    ui.screen = saveBloqueado ? 'bloqueio' : state ? 'rancho' : 'inicial';
     // treino AFK: o tempo com o jogo fechado é acertado ao abrir; se rendeu (ou ficou parado sem medida), o jogo abre na
     // tela do treino com o resumo "Enquanto você estava fora"
     var foraAfk = null;
@@ -10823,6 +10827,10 @@
       },
       hojeDia: function () { return hojeDia(); },
       agoraMin: function () { return agoraMin(); },
+      // a navegação direta (o rancho-chegadas confere os recuos do go(): sem cartão de duelo, o Rancho)
+      go: function (t) { go(t); },
+      // um aviso na tela de agora (o estabulo-metas confere o lugar do aviso no Estábulo: o jogo abre no Rancho desde o A4)
+      aviso: function (txt) { ui.notice = txt; render(); },
       afkTick: function () { afkTick(); },
       afkVoltou: function () { afkVoltou(); },
       // relógio da preparação (D2): liga (true) ou para (false) e dá um passo dele

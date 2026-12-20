@@ -157,10 +157,11 @@ async function rodada(browser, url, semAquecer, init) {
     pg.on('pageerror', (e) => erros.push(e.message))
     const cdp = await ctx.newCDPSession(pg)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    // a carga, medida dentro da página: o título do Estábulo aparece e mais dois quadros
+    // a carga, medida dentro da página: o título da 1ª tela aparece e mais dois quadros (o Rancho desde o Rancho A4; o
+    // Estábulo num build de antes dele, como o da main na comparação com --arquivo)
     await pg.addInitScript(() => {
       const ob = new MutationObserver(() => {
-        if (!document.getElementById('t-estabulo')) return
+        if (!document.getElementById('t-rancho') && !document.getElementById('t-estabulo')) return
         ob.disconnect()
         requestAnimationFrame(() => requestAnimationFrame(() => { window.__fluidezCarga = performance.now() }))
       })
@@ -172,7 +173,7 @@ async function rodada(browser, url, semAquecer, init) {
     // os moldes chegam depois e redesenham a tela: espera, e deixa a página assentar
     await pg.waitForFunction(() => window.Sprites && window.Sprites.moldsReady === true, null, { timeout: 15000 }).catch(() => {})
     await pg.evaluate(preparaSave)
-    // o Estábulo de novo, agora com as 8 montarias (como na carga de quem já as tem): não é medido
+    // a aba Estábulo (o jogo abre no Rancho), agora com as 8 montarias (como na carga de quem já as tem): não é medido
     await pg.evaluate(async (sel) => { document.querySelector(sel).click(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))) }, ABA('estabulo'))
     // o aquecimento das telas (game.js, aqueceTelas) roda em tempo ocioso depois da carga: a medição espera ele acabar,
     // como o jogador que olha o Estábulo uns segundos antes do 1º toque (`aquecido` diz em quanto tempo acabou, em ms

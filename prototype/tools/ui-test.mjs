@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -181,7 +181,7 @@ async function corridaSemMoldes(browser, label, extra) {
     const r0 = await pg.evaluate(() => window.Sprites.moldsReady)
     if (r0 !== false) problems.push(`[${label}] Sprites.moldsReady = ${r0} na tela inicial (esperado false)`)
     await pg.getByRole('button', { name: 'Escolher Maré' }).click()
-    await pg.waitForSelector('#t-estabulo')
+    await vaiEstabulo(pg)
     await pg.locator('[data-acao="aba"][data-id="correr"]').click()
     await pg.waitForSelector('#t-correr')
     await pg.getByRole('button', { name: 'Procurar corrida' }).click()
@@ -413,6 +413,26 @@ const abreHaras = async (pg) => {
   await pg.locator('[data-acao="aba"][data-id="rancho"]').click(); await pg.waitForSelector('#t-rancho')
   await pg.locator('#tela [data-acao="rancho-predio"][data-id="haras"]').click(); await pg.waitForSelector('#t-haras')
 }
+// O jogo abre no Rancho desde o Rancho A4 (Tarefa 4): o bloco que precisa do Estábulo toca na aba dele quando está no
+// Rancho, e não faz nada quando já está no Estábulo. A tabela de chegadas (onde cada caminho cai) é conferida sem este
+// ajudante, linha a linha, no bloco rancho-chegadas
+// o aviso da chegada (save adotado, código restaurado, descarte, perfil zerado) aparece por cima do Rancho, onde o jogo
+// abre, e some ao trocar de aba: lê-se antes de ir ao Estábulo
+const avisoDaChegada = async (pg) => {
+  await pg.waitForSelector('#t-rancho, #t-estabulo')
+  return (await pg.locator('#tela .aviso').allTextContents()).join(' ')
+}
+// espera um elemento do Estábulo; se a página chegar ao Rancho (onde o jogo abre), toca antes na aba Estábulo
+const esperaNoEstabulo = async (pg, sel) => {
+  await pg.waitForSelector('#t-rancho, ' + sel)
+  if (await pg.locator('#t-rancho').count()) await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
+  await pg.waitForSelector(sel)
+}
+const vaiEstabulo = async (pg) => {
+  await pg.waitForSelector('#t-rancho, #t-estabulo')
+  if (!(await pg.locator('#t-estabulo').count())) await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
+  await pg.waitForSelector('#t-estabulo')
+}
 // A ficha abre pelo nome no cartão de madeira (Estábulo E1; a ação 'montaria' de sempre). fichaDe abre a ficha de um
 // cavalo a partir do Estábulo: toca no cavalo dele no pasto se a cena ainda mostra outro (Estábulo em pasto, 2026-12-15:
 // a lista "Suas montarias" saiu), e depois no nome do cartão
@@ -468,7 +488,7 @@ try {
     const st = () => rv.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
       await rv.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await rv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(rv)
       // 1. Ouro 500, sala de 250 aberta
       const salaA = await abrirSala(rv, 250)
       if (salaA.fee !== 250 || salaA.gold !== 500) problems.push('reserva: sala inicial ' + JSON.stringify(salaA))
@@ -497,7 +517,7 @@ try {
       // 3. a 3ª vaga do estábulo (2.000, D1) com 2.200 e 250 reservados: recusada mesmo forçando o clique
       await rv.evaluate(() => { window.__galope.state.gold = 2200 })
       await rv.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await rv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(rv)
       if (!(await indisp(rv.locator('#tela .estb-vaga')))) problems.push('reserva: a placa de vaga habilitada com só 1.950 livres')
       await rv.evaluate(() => { const b = document.querySelector('#tela .estb-vaga'); b.removeAttribute('aria-disabled'); b.click() })
       if (await rv.locator('#estb-vaga-painel').count()) problems.push('reserva: a placa forçada abriu a confirmação com a entrada reservada')
@@ -518,7 +538,7 @@ try {
         localStorage.setItem('galope-elemental:v1', JSON.stringify(raw))
       })
       await rv.reload({ waitUntil: 'domcontentloaded' })
-      await rv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(rv)
       if ((await rv.evaluate(() => window.__galope.state.gold)) !== 100) problems.push('reserva: o save editado não abriu com 100 de Ouro')
       const salaC = await abrirSala(rv)
       for (const k of ['seed', 'counter', 'track', 'blocks', 'weather', 'rivais']) if (salaA[k] !== salaC[k]) problems.push(`reserva: com o Ouro abaixo da entrada a sala mudou (${k}: ${salaA[k]} -> ${salaC[k]})`)
@@ -562,7 +582,7 @@ try {
     }
     try {
       await g2.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await g2.waitForSelector('#t-estabulo')
+      await vaiEstabulo(g2)
       // seed do save em que Brasa × Faísca dá potra (a Troca precisa de sexos opostos)
       const m1 = (await st()).mounts[0], faisca = G.WILD_HORSES.find((h) => h.id === 'w-faisca')
       let SEED = 0
@@ -601,7 +621,7 @@ try {
         await g2.locator('[data-acao="aba"][data-id="estabulo"]').click()
       }
       // 4. vaga do estábulo
-      await g2.waitForSelector('#t-estabulo')
+      await vaiEstabulo(g2)
       await semMudar('expandir', async () => {
         if (await indisp(g2.locator('#tela .estb-vaga'))) { await g2.locator('#tela .estb-vaga').click(); return }
         await g2.locator('#tela .estb-vaga').click()
@@ -628,7 +648,7 @@ try {
     const st = () => tr.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
       await tr.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await tr.waitForSelector('#t-estabulo')
+      await vaiEstabulo(tr)
       await tr.evaluate(() => { window.__galope.state.gold = 30 })
       await tr.locator('[data-acao="aba"][data-id="correr"]').click()
       await tr.waitForSelector('[data-acao="treino"]')
@@ -678,7 +698,7 @@ try {
     const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
     try {
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await pg.locator('[data-acao="aba"][data-id="correr"]').click()
       await pg.locator('[data-acao="procurar"]').click()
       await pg.waitForSelector('#t-largada')
@@ -711,7 +731,7 @@ try {
     const pgq = await newPage(browser, { width: 390, height: 844 }, label + ' geral')
     try {
       await pgq.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pgq.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pgq)
       const falta0 = await pgq.evaluate(() => ['terra', 'grama', 'areia'].map((p) => window.Sprites.passosPiso(p, []).length))
       await pgq.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 60000, polling: 250 })
       const falta = await pgq.evaluate(() => ['terra', 'grama', 'areia'].map((p) => window.Sprites.passosPiso(p, []).length))
@@ -723,7 +743,7 @@ try {
     // a sala com o gêmeo (para a troca na preparação) e a Brasa; devolve a página na tela "Largar!"
     const abreSala = async (pp, gemeo) => {
       await pp.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pp.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pp)
       if (gemeo) await pp.evaluate(() => {
         const s = window.__galope.state, b = s.mounts[0], g = JSON.parse(JSON.stringify(b))
         g.uid = 'm2'; g.name = 'Gêmeo'; s.mounts.push(g); s.nextUid = Math.max(s.nextUid, 3); s.stableSlots = Math.max(s.stableSlots, 2)
@@ -835,7 +855,7 @@ try {
       const pe = await newPage(browser, { width: 390, height: 844 }, `${label} ${i + 1}`, init ? { init } : undefined)
       try {
         await pe.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pe.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pe)
         await pe.locator('[data-acao="aba"][data-id="correr"]').click()
         await pe.locator('[data-acao="procurar"]').click()
         await pe.waitForSelector('#t-largada')
@@ -885,7 +905,7 @@ try {
     const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
     try {
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await pg.evaluate(() => {
         const s = window.__galope.state, b = s.mounts[0]
         const gemeo = JSON.parse(JSON.stringify(b)); gemeo.uid = 'm2'; gemeo.name = 'Gêmeo'
@@ -978,7 +998,7 @@ try {
     const caso = async (nome, gemeos, querTroca) => {
       const pg = await newPage(browser, { width: 390, height: 844 }, label + '-' + nome, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         // o perfil DEV abre no Estábulo: o cavalo ativo vira de Fogo (penalizado na chuva); os gêmeos são cópias dele
         await pg.evaluate((gs) => {
           const s = window.__galope.state, b = s.mounts.find((m) => m.uid === s.activeId)
@@ -1014,12 +1034,12 @@ try {
     const avisos = async () => (await av.locator('#tela .aviso').allTextContents()).join(' | ')
     try {
       await av.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await av.waitForSelector('#t-estabulo')
+      await vaiEstabulo(av)
       await abrirSala(av, 250)
       await av.getByRole('button', { name: /^Voltar/ }).click()
       await av.evaluate(() => { window.__galope.state.gold = 2200 })
       await av.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await av.waitForSelector('#t-estabulo')
+      await vaiEstabulo(av)
       // a 3ª vaga do estábulo (2.000, D1) com só 1.950 livres: clique forçado, o aviso aparece
       await forcaExpandir(av)
       if (!RES.test(await avisos())) problems.push('aviso: recusa da vaga sem o aviso de Ouro reservado: ' + await avisos())
@@ -1050,7 +1070,7 @@ try {
     const temAviso = async () => ((await gv.locator('#tela').textContent()) || '').includes(FALHA)
     try {
       await gv.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await gv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(gv)
       // 1. melhoria de peça: pedras, +N e contador intactos (só com o equipamento ligado; a Redistribuição que falha
       //    está no bloco crescimento)
       let s
@@ -1073,7 +1093,7 @@ try {
         if (/Sucesso!|Falhou/.test((await gv.locator('#tela').textContent()) || '')) problems.push('gravacao: melhoria sem gravar mostrou o resultado')
         await consertar()
         await gv.locator('[data-acao="montaria-voltar"]').click()
-        await gv.waitForSelector('#t-estabulo')
+        await vaiEstabulo(gv)
       }
       // 2. abrir a sala: sem gravar, a sala não abre (recarregar a sortearia de novo)
       await gv.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -1131,7 +1151,7 @@ try {
       const disco = async () => JSON.parse(await go.evaluate((k) => localStorage.getItem(k), K))
       const revMem = () => go.evaluate(() => window.__galope.state.rev)
       await go.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await go.waitForSelector('#t-estabulo')
+      await vaiEstabulo(go)
       await abrirSala(go)
       const d0 = await disco()
       await go.evaluate(() => { window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
@@ -1171,13 +1191,13 @@ try {
     })
     try {
       await ad.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await ad.waitForSelector('#t-estabulo')
+      await vaiEstabulo(ad)
       const sala = await abrirSala(ad)
       const s0 = await st()
       if (!s0.pending || !Array.isArray(s0.pending.gear) || !s0.pending.gear.length) problems.push('adulterado: a sala aberta não guardou o retrato do equipamento ' + JSON.stringify(s0.pending))
       // 1. save legítimo: recarregar não muda nada
       await ad.reload({ waitUntil: 'domcontentloaded' })
-      await ad.waitForSelector('#t-estabulo')
+      await vaiEstabulo(ad)
       let s = await st()
       if (s.pending.pr !== s0.pending.pr || JSON.stringify(s.mounts[0]) !== JSON.stringify(s0.mounts[0])) problems.push('adulterado: o save legítimo mudou ao recarregar ' + JSON.stringify({ pr: [s0.pending.pr, s.pending.pr] }))
       // 2. adulterado: Poder da sala 99 999, status base 100 (não existe mais: é descartado), gestacao 1e300 e uma
@@ -1189,7 +1209,7 @@ try {
       raw.items.push({ uid: 'i99', id: 'armadura-chuva-lendario', plus: 10 })
       await grava(raw)
       await ad.reload({ waitUntil: 'domcontentloaded' })
-      await ad.waitForSelector('#t-estabulo')
+      await vaiEstabulo(ad)
       s = await st()
       const m = s.mounts[0]
       if ('base' in m) problems.push('adulterado: o status base adulterado continua no save ' + JSON.stringify(m.base))
@@ -1233,7 +1253,7 @@ try {
       raw2.pending.gear = [{ slot: 'sela', id: 'nao-existe', plus: 99 }]
       await grava(raw2)
       await ad.reload({ waitUntil: 'domcontentloaded' })
-      await ad.waitForSelector('#t-estabulo')
+      await vaiEstabulo(ad)
       s = await st()
       // (com o equipamento suspenso o pr sai sempre do retrato dos pontos, então o 99 999 ainda gravado volta ao real)
       const prEsperado = GEAR_PVP ? prGravado : await poderReal()
@@ -1317,7 +1337,7 @@ try {
     })
     const st = () => mg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
-      await mg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mg)
       const s1 = await st()
       problems.push(...conferirMigrado(s1, 'migracao'))
       const info = await mg.evaluate(() => { const m = window.__galope.state.mounts[0]; return window.RaceSim.allocInfo(m) })
@@ -1340,7 +1360,7 @@ try {
       const mounts1 = JSON.stringify((await st()).mounts)
       for (let k = 1; k <= 2; k++) {
         await mg.reload({ waitUntil: 'domcontentloaded' })
-        await mg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(mg)
         const salaK = await sala()
         for (const c of ['seed', 'counter', 'fee', 'training', 'track', 'blocks', 'weather', 'rivais', 'distance', 'gold']) {
           if (salaA[c] !== salaK[c]) problems.push(`migracao: recarga ${k} mudou a sala (${c}: ${salaA[c]} -> ${salaK[c]})`)
@@ -1361,7 +1381,7 @@ try {
       init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('galope-elemental:dev', ${JSON.stringify(JSON.stringify(MIG_V4))}) } } catch (e) {}` }
     })
     try {
-      await md.waitForSelector('#t-estabulo')
+      await vaiEstabulo(md)
       const s = await md.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       if (s.v !== SAVE_V || s.mounts.some((m) => 'base' in m || !G_ELS.includes(m.element) || m.respecFree !== true)) problems.push('migracao-dev: save de teste não migrou ' + JSON.stringify(s.mounts.map((m) => [m.uid, m.element, 'base' in m, m.respecFree])))
       if (s.mounts.length !== 3 || s.mounts[1].element !== neutroVira(MIG_SEED, 'm2')) problems.push('migracao-dev: montarias ' + JSON.stringify(s.mounts.map((m) => m.element)))
@@ -1379,7 +1399,7 @@ try {
       init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('galope-elemental:v1', ${JSON.stringify(JSON.stringify(SEM_RETRATO))}) } } catch (e) {}` }
     })
     try {
-      await mr.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mr)
       const s = await mr.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const m1 = s.mounts[0], its = Object.fromEntries(s.items.map((x) => [x.uid, x]))
       const prV3 = S.powerRating(m1, GR.resolve(m1, its))
@@ -1388,7 +1408,7 @@ try {
       const salaA = await abrirSala(mr)
       for (let k = 1; k <= 2; k++) {
         await mr.reload({ waitUntil: 'domcontentloaded' })
-        await mr.waitForSelector('#t-estabulo')
+        await vaiEstabulo(mr)
         const sk = await mr.evaluate(() => window.__galope.state.pending.pr)
         if (sk !== prV3) problems.push(`migracao-sem-retrato: recarga ${k} mudou o pr (${prV3} -> ${sk})`)
         const salaK = await abrirSala(mr)
@@ -1410,7 +1430,7 @@ try {
     const st = () => av.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
       await av.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await av.waitForSelector('#t-estabulo')
+      await vaiEstabulo(av)
       const s0 = await st()
       const m0 = s0.mounts[0]
       if (s0.v !== SAVE_V || m0.templateId !== 'brasa' || m0.rarity !== 'comum' || m0.grau !== 2 || 'base' in m0 || !m0.alloc || G.STAT_KEYS.some((k) => m0.alloc[k] !== 0)) problems.push('adulterado-v5: jogo novo ' + JSON.stringify({ v: s0.v, m0 }))
@@ -1427,7 +1447,7 @@ try {
       raw.nextUid = 4; raw.stableSlots = 3
       await av.evaluate((r) => localStorage.setItem('galope-elemental:v1', JSON.stringify(r)), raw)
       await av.reload({ waitUntil: 'domcontentloaded' })
-      await av.waitForSelector('#t-estabulo')
+      await vaiEstabulo(av)
       const s = await st()
       if (s.mounts.length !== 3) problems.push('adulterado-v5: montarias ' + s.mounts.length)
       // alloc válido: as 7 chaves inteiras ≥ 0, base + pontos ≤ 150, Sorte 0 e o custo (por faixa) dentro dos pontos
@@ -1450,7 +1470,7 @@ try {
       if (JSON.stringify(a3.alloc) !== JSON.stringify(esp3) || JSON.stringify(esp3) === JSON.stringify(GULOSO)) problems.push('adulterado-v5: custo acima dos pontos não foi cortado ' + JSON.stringify(a3.alloc) + ' (validAlloc: ' + JSON.stringify(esp3) + ')')
       // idempotente: recarregar o save saneado não muda nada
       await av.reload({ waitUntil: 'domcontentloaded' })
-      await av.waitForSelector('#t-estabulo')
+      await vaiEstabulo(av)
       const s2 = await st()
       // (o carimbo da felicidade de um save sem ele é o "agora" de cada carga até a 1ª gravação: fica fora da comparação)
       const semCarimbo = (ms) => JSON.stringify(ms.map((m) => { const c = Object.assign({}, m); delete c.felicidadeMin; return c }))
@@ -1461,7 +1481,7 @@ try {
       const grava = async (r) => {
         await av.evaluate((x) => localStorage.setItem('galope-elemental:v1', JSON.stringify(x)), r)
         await av.reload({ waitUntil: 'domcontentloaded' })
-        await av.waitForSelector('#t-estabulo')
+        await vaiEstabulo(av)
       }
       const poderAtivo = (x) => { const m = x.mounts.find((y) => y.uid === x.activeId); return S.powerRating(m, GR.resolve(m, Object.fromEntries(x.items.map((it) => [it.uid, it])))) }
       await abrirSala(av)
@@ -1509,12 +1529,12 @@ try {
     const grava = (raw) => rt.evaluate((r) => localStorage.setItem('galope-elemental:v1', JSON.stringify(r)), raw)
     const recarregaSala = async () => {
       await rt.reload({ waitUntil: 'domcontentloaded' })
-      await rt.waitForSelector('#t-estabulo')
+      await vaiEstabulo(rt)
       return abrirSala(rt)
     }
     try {
       await rt.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await rt.waitForSelector('#t-estabulo')
+      await vaiEstabulo(rt)
       const salaA = await abrirSala(rt)
       const prA = (await st()).pending.pr
       // 1. tira sela e ferraduras com a sala aberta (com o equipamento ligado o Poder cairia; suspenso, as peças saem só
@@ -1569,12 +1589,12 @@ try {
       const aviso = (await cp.locator('#tela .aviso').allTextContents()).join(' ')
       if (!/corrompido/.test(aviso)) problems.push('corrompido: a tela inicial não avisa do save corrompido: ' + aviso)
       await cp.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await cp.waitForSelector('#t-estabulo')
+      await vaiEstabulo(cp)
       const ls = await cp.evaluate(() => ({ copia: localStorage.getItem('galope-elemental:v1:corrompido'), real: localStorage.getItem('galope-elemental:v1') }))
       if (ls.copia !== BRUTO) problems.push('corrompido: cópia do save bruto ' + JSON.stringify(ls.copia))
       if (!ls.real || ls.real === BRUTO) problems.push('corrompido: o jogo novo não gravou o save')
       await cp.reload({ waitUntil: 'domcontentloaded' })
-      await cp.waitForSelector('#t-estabulo')
+      await vaiEstabulo(cp)
       if ((await cp.evaluate(() => localStorage.getItem('galope-elemental:v1:corrompido'))) !== BRUTO) problems.push('corrompido: a cópia sumiu depois de recarregar')
     } catch (e) {
       problems.push('corrompido: ' + e.message)
@@ -1619,7 +1639,7 @@ try {
       await sa.waitForSelector('.inicial')
       await confere(sa, 'a escolha do 1º cavalo', true)
       await sa.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await sa.waitForSelector('#t-estabulo')
+      await vaiEstabulo(sa)
       await confere(sa, 'o Estábulo', true)
       await checkOverflow(sa, label)
       await sa.locator('[data-acao="perfil"]').click()
@@ -1637,7 +1657,7 @@ try {
       await ok.waitForSelector('.inicial')
       await confere(ok, 'com armazenamento, a escolha do 1º cavalo', false)
       await ok.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await ok.waitForSelector('#t-estabulo')
+      await vaiEstabulo(ok)
       await confere(ok, 'com armazenamento, o Estábulo', false)
     } catch (e) { problems.push(`${label}-normal: ` + e.message) }
     await ok.context().close()
@@ -1654,7 +1674,7 @@ try {
     const MIG_TXT = JSON.stringify(MIG_V4)
     const mg = await abreCom(label + '-migra', MIG_TXT)
     try {
-      await mg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mg)
       const ls = await mg.evaluate(() => ({ pre: localStorage.getItem('galope-elemental:v1:pre-v4'), real: JSON.parse(localStorage.getItem('galope-elemental:v1')) }))
       if (ls.pre !== MIG_TXT) problems.push(`${label}: a cópia :pre-v4 não é o save original (${String(ls.pre).slice(0, 60)})`)
       if (ls.real.v !== SAVE_V) problems.push(`${label}: o save migrado não foi gravado (v ${ls.real.v})`)
@@ -1668,9 +1688,9 @@ try {
     let atual = null
     try {
       await nv.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await nv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(nv)
       await nv.reload({ waitUntil: 'domcontentloaded' })
-      await nv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(nv)
       if ((await preKeys(nv)).length) problems.push(`${label}: save normal criou cópia ${JSON.stringify(await preKeys(nv))}`)
       atual = await nv.evaluate(() => JSON.parse(localStorage.getItem('galope-elemental:v1')))
     } catch (e) { problems.push(`${label}-normal: ` + e.message) }
@@ -1683,16 +1703,16 @@ try {
       const RUIM_TXT = JSON.stringify(ruim)
       const dc = await abreCom(label + '-descarte', RUIM_TXT)
       try {
-        await dc.waitForSelector('#t-estabulo')
-        const aviso = (await dc.locator('#tela .aviso').allTextContents()).join(' ')
+        const aviso = await avisoDaChegada(dc)
+        await vaiEstabulo(dc)
         if (!aviso.includes('1 cavalo e 1 peça do seu save não puderam ser lidos e ficaram de fora. Uma cópia do save original foi guardada.')) problems.push(`${label}: aviso do descarte "${aviso}"`)
         const ls = await dc.evaluate((v) => ({ pre: localStorage.getItem('galope-elemental:v1:pre-v' + v), real: JSON.parse(localStorage.getItem('galope-elemental:v1')) }), SAVE_V)
         if (ls.pre !== RUIM_TXT) problems.push(`${label}: a cópia :pre-v${SAVE_V} não é o save original`)
         if (ls.real.mounts.some((m) => m.uid === 'm77') || (ls.real.items || []).some((it) => it.uid === 'i77')) problems.push(`${label}: o save gravado ainda tem o que não se leu`)
         if (ls.real.mounts.length !== atual.mounts.length || ls.real.gold !== atual.gold) problems.push(`${label}: o resto do save mudou (${ls.real.mounts.length} cavalos, ${ls.real.gold} de Ouro)`)
         await dc.reload({ waitUntil: 'domcontentloaded' })
-        await dc.waitForSelector('#t-estabulo')
-        const aviso2 = (await dc.locator('#tela .aviso').allTextContents()).join(' ')
+        const aviso2 = await avisoDaChegada(dc)
+        await vaiEstabulo(dc)
         if (/de fora/.test(aviso2)) problems.push(`${label}: recarregar avisou de novo "${aviso2}"`)
         if ((await dc.evaluate((v) => localStorage.getItem('galope-elemental:v1:pre-v' + v), SAVE_V)) !== RUIM_TXT) problems.push(`${label}: a cópia sumiu depois de recarregar`)
       } catch (e) { problems.push(`${label}-descarte: ` + e.message) }
@@ -1702,8 +1722,8 @@ try {
       const sc = await abreCom(label + '-sem-copia', JSON.stringify(so),
         `const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (/:pre-v\\d+$/.test(k)) throw new DOMException('cheio', 'QuotaExceededError'); return orig.apply(this, arguments) }`)
       try {
-        await sc.waitForSelector('#t-estabulo')
-        const aviso = (await sc.locator('#tela .aviso').allTextContents()).join(' ')
+        const aviso = await avisoDaChegada(sc)
+        await vaiEstabulo(sc)
         if (!aviso.includes('2 peças do seu save não puderam ser lidas e ficaram de fora. Não foi possível guardar uma cópia do save original.')) problems.push(`${label}: sem espaço, o aviso diz "${aviso}"`)
         if ((await preKeys(sc)).length) problems.push(`${label}: sem espaço, apareceu cópia ${JSON.stringify(await preKeys(sc))}`)
       } catch (e) { problems.push(`${label}-sem-copia: ` + e.message) }
@@ -1729,7 +1749,7 @@ try {
     let codigo = null, salvoA = null
     try {
       await a.getByRole('button', { name: 'Escolher Maré' }).click()
-      await a.waitForSelector('#t-estabulo')
+      await vaiEstabulo(a)
       await a.locator('[data-acao="perfil"]').click()
       await a.waitForSelector('#t-perfil')
       await a.getByRole('button', { name: 'Mostrar código do progresso' }).click()
@@ -1772,8 +1792,8 @@ try {
         const resumo = await b.locator('.codigo-resumo').innerText()
         if (!/1 montaria \(ativa: Maré, nível 1\)/.test(resumo) || !/Restaurar este progresso\?/.test(resumo)) problems.push(`${label}: resumo "${resumo}"`)
         await b.getByRole('button', { name: 'Restaurar', exact: true }).click()
-        await b.waitForSelector('#t-estabulo')
-        const aviso = (await b.locator('#tela .aviso').allTextContents()).join(' ')
+        const aviso = await avisoDaChegada(b)
+        await vaiEstabulo(b)
         if (!aviso.includes('Progresso restaurado.')) problems.push(`${label}: aviso "${aviso}"`)
         const salvoB = await disco(b)
         if (!salvoB || semRev(salvoB) !== semRev(salvoA)) problems.push(`${label}: o save restaurado não é o exportado`)
@@ -1781,7 +1801,7 @@ try {
         // 3) por cima de um progresso, com outra aba aberta
         const outra = await b.context().newPage()
         await outra.goto(b.url(), { waitUntil: 'domcontentloaded' })
-        await outra.waitForSelector('#t-estabulo')
+        await vaiEstabulo(outra)
         const codigo2 = await b.evaluate((c) => { const s = window.Save.lerCodigo(c).save; s.gold = 4321; s.rev = 0; return window.Save.codigo(s) }, codigo)
         await b.locator('[data-acao="perfil"]').click()
         await b.getByRole('button', { name: 'Restaurar de um código' }).click()
@@ -1793,7 +1813,7 @@ try {
         if (await disco(b) !== salvoB) problems.push(`${label}: "Cancelar" mudou o save`)
         await b.getByRole('button', { name: 'Conferir' }).click()
         await b.getByRole('button', { name: 'Sim, substituir' }).click()
-        await b.waitForSelector('#t-estabulo')
+        await vaiEstabulo(b)
         const fim = JSON.parse(await disco(b))
         if (fim.gold !== 4321) problems.push(`${label}: por cima, o Ouro gravado é ${fim.gold}`)
         if (!(fim.rev > JSON.parse(salvoB).rev)) problems.push(`${label}: a revisão não subiu (${fim.rev})`)
@@ -1814,7 +1834,7 @@ try {
       try {
         if (inset) await pg.addStyleTag({ content: `:root { --sat: ${inset}px !important; }` })
         if (!query) { await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const r = await pg.evaluate(() => {
           const box = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) } }
           const topo = document.querySelector('.app-topo'), cs = getComputedStyle(topo)
@@ -1846,7 +1866,7 @@ try {
     try {
       await pg.waitForSelector('.inicial')
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await pg.locator('[data-acao="perfil"]').first().click()
       await pg.waitForSelector('#t-perfil')
       await pg.locator('[data-acao="perfil-creditos"]').click()
@@ -1890,7 +1910,7 @@ try {
   // insígnia do Remanso); os blocos que precisam da Fornalha a montam no `monta`
   const afkAbrePerfil = async (label, monta) => {
     const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-dev.html' })
-    await pg.waitForSelector('#t-estabulo')
+    await vaiEstabulo(pg)
     await pg.evaluate(([chave, fn]) => {
       const g = JSON.parse(JSON.stringify(window.__galope.state)), RS = window.RaceSim
       const m2 = JSON.parse(JSON.stringify(g.mounts[0])); m2.uid = 'm2'; m2.name = 'Dois'; g.mounts.push(m2); g.nextUid = 3
@@ -1901,7 +1921,7 @@ try {
       localStorage.setItem(chave, JSON.stringify(g))
     }, [AFK_DEVK, monta || ''])
     await pg.reload()
-    await pg.waitForSelector('#t-estabulo, #t-afk')
+    await pg.waitForSelector('#t-rancho, #t-estabulo, #t-afk')
     await pg.evaluate(() => { window.__galope.ui.dev.ouroInf = false })   // o Ouro infinito do DEV esconderia os gastos
     return pg
   }
@@ -1946,7 +1966,7 @@ try {
       const cartao = (await afkTxt(pg, '.afk-vaga[data-vaga="0"]'))[0] || ''
       if (!/Brasa/.test(cartao) || !/Contra Recruta Broto · Grama · Normal/.test(cartao) || !/em curso: faltam/.test(cartao) || !/(Medindo a chance|Chance de vitória)/.test(cartao)) problems.push(`${label}: cartão da vaga "${cartao}"`)
       // recarregar no meio da corrida não repete a seed nem dá a corrida de novo
-      await pg.reload(); await pg.waitForSelector('#t-estabulo')
+      await pg.reload(); await vaiEstabulo(pg)
       if ((await afkEst(pg)).afk.vagas[0].contador !== s1.afk.vagas[0].contador) problems.push(`${label}: recarregar mudou o contador da vaga`)
       await pg.evaluate(() => { window.__galope.ui.dev.ouroInf = false })
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
@@ -2100,7 +2120,7 @@ try {
   const pveEst = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
   const pvePoderCabeca = (pg) => pg.evaluate(() => { const sp = Array.from(document.querySelectorAll('.montaria-cabeca .linha-meta span')).find((x) => /^Poder/.test(x.textContent)); return sp ? Number(sp.querySelector('b').textContent) : null })
   const pveAbrePecas = async (pg, uid, slot) => {
-    await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+    await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
     await fichaDe(pg, uid); await pg.waitForSelector('#t-montaria')
     await pg.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
     if (slot) await pg.locator(`[data-acao="equip-slot"][data-id="${slot}"]`).click()
@@ -2267,7 +2287,7 @@ try {
       await pveAbrePecas(pg, 'm1', 'sela')
       const linha = ((await pg.locator(`.peca[data-peca="${nova.uid}"]`).textContent()) || '').replace(/\s+/g, ' ')
       if (!/Sela da Névoa \+0/.test(linha) || !/Descartar/.test(linha) || esp.peca.linhas.some((l) => !linha.includes('+' + l.valor + '%'))) problems.push(`${label}: a peça forjada no inventário "${linha}"`)
-      await pg.reload(); await pg.waitForSelector('#t-estabulo')
+      await pg.reload(); await vaiEstabulo(pg)
       if (JSON.stringify((await pveEst(pg)).items.find((x) => x.uid === nova.uid).linhas) !== JSON.stringify(esp.peca.linhas)) problems.push(`${label}: recarregar mudou as linhas da peça forjada`)
     } catch (e) {
       problems.push(`${label}: ` + e.message)
@@ -2309,7 +2329,7 @@ try {
       p = await painel()
       if (!p || !/Custa 1 Pergaminho de reforja \(tem 2\) e 150/.test(p.txt) || !/reforjas nesta peça: 1/.test(p.txt)) problems.push(`${label}: o próximo custo não apareceu maior ${JSON.stringify(p)}`)
       // 3. recarregar não sorteia de novo: a linha fica, e a próxima reforja é a do rerolls 1
-      await pg.reload(); await pg.waitForSelector('#t-estabulo')
+      await pg.reload(); await vaiEstabulo(pg)
       await pg.evaluate(() => { window.__galope.ui.dev.ouroInf = false })
       if (JSON.stringify((await pveEst(pg)).items.find((x) => x.uid === 'i11').linhas) !== JSON.stringify(esp1.linhas)) problems.push(`${label}: recarregar mudou a linha reforjada`)
       // 4. com o Selo: a linha mantém o tipo e o valor sai da metade de cima; gasta 150, 1 Pergaminho e o Selo
@@ -2408,7 +2428,7 @@ try {
       await checkOverflow(tx, 'texto-inicial')
       if (process.env.SHOTS_DIR) { await tx.locator('.inicial .status').first().scrollIntoViewIfNeeded(); await tx.screenshot({ path: join(SHOTS, 'texto-360-inicial.png') }) }   // só na pasta temporária
       await tx.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await tx.waitForSelector('#t-estabulo')
+      await vaiEstabulo(tx)
       confere(await tamanhos(['#tela [data-vit-info] .estb-nv', '.app-aba-rotulo', '.badge-ativa']), 'estábulo')   // o nível no cartão do pasto (era o selo da linha)
       await checkOverflow(tx, 'texto-estabulo')
       if (process.env.SHOTS_DIR) await tx.screenshot({ path: join(SHOTS, 'texto-360-estabulo.png') })   // só na pasta temporária
@@ -2449,7 +2469,7 @@ try {
         if (cssDev) problems.push(`[${label}] produção com ${cssDev} regra(s) de CSS do modo DEV`)
         // uma corrida inteira só com cliques
         await pd.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pd.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pd)
         if ((await pd.locator('.dev-painel, .dev-faixa, .dev-botao').count()) !== 0) problems.push(`[${label}] produção mostra o modo DEV no estábulo`)
         await pd.locator('[data-acao="aba"][data-id="correr"]').click()
         await pd.waitForSelector('#t-correr')
@@ -2518,7 +2538,7 @@ try {
       const label = 'itens-v6'
       const pg = await newPage(browser, VP, label, comSave(REAL, JSON.stringify(SAVE_6)))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const disco = JSON.parse(await bruto(pg, REAL))
         for (const [onde, s] of [['memória', await estadoDe(pg)], ['disco', disco]]) {
           const erro = (t) => problems.push(`${label} (${onde}): ${t}`)
@@ -2560,7 +2580,7 @@ try {
       })
       const pg = await newPage(browser, VP, label, comSave(REAL, JSON.stringify(lixo)))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const s = await estadoDe(pg), hoje = await hojeReal(pg)
         if (!igual(soUso(s.mochila), ZERO_MOCHILA)) problems.push(`${label}: mochila ` + JSON.stringify(s.mochila))
         if (!igual(s.diaria, { prox: 0, ciclos: 0, ultimo: hoje })) problems.push(`${label}: diária ${JSON.stringify(s.diaria)} (ultimo corrompido = hoje ${hoje})`)
@@ -2577,7 +2597,7 @@ try {
             { diaria: { prox: 3, ciclos: 1, ultimo: hoje }, lojaItens: { dia: hoje, comprados: { torrao: 2, manual: 1, cupom: 0 }, estrelaDia: hoje } }, ['torrao', 'manual', 'estrela']]]) {
           await pg.evaluate(([k, raw]) => localStorage.setItem(k, raw), [REAL, JSON.stringify(Object.assign({}, lixo, { rev: 60, diaria, lojaItens }))])
           await pg.reload({ waitUntil: 'domcontentloaded' })
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           const x = await estadoDe(pg)
           if (!igual(x.diaria, esperado.diaria) || !igual(x.lojaItens, esperado.lojaItens)) problems.push(`${label}: diária ${JSON.stringify(diaria)} e loja ${JSON.stringify(lojaItens)} viraram ${JSON.stringify({ diaria: x.diaria, lojaItens: x.lojaItens })}`)
           if (!(await nadaLiberado(pg, travados))) problems.push(`${label}: diária ${JSON.stringify(diaria)} / loja ${JSON.stringify(lojaItens)} liberou resgate ou compra`)
@@ -2591,7 +2611,7 @@ try {
         })
         await pg.evaluate(([k, raw]) => localStorage.setItem(k, raw), [REAL, JSON.stringify(bom)])
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const b = await estadoDe(pg)
         for (const k of ['mochila', 'diaria', 'lojaItens', 'itemCounter']) if (!igual(k === 'mochila' ? soUso(b[k]) : b[k], k === 'mochila' ? Object.assign({}, bom[k], { pergaminho: 0 }) : bom[k])) problems.push(`${label}: ${k} bom mudou ${JSON.stringify(b[k])}`)
         if (!igual(b.mounts.map((m) => m.torroes), [G.ITEMS.torrao.cap, 4])) problems.push(`${label}: torroes bons ` + JSON.stringify(b.mounts.map((m) => m.torroes)))
@@ -2647,7 +2667,7 @@ try {
       const pg = await newPage(browser, VP, label, { query })
       try {
         if (!query) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // revisão menor que a do jogo aberto: a versão vale mais que a revisão
         const raw9 = JSON.stringify(Object.assign(JSON.parse(SAVE_9), { rev: 0 }))
         if (gatilho === 'recomecar') {   // chega até o "Sim" do Recomeçar antes de o v9 aparecer
@@ -2690,7 +2710,7 @@ try {
       const label = 'itens-dev'
       const pg = await newPage(browser, VP, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const real = await hojeReal(pg)
         if ((await pg.evaluate(() => window.__galope.hojeDia())) !== real) problems.push(`${label}: hojeDia() sem deslocamento difere do dia do aparelho`)
         await devAbrir(pg)
@@ -2723,7 +2743,7 @@ try {
         if ((await bruto(pg, REAL)) !== null) problems.push(`${label}: o modo DEV gravou o save real`)
         // o deslocamento fica no limite (±400) e recarregar o mantém
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if ((await pg.evaluate(() => window.__galope.hojeDia())) !== real + 1) problems.push(`${label}: recarregar perdeu o deslocamento`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -2737,7 +2757,7 @@ try {
       const label = 'itens-real'
       const pg = await newPage(browser, VP, label, comSave(REAL, JSON.stringify(Object.assign({}, SAVE_6, { v: 7, rev: 30, devDias: 5 }))))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const real = await hojeReal(pg)
         if ((await pg.evaluate(() => window.__galope.hojeDia())) !== real) problems.push(`${label}: hojeDia() usou devDias fora do modo DEV`)
         if ('devDias' in (await estadoDe(pg))) problems.push(`${label}: o state do jogo real tem devDias`)
@@ -2808,7 +2828,7 @@ try {
         if (!(await linha(id).locator('.item-aviso').textContent().catch(() => '')).includes('Comprou 1 ' + G.ITEMS[id].name) || (await pg.locator('#tela .item-aviso').count()) !== 1) problems.push(`${label} ${tag}: sem o aviso da compra só na linha de ${id}`)
       }
       try {
-        await pg.waitForSelector('#t-estabulo')   // o modo DEV abre direto no Estábulo
+        await vaiEstabulo(pg)   // o modo DEV abre direto no Estábulo
         await devAbrir(pg)
         await pg.setChecked('#dev-ouroinf', false)
         await devFechar(pg)
@@ -2937,7 +2957,7 @@ try {
       }
       const pg = await newPage(browser, VP, label, { query: '?dev=1', init })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if ((await pg.evaluate(() => window.GameData.ITEMS.torrao.price)) !== 5000) problems.push(`${label}: os preços não foram trocados (o teste não prova nada)`)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
@@ -2955,7 +2975,7 @@ try {
       const label = 'itens-loja-forcado'
       const pg = await newPage(browser, VP, label, { query: '?dev=1', forcedColors: 'active' })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         for (const parte of ['comprar', 'mochila']) {
@@ -3016,7 +3036,7 @@ try {
       h.cavalo = (uid) => pg.locator(`#tela .item-escolha [data-acao="item-cavalo"][data-id="${uid}"]`)
       h.ficha = async (uid, aba = 'status') => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
@@ -3076,7 +3096,7 @@ try {
       const pg = await newPage(browser, VP, label, saveT4())
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // a mochila pela gaveta DEV: 99 torrões (a mochila cheia não impede usar), 2 Estrelas, 3 Cupons, 3 Manuais e 2 Rédeas
         await devAbrir(pg)
         for (const [id, n] of [['torrao', G.BAG_MAX], ['estrela', 2], ['cupom', 3], ['manual', 3]]) await pg.fill('#dev-mochila-' + id, String(n))
@@ -3173,7 +3193,7 @@ try {
         d = await h.disco()
         if (d.itemCounter !== c0 + 1 || d.mochila.manual !== 2 || !igual(d.mounts.find((m) => m.uid === 'm2').skills, espera1.skills)) problems.push(`${label}: o Manual não foi gravado junto (contador, mochila e skill)`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         s = await h.estado()
         if (!igual(s.mounts.find((m) => m.uid === 'm2').skills, espera1.skills) || s.itemCounter !== c0 + 1 || s.mochila.manual !== 2) problems.push(`${label}: Review Focus 1: depois de recarregar, Maré tem ${JSON.stringify(s.mounts.find((m) => m.uid === 'm2').skills)}, contador ${s.itemCounter}, mochila ${s.mochila.manual}`)
         // o uso seguinte, pela ficha (Ipê, aba Skills), usa o contador seguinte
@@ -3212,7 +3232,7 @@ try {
         if (!igual(m1.skills, espera3.skills) || m1.skills[0] !== espera3.entra || s.itemCounter !== c1 + 1 || s.mochila.cupom !== 2) problems.push(`${label}: Cupom: ${JSON.stringify(m1.skills)} (esperado ${JSON.stringify(espera3)}), contador ${s.itemCounter}`)
         if (!(await h.texto()).includes(G.SKILLS.sprint.name + ' saiu e entrou ' + G.SKILLS[espera3.entra].name + '.')) problems.push(`${label}: aviso do Cupom: ${await h.texto()}`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!igual((await h.mount('m1')).skills, espera3.skills) || (await h.estado()).itemCounter !== c1 + 1) problems.push(`${label}: depois de recarregar, o Cupom mudou`)
         // ---- Cupom pela mochila: Ipê sem skill nas vagas apagado; Faísca escolhe a skill que sai; cancelar na escolha da skill ----
         await h.irMochila()
@@ -3275,7 +3295,7 @@ try {
       const pg = await newPage(browser, VP, label, saveT4({ mochila: { torrao: 5, estrela: 2, cupom: 2, manual: 2 } }))
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await abrirSala(pg, 50)
         const pend = (await h.estado()).pending, sim0 = await simSala(pg)
         await pg.getByRole('button', { name: /^Voltar/ }).click()
@@ -3347,7 +3367,7 @@ try {
         window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: raw }))
       }, [DEVK, src])
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.irMochila()
         await h.usarMochila('manual').click()
         await h.cavalo('m2').click()
@@ -3383,10 +3403,10 @@ try {
       pb.on('pageerror', (e) => problems.push(`[${label} B] pageerror: ${e.message}`))
       const ha = usoHelpers(pa, label + ' A'), hb = usoHelpers(pb, label + ' B')
       try {
-        await pa.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pa)
         await pb.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true))
         await pb.goto(BASE + 'preview.html?dev=1', { waitUntil: 'domcontentloaded' })
-        await pb.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pb)
         await ha.irMochila()
         await hb.irMochila()
         // A usa o Manual em Maré; B ainda mostra o Manual
@@ -3396,14 +3416,15 @@ try {
         await ha.confirmar().click()
         if ((await hb.usarMochila('manual').count()) !== 1) problems.push(`${label}: a 2ª aba já não mostra o Manual (o teste não prova nada)`)
         await hb.usarMochila('manual').click()
-        await pb.waitForSelector('#t-estabulo')
+        const avisoB = await avisoDaChegada(pb)
+        await vaiEstabulo(pb)
         let sb = await hb.estado(), d = await hb.disco()
         if (sb.mochila.manual !== 0 || sb.itemCounter !== 1 || d.itemCounter !== 1 || d.mochila.manual !== 0 || !igual(sb.mounts.find((m) => m.uid === 'm2').skills, e1.skills)) problems.push(`${label}: o toque na 2ª aba gastou ou sorteou de novo ${JSON.stringify({ mochila: sb.mochila.manual, c: sb.itemCounter, disco: d.itemCounter })}`)
-        if (!/outra aba/.test(await hb.texto())) problems.push(`${label}: a 2ª aba não avisa que o jogo mudou em outra aba`)
+        if (!/outra aba/.test(avisoB)) problems.push(`${label}: a 2ª aba não avisa que o jogo mudou em outra aba`)
         // com a confirmação aberta na 2ª aba: A gasta o último Manual; o Confirmar de B recusa
         await devAbrir(pa); await pa.fill('#dev-mochila-manual', '1'); await pa.locator('.dev-gaveta [data-acao="dev-mochila"]').click(); await devFechar(pa)
         await pb.reload({ waitUntil: 'domcontentloaded' })
-        await pb.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pb)
         await hb.irMochila()
         await hb.usarMochila('manual').click()
         await hb.cavalo('m4').click()
@@ -3430,7 +3451,7 @@ try {
       const pg = await newPage(browser, VP, label, saveT4({ mochila: { ...ZERO_MOCHILA, torrao: 3 } }))
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.irMochila()
         await h.usarMochila('torrao').click()
         await h.cavalo('m1').click()
@@ -3474,7 +3495,7 @@ try {
       const pg = await newPage(browser, VP, label, { ...base, init: { content: base.init.content + ';(' + init.toString() + ')()' } })
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if ((await pg.evaluate(() => Object.keys(window.GameData.SKILLS).join())) !== 'sprint') problems.push(`${label}: o catálogo não foi reduzido (o teste não prova nada)`)
         await h.ficha('m1', 'skills')
         await h.apagado(h.trocar('sprint'), /skill nova/, 'Trocar sem candidata')
@@ -3504,7 +3525,7 @@ try {
       // painel da Diária, aberto pela caixa de correio da cena: h.abre o abre (se ainda não estiver aberto)
       h.abre = async () => {
         if (await pg.locator('#estb-diaria').count()) return
-        await pg.locator('#tela .estb-correio').click()
+        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
         await pg.waitForSelector('#estb-diaria')
       }
       h.cartao = () => pg.locator('#tela .diaria')
@@ -3525,7 +3546,7 @@ try {
       h.marcaDisco = async () => marca(JSON.parse(await bruto(pg, DEVK)))
       h.dev = async (acao, n = 1) => { await devAbrir(pg); for (let i = 0; i < n; i++) await pg.locator(`.dev-gaveta [data-acao="${acao}"]`).click(); await devFechar(pg) }
       // o Ouro infinito do perfil de teste repõe o saldo a cada gravação: desligado, o saldo é o que o resgate deu
-      h.preparar = async () => { await pg.waitForSelector('#t-estabulo'); await devAbrir(pg); await pg.setChecked('#dev-ouroinf', false); await devFechar(pg) }
+      h.preparar = async () => { await vaiEstabulo(pg); await devAbrir(pg); await pg.setChecked('#dev-ouroinf', false); await devFechar(pg) }
       // o cartão grande: o título, o dia "N / 7", o prêmio de hoje e o botão Resgatar (≥ 44 px), no topo do Estábulo; o ponto na aba
       h.grande = async (dia, txt, tag) => {
         await h.abre()
@@ -3588,7 +3609,7 @@ try {
         await h.preparar()
         await pg.evaluate(() => { window.__galope.state.gold = 1000 })
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const s0 = await estadoDe(pg), hoje0 = await h.hoje()
         if (!igual(s0.diaria, DIARIA_0)) problems.push(`${label}: o save novo não começa no dia 1 para resgatar: ${JSON.stringify(s0.diaria)}`)
         await h.grande(1, '60 de Ouro', 'save novo')
@@ -3627,7 +3648,7 @@ try {
         const rotulos = await pg.locator('#tela [data-acao="item-comprar"]').evaluateAll((bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()))
         if (rotulos.length !== 4 || rotulos.slice(0, 3).some((t) => t.indexOf('Comprar') !== 0) || rotulos[3].indexOf('Limite de hoje') !== 0) problems.push(`${label}: na Loja do dia seguinte os botões dizem ${JSON.stringify(rotulos)}`)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.resgata(2, 'dia 2')
         if ((await estadoDe(pg)).mochila.torrao !== 1) problems.push(`${label}: o dia 2 não pôs 1 Torrão na mochila`)
         // Review Focus 3: o relógio para trás não libera e não tira nada; o cartão só diz "volte amanhã"
@@ -3712,7 +3733,7 @@ try {
         // 6. o ponto da aba Estábulo segue o pode
         if ((await h.pontos()) !== 'estabulo') problems.push(`${label} 6: pontos na barra de abas "${await h.pontos()}" (esperado o do Estábulo)`)
         // 2. o toque abre o painel sobre o cartão, com o cartão grande
-        await pg.locator('#tela .estb-correio').click()
+        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
         const pa = await pg.evaluate(() => {
           const p = document.querySelector('#tela #estb-diaria[role="dialog"]'), k = document.querySelector('#tela .estb-cartao')
           if (!p || !k) return null
@@ -3739,7 +3760,7 @@ try {
           ['Fechar', () => pg.locator('#estb-diaria [data-acao="diaria-fechar"]').click()],
           ['Esc', () => pg.keyboard.press('Escape')],
           ['toque na cena', () => pg.mouse.click(cena.x, cena.y)]]) {
-          if (!(await pg.locator('#estb-diaria').count())) await pg.locator('#tela .estb-correio').click()
+          if (!(await pg.locator('#estb-diaria').count())) { await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click() }
           await fecha()
           const r = await pg.evaluate(() => ({ aberto: !!document.querySelector('#estb-diaria'), foco: !!(document.activeElement && document.activeElement.classList.contains('estb-correio')),
             exp: (document.querySelector('#tela .estb-correio') || {}).getAttribute && document.querySelector('#tela .estb-correio').getAttribute('aria-expanded') }))
@@ -3780,7 +3801,7 @@ try {
           await u.cavalo('m1').click()
           await u.confirmar().click()
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
         } else {
           await devAbrir(pg); await pg.fill('#dev-redeas', '998'); await pg.locator('.dev-gaveta [data-acao="dev-redeas"]').click(); await devFechar(pg)
         }
@@ -3853,8 +3874,8 @@ try {
       const label = 'itens-diaria-forcado'
       const pg = await newPage(browser, VP, label, { ...saveT4({ diaria: { prox: 2, ciclos: 0, ultimo: null } }), forcedColors: 'active' })
       try {
-        await pg.waitForSelector('#t-estabulo')
-        await pg.locator('#tela .estb-correio').click()
+        await vaiEstabulo(pg)
+        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         const fc = await pg.evaluate(() => {
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
@@ -3886,8 +3907,8 @@ try {
         if (!r.n || r.anim || r.css.length) problems.push(`[${label}] ${tag}: algo se move no cartão ${JSON.stringify(r)}`)
       }
       try {
-        await pg.waitForSelector('#t-estabulo')
-        await pg.locator('#tela .estb-correio').click()
+        await vaiEstabulo(pg)
+        await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
         await parado('cartão grande')
         await pg.locator('#tela [data-acao="diaria-ver"]').click()
         await parado('7 dias abertos')
@@ -3911,7 +3932,7 @@ try {
       const pg = await newPage(browser, VP, label, saveT4({ mochila: { ...ZERO_MOCHILA, torrao: 2, estrela: 1 }, mounts: [m1, SAVE_T4.mounts[1]], nextUid: 3 }))
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const i0 = S.allocInfo(await h.mount('m1'))
         if (i0.left !== 0 || !(i0.used > 0)) problems.push(`${label}: o preparo não tem os pontos todos gastos ${JSON.stringify({ left: i0.left, used: i0.used })} (o teste não prova nada)`)
         await abrirSala(pg, 50)
@@ -3944,7 +3965,7 @@ try {
         if (!igual((await h.estado()).pending, pend) || !igual(d.pending, pend)) problems.push(`${label}: a sala guardada mudou ${JSON.stringify((await h.estado()).pending)}`)
         if ((await simSala(pg)) !== sim0) problems.push(`${label}: o resultado da corrida aberta mudou`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!igual((await h.estado()).pending, pend)) problems.push(`${label}: depois de recarregar, a sala mudou ${JSON.stringify((await h.estado()).pending)} (antes ${JSON.stringify(pend)})`)
         if ((await simSala(pg)) !== sim0) problems.push(`${label}: depois de recarregar, o resultado da corrida aberta mudou`)
         if (!igual((await h.mount('m1')).alloc, m1.alloc)) problems.push(`${label}: depois de recarregar, os pontos do ativo mudaram ${JSON.stringify((await h.mount('m1')).alloc)}`)
@@ -3964,7 +3985,7 @@ try {
       const linhaTxt = async (id) => ((await pg.locator(`#tela .item-linha--produto[data-item="${id}"]`).textContent()) || '').replace(/\s+/g, ' ')
       const marca = (s) => JSON.stringify({ gold: s.gold, mochila: s.mochila, lojaItens: s.lojaItens, redeas: s.redeas, pending: s.pending })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await devAbrir(pg); await pg.setChecked('#dev-ouroinf', false); await devFechar(pg)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
@@ -4011,7 +4032,7 @@ try {
       const pg = await newPage(browser, VP, label, saveT4({ mochila: { ...ZERO_MOCHILA, torrao: 2, estrela: 1 }, mounts: [m1, SAVE_T4.mounts[1]], nextUid: 3 }))
       const h = usoHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.ficha('m1')
         for (const id of ['torrao', 'torrao', 'estrela']) { await h.usarFicha(id).click(); await h.confirmar().click() }
         let a = await h.mount('m1')
@@ -4031,7 +4052,7 @@ try {
         if (!(info.used > semItens)) problems.push(`${label}: os pontos gastos (${info.used}) não passam dos de sem os itens (${semItens}): o teste não prova nada`)
         if (JSON.stringify((await h.disco()).mounts.find((m) => m.uid === 'm1').alloc) !== gastos) problems.push(`${label}: os pontos gastos não foram gravados`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         a = await h.mount('m1')
         if (JSON.stringify(a.alloc) !== gastos || a.torroes !== 2 || a.grau !== 3) problems.push(`${label}: depois de recarregar, os pontos ${JSON.stringify(a.alloc)} (antes ${gastos}), torroes ${a.torroes}, grau ${a.grau}`)
         // o save de outra aba (o mesmo, com 1 de Ouro a mais) chega pelo evento storage e é adotado
@@ -4091,7 +4112,7 @@ try {
       const linhaTxt = async () => ((await pg.locator('#tela .item-linha--produto[data-item="torrao"]').textContent()) || '').replace(/\s+/g, ' ')
       const marca = (s) => JSON.stringify({ gold: s.gold, mochila: s.mochila, lojaItens: s.lojaItens })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         await bt().click()   // o 2º Torrão do dia: o limite
@@ -4124,7 +4145,7 @@ try {
       const pg = await newPage(browser, VP, label, { ...comSave(REAL, JSON.stringify(save)), ...FUSO, relogio: new Date('2026-11-17T23:59:00-03:00') })
       const h = diariaHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await abrirSala(pg, 50)
         const esperado = await simSala(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -4145,7 +4166,7 @@ try {
         await pg.locator('#tela [data-acao="voltar"]').first().click()
         await pg.waitForSelector('#t-correr')
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.grande(2, '1 Torrão de açúcar', 'depois da corrida, no dia novo')
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -4161,14 +4182,14 @@ try {
       const pg = await newPage(browser, VP, label, { ...comSave(REAL, JSON.stringify(save)), ...FUSO, relogio: new Date('2026-11-17T10:00:00-03:00') })
       const h = diariaHelpers(pg, label)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const d = JSON.parse(await bruto(pg, REAL))
         if (d.diaria.ultimo !== D17 || d.lojaItens.dia !== D17 || d.lojaItens.estrelaDia !== D17 || !(d.rev > 20)) problems.push(`${label}: ao abrir, o disco ficou com ${JSON.stringify({ diaria: d.diaria, loja: d.lojaItens, rev: d.rev })} (esperado o dia ${D17} gravado)`)
         if (d.diaria.prox !== 2 || d.mochila.torrao !== 0 || d.gold !== SAVE_T4.gold) problems.push(`${label}: o conserto mexeu em outra coisa ${JSON.stringify({ prox: d.diaria.prox, mochila: d.mochila, gold: d.gold })}`)
         await h.linha(/amanhã 100 de Ouro/, 'no dia do conserto')
         await pg.clock.setSystemTime(new Date('2026-11-18T10:00:00-03:00'))
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await h.grande(3, '100 de Ouro', 'no dia seguinte, sem outra ação')
         const loja = await pg.evaluate(() => { const g = window.__galope, hj = g.hojeDia(); return ['torrao', 'estrela'].map((id) => window.Itens.podeComprar(id, g.state.lojaItens, hj, 1e6, 1e6, 0).ok) })
         if (!igual(loja, [true, false])) problems.push(`${label}: no dia seguinte, Torrão e Estrela à venda ${JSON.stringify(loja)} (esperado o Torrão sim; a Estrela só 7 dias depois do conserto)`)
@@ -4176,7 +4197,7 @@ try {
         const bom = JSON.stringify(Object.assign({}, SAVE_T4, { rev: 70, diaria: { prox: 2, ciclos: 0, ultimo: D17 }, lojaItens: { dia: D17, comprados: { torrao: 1, manual: 0, cupom: 0 }, estrelaDia: null } }))
         await pg.evaluate(([k, raw]) => localStorage.setItem(k, raw), [REAL, bom])
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await sleep(300)
         if ((await bruto(pg, REAL)) !== bom) problems.push(`${label}: um save v8 sem nada para consertar foi regravado ao abrir`)
       } catch (e) {
@@ -4200,7 +4221,9 @@ try {
     const raw = save == null ? null : (typeof save === 'string' ? save : JSON.stringify(save))
     const init = raw == null ? null : { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem(${JSON.stringify(chave)}, ${JSON.stringify(raw)}) } } catch (e) {}` }
     const pg = await newPage(browser, vp, label, { pagina, ...(init ? { init } : {}), ...extra })
-    if (espera) await pg.waitForSelector(espera, { timeout: 8000 }).catch(() => problems.push(`[${label}] a página não chegou a ${espera}`))
+    // o jogo abre no Rancho (A4): a espera padrão é chegar e tocar na aba Estábulo, como antes
+    if (espera === '#t-estabulo') await pg.waitForSelector('#t-rancho, #t-estabulo', { timeout: 8000 }).then(() => vaiEstabulo(pg)).catch(() => problems.push(`[${label}] a página não chegou a ${espera}`))
+    else if (espera) await pg.waitForSelector(espera, { timeout: 8000 }).catch(() => problems.push(`[${label}] a página não chegou a ${espera}`))
     return pg
   }
   const ginEstado = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
@@ -4285,7 +4308,7 @@ try {
       try {
         if (pagina === 'preview.html') {
           await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
         }
         const disco = JSON.parse(await ginDisco(pg, chave))
         for (const [onde, s] of [['memória', await ginEstado(pg)], ['disco', disco]]) {
@@ -4325,7 +4348,7 @@ try {
         const salaRef = await abrirSala(ref), sala7 = await abrirSala(pg)
         for (const c of ['seed', 'counter', 'fee', 'training', 'track', 'blocks', 'weather', 'rivais', 'gold']) if (salaRef[c] !== sala7[c]) problems.push(`${label}: a sala mudou (${c}: ${salaRef[c]} -> ${sala7[c]})`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const r = await ginEstado(pg)
         // 2026-11-26 (D2): a sala apareceu (abrirSala) e ganhou a preparação (prazo, uid, rank, donos): fora isso, igual
         const semPrep = (x) => { const c = semRev(x); if (c.pending) for (const k of ['prazo', 'uid', 'rank', 'donos']) delete c.pending[k]; return c }
@@ -4360,7 +4383,7 @@ try {
           const raw = JSON.stringify(ginSave({ rev, ginasios: gin, gymCounter: cont }))
           await pg.evaluate(([k, r]) => localStorage.setItem(k, r), [GIN_REAL, raw])
           await pg.reload({ waitUntil: 'domcontentloaded' })
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           await sleep(200)
           const s = await ginEstado(pg), disco = await ginDisco(pg, GIN_REAL), esperado = GN.sanear(gin, hoje)
           const caso = JSON.stringify(gin) + ' / ' + JSON.stringify(cont)
@@ -4392,7 +4415,7 @@ try {
         const bom = JSON.stringify(ginSave({ rev: 500, gymCounter: 4, ginasios: { grama: { etapa: 0, revDia: null, revVitorias: 0 }, agua: { etapa: 2, revDia: null, revVitorias: 0 }, fogo: { etapa: 5, revDia: hoje - 1, revVitorias: 3 } } }))
         await pg.evaluate(([k, r]) => localStorage.setItem(k, r), [GIN_REAL, bom])
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await sleep(300)
         if ((await ginDisco(pg, GIN_REAL)) !== bom) problems.push(`${label}: um save v8 sem nada para consertar foi regravado ao abrir`)
         const sb = await ginEstado(pg)
@@ -4401,11 +4424,11 @@ try {
         const estragado = JSON.stringify(ginSave({ rev: 600, ginasios: { fogo: { etapa: 5, revDia: 'x', revVitorias: 0 } } }))
         await pg.evaluate(([k, r]) => localStorage.setItem(k, r), [GIN_REAL, estragado])
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const consertado = await ginDisco(pg, GIN_REAL)
         if (JSON.parse(consertado).ginasios.fogo.revDia !== hoje) problems.push(`${label}: dia "x" não foi gravado como hoje ` + consertado.slice(0, 200))
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await sleep(300)
         if ((await ginDisco(pg, GIN_REAL)) !== consertado) problems.push(`${label}: o save consertado foi regravado de novo ao abrir`)
       } catch (e) {
@@ -4473,7 +4496,7 @@ try {
         // recarregar mantém o que a gaveta gravou
         await ginDevEtapas(pg, { grama: 5 })
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if ((await ginEstado(pg)).ginasios.grama.etapa !== 5) problems.push(`${label}: recarregar perdeu a etapa dada pela gaveta`)
         if ((await ginDisco(pg, GIN_REAL)) !== null) problems.push(`${label}: o modo DEV gravou o save real`)
       } catch (e) {
@@ -4491,7 +4514,7 @@ try {
       const frase = (pct) => `1 vaga livre · ${pct}% de chance de aprender uma skill nova a cada nível`
       const notaSkills = async () => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
         await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
@@ -4843,7 +4866,7 @@ try {
         ginConfereCartao(label + ' tentou hoje', a.cartoes.find((c) => c.id === 'agua'), 'agua', 5, false)
         if (a.ponto) problems.push(`${label}: ponto na aba com a revanche de hoje já tentada`)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (await pg.locator('.app-aba--ponto[data-id="expedicao"]').count()) problems.push(`${label}: ponto na Expedição (no Estábulo) com a revanche já tentada`)
         // o dia vira com o jogo aberto: a revanche volta, com o ponto
         await devAbrir(pg)
@@ -4863,7 +4886,7 @@ try {
         await pg.waitForFunction(() => !!document.querySelector('.app-aba--ponto[data-id="expedicao"]'), null, { timeout: 3000 })
           .catch(() => problems.push(`${label}: "Liberar revanche" não trouxe o ponto`))
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!(await pg.locator('.app-aba--ponto[data-id="expedicao"]').count())) problems.push(`${label}: recarregar tirou o ponto da revanche livre`)
         // só a insígnia de Fogo, sem a de Água: o ponto segue o ginásio com a revanche
         await ginDevEtapas(pg, { fogo: 5, agua: 4 })
@@ -5472,7 +5495,7 @@ try {
         await ginNadaCobrado(label + ' vencida forçada', pg, s2, d2)
         // recarregar: a trilha já atualizada (o resumo não é gravado)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!ginIgual(ginSemRev(await ginEstado(pg)), ginSemRev(s1))) problems.push(`${label}: recarregar mudou o save`)
         await ginAbreAba(pg)
         ginConfereCartao(label + ' recarregado', (await ginAba(pg)).cartoes.find((c) => c.id === 'grama'), 'grama', 2, false)
@@ -5566,7 +5589,7 @@ try {
       try {
         await pb.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true))
         await pb.goto(BASE + 'jogo-dev.html', { waitUntil: 'domcontentloaded' })
-        await pb.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pb)
         for (const p of [pa, pb]) {
           await ginOuroInf(p, false)
           await ginPreparo(p, 'grama', 0)
@@ -5608,7 +5631,7 @@ try {
       try {
         await pa.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true))
         await pa.goto(BASE + 'jogo-dev.html', { waitUntil: 'domcontentloaded' })
-        await pa.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pa)
         await ginOuroInf(pa, false)
         await ginOuroInf(pb, false)
         // A: o preparo com a Maré; duas gravações falhadas
@@ -5738,7 +5761,7 @@ try {
         // a aba velha: sem o evento storage (recarrega com o bloqueio; o save do ginAbre não é gravado de novo)
         await pg.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true))
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 0)
         await ginToca(pg, 'm2')
@@ -6223,7 +6246,7 @@ try {
           await pg.waitForSelector('#t-cartao', { timeout: 6000 })
         }
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!ginIgual(ginSemRev(await ginEstado(pg)), esp.depois)) problems.push(`${label}: depois de recarregar o save não é o do acerto`)
         if (await pg.locator('#t-corrida, #t-cartao, #t-desafio, #t-resumo').count()) problems.push(`${label}: recarregar voltou ao desafio`)
         await ginAbreAba(pg)
@@ -6572,7 +6595,7 @@ try {
         if ((await ginSorteios(pg)) !== 0) problems.push(`${label}: o desafio forçado sorteou os duelos`)
         // recarregar: continua feita
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (await ginPonto(pg)) problems.push(`${label}: ponto depois de recarregar (revanche já feita)`)
         await ginAbreAba(pg)
         await ginConfereAmanha(label + ' recarregado', pg, 'agua', true)
@@ -6793,7 +6816,7 @@ try {
     const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-dev.html',
       init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem(${JSON.stringify(GIN_DEV)}, ${JSON.stringify(raw)}) } } catch (e) {}` } })
     try {
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await devAbrir(pg); await pg.setChecked('#dev-ouroinf', false); await devFechar(pg)
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
       await pg.locator(`[data-acao="ginasio-abrir"][data-id="${GIN_T6.id}"]`).click()
@@ -6841,7 +6864,7 @@ try {
       const pp = await newPage(browser, { width: 780, height: 360 }, lp, { pagina: 'jogo-dev.html',
         init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem(${JSON.stringify(GIN_DEV)}, ${JSON.stringify(raw)}) } } catch (e) {}` } })
       try {
-        await pp.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pp)
         await devAbrir(pp); await pp.setChecked('#dev-ouroinf', false); await devFechar(pp)
         await pp.locator('[data-acao="aba"][data-id="expedicao"]').click()
         await pp.locator(`[data-acao="ginasio-abrir"][data-id="${GIN_T6.id}"]`).click()
@@ -6874,7 +6897,7 @@ try {
       const label = `redimensiona-${de.width}x${de.height}-${para.height}`
       const pg = await newPage(browser, de, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devArmar(pg, { distancia: 1600, seed: 4242 })
         await abrirSala(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -6903,7 +6926,7 @@ try {
     const label = 'escala-390x844@3'
     const pg = await newPage(browser, { width: 390, height: 844 }, label, { query: '?dev=1', deviceScaleFactor: 3 })
     try {
-      await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(pg)
       await devArmar(pg, { clima: 'chuva', tracado: 'subidas', distancia: 1200, seed: 4242 })
       await abrirSala(pg)
       await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -7042,7 +7065,7 @@ try {
     const TETO = { fillRect: 4700, drawImage: 300 }
     const pg = await newPage(browser, { width: 1280, height: 800 }, 'teto-desenho', { query: '?dev=1' })
     try {
-      await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(pg)
       await devArmar(pg, { clima: 'chuva', vento: 'ventania', direcao: 1, sempre: true, tracado: 'lista', blocos: 'reta,subida,curva,subida,curva,subida,reta', distancia: 1600, seed: 4242 })
       await abrirSala(pg)
       await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -7154,11 +7177,12 @@ try {
       const lab = label + (reduzido ? '-reduzidas' : '')
       const pg = await newPage(browser, { width: 1000, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         const vistos = {}, ms = {}, CENA = { expedicao: 'expedicao', haras: 'cavalos', estabulo: 'estabulo', loja: 'loja' }
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'haras']) {
-          await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await pg.waitForTimeout(2500)
+          if (aba === 'haras') await abreHaras(pg); else await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click()   // o Haras é subtela do Rancho (A4)
+          await pg.waitForTimeout(2500)
           vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : 'canvas.cena-aba')   // no Estábulo a cena é a da vitrine (a baia)
           await leMs(CENA[aba])   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
@@ -7191,7 +7215,7 @@ try {
       const lab = label + '-corrida' + (reduzido ? '-reduzidas' : '')
       const pg = await newPage(browser, { width: 1280, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         const regs = reduzido ? ['litoral'] : ['litoral', 'planalto', 'varzea', 'cerrado', 'sertao'], vistas = {}
         for (const reg of regs) {
           await devAbrir(pg); await pg.selectOption('#dev-regiao', reg)
@@ -7230,7 +7254,7 @@ try {
     // arma a seed, abre a sala (onde a faixa não existe) e larga; devolve o n da sala
     // antesDeLargar(pg): roda na sala, antes do "Largar" (a simulação sai no Largar, com a sala como estiver)
     const abreCorrida = async (pg, label, seed, antesDeLargar) => {
-      await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(pg)
       await devArmar(pg, { seed })
       await abrirSala(pg)
       if (await pg.locator('#ordem').count()) problems.push(`[${label}] a faixa de ordem aparece na sala de largada`)
@@ -7913,7 +7937,7 @@ try {
       }
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await pg.evaluate((nome) => {
           const k = 'galope-elemental:dev', raw = JSON.parse(localStorage.getItem(k))
           raw.mounts.find((m) => m.uid === raw.activeId).name = nome
@@ -8250,7 +8274,7 @@ try {
       const label = `corrida-cabecalho-${vp.width}-${tracado}`
       const pg = await newPage(browser, vp, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devArmar(pg, { seed, clima: 'nublado', piso: 'areia', tracado })
         await abrirSala(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -8318,7 +8342,7 @@ try {
       const label = 'clima-camadas'
       const pg = await newPage(browser, { width: 390, height: 844 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devArmar(pg, { seed: 4242, clima: 'chuva', piso: 'terra' })
         await abrirSala(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -8605,7 +8629,7 @@ try {
       const label = 'resultado-360'
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await correAteResultado(pg, SEED7)
         let r = await leResultado(pg)
         if (r.n !== 7 || r.R.levels !== 0 || r.R.learned.length || r.R.gold < MIN_ENTRADA) problems.push(`[${label}] a seed ${SEED7} não deu o caso base (7 corredores, sem nível): ${JSON.stringify(r.R)}`)
@@ -8660,7 +8684,7 @@ try {
       const label = 'resultado-rf5b'
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await correAteResultado(pg, SEED7, (p) => p.evaluate((g) => {
           const G = window.__galope
           G.ui.dev.ouroInf = false; G.state.gold = g; G.state.mounts[0].xp += 1e7   // sobe até o nível máximo: 49 chances de skill
@@ -8702,7 +8726,7 @@ try {
       const label = 'resultado-1280'
       const pg = await newPage(browser, { width: 1280, height: 800 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await correAteResultado(pg, SEED7)
         const r = await leResultado(pg)
         confereCabeca(r, label)
@@ -8724,7 +8748,7 @@ try {
       const label = 'resultado-forcado'
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1', forcedColors: 'active' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await correAteResultado(pg, SEED7)
         for (const atual of ['chegada', 'momentos']) {
           if (atual === 'momentos') await abaRes(pg, 'momentos')
@@ -8757,7 +8781,7 @@ try {
   if (quer('foto-chegada')) {
     const SEED_FOLGADA = 23, SEED_APERTADA = 147, BASE_FOTO = 7
     const armaFoto = async (pg, seed) => {
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await pg.evaluate((b) => { window.__galope.state.seedBase = b }, BASE_FOTO)
       await devArmar(pg, { seed })
       await abrirSala(pg)
@@ -8817,7 +8841,7 @@ try {
       const label = 'foto-chegada-focinho'
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const r = await pg.evaluate(() => {
           const SP = window.Sprites, erros = [], vistos = new Set()
           if (typeof SP.narizQuadro !== 'function') return { erros: ['Sprites.narizQuadro não existe'], n: 0 }
@@ -8928,7 +8952,7 @@ try {
     mexe(raw)
     await pg.evaluate(([k, r]) => localStorage.setItem(k, JSON.stringify(r)), [SAVE_REAL, raw])
     await pg.reload({ waitUntil: 'domcontentloaded' })
-    await pg.waitForSelector('#t-estabulo')
+    await vaiEstabulo(pg)
   }
   // tamanho mínimo das fontes (11 px) dos seletores pedidos e sem rolagem horizontal
   const confereLegivel = async (pg, sels, onde) => {
@@ -8986,13 +9010,13 @@ try {
     const FALHA = 'Não foi possível salvar. Libere espaço e tente de novo.'
     const abreMontaria = async (uid) => {
       await bd.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await bd.waitForSelector('#t-estabulo')
+      await vaiEstabulo(bd)
       await fichaDe(bd, uid)
       await bd.waitForSelector('#t-montaria')
     }
     try {
       await bd.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await bd.waitForSelector('#t-estabulo')
+      await vaiEstabulo(bd)
       // Brasa Comum ★★ nível 12: 28 pontos, todos a 1 (nenhum status com 10 comprados); m2: Comum ★★ nível 50 (213 pontos)
       await montaSave(bd, (raw) => { raw.mounts[0].level = 12; raw.mounts.push(JSON.parse(JSON.stringify(TETO_M2))); raw.nextUid = 3; raw.stableSlots = 3 })
       await abreMontaria('m1')
@@ -9094,7 +9118,7 @@ try {
       // sair da tela descarta o rascunho
       await mais('man').click()
       await bd.locator('[data-acao="montaria-voltar"]').click()
-      await bd.waitForSelector('#t-estabulo')
+      await vaiEstabulo(bd)
       await abreMontaria('m1')
       if (await rascunho()) problems.push('build: o rascunho voltou depois de sair da tela')
       if ((await st()).mounts[0].alloc.man !== 0) problems.push('build: sair da tela gravou o rascunho')
@@ -9154,7 +9178,7 @@ try {
       const fina0 = await salaFina()
       for (let i = 1; i <= 2; i++) {
         await bd.reload({ waitUntil: 'domcontentloaded' })
-        await bd.waitForSelector('#t-estabulo')
+        await vaiEstabulo(bd)
         await abrirSala(bd)
         const fina = await salaFina()
         if (fina !== fina0) problems.push(`build: recarregar (${i}ª vez) depois dos pontos com a sala aberta mudou a sala: ${fina0} -> ${fina}`)
@@ -9192,7 +9216,7 @@ try {
     const modsDe = (id, plus) => GR.resolve({ equip: { [G.GEAR[id].slot]: 'x' } }, { x: { uid: 'x', id, plus } }).mods
     try {
       await vp.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await vp.waitForSelector('#t-estabulo')
+      await vaiEstabulo(vp)
       const PLUS = { ferraduras: 3, sela: 4 }   // melhoria ímpar (meio ponto) e par
       await montaSave(vp, (raw) => {
         raw.gold = 5000
@@ -9252,7 +9276,7 @@ try {
     }
     try {
       await np.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await np.waitForSelector('#t-estabulo')
+      await vaiEstabulo(np)
       // Brasa ★★ 2 -> 3: nada cresce sozinho (nenhum status muda), mas ganha os pontos do nível (2 -> 4: +2)
       const brasa = G.STARTERS.find((h) => h.id === 'brasa')
       const ganho3 = S.freePoints({ ...brasa, level: 3 }) - S.freePoints({ ...brasa, level: 2 })
@@ -9291,7 +9315,7 @@ try {
     const seloDe = (uid) => seloPasto(sq, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
     try {
       await sq.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await sq.waitForSelector('#t-estabulo')
+      await vaiEstabulo(sq)
       // Comum ★★ nível 24 de genética 31: 73 pontos. m2 com 10 em cada status de corrida (custo 60): sobram 13 e o próximo
       // ponto custa 2 em todos; o selo mostra os 13 que sobram (o mesmo número do topo da aba Status). m3 com 11 em cada
       // (custo 72): sobra 1, que não paga nenhum ponto: sem selo
@@ -9305,7 +9329,7 @@ try {
       if ((await seloDe('m2')) !== '+13') problems.push(`selo-teto: com 13 sobrando e o ponto a 2, o selo é "${await seloDe('m2')}" (esperado "+13", o número do topo da aba Status)`)
       // (era o title do selo da linha; no pasto, o Pontos do cartão da m2 na frente diz "13 livres" e leva o selo "+13")
       await sq.locator('#tela .pasto-cavalo[data-id="m2"]').click()
-      await sq.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+      await esperaNoEstabulo(sq, '#tela canvas[data-vitrine][data-uid="m2"]')
       if ((await seloDe('m2')) !== '+13' || !/13 livres/.test((await sq.locator('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-acao-estado').first().textContent().catch(() => '')) || '')) problems.push(`selo-teto: com a m2 na frente o Pontos do cartão tem o selo "${await seloDe('m2')}" (esperado "+13" e "13 livres")`)
       if (await seloDe('m3')) problems.push('selo-teto: o pasto mostra "+N" para a m3 sem nenhum ponto que caiba: ' + await seloDe('m3'))
       await fichaDe(sq, 'm3')
@@ -9319,7 +9343,7 @@ try {
       if (nMais || nSug) problems.push(`selo-teto: sem nenhum ponto que caiba, a aba Status mostra ${nMais} botões +N e ${nSug} "Distribuir sugerido"`)
       // a m2 (13 sobrando, ponto a 2): +1 e +5 cabem, +10 (custa 20) desabilitado com o motivo
       await sq.locator('[data-acao="montaria-voltar"]').click()
-      await sq.waitForSelector('#t-estabulo')
+      await vaiEstabulo(sq)
       await fichaDe(sq, 'm2')
       await sq.waitForSelector('#t-montaria')
       const b10 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="10"]'), b1 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]')
@@ -9338,7 +9362,7 @@ try {
     const b1 = await newPage(browser, { width: 360, height: 780 }, 'build-nivel1')
     try {
       await b1.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await b1.waitForSelector('#t-estabulo')
+      await vaiEstabulo(b1)
       // o pasto com a Brasa só, na frente (2026-12-16; era a linha da lista)
       const naCena = await b1.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine][data-pasto]'); return c ? JSON.parse(c.getAttribute('data-pasto')).uids : null })
       if (!naCena || naCena.length !== 1 || naCena[0] !== 'm1') problems.push(`build-nivel1: o pasto com ${JSON.stringify(naCena)} (esperado só a Brasa, m1)`)
@@ -9380,7 +9404,7 @@ try {
       const seloEm = async (sel) => ((await sl.locator(sel).first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim()
       try {
         await sl.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await sl.waitForSelector('#t-estabulo')
+        await vaiEstabulo(sl)
         await montaSave(sl, (raw) => { raw.mounts[0].level = 12; raw.mounts[0].xp = 40; raw.mounts.push(Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { sex: 'f', level: 7 })); raw.nextUid = 3; raw.stableSlots = 3 })
         // Estábulo em pasto (2026-12-16; era a linha da lista com o selo no retrato): o "Nv 12" no cartão do cavalo da frente
         // (o cartão do E1 também leva a barra de XP) e os pontos que sobram, como no topo da aba Status, no Pontos do cartão:
@@ -9434,7 +9458,7 @@ try {
     const tercoDe = (m) => ({ fogo: 'primeiro terço', grama: 'terço do meio', agua: 'último terço' })[m.element]
     try {
       await vt.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await vt.waitForSelector('#t-estabulo')
+      await vaiEstabulo(vt)
       await montaSave(vt, (raw) => {
         raw.mounts[0].level = 12
         raw.mounts.push(Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { uid: 'm2', rarity: 'raro', level: 30, skills: ['pe-na-chuva'] }))
@@ -9513,7 +9537,7 @@ try {
     const corridaAura = async (vp, label, extra) => {
       const pg = await newPage(browser, vp, label, { query: '?dev=1', ...extra })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devArmar(pg, { seed: 4242, distancia: 1600 })
         await abrirSala(pg)
         await pg.getByRole('button', { name: /^Largar/ }).click()
@@ -9612,7 +9636,7 @@ try {
   if (quer('skills')) {
     const SK_SEEDS = [301, 302, 303, 304, 305, 306, 307, 308]
     const preparar = async (pg) => {
-      await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(pg)
       await devAbrir(pg)
       await pg.fill('#dev-nome', 'Skill DEV')
       await pg.selectOption('#dev-elemento', 'fogo')
@@ -9759,7 +9783,7 @@ try {
     const cavalo = () => pg.evaluate(() => { const st = window.__galope.state; return JSON.parse(JSON.stringify(st.mounts.find((m) => m.uid === st.activeId))) })
     const abaSkills = async () => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await fichaDe(pg, '' + (await cavalo()).uid + '')
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
@@ -9789,7 +9813,7 @@ try {
       return { from: g.from, garra: st.garra }
     }
     try {
-      await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(pg)
       // um Raro de Fogo nível 1 com três skills, criado e ativado pela gaveta DEV
       await devAbrir(pg)
       await pg.fill('#dev-nome', 'Aba Skills')
@@ -9880,7 +9904,7 @@ try {
     const SKS = ['arranque', 'sprint', 'arrancada-final']
     const prepara = async (pg) => {
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await montaSave(pg, (raw) => {
         raw.gold = 99999
         raw.mounts[0].rarity = 'raro'; raw.mounts[0].skills = SKS.slice(); raw.mounts[0].skillRanks = { arranque: 3, sprint: 1, 'arrancada-final': 5 }
@@ -9986,7 +10010,7 @@ try {
       itemCounter: 0, ginasios: undefined, gymCounter: 0 }, o)
     const abaSkills = async (pg, uid) => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await fichaDe(pg, uid)
       await pg.waitForSelector('#t-montaria')
       await pg.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
@@ -10009,7 +10033,7 @@ try {
       delete v8.mounts[0].skillRanks
       const pg = await newPage(browser, VP, label, semear(v8))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         for (const [onde, s] of [['memória', await estado(pg)], ['disco', await disco(pg)]]) {
           const m1 = s.mounts.find((m) => m.uid === 'm1'), m2 = s.mounts.find((m) => m.uid === 'm2')
           if (s.v !== SAVE_V) problems.push(`${label} (${onde}): versão ${s.v} (esperado a do build, ${SAVE_V})`)
@@ -10031,7 +10055,7 @@ try {
       const raw = save({ mounts: [cav(brasa, { uid: 'm1', rarity: 'mitico', skills: ['sprint', 'drift', 'arranque', 'segundo-ar', 'chama-final'], skillRanks: { sprint: 0, drift: 7, arranque: '3', 'segundo-ar': null, 'chama-final': 4, nascente: 5, 'nao-existe': 2 } })] })
       const pg = await newPage(browser, VP, label, semear(raw))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const esperado = JSON.stringify({ sprint: 1, drift: 1, arranque: 1, 'segundo-ar': 1, 'chama-final': 4 })
         const mem = (await estado(pg)).mounts[0].skillRanks
         if (JSON.stringify(mem) !== esperado) problems.push(`${label}: na memória ${JSON.stringify(mem)}`)
@@ -10046,7 +10070,7 @@ try {
       const label = 'ranks-subir'
       const pg = await newPage(browser, VP, label, semear(save({})))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await abaSkills(pg, 'm1')
         const h0 = (await estado(pg)).mounts[0], p0 = await poderTela(pg)
         if (p0 !== S.powerRating(h0)) problems.push(`${label}: Poder na tela ${p0} (esperado ${S.powerRating(h0)})`)
@@ -10084,7 +10108,7 @@ try {
         if (aviso !== G.SKILLS.sprint.name + ' subiu para o rank II.') problems.push(`${label}: aviso ${JSON.stringify(aviso)}`)
         // recarregar não desfaz nem repete
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         s = await estado(pg)
         if (s.gold !== 500 - c.ouro || s.mounts[0].skillRanks.sprint !== 2) problems.push(`${label}: depois de recarregar ${JSON.stringify([s.gold, s.mounts[0].skillRanks])}`)
         // sem Pergaminhos para o próximo (2 -> 3 pede 2 e sobrou 2: ainda dá); gasta e confere o "faltam"
@@ -10105,7 +10129,7 @@ try {
       raw.mochila.pergaminho = 0
       const pg = await newPage(browser, VP, label, semear(raw))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await abaSkills(pg, 'm1')
         const bt = pg.locator('#tela [data-acao="rank-subir"][data-skill="sprint"]')
         await bt.click({ force: true })   // botão apagado (aria-disabled): o toque só diz o motivo
@@ -10124,7 +10148,7 @@ try {
       const raw = save({ gold: 150, activeId: 'm2', mounts: [cav(brasa, { uid: 'm1', skills: ['sprint'], skillRanks: { sprint: 1 } }), cav(mare, { uid: 'm2', skills: ['sprint'], skillRanks: { sprint: 1 } })] })
       const pg = await newPage(browser, VP, label, semear(raw))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const sala = await abrirSala(pg, 50)
         if (sala.fee !== 50 || sala.training) throw new Error('o cenário precisa de uma sala valendo de 50: ' + JSON.stringify(sala))
         await pg.getByRole('button', { name: /^Voltar/ }).click()
@@ -10153,7 +10177,7 @@ try {
       raw.mochila.cupom = 1
       const pg = await newPage(browser, VP, label, semear(raw))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await abaSkills(pg, 'm1')
         await pg.locator('#tela [data-acao="item-usar"][data-id="cupom"][data-skill="sprint"]').click()
         await pg.waitForSelector('#t-item')
@@ -10168,7 +10192,7 @@ try {
         // a skill de rank I troca sem o aviso
         const pg2 = await newPage(browser, VP, label + '-1', semear(Object.assign(JSON.parse(JSON.stringify(raw)), { mounts: [cav(brasa, { uid: 'm1', skills: ['sprint'], skillRanks: { sprint: 1 } })] })))
         try {
-          await pg2.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg2)
           await abaSkills(pg2, 'm1')
           await pg2.locator('#tela [data-acao="item-usar"][data-id="cupom"][data-skill="sprint"]').click()
           await pg2.waitForSelector('#t-item')
@@ -10182,7 +10206,7 @@ try {
       const label = 'ranks-dev'
       const pg = await newPage(browser, { width: 390, height: 844 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         if (await pg.locator('#dev-sempre').count()) problems.push(`${label}: a gaveta ainda tem o "skills sempre ativam"`)
         await pg.fill('#dev-nome', 'Rank DEV')
@@ -10321,7 +10345,7 @@ try {
         await pg.waitForSelector('.inicial')
         espera(await confereTela(pg, tag + ' inicial'), 'inicial', ['ui-estrela', 'ui-estrela-vazia', 'rar-comum', 'liga-', 'st-vel', 'sk-tipo-fogo', 'sk-tipo-agua', 'sk-tipo-grama', 'cl-sol', 'cl-chuva', 'cl-nevoa'])
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // Brasa (macho, Comum ★★) com a skill de linha da Comum: Corcel; m2 fêmea Rara ★★★, Corcel da Rara; Ouro para várias corridas
         await montaSave(pg, (raw) => {
           raw.gold = 99999; raw.seedBase = 7   // salas fixas: a busca pela virada de clima (abaixo) é sempre a mesma
@@ -10346,7 +10370,7 @@ try {
         const sexoEsperado = { m1: 'macho', m2: 'fêmea' }
         const sexoLinhas = [await sexoCartao()]
         await pg.locator('#tela .pasto-cavalo[data-id="m2"]').click()
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid="m2"]')
         sexoLinhas.push(await sexoCartao())
         espera(await confereTela(pg, tag + ' estábulo, m2 na frente'), 'estábulo, m2 na frente', ['ui-femea'])
         for (const l of sexoLinhas) {
@@ -10467,7 +10491,7 @@ try {
     })
     try {
       await fa.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await fa.waitForSelector('#t-estabulo')
+      await vaiEstabulo(fa)
       await montaSave(fa, (raw) => { raw.mounts[0].skills = ['arranque'] })
       await fichaDe(fa, 'm1')
       await fa.waitForSelector('#t-montaria')
@@ -10568,7 +10592,7 @@ try {
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const garoa = G.WILD_HORSES.find((h) => h.id === 'w-garoa')
         const outro = (uid, o) => Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { uid, name: 'Cavalo ' + uid.slice(1) }, o)
         await montaSave(pg, (raw) => {
@@ -10597,7 +10621,7 @@ try {
         // só no da frente (os outros, sem o efeito)
         await espia(pg)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         await sleep(300)
         const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
         const vivos = P.uids.filter((u, i) => P.lugares[i] && P.lugares[i].plano !== 'fundo')
@@ -10619,7 +10643,7 @@ try {
         await semQuebra(pg, label + '-montaria')
         // sala de largada: o retrato da ativa; a sala gravada não ganha campo de jóquei nem de marcas
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await espia(pg)
         await abrirSala(pg)
         confereDesenhos(await desenhos(pg), [{ chave: 'm1', marcas: esperadas.m1, joquei: null, raridade: 'comum' }], 'sala', (d) => d.quadro)
@@ -10652,7 +10676,7 @@ try {
       const ativa = async () => daAtiva(await estado(pg))
       const seletores = () => pg.evaluate(() => ['cara', 'patas', 'corpo'].map((k) => { const el = document.getElementById('dev-' + k); return el ? el.value : '(sem seletor)' }).join('/'))
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         const opc = await pg.evaluate(() => ['cara', 'patas', 'corpo'].map((k) => {
           const el = document.getElementById('dev-' + k)
@@ -10688,7 +10712,7 @@ try {
         await devFechar(pg)
         // as marcas escolhidas ficam no save DEV
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await pg.waitForFunction(() => window.Sprites && window.Sprites.moldsReady === true, null, { timeout: 8000 })
         let s = await estado(pg)
         const salvas = s.mounts.map((m) => m.uid + ':' + mStr(m.marcas)).join(' ')
@@ -10791,7 +10815,7 @@ try {
       const label = 'marcas-potro'
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         const s0 = await estado(pg)
         const faisca = G.WILD_HORSES.find((h) => h.id === 'w-faisca')
         const potroNode = B.foal({ f: faisca, m: s0.mounts[0], seedBase: s0.seedBase, breedCounter: s0.breedCounter, nextUid: s0.nextUid })
@@ -10811,7 +10835,7 @@ try {
         await espia(pg, false)
         await semQuebra(pg, label + '-nasceu')
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const depois = (await estado(pg)).mounts.find((m) => m.uid === uid)
         const disco = await pg.evaluate(() => JSON.parse(localStorage.getItem('galope-elemental:dev')))
         const noDisco = (disco.mounts || []).find((m) => m.uid === uid)
@@ -10848,7 +10872,7 @@ try {
         const pg = await newPage(browser, vp, tag)
         try {
           await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           await montaSave(pg, (raw) => {
             raw.mounts[0].marcas = { cara: 'frente', patas: 2, corpo: 'ruao' }
             raw.mounts.push(Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { uid: 'm2', name: 'Egua', sex: 'f', breedLeft: 3, marcas: { cara: 'nenhuma', patas: 0, corpo: 'pintado' } }))
@@ -10909,7 +10933,7 @@ try {
           else await pg.screenshot({ path: join(SHOTS, 'marcas-perfil-desktop.png') })
           // recarregar mantém
           await pg.reload({ waitUntil: 'domcontentloaded' })
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           await pg.locator('[data-acao="perfil"]').click()
           await pg.waitForSelector('#t-perfil')
           if ((await pressionado(pg, 'joquei-padrao')).indexOf('xadrez=true') < 0 || (await pg.locator('[data-acao="joquei-capacete"][aria-pressed="true"]').getAttribute('data-v')) !== '#62b8ff') problems.push(`${tag}: depois de recarregar o jóquei não ficou`)
@@ -10924,7 +10948,7 @@ try {
           await pg.evaluate(() => { Storage.prototype.setItem = Storage.prototype.__setOrig })
           // ficha da Montaria (aba Ficha, 3b §5): a linha "Marcas:" junto do sexo e do porte, batendo com o save
           await pg.locator('[data-acao="perfil-voltar"]').click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           for (const uid of ['m1', 'm2', 'm3', 'm4']) {
             await fichaDe(pg, uid)
             await pg.waitForSelector('#t-montaria')
@@ -10937,7 +10961,7 @@ try {
             if (uid === 'm1' && txt !== 'Marcas: frente branca, calçado baixo nos quatro, rosilho') problems.push(`${tag}: ficha de m1 com "${txt}"`)
             await semQuebra(pg, `${tag}-ficha-${uid}`)
             await pg.locator('[data-acao="montaria-voltar"]').click()
-            await pg.waitForSelector('#t-estabulo')
+            await vaiEstabulo(pg)
           }
           // Haras: as linhas dos dois pais escolhidos
           await abreHaras(pg)
@@ -11071,7 +11095,7 @@ try {
       const sp = await pg.evaluate(() => Array.from(document.querySelectorAll('.montaria-ficha .ficha-dados > li')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()))
       await checkOverflow(pg, onde)
       await pg.locator('[data-acao="montaria-voltar"]').click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       const iP = sp.findIndex((t) => /^Porte:/.test(t)), iM = sp.findIndex((t) => /^Marcas:/.test(t))
       return { txt: iP >= 0 ? sp[iP] : null, antes: iP >= 0 && iM === iP + 1 }
     }
@@ -11090,7 +11114,7 @@ try {
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (doModelo('brasa') !== 'padrao' || doModelo('w-ticao') !== 'robusto' || doModelo('w-pororoca') !== 'robusto') problems.push(`${label}: os portes do catálogo mudaram (Brasa ${doModelo('brasa')}, Tição ${doModelo('w-ticao')}, Pororoca ${doModelo('w-pororoca')})`)
         // RF4: nenhum cavalo com o campo porte; Tição e Pororoca pelo modelo, o sem modelo por porteDoId
         await montaSave(pg, (raw) => {
@@ -11108,9 +11132,9 @@ try {
         }
         await espia(pg)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // o pasto (2026-12-16; eram os retratos da lista): os desenhados ao vivo (a frente e o meio; o do fundo é assado)
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         await sleep(300)
         const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
         const vivos = P.uids.filter((u, i) => P.lugares[i] && P.lugares[i].plano !== 'fundo')
@@ -11146,7 +11170,7 @@ try {
         const chaves = Object.keys(disco.pending || {}).sort().join(',')
         if (chaves !== 'alloc,counter,donos,fee,gear,pr,prazo,rank,training,uid') problems.push(`${label}: a sala gravada mudou de forma: ${chaves}`)   // 2026-11-26 (D2): + prazo, uid, rank e donos da preparação
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         s = await estado(pg)
         const recarga = s.mounts.map((m) => m.uid + ':' + m.porte).join(' '), espRecarga = Object.entries(esperados).map(([u, p]) => u + ':' + p).join(' ')
         if (recarga !== espRecarga) problems.push(`${label}: depois de recarregar, portes ${recarga} (esperado ${espRecarga})`)
@@ -11165,7 +11189,7 @@ try {
       const pg = await newPage(browser, vp, tag)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await montaSave(pg, (raw) => {
           raw.mounts.push(deModelo('m2', 'w-ticao'))
           raw.mounts.forEach((m) => { delete m.porte })   // pelo modelo: Brasa padrão, Tição robusto
@@ -11240,7 +11264,7 @@ try {
         if (a.acessos.some((x) => /galope-elemental:v1$/.test(x))) problems.push(`${label}: a página tocou no save real (${quando}): ${a.acessos.filter((x) => /v1$/.test(x)).join(', ')}`)
       }
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         const opc = await pg.evaluate(() => {
           const el = document.querySelector('[data-dev-campo="porte"]')
@@ -11269,7 +11293,7 @@ try {
           // largura da tela
           await espia(pg)
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           await sleep(150)
           let reg = await espiado(pg)
           await espia(pg, false)
@@ -11311,7 +11335,7 @@ try {
           await pg.waitForSelector('#t-resultado')
           await pg.locator('[data-acao="voltar"]').click()
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           await devAbrir(pg)
         }
         notes.portesDev = casas
@@ -11327,7 +11351,7 @@ try {
         if (a.uid !== 'm3' || a.porte !== 'esguio') problems.push(`${label}: "Criar cavalo" deixou ${a.uid} com porte ${a.porte} (esperado m3 esguio)`)
         await devFechar(pg)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const salvas = (await estado(pg)).mounts.map((m) => m.uid + ':' + m.porte).join(' ')
         const disco = (await discoDev()).mounts.map((m) => m.uid + ':' + m.porte).join(' ')
         if (salvas !== 'm1:padrao m2:robusto m3:esguio' || disco !== salvas) problems.push(`${label}: depois de recarregar, portes ${salvas} (no save DEV: ${disco})`)
@@ -11354,7 +11378,7 @@ try {
       const RIVAIS = ['esguio', 'robusto', 'padrao', 'robusto', 'esguio', 'robusto', 'padrao']
       const pg = await newPage(browser, { width: 1280, height: 800 }, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         await pg.selectOption('#dev-raridade', 'mitico')
         if (await pg.locator('#dev-porte').count()) await pg.selectOption('#dev-porte', 'robusto')
@@ -11528,7 +11552,7 @@ try {
       for (const k of ['raridade', 'estrelas', 'poder', 'liga']) await confereAjuda(pg, '#ini-brasa', k, OUTROS[k], 'ajuda-inicial')
       await checkOverflow(pg, 'ajuda-inicial')
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await montaSave(pg, (raw) => {
         raw.mounts[0].level = 12
         raw.mounts[0].alloc = Object.assign({}, raw.mounts[0].alloc || {}, { vel: 4, acel: 3, man: 0, forca: 0, est: 2, garra: 0, sorte: 0 })
@@ -11644,7 +11668,7 @@ try {
     const medeStatus = async (mochila, vp) => {
       const p = await newPage(browser, vp, label, comSave(Object.assign({}, SAVE_3A, { v: 7, mochila, diaria: DIARIA, lojaItens: LOJA, itemCounter: 0 })))
       try {
-        await p.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p)
         await fichaDe(p, 'm1')
         await p.waitForSelector('#t-montaria')
         const alt = await p.evaluate(() => document.documentElement.scrollHeight)
@@ -11710,10 +11734,10 @@ try {
           grande: !!document.querySelector('#tela #estb-diaria .diaria--grande'), linha: !!document.querySelector('#tela #estb-diaria .diaria--linha') } })
         const par = (h) => h != null && Math.abs(h - 2 * Math.round(h / 2)) < 0.01
         try {
-          await p.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+          await esperaNoEstabulo(p, '#tela canvas[data-vitrine][data-pasto]')
           const z = await mede()
           if (z.fora || z.cartao !== null) problems.push(`${label} ${tag}: com o painel fechado há cartão da Diária na tela (${z.fora} fora do painel)`)
-          await p.locator('#tela .estb-correio').click()
+          await vaiEstabulo(p); await p.locator('#tela .estb-correio').click()
           const a = await mede()
           if (!a.grande || !a.txt.includes(`${k} / 7`)) problems.push(`${label} ${tag}: o painel não abriu com o cartão grande do dia ${k}: "${a.txt}"`)
           if (dia.includes('4º') && !a.txt.includes('Estrela de treino')) problems.push(`${label} ${tag}: o cartão do 28º resgate não mostra a Estrela: "${a.txt}"`)
@@ -11945,7 +11969,7 @@ try {
       // recompensa diária já resgatada, o cartão de uma linha no topo; com prêmio, o bloco itens mede contra 890)
       const pg = await newPage(browser, { width: 360, height: 780 }, 'acabamento-altura', comSaveResgatada(SAVE_3A))
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const altura = () => pg.evaluate(() => document.documentElement.scrollHeight)
         const ft = await estbPrimeira(pg), aEst = ft.doc
         notes.alturaAcabamento = { estabulo: aEst, verde: ft.verde, abas: ft.abas }
@@ -12003,10 +12027,10 @@ try {
       const pg = await newPage(browser, { width: 360, height: 780 }, 'acabamento-longo', {
         init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('galope-elemental:v1', ${JSON.stringify(JSON.stringify(SAVE_3A_LONGO))}) } } catch (e) {}` }
       })
-      const aba = async (id) => { await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }
+      const aba = async (id) => { if (id === 'haras') return abreHaras(pg); await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }   // o Haras é subtela do Rancho (A4)
       const confere = async (tag) => { await checkOverflow(pg, 'acabamento-longo ' + tag); await tituloCabe(pg, 'longo ' + tag) }
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await pg.evaluate((nome) => { const s = window.__galope.state; s.stableSlots = 10; s.mounts[0].name = nome }, NOME_LONGO)
         await aba('correr')   // redesenha com o estado reposto
         await aba('estabulo')
@@ -12395,10 +12419,10 @@ try {
     {
       // Tarefa 4 nas telas do jogo a 360x780: display na escala, ⓘ desenhado, contraste, abas e apertar a escolhida
       const pg = await newPage(browser, { width: 360, height: 780 }, 'acabamento-telas', comSave(SAVE_3A))
-      const aba = async (id) => { await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }
+      const aba = async (id) => { if (id === 'haras') return abreHaras(pg); await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }   // o Haras é subtela do Rancho (A4)
       const confere = async (tag) => { await displayNaEscala(pg, tag); await contrasteOk(pg, tag); await checkOverflow(pg, 'acabamento-telas ' + tag) }
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await confere('estabulo')
         await abaAtual(pg, 'estabulo', '.app-aba--ativa', 'topo')
         await temCores(pg, 'estabulo', '.app-abas', ['--sombra', '--linha'])
@@ -12476,9 +12500,9 @@ try {
       // Review Focus 3: desktop (1280x800), a barra de abas vira coluna à esquerda: sem rolagem lateral em nenhuma aba e
       // a aba atual com a marca de ouro à esquerda
       const pg = await newPage(browser, { width: 1280, height: 800 }, 'acabamento-desktop', comSave(SAVE_3A))
-      const aba = async (id) => { await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }
+      const aba = async (id) => { if (id === 'haras') return abreHaras(pg); await pg.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-' + id) }   // o Haras é subtela do Rancho (A4)
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await checkOverflow(pg, 'acabamento-desktop estabulo')
         await abaAtual(pg, 'desktop', '.app-aba--ativa', 'esquerda')
         await temCores(pg, 'desktop', '.app-abas', ['--sombra', '--linha'])
@@ -12505,7 +12529,7 @@ try {
       // Review Focus 4: gaveta DEV aberta a 360x780 (?dev=1): sem rolagem lateral, nem na página nem dentro da gaveta
       const pg = await newPage(browser, { width: 360, height: 780 }, 'acabamento-dev', { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         await checkOverflow(pg, 'acabamento-dev gaveta')
         const g = await pg.evaluate(() => { const e = document.querySelector('.dev-gaveta'); return { sw: e.scrollWidth, cw: e.clientWidth } })
@@ -12545,7 +12569,7 @@ try {
       }
       const pg = await newPage(browser, { width: 360, height: 780 }, 'acabamento-forcado', { forcedColors: 'active', ...comSave(SAVE_3A) })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await confereForcado(pg, 'estabulo')
         await fichaDe(pg, 'm1')
         await pg.waitForSelector('#t-montaria')
@@ -12593,7 +12617,7 @@ try {
     const motivos = () => pg.evaluate(() => Array.from(document.querySelectorAll('#tela .motivo')).map((p) => ({ txt: p.textContent, papel: p.getAttribute('role') })))
     const abreFicha = async (uid, aba = 'status') => {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       await fichaDe(pg, uid)
       await pg.waitForSelector('#t-montaria')
       if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
@@ -12691,7 +12715,7 @@ try {
 
     try {
       await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       // A: sem páreo aberto. Ouro 200 (a vaga custa 300); Brasa nível 12 (28 pontos) com 24 gastos: o +1 cabe, o +5 não
       await montaSave(pg, (raw) => {
         raw.gold = 200; raw.stableSlots = 3; raw.nextUid = 3; raw.pending = null
@@ -12790,7 +12814,7 @@ try {
     {
       const pf = await newPage(browser, { width: 360, height: 780 }, label + '-forcado', { forcedColors: 'active', ...comSave(SAVE_3A) })
       try {
-        await pf.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pf)
         const pl = await pf.evaluate(() => {
           const e = document.querySelector('#tela .estb-cartao .badge-ativa')
           if (!e) return null
@@ -12876,13 +12900,13 @@ try {
       // spec de itens §8)
       const p3 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo3', comSaveResgatada(SAVE_3A))
       try {
-        await p3.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p3)
         await confereLista(p3, '3 cavalos', ESTB_ALTURA_360)
         // V5: tocar na 2ª linha leva aquele cavalo para a cena (sem sair do Estábulo); o nome dele no cartão de madeira
         // (Estábulo E1; na V5, o "Ver ficha") abre a ficha; "Voltar" devolve o foco ao nome (antes da V5 a linha abria a
         // ficha direto e o foco voltava para ela)
         await p3.locator('#tela .pasto-cavalo[data-id="m2"]').click()   // o m2 no pasto (a lista saiu; o resto da lista, Task 9)
-        await p3.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+        await esperaNoEstabulo(p3, '#tela canvas[data-vitrine][data-uid="m2"]')
         const naVit = await p3.evaluate(() => ({ tela: window.__galope.ui.screen, ativa: window.__galope.state.activeId }))
         if (naVit.tela !== 'estabulo' || naVit.ativa !== 'm1') problems.push(`${label}: a 2ª linha deu ${JSON.stringify(naVit)} (esperado o Estábulo, com a m1 ainda ativa)`)
         await p3.locator('#tela [data-vit-info] .estb-nome[data-acao="montaria"][data-id="m2"]').click()
@@ -12890,18 +12914,18 @@ try {
         const f = await p3.evaluate(() => ({ tela: window.__galope.ui.screen, uid: window.__galope.ui.montaria && window.__galope.ui.montaria.uid }))
         if (f.tela !== 'montaria' || f.uid !== 'm2') problems.push(`${label}: o nome no cartão, depois da 2ª linha, abriu ${JSON.stringify(f)} (esperado a ficha da m2)`)
         await p3.locator('[data-acao="montaria-voltar"]').click()
-        await p3.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p3)
         await focoNaLinha(p3, 'm2', '3 cavalos, Voltar da m2')
         // o voltar do aparelho (history.back, popstate) faz o mesmo: o foco na linha daquele cavalo
         await fichaDe(p3, 'm2')
         await p3.waitForSelector('#t-montaria')
         await p3.goBack()
-        await p3.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p3)
         await focoNaLinha(p3, 'm2', '3 cavalos, voltar do aparelho da m2')
         // trocar a ativa pela ficha e voltar: os mesmos 3 cavalos no pasto, com o m3 (o mostrado) na frente
         await ativaPelaFicha(p3, 'm3')
         await p3.locator('[data-acao="montaria-voltar"]').click()
-        await p3.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p3)
         await focoNaLinha(p3, 'm3', '3 cavalos, Voltar depois de ativar a m3')
         const ordem = (await linhasDe(p3)).uids
         if (ordem[0] !== 'm3' || JSON.stringify(ordem.slice().sort()) !== '["m1","m2","m3"]') problems.push(`${label}: depois de trocar a ativa, o pasto ficou com ${JSON.stringify(ordem)} (esperado m1, m2 e m3, com o m3 na frente)`)
@@ -12917,12 +12941,12 @@ try {
       // 6º no cartão recebe o foco e aparece ao voltar
       const p6 = await newPage(browser, { width: 360, height: 780 }, label + '-estabulo6', comSaveResgatada(SAVE_3B_6))
       try {
-        await p6.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p6)
         await confereLista(p6, '6 cavalos', ESTB_ALTURA_360)
         await fichaDe(p6, 'm6')
         await p6.waitForSelector('#t-montaria')
         await p6.locator('[data-acao="montaria-voltar"]').click()
-        await p6.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p6)
         await focoNaLinha(p6, 'm6', '6 cavalos, Voltar da m6')
       } catch (e) {
         problems.push(`${label}-estabulo6: ${e.message}`)
@@ -12934,12 +12958,12 @@ try {
       // SAVE_3A_LONGO (10 vagas, nome de 24 caracteres): sem rolagem lateral e nada saindo da linha
       const pl = await newPage(browser, { width: larg, height: alt }, `${label}-longo-${larg}`, comSave(SAVE_3A_LONGO))
       try {
-        await pl.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pl)
         await pl.evaluate((nome) => { const s = window.__galope.state; s.stableSlots = 10; s.mounts[0].name = nome }, NOME_LONGO)
         await pl.locator('[data-acao="aba"][data-id="correr"]').click()   // redesenha com o estado reposto
         await pl.waitForSelector('#t-correr')
         await pl.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pl.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pl)
         // com 10 cavalos o pasto mostra 8 (PASTO_MAX; os outros, pela ficha): 7 botões de cavalo
         if ((await pl.locator('#tela .pasto-cavalo').count()) !== 7) problems.push(`${label} longo ${larg}: o pasto com 10 cavalos não tem os 7 botões dos de trás`)
         await confereLista(pl, `longo ${larg}`, null)
@@ -12996,7 +13020,7 @@ try {
     // coluna de 360 px, onde o retrato ocupa a largura)
     const confereCabeca = async (p, tag, uid, estreita) => {
       await p.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await p.waitForSelector('#t-estabulo')
+      await vaiEstabulo(p)
       await fichaDe(p, uid)
       await p.waitForSelector('#t-montaria')
       const s = await p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
@@ -13077,7 +13101,7 @@ try {
       SAVE_PAIS.mounts[2].parents = { f: { uid: 'm9', name: 'Iara' }, m: { uid: 'm1', name: 'Brasa' } }
       const pf = await newPage(browser, { width: 360, height: 780 }, label + '-ficha', comSave(SAVE_PAIS))
       try {
-        await pf.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pf)
         const m1 = await confereCabeca(pf, 'ficha da ativa', 'm1', true)
         // a aba Skills da ativa continua presa em +4% sobre a main (ALTURA_ANTES_3A)
         await pf.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
@@ -13148,7 +13172,7 @@ try {
       // densidade fracionada (o tamanho do retrato sai do setupCanvas: 48·k/dpr) e o computador (coluna de 520 px)
       const pd = await newPage(browser, { width: larg, height: alt }, `${label}-ficha-${larg}-${dpr}`, { deviceScaleFactor: dpr, ...comSave(SAVE_3A) })
       try {
-        await pd.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pd)
         const m1 = await confereCabeca(pd, `ficha ${larg} dpr ${dpr}`, 'm1', larg < 600)
         if (m1) await confereAbaFicha(pd, `ficha ${larg} dpr ${dpr}`, m1, null)
       } catch (e) {
@@ -13247,7 +13271,7 @@ try {
       // SAVE_3A a 360x780, a ativa (m1): alturas, linhas, topo, barra presa e o fim da aba com a barra
       const ps = await newPage(browser, { width: 360, height: 780 }, label + '-status', comSave(SAVE_3A))
       try {
-        await ps.waitForSelector('#t-estabulo')
+        await vaiEstabulo(ps)
         await fichaDe(ps, 'm1')
         await ps.waitForSelector('#t-montaria')
         const m1 = await ps.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0])))
@@ -13306,7 +13330,7 @@ try {
       const motivosR = () => pr.evaluate(() => Array.from(document.querySelectorAll('#tela .motivo')).map((p) => ({ txt: p.textContent, papel: p.getAttribute('role'), linha: p.closest('.build-linha') ? p.closest('.build-linha').getAttribute('data-status') : null })))
       const centro = (sel) => pr.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } }, sel)
       try {
-        await pr.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pr)
         await fichaDe(pr, 'm1')
         await pr.waitForSelector('#t-montaria')
         const livres = await pr.evaluate(() => { const m = window.__galope.state.mounts[0]; return window.RaceSim.allocInfo(m).left })
@@ -13416,7 +13440,7 @@ try {
       // 1280x800: a barra presa fica na coluna, no fundo da janela, fora da barra lateral de abas
       const pk = await newPage(browser, { width: 1280, height: 800 }, label + '-status-1280', comSave(SAVE_3A))
       try {
-        await pk.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pk)
         await fichaDe(pk, 'm1')
         await pk.waitForSelector('#t-montaria')
         await confereLinhas(pk, '1280 SAVE_3A')
@@ -13441,7 +13465,7 @@ try {
       const pv = await newPage(browser, { width: 360, height: 780 }, label + '-status-dev', { pagina: 'jogo-dev.html',
         init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY_DEV)}, ${JSON.stringify(JSON.stringify(SAVE_3A))}) } } catch (e) {}` } })
       try {
-        await pv.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pv)
         await fichaDe(pv, 'm1')
         await pv.waitForSelector('#t-montaria')
         await pv.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
@@ -13466,7 +13490,7 @@ try {
       // SAVE_3A_LONGO a 360 (10 vagas, nome de 24 caracteres): as linhas, a barra presa e o fim sem rolagem lateral
       const pl = await newPage(browser, { width: 360, height: 780 }, label + '-status-longo', comSave(SAVE_3A_LONGO))
       try {
-        await pl.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pl)
         await pl.evaluate((nome) => { const s = window.__galope.state; s.stableSlots = 10; s.mounts[0].name = nome }, NOME_LONGO)
         await fichaDe(pl, 'm1')
         await pl.waitForSelector('#t-montaria')
@@ -13532,9 +13556,10 @@ try {
         init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('galope-elemental:v1', ${JSON.stringify(JSON.stringify(MIG_V5))}) } } catch (e) {}` }
       })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await pg.waitForSelector('#t-rancho, #t-estabulo')
         const av = await avisos(pg)
-        if (av.split(AVISO_V6).length - 1 !== 1) problems.push(`${label}: o aviso da migração apareceu ${av.split(AVISO_V6).length - 1} vez(es) no Estábulo: ${av}`)
+        if (av.split(AVISO_V6).length - 1 !== 1) problems.push(`${label}: o aviso da migração apareceu ${av.split(AVISO_V6).length - 1} vez(es) na chegada (Rancho): ${av}`)
+        await vaiEstabulo(pg)
         const s = await estado(pg), d = await disco(pg)
         for (const [onde, x] of [['memória', s], ['disco', d]]) {
           const erro = (t) => problems.push(`${label} (${onde}): ${t}`)
@@ -13585,7 +13610,7 @@ try {
         // recarregar duas vezes: o aviso não volta e a sala é exatamente a mesma
         for (let k = 1; k <= 2; k++) {
           await pg.reload({ waitUntil: 'domcontentloaded' })
-          await pg.waitForSelector('#t-estabulo')
+          await vaiEstabulo(pg)
           if ((await avisos(pg)).includes(AVISO_V6)) problems.push(`${label}: o aviso da migração voltou na recarga ${k}`)
           const salaK = await sala()
           for (const c of ['seed', 'counter', 'fee', 'training', 'track', 'blocks', 'weather', 'rivais', 'nomes', 'gold']) {
@@ -13630,7 +13655,7 @@ try {
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         let s = await estado(pg)
         if (s.v !== SAVE_V || s.redeas !== 0 || s.avisoV6 !== false || s.mounts[0].respecFree !== true || !igual(s.mounts[0].alloc, ZERO)) problems.push(`${label}: jogo novo ` + JSON.stringify({ v: s.v, redeas: s.redeas, avisoV6: s.avisoV6, m1: s.mounts[0] }))
         if ((await avisos(pg)).includes(AVISO_V6)) problems.push(`${label}: o jogo novo mostrou o aviso da migração`)
@@ -13669,7 +13694,7 @@ try {
         const mL = s.mounts[0]
         if (!igual(mL.alloc, S.validAlloc(mL, LIXO)) || custo(mL.alloc) > S.freePoints(mL) || mL.alloc.sorte !== 0) problems.push(`${label}: alloc acima do orçamento abriu como ${JSON.stringify(mL.alloc)} (validAlloc: ${JSON.stringify(S.validAlloc(mL, LIXO))}, ${S.freePoints(mL)} pontos)`)
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (!igual((await estado(pg)).mounts[0].alloc, mL.alloc)) problems.push(`${label}: recarregar o alloc cortado mudou o alloc`)
 
         // sem equipamento: 5 abas (a Loja de itens volta como 5ª, spec de itens §6), a Loja sem peças nem Pedras, sem Pedras
@@ -13689,7 +13714,7 @@ try {
         if (GEAR_ON ? nLojaPecas === 0 : nLojaPecas > 0) problems.push(GEAR_ON ? `${label}: a Loja sem as peças e as Pedras` : `${label}: a Loja mostra peças ou Pedras com o equipamento suspenso`)
         if ((await pg.locator('.app-topo .pedras').count()) !== (GEAR_ON ? 1 : 0)) problems.push(`${label}: saldo de Pedras no cabeçalho ` + (GEAR_ON ? 'ausente' : 'com o equipamento suspenso'))
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         if (await pg.locator('#tela .slots, #tela .set-badge').count()) problems.push(`${label}: resumo de peças no Estábulo`)
         s = await estado(pg)
         const m1 = s.mounts[0]
@@ -13754,7 +13779,7 @@ try {
         const potro = s.mounts[s.mounts.length - 1]
         if (s.mounts.length !== 2 || potro.respecFree !== true || !igual(potro.alloc, ZERO)) problems.push(`${label}: potro ` + JSON.stringify({ n: s.mounts.length, respecFree: potro.respecFree, alloc: potro.alloc }))
         await pg.reload({ waitUntil: 'domcontentloaded' })
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const potro2 = (await estado(pg)).mounts.find((m) => m.uid === potro.uid)
         if (!potro2 || potro2.respecFree !== true || !igual(potro2.alloc, ZERO)) problems.push(`${label}: potro depois de recarregar ` + JSON.stringify(potro2))
 
@@ -13771,7 +13796,7 @@ try {
         await pg.reload({ waitUntil: 'domcontentloaded' })
         await pg.waitForSelector('.inicial')
         await pg.getByRole('button', { name: 'Escolher Maré' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         s = await estado(pg)
         const d = await disco(pg)
         if (s.mounts[0].templateId !== 'mare' || !igual(s.joquei, JQ) || !igual(d.joquei, JQ)) problems.push(`${label}: Recomeçar perdeu o jóquei ` + JSON.stringify({ t: s.mounts[0].templateId, memoria: s.joquei, disco: d.joquei }))
@@ -13811,7 +13836,7 @@ try {
       }
       const abreStatus = async (uid) => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
       }
@@ -13831,7 +13856,7 @@ try {
         return estado(pg)
       }
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         await pg.locator('[data-acao="dev-niveis"]').click()
         if (!(await pg.locator('#dev-respecfree').isChecked())) problems.push(`${label}: a caixa da redistribuição grátis não mostra a da ativa (true)`)
@@ -13959,7 +13984,7 @@ try {
       }
       const abre = async (uid, aba = 'status') => {
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
@@ -13967,7 +13992,7 @@ try {
       const seloDe = (uid) => seloPasto(pg, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // m1: Brasa nível 30 (100 pontos) com 12 em Velocidade e 8 em Aceleração; m2: Maré nível 20 sem a redistribuição
         // grátis; m3: Lendário de Grama ★★★ nível 50 sem pontos
         await montaSave(pg, (raw) => {
@@ -14232,8 +14257,8 @@ try {
       const tag = `${larg}@${dens}`, t = `${label} ${tag}`
       const pg = await newPage(browser, { width: larg, height: alt }, `${label}-${tag}`, { ...comSave(SAVE_VIT), deviceScaleFactor: dens })
       try {
-        await pg.waitForSelector('#t-estabulo')
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await vaiEstabulo(pg)
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         const s0 = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
         const nomeDe = (uid) => s0.mounts.find((m) => m.uid === uid).name
         let v = await vit(pg)
@@ -14290,7 +14315,7 @@ try {
         })
         if (fx.uid !== 'm3' || fx.aba !== 'status') problems.push(`${t}: o nome do cartão abriu ${JSON.stringify({ uid: fx.uid, aba: fx.aba })} (esperado a ficha do m3 na sub-aba Status)`)
         for (const k of ORDEM_ST) if (String(parseInt(fx.vals[k], 10)) !== nums[k]) problems.push(`${t}: ${k} do m3: o cartão mostra ${nums[k]} e a ficha ${fx.vals[k]}`)
-        await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo'); await espera(pg, 'm3')
+        await pg.locator('[data-acao="montaria-voltar"]').click(); await vaiEstabulo(pg); await espera(pg, 'm3')
         v = await vit(pg)
         if (v.mostrado !== 'm3' || v.foco !== 'estb-nome:m3') problems.push(`${t}: ao voltar da ficha a cena mostra ${v.mostrado} com o foco em ${v.foco} (esperado o m3 e o nome dele no cartão)`)
         if (!(await focoAVista(pg))) problems.push(`${t}: ao voltar da ficha o nome com o foco ficou fora da vista`)
@@ -14309,7 +14334,7 @@ try {
         // 8. páreo aberto: "Tornar ativa" apagado com o motivo de sempre; o toque mostra a frase e não muda a ativa, nem forçado
         await abrirSala(pg)
         await pg.getByRole('button', { name: /^Voltar/ }).click(); await pg.waitForSelector('#t-correr')
-        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
         if (!(await pg.evaluate(() => !!window.__galope.state.pending))) problems.push(`${t}: a sala não ficou aberta para o teste da recusa`)
         await pg.locator('#tela .pasto-cavalo[data-id="m1"]').click(); await espera(pg, 'm1')
         v = await vit(pg)
@@ -14331,7 +14356,7 @@ try {
             st.stableSlots = 8; st.mounts[0].name = nome
           }, NOME_LONGO)
           await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
-          await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
           const n8 = await pg.evaluate(() => document.querySelectorAll('#tela .pasto-cavalo').length)
           if (n8 !== 7) problems.push(`${t} 8 cavalos: ${n8} botões de cavalo (esperado 7)`)
           await pg.locator('#tela .pasto-cavalo[data-id="m5"]').click(); await espera(pg, 'm5')
@@ -14350,7 +14375,7 @@ try {
       // 4 (movimento reduzido): o cavalo troca sem transição
       const pr = await newPage(browser, { width: larg, height: alt }, `${label}-${tag}-reduzido`, { ...comSave(SAVE_VIT), deviceScaleFactor: dens, reducedMotion: 'reduce' })
       try {
-        await pr.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pr, '#tela canvas[data-vitrine][data-uid]')
         await pr.locator('#tela .pasto-cavalo[data-id="m3"]').click(); await espera(pr, 'm3')
         const v = await vit(pr)
         const anim = await pr.evaluate(() => ['.vit-cena', '.estb-cartao'].map((s) => getComputedStyle(document.querySelector('#tela ' + s)).animationName))
@@ -14366,7 +14391,7 @@ try {
       const pn = await newPage(browser, { width: larg, height: alt }, `${label}-${tag}-novo`, { deviceScaleFactor: dens })
       try {
         await pn.getByRole('button', { name: 'Escolher Maré' }).click()
-        await pn.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pn, '#tela canvas[data-vitrine][data-uid]')
         const v = await vit(pn)
         if (v.nBotoes !== 0 || (await pn.locator('#tela .pasto-cavalos').count()) !== 0 || v.nAtivar !== 0 || (await pn.locator('#tela .estb-ativar').count()) !== 0) problems.push(`${label} ${tag} jogador novo: ${v.nBotoes} botão(ões) de cavalo e ${v.nAtivar} "Tornar ativa" (esperado nenhum)`)
         if (v.selos !== 1 || v.h1 !== 'Meu Estábulo' || v.vagas !== '1/2') problems.push(`${label} ${tag} jogador novo: ${JSON.stringify({ selos: v.selos, h1: v.h1, vagas: v.vagas })} (esperado a plaquinha "1/2")`)
@@ -14383,14 +14408,14 @@ try {
     {
       const pc = await newPage(browser, { width: 390, height: 844 }, label + '-revisao', comSave(SAVE_VIT))
       try {
-        await pc.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pc, '#tela canvas[data-vitrine][data-uid]')
         // liberado pela ficha: a cena volta para a ativa e sobra um botão a menos
         await pc.locator('#tela .pasto-cavalo[data-id="m4"]').click(); await espera(pc, 'm4')
         await pc.locator('#tela [data-vit-info] .estb-nome').click(); await pc.waitForSelector('#t-montaria')
         await pc.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
         await pc.locator('.montaria-ficha [data-acao="liberar"]').click()
         await pc.locator('.montaria-ficha [data-acao="liberar-sim"]').click()
-        await pc.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pc)
         let v = await vit(pc)
         if (v.n !== 3 || v.mostrado !== 'm1' || v.uiVit !== null || v.nBotoes !== 2) problems.push(`${label}: depois de liberar o m4 (o mostrado): ${JSON.stringify({ n: v.n, mostrado: v.mostrado, uiVit: v.uiVit, botoes: v.nBotoes })} (esperado a ativa m1 e 2 botões de cavalo)`)
         // o save trocado por outro (outra aba gravou): a cena volta para a ativa
@@ -14398,7 +14423,7 @@ try {
         await pc.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.rev += 10; x.gold += 1; const raw = JSON.stringify(x); localStorage.setItem(k, raw); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: raw })) }, SAVE_KEY_VIT)
         await pc.waitForFunction(() => /atualizado em outra aba/.test((document.querySelector('#tela .aviso') || {}).textContent || ''), null, { timeout: 3000 })
         if (!(await pc.locator('#t-estabulo').count())) await pc.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await pc.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pc, '#tela canvas[data-vitrine][data-uid]')
         v = await vit(pc)
         if (v.uiVit !== null || v.mostrado !== 'm1' || v.ativo !== 'm1') problems.push(`${label}: depois de o save ser trocado (outra aba) a cena mostra ${v.mostrado} (ui.vit ${v.uiVit}, ativa ${v.ativo}; esperado a ativa m1 e nada escolhido)`)
       } catch (e) {
@@ -14409,7 +14434,7 @@ try {
       // janela baixa (780 × 360, deitado): tocar no cavalo do pasto deixa o foco no mesmo botão (agora do m1), à vista
       const pb = await newPage(browser, { width: 780, height: 360 }, label + '-baixa', comSave(SAVE_VIT))
       try {
-        await pb.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pb, '#tela canvas[data-vitrine][data-uid]')
         await pb.locator('#tela .pasto-cavalo[data-id="m4"]').click(); await espera(pb, 'm4')
         const v = await vit(pb)
         if (v.foco !== 'pasto-cavalo:m1' || !(await focoAVista(pb))) problems.push(`${label} 780×360: depois de tocar no m4 o foco ficou em ${v.foco} (esperado o mesmo botão, agora do m1, à vista)`)
@@ -14445,7 +14470,7 @@ try {
       const fmtBR = (n) => n.toLocaleString('pt-BR')
       const pg = await newPage(browser, { width: 360, height: 780 }, `${label}-vaga`, { ...comSave(SAVE_VAGA), deviceScaleFactor: 3 })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         const P0 = preco(4)
         let v = await placa(pg)
         // 1. a placa com o preço de verdade e a contagem; sem a lista
@@ -14486,7 +14511,7 @@ try {
         const raw = JSON.parse(JSON.stringify(SAVE_VAGA)); mexe(raw)
         const pr = await newPage(browser, { width: 360, height: 780 }, `${label}-vaga-${nome}`, comSave(raw))
         try {
-          await pr.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pr, '#tela canvas[data-vitrine][data-uid]')
           let v = await placa(pr)
           const ouro0 = v.gold
           if (!v.indisp || !re.test(v.motivoB || '')) problems.push(`${tv} ${nome}: a placa ${JSON.stringify({ indisp: v.indisp, motivo: v.motivoB })}`)
@@ -14506,7 +14531,7 @@ try {
         raw.nextUid = 6
         const pc = await newPage(browser, { width: 360, height: 780 }, `${label}-vaga-cheio`, comSave(raw))
         try {
-          await pc.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pc, '#tela canvas[data-vitrine][data-uid]')
           const v = await placa(pc)
           if (v.vis !== null || v.plaquinhaVis !== '5/5' || !/5 de 5 vagas ocupadas/.test(v.plaquinha || '')) problems.push(`${tv} 7b: com 5/5 ${JSON.stringify({ placa: v.vis, plaquinha: v.plaquinha })} (esperado só "5/5")`)
         } catch (e) {
@@ -14520,7 +14545,7 @@ try {
       {
         const pp = await newPage(browser, { width: 360, height: 780 }, `${label}-vaga-preco`, comSave(Object.assign({}, SAVE_VAGA, { gold: 60000, stableSlots: 3 })))
         try {
-          await pp.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pp, '#tela canvas[data-vitrine][data-uid]')
           await pp.locator('#tela .estb-vaga').click()
           await pp.evaluate(() => { window.__galope.state.stableSlots += 1 })
           await pp.locator('#estb-vaga-painel [data-acao="expandir"]').click()
@@ -14544,7 +14569,7 @@ try {
         raw.mounts[1].level = 12; raw.mounts[1].alloc = { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 }
         const pm = await newPage(browser, { width: 360, height: 780 }, `${label}-marcas`, { ...comSave(raw), deviceScaleFactor: 3, reducedMotion: 'reduce' })
         try {
-          await pm.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pm, '#tela canvas[data-vitrine][data-uid]')
           await pm.locator('#tela .pasto-cavalo[data-id="m2"]').click(); await espera(pm, 'm2'); await vitAssenta(pm)
           const r = await pm.evaluate(() => {
             const g = window.__galope, cv = document.querySelector('#tela canvas[data-vitrine]'), P = JSON.parse(cv.getAttribute('data-pasto'))
@@ -14618,7 +14643,7 @@ try {
         const t = `${label} pasto ${larg}x${alt}@${dens} n${n}`, save = saveCopias(n)
         const pg = await newPage(browser, { width: larg, height: alt }, `${label}-pasto-${larg}-${dens}-${n}`, { ...comSave(save), deviceScaleFactor: dens })
         try {
-          await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+          await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
           let v = await pastoDe(pg)
           const P = v.pasto, uids = save.mounts.map((m) => m.uid)
           // 1. n lugares e n − 1 botões; nada das miniaturas
@@ -14686,7 +14711,7 @@ try {
           // 5. ir para Correr e voltar: os lugares iniciais de novo (a ordem de state.mounts, com o mostrado na frente)
           const mostrado = (await pastoDe(pg)).uid
           await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
-          await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+          await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
           v = await pastoDe(pg)
           const ini = [mostrado].concat(uids.filter((u) => u !== mostrado))
           if (JSON.stringify(v.pasto.uids) !== JSON.stringify(ini)) problems.push(`${t} 5: ao voltar para a aba os lugares são ${JSON.stringify(v.pasto.uids)} (esperado os iniciais ${JSON.stringify(ini)})`)
@@ -14701,7 +14726,7 @@ try {
       const t = `${label} pasto revisão`
       const pg = await newPage(browser, { width: 360, height: 780 }, `${label}-pasto-revisao`, { ...comSave(saveCopias(5)), deviceScaleFactor: 3 })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         // 9. um 6º cavalo chega com a página em Correr: o aquecimento assa o pasto cheio; a volta não assa nada novo
         await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
         await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 15000 })
@@ -14718,7 +14743,7 @@ try {
           P.assa = function () { const t0 = performance.now(), r = orig.apply(this, arguments); if (performance.now() - t0 > 5) window.__assaFalta++; return r }
           window.__assaOrig = orig
         })
-        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         let v = await pastoDe(pg)
         const falta = await pg.evaluate(() => { window.Pasto.assa = window.__assaOrig; return window.__assaFalta })
         const nf = v.pasto.lugares.filter((l) => l.plano === 'fundo').length
@@ -14735,7 +14760,7 @@ try {
         v = await pastoDe(pg)
         const saiu = v.uid
         await pg.evaluate((u) => { const st = window.__galope.state; st.mounts = st.mounts.filter((m) => m.uid !== u) }, saiu)
-        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         v = await pastoDe(pg)
         if (v.uid !== 'm1' || v.pasto.uids.includes(saiu) || v.pasto.uids.length !== v.mounts.length || new Set(v.pasto.uids).size !== v.mounts.length) problems.push(`${t} 10: depois de ${saiu} sair a cena tem ${JSON.stringify(v.pasto.uids)} (frente ${v.uid}; esperado a ativa m1 e só os cavalos que ficaram)`)
         // 11. a caixa e a cabeça do Pasto contra o horseBox e o focinho de todo modelo e porte
@@ -14759,7 +14784,7 @@ try {
         if (JSON.stringify(v.pasto.mural) !== JSON.stringify(mural)) problems.push(`${t} G3: o mural do celeiro ${JSON.stringify(v.pasto.mural)} (esperado as insígnias ${JSON.stringify(mural)})`)
         await pg.evaluate(() => { const st = window.__galope.state, GD = window.GameData, id = GD.GYM_ORDER[0]; st.ginasios[id].etapa = GD.GYMS[id].etapas.length })
         await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
-        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         v = await pastoDe(pg)
         if (!(v.pasto.mural && v.pasto.mural[0] === true)) problems.push(`${t} G3: com a 1ª insígnia ganha o mural do celeiro é ${JSON.stringify(v.pasto.mural)}`)
       } catch (e) {
@@ -14768,7 +14793,7 @@ try {
       // 12. movimento reduzido: a troca sem a classe de entrada e sem deslize; dois quadros com 1 s entre eles iguais
       const pr = await newPage(browser, { width: 360, height: 780 }, `${label}-pasto-reduzido`, { ...comSave(saveCopias(5)), deviceScaleFactor: 3, reducedMotion: 'reduce' })
       try {
-        await pr.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pr, '#tela canvas[data-vitrine][data-pasto]')
         await pr.locator('#tela .pasto-cavalo[data-lugar="1"]').click()
         await pr.waitForFunction(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid') === 'm2', null, { timeout: 3000 })
         const v = await pastoDe(pr)
@@ -14927,7 +14952,7 @@ try {
     const vaiAba = async (p, aba, h1) => { await p.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await p.waitForSelector('#' + h1) }
     const pg = await newPage(browser, { width: 360, height: 780 }, label, { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
     try {
-      await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+      await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
       let a = await acoes(pg)
       // 0. felicidade (spec 2026-12-09; rostinho + barrinha, pedido do Vinicius em 2026-12-10): um botão só na linha do
       // nível, 44 × 44 ou mais, com a faixa do save em data-fel, o rostinho da faixa (desenhado por código, sem o coração),
@@ -15021,13 +15046,13 @@ try {
       await pg.locator('#tela [data-acao="estb-pontos"]').click(); await pg.waitForSelector('#t-montaria')
       let e = await estado(pg)
       if (!e.montaria || e.montaria.uid !== 'm2' || e.montaria.aba !== 'status' || JSON.stringify(e.subaba) !== '["Status"]') problems.push(`${t}: Pontos com o m2 na cena abriu ${JSON.stringify({ montaria: e.montaria, subaba: e.subaba })} (esperado a ficha do m2 na sub-aba Status)`)
-      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await vaiEstabulo(pg)
       // 5. com o m2 ainda na cena, Equipar abre a ficha do m2 na sub-aba "Peças"
       if ((await acoes(pg)).uid !== 'm2') problems.push(`${t}: ao voltar da ficha a cena não mostra mais o m2`)
       await pg.locator('#tela [data-acao="estb-equipar"]').click(); await pg.waitForSelector('#t-montaria')
       e = await estado(pg)
       if (!e.montaria || e.montaria.uid !== 'm2' || e.montaria.aba !== 'equip' || JSON.stringify(e.subaba) !== '["Peças"]') problems.push(`${t}: Equipar com o m2 na cena abriu ${JSON.stringify({ montaria: e.montaria, subaba: e.subaba })} (esperado a ficha do m2 na sub-aba "Peças")`)
-      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await vaiEstabulo(pg)
       // 6. Cruzar abre o Haras com o cavalo mostrado (m2, a ativa é o m1) como "Sua montaria", quando o Haras o aceita;
       // Treinar abre o treino com a aba Estábulo marcada, e o Voltar devolve o Estábulo com o foco no Treinar
       const harasSel = (p) => p.evaluate(() => ({ mine: window.__galope.ui.haras && window.__galope.ui.haras.mine,
@@ -15050,7 +15075,7 @@ try {
       await pg.locator('#tela [data-acao="estb-treinar"]').click(); await pg.waitForSelector('#t-afk')
       e = await estado(pg)
       if (e.tela !== 'afk' || e.aba !== 'estabulo' || e.tab !== 'estabulo') problems.push(`${t}: Treinar abriu ${e.tela} com a aba ${e.aba} marcada (ui.tab ${e.tab}; esperado o treino com a aba Estábulo)`)
-      await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+      await pg.locator('[data-acao="afk-voltar"]').click(); await vaiEstabulo(pg)
       e = await estado(pg)
       if (e.foco !== 'estb-treinar') problems.push(`${t}: ao voltar do treino o foco ficou em ${e.foco} (esperado o [data-acao="estb-treinar"])`)
       // 7. Preparar: a aba Correr, sem sala montada nem páreo aberto
@@ -15117,7 +15142,7 @@ try {
     const pA = await newPage(browser, { width: 360, height: 780 }, label + ' mochila', { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
     const pB = await newPage(browser, { width: 360, height: 780 }, label + ' alimentar', { ...comSave(SAVE_ACOES), deviceScaleFactor: 2 })
     try {
-      await pA.waitForSelector('#t-estabulo'); await pB.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+      await vaiEstabulo(pA); await esperaNoEstabulo(pB, '#tela canvas[data-vitrine][data-uid]')
       const b0 = await est6(pB)
       const m1xp = b0.mounts.find((m) => m.uid === 'm1')
       if (!b0.alim || b0.alim.estado !== '4 comidas' || b0.alim.exp !== 'false' || b0.alim.dis !== null || b0.painel) problems.push(`${t6}: Alimentar fechado com 4 comidas: ${JSON.stringify({ alim: b0.alim, painel: b0.painel })} (esperado o estado "4 comidas", aria-expanded="false" e nenhum painel)`)
@@ -15453,7 +15478,7 @@ try {
       }) }
     })
     const vaiAba = async (p, aba, h1) => { await p.locator(`[data-acao="aba"][data-id="${aba}"]`).click(); await p.waitForSelector('#' + h1) }
-    const reabre = async (p) => { await vaiAba(p, 'correr', 't-correr'); await vaiAba(p, 'estabulo', 't-estabulo'); await p.waitForSelector('#tela canvas[data-vitrine][data-uid]') }
+    const reabre = async (p) => { await vaiAba(p, 'correr', 't-correr'); await vaiAba(p, 'estabulo', 't-estabulo'); await esperaNoEstabulo(p, '#tela canvas[data-vitrine][data-uid]') }
     const foto = (p, nome) => (process.env.SHOTS_DIR ? p.screenshot({ path: join(SHOTS, nome) }) : null)   // só na pasta temporária
     // o recuo de baixo do painel da cena (10) + o espaço entre os blocos da tela (16) + folga de arredondamento
     const ESPACO_DEPOIS_VERDE = 32
@@ -15489,7 +15514,7 @@ try {
         const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: d, ...(caso === 'novo' ? {} : comSave(caso === 'm2' ? SAVE_METAS : saveN(nCav))) })
         try {
           if (caso === 'novo') { await pg.waitForSelector('.inicial'); await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
-          await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
           if (caso === 'm2') await mostraM2(pg)
           await pg.evaluate(() => window.scrollTo(0, 0))
           // 1. palavras
@@ -15564,7 +15589,7 @@ try {
       const t = `${label} 360x640@2 8 cavalos`
       const pg = await newPage(browser, { width: 360, height: 640 }, t, { deviceScaleFactor: 2, ...comSave(saveN(8)) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         const P = await pg.evaluate(() => JSON.parse(document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-pasto')))
         const nome = `${P.W === 240 && P.H === 240 && P.k === 3 ? '360x640@2' : P.W + 'x' + P.H + ' k' + P.k} n8`
         const pr = problemasDosLugares(P, { W: P.W, H: P.H, k: P.k, n: 8 }, PASTO)
@@ -15586,7 +15611,7 @@ try {
       const t = `${label} 360x780@3 custo ${n} cavalos`
       const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 3, vivo: true, ...comSave(saveN(n)) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         await pg.waitForTimeout(2500)
         const m = (await pg.evaluate(() => window.__galope.ambienteMs())).estabulo
         notes[t] = m
@@ -15604,7 +15629,7 @@ try {
     {
       const pg = await newPage(browser, { width: 360, height: 780 }, `${label} contraste`, { deviceScaleFactor: 2, ...comSave(SAVE_METAS) })
       try {
-        await pg.waitForSelector('#tela .estb-cartao')
+        await esperaNoEstabulo(pg, '#tela .estb-cartao')
         await pg.evaluate(() => { const s = document.createElement('span'); s.className = 'teste-contraste'; s.textContent = 'xx'; s.style.color = getComputedStyle(document.documentElement).getPropertyValue('--madeira-luz'); document.querySelector('#tela .estb-cartao').appendChild(s) })
         const c = await contraste(pg, ['.teste-contraste'])
         if (c.length !== 1 || !(c[0].razao > 1 && c[0].razao < 4.5)) problems.push(`${label}: a conta do contraste não acusou um texto fraco: ${JSON.stringify(c)}`)
@@ -15628,7 +15653,7 @@ try {
       const t = `${label} ${w}x${h}@1`
       const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: 1, ...comSave(SAVE_METAS) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         await mostraM2(pg)
         await pg.evaluate(() => window.scrollTo(0, 0))
         const r = await lePC(pg), a = await tela1(pg)
@@ -15666,7 +15691,7 @@ try {
           await pg.setViewportSize({ width: w, height: h })
           await pg.waitForTimeout(300)
           await vaiAba(pg, 'estabulo', 't-estabulo')
-          await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+          await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
           const r3 = await lePC(pg)
           notes[t].depoisDaCorrer = r3.arte
           if (r3.arte !== r.arte || r3.cena.b > h + 0.5) problems.push(`${t}: a janela voltou a ${h} px de altura com a aba Correr na tela e, de volta ao Estábulo, a cena saiu ${r3.arte} até ${r3.cena.b} px (esperado ${r.arte})`)
@@ -15688,7 +15713,7 @@ try {
       const t = `${label} 1280x800@1 toque`
       const pg = await newPage(browser, { width: 1280, height: 800 }, t, { deviceScaleFactor: 1, hasTouch: true, isMobile: true, ...comSave(SAVE_METAS) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         const r0 = await pg.evaluate(() => { const cv = document.querySelector('#tela canvas.vit-cena'); cv.__marca = 1; return { arte: cv.getAttribute('data-arte'), w: innerWidth, mouse: matchMedia('(hover: hover) and (pointer: fine)').matches } })
         if (r0.mouse || r0.w < 900) problems.push(`${t}: a emulação não deu um aparelho de toque de 900 px ou mais (${JSON.stringify(r0)})`)
         await pg.setViewportSize({ width: 1280, height: 700 })
@@ -15713,7 +15738,7 @@ try {
       const t = `${label} ${w}x${h}@${d} comida${n4 === 4 ? ' (4)' : ''}`
       const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, ...comSave(Object.assign({}, SAVE_METAS, { mochila: mo })) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         await pg.locator('#tela [data-acao="estb-alimentar"]').click()
         await pg.waitForSelector('#tela [data-estb-comida] .estb-comida-item')
         const itens = await pg.evaluate(() => [...document.querySelectorAll('#tela [data-estb-comida] .estb-comida-item')].map((b) => {
@@ -15742,7 +15767,7 @@ try {
       const t = `${label} 360x640@2`
       const pg = await newPage(browser, { width: 360, height: 640 }, t, { deviceScaleFactor: 2, ...comSave(SAVE_METAS) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
         await mostraM2(pg)
         const a = await tela1(pg)
         const q = await pg.evaluate(() => {
@@ -15765,8 +15790,9 @@ try {
         await pg.context().close()
       }
     }
-    // 8. o aviso na 1ª tela (o Estábulo é a tela em que o jogo abre: o aviso da migração, o do páreo que largou com o jogo
-    // fechado, o da outra aba): com o aviso da migração na abertura, ele fica inteiro na 1ª tela, sem rolar (entre a cena e
+    // 8. o aviso na 1ª tela. Desde o Rancho A4 o jogo abre no Rancho: o aviso da migração aparece lá, uma vez (o
+    // rancho-chegadas confere o lugar dele); no Estábulo, um aviso (o da recusa de uma ação, posto aqui pelo gancho
+    // __galope.aviso com o texto da migração) fica inteiro na 1ª tela, sem rolar (entre a cena e
     // o cartão; no PC com a coluna, em cima dela, antes do cartão), acima da barra de abas no celular e dentro da janela no
     // PC; a cena tem o mesmo tamanho sem ele (data-arte: o aviso fica fora da conta do baiaAltura, como o painel da comida);
     // trocar o cavalo da cena (vitMostra, que refaz só o [data-vit-info]) não o tira nem o repete; o desenho seguinte da
@@ -15783,6 +15809,10 @@ try {
       const t = `${label} ${w}x${h}@${d} aviso`
       const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, ...comSave(Object.assign({}, SAVE_METAS, { avisoV6: true })) })
       try {
+        const chegada = await avisoDaChegada(pg)
+        if (chegada.split(AVISO_MIGRACAO).length !== 2) problems.push(`${t}: na chegada ao Rancho, "${chegada}" (esperado o aviso da migração, uma vez)`)
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
+        await pg.evaluate((txt) => window.__galope.aviso(txt), AVISO_MIGRACAO)
         await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
         await pg.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))
         const a = await leAviso(pg)
@@ -15829,7 +15859,7 @@ try {
       const pg = await newPage(browser, { width: w, height: h }, `${label} ${tam}`, { deviceScaleFactor: d, hasTouch: true })
       try {
         await pg.getByRole('button', { name: 'Escolher Maré' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const m = await pg.evaluate(() => {
           const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px'))
           const barra = document.querySelector('.app-abas').getBoundingClientRect()
@@ -15854,7 +15884,7 @@ try {
     const pg = await newPage(browser, { width: 390, height: 844 }, `${label} mouse`)
     try {
       await pg.getByRole('button', { name: 'Escolher Maré' }).click()
-      await pg.waitForSelector('#t-estabulo')
+      await vaiEstabulo(pg)
       const fundo = (id) => pg.locator(`.app-aba[data-id="${id}"]`).evaluate((a) => getComputedStyle(a).backgroundColor)
       const antes = await fundo('correr'), antesAtiva = await fundo('estabulo')
       await pg.locator('.app-aba[data-id="correr"]').hover()
@@ -15961,12 +15991,12 @@ try {
         espera(t, 'o save depois de cruzar tem', e, e.n === 4)
         // 5. o Cruzar do Estábulo: a aba Estábulo marcada e o cavalo mostrado em "Sua montaria"; o Voltar cai no Estábulo
         // com o foco no Cruzar
-        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
         const mostrado = await pg.evaluate(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid'))
         await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
         e = await estado(pg)
         espera(t, `o Cruzar do Estábulo (com ${mostrado} na cena) abriu`, e, e.aba === 'estabulo' && e.haras && e.haras.mine === mostrado)
-        await pg.locator('#tela [data-acao="haras-voltar"]').click(); await pg.waitForSelector('#t-estabulo')
+        await pg.locator('#tela [data-acao="haras-voltar"]').click(); await vaiEstabulo(pg)
         e = await estado(pg)
         espera(t, 'o Voltar do Haras aberto pelo Cruzar caiu em', e, e.tela === 'estabulo' && e.foco === 'estb-cruzar')
         // 9. o Haras é subtela: a ação 'aba' com data-id="haras" não leva a lugar nenhum
@@ -15980,6 +16010,157 @@ try {
         problems.push(`${t}: ${err.message}`)
       } finally {
         await pg.context().close()
+      }
+    }
+  }
+
+  // ---------------- Rancho A4: as chegadas (plano 2026-12-20-rancho-a4, Tarefa 4) ----------------
+  // A tabela de chegadas, linha a linha e sem o vaiEstabulo: por onde se entra no jogo e onde se cai. Abrir no Rancho não
+  // calcula corrida nem regrava o save; o jogo de produção também abre no Rancho.
+  if (quer('rancho-chegadas')) {
+    const label = 'rancho-chegadas'
+    const VP = { width: 360, height: 780 }
+    const ondeEsta = (p) => p.evaluate(() => {
+      const g = window.__galope, a = document.querySelector('.app-abas [aria-current="page"]')
+      return { tela: g.ui.screen, tab: g.ui.tab, aba: a && a.getAttribute('data-id') }
+    })
+    // espera o título h1 e confere a tela e a aba marcada (aba null: a tela não tem barra de abas marcada)
+    const cai = async (p, tag, h1, tela, aba) => {
+      try { await p.waitForSelector('#' + h1, { timeout: 8000 }) } catch (e) { problems.push(`${label}: ${tag}: não chegou em #${h1}`); return false }
+      const e = await ondeEsta(p)
+      if (e.tela !== tela || (aba !== undefined && e.aba !== aba)) problems.push(`${label}: ${tag}: caiu em ${JSON.stringify(e)} (esperado tela ${tela}, aba ${aba})`)
+      return true
+    }
+    const avisoNoRancho = (p) => p.evaluate(() => [...document.querySelectorAll('#tela .rancho-aviso .aviso')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' '))
+    const disco = (p, k) => p.evaluate((c) => localStorage.getItem(c), k || 'galope-elemental:v1')
+    // 1, 10. abrir com save: o Rancho, sem corrida calculada e sem regravar o save; e as voltas (8, 9) e os recuos (5, 7)
+    {
+      const pg = await newPage(browser, VP, label + '-abre', comSave(SAVE_3A))
+      try {
+        await cai(pg, 'abrir o jogo com save', 't-rancho', 'rancho', 'rancho')
+        // a 1ª carga pode migrar o save (v6 -> atual); a 2ª abre o save que o jogo gravou e não grava nada
+        const d0 = await disco(pg)
+        await pg.reload({ waitUntil: 'domcontentloaded' })
+        await cai(pg, 'abrir o jogo de novo', 't-rancho', 'rancho', 'rancho')
+        const r = await pg.evaluate(() => ({ result: window.__galope.ui.result, lobby: window.__galope.ui.lobby }))
+        if (r.result !== null || r.lobby !== null) problems.push(`${label}: abrir no Rancho calculou corrida (result ${r.result !== null}, lobby ${r.lobby !== null})`)
+        if ((await disco(pg)) !== d0) problems.push(`${label}: abrir no Rancho regravou o save`)
+        // 9. Voltar do Perfil aberto no Rancho: o Rancho
+        await pg.locator('[data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil')
+        await pg.locator('[data-acao="perfil-voltar"]').click()
+        await cai(pg, 'Voltar do Perfil aberto no Rancho', 't-rancho', 'rancho', 'rancho')
+        // 8. Voltar do Perfil e da ficha abertos no Estábulo: o Estábulo (não muda)
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
+        await pg.locator('[data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil')
+        await pg.locator('[data-acao="perfil-voltar"]').click()
+        await cai(pg, 'Voltar do Perfil aberto no Estábulo', 't-estabulo', 'estabulo', 'estabulo')
+        await fichaDe(pg, 'm1')
+        await pg.locator('[data-acao="montaria-voltar"]').click()
+        await cai(pg, 'Voltar da ficha aberta no Estábulo', 't-estabulo', 'estabulo', 'estabulo')
+        // 7. o recuo do go() sem cartão de duelo (nem resumo): o Rancho
+        await pg.evaluate(() => { window.__galope.ui.gym = null; window.__galope.go('entreduelos') })
+        await cai(pg, 'recuo do go() sem cartão de duelo', 't-rancho', 'rancho', 'rancho')
+        await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+        await pg.evaluate(() => { window.__galope.ui.gym = null; window.__galope.go('desafio') })
+        await cai(pg, 'recuo do go() sem tela de desafio', 't-rancho', 'rancho', 'rancho')
+        // 5. o save adotado de outra aba numa tela sem tratamento próprio (a Loja): o Rancho, com o aviso por cima da cena
+        await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+        await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.rev += 10; x.gold += 1; const raw = JSON.stringify(x); localStorage.setItem(k, raw); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: raw })) }, 'galope-elemental:v1')
+        await cai(pg, 'save adotado de outra aba', 't-rancho', 'rancho', 'rancho')
+        if (!/atualizado em outra aba/.test(await avisoNoRancho(pg))) problems.push(`${label}: o save adotado não deixou o aviso no Rancho ("${await avisoNoRancho(pg)}")`)
+        await checkOverflow(pg, label + ' aviso no Rancho')
+      } catch (err) {
+        problems.push(`${label}-abre: ${err.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 2, 3. escolher o cavalo inicial; importar um código de progresso (na escolha do inicial)
+    {
+      const pg = await newPage(browser, VP, label + '-inicial')
+      let codigo = null
+      try {
+        await pg.waitForSelector('.inicial')
+        codigo = await pg.evaluate((s) => window.Save.codigo(s), SAVE_3A)
+        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await cai(pg, 'escolher o cavalo inicial', 't-rancho', 'rancho', 'rancho')
+      } catch (err) {
+        problems.push(`${label}-inicial: ${err.message}`)
+      } finally {
+        await pg.context().close()
+      }
+      const pb = await newPage(browser, VP, label + '-importa')
+      try {
+        await pb.getByRole('button', { name: 'Tenho um código de progresso' }).click()
+        await pb.getByRole('textbox', { name: 'Cole o código do progresso' }).fill(codigo)
+        await pb.getByRole('button', { name: 'Conferir' }).click()
+        await pb.getByRole('button', { name: 'Restaurar', exact: true }).click()
+        await cai(pb, 'importar um código de progresso', 't-rancho', 'rancho', 'rancho')
+        if (!/Progresso restaurado\./.test(await avisoNoRancho(pb))) problems.push(`${label}: sem o aviso "Progresso restaurado." no Rancho ("${await avisoNoRancho(pb)}")`)
+      } catch (err) {
+        problems.push(`${label}-importa: ${err.message}`)
+      } finally {
+        await pb.context().close()
+      }
+    }
+    // 4. abrir com o resumo do treino ("Enquanto você estava fora"): o treino, como hoje; o Voltar cai na Expedição
+    {
+      const pg = await afkAbrePerfil(label + '-treino')
+      try {
+        await afkVaiTrilha(pg, 'grama')
+        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+        await afkEsperaMedida(pg, 0)
+        await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.devMin = (x.devMin || 0) + 120; x.rev += 1; localStorage.setItem(k, JSON.stringify(x)) }, AFK_DEVK)
+        await pg.reload({ waitUntil: 'domcontentloaded' })
+        await cai(pg, 'abrir com o resumo do treino', 't-afk-fora', 'afk', 'expedicao')
+        await pg.locator('[data-acao="afk-resumo-ok"]').click()
+        await pg.locator('[data-acao="afk-voltar"]').click()
+        await cai(pg, 'Voltar do treino aberto pelo resumo', 't-expedicao', 'expedicao', 'expedicao')
+      } catch (err) {
+        problems.push(`${label}-treino: ${err.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // 6. DEV: zerar o perfil; sair da corrida solo
+    {
+      const dv = await newPage(browser, VP, label + '-dev', { pagina: 'jogo-dev.html' })
+      try {
+        await dv.waitForSelector('#t-rancho, #t-estabulo')
+        await devAbrir(dv)
+        await dv.locator('[data-acao="dev-zerar"]').click()
+        await dv.locator('[data-acao="dev-zerar-sim"]').click()
+        await cai(dv, 'DEV: zerar o perfil', 't-rancho', 'rancho', 'rancho')
+        if (!/Perfil de teste zerado/.test(await avisoNoRancho(dv))) problems.push(`${label}: sem o aviso de perfil zerado no Rancho ("${await avisoNoRancho(dv)}")`)
+      } catch (err) {
+        problems.push(`${label}-dev: ${err.message}`)
+      } finally {
+        await dv.context().close()
+      }
+      const so = await newPage(browser, VP, label + '-solo', { pagina: 'jogo-dev.html', query: '?solo=1' })
+      try {
+        await so.waitForSelector('#btn-pular')
+        await so.locator('#btn-pular').click()
+        await cai(so, 'DEV: sair da corrida solo', 't-rancho', 'rancho', 'rancho')
+      } catch (err) {
+        problems.push(`${label}-solo: ${err.message}`)
+      } finally {
+        await so.context().close()
+      }
+    }
+    // 11. o jogo de produção (sem gancho de teste) também abre no Rancho
+    {
+      const pd = await newPage(browser, VP, label + '-producao', { pagina: 'jogo.html', ...comSave(SAVE_3A) })
+      try {
+        await pd.waitForSelector('#t-rancho, #t-estabulo, .inicial', { timeout: 8000 })
+        if (!(await pd.locator('#t-rancho').count())) problems.push(`${label}: o jogo de produção não abriu no Rancho`)
+        const marcada = await pd.evaluate(() => { const a = document.querySelector('.app-abas [aria-current="page"]'); return a && a.getAttribute('data-id') })
+        if (marcada !== 'rancho') problems.push(`${label}: no jogo de produção a aba marcada é ${marcada}`)
+      } catch (err) {
+        problems.push(`${label}-producao: ${err.message}`)
+      } finally {
+        await pd.context().close()
       }
     }
   }
@@ -16028,7 +16209,7 @@ try {
       const t = `${label} ${vp.width}x${vp.height}, ${n} cavalos`
       const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, ...comSave(save) })
       try {
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         await sleep(400)
         const confere = async (tag) => {
           const r = await ler(pg), s = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
@@ -16070,7 +16251,7 @@ try {
       const pg = await newPage(browser, { width: 360, height: 780 }, label + ' 1 cavalo')
       try {
         await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await pg.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
+        await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         if (await pg.locator('#tela .pasto-barra, #tela .pasto-ficha').count()) problems.push(`${label}: com um cavalo só há barra de fichas`)
       } catch (e) {
         problems.push(`${label} 1 cavalo: ${e.message}`)
@@ -16105,7 +16286,7 @@ try {
         // depois do render, o jogo põe a classe da escolha: "Seguir o sistema" no aparelho que pede menos fica mov-reduzido;
         // senão, mov-completo
         await pg.getByRole('button', { name: 'Escolher Maré' }).click()
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         const cls = await pg.evaluate(() => [document.documentElement.classList.contains('mov-reduzido'), document.documentElement.classList.contains('mov-completo')])
         const esp = mov === 'reduce' ? [true, false] : [false, true]
         if (cls[0] !== esp[0] || cls[1] !== esp[1]) problems.push(`${label}: aparelho ${mov}, depois do render: mov-reduzido ${cls[0]}, mov-completo ${cls[1]} (esperado ${esp})`)
@@ -16126,7 +16307,7 @@ try {
   }
 
   await page.getByRole('button', { name: 'Escolher Brasa' }).click()
-  await page.waitForSelector('#t-estabulo')
+  await vaiEstabulo(page)
   const seedBase1 = await page.evaluate(() => window.__galope.state.seedBase)
   await sleep(400)
   await checkOverflow(page, 'estabulo')
@@ -16180,7 +16361,7 @@ try {
   if ((await page.evaluate(() => window.__galope.state.mounts[0].name)) !== 'Brasa') problems.push('renomear de volta para Brasa falhou')
   if (!(await indisp(page.locator('[data-acao="liberar"][data-id="m1"]')))) problems.push('liberar da montaria ativa não está desabilitado')
   await page.locator('[data-acao="montaria-voltar"]').click()
-  await page.waitForSelector('#t-estabulo')
+  await vaiEstabulo(page)
   // D1: save novo com 2 vagas; a 3ª custa 2.000, a 4ª 10.000 e a 5ª 50.000; no 5 o botão fica indisponível com o motivo
   if ((await page.evaluate(() => window.__galope.state.stableSlots)) !== 2) problems.push('save novo sem 2 vagas: ' + await page.evaluate(() => window.__galope.state.stableSlots))
   await page.evaluate(() => { window.__galope.state.gold = 62500 })
@@ -16223,7 +16404,7 @@ try {
   await page.getByRole('button', { name: /^Voltar/ }).click()
   await page.waitForSelector('#t-correr')
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('#t-estabulo')
+  await vaiEstabulo(page)
   await page.locator('[data-acao="aba"][data-id="correr"]').click()
   await page.waitForSelector('#t-correr')
   await page.getByRole('button', { name: /Voltar à sala/ }).click()
@@ -16312,7 +16493,7 @@ try {
 
   // persistência: recarregar volta ao estábulo com o mesmo saldo
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('#t-estabulo')
+  await vaiEstabulo(page)
   const goldReload = await page.evaluate(() => window.__galope.state.gold)
   if (goldReload !== after.gold) problems.push(`persistência: ouro ${goldReload} != ${after.gold}`)
 
@@ -16350,7 +16531,7 @@ try {
   const OLD_SAVE = '{"v":1,"rev":3,"starterId":"mare","level":4,"xp":10,"gold":777,"inventory":["sela-couro"],"equipped":null,"tactic":"ponteiro","tier":50,"seedBase":123,"raceCounter":2,"pending":null,"races":2,"wins":1,"podiums":1,"goldWon":100}'
   await old.addInitScript((raw) => { window.localStorage.setItem('galope-elemental:v1', raw) }, OLD_SAVE)
   await old.goto(URL, { waitUntil: 'domcontentloaded' })
-  await old.waitForSelector('#t-estabulo')
+  await vaiEstabulo(old)
   const mig = await old.evaluate(() => {
     const s = window.__galope.state
     return {
@@ -16371,7 +16552,7 @@ try {
   const V2_SAVE = '{"v":2,"rev":2,"starterId":"brasa","level":7,"xp":40,"gold":321,"inventory":["sela-couro"],"equipped":"sela-couro","skills":["labareda","sprint"],"tier":100,"seedBase":77,"raceCounter":3,"pending":null,"races":3,"wins":1,"podiums":2,"goldWon":150}'
   await v2.addInitScript((raw) => { window.localStorage.setItem('galope-elemental:v1', raw) }, V2_SAVE)
   await v2.goto(URL, { waitUntil: 'domcontentloaded' })
-  await v2.waitForSelector('#t-estabulo')
+  await vaiEstabulo(v2)
   const migV2 = await v2.evaluate(() => {
     const s = window.__galope.state, m = s.mounts[0]
     return {
@@ -16391,7 +16572,7 @@ try {
   const BAD_V3 = '{"v":3,"rev":1,"gold":555,"inventory":[],"equipped":null,"tier":50,"seedBase":9,"raceCounter":0,"pending":null,"races":0,"wins":0,"podiums":0,"goldWon":0,"mounts":[{"uid":"m1","templateId":"brasa","name":"Ok","element":"fogo","rarity":"raro","grau":2,"sex":"m","level":3,"xp":0,"skills":["labareda"],"base":{"vel":64,"acel":62,"man":60,"forca":52,"est":58,"garra":62,"sorte":50},"potential":{"vel":1,"acel":1,"man":1,"forca":1,"est":1,"garra":1,"sorte":1},"palette":null,"breedLeft":2,"parents":null,"born":0},{"uid":"m2","templateId":null,"name":"Quebrado","element":"fogo","rarity":"xxx","grau":9,"sex":"m","level":1,"xp":0,"skills":[],"base":{},"potential":{},"palette":null,"breedLeft":2,"parents":null,"born":0}],"activeId":"m9","nextUid":1,"stableSlots":1,"breedCounter":0}'
   await bad.addInitScript((raw) => { window.localStorage.setItem('galope-elemental:v1', raw) }, BAD_V3)
   await bad.goto(URL, { waitUntil: 'domcontentloaded' })
-  await bad.waitForSelector('#t-estabulo')
+  await vaiEstabulo(bad)
   const migBad = await bad.evaluate(() => {
     const s = window.__galope.state
     return { ok: s.mounts.length === 1 && s.activeId === 'm1' && s.gold === 555 && s.stableSlots === 2 && s.nextUid >= 2, save: JSON.stringify(s) }
@@ -16412,7 +16593,7 @@ try {
     raw.activeId = 'm1'; raw.nextUid = cavalos + 1; raw.stableSlots = vagas; raw.gold = 60000
     await pg.addInitScript((r) => { window.localStorage.setItem('galope-elemental:v1', r) }, JSON.stringify(raw))
     await pg.goto(URL, { waitUntil: 'domcontentloaded' })
-    await pg.waitForSelector('#t-estabulo')
+    await vaiEstabulo(pg)
     const s0 = await pg.evaluate(() => ({ vagas: window.__galope.state.stableSlots, n: window.__galope.state.mounts.length }))
     if (s0.vagas !== vagas || s0.n !== cavalos) problems.push(`${lab}: carregou com ${s0.vagas} vagas e ${s0.n} cavalos`)
     if (preco == null) {
@@ -16434,7 +16615,7 @@ try {
     pg.on('pageerror', (e) => problems.push(`[${label}] pageerror: ${e.message}`))
     await pg.addInitScript((r) => { window.localStorage.setItem('galope-elemental:v1', r) }, raw)
     await pg.goto(URL, { waitUntil: 'domcontentloaded' })
-    await pg.waitForSelector('#t-estabulo')
+    await vaiEstabulo(pg)
     const st = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     await ctx.close()
     return st
@@ -16477,7 +16658,7 @@ try {
     const cz = await newPage(browser, { width: 390, height: 844 }, 'cruzamento', { query: '?dev=1' })
     const avisos = async () => (await cz.locator('.aviso').allTextContents()).join(' | ')
     const rerender = async () => { await cz.locator('[data-acao="aba"][data-id="correr"]').click(); await cz.locator('[data-acao="tier"][data-id="50"]').first().click() }
-    await cz.waitForSelector('#t-estabulo')   // perfil DEV novo: nasce com a Brasa, sem a escolha inicial
+    await vaiEstabulo(cz)   // perfil DEV novo: nasce com a Brasa, sem a escolha inicial
     if ((await cz.locator('.dev-painel').count()) !== 1) problems.push('cruzamento: painel dev ausente com ?dev=1')
     // este contexto confere o Ouro exato: desliga o Ouro infinito; +10 níveis pela gaveta
     await devAbrir(cz)
@@ -16554,7 +16735,7 @@ try {
     await cz.getByRole('button', { name: /^Voltar/ }).click()
     await cz.waitForSelector('#t-correr')
     await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
-    await cz.waitForSelector('#t-estabulo')
+    await vaiEstabulo(cz)
     // 3b §4: "Tornar ativa" saiu da lista (só na ficha): a lista não tem o botão, e o da ficha de outra montaria fica indisponível
     if (await cz.locator('#tela .montarias, #tela .montaria-linha').count()) problems.push('cruzamento: a lista de montarias voltou ao Estábulo (o pasto a substituiu)')
     const outraCz = await cz.evaluate(() => { const s = window.__galope.state; const m = s.mounts.find((x) => x.uid !== s.activeId); return m ? m.uid : null })
@@ -16608,7 +16789,7 @@ try {
     notes.troca = tr
     // persistência
     await cz.reload({ waitUntil: 'domcontentloaded' })
-    await cz.waitForSelector('#t-estabulo')
+    await vaiEstabulo(cz)
     const per = await cz.evaluate(() => ({ n: window.__galope.state.mounts.length, active: window.__galope.state.activeId }))
     if (per.n !== 2 || per.active !== 'm4') problems.push('troca: não persistiu ' + JSON.stringify(per))
     // captura do haras com a calculadora
@@ -16634,13 +16815,13 @@ try {
       const est = await cz.evaluate(() => ({ n: window.__galope.state.mounts.length, active: window.__galope.state.activeId, uids: window.__galope.state.mounts.map((m) => m.uid) }))
       const alvo = est.uids.find((u) => u !== est.active)
       await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await cz.waitForSelector('#t-estabulo')
+      await vaiEstabulo(cz)
       await fichaDe(cz, alvo)
       await cz.waitForSelector('#t-montaria')
       await cz.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
       await cz.locator(`[data-acao="liberar"][data-id="${alvo}"]`).click()
       await cz.locator(`[data-acao="liberar-sim"][data-id="${alvo}"]`).click()
-      await cz.waitForSelector('#t-estabulo')
+      await vaiEstabulo(cz)
       const dep = await cz.evaluate(() => ({ n: window.__galope.state.mounts.length, foco: document.activeElement && document.activeElement.id }))
       if (dep.n !== est.n - 1) problems.push('cruzamento: liberar pela Montaria não removeu (' + est.n + ' -> ' + dep.n + ')')
       if (dep.foco !== 't-estabulo') problems.push('cruzamento: foco em ' + dep.foco + ' após liberar (esperado t-estabulo)')
@@ -16653,7 +16834,7 @@ try {
     const mn = await newPage(browser, { width: 390, height: 844 }, 'menu')
     try {
       await mn.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await mn.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mn)
       // Ruling 19: seedBase fixo (o save novo sorteia o dele com crypto.getRandomValues), para as capturas 03, 04, 10 e 11
       // (saldo e XP depois da corrida abaixo) só mudarem quando a interface muda
       await mn.evaluate(() => { window.__galope.state.seedBase = 7 })
@@ -16712,7 +16893,7 @@ try {
       const counter1 = await mn.evaluate(() => window.__galope.state.pending && window.__galope.state.pending.counter)
       if (counter1 !== counter0) problems.push(`menu: sala re-sorteada ao voltar (${counter0} -> ${counter1})`)
       // 5. recarregar com páreo aberto: abre no Estábulo, Correr mostra o ponto e "Voltar à sala"
-      await mn.reload(); await mn.waitForSelector('#t-estabulo')
+      await mn.reload(); await vaiEstabulo(mn)
       if ((await mn.locator('.app-aba--ponto[data-id="correr"]').count()) !== 1) problems.push('menu: ponto sumiu após reload')
       await mn.locator('[data-acao="aba"][data-id="correr"]').click()
       if (!(await mn.getByRole('button', { name: 'Voltar à sala de largada' }).count())) problems.push('menu: Correr sem "Voltar à sala" com páreo aberto')
@@ -16754,7 +16935,7 @@ try {
       if (!(await indisp(mn.locator('[data-acao="liberar"][data-id="m1"]')))) problems.push('menu: Liberar habilitado na única montaria')
       // 9. capturas das abas Correr e Expedição
       await mn.locator('[data-acao="montaria-voltar"]').click()
-      await mn.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mn)
       await mn.locator('[data-acao="aba"][data-id="correr"]').click()
       await mn.waitForSelector('#t-correr')
       await sleep(300)
@@ -16790,7 +16971,7 @@ try {
       if (!mbox || mbox.y < 700 || mbox.width < 380) problems.push('menu: barra não está embaixo em 390: ' + JSON.stringify(mbox))
       const desk = await newPage(browser, { width: 1280, height: 800 }, 'menu-desk')
       try {
-        await desk.getByRole('button', { name: 'Escolher Maré' }).click(); await desk.waitForSelector('#t-estabulo')
+        await desk.getByRole('button', { name: 'Escolher Maré' }).click(); await vaiEstabulo(desk)
         const box = await desk.locator('.app-abas').boundingBox()
         if (!box || box.x > 10 || box.width > 260 || box.height < 400) problems.push('menu: barra não está à esquerda em 1280: ' + JSON.stringify(box))
         await desk.locator('[data-acao="aba"][data-id="correr"]').click(); await desk.waitForSelector('#t-correr')
@@ -16801,7 +16982,7 @@ try {
       // 13. a casca não estoura a 360 px
       const p360 = await newPage(browser, { width: 360, height: 740 }, 'menu-360')
       try {
-        await p360.getByRole('button', { name: 'Escolher Brasa' }).click(); await p360.waitForSelector('#t-estabulo')
+        await p360.getByRole('button', { name: 'Escolher Brasa' }).click(); await vaiEstabulo(p360)
         await checkOverflow(p360, 'menu-360-estabulo')
         await p360.locator('[data-acao="aba"][data-id="correr"]').click(); await p360.waitForSelector('#t-correr')
         await checkOverflow(p360, 'menu-360-correr')
@@ -16823,7 +17004,7 @@ try {
       if (!GEAR_ON) {
         // Equipamento suspenso (GEAR_ON = false, spec 1b §8): a gaveta DEV ainda dá peças e Pedras (RF5: nada quebra
         // com peças no save), mas a tela não as mostra, as ações de peça forçadas não fazem nada e o Poder as ignora
-        await eq.waitForSelector('#t-estabulo')
+        await vaiEstabulo(eq)
         let s = await st()
         if (s.items.length !== 2 || s.mounts[0].equip.sela !== 'i1' || s.mounts[0].equip.ferraduras !== 'i2' || s.pedras !== 0) {
           problems.push('equipamento: estado inicial ' + JSON.stringify({ items: s.items, equip: s.mounts[0].equip, pedras: s.pedras }))
@@ -16860,7 +17041,7 @@ try {
         if (JSON.stringify(s.mounts[0].equip) !== JSON.stringify(antes.mounts[0].equip)) problems.push('equipamento: ação de peça forçada mudou o equipado')
         // persistência: as peças e o equipado continuam no save de teste
         await eq.reload({ waitUntil: 'domcontentloaded' })
-        await eq.waitForSelector('#t-estabulo')
+        await vaiEstabulo(eq)
         s = await st()
         if (JSON.stringify(s.mounts[0].equip) !== JSON.stringify(antes.mounts[0].equip) || JSON.stringify(s.items) !== JSON.stringify(antes.items) || s.pedras !== 5) problems.push('equipamento: as peças não ficaram no save')
         // 8b. botão DEV inteiro acima da barra de abas
@@ -16885,7 +17066,7 @@ try {
         notes.equipamento = 'suspenso (GEAR_ON = false): telas de peças ausentes, ações forçadas sem efeito, Poder sem as peças'
       } else {
         // 1. perfil DEV novo (Brasa, sem a escolha inicial) com o equipamento de partida
-        await eq.waitForSelector('#t-estabulo')
+        await vaiEstabulo(eq)
         let s = await st()
         if (s.items.length !== 2 || s.mounts[0].equip.sela !== 'i1' || s.mounts[0].equip.ferraduras !== 'i2' || s.pedras !== 0) {
           problems.push('equipamento: estado inicial ' + JSON.stringify({ items: s.items, equip: s.mounts[0].equip, pedras: s.pedras }))
@@ -16962,7 +17143,7 @@ try {
         // 8. persistência
         const antes = await st()
         await eq.reload({ waitUntil: 'domcontentloaded' })
-        await eq.waitForSelector('#t-estabulo')
+        await vaiEstabulo(eq)
         s = await st()
         if (JSON.stringify(s.mounts[0].equip) !== JSON.stringify(antes.mounts[0].equip) || itemOf(s, 'i1').plus !== itemOf(antes, 'i1').plus || s.items.length !== 7) {
           problems.push('equipamento: não persistiu ' + JSON.stringify({ equip: s.mounts[0].equip, plus: itemOf(s, 'i1').plus }))
@@ -16974,7 +17155,7 @@ try {
         await eq.locator('[data-acao="aba"][data-id="loja"]').click()
         await eq.waitForSelector('#t-loja', { timeout: 5000 })
         await eq.locator('[data-acao="aba"][data-id="estabulo"]').click()
-        await eq.waitForSelector('#t-estabulo')
+        await vaiEstabulo(eq)
         // 9. trava parcial com páreo aberto
         await eq.locator('[data-acao="aba"][data-id="correr"]').click()
         await eq.waitForSelector('#t-correr')
@@ -16997,7 +17178,7 @@ try {
             await eq.waitForSelector('#t-montaria')
           } else {
             await eq.locator('[data-acao="aba"][data-id="estabulo"]').click()
-            await eq.waitForSelector('#t-estabulo')
+            await vaiEstabulo(eq)
             await fichaDe(eq, 'm1')
             await eq.waitForSelector('#t-montaria')
             await eq.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
@@ -17115,7 +17296,7 @@ try {
     }
     try {
       // 1. perfil novo nasce com a Brasa, sem a escolha inicial; faixa e botão; Ouro infinito
-      await dv.waitForSelector('#t-estabulo', { timeout: 5000 })
+      await vaiEstabulo(dv)
       let s = await st()
       if (s.mounts.length !== 1 || s.mounts[0].templateId !== 'brasa' || s.gold !== 999999) problems.push('dev: perfil novo ' + JSON.stringify({ n: s.mounts.length, t: s.mounts[0].templateId, gold: s.gold }))
       if (((await dv.locator('.dev-faixa').textContent()) || '').trim() !== 'MODO DEV — save de teste') problems.push('dev: faixa sem "MODO DEV — save de teste"')
@@ -17173,11 +17354,11 @@ try {
       if (ap.grau !== 2 || G.STAT_KEYS.some((k) => ap.potential[k] !== 31) || JSON.stringify(ap.skills) !== '["pe-na-chuva","chama-final"]' || ap.level !== 30) problems.push('dev: voltar ao Máximo ★★ ' + JSON.stringify(ap))
       await devFechar(dv)
       await dv.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await dv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(dv)
       // o pasto (2026-12-16; era o cartão da linha ativa): o cavalo criado (m2) na frente, e o cartão de madeira dele
       if ((await dv.evaluate(() => document.querySelector('#tela canvas[data-vitrine]').getAttribute('data-uid'))) !== 'm2') {
         await dv.locator('#tela .pasto-cavalo[data-id="m2"]').click()
-        await dv.waitForSelector('#tela canvas[data-vitrine][data-uid="m2"]')
+        await esperaNoEstabulo(dv, '#tela canvas[data-vitrine][data-uid="m2"]')
       }
       const card = ((await dv.locator('#tela [data-vit-info] .estb-cartao').textContent()) || '').replace(/\s+/g, ' ')
       if (!/Teste DEV/.test(card) || !/Mítico/i.test(card) || !/Nv 30/.test(card) || !/Água/.test(card)) problems.push('dev: estábulo sem o cavalo criado: ' + card)
@@ -17241,7 +17422,7 @@ try {
       await dv2.addInitScript({ content: `try { localStorage.setItem('galope-elemental:dev', ${JSON.stringify(salvo)}) } catch (e) {}` })
       await dv2.addInitScript(init)
       await dv2.goto(URL + '?dev=1', { waitUntil: 'domcontentloaded' })
-      await dv2.waitForSelector('#t-estabulo')
+      await vaiEstabulo(dv2)
       s = await dv2.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const m2 = s.mounts.find((m) => m.uid === 'm2')
       if (!m2 || m2.level !== 30 || m2.templateId !== 'dev-2' || JSON.stringify(m2.skills) !== '["pe-na-chuva","chama-final"]' || s.activeId !== 'm2') problems.push('dev: cavalo DEV ao abrir o save de novo ' + JSON.stringify(m2))
@@ -17263,10 +17444,11 @@ try {
       if ((await st()).mounts.length !== 2 || (await dv.locator('[data-acao="dev-zerar"]').count()) !== 1) problems.push('dev: "Cancelar" do Zerar perfil mexeu no perfil ou não voltou ao botão')
       await dv.locator('[data-acao="dev-zerar"]').click()
       await dv.locator('[data-acao="dev-zerar-sim"]').click()
-      await dv.waitForSelector('#t-estabulo')
+      const avisoZ = await avisoDaChegada(dv)
+      await vaiEstabulo(dv)
       s = await st()
       if ((await dv.locator('.dev-gaveta').count()) !== 0) problems.push('dev: a gaveta continuou aberta depois de "Zerar perfil" (cobre a barra de abas)')
-      if (!/Perfil de teste zerado/.test((await dv.locator('#tela .aviso').allTextContents()).join(' '))) problems.push('dev: sem o aviso de perfil zerado no estábulo')
+      if (!/Perfil de teste zerado/.test(avisoZ)) problems.push('dev: sem o aviso de perfil zerado no Rancho')
       if (s.mounts.length !== 1 || s.mounts[0].templateId !== 'brasa' || s.items.length !== 2 || s.gold !== 999999) problems.push('dev: zerar perfil ' + JSON.stringify({ n: s.mounts.length, t: s.mounts[0].templateId, itens: s.items.length, gold: s.gold }))
       await conferirReal('depois de zerar')
       // 9. no modo DEV o "Recomeçar com outro inicial" do Perfil faz como no jogo real (pedido de 2026-11-18): apaga o
@@ -17291,7 +17473,7 @@ try {
       await dv.waitForSelector('.inicial', { timeout: 5000 })
       if ((await lsDev('')) !== null) problems.push('dev: recarregar na escolha criou um perfil de teste (a Brasa)')
       await dv.getByRole('button', { name: 'Escolher Maré' }).click()
-      await dv.waitForSelector('#t-estabulo')
+      await vaiEstabulo(dv)
       s = await st()
       if (s.mounts.length !== 1 || s.mounts[0].templateId !== 'mare' || s.mounts[0].level !== 1 || s.gold !== 999999) problems.push('dev: escolha depois do Recomeçar ' + JSON.stringify({ n: s.mounts.length, t: s.mounts[0].templateId, lv: s.mounts[0].level, gold: s.gold }))
       if ((await dv.locator('.dev-botao').count()) !== 1) problems.push('dev: depois da escolha, sem o botão DEV')
@@ -17309,7 +17491,7 @@ try {
   if (quer('fluxo-build-teste')) {
     const jd = await newPage(browser, { width: 390, height: 844 }, 'jogo-dev', { pagina: 'jogo-dev.html', vivo: true })   // (vivo: sem query nenhuma, nem o quadro das capturas)
     try {
-      await jd.waitForSelector('#t-estabulo', { timeout: 5000 })   // perfil DEV novo: Brasa, sem a escolha inicial
+      await vaiEstabulo(jd)   // perfil DEV novo: Brasa, sem a escolha inicial
       if (((await jd.locator('.dev-faixa').textContent()) || '').trim() !== 'MODO DEV — save de teste') problems.push('jogo-dev: sem a faixa "MODO DEV — save de teste"')
       const ls = await jd.evaluate(() => ({ dev: localStorage.getItem('galope-elemental:dev'), real: localStorage.getItem('galope-elemental:v1'), query: location.search, gold: window.__galope.state.gold }))
       if (!ls.dev || ls.real !== null || ls.query !== '' || ls.gold !== 999999) problems.push('jogo-dev: save ' + JSON.stringify({ dev: !!ls.dev, real: ls.real, query: ls.query, gold: ls.gold }))
@@ -17326,7 +17508,7 @@ try {
       await jr.waitForSelector('.inicial', { timeout: 5000 })
       if ((await jr.locator('.dev-painel, .dev-faixa, .dev-botao').count()) !== 0) problems.push('jogo: modo DEV no jogo.html sem query')
       await jr.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await jr.waitForSelector('#t-estabulo')
+      await vaiEstabulo(jr)
       const ls = await jr.evaluate(() => ({ dev: localStorage.getItem('galope-elemental:dev'), real: localStorage.getItem('galope-elemental:v1') }))
       if (ls.dev !== null || !ls.real) problems.push('jogo: o jogo.html deveria gravar só o save real ' + JSON.stringify({ dev: ls.dev, real: !!ls.real }))
     } catch (e) {
@@ -17369,7 +17551,7 @@ try {
     const dadoNaPista = async (vp, label, shotName, testaPular) => {
       const pg = await newPage(browser, vp, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         let r = null
         for (let k = 0; k < DADO_SEEDS.length; k++) {
           r = await correAteDado(pg, DADO_SEEDS[k], k === 0)
@@ -17507,7 +17689,7 @@ try {
       const p1 = await newPage(browser, { width: 390, height: 844 }, 'save-antigo')
       try {
         await p1.getByRole('button', { name: 'Escolher Brasa' }).click()
-        await p1.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p1)
         const velho = await p1.evaluate(() => {
           const s = JSON.parse(localStorage.getItem('galope-elemental:v1'))
           delete s.settings
@@ -17522,7 +17704,7 @@ try {
         p2.on('console', (m) => { if (m.type() === 'error') problems.push('[save-antigo] console: ' + m.text()) })
         await p2.addInitScript({ content: `try { localStorage.setItem('galope-elemental:v1', ${JSON.stringify(JSON.stringify(velho))}) } catch (e) {}` })
         await p2.goto(URL, { waitUntil: 'domcontentloaded' })
-        await p2.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p2)
         const s = await p2.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
         if (!s.settings || s.settings.motion !== 'sistema') problems.push('save-antigo: settings ' + JSON.stringify(s.settings) + ' (esperado { motion: "sistema" })')
         if (s.v !== SAVE_V || s.gold !== 4321 || s.races !== 9 || s.wins !== 2 || s.mounts.length !== velho.mounts.length || s.items.length !== velho.items.length || s.mounts[0].templateId !== 'brasa') {
@@ -17560,7 +17742,7 @@ try {
         const e2 = await p3.evaluate(() => document.documentElement.classList.contains('mov-reduzido'))
         if (!e2) problems.push('save-antigo: "Reduzidas" se perdeu ao fechar a aba na escolha inicial')
         await p3.getByRole('button', { name: 'Escolher Ipê' }).click()
-        await p3.waitForSelector('#t-estabulo')
+        await vaiEstabulo(p3)
         const e3 = await p3.evaluate(() => ({ motion: window.__galope.state.settings.motion, salvo: JSON.parse(localStorage.getItem('galope-elemental:v1')).settings }))
         if (e3.motion !== 'reduzidas' || !e3.salvo || e3.salvo.motion !== 'reduzidas') problems.push('save-antigo: o save novo não herdou "Reduzidas" ' + JSON.stringify(e3))
         notes.saveAntigo = { settings: s.settings, gravado: [g1, g2], escolha: { e1: e1.classe, e2, e3 } }
@@ -17579,7 +17761,7 @@ try {
     if (quer('fluxo-natureza')) {
       const pg = await newPage(browser, { width: 360, height: 780 }, 'animacoes', { query: '?dev=1', reducedMotion: 'reduce' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         const r0 = await pg.evaluate(() => ({ motion: window.__galope.state.settings.motion, classe: document.documentElement.classList.contains('mov-reduzido') }))
         if (r0.motion !== 'sistema' || !r0.classe) problems.push('animacoes: perfil novo sem "sistema" ou sem mov-reduzido com o aparelho em reduce ' + JSON.stringify(r0))
         const vistos = {}
@@ -17639,7 +17821,7 @@ try {
     if (quer('fluxo-desempenho')) {
       const pg = await newPage(browser, { width: 1280, height: 800 }, 'desempenho', { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         const ms = {}
         for (const modo of ['completas', 'reduzidas']) {
           await animacoes(pg, modo, 'desempenho')
@@ -17675,7 +17857,7 @@ try {
     if (quer('fluxo-natureza')) {
       const pg = await newPage(browser, { width: 390, height: 844 }, 'natureza390', { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         await largaDev(pg, { clima: 'sol', vento: 'brisa', direcao: -1, piso: 'terra', tracado: 'curvas', seed: 12 })
         await ateMeio(pg, 0.25)
         const sol = await estadoNat(pg)
@@ -17719,7 +17901,7 @@ try {
     const curvas = async (vp, label, shotSala, shotCorrida) => {
       const pg = await newPage(browser, vp, label, { query: '?dev=1' })
       try {
-        await pg.waitForSelector('#t-estabulo', { timeout: 5000 })
+        await vaiEstabulo(pg)
         // seed 4253 (2026-11-25, D9: era 4250, que passou a ter o pelotão em cima da cerca; 2026-11-20, sim 4.1.0: era 4247): tempo firme até o meio da 1ª curva (a chuva de uma virada de clima
         // esconde o trilho branco que a medida procura) e, no quadro medido, o pelotão não cobre a cerca no meio da tela
         // (na 4247 os cavalos das raias de cima passaram a cobrir 2 das 8 colunas do meio no celular deitado)
@@ -17854,7 +18036,7 @@ try {
     const it = await newPage(browser, { width: 390, height: 844 }, 'itens-capturas')
     try {
       await it.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await it.waitForSelector('#t-estabulo')
+      await vaiEstabulo(it)
       // 4º dia do calendário para resgatar; 1.500 de Ouro (a Estrela fica "Sem Ouro"); na mochila, Torrão, Estrela e Manual
       await it.evaluate(() => {
         const s = window.__galope.state, hoje = window.__galope.hojeDia()
@@ -17864,8 +18046,8 @@ try {
       })
       await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
       // o pasto (2026-12-16): a Diária abre no painel da caixa de correio, sobre o cartão (a captura mostra o painel aberto)
-      await it.waitForSelector('#tela canvas[data-vitrine][data-pasto]')
-      await it.locator('#tela .estb-correio').click()
+      await esperaNoEstabulo(it, '#tela canvas[data-vitrine][data-pasto]')
+      await vaiEstabulo(it); await it.locator('#tela .estb-correio').click()
       await it.waitForSelector('#tela #estb-diaria .diaria--grande')
       if (!/4 \/ 7/.test((await it.locator('#tela #estb-diaria .diaria-num').textContent()) || '')) problems.push('itens-capturas: o cartão da diária não mostra o 4º dia')
       await it.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
@@ -18083,7 +18265,7 @@ try {
       const txt = async () => (await lj.locator('#tela').textContent()) || ''
       // 1. Ipê; abrir a loja; aba inicial ferraduras com 5 produtos; aba sela com os 3 conjuntos
       await lj.getByRole('button', { name: 'Escolher Ipê' }).click()
-      await lj.waitForSelector('#t-estabulo')
+      await vaiEstabulo(lj)
       await lj.locator('[data-acao="aba"][data-id="loja"]').click()
       await lj.waitForSelector('#t-loja', { timeout: 5000 })
       const nProd = await lj.locator('.produto').count()
@@ -18123,7 +18305,7 @@ try {
       await lj.screenshot({ path: join(SHOTS, 'final-09-loja.png') })
       // 6. equipar a sela comprada e ver o resumo + atalho na largada
       await lj.locator('[data-acao="aba"][data-id="estabulo"]').click()
-      await lj.waitForSelector('#t-estabulo')
+      await vaiEstabulo(lj)
       await fichaDe(lj, 'm1')
       await lj.waitForSelector('#t-montaria')
       await lj.locator('[data-acao="montaria-aba"][data-id="equip"]').click()
@@ -18132,7 +18314,7 @@ try {
       s = await st()
       if (s.mounts[0].equip.sela !== 'i3') problems.push('loja: equipar i3 deixou sela ' + s.mounts[0].equip.sela)
       await lj.locator('[data-acao="montaria-voltar"]').click()
-      await lj.waitForSelector('#t-estabulo')
+      await vaiEstabulo(lj)
       await lj.locator('[data-acao="aba"][data-id="correr"]').click()
       await lj.waitForSelector('#t-correr')
       await lj.getByRole('button', { name: 'Procurar corrida' }).click()
@@ -18283,7 +18465,7 @@ try {
       notes.silhueta = { casos: sil.casos, cache: sil.cache }
       sil.erros.forEach((e) => problems.push('contorno da skill: ' + e))
       await mc.getByRole('button', { name: 'Escolher Ipê' }).click()
-      await mc.waitForSelector('#t-estabulo')
+      await vaiEstabulo(mc)
       await mc.evaluate(([sd, sala]) => { window.__galope.state.seedBase = sd; window.__galope.state.raceCounter = sala - 1 }, [SEED8, SALA8])
       await mc.locator('[data-acao="aba"][data-id="correr"]').click()
       await mc.waitForSelector('#t-correr')
@@ -18333,10 +18515,10 @@ try {
       if ((await sem.locator('img').count()) !== 0) problems.push('sem-icones: há <img> na tela inicial')
       if (((await sem.locator('h1#t-inicial').textContent()) || '').trim() !== 'Galope Elemental') problems.push('sem-icones: título da tela inicial perdeu o texto')
       await sem.getByRole('button', { name: 'Escolher Brasa' }).click()
-      await sem.waitForSelector('#t-estabulo')
+      await vaiEstabulo(sem)
       if ((await sem.locator('img').count()) !== 0) problems.push('sem-icones: há <img> no estábulo')
       const icones = await sem.locator('.app-aba-icone').allTextContents()
-      if (icones.join('') !== '🐴🏁🧭💞🛒') problems.push('sem-icones: abas sem os emojis de antes: ' + icones.join('|'))
+      if (icones.join('') !== '🏡🐴🏁🧭🛒') problems.push('sem-icones: abas sem os emojis de antes: ' + icones.join('|'))
       if (GEAR_ON && !/🪨/.test((await sem.locator('.app-topo .pedras').textContent()) || '')) problems.push('sem-icones: saldo de Pedras sem o emoji')
       if ((await sem.locator('.app-topo .saldo svg').count()) !== 1) problems.push('sem-icones: saldo de Ouro sem a moeda em SVG')
       if (((await sem.locator('.app-topo .logo-mini').textContent()) || '').trim() !== 'Galope Elemental') problems.push('sem-icones: cabeçalho sem o texto da marca')
@@ -18393,7 +18575,7 @@ try {
   for (const [label, vp] of [['m360', { width: 360, height: 740 }], ['land', { width: 844, height: 390 }]]) {
     const p = await newPage(browser, vp, label)
     await p.getByRole('button', { name: 'Escolher Ipê' }).click()
-    await p.waitForSelector('#t-estabulo')
+    await vaiEstabulo(p)
     await checkOverflow(p, label + '-estabulo')   // telas com a casca (cabeçalho + barra de abas)
     await p.locator('[data-acao="aba"][data-id="correr"]').click()
     await p.waitForSelector('#t-correr')
@@ -18462,7 +18644,7 @@ try {
       if (m.aquecido === null) problems.push(`${label}: o build não tem o aquecimento das telas (window.__galope.aquecido)`)
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-dev.html', deviceScaleFactor: 3, vivo: true })
       try {
-        await pg.waitForSelector('#t-estabulo')
+        await vaiEstabulo(pg)
         // 8 montarias (cópias da inicial) e o Estábulo de novo: os retratos de fora da tela são desenhados logo depois
         await pg.evaluate(() => {
           const st = window.__galope.state

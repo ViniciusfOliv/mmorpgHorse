@@ -1988,6 +1988,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
 .rancho-predio { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--texto); cursor: pointer; }
 .rancho-predio:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+.rancho-aviso { position: absolute; z-index: 3; top: calc(24px + var(--sat)); left: calc(var(--gl) + 4px); right: calc(var(--gr) + 4px);
+  max-width: 520px; margin: 0 auto; pointer-events: none; }
 .rancho-placa { position: absolute; transform: translateX(-50%); padding: 3px 6px 2px; white-space: nowrap; pointer-events: none;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto); background: var(--painel-2);
   box-shadow: 0 0 0 2px var(--sombra); }
