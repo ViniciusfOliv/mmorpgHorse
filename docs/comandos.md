@@ -36,7 +36,7 @@ Tabela completa, separada do `CLAUDE.md` (lá ficam só os do dia a dia). Todos 
   pega a volta do engasgo (sem o aquecimento, a mediana passa de 600 ms de CPU contra o teto de 200).
 - `UI_FLUIDEZ_INIT='script'` com `UI_SO=fluidez`: um script posto em cada página do bloco `fluidez` antes da carga, só
   para provar que o teto em CPU pega uma troca lenta. Exemplo (gasta CPU no toque na aba Estábulo; a troca vai de ~29
-  para ~100 ms de CPU, contra o teto de 39):
+  para ~100 ms de CPU, contra o teto de 58):
   `UI_FLUIDEZ_INIT='document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-acao=aba][data-id=estabulo]")) { let x = 0; for (let i = 0; i < 3e7; i++) x += Math.sqrt(i); window.__gasto = x } }, true)' UI_SO=fluidez node prototype/tools/ui-test.mjs`
 
 ## CI: o motivo da falha sem login

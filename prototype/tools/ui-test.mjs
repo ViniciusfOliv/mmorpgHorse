@@ -61,7 +61,7 @@ if (process.argv.includes('--blocos')) { console.log(BLOCOS.join('\n')); process
 // (a rodada completa), roda tudo
 const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Boolean)
 // UI_REGUA_FATOR=2: multiplica as réguas de custo por quadro (mapa-múndi e cena de desafio, 1,2 ms; engasgo da largada, 200 ms de CPU;
-// trocas de tela do bloco fluidez, de 20 a 55 ms de CPU;
+// trocas de tela do bloco fluidez, de 20 a 78 ms de CPU;
 // baia, 2 ms). Só o CI do GitHub usa (.github/workflows/check.yml): a máquina de lá é ~3× mais lenta e roda 4 blocos
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
@@ -18317,21 +18317,25 @@ try {
   // Por que em CPU (2026-12-20, ramo fix/ci-fluidez): até aqui o teto era em tempo de parede (performance.now(), do toque
   // ao 2º quadro), perto de 2× o medido em 2026-11-25. A parede soma o freio de 4× e a preempção do sistema: no check.sh
   // de 2026-12-20 o Estábulo deu 142 ms (teto 130) e o "ficha-voltar" 131 (teto 130) sem o jogo ter piorado; com a CPU
-  // toda ocupada de propósito, 184 e 206 ms. Em CPU, os mesmos ficam em 29–30 e 28–32 ms, livre ou ocupada.
-  // Os tetos: o teto antigo ÷ 4 (o freio), subido só onde o medido × 1,3 não cabia (as medianas de 5 rodadas, livre e com a
-  // CPU toda ocupada, em 2026-12-20: ver docs/memoria/decisoes.md), × UI_REGUA_FATOR (o CI tem CPU mais lenta). Antes da
-  // melhoria de 2026-11-25 a aba Expedição levava 555 ms de parede na 1ª vez (~140 de CPU), o Haras 286 (~70): o teto
-  // ainda pega a volta deles. O tempo de parede (quadro) segue nas notas, só como informação.
+  // toda ocupada de propósito (um laço de conta em cada CPU), 184 e 206 ms; em CPU, os mesmos ficam em 28–30 e 28–41 ms.
+  // A CPU não é imune a tudo: com a máquina carregada de verdade (o Chrome do dia a dia, outras sessões), o check.sh deu
+  // Estábulo 47 ms de CPU (1,6× o livre) e 344 de parede (2,4×). Por isso o teto volta à regra de sempre (a do teto antigo
+  // e do largada-engasgo): perto de 2× a mediana medida com a máquina livre em 2026-12-20 (5 rodadas), nunca abaixo do
+  // teto antigo de parede ÷ 4 (o freio), × UI_REGUA_FATOR (o CI tem CPU mais lenta). Pega a regressão de 2× ou mais (o
+  // Estábulo com +70 ms de CPU de propósito: 100 contra 58), não a pequena (+13 ms: 42 passa). Antes da melhoria de
+  // 2026-11-25 a aba Expedição levava 555 ms de parede na 1ª vez (~140 de CPU) e o Haras 286 (~70): o teto ainda pega a
+  // volta deles. O tempo de parede (quadro) segue nas notas, só como informação.
   // Para provar que o teto pega: UI_FLUIDEZ_INIT com um script que gasta CPU num toque (ver docs/comandos.md).
   // Confere também o que a melhoria adiou ou guardou: o aquecimento das telas acaba sozinho no Estábulo; os retratos de fora
   // da primeira dobra acabam desenhados; o mapa-múndi e a cena da aba já saem pintados no 1º quadro da Expedição (o quadro
   // guardado do instante 0); o cache dos moldes fica entre os menus e é limpo ao entrar na corrida.
   if (quer('fluidez')) {
     const label = 'fluidez'
-    // ms de CPU (× REGUA_FATOR): o teto antigo de parede ÷ 4, ou a maior mediana medida × 1,3 quando é maior (o ficha-voltar
-    // é a troca que mais varia com carga: medianas 28, 32 e 41, uma rodada de 58)
-    const TETO_FLUIDEZ_CPU = { correr: 28, expedicao: 30, viagem: 28, preparo: 39, voltar: 23, time: 28, desafio: 55, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 54, loja: 33, mochila: 30, estabulo: 39, ficha: 38, 'ficha-voltar': 54, perfil: 23, 'perfil-voltar': 36, expedicao2: 28 }
+    // ms de CPU (× REGUA_FATOR): 2× a mediana livre (correr 18, expedicao 20, viagem 11, preparo 30, voltar 12, time 21,
+    // desafio 39, resumo 8, trilha 10, volta-mapa 8, haras 39, loja 21, mochila 22, estabulo 29, ficha 21, ficha-voltar 28,
+    // perfil 16, perfil-voltar 26, expedicao2 15), ou o teto antigo ÷ 4 quando é maior (viagem, resumo, trilha, volta-mapa)
+    const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
+      haras: 78, loja: 42, mochila: 44, estabulo: 58, ficha: 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
     try {
       const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined)
       notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }

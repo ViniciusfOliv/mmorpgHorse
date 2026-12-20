@@ -33,7 +33,7 @@ const EM_SERIE = {
   'crescimento-jogo': 'abrir a sala custa < 15 ms em média (performance.now())',
   'fluxo-desempenho': 'desenho por quadro a 1280 com chuva e ventania: "Completas" − "Reduzidas" <= 6 ms',
   ambiente: 'o custo das cenas animadas (ms por quadro a 60 q/s, performance.now()) contra 1,5 × o teto da spec',
-  fluidez: 'o tempo de CPU de cada troca de tela (trace, do toque ao 2º quadro, CPU 4× mais lenta) contra o teto de cada troca (20 a 55 ms); a medida já não sofre com a carga (Estábulo 29 livre, 30 com a CPU toda ocupada), mas o bloco fica sozinho por garantia',
+  fluidez: 'o tempo de CPU de cada troca de tela (trace, do toque ao 2º quadro, CPU 4× mais lenta) contra o teto de cada troca (20 a 78 ms, ~2× o medido livre); sofre bem menos com a carga que a parede (Estábulo: CPU 29 livre e até 47 com a máquina carregada de verdade; parede 145 e 344), mas sofre: fica sozinho',
   'ginasio-corrida': 'três duelos assistidos sem tocar: o duelo em x2 mais curto que em x1 (segundos reais, performance.now()) e a faixa do lugar no fim de cada um',
   'fluxo-capturas-ginasio': 'o custo de desenho da cena do desafio e do mapa-múndi (ms por quadro, performance.now()) contra a régua de 1,2 ms; com o idle dos cavalos na cena, a fila paralela já passava da régua (1,3–1,7 ms) com o bloco sozinho em 0,7',
 }
