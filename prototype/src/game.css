@@ -1627,6 +1627,8 @@ html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-are
 .dev-armado--on { color: var(--ouro-claro); }
 /* a barra presa dos pontos (aba Status) sobe acima do botão DEV, que fica sobre a barra de abas */
 html.dev-ativo .barra-acao--pontos { bottom: calc(var(--abas-alt) + 64px + env(safe-area-inset-bottom, 0px)); }
+/* no DEV, o botão da gaveta sobe para não tapar o botão do balão (no celular o balão fica embaixo, onde o botão mora) */
+@media (max-width: 899px) { html.app-com-abas.app-no-rancho .dev-botao { bottom: calc(var(--abas-alt) + 12px + 96px + env(safe-area-inset-bottom, 0px)); } }
 html.dev-ativo.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt) + 72px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) {
   html.dev-ativo .app-abas { top: calc(24px + var(--sat)); padding-top: 0; }
@@ -2040,6 +2042,21 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .rancho-cavalos { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .rancho-cavalos:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
 .rancho-nome { z-index: 2; transform: translate(-50%, 0); }
+/* os selos das placas (D12): o "!" do prédio do balão e o "+N" do Estábulo, no canto de cima à direita da placa */
+.rancho-placa .rancho-selo { position: absolute; top: -14px; left: calc(100% - 8px); min-width: 18px; height: 18px; padding: 0 3px;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: 18px; text-align: center; color: var(--tinta); background: var(--ouro);
+  box-shadow: 0 0 0 2px var(--sombra); }
+.rancho-placa .rancho-selo--alvo { color: var(--texto); background: #ae2334; }
+.rancho-placa .rancho-selo--esq { left: auto; right: calc(100% - 8px); }
+/* o balão "Próximo" (D5): o retrato do peão, a frase e o botão verde; embaixo no celular, no alto à direita no PC */
+.rancho-prox { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 6px 8px;
+  background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--linha); }
+.rancho-prox-retrato { flex: none; image-rendering: pixelated; }
+.rancho-prox-frase { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--fonte-9); font-size: var(--t-m); line-height: 1.2; color: var(--texto); }
+.rancho-prox-btn.btn { flex: none; min-width: 44px; min-height: 44px; background: var(--ganho); color: var(--tinta);
+  box-shadow: 0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra), 0 4px 0 0 var(--sombra),
+    inset 0 -4px 0 0 var(--r-magico), inset -2px 0 0 0 var(--r-magico), inset 0 2px 0 0 var(--ganho-claro), inset 2px 0 0 0 var(--ganho-claro); }
+.rancho-prox-btn.btn:hover:not(:disabled) { background: var(--ganho-claro); }
 .rancho-aviso { position: absolute; z-index: 3; top: calc(24px + var(--sat)); left: calc(var(--gl) + 4px); right: calc(var(--gr) + 4px);
   max-width: 520px; margin: 0 auto; pointer-events: none; }
 .rancho-placa { position: absolute; transform: translateX(-50%); padding: 3px 6px 2px; white-space: nowrap; pointer-events: none;

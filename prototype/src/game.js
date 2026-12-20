@@ -2488,6 +2488,7 @@
     cenaQueue = []; cenaItems = []; telaItems = [];
     if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
+    if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
@@ -2515,6 +2516,7 @@
     if (comCasca) html = appTopoHtml() + '<main class="app-conteudo">' + avisoArmazenamentoHtml() + html + '</main>' + appAbasHtml();
     if (appEl) appEl.classList.toggle('app-com-abas', comCasca);
     document.documentElement.classList.toggle('app-com-abas', comCasca);   // scroll-padding do foco (CSS)
+    document.documentElement.classList.toggle('app-no-rancho', ui.screen === 'rancho');   // o botão DEV sobe acima do balão (CSS)
     document.documentElement.classList.toggle('dev-ativo', DEV_MODE);   // faixa no topo e botão DEV (seção "Modo DEV")
     syncMotionClass();
     // folga no fim da tela para o conteúdo rolar acima do botão DEV fixo
@@ -2553,9 +2555,11 @@
   function appAbasHtml() {
     return '<nav class="app-abas" role="navigation" aria-label="Seções">' + ABAS.map(function (a) {
       var ativa = ui.tab === a.id;
-      // o ponto: na aba Correr com o páreo aberto; na aba Estábulo com a recompensa do dia para resgatar; na Expedição com a
-      // revanche de algum líder livre hoje (o dia é lido agora)
-      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'estabulo' ? IT.diariaEstado(state.diaria, hojeDia()).pode : a.id === 'expedicao' && ginAlgumaRevanche();
+      // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
+      // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
+      // dia é lido agora)
+      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
+        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
         '<span class="app-aba-icone" aria-hidden="true">' + iconeHtml('aba-' + a.id, a.icone, 32) + '</span><span class="app-aba-rotulo">' + esc(a.rotulo) + '</span></button>';
@@ -3293,6 +3297,58 @@
   // abas, com um botão sobre cada prédio. O lugar de tudo é do rancho.js (Rancho.layout), nas medidas do palco
   // (ranchoMedidas). O Rancho só lê o estado: nada aqui grava.
   // ===========================================================================
+  // O balão "Próximo" (spec §4a; Rancho.proximo): o resumo do estado, só lendo. A corrida terminada só com a mesma condição
+  // da aba Correr (o resultado já existe; o texto nunca o lê); a sala aberta com state.pending e sem isso. Os pontos: os
+  // da ativa ou, sem eles, os do primeiro cavalo que tem (o botão abre a ficha dele)
+  function ranchoPontosDe() {
+    if (!state) return null;
+    var a = mountByUid(state.activeId), ms = (a ? [a] : []).concat(state.mounts.filter(function (m) { return m !== a; }));
+    for (var i = 0; i < ms.length; i++) if (pontosQueCabem(ms[i]) > 0) return ms[i];
+    return null;
+  }
+  function ranchoEstado() {
+    if (!state) return {};
+    var corrida = !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result), m = ranchoPontosDe();
+    return { corrida: corrida, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
+      bau: !AF.bauVazioE(state.afk.bau), pontos: m ? { nome: m.name, n: pontosQueCabem(m), uid: m.uid } : null, revanche: ginAlgumaRevanche() };
+  }
+  // os pontos livres de todos os cavalos (o "+N" do Estábulo)
+  function ranchoPontosTotal() { return state ? state.mounts.reduce(function (s, m) { return s + pontosQueCabem(m); }, 0) : 0; }
+  // D11: o que já foi visitado nesta abertura do jogo (só na memória, nunca no save). O baú entra ao abrir o treino e só
+  // sai ao recarregar; os pontos e a revanche entram no toque do balão e saem quando a condição deles apaga (a cada desenho)
+  function ranchoVisto(id) { if (!ui.ranchoVistos) ui.ranchoVistos = []; if (ui.ranchoVistos.indexOf(id) < 0) ui.ranchoVistos.push(id); }
+  function ranchoVistosLimpa() {
+    if (!ui.ranchoVistos || !state) return;
+    var e = ranchoEstado();
+    ui.ranchoVistos = ui.ranchoVistos.filter(function (v) { return v === 'bau' || (v === 'pontos' ? !!e.pontos : v === 'revanche' ? e.revanche : true); });
+  }
+  function ranchoProximo() { return window.Rancho.proximo(ranchoEstado(), ui.ranchoVistos || []); }
+  // o estado de cada prédio, dito ao leitor de tela no nome dele (os selos são só para os olhos)
+  function ranchoEstadoDe(id, e) {
+    if (id === 'pista') return e.corrida ? 'Sua corrida terminou' : e.sala ? 'Sua sala está aberta' : '';
+    if (id === 'diaria') return e.diaria ? 'Recompensa do dia para pegar' : '';
+    if (id === 'treino') return e.bau ? 'Tem prêmio no baú' : '';
+    if (id === 'estabulo') { var n = ranchoPontosTotal(); return n > 0 ? n + (n === 1 ? ' ponto livre' : ' pontos livres') : ''; }
+    if (id === 'expedicao') return e.revanche ? 'Revanche do líder hoje' : '';
+    return '';
+  }
+  // o balão: o retrato do peão, a frase e o botão verde (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
+  function ranchoProximoHtml(P) {
+    return '<div class="rancho-prox" data-prox="' + esc(P.id) + '"><canvas class="rancho-prox-retrato" data-rancho-retrato aria-hidden="true"></canvas>' +
+      '<p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
+      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) + '</button></div>';
+  }
+  // o toque no botão do balão: confere de novo (o estado pode ter mudado entre o desenho e o toque; aí só redesenha)
+  function ranchoProximoToque(id) {
+    var P = ranchoProximo();
+    if (P.id !== id) { render(); return; }
+    if (id === 'corrida') { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); }
+    else if (id === 'sala' || id === 'correr') go('correr');
+    else if (id === 'diaria') go('estabulo');   // a Diária abre no lugar do balão na Tarefa 8
+    else if (id === 'bau') afkAbre('rancho');
+    else if (id === 'pontos') { var e = ranchoEstado(); ranchoVisto('pontos'); goMontaria(e.pontos.uid, 'status'); }
+    else if (id === 'revanche') { ranchoVisto('revanche'); go('expedicao'); }
+  }
   // os prédios: o id (o data-id do botão), o nome da placa e a frase do leitor de tela
   var RANCHO_PREDIOS = [
     ['pista', 'Pista', 'Pista: correr valendo Ouro'],
@@ -3306,9 +3362,14 @@
   // a cena em pixels de arte: de 240 a 640 de largura e de 320 a 620 de altura (Tarefa 6)
   var RANCHO_W = [240, 640], RANCHO_H = [320, 620];
   function renderRancho() {
+    var e = ranchoEstado(), P = ranchoProximo(), nPontos = ranchoPontosTotal();
     var bs = RANCHO_PREDIOS.map(function (p) {
-      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '" aria-label="' + esc(p[2]) + '">' +
-        '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + '</span></button>';
+      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres (com o "!" junto, ele fica à esquerda)
+      var est = ranchoEstadoDe(p[0], e), selos = '';
+      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo' + (p[0] === P.alvo ? ' rancho-selo--esq' : '') + '">+' + nPontos + '</span>';
+      if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
+      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '" aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
+        '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
     // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
     // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
@@ -3321,7 +3382,7 @@
       '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
-      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs + ranchoProximoHtml(P) +
       (av ? '<div class="rancho-aviso">' + av + '</div>' : '') + '</div>' +
     '</section>';
   }
@@ -3381,7 +3442,7 @@
     function cavalos(c2, t) {
       for (var i = 0; i < cav.length; i++) pastoDesenha(c2, k, L.cavalos[i], cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
     }
-    var op = { k: k, parado: false, L: L, cavalos: cavalos, caras: [], bau: false, correio: false };
+    var e = ranchoEstado(), op = { k: k, parado: false, L: L, cavalos: cavalos, caras: [], bau: e.bau, correio: e.diaria };
     var item = {
       drawn: false, rancho: true,
       // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
@@ -3399,12 +3460,21 @@
     };
     assa();
     ranchoPoe(cv, L, M.css);
+    ranchoRetrato(cv.parentElement);
     /*@teste:inicio*/
     cv.setAttribute('data-rancho', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, L: L }));
     /*@teste:fim*/
     item.draw(0);
     vivo(item, cv);
     telaItems.push(item);
+  }
+  // o retrato do balão: o peão da cena ampliado (D10, provisório; Rancho.retrato, assado uma vez)
+  function ranchoRetrato(palco) {
+    var cv = palco && palco.querySelector('canvas[data-rancho-retrato]'), im = ranchoGente().peao;
+    if (!cv) return;
+    var s = setupCanvasGrade(cv, 32, 32), r = window.Rancho.retrato(im);
+    s.ctx.clearRect(0, 0, cv.width, cv.height);
+    if (r) s.ctx.drawImage(r, 0, 0, cv.width, cv.height);
   }
   // a lista de cavalos da cerca mudou fora do Rancho (a ativa, um cavalo novo, o save de outra aba): o aquecimento ganha o
   // passo do Rancho, para a volta não assar dentro da troca (os cavalos não entram no assado; só a cena do layout novo)
@@ -3442,6 +3512,12 @@
       var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
       st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
       if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
+    }
+    var bx = palco && palco.querySelector('.rancho-prox');
+    if (bx && L.balao) {
+      var b = L.balao;
+      bx.style.left = (ox + b.x * css) + 'px'; bx.style.top = (oy + b.y * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      bx.setAttribute('data-onde', b.onde);
     }
     var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
     if (bc) { var q = L.toqueCavalos; bc.style.left = (ox + q.x * css) + 'px'; bc.style.top = (oy + q.y * css) + 'px'; bc.style.width = (q.w * css) + 'px'; bc.style.height = (q.h * css) + 'px'; }
@@ -5159,6 +5235,9 @@
   // o save do AFK coerente com o resto (cavalo que saiu do estábulo, fase que deixou de estar liberada): a vaga esvazia
   function afkConfere() { if (state) state.afk = AF.sanear(state.afk, afkCtx()); }
   function afkNaTela() { return ui.screen === 'afk' || (ui.screen === 'corrida' && !!(ui.afk && ui.afk.ver)); }
+  // o Rancho com algum cavalo treinando: o laço do treino roda nele, para o baú que enche mudar o balão e o selo do Treino
+  // sem trocar de tela (plano do Rancho A4, Tarefa 7: o laço que já existe, sem temporizador novo)
+  function afkNoRancho() { return ui.screen === 'rancho' && !!state && state.afk.vagas.some(function (v) { return !!v.uid; }); }
   function afkPresa(v) { return !!state.pending && !!v.uid && v.uid === state.activeId; }
   // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo, a Sorte dele (D8, só no drop raro) e a felicidade
   // (fel) no minuto felMin: ao vivo, agora; no offline, o início do período (sem integrar a queda; spec felicidade)
@@ -5258,8 +5337,8 @@
   // Um passo do laço (a cada segundo, só com a tela do AFK aberta e visível): acerta paradas, revela as corridas que
   // terminaram e larga as seguintes. A vaga assistida larga pela tela de corrida (afkFimDaCorrida).
   function afkTick() {
-    if (!state || saveBloqueado || !afkNaTela() || document.visibilityState === 'hidden') return;
-    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false;
+    if (!state || saveBloqueado || !(afkNaTela() || afkNoRancho()) || document.visibilityState === 'hidden') return;
+    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau);
     if (state.afk.vagas.some(function (v, i) { return !!v.uid && i !== ver && !afkPresa(v) && agora - v.inicioMin >= AFK_PARADA_MIN; })) {
       var R = afkAcerto();
       if (R && R.corridas && R.minutos >= AFK_RESUMO_MIN) U.resumo = R;
@@ -5274,12 +5353,13 @@
       if (!afkPresa(v) && agora >= v.inicioMin && afkLarga(i)) mudou = true;
       if (!state) return;
     }
+    if (ui.screen === 'rancho') { if (state && AF.bauVazioE(state.afk.bau) !== bau0) rerenderKeepScroll(); return; }
     if (ui.screen !== 'afk') return;
     if (mudou && !U.escolha) rerenderKeepScroll(); else afkPinta();
   }
   // liga o laço nas telas do AFK e o desliga nas outras (chamado pelo render)
   function afkLaco() {
-    var quer = !!state && !saveBloqueado && afkNaTela();
+    var quer = !!state && !saveBloqueado && (afkNaTela() || afkNoRancho());
     if (quer && !afkTimer) afkTimer = window.setInterval(afkTick, 1000);
     else if (!quer && afkTimer) { window.clearInterval(afkTimer); afkTimer = 0; }
     afkMedeAcorda();
@@ -5421,6 +5501,7 @@
   // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo) ou 'rancho' (o prédio do Treino): a aba dele fica
   // marcada e o Voltar volta para ele; sem o argumento, a aba é a Expedição.
   function afkAbre(de) {
+    ranchoVisto('bau');   // D11: o balão dá a vez ao seguinte nesta abertura do jogo
     afkConfere();
     var R = afkAcerto();
     if (!state) return;
@@ -9653,6 +9734,9 @@
         if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
+      case 'rancho-proximo':
+        if (state && ui.screen === 'rancho') ranchoProximoToque(id);
+        break;
       case 'perfil':
         if (state) go('perfil');
         break;
@@ -10842,7 +10926,7 @@
     var foraAfk = null;
     if (state && !saveBloqueado) {
       var Rf = afkAcerto();
-      if (state && Rf && (Rf.corridas || Rf.semMedida) && Rf.minutos >= AFK_RESUMO_MIN) { afkUi().resumo = Rf; ui.screen = 'afk'; ui.tab = 'expedicao'; foraAfk = true; }
+      if (state && Rf && (Rf.corridas || Rf.semMedida) && Rf.minutos >= AFK_RESUMO_MIN) { afkUi().resumo = Rf; ui.screen = 'afk'; ui.tab = 'expedicao'; foraAfk = true; ranchoVisto('bau'); }
       if (!state) ui.screen = saveBloqueado ? 'bloqueio' : 'inicial';
     }
     // moldes do PixelLab (embutidos pelo build): decodificam em segundo plano; até lá (ou sem eles, ou
@@ -10937,6 +11021,8 @@
       go: function (t) { go(t); },
       // um aviso na tela de agora (o estabulo-metas confere o lugar do aviso no Estábulo: o jogo abre no Rancho desde o A4)
       aviso: function (txt) { ui.notice = txt; render(); },
+      // o balão do Rancho: o resumo do estado, o que ele diz e os vistos (D11)
+      rancho: function () { return { e: ranchoEstado(), p: ranchoProximo(), vistos: (ui.ranchoVistos || []).slice() }; },
       afkTick: function () { afkTick(); },
       afkVoltou: function () { afkVoltou(); },
       // relógio da preparação (D2): liga (true) ou para (false) e dá um passo dele

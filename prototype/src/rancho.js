@@ -736,6 +736,31 @@
     return R;
   }
 
+  /* ---------- o retrato do balão (D10, provisório) ---------- */
+  // a cabeça e os ombros do peão (o corpo do treinador, 32 × 48), ampliados 2× num quadro de 32 × 32 com fundo e moldura da
+  // paleta; assado uma vez por imagem (sem a imagem pronta ou sem pixel nela, null)
+  var RETRATOS = [];
+  function retrato(im) {
+    if (!pronta(im)) return null;
+    for (var i = 0; i < RETRATOS.length; i++) if (RETRATOS[i][0] === im) return RETRATOS[i][1];
+    var cv = T.canvas(32, 32), c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = C.ceu; c.fillRect(0, 0, 32, 32);
+    c.fillStyle = C.verde3; c.fillRect(0, 24, 32, 8);
+    // o recorte: um quadrado de 16 px a partir da 1ª linha com pixel (o chapéu), centrado na largura do que tem pixel
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, t = T.canvas(w, h), tc = t.getContext('2d'), d, x, y, x0 = w, x1 = -1, y0 = -1;
+    tc.drawImage(im, 0, 0);
+    d = tc.getImageData(0, 0, w, h).data;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 0) { if (y0 < 0) y0 = y; if (y < y0 + 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    if (y0 < 0) return null;
+    var cx = Math.round((x0 + x1 + 1) / 2), sx = Math.max(0, Math.min(w - 16, cx - 8)), sy = Math.max(0, Math.min(h - 16, y0 - 1));
+    c.drawImage(im, sx, sy, 16, 16, 0, 0, 32, 32);
+    c.fillStyle = C.tinta; c.fillRect(0, 0, 32, 1); c.fillRect(0, 31, 32, 1); c.fillRect(0, 0, 1, 32); c.fillRect(31, 0, 1, 32);
+    RETRATOS.push([im, cv]);
+    if (RETRATOS.length > 2) RETRATOS.shift();
+    return cv;
+  }
+
   /* ---------- o quadro ---------- */
   // as camadas paradas no tamanho do aparelho (uma montagem só, por cena e grade k): o céu, o fundo com a luz por cima e
   // a frente com a luz só sobre ela (source-atop), recortada na faixa de linhas onde há desenho
@@ -866,6 +891,7 @@
     LUZ_TINTAS: LUZ_TINTAS,
     assa: assa,
     cena: cena,
+    retrato: retrato,
     guardados: function () { return CENAS.length; },
     // quantas vezes uma cena nova foi assada (o rancho-predios confere que a troca de tela não assa)
     assadas: function () { return ASSADAS; },

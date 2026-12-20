@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -3532,7 +3532,8 @@ try {
       h.botao = () => pg.locator('#tela [data-acao="diaria-resgatar"]')
       h.ver = () => pg.locator('#tela [data-acao="diaria-ver"]')
       h.texto = async () => ((await h.cartao().first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim()
-      h.pontos = () => pg.locator('.app-abas .app-aba--ponto').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')).join(','))
+      // os pontos da barra menos o do Estábulo, que desde o Rancho A4 é o dos pontos livres (conferido no rancho-proximo)
+      h.pontos = () => pg.locator('.app-abas .app-aba--ponto').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')).filter((id) => id !== 'estabulo').join(','))
       // h.vivo(texto): espera (até 3 s) a região viva ter o texto e a devolve (se não chegar, quem chamou acusa);
       // h.vivo() sem texto, para conferir que algo NÃO foi anunciado: lê depois de uma espera fixa
       h.vivo = async (espera) => {
@@ -3560,7 +3561,8 @@ try {
         // aria-controls só aponta para um id que existe na tela (a lista dos 7 dias só existe aberta)
         const ctl = await h.ver().evaluateAll((bs) => bs.map((b) => { const id = b.getAttribute('aria-controls'); return id === null || !!document.getElementById(id) }))
         if (ctl.some((x) => !x)) problems.push(`${label} ${tag}: o "Ver os 7 dias" tem aria-controls para um id que não está na tela`)
-        if ((await h.pontos()) !== 'estabulo') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado só o do Estábulo)`)
+        // desde o Rancho A4 o ponto da Diária fica na aba Rancho (o cartão ainda está no Estábulo até a Tarefa 8)
+        if ((await h.pontos()) !== 'rancho') problems.push(`${label} ${tag}: pontos na barra de abas "${await h.pontos()}" (esperado só o do Rancho)`)
       }
       // o cartão de uma linha: sem botão, o texto pedido e sem o ponto na aba
       h.linha = async (re, tag) => {
@@ -3730,8 +3732,8 @@ try {
         if (!c || !(await pode()) || !c.selo || c.sr !== ', recompensa pronta para resgatar' || !c.txt.startsWith('Diária') || c.w < 44 || c.h < 44 || c.exp !== 'false' || c.ctl !== null) problems.push(`${label} 1: a caixa de correio ${JSON.stringify(c)} (esperado "Diária" com o selo, 44 × 44, fechada)`)
         // 5. fechado, nenhum cartão da Diária fora do painel
         if (await pg.locator('#tela .diaria').count()) problems.push(`${label} 5: com o painel fechado há um cartão .diaria na tela`)
-        // 6. o ponto da aba Estábulo segue o pode
-        if ((await h.pontos()) !== 'estabulo') problems.push(`${label} 6: pontos na barra de abas "${await h.pontos()}" (esperado o do Estábulo)`)
+        // 6. o ponto da aba Rancho segue o pode (desde o Rancho A4; o Estábulo acende só com pontos livres)
+        if ((await h.pontos()) !== 'rancho') problems.push(`${label} 6: pontos na barra de abas "${await h.pontos()}" (esperado o do Rancho)`)
         // 2. o toque abre o painel sobre o cartão, com o cartão grande
         await vaiEstabulo(pg); await pg.locator('#tela .estb-correio').click()
         const pa = await pg.evaluate(() => {
@@ -16390,6 +16392,173 @@ try {
     }
   }
 
+  // ---------------- Rancho A4: o balão "Próximo", os selos e os pontos das abas (plano 2026-12-20-rancho-a4, Tarefa 7) ----------------
+  // Cada estado da ordem (§4a) montado no jogo aberto; a frase e o botão da tabela; o botão abre a tela certa; o "!" só no
+  // prédio do balão e o "+N" no Estábulo; a sala aberta e a corrida pronta sem nada do resultado; o baú que enche e o dia
+  // que vira com o Rancho na tela; o nome comprido cabe; o botão tem 44 px e contraste; o toque confere de novo; os vistos
+  // da D11; o save não ganha campo.
+  if (quer('rancho-proximo')) {
+    const label = 'rancho-proximo'
+    const VP = { width: 360, height: 780 }
+    const TABELA = {
+      corrida: ['Sua corrida terminou!', 'Ver', 'pista'], sala: ['Sua sala está aberta', 'Voltar', 'pista'], diaria: ['Recompensa do dia!', 'Abrir', 'diaria'],
+      bau: ['Tem prêmio no baú!', 'Abrir', 'treino'], pontos: [null, 'Usar', 'estabulo'], revanche: ['Revanche do líder hoje', 'Ir', 'expedicao'], correr: ['Hora de correr!', 'Correr', '']
+    }
+    const balao = (p) => p.evaluate(() => {
+      const b = document.querySelector('#tela .rancho-prox'), bt = b && b.querySelector('[data-acao="rancho-proximo"]'), fr = b && b.querySelector('.rancho-prox-frase')
+      const selos = [...document.querySelectorAll('#tela .rancho-selo')].map((s) => ({ id: s.closest('[data-id]').getAttribute('data-id'), txt: s.textContent }))
+      const r = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height } }
+      return { id: b && b.getAttribute('data-prox'), frase: fr && fr.textContent, botao: bt && bt.textContent, sr: bt && bt.getAttribute('aria-label'), btId: bt && bt.getAttribute('data-id'),
+        cabe: fr ? fr.scrollWidth <= fr.clientWidth + 0.5 : null, caixa: b && r(b), bt: bt && r(bt), selos, g: window.__galope.rancho(),
+        placas: [...document.querySelectorAll('#tela .rancho-placa')].map(r), texto: document.querySelector('#tela').innerText,
+        pontos: [...document.querySelectorAll('.app-abas .app-aba--ponto')].map((a) => a.getAttribute('data-id')).join() }
+    })
+    const vaiRancho = async (p) => { await p.locator('[data-acao="aba"][data-id="rancho"]').click(); await p.waitForSelector('#t-rancho') }
+    const confere = (t, q, id) => {
+      const T = TABELA[id]
+      if (q.id !== id || q.btId !== id) { problems.push(`${t}: o balão diz ${q.id} (esperado ${id}; ${JSON.stringify(q.g.e)})`); return }
+      if ((T[0] && q.frase !== T[0]) || q.botao !== T[1] || q.sr !== 'Próximo: ' + (T[0] || q.g.p.sr.replace(/^Próximo: /, ''))) problems.push(`${t}: o balão de ${id} diz "${q.frase}" / "${q.botao}" / "${q.sr}"`)
+      const alvos = q.selos.filter((s) => s.txt === '!')
+      if (T[2] ? alvos.length !== 1 || alvos[0].id !== T[2] : alvos.length) problems.push(`${t}: os selos "!" em ${JSON.stringify(alvos)} (esperado ${T[2] || 'nenhum'})`)
+      if (!q.cabe) problems.push(`${t}: a frase do balão não cabe na largura`)
+    }
+    const st = (p) => p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+    const disco = (p) => p.evaluate(() => localStorage.getItem('galope-elemental:v1'))
+    // um cavalo sem pontos livres: alloc no máximo do nível (os testes mexem no estado só na memória e redesenham)
+    const semPontos = (p) => p.evaluate(() => { const s = window.__galope.state; s.mounts.forEach((m) => { m.level = 1; m.alloc = { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 } }) })
+    const pg = await newPage(browser, VP, label, { deviceScaleFactor: 2, pagina: 'preview.html', ...comSaveResgatada(SAVE_3A) })
+    try {
+      await pg.waitForSelector('#t-rancho')
+      const s0 = await disco(pg)
+      // correr: a Diária resgatada, nada mais (sem pontos, sem baú, sem sala)
+      await semPontos(pg); await pg.evaluate(() => window.__galope.go('rancho'))
+      let q = await balao(pg)
+      confere(`${label} correr`, q, 'correr')
+      if (q.pontos.split(',').includes('rancho')) problems.push(`${label}: a aba Rancho com ponto no próprio Rancho`)
+      // 9. o botão >= 44 × 44, dentro da janela, sem cobrir placa nem cabeça de cavalo
+      if (q.bt.w < 44 - 0.01 || q.bt.h < 44 - 0.01) problems.push(`${label}: o botão do balão tem ${q.bt.w} × ${q.bt.h}`)
+      const D = await pg.evaluate(() => { const c = document.querySelector('#tela canvas[data-rancho]'), r = c.getBoundingClientRect(), D = JSON.parse(c.getAttribute('data-rancho')); return { D, l: r.left, t: r.top, css: r.width / D.W } })
+      const cruza = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5
+      for (const pl of q.placas) if (cruza(q.caixa, pl)) problems.push(`${label}: o balão ${JSON.stringify(q.caixa)} cobre uma placa ${JSON.stringify(pl)}`)
+      for (const h of D.D.L.cavalos) { const c = h.cabeca, cab = { l: D.l + c.x * D.css, t: D.t + c.y * D.css, r: D.l + (c.x + c.w) * D.css, b: D.t + (c.y + c.h) * D.css }; if (cruza(q.caixa, cab)) problems.push(`${label}: o balão cobre a cabeça de um cavalo ${JSON.stringify(cab)}`) }
+      const contraste = await pg.evaluate(() => {
+        const lum = (c) => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4) }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
+        const fundo = (e) => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b } return 'rgb(0,0,0)' }
+        const cr = (e) => { const a = lum(getComputedStyle(e).color), b = lum(fundo(e)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) }
+        return { frase: cr(document.querySelector('#tela .rancho-prox-frase')), botao: cr(document.querySelector('#tela .rancho-prox-btn')) }
+      })
+      if (contraste.frase < 4.5 || contraste.botao < 4.5) problems.push(`${label}: contraste do balão ${JSON.stringify(contraste)} (mínimo 4,5)`)
+      // pontos: a ativa com pontos livres; o "+N" no Estábulo; o ponto na aba Estábulo
+      await pg.evaluate(() => { const m = window.__galope.state.mounts[0]; m.level = 20; m.alloc = { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 }; window.__galope.go('rancho') })
+      q = await balao(pg)
+      confere(`${label} pontos`, q, 'pontos')
+      const mais = q.selos.find((s) => s.id === 'estabulo' && /^\+\d+$/.test(s.txt))
+      if (!mais) problems.push(`${label}: sem o "+N" no Estábulo com pontos livres (${JSON.stringify(q.selos)})`)
+      if (!q.pontos.split(',').includes('estabulo')) problems.push(`${label}: a aba Estábulo sem ponto com pontos livres (${q.pontos})`)
+      // 8. nome de 16 caracteres e de duas palavras: cabe a 360 px
+      for (const nome of ['Relâmpago Sereno', 'Tempestade Negra']) {
+        await pg.evaluate((n) => { window.__galope.state.mounts[0].name = n; window.__galope.go('rancho') }, nome)
+        q = await balao(pg)
+        if (!q.cabe || q.caixa.r > VP.width + 0.5) problems.push(`${label}: com o nome "${nome}" o balão não cabe (${JSON.stringify(q.caixa)})`)
+      }
+      // 2. Usar: a ficha do cavalo certo, na parte Status; D11: voltar sem gastar dá a vez
+      await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+      await pg.waitForSelector('#t-montaria')
+      const fic = await pg.evaluate(() => ({ uid: window.__galope.ui.montaria && window.__galope.ui.montaria.uid, aba: window.__galope.ui.montaria && window.__galope.ui.montaria.aba }))
+      if (fic.uid !== 'm1' || fic.aba !== 'status') problems.push(`${label}: Usar abriu ${JSON.stringify(fic)} (esperado m1, status)`)
+      await vaiRancho(pg)
+      q = await balao(pg)
+      confere(`${label} pontos vistos`, q, 'correr')
+      // gastar todos e ganhar outros: volta a dizer pontos
+      await pg.evaluate(() => { const m = window.__galope.state.mounts[0]; m.level = 1; window.__galope.go('estabulo') })
+      await pg.evaluate(() => { const m = window.__galope.state.mounts[0]; m.level = 25; window.__galope.go('rancho') })
+      q = await balao(pg)
+      confere(`${label} pontos de novo`, q, 'pontos')
+      // bau (com pontos livres, D11): o balão diz o baú; o selo do Treino; o baú brilhando no desenho
+      await pg.evaluate(() => { window.__galope.state.afk.bau = Object.assign({}, window.__galope.state.afk.bau, { ouro: 40 }); window.__galope.go('rancho') })
+      q = await balao(pg)
+      confere(`${label} baú`, q, 'bau')
+      await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+      await pg.waitForSelector('#t-afk')
+      await vaiRancho(pg)
+      q = await balao(pg)
+      confere(`${label} baú visto (dá a vez aos pontos)`, q, 'pontos')
+      // diária: o dia vira (a Diária ainda não foi pega hoje): passa na frente do baú e dos pontos
+      await pg.evaluate(() => { window.__galope.state.diaria.ultimo -= 1; window.__galope.go('rancho') })
+      q = await balao(pg)
+      confere(`${label} diária`, q, 'diaria')
+      await pg.locator('[data-acao="aba"][data-id="loja"]').click()
+      if (!(await balaoPontos(pg)).includes('rancho')) problems.push(`${label}: fora do Rancho, a aba Rancho sem o ponto da Diária`)
+      await vaiRancho(pg)
+      // 4. sala aberta: o balão, o Voltar abre a aba Correr com a sala; nada do resultado no texto; a sala igual
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click()
+      await pg.locator('[data-acao="procurar"]').click()
+      await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: /^Voltar/ }).click()
+      await vaiRancho(pg)
+      const pend0 = JSON.stringify((await st(pg)).pending)
+      const ui0 = await pg.evaluate(() => [window.__galope.ui.result, window.__galope.ui.lobby && !!window.__galope.ui.lobby.sim])
+      q = await balao(pg)
+      confere(`${label} sala`, q, 'sala')
+      if (/\d+º|lugar|Ouro|venceu|adversári/i.test(q.frase + ' ' + q.sr)) problems.push(`${label}: o balão da sala diz "${q.frase}" / "${q.sr}"`)
+      const ui1 = await pg.evaluate(() => [window.__galope.ui.result, window.__galope.ui.lobby && !!window.__galope.ui.lobby.sim])
+      if (JSON.stringify(ui0) !== JSON.stringify(ui1)) problems.push(`${label}: desenhar o Rancho mudou ui.result ou ui.lobby ${JSON.stringify({ ui0, ui1 })}`)
+      await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+      await pg.waitForSelector('#t-correr')
+      if (!/Voltar à sala de largada/.test(await pg.locator('#tela').innerText())) problems.push(`${label}: o Voltar do balão abriu a aba Correr sem "Voltar à sala de largada"`)
+      if (JSON.stringify((await st(pg)).pending) !== pend0) problems.push(`${label}: a sala mudou depois do balão`)
+      await vaiRancho(pg)
+      // 5. a corrida pronta (o relógio zera com o Rancho na tela): o balão diz "Sua corrida terminou!", sem colocação nem prêmio
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
+      await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto, null, { timeout: 6000 })
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await vaiRancho(pg)   // o desenho seguinte (o aviso da largada em segundo plano já foi mostrado uma vez)
+      q = await balao(pg)
+      confere(`${label} corrida`, q, 'corrida')
+      if (/\d+º|\d+\.º|lugar|prêmio|de Ouro/i.test(q.texto)) problems.push(`${label}: com a corrida pronta, o Rancho diz o resultado: "${q.texto.replace(/\s+/g, ' ').slice(0, 200)}"`)
+      await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 })
+      await pg.goto(pg.url(), { waitUntil: 'domcontentloaded' })
+      await pg.waitForSelector('#t-rancho')
+      // D11: recarregar volta a dizer o baú (com a Diária, a Diária na frente: resgatar e conferir)
+      q = await balao(pg)
+      if (q.id === 'diaria') { await pg.evaluate(() => { const s = window.__galope.state; s.diaria.ultimo += 1; window.__galope.go('rancho') }); q = await balao(pg) }
+      confere(`${label} baú depois de recarregar`, q, 'bau')
+      // 10. o estado mudou entre desenhar e tocar (o baú foi coletado em outra aba): o toque só redesenha
+      await pg.evaluate(() => { window.__galope.state.afk.bau = { ouro: 0, pedras: 0, pecas: [], xp: {}, itens: {} } })
+      await pg.locator('#tela [data-acao="rancho-proximo"]').click()
+      await pg.waitForTimeout(200)
+      const tela10 = await pg.evaluate(() => window.__galope.ui.screen)
+      if (tela10 !== 'rancho') problems.push(`${label}: o toque no balão velho abriu ${tela10} (esperado ficar no Rancho, redesenhado)`)
+      q = await balao(pg)
+      if (q.id === 'bau') problems.push(`${label}: depois do toque no balão velho, ele ainda diz o baú`)
+      // 6. o baú enche com o Rancho na tela (o treino correndo, o relógio do DEV adiantado): o balão e o selo do Treino mudam
+      const encheu = await pg.evaluate(() => {
+        const g = window.__galope, s = g.state, agora = g.agoraMin(), v = s.afk.vagas[0], m = s.mounts.find((x) => x.uid !== s.activeId)
+        s.ginasios.grama.etapa = Math.max(1, s.ginasios.grama.etapa)   // a fase da vaga liberada (senão o jogo a esvazia)
+        s.afk.bau = { ouro: 0, pedras: 0, pecas: [], xp: {}, itens: {} }
+        Object.assign(v, { uid: m.uid, faseId: 'grama:0:normal', inicioMin: agora - 480, contador: v.contador || 0, medida: null, ultima: null })
+        g.go('rancho')
+        return { tela: g.ui.screen, bau: g.rancho().e.bau }
+      })
+      if (encheu.bau) problems.push(`${label}: o baú já estava cheio antes do laço (o teste não prova nada)`)
+      const ok6 = await pg.waitForFunction(() => window.__galope.rancho().e.bau && !!document.querySelector('#tela [data-id="treino"] .rancho-selo--alvo'), null, { timeout: 8000 }).then(() => true, () => false)
+      if (!ok6) problems.push(`${label}: o baú não encheu com o Rancho na tela (ou o "!" não foi para o Treino) em 8 s`)
+      if ((await pg.evaluate(() => window.__galope.ui.screen)) !== 'rancho') problems.push(`${label}: o baú cheio trocou de tela`)
+      // 12. o save não ganha campo: as chaves do save são as mesmas de antes (os vistos ficam só na memória)
+      const s1 = await disco(pg)
+      const ch = (x) => Object.keys(JSON.parse(x)).sort().join()
+      if (ch(s1) !== ch(s0)) problems.push(`${label}: o save ganhou ou perdeu campos (${ch(s0)} -> ${ch(s1)})`)
+      if (/ranchoVistos/.test(s1)) problems.push(`${label}: os vistos do balão foram gravados no save`)
+      await checkOverflow(pg, label)
+    } catch (e) {
+      problems.push(`${label}: ${e.message}`)
+    } finally {
+      await pg.context().close()
+    }
+    async function balaoPontos(p) { return p.evaluate(() => [...document.querySelectorAll('.app-abas .app-aba--ponto')].map((a) => a.getAttribute('data-id'))) }
+  }
+
   if (quer('estabulo-barra')) {
     const label = 'estabulo-barra'
     const ler = (pg) => pg.evaluate(() => {
@@ -17098,9 +17267,10 @@ try {
       await checkOverflow(mn, 'menu-390')
       await mn.getByRole('button', { name: /^Voltar/ }).click()
       await mn.waitForSelector('#t-correr')
-      // o único ponto na barra é o do Estábulo (save novo: a recompensa do dia ainda para resgatar; spec de itens §8, Ruling 2)
+      // o único ponto na barra é o do Rancho (save novo: a recompensa do dia ainda para resgatar; spec de itens §8, Ruling 2;
+      // desde o Rancho A4 a Diária mora no Rancho, e a aba Estábulo acende só com pontos livres)
       const pontosMn = await mn.locator('.app-aba--ponto').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')).join(','))
-      if (pontosMn !== 'estabulo') problems.push(`menu: depois da corrida, pontos na barra "${pontosMn}" (esperado só o do Estábulo, da recompensa do dia)`)
+      if (pontosMn !== 'rancho') problems.push(`menu: depois da corrida, pontos na barra "${pontosMn}" (esperado só o do Rancho, da recompensa do dia)`)
       // 4. ponto na aba Correr com páreo aberto; Voltar da largada volta à aba Correr com a mesma sala
       await mn.locator('[data-acao="aba"][data-id="correr"]').click()
       await mn.getByRole('button', { name: 'Procurar corrida' }).click()
