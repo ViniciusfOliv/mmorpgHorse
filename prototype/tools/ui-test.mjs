@@ -18328,9 +18328,10 @@ try {
   // guardado do instante 0); o cache dos moldes fica entre os menus e é limpo ao entrar na corrida.
   if (quer('fluidez')) {
     const label = 'fluidez'
-    // ms de CPU (× REGUA_FATOR); o comentário de cada um: o teto antigo de parede ÷ 4, ou o medido × 1,3 quando é maior
+    // ms de CPU (× REGUA_FATOR): o teto antigo de parede ÷ 4, ou a maior mediana medida × 1,3 quando é maior (o ficha-voltar
+    // é a troca que mais varia com carga: medianas 28, 32 e 41, uma rodada de 58)
     const TETO_FLUIDEZ_CPU = { correr: 28, expedicao: 30, viagem: 28, preparo: 39, voltar: 23, time: 28, desafio: 55, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 54, loja: 33, mochila: 30, estabulo: 39, ficha: 38, 'ficha-voltar': 42, perfil: 23, 'perfil-voltar': 36, expedicao2: 28 }
+      haras: 54, loja: 33, mochila: 30, estabulo: 39, ficha: 38, 'ficha-voltar': 54, perfil: 23, 'perfil-voltar': 36, expedicao2: 28 }
     try {
       const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined)
       notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }
