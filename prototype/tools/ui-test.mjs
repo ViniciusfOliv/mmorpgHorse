@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -14917,6 +14917,103 @@ try {
   // Estábulo E1 (plano docs/superpowers/plans/2026-12-09-estabulo-e1.md, Task 5): os 5 botões de ação debaixo do cartão
   // (Treinar, Pontos, Cruzar, Equipar, Alimentar; o Alimentar só ganha estado e ação na Task 6) e o "Preparar para a
   // corrida", que só leva à aba Correr (nada sorteado, nada pago). Pontos e Equipar agem no cavalo mostrado, não no ativo
+  // ---------------- Rancho A4: o desenho da cena (plano 2026-12-20-rancho-a4, Tarefa 5) ----------------
+  // Rancho.assa e Rancho.cena direto na página (sem a tela): a grade e a luz como as do pasto, as camadas paradas só com
+  // alfa 0/255 e cores da Resurrect 64, a memória, o cache, o plano B sem luz, o quadro parado igual a si mesmo, o céu que
+  // anda e o número de chamadas de desenho de um quadro.
+  if (quer('rancho-cena')) {
+    const label = 'rancho-cena'
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-teste.html' })
+    try {
+      await pg.waitForFunction(() => !!(window.Rancho && window.Rancho.assa && window.Pasto && window.__REGIOES))
+      const r = await pg.evaluate(async () => {
+        const R = window.Rancho, P = window.Pasto, out = { erros: [] }
+        const carrega = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src })
+        const cam = window.__REGIOES.cerrado.camadas, pl = window.__REGIOES.planalto && window.__REGIOES.planalto.camadas, tr = window.__TREINADORES || {}
+        const regiao = { nuvens: await carrega(cam.nuvens), horizonte: await carrega(cam.horizonte), meio: await carrega(cam.meio), arquibancada: await carrega(cam.arquibancada), capim: pl ? await carrega(pl.frente) : null }
+        const gente = { peao: tr['sargento-juazeiro'] ? await carrega(tr['sargento-juazeiro'].corpo) : null, lojista: tr['dona-capineira'] ? await carrega(tr['dona-capineira'].corpo) : null }
+        out.imagens = Object.entries(Object.assign({}, regiao, gente)).filter(([, v]) => !v).map(([k]) => k)
+        // 1. a grade, a luz do cavalo e as tintas da luz
+        out.grade = [1, 2, 3, 4].every((k) => R.grade(k) === P.grade(k))
+        out.luzCavalo = R.LUZ_CAVALO
+        const PAL = new Set(P.tinta.PAL.map((h) => '#' + h))
+        out.tintasFora = R.LUZ_TINTAS.filter((h) => !PAL.has(h.toLowerCase()))
+        const fora = (cv) => {
+          const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, ruins = { alfa: 0, cor: 0 }
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] !== 0 && d[i + 3] !== 255) ruins.alfa++
+            else if (d[i + 3] === 255 && !PAL.has('#' + ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1))) ruins.cor++
+          }
+          return ruins
+        }
+        const bytes = (R0) => [R0.ceu, R0.nuvens, R0.fundo, R0.frente, R0.luz, R0.capim, R0.bandeira].concat(R0.pas, R0.bau, R0.bandeiras.flat()).filter(Boolean).reduce((s, c) => s + c.width * c.height * 4, 0)
+        // 2, 3. as camadas, nos dois casos e nas duas grades
+        out.casos = []
+        for (const [W, H, k, pc] of [[270, 505, 4, false], [540, 377, 2, true]]) for (const g of [1, 2]) {
+          const L = R.layout({ W, H, k, css: k / (pc ? 1 : 3), n: 3, pc }), R0 = R.assa({ L, g, regiao, gente, luz: true })
+          const caso = { W, H, g, tam: {}, ruins: {}, mb: +(bytes(R0) / 1048576).toFixed(2) }
+          for (const n of ['ceu', 'fundo', 'frente', 'luz', 'nuvens', 'capim']) caso.tam[n] = R0[n] ? R0[n].width + 'x' + R0[n].height : null
+          for (const n of ['ceu', 'nuvens', 'fundo', 'frente', 'capim', 'bandeira']) if (R0[n]) caso.ruins[n] = fora(R0[n])
+          caso.ruins.pas = fora(R0.pas[0]); caso.ruins.bau = fora(R0.bau[1])
+          caso.hc = R0.hc
+          out.casos.push(caso)
+        }
+        // 4. o cache: no máximo 2 cenas; os mesmos argumentos devolvem o mesmo objeto
+        const L1 = R.layout({ W: 270, H: 505, k: 4, css: 4 / 3, n: 3, pc: false })
+        const a1 = R.assa({ L: L1, g: 2, regiao, gente }), a2 = R.assa({ L: L1, g: 2, regiao, gente })
+        out.mesmo = a1 === a2
+        out.guardados = R.guardados()
+        // 5, 6, 7. o quadro: parado duas vezes igual; t = 1 e t = 2 diferentes no céu; sem luz (plano B); as chamadas
+        const cv = document.createElement('canvas'); cv.width = 270 * 4; cv.height = 505 * 4
+        const ctx = cv.getContext('2d')
+        let chamadas = 0
+        for (const m of ['drawImage', 'fillRect', 'clearRect', 'putImageData']) { const f0 = ctx[m].bind(ctx); ctx[m] = (...a) => { chamadas++; return f0(...a) } }
+        const pixels = () => ctx.getImageData(0, 0, cv.width, cv.height).data
+        const igual = (x, y) => { if (x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true }
+        const cavalos = (c2) => { c2.fillStyle = '#ea4f36'; L1.cavalos.forEach((h) => c2.fillRect(h.corpo.x * 4, h.corpo.y * 4, h.corpo.w * 4, h.corpo.h * 4)) }
+        R.cena(ctx, a1, 0, { k: 4, parado: true, L: L1, cavalos, bau: true, correio: true }); const p1 = pixels()
+        R.cena(ctx, a1, 5, { k: 4, parado: true, L: L1, cavalos, bau: true, correio: true }); const p2 = pixels()
+        out.paradoIgual = igual(p1, p2)
+        chamadas = 0
+        R.cena(ctx, a1, 1, { k: 4, L: L1, cavalos, bau: true, correio: true })
+        out.chamadas = chamadas
+        const ceu = () => ctx.getImageData(0, 0, cv.width, (L1.cenario.nuvY + 60) * 4).data
+        const c1 = ceu(); R.cena(ctx, a1, 2, { k: 4, L: L1, cavalos }); const c2 = ceu()
+        out.ceuAnda = !igual(c1, c2)
+        const b = R.assa({ L: L1, g: 2, regiao, gente, luz: false })
+        out.semLuz = b.luz === null
+        try { R.cena(ctx, b, 1, { k: 4, L: L1, cavalos }) } catch (e) { out.erros.push('cena sem luz: ' + e.message) }
+        // a 3ª cena no cache tira a mais antiga
+        R.assa({ L: R.layout({ W: 240, H: 355, k: 3, css: 1.5, n: 2, pc: false }), g: 1, regiao, gente })
+        out.guardados3 = R.guardados()
+        return out
+      })
+      if (r.imagens.length) problems.push(`${label}: imagens que não chegaram: ${r.imagens.join(', ')}`)
+      if (!r.grade) problems.push(`${label}: Rancho.grade difere de Pasto.grade`)
+      if (r.luzCavalo !== 0.4) problems.push(`${label}: LUZ_CAVALO ${r.luzCavalo} (esperado 0.4)`)
+      if (r.tintasFora.length) problems.push(`${label}: tintas da luz fora da paleta: ${r.tintasFora}`)
+      for (const c of r.casos) {
+        const t = `${label} ${c.W}x${c.H} g${c.g}`
+        if (c.tam.fundo !== `${c.W * c.g}x${c.H * c.g}` || c.tam.frente !== `${c.W * c.g}x${c.H * c.g}`) problems.push(`${t}: fundo ${c.tam.fundo} e frente ${c.tam.frente} (esperado ${c.W * c.g}x${c.H * c.g})`)
+        if (c.tam.ceu !== `${c.W}x${c.hc}` || c.tam.luz !== `${c.W}x${c.H}`) problems.push(`${t}: céu ${c.tam.ceu} (esperado ${c.W}x${c.hc}) e luz ${c.tam.luz} (esperado ${c.W}x${c.H})`)
+        for (const [n, q] of Object.entries(c.ruins)) if (q.alfa || q.cor) problems.push(`${t}: a camada ${n} tem ${q.alfa} pixels de alfa parcial e ${q.cor} fora da paleta`)
+        if (c.mb > 16) problems.push(`${t}: as camadas ocupam ${c.mb} MB (teto 16)`)
+      }
+      if (!r.mesmo) problems.push(`${label}: os mesmos argumentos assaram outra cena (sem cache)`)
+      if (r.guardados > 2 || r.guardados3 > 2) problems.push(`${label}: ${r.guardados} / ${r.guardados3} cenas guardadas (teto 2)`)
+      if (!r.paradoIgual) problems.push(`${label}: com parado, duas chamadas deram pixels diferentes`)
+      if (!r.ceuAnda) problems.push(`${label}: sem parado, t = 1 e t = 2 deram o mesmo céu`)
+      if (r.chamadas > 300) problems.push(`${label}: ${r.chamadas} chamadas de desenho num quadro (teto 300)`)
+      if (!r.semLuz) problems.push(`${label}: com luz: false a cena tem camada de luz`)
+      for (const e of r.erros) problems.push(`${label}: ${e}`)
+      console.log(`${label}: ${JSON.stringify({ chamadas: r.chamadas, mb: r.casos.map((c) => c.W + 'x' + c.H + ' g' + c.g + ': ' + c.mb) })}`)
+    } catch (err) {
+      problems.push(`${label}: ${err.message}`)
+    } finally {
+      await pg.context().close()
+    }
+  }
+
   if (quer('estabulo-acoes')) {
     const label = 'estabulo-acoes', t = `${label} 360@2`
     // felicidade: carimbo fixo no futuro (relógio "para trás": não cai), para as duas páginas gravarem o mesmo save

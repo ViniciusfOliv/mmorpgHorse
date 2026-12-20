@@ -869,6 +869,12 @@
   }
 
   return {
+    // as ferramentas de desenho, para o Rancho (rancho.js) pintar com a mesma paleta e a mesma passada de pixel (Rancho
+    // A4, Tarefa 5). Só exportadas: o desenho do pasto não muda
+    tinta: Object.freeze({
+      C: C, PAL: PAL, PRGB: PRGB, rgb: rgb, lut: lut, hs: hs, canvas: canvas, comum: comum, tela: tela, pixeliza: pixeliza,
+      contorno: contorno, spr: spr, poe: poe, ret: ret, caminho: caminho, pol: pol, elp: elp, lin: lin, grad: grad, rgba: rgba
+    }),
     LUZ_CAVALO: LUZ_CAVALO,
     LUZ_TINTAS: LUZ_TINTAS,
     VEU_FUNDO: VEU_FUNDO,
