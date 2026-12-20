@@ -339,6 +339,7 @@ export function efeitoGeralClima(id) {
 /** O que cada aba do jogo faz hoje. Lança erro em aba desconhecida. */
 export function descreverAba(rotulo, F) {
   switch (rotulo) {
+    case 'Rancho': return `a 1ª aba: a cena do rancho, com um prédio para cada lugar do jogo. A Pista abre a aba Correr; o Estábulo, os seus cavalos; a Expedição, o mapa e os ginásios; o Treino, as vagas do treino AFK; a Loja, a aba Loja; e o Haras abre o Haras (${descreverAba('Haras', F)} O Haras também abre pelo Cruzar do Estábulo, com o cavalo mostrado já escolhido; o Voltar devolve ao lugar de onde ele foi aberto).`
     case 'Estábulo': return `o pasto, no topo (a cena "Meu Estábulo" com todos os cavalos, até 8, em profundidade: o da frente é o mostrado, e tocar em outro o traz para a frente; de vez em quando eles baixam a cabeça para pastar); na cerca, a caixa de correio da recompensa do dia e a placa de vaga; o cartão de madeira com o nome, que abre a ficha, "Tornar ativa", nível, elemento, raridade, Poder e os 6 status; suas montarias (${BR.stableSlotsStart} vagas no começo, até ${BR.stableSlotsMax}), status, ${F.gearOn ? 'skills (com o rank de cada uma) e equipamento' : 'skills (com o rank de cada uma e o botão Subir rank) e a redistribuição dos pontos'}; escolher a ativa.`
     case 'Correr': return `escolher a entrada (${lista(E.entryTiers.map((t) => num(t)), 'ou')} de Ouro) e procurar corrida; sem Ouro para a menor entrada, treino gratuito.`
     case 'Expedição': {
@@ -356,7 +357,7 @@ export function descreverAba(rotulo, F) {
         `**Treino AFK:** na trilha, cada oponente já vencido tem "Treinar (AFK)", que abre a escolha do treino (oponente, dificuldade, vaga e cavalo). O cartão "Treino AFK" da aba abre as vagas (o cavalo, o oponente, a chance de vitória medida, a corrida em curso e a última; Assistir, Trocar e Tirar; "Abrir vaga" com o preço) e o baú ("Coletar tudo"); o cartão "Bestiário" abre as páginas dos ginásios (ver Corrida AFK). ` +
         `Embaixo, o bloco recolhido "Cavalos selvagens", com o selo "em breve": a captura ainda não existe no protótipo (${F.vitrine.length} selvagens já estão separados para a vitrine dela).`
     }
-    case 'Haras': return 'cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca.'
+    case 'Haras': return 'cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca.'   // o Haras não é mais aba (Rancho A4): o texto entra no do Rancho
     case 'Loja': {
       const venda = G.SHOP_ORDER   // a ordem fixa da loja (Ruling 11)
       const itens = `em **Comprar**, os itens de uso (${lista(venda.map((id) => G.ITEMS[id].name))}) com Ouro, um toque por compra, dentro do limite do dia; em **Mochila**, os ${G.ITENS_USO.length} itens, quantos você tem de cada e o botão Usar (o ${G.ITEMS.pergaminho.name} não tem Usar: é gasto ao subir rank, na aba Skills do cavalo) e, embaixo, os itens do treino AFK por grupo (comidas, com o Usar e a escolha do cavalo; materiais; Pergaminho de reforja; troféus)`

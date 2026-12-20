@@ -43,7 +43,9 @@ export const TROCAS = [
   ['resumo', 'Pular tudo → resumo do desafio', '[data-acao="ginasio-pular-tudo"]', '#t-resumo', 'troca'],
   ['trilha', 'resumo → trilha', '[data-acao="ginasio-resumo"][data-id="trilha"]', '#t-ginasio', 'troca'],
   ['volta-mapa', 'voltar da trilha ao mapa-múndi', '[data-acao="ginasio-voltar"]', '#t-expedicao', 'viagem'],
-  ['haras', 'aba Haras', ABA('haras'), '#t-haras', 'troca'],
+  // o Haras é subtela desde o Rancho A4 (plano 2026-12-20-rancho-a4, Tarefa 3): abre pelo prédio dele, a partir do Rancho
+  ['', '', ABA('rancho'), '#t-rancho', 'prepara'],
+  ['haras', 'prédio do Haras (a partir do Rancho)', '[data-acao="rancho-predio"][data-id="haras"]', '#t-haras', 'troca'],
   ['loja', 'aba Loja', ABA('loja'), '#t-loja', 'troca'],
   ['mochila', 'Loja → Mochila', '[data-acao="loja-parte"][data-id="mochila"]', '[data-acao="loja-parte"][data-id="mochila"][aria-pressed="true"]', 'troca'],
   ['estabulo', 'aba Estábulo (8 montarias)', ABA('estabulo'), '#t-estabulo', 'troca'],

@@ -787,6 +787,8 @@
   // ===========================================================================
   var state = null;
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'estabulo',
+    harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
+    perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
     // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
     // ativa). Só interface: nunca entra no save; navegar não grava nada
@@ -1123,6 +1125,8 @@
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
+    var ranchos = root.querySelectorAll('canvas[data-rancho]');
+    for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var barras = root.querySelectorAll('canvas[data-barra]');
     for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
@@ -1385,10 +1389,11 @@
   // ===========================================================================
   // Tipos de tela: 'aba' (raiz, com cabeçalho e barra; não empilha histórico), 'sub' (com cabeçalho e barra;
   // empilha um estado e o Voltar devolve a ui.tab) e 'full' (tela cheia, sem casca).
-  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', estabulo: 'aba', correr: 'aba', expedicao: 'aba', haras: 'aba', loja: 'aba', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
+  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
   // as 5 abas da barra (o handler 'aba' só abre as desta lista; o wiki lê esta linha). A Loja (itens e mochila, spec de
-  // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON
-  var ABAS = [{ id: 'estabulo', icone: '🐴', rotulo: 'Estábulo' }, { id: 'correr', icone: '🏁', rotulo: 'Correr' }, { id: 'expedicao', icone: '🧭', rotulo: 'Expedição' }, { id: 'haras', icone: '💞', rotulo: 'Haras' }, { id: 'loja', icone: '🛒', rotulo: 'Loja' }];
+  // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON. O Rancho
+  // (plano 2026-12-20-rancho-a4) entrou no lugar do Haras, que virou subtela: abre pelo prédio dele e pelo Cruzar
+  var ABAS = [{ id: 'rancho', icone: '🏡', rotulo: 'Rancho' }, { id: 'estabulo', icone: '🐴', rotulo: 'Estábulo' }, { id: 'correr', icone: '🏁', rotulo: 'Correr' }, { id: 'expedicao', icone: '🧭', rotulo: 'Expedição' }, { id: 'loja', icone: '🛒', rotulo: 'Loja' }];
   function abaVisivel(id) { return ABAS.some(function (a) { return a.id === id; }); }
   function kindOf(screen) { return hasOwn(SCREEN_KIND, screen) ? SCREEN_KIND[screen] : 'full'; }
   var guardPushed = false, ignorePop = false;
@@ -1458,9 +1463,14 @@
       // de novo, mesmo para a mesma sala
       if (ui.screen === 'largada') aqueceLarg = null;
     }
-    // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado do Haras e da Loja
+    // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado da Loja
     var voltaMesmaAba = kindOf(ui.screen) === 'sub' && screen === ui.tab;
-    if (screen === 'haras' && ui.screen !== 'haras' && !voltaMesmaAba) ui.haras = newHaras();
+    // o Haras é subtela (aberto pelo prédio do Rancho ou pelo Cruzar do Estábulo; ui.harasDe diz de onde): o estado dele
+    // é novo a cada entrada e continua enquanto o Perfil, aberto de dentro dele, está por cima (ui.perfilSobre)
+    var voltaAoHaras = screen === 'haras' && ui.screen === 'perfil' && ui.perfilSobre === 'haras';
+    if (screen === 'haras' && ui.screen !== 'haras' && !voltaAoHaras) ui.haras = newHaras();
+    if (screen === 'perfil' && ui.screen !== 'perfil') ui.perfilSobre = ui.screen === 'haras' ? 'haras' : null;
+    if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras')) ui.harasDe = null;
     if (screen !== 'montaria') ui.montaria = null;   // sair da Montaria descarta o "Desfazer venda" e a confirmação
     // a trilha (e o detalhe da etapa) só vive na subtela do ginásio; os duelos de um desafio pago (ui.gym.ver) passam na
     // tela de desafio, na tela de corrida e no cartão entre eles, e saem ao ir a qualquer outra tela
@@ -1490,6 +1500,16 @@
   function voltaDaSubtela() {
     // dos Créditos, de volta ao Perfil (foco no botão "Créditos")
     if (ui.screen === 'perfil' && ui.perfilVer) { ui.perfilVer = null; ui.licencaAberta = false; go('perfil'); focoNaLinha('perfil-creditos', 'creditos'); return; }
+    // o Perfil aberto de dentro do Haras volta ao Haras, como estava
+    if (ui.screen === 'perfil' && ui.perfilSobre === 'haras' && ui.haras) { go('haras'); return; }
+    // o Haras volta para onde foi aberto: o Rancho (foco no prédio dele) ou o Estábulo (foco no Cruzar)
+    if (ui.screen === 'haras') {
+      var deH = ui.harasDe || ui.tab;
+      go(deH);
+      if (ui.screen === 'rancho') focoNoPredio('haras');
+      else if (ui.screen === 'estabulo') focusAction('estb-cruzar', null);
+      return;
+    }
     // ginásio: do detalhe da etapa volta à trilha (foco na etapa); da trilha, à aba (foco no cartão do ginásio)
     // do resumo do desafio, à trilha (já atualizada), mostrando a etapa próxima como ao abrir
     if (ui.screen === 'ginasio' && ui.gym) {
@@ -1509,6 +1529,7 @@
     // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
     if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
     if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
+    if (ui.screen === 'afk' && ui.tab === 'rancho') { go('rancho'); focoNoPredio('treino'); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
       var volta = ui.screen === 'bestiario' ? 'bestiario-abrir' : ui.screen === 'forja' ? 'forja-abrir' : 'afk-abrir';
       go('expedicao');
@@ -2467,6 +2488,7 @@
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
       case 'bloqueio': html = renderBloqueio(); break;
+      case 'rancho': html = renderRancho(); break;
       case 'estabulo': html = renderEstabulo(); break;
       case 'largada': html = renderLargada(); break;
       case 'corrida': html = renderCorrida(); break;
@@ -3259,6 +3281,82 @@
     vitEscolhe(uid);
     vitTroca(dir);
     return true;
+  }
+
+  // ===========================================================================
+  // Rancho, a 1ª aba (spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4a; plano
+  // docs/superpowers/plans/2026-12-20-rancho-a4.md): a cena do rancho de borda a borda, entre o cabeçalho e a barra de
+  // abas, com um botão sobre cada prédio. O lugar de tudo é do rancho.js (Rancho.layout), nas medidas do palco
+  // (ranchoMedidas). O Rancho só lê o estado: nada aqui grava.
+  // ===========================================================================
+  // os prédios: o id (o data-id do botão), o nome da placa e a frase do leitor de tela
+  var RANCHO_PREDIOS = [
+    ['pista', 'Pista', 'Pista: correr valendo Ouro'],
+    ['estabulo', 'Estábulo', 'Estábulo: seus cavalos'],
+    ['haras', 'Haras', 'Haras: cruzar cavalos'],
+    ['expedicao', 'Expedição', 'Expedição: o mapa e os ginásios'],
+    ['treino', 'Treino', 'Treino: treinar enquanto você está fora'],
+    ['diaria', 'Diária', 'Diária: a recompensa do dia'],
+    ['loja', 'Loja', 'Loja: itens e mochila']
+  ];
+  // a cena em pixels de arte: de 240 a 640 de largura e de 320 a 620 de altura (Tarefa 6)
+  var RANCHO_W = [240, 640], RANCHO_H = [320, 620];
+  function renderRancho() {
+    var bs = RANCHO_PREDIOS.map(function (p) {
+      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '" aria-label="' + esc(p[2]) + '">' +
+        '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + '</span></button>';
+    }).join('');
+    return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
+      '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + bs + '</div>' +
+    '</section>';
+  }
+  // As medidas da cena, lidas da página já montada: a largura do palco (de uma borda à outra; no PC, ao lado da coluna das
+  // abas) e a altura da 1ª tela entre o topo do palco e a barra de abas (no PC, o fim da janela), em pixels de arte. k é a
+  // grade da interface (gradeS) e css, px de CSS por pixel de arte
+  function ranchoMedidas(cv) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r, palco = cv.parentElement;
+    var pc = (window.innerWidth || 0) >= 900, abas = document.querySelector('.app-abas');
+    var W = clamp(Math.floor(palco.getBoundingClientRect().width / css + 1e-6) || RANCHO_W[0], RANCHO_W[0], RANCHO_W[1]);
+    var topo = palco.getBoundingClientRect().top + (window.scrollY || 0);
+    var fim = !pc && abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
+    var H = clamp(Math.floor((fim - topo) / css + 1e-6), RANCHO_H[0], RANCHO_H[1]);
+    return { W: W, H: H, k: k, css: css, pc: pc };
+  }
+  // A cena: por enquanto o fundo liso (o céu e o pasto, duas cores da Resurrect 64) e os botões nos lugares do layout
+  function drawRancho(cv) {
+    var M = ranchoMedidas(cv), s = setupCanvasArte(cv, M.W, M.H), ctx = s.ctx;
+    var L = window.Rancho.layout({ W: M.W, H: M.H, k: M.k, css: M.css, n: 1, pc: M.pc });
+    cv.parentElement.style.height = (M.H * M.css) + 'px';
+    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + M.k);
+    ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, M.W, L.f);
+    ctx.fillStyle = '#239063'; ctx.fillRect(0, L.f, M.W, M.H - L.f);
+    ranchoPoe(cv, L, M.css);
+  }
+  // os botões dos prédios sobre o canvas: cada um na caixa de toque do layout, com a placa no lugar dela
+  function ranchoPoe(cv, L, css) {
+    var palco = cv.parentElement, ox = cv.offsetLeft, oy = cv.offsetTop;
+    var bs = palco ? palco.querySelectorAll('.rancho-predio') : [];
+    for (var i = 0; i < bs.length; i++) {
+      var p = L.predios[bs[i].getAttribute('data-id')];
+      if (!p) continue;
+      var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
+      st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
+      if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
+    }
+  }
+  function focoNoPredio(id) {
+    var el = telaEl.querySelector('.rancho-predio[data-id="' + id + '"]');
+    if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  }
+  // o toque num prédio: a tela dele (o Haras e o Treino voltam ao Rancho; a Diária abre no lugar do balão, Tarefa 8)
+  function ranchoAbre(id) {
+    if (id === 'pista') go('correr');
+    else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
+    else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
+    else if (id === 'expedicao') go('expedicao');
+    else if (id === 'treino') afkAbre('rancho');
+    else if (id === 'loja') go('loja');
   }
 
   // Aba Estábulo: a cena com o cartão do cavalo (e o aviso pendente, dentro do painel da cena: o Estábulo é a tela em que o
@@ -5213,14 +5311,14 @@
     if (v && v.uid && !afkPresa(v) && agoraMin() - v.inicioMin >= AFK_PARADA_MIN) afkSai();
   }
   // Abre a tela do treino (da Expedição, da trilha, do começo do jogo): confere o save, acerta o tempo parado e guarda o
-  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo): a aba Estábulo fica marcada e o Voltar volta
-  // para ele; sem o argumento, a aba é a Expedição.
+  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo) ou 'rancho' (o prédio do Treino): a aba dele fica
+  // marcada e o Voltar volta para ele; sem o argumento, a aba é a Expedição.
   function afkAbre(de) {
     afkConfere();
     var R = afkAcerto();
     if (!state) return;
     if (R && (R.corridas || R.semMedida) && R.minutos >= AFK_RESUMO_MIN) afkUi().resumo = R;
-    ui.tab = de === 'estabulo' ? 'estabulo' : 'expedicao';
+    ui.tab = de === 'estabulo' || de === 'rancho' ? de : 'expedicao';
     go('afk');
   }
 
@@ -5912,7 +6010,9 @@
 
   function renderHaras() {
     var H = harasNormalize();
-    var head = cenaAbaHtml('haras', '<h1 class="titulo titulo--tela" id="t-haras" tabindex="-1" data-foco>Haras</h1>') + noticeHtml();
+    // subtela: o Voltar no alto, no padrão da ficha (montaria-voltar)
+    var head = '<button type="button" class="btn btn--pequeno" data-acao="haras-voltar">Voltar</button>' +
+      cenaAbaHtml('haras', '<h1 class="titulo titulo--tela" id="t-haras" tabindex="-1" data-foco>Haras</h1>') + noticeHtml();
     var foal = H.result ? mountByUid(H.result) : null;
     if (foal) return '<section class="tela" aria-labelledby="t-haras">' + head + harasResultHtml(foal) + '</section>';
 
@@ -6422,9 +6522,9 @@
   // renderer de uma aba pelo id (sem passar por render(), para não entrar em recursão)
   function renderTab(tab) {
     switch (tab) {
+      case 'rancho': return renderRancho();
       case 'correr': return renderCorrer();
       case 'expedicao': return renderExpedicao();
-      case 'haras': return renderHaras();
       case 'loja': return renderLoja();
       default: return renderEstabulo();
     }
@@ -9883,7 +9983,11 @@
       }
       case 'montaria-voltar':
       case 'perfil-voltar':
+      case 'haras-voltar':
         voltaDaSubtela(); break;
+      case 'rancho-predio':           // um prédio do Rancho (data-id): a tela dele
+        if (state && ui.screen === 'rancho') ranchoAbre(id);
+        break;
       case 'equip-slot':
         if (!ui.montaria || GR.SLOTS.indexOf(id) < 0) break;
         ui.montaria.equip.slot = ui.montaria.equip.slot === id ? null : id;
@@ -10239,6 +10343,7 @@
         break;
       case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
         if (!state || ui.screen !== 'estabulo') break;
+        ui.harasDe = 'estabulo';
         go('haras');   // o Haras de sempre, no padrão (defaultMine)
         if (ui.screen !== 'haras' || !ui.haras || ui.haras.mine === id || !mountByUid(id)) break;
         ui.haras.mine = id;

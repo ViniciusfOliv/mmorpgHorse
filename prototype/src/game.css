@@ -2025,6 +2025,20 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
     padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
 }
+/* ---------- Rancho, a 1ª aba (plano docs/superpowers/plans/2026-12-20-rancho-a4.md) ----------
+   A cena vai de uma borda à outra da tela (sai do recuo da página, como o painel do Estábulo no celular) e encosta no
+   cabeçalho; a altura do palco é a da cena (drawRancho), até a barra de abas (no PC, até o fim da janela). Mais larga que
+   640 pixels de arte, a cena fica no meio do palco. Sobre ela, um botão por prédio, na caixa de toque do Rancho.layout
+   (ranchoPoe), com a placa do nome no lugar dela */
+.tela.rancho { max-width: none; gap: 0; }
+.rancho-palco { position: relative; overflow: hidden; background: var(--noite-2);
+  margin-top: calc(-24px - var(--sat)); margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
+.rancho-cena { display: block; margin: 0 auto; image-rendering: pixelated; }
+.rancho-predio { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--texto); cursor: pointer; }
+.rancho-predio:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+.rancho-placa { position: absolute; transform: translateX(-50%); padding: 3px 6px 2px; white-space: nowrap; pointer-events: none;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto); background: var(--painel-2);
+  box-shadow: 0 0 0 2px var(--sombra); }
 /* o cartão compacto (celular e a coluna única de 900 a 1179 px): a altura dele não muda com o cavalo, e a pilha cena +
    cartão + ações + verde fica o mais baixa possível */
 @media (max-width: 1179.98px) {
