@@ -14,10 +14,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   e V9 (tutorial).
 - Organização do Claude Code: os blocos A (travas), B (CLAUDE.md enxuto), C (memória única) e D (skills
   `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) estão na `main` e no GitHub.
-- CI da `main` verde em `4b892a31` (2026-12-18, run #38). Consertos: o cartão compacto do Estábulo a 360 px (a barra de XP
-  encolhe) e a guarda do "Pular", que agora conta da hora do toque (o 2º clique do duplo clique no "Largar!" pulava a
-  corrida quando ela abria em mais de 1 s). O run #39 (só documentação) falhou no `check.sh`, sem log lido (pede
-  login); o conserto do teste instável entrou em seguida, e o run seguinte confirma.
+- CI da `main` verde em `5c8f01b7` (2026-12-20, run #41), depois de #39 e #40 vermelhos pelo `fluidez`, que agora
+  mede em tempo de CPU. Se o CI falhar, o motivo sai como anotação pública (`scripts/anota-falha.sh`), sem login.
+- Ainda medem em tempo de relógio e falham com a máquina carregada: os blocos `ambiente` e `expedicao-mapa`
+  (check.sh local de 2026-12-20). Próximo conserto de testes: passar os dois para tempo de CPU.
 
 ## Ramos abertos
 - Faxina em 2026-12-18: só a `main` local; no GitHub ficam `claude/nifty-newton-e8u133` (arte paga, D6) e
