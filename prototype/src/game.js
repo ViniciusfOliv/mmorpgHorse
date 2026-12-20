@@ -255,6 +255,7 @@
   // O pasto do Estábulo (pasto.js) usa três camadas do Cerrado (nuvens, horizonte e meio): pastoRegiao guarda as mesmas
   // Image, e quando o Cerrado chega inteiro o pasto é refeito com elas (pastoRegiaoChegou)
   var pastoRegiao = {};
+  var ranchoRegiao = {};   // a arquibancada do Cerrado e o capim da frente do Planalto, para o Rancho (rancho.js)
   function carregarRegioes() {
     var m = window.__REGIOES;
     if (typeof Image !== 'function' || !m || typeof m !== 'object') return;
@@ -268,8 +269,10 @@
       chaves.forEach(function (k) {
         var img = new Image();
         if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) pastoRegiao[k] = img;
+        if (r === 'cerrado' && k === 'arquibancada') ranchoRegiao.arquibancada = img;
+        if (r === 'planalto' && k === 'frente') ranchoRegiao.capim = img;
         // a região entra quando todas as imagens dela chegaram (o meio sem as pás do Planalto junto com as 5 camadas)
-        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); } };
+        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); if (r === 'cerrado' || r === 'planalto') ranchoChegou(); } };
         img.src = cam[k];
       });
     });
@@ -2484,6 +2487,7 @@
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
     if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
+    if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
@@ -3308,10 +3312,16 @@
     }).join('');
     // o aviso pendente (o progresso restaurado, o save de outra aba, o páreo que largou sozinho): por cima do céu, no
     // topo da cena, sem empurrar nada (a cena ocupa a 1ª tela inteira); some no próximo desenho, como nas outras telas
-    var av = noticeHtml();
+    var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
+    // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
+    var nomes = A.map(function (m, i) { return m.name + (i === 0 ? ' (ativa)' : ''); });
+    var lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes.join('');
+    var cav = at ? '<button type="button" class="rancho-cavalos" data-acao="rancho-predio" data-id="cavalos" aria-label="' +
+      esc('Seus cavalos: ' + lista + '. Abrir o Estábulo.') + '"></button>' +
+      '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
     return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
       '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
-      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + bs +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs +
       (av ? '<div class="rancho-aviso">' + av + '</div>' : '') + '</div>' +
     '</section>';
   }
@@ -3327,15 +3337,100 @@
     var H = clamp(Math.floor((fim - topo) / css + 1e-6), RANCHO_H[0], RANCHO_H[1]);
     return { W: W, H: H, k: k, css: css, pc: pc };
   }
-  // A cena: por enquanto o fundo liso (o céu e o pasto, duas cores da Resurrect 64) e os botões nos lugares do layout
+  // Os cavalos da cerca (D9): a ativa e os dois primeiros de state.mounts que não são ela
+  function ranchoCavalos() {
+    if (!state || !state.mounts || !state.mounts.length) return [];
+    var a = mountByUid(state.activeId) || state.mounts[0];
+    return [a.uid].concat(state.mounts.filter(function (m) { return m.uid !== a.uid; }).map(function (m) { return m.uid; })).slice(0, 3);
+  }
+  var ranchoUlt = null;   // as medidas da última cena desenhada: o aquecimento assa nelas (ranchoPasso)
+  // as gentes da cena: o peão do treino e a dona da vendinha (os corpos dos treinadores, 32 × 48)
+  function ranchoGente() { return { peao: treinadorImg('sargento-juazeiro'), lojista: treinadorImg('dona-capineira') }; }
+  // as opções do Rancho.assa nas medidas M (o Rancho só usa as imagens prontas)
+  function ranchoOpcoes(M) {
+    var L = window.Rancho.layout({ W: M.W, H: M.H, k: M.k, css: M.css, n: Math.max(1, ranchoCavalos().length), pc: M.pc });
+    return { L: L, g: window.Rancho.grade(M.k), luz: true, gente: ranchoGente(),
+      regiao: { nuvens: pastoRegiao.nuvens, horizonte: pastoRegiao.horizonte, meio: pastoRegiao.meio, arquibancada: ranchoRegiao.arquibancada, capim: ranchoRegiao.capim } };
+  }
+  // um cavalo da cerca: o clone, as opções visuais (só a ativa com o efeito da raridade) e a cor do chão sob os cascos
+  function ranchoCavalo(R, l, uid, i) {
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
+    if (i > 0) delete vis.raridade;
+    vis.vista = 'pasto';
+    var g = R.g, chao = SP.corDoChaoEm(R.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
+    return { h: h, vis: vis, chao: chao };
+  }
+  // A cena do Rancho (rancho.js): o cenário assado (Rancho.assa, do cache) e, a cada quadro do laço vivo, a vida e os
+  // cavalos da cerca (Rancho.cena). O custo de cada quadro entra em ambMs.rancho; com movimento reduzido, um quadro parado e
+  // nenhuma medida; enquanto o jogo aquece, 2 quadros por segundo (como o pasto). Por cima do canvas, os botões dos prédios,
+  // o dos cavalos e a plaquinha da ativa (ranchoPoe). Só nos builds de teste, o layout e os uids em data-rancho
   function drawRancho(cv) {
-    var M = ranchoMedidas(cv), s = setupCanvasArte(cv, M.W, M.H), ctx = s.ctx;
-    var L = window.Rancho.layout({ W: M.W, H: M.H, k: M.k, css: M.css, n: 1, pc: M.pc });
+    var M = ranchoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
+    M.k = k;
+    var A = ranchoCavalos(), O = ranchoOpcoes(M), L = O.L, R = null, cav = [];
     cv.parentElement.style.height = (M.H * M.css) + 'px';
-    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + M.k);
-    ctx.fillStyle = '#8fd3ff'; ctx.fillRect(0, 0, M.W, L.f);
-    ctx.fillStyle = '#239063'; ctx.fillRect(0, L.f, M.W, M.H - L.f);
+    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
+    ranchoUlt = M; M.uids = A.join();
+    function assa() {
+      var novo = window.Rancho.assa(ranchoOpcoes(M));
+      if (novo === R) return false;
+      R = novo;
+      cav = A.map(function (u, i) { return ranchoCavalo(R, L.cavalos[i], u, i); });
+      return true;
+    }
+    function cavalos(c2, t) {
+      for (var i = 0; i < cav.length; i++) pastoDesenha(c2, k, L.cavalos[i], cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
+    }
+    var op = { k: k, parado: false, L: L, cavalos: cavalos, caras: [], bau: false, correio: false };
+    var item = {
+      drawn: false, rancho: true,
+      // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
+      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      draw: function (t) {
+        if (item.drawn && reduced()) return;
+        if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
+        item.tq = t;
+        item.drawn = true; item.t = t;
+        op.parado = reduced();
+        var t0 = window.performance.now();
+        window.Rancho.cena(ctx, R, t, op);
+        if (!op.parado && t !== 0) ambConta('rancho', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
+      }
+    };
+    assa();
     ranchoPoe(cv, L, M.css);
+    /*@teste:inicio*/
+    cv.setAttribute('data-rancho', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, L: L }));
+    /*@teste:fim*/
+    item.draw(0);
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  // a lista de cavalos da cerca mudou fora do Rancho (a ativa, um cavalo novo, o save de outra aba): o aquecimento ganha o
+  // passo do Rancho, para a volta não assar dentro da troca (os cavalos não entram no assado; só a cena do layout novo)
+  function ranchoConfere() {
+    if (!ranchoUlt || !state || !aqueceFila || aqueceFila.indexOf(ranchoPasso) >= 0) return;
+    if (ranchoUlt.uids === ranchoCavalos().join()) return;
+    aqueceFila.push(ranchoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // o passo do aquecimento: assa o Rancho nas medidas da última cena, esperando as imagens do Cerrado (como o pastoPasso)
+  function ranchoPasso() {
+    if (!ranchoUlt || !state || !window.Rancho) return true;
+    if (pastoRegiaoFalta()) return false;
+    var naTela = telaItems.filter(function (it) { return it.rancho; });
+    if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
+    else window.Rancho.assa(ranchoOpcoes(ranchoUlt));   // fica no cache (Rancho.assa guarda 2)
+    ranchoUlt.uids = ranchoCavalos().join();
+    return true;
+  }
+  // as imagens que o Rancho usa chegaram (a região, as gentes): a cena na tela é refeita; fora dela, o passo do Rancho
+  function ranchoChegou() {
+    var naTela = telaItems.filter(function (it) { return it.rancho; });
+    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    if (!aqueceFila || !ranchoUlt || aqueceFila.indexOf(ranchoPasso) >= 0) return;
+    aqueceFila.push(ranchoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
   }
   // os botões dos prédios sobre o canvas: cada um na caixa de toque do layout, com a placa no lugar dela
   function ranchoPoe(cv, L, css) {
@@ -3347,6 +3442,13 @@
       var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
       st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
       if (pl) { pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px'; }
+    }
+    var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
+    if (bc) { var q = L.toqueCavalos; bc.style.left = (ox + q.x * css) + 'px'; bc.style.top = (oy + q.y * css) + 'px'; bc.style.width = (q.w * css) + 'px'; bc.style.height = (q.h * css) + 'px'; }
+    if (nm) {
+      var w = nm.offsetWidth, lim = palco.clientWidth;
+      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
+      nm.style.top = (oy + L.nome.y * css) + 'px';
     }
   }
   function focoNoPredio(id) {
@@ -4395,7 +4497,7 @@
   function pastoPasso() {
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4425,7 +4527,7 @@
   // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
   // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
   function pastoRegiaoChegou() {
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; });
     if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
     aqueceFila.push(pastoPasso);
@@ -4781,7 +4883,7 @@
     if (!im) {
       im = treinadorImgs[id] = new Image();
       // ao chegar, as cenas do desafio e os mapas da trilha na tela são desenhados de novo
-      im.onload = function () { if (imgEsperada(im)) cenaItems.concat(telaItems).forEach(function (it) { it.drawn = false; it.draw(it.t || 0); }); };
+      im.onload = function () { if (imgEsperada(im)) { cenaItems.concat(telaItems).forEach(function (it) { it.drawn = false; it.draw(it.t || 0); }); ranchoChegou(); } };
       im.src = m[id].corpo;
     }
     return imgSeChegou(im);
@@ -4899,6 +5001,7 @@
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
     // 2d. as fichas da barra do pasto (uma por passo)
@@ -10646,6 +10749,8 @@
   function precisaLaco() {
     if (raceView) return true;
     if (reduced()) return false;   // em movimento reduzido os retratos ficam parados (já desenhados)
+    // a aba escondida: as cenas vivas (o Rancho, o pasto, as das abas) param; voltam no visibilitychange (acordaLaco)
+    if (document.visibilityState === 'hidden') return false;
     for (var i = 0; i < live.length; i++) if (live[i].cv.__visivel) return true;
     return false;
   }
@@ -10801,6 +10906,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && diaVirou()) redesenhaDia();
       if (document.visibilityState === 'visible') { afkVoltou(); afkTick(); prepTick(); }   // o treino AFK: o tempo com a aba escondida é acertado na volta
+      if (document.visibilityState === 'visible') acordaLaco();   // as cenas vivas voltam a andar (precisaLaco)
     });
     /*@teste:inicio*/
     // ganchos para testes automatizados (fora do jogo de produção)

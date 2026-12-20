@@ -4,15 +4,15 @@
 //
 // Cada caso é a cena em pixels de arte (W × H, abaixo do cabeçalho e acima da barra de abas), k (pixels do aparelho por
 // pixel de arte), css (px de CSS por pixel de arte), pc (a barra é a coluna da esquerda) e n (1 a 3 cavalos na cerca).
-// Os números saem do jogo (ranchoMedidas; a Tarefa 6 confere contra ele).
+// Os números saem do jogo (ranchoMedidas; medidos na Tarefa 6, e o bloco rancho-predios confere contra ele).
 export const TAMANHOS = {
-  '360x780@3': { W: 270, H: 505, k: 4, css: 4 / 3, pc: false },
-  '360x640@2': { W: 240, H: 355, k: 3, css: 1.5, pc: false },
-  '390x844@3': { W: 292, H: 553, k: 4, css: 4 / 3, pc: false },
-  '412x915@2.625': { W: 270, H: 530, k: 4, css: 4 / 2.625, pc: false },
-  '768x1024@2': { W: 512, H: 610, k: 3, css: 1.5, pc: false },
-  '1280x800': { W: 540, H: 377, k: 2, css: 2, pc: true },
-  '1920x1080': { W: 640, H: 400, k: 2, css: 2, pc: true }
+  '360x780@3': { W: 270, H: 506, k: 4, css: 4 / 3, pc: false },
+  '360x640@2': { W: 240, H: 352, k: 3, css: 1.5, pc: false },
+  '390x844@3': { W: 292, H: 554, k: 4, css: 4 / 3, pc: false },
+  '412x915@2.625': { W: 270, H: 527, k: 4, css: 4 / 2.625, pc: false },
+  '768x1024@2': { W: 384, H: 448, k: 4, css: 2, pc: false },
+  '1280x800': { W: 540, H: 376, k: 2, css: 2, pc: true },
+  '1920x1080': { W: 640, H: 516, k: 2, css: 2, pc: true }
 }
 export const CASOS = []
 for (const [nome, t] of Object.entries(TAMANHOS)) for (let n = 1; n <= 3; n++) CASOS.push({ nome: `${nome} n${n}`, ...t, n })

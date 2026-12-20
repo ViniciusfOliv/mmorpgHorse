@@ -52,7 +52,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -16268,6 +16268,128 @@ try {
   // sobre um cavalo (caixa ou cabeça de um lugar do data-pasto) nem sobre as placas; os botões da cena só para o toque
   // (aria-hidden, fora do Tab). Tocar numa ficha traz o cavalo para a frente sem mudar a ordem da barra, e o foco fica
   // nela; a ficha do mostrado não faz nada. Com um cavalo só, não há barra
+  // ---------------- Rancho A4: a cena no jogo, com os cavalos e os prédios (plano 2026-12-20-rancho-a4, Tarefa 6) ----------------
+  // O tamanho da cena confere com o caso do rancho-casos e o layout que o jogo usou (data-rancho) não tem problema; cada
+  // botão cobre a caixa de toque e é ele que recebe o toque no centro; a cerca mostra até 3 cavalos (a ativa primeiro, com a
+  // plaquinha), cada um desenhado; tocar nos cavalos abre o Estábulo; a ativa nova aparece na volta sem assar na troca;
+  // com movimento reduzido, a cena fica parada e sem medida; a aba escondida para o laço.
+  if (quer('rancho-predios')) {
+    const label = 'rancho-predios'
+    const { TAMANHOS, problemasDoRancho } = await import('./rancho-casos.mjs')
+    const PREDIOS = ['pista', 'estabulo', 'haras', 'expedicao', 'treino', 'diaria', 'loja']
+    const SAVE_2 = Object.assign({}, SAVE_3A, { mounts: SAVE_3A.mounts.slice(0, 2), activeId: SAVE_3A.mounts[0].uid })
+    const foto = (p, nome) => (process.env.SHOTS_DIR ? p.screenshot({ path: join(SHOTS, nome) }) : null)   // só na pasta temporária
+    const naCena = (p) => p.evaluate(() => {
+      const cv = document.querySelector('#tela canvas[data-rancho]'), D = JSON.parse(cv.getAttribute('data-rancho')), r = cv.getBoundingClientRect(), css = r.width / D.W
+      const c = cv.getContext('2d'), k = D.k
+      // os pixels de cada cavalo: os da caixa dele que diferem de um quadro sem cavalos (o fundo assado, ampliado)
+      const cheios = D.L.cavalos.map((h) => {
+        const x = Math.max(0, Math.round(h.corpo.x * k)), y = Math.max(0, Math.round(h.corpo.y * k)), w = Math.round(h.corpo.w * k), hh = Math.round(h.corpo.h * k)
+        const a = c.getImageData(x, y, w, hh).data
+        let n = 0
+        for (let i = 0; i < a.length; i += 4) if (a[i] !== a[0] || a[i + 1] !== a[1] || a[i + 2] !== a[2]) n++
+        return n / (a.length / 4)
+      })
+      const bt = [...document.querySelectorAll('#tela [data-acao="rancho-predio"]')].map((b) => {
+        const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, el = document.elementFromPoint(x, y)
+        return { id: b.getAttribute('data-id'), l: q.left - r.left, t: q.top - r.top, w: q.width, h: q.height, rot: b.getAttribute('aria-label'), centro: el === b || b.contains(el) ? 'ele' : (el && (el.className || el.tagName)) }
+      })
+      const pl = [...document.querySelectorAll('#tela .rancho-placa')].map((e) => { const q = e.getBoundingClientRect(); return { id: e.closest('[data-id]').getAttribute('data-id'), x: (q.left + q.width / 2 - r.left) / css, y: (q.top - r.top) / css } })
+      const nm = document.querySelector('#tela .rancho-nome')
+      return { D, css, arte: cv.getAttribute('data-arte'), cheios, bt, pl, nome: nm && nm.textContent, nomeX: nm && (nm.getBoundingClientRect().left + nm.getBoundingClientRect().width / 2 - r.left) / css }
+    })
+    for (const [w, h, d, caso] of [[360, 780, 3, '360x780@3'], [360, 640, 2, '360x640@2'], [1280, 800, 1, '1280x800']]) {
+      for (const [nome, save] of [['jogador novo', null], ['2 montarias', SAVE_2], ['3 montarias', SAVE_3A]]) {
+        const t = `${label} ${w}x${h}@${d} ${nome}`
+        const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
+        try {
+          if (!save) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+          await pg.waitForSelector('#t-rancho')
+          await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+          await pg.waitForTimeout(300)
+          const q = await naCena(pg), D = q.D, L = D.L, T = TAMANHOS[caso]
+          // 1. o tamanho é o do caso
+          if (q.arte !== `${T.W}x${T.H} z${T.k}`) problems.push(`${t}: a cena saiu ${q.arte} (o caso ${caso} diz ${T.W}x${T.H} z${T.k}; corrigir o rancho-casos)`)
+          // 2. o layout que o jogo usou não tem problema
+          const n = D.uids.length
+          for (const pr of problemasDoRancho(L, { ...T, n })) problems.push(`${t}: layout: ${pr}`)
+          // 3. cada botão de prédio cobre a caixa de toque (± 1 px) e a placa fica no lugar dela
+          for (const id of PREDIOS) {
+            const b = q.bt.find((x) => x.id === id), c = L.predios[id].toque, p = L.predios[id].placa, pl = q.pl.find((x) => x.id === id)
+            if (!b) { problems.push(`${t}: falta o botão ${id}`); continue }
+            const dx = [b.l - c.x * q.css, b.t - c.y * q.css, b.w - c.w * q.css, b.h - c.h * q.css].map(Math.abs)
+            if (Math.max(...dx) > 1) problems.push(`${t}: o botão ${id} ${JSON.stringify(b)} não cobre a caixa de toque ${JSON.stringify(c)} (× ${q.css})`)
+            if (!pl || Math.abs(pl.x - p.x) > 1 || Math.abs(pl.y - p.y) > 1) problems.push(`${t}: a placa ${id} em ${JSON.stringify(pl)} (esperado ${JSON.stringify(p)})`)
+          }
+          // 4. a cerca: min(n, 3), a ativa primeiro, a plaquinha com o nome dela; cada cavalo desenhado
+          const st = await pg.evaluate(() => ({ ativa: window.__galope.state.activeId, n: window.__galope.state.mounts.length, nomes: Object.fromEntries(window.__galope.state.mounts.map((m) => [m.uid, m.name])) }))
+          if (n !== Math.min(3, st.n) || D.uids[0] !== st.ativa) problems.push(`${t}: a cerca tem ${JSON.stringify(D.uids)} (esperado ${Math.min(3, st.n)} cavalos, a ativa ${st.ativa} primeiro)`)
+          if (q.nome !== st.nomes[st.ativa] || Math.abs(q.nomeX - L.nome.x) > 1) problems.push(`${t}: a plaquinha diz "${q.nome}" em x ${q.nomeX} (esperado "${st.nomes[st.ativa]}" em ${L.nome.x})`)
+          q.cheios.forEach((f, i) => { if (f < 0.15) problems.push(`${t}: o cavalo ${i} (${D.uids[i]}) quase não aparece na caixa dele (${(f * 100).toFixed(0)}% dos pixels)`) })
+          const cav = q.bt.find((x) => x.id === 'cavalos'), esperado = 'Seus cavalos: ' + (() => { const ns = D.uids.map((u, i) => st.nomes[u] + (i ? '' : ' (ativa)')); return ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0] })() + '. Abrir o Estábulo.'
+          if (!cav || cav.rot !== esperado) problems.push(`${t}: o botão dos cavalos diz "${cav && cav.rot}" (esperado "${esperado}")`)
+          // 5. no centro de cada botão, o próprio botão
+          for (const b of q.bt) if (b.centro !== 'ele') problems.push(`${t}: no centro do botão ${b.id}, ${b.centro}`)
+          // 9. sem imagem quebrada; nada mais largo que a janela
+          const quebradas = await pg.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length)
+          if (quebradas) problems.push(`${t}: ${quebradas} imagem(ns) quebrada(s)`)
+          await checkOverflow(pg, t)
+          await foto(pg, `rancho-predios-${w}x${h}-${d}-${nome.replace(/ /g, '-')}.png`)
+          // 6, 7. os cavalos abrem o Estábulo com a ativa na frente; a ativa nova aparece na volta, sem assar na troca
+          if (save === SAVE_3A) {
+            await pg.locator('#tela [data-acao="rancho-predio"][data-id="cavalos"]').click()
+            await pg.waitForSelector('#tela canvas[data-vitrine][data-uid]')
+            const frente = await pg.locator('#tela canvas[data-vitrine][data-uid]').getAttribute('data-uid')
+            if (frente !== st.ativa) problems.push(`${t}: os cavalos abriram o Estábulo com ${frente} na frente (esperado a ativa, ${st.ativa})`)
+            const outra = D.uids[1]
+            await pg.evaluate((u) => { window.__galope.state.activeId = u }, outra)
+            await pg.waitForTimeout(400)   // o aquecimento (ranchoConfere) tem a vez dele antes da troca
+            const a0 = await pg.evaluate(() => window.Rancho.assadas())
+            await pg.locator('[data-acao="aba"][data-id="rancho"]').click()
+            await pg.waitForSelector('#t-rancho')
+            const a1 = await pg.evaluate(() => window.Rancho.assadas())
+            const q2 = await naCena(pg)
+            if (q2.D.uids[0] !== outra || q2.nome !== st.nomes[outra]) problems.push(`${t}: depois de trocar a ativa, a cerca tem ${JSON.stringify(q2.D.uids)} e a plaquinha "${q2.nome}" (esperado ${outra} primeiro)`)
+            if (a1 !== a0) problems.push(`${t}: a volta ao Rancho assou ${a1 - a0} cena(s) dentro da troca (esperado 0)`)
+            // 10. a aba escondida para o laço
+            await pg.evaluate(() => { const f0 = window.Rancho.cena; window.__nQ = 0; window.Rancho.cena = function () { window.__nQ++; return f0.apply(this, arguments) } })
+            await pg.waitForTimeout(700)   // enquanto o jogo aquece, 2 quadros por segundo
+            const vivo = await pg.evaluate(() => window.__nQ)
+            await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')) })
+            await pg.waitForTimeout(100)
+            const n0 = await pg.evaluate(() => window.__nQ)
+            await pg.waitForTimeout(500)
+            const n1 = await pg.evaluate(() => window.__nQ)
+            if (!vivo) problems.push(`${t}: a cena não desenhou nenhum quadro em 700 ms (o laço vivo parado)`)
+            if (n1 !== n0) problems.push(`${t}: com a aba escondida, ${n1 - n0} quadro(s) novo(s) em 500 ms (esperado 0)`)
+          }
+        } catch (e) {
+          problems.push(`${t}: ${e.message}`)
+        } finally {
+          await pg.context().close()
+        }
+      }
+    }
+    // 8. movimento reduzido: dois quadros seguidos iguais e nenhuma medida em ambMs.rancho
+    {
+      const t = `${label} reduzido`
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, pagina: 'preview.html', reducedMotion: 'reduce', ...comSave(SAVE_3A) })
+      try {
+        await pg.waitForSelector('#t-rancho')
+        await pg.waitForTimeout(300)
+        const h = () => pg.locator('#tela canvas[data-rancho]').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x = 0; for (let k = 0; k < d.length; k += 31) x = (x * 31 + d[k]) >>> 0; return x })
+        const h0 = await h(); await pg.waitForTimeout(600); const h1 = await h()
+        if (h0 !== h1) problems.push(`${t}: a cena mudou com movimento reduzido`)
+        const ms = await pg.evaluate(() => window.__galope.ambienteMs().rancho)
+        if (ms && ms.n) problems.push(`${t}: ${ms.n} quadro(s) medido(s) em ambMs.rancho com movimento reduzido (esperado nenhum)`)
+      } catch (e) {
+        problems.push(`${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+  }
+
   if (quer('estabulo-barra')) {
     const label = 'estabulo-barra'
     const ler = (pg) => pg.evaluate(() => {
