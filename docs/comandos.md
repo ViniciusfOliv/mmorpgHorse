@@ -16,7 +16,7 @@ Tabela completa, separada do `CLAUDE.md` (lá ficam só os do dia a dia). Todos 
 | Wiki: regerar (`--check` só confere) / testar (determinismo, cobertura, navegador) | `node prototype/tools/wiki.mjs` / `node prototype/tools/wiki-test.mjs` | <1 s / 2 s |
 | Balanceamento rápido (falha se meta quebrar) | `node prototype/tools/balance.js --quick` | ~45 s |
 | Balanceamento completo / corrida de exemplo | `node prototype/tools/balance.js [--exemplo]` | ~5 min |
-| Fluidez: ms de cada troca de tela, CPU 4× mais lenta (`--teto N`, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas; `UI_JOBS=N` processos por vez, padrão metade das CPUs lógicas, de 1 a 8) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~18 min |
+| Fluidez: ms de CPU (trace) e de parede de cada troca de tela, CPU 4× mais lenta (`--teto N` confere a CPU, `--arquivo X.html`) / interface em paralelo (o que o `check.sh` usa; não grava capturas; `UI_JOBS=N` processos por vez, padrão metade das CPUs lógicas, de 1 a 8) | `node prototype/tools/fluidez.mjs` / `node prototype/tools/ui-test-paralelo.mjs` | ~1,5 min / ~18 min |
 | Medidor do aparelho (T17): cópia do `jogo.html` com um painel de 1ª tela e quadros por segundo de cada corrida, gravada fora do `dist/` (publicar como artefato à parte; o progresso entra pelo código do T7) | `node prototype/tools/medicao-aparelho.mjs [--saida X.html]` | <1 s |
 | Teste de interface num processo só + capturas em `prototype/screens/` (`UI_SO=bloco` roda só esses e regrava só as capturas deles; `--blocos` lista) | `node prototype/tools/ui-test.mjs` | ~20 min |
 | Verificação completa (8 etapas: build, simulação, efeitos, dist, moldes, wiki, balanço, UI; não toca nas capturas) | `./scripts/check.sh` | ~18 min |
@@ -34,6 +34,20 @@ Tabela completa, separada do `CLAUDE.md` (lá ficam só os do dia a dia). Todos 
   as etapas 2 a 7 durante a fase paralela e deixar a máquina livre para a fase em série.
 - `UI_ENGASGO_INIT='window.__GALOPE_SEM_AQUECER = true'` com `UI_SO=largada-engasgo`: prova que o bloco do engasgo
   pega a volta do engasgo (sem o aquecimento, a mediana passa de 600 ms de CPU contra o teto de 200).
+- `UI_FLUIDEZ_INIT='script'` com `UI_SO=fluidez`: um script posto em cada página do bloco `fluidez` antes da carga, só
+  para provar que o teto em CPU pega uma troca lenta. Exemplo (gasta CPU no toque na aba Estábulo; a troca vai de ~29
+  para ~100 ms de CPU, contra o teto de 39):
+  `UI_FLUIDEZ_INIT='document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-acao=aba][data-id=estabulo]")) { let x = 0; for (let i = 0; i < 3e7; i++) x += Math.sqrt(i); window.__gasto = x } }, true)' UI_SO=fluidez node prototype/tools/ui-test.mjs`
+
+## CI: o motivo da falha sem login
+
+O log de um run do GitHub Actions só abre com login. Quando o `check.sh` ou o `balance.js` falha no CI, o passo
+"Motivo da falha (anotação)" roda `scripts/anota-falha.sh` sobre a saída gravada e publica uma anotação `::error::`
+com a etapa (título) e o trecho do último `PROBLEMAS:` (ou as últimas 40 linhas). Ela aparece no resumo do run e na
+API pública, sem login:
+`curl -s https://api.github.com/repos/DONO/REPO/check-runs/ID/annotations` (o ID do job sai de
+`https://api.github.com/repos/DONO/REPO/actions/runs/RUN/jobs`). Conferir o formato aqui:
+`scripts/anota-falha.sh arquivo-de-log [nome]`.
 
 ## Tempos do `check.sh` (máquina local, Ryzen 5 5600G, 12 CPUs lógicas)
 
