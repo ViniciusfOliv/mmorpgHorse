@@ -28,8 +28,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste da prévia) commitados em `0b7ac7de`.
 
 ## Próximos passos, em ordem
-1. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
-   cavalo.
+1. Rancho, etapa 2 (A4): plano aprovado em 2026-12-20 (`docs/superpowers/plans/2026-12-20-rancho-a4.md`, ramo
+   `feat/rancho-a4`; prévia em `docs/superpowers/specs/anexos/2026-12-20-rancho-a4-previa/`). Falta executar as 14
+   tarefas com o Opus, com a parada da Tarefa 11 para a revisão.
 2. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
    no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
 3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.

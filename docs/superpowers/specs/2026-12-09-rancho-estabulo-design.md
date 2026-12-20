@@ -66,6 +66,19 @@ Estábulo: **E1 baia do print** (escolhido) × E2 baia na grade do cavalo (desca
    - **§2:** ícones de 16 px podem aparecer em 2× nos botões do Estábulo e no retrato do NPC do balão.
    - **Decisão de 23/11 (Nunito + azul):** a fonte fica; os painéis do Rancho e do Estábulo passam a madeira.
 
+## 4a. O que mudou em 20/12 (o Vinicius aprovou o plano da etapa 2)
+
+Vale o que está aqui quando contradiz §4.2, §9a ou §10. Plano: `docs/superpowers/plans/2026-12-20-rancho-a4.md` (D1 a D12).
+- **Ordem do balão:** resultado esperando → **sala aberta** ("Sua sala está aberta", leva à aba Correr; não diz nada do
+  resultado) → **recompensa do dia** → baú com prêmio → pontos livres → revanche do líder → "Correr". O balão não tem
+  mais a palavra "PRÓXIMO".
+- **Baú, pontos e revanche dão a vez depois de vistos:** o baú até o jogo ser aberto de novo; os pontos e a revanche
+  até o estado deles mudar. Só na memória da tela, nada no save.
+- **Selos:** o "!" vermelho só no lugar para onde o balão aponta; o Estábulo mostra "+N" com pontos livres; a aba
+  Rancho não acende estando nela.
+- **Diária:** o cartão abre no lugar do balão, com botões de 44 px; não abre sozinho.
+- **Carinha:** só no cavalo Triste, sem moldura.
+
 ## 5. Como fica (resumo)
 
 **Rancho (A4):** céu e serra ao fundo (camadas de região que já existem), pista com arquibancada e portão "Pista";
