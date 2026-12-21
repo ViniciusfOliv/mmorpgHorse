@@ -7474,9 +7474,11 @@
         esc(m.name) + ' · Poder ' + RS.powerRating(clone(m)) + '</button></li>';
     }).join('') + '</ul><p class="nota">' + esc('Só entram cavalos com Poder até o da sala (' + P.pr + '). Rivais, pista e clima não mudam.') + '</p></div>';
   }
-  function prepRelogioHtml() {
+  // a barra do relógio da sala (Entrada P1, D8): o único relógio da tela; na sala paga diz também o valor que sai ao largar
+  function prepRelogioHtml(L) {
     if (!state.pending || !state.pending.prazo) return '';
-    return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s</p>';
+    var custo = L && !L.training && L.fee > 0 ? ' (−' + fmt(L.fee) + ' de Ouro)' : '';
+    return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s' + custo + '</p>';
   }
 
   // A sala sai do módulo puro Sala (prototype/src/sala.js, T15): aqui só entram o que é da tela (o jogador, as sedas de
@@ -7623,7 +7625,8 @@
     var label = L.training ? 'Largar treino!' : 'Largar! (−' + fmt(L.fee) + ' Ouro)';
 
     return '<section class="tela" aria-labelledby="t-largada">' +
-      '<header class="topo"><button type="button" class="btn btn--pequeno" data-acao="voltar">Voltar</button>' +
+      // D8: sair não cancela (CLAUDE.md §8); o rótulo diz isso, a ação continua a do Voltar
+      '<header class="topo"><button type="button" class="btn btn--pequeno" data-acao="voltar" aria-label="Sair sem cancelar. A sala continua aberta e larga sozinha.">Sair sem cancelar</button>' +
         '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       '<header class="tela-cabeca placa"><span class="rotulo">Sala de largada · Páreo nº ' + L.counter + '</span>' +
         '<h1 class="titulo titulo--tela" id="t-largada" tabindex="-1" data-foco>' + esc(L.trackName) + '</h1>' +
@@ -7644,7 +7647,7 @@
       '<section class="caixa" aria-labelledby="t-corredores"><h2 class="titulo" id="t-corredores">Corredores<span class="nota">' + L.n + ' na raia</span></h2>' +
         '<ol class="programa">' + L.racers.map(racerRow).join('') + '</ol></section>' +
       pote +
-      '<div class="barra-acao">' + prepRelogioHtml() + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
+      '<div class="barra-acao">' + prepRelogioHtml(L) + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
       '</section>';
   }
 

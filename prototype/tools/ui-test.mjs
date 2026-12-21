@@ -45,7 +45,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -493,6 +493,35 @@ const salaAtual = (pg) => pg.evaluate(() => {
     blocks: JSON.stringify(L.cond.blocks), weather: L.cond.weather, rivais: L.racers.map((r) => r.name + ':' + r.horse.id + ':' + r.horse.level).join('|'),
     gold: window.__galope.state.gold }
 })
+// Entrada P1, D8: o "Voltar" da sala virou "Sair sem cancelar" (a mesma ação); quem tocava no Voltar de qualquer tela
+// (sala, resultado, ficha…) pelo nome acessível usa esta expressão
+const VOLTAR_OU_SAIR = /^(Voltar|Sair sem cancelar)/
+// Entrada P1 (plano docs/superpowers/plans/2026-12-20-entrada-p1.md): o menor contraste (WCAG) dos textos visíveis dentro
+// de sel, contra o fundo sólido mais próximo; devolve { min, pior, n, grande } (grande: o pior é texto de 24 px, ou de
+// 18,66 px em negrito, que pede 3:1). Sem texto visível, min = Infinity.
+const contrasteMin = (pg, sel) => pg.evaluate((s) => {
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]) }
+  const cor = (x) => { const m = /rgba?\(([^)]+)\)/.exec(x); if (!m) return [0, 0, 0, 0]; const p = m[1].split(/[ ,/]+/).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1] }
+  const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1)
+  const fundo = (el) => { const pilha = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = cor(getComputedStyle(e).backgroundColor); if (c[3] > 0) { pilha.push(c); if (c[3] === 1) break } } let b = [255, 255, 255, 1]; for (let i = pilha.length - 1; i >= 0; i--) b = sobre(pilha[i], b); return b }
+  const out = { min: Infinity, pior: null, n: 0, grande: false }
+  for (const raiz of document.querySelectorAll(s)) {
+    const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT)
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const el = n.parentElement, t = n.nodeValue.trim()
+      if (!t || !el || el.closest('.sr, [aria-hidden="true"]') || !el.getClientRects().length) continue
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue
+      const bg = fundo(el); let fg = cor(cs.color); if (fg[3] < 1) fg = sobre(fg, bg)
+      const l1 = lum(fg), l2 = lum(bg), r = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+      const px = parseFloat(cs.fontSize), grande = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700)
+      out.n++
+      if ((grande ? r * 1.5 : r) < (out.grande ? out.min * 1.5 : out.min)) { out.min = Math.round(r * 100) / 100; out.pior = t.slice(0, 40); out.grande = grande }
+    }
+  }
+  return out
+}, sel)
+// passa do AA? (4,5:1; 3:1 no texto grande)
+const contrasteOk = (c) => c.min >= (c.grande ? 3 : 4.5)
 try {
   // ---------------- entrada reservada: com sala valendo aberta, nenhum gasto re-sorteia a sala ----------------
   if (quer('reserva')) {
@@ -504,7 +533,7 @@ try {
       // 1. Ouro 500, sala de 250 aberta
       const salaA = await abrirSala(rv, 250)
       if (salaA.fee !== 250 || salaA.gold !== 500) problems.push('reserva: sala inicial ' + JSON.stringify(salaA))
-      await rv.getByRole('button', { name: /^Voltar/ }).click()
+      await rv.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await rv.waitForSelector('#t-correr')
       // 2. Loja: as pedras só podem gastar o Ouro acima da entrada reservada (500 - 250 = 250 livres)
       //    (com o equipamento suspenso não há Loja: o gasto que sobra com a sala aberta é a vaga do estábulo, no passo 3)
@@ -541,7 +570,7 @@ try {
       const salaB = await abrirSala(rv)
       for (const k of ['seed', 'counter', 'fee', 'track', 'blocks', 'weather', 'rivais']) if (salaA[k] !== salaB[k]) problems.push(`reserva: a sala mudou depois das compras (${k}: ${salaA[k]} -> ${salaB[k]})`)
       // 5. save adulterado (Ouro abaixo da entrada): a mesma sala corre como treino, sem entrada nem prêmio de aposta
-      await rv.getByRole('button', { name: /^Voltar/ }).click()
+      await rv.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await rv.waitForSelector('#t-correr')
       // o Ouro vai para 100 no próprio save gravado (como um save editado), e a página recarrega a partir dele
       await rv.evaluate(() => {
@@ -556,7 +585,7 @@ try {
       for (const k of ['seed', 'counter', 'track', 'blocks', 'weather', 'rivais']) if (salaA[k] !== salaC[k]) problems.push(`reserva: com o Ouro abaixo da entrada a sala mudou (${k}: ${salaA[k]} -> ${salaC[k]})`)
       if (!salaC.training || salaC.fee !== 0) problems.push('reserva: com o Ouro abaixo da entrada a sala deveria correr como treino ' + JSON.stringify({ training: salaC.training, fee: salaC.fee }))
       // voltar e procurar de novo (com Ouro acima da menor entrada) não troca o treino por uma sala nova
-      await rv.getByRole('button', { name: /^Voltar/ }).click()
+      await rv.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await rv.waitForSelector('#t-correr')
       const salaD = await abrirSala(rv)
       if (salaD.seed !== salaA.seed || salaD.counter !== salaA.counter || !salaD.training) problems.push('reserva: o treino da sala rebaixada foi re-sorteado ' + JSON.stringify(salaD))
@@ -641,7 +670,7 @@ try {
       }, ['gold', 'stableSlots'])
       // 5. sala valendo rebaixada a treino (Ouro abaixo da entrada): sem gravar, continua valendo e não abre
       await abrirSala(g2, 250)
-      await g2.getByRole('button', { name: /^Voltar/ }).click()
+      await g2.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await g2.waitForSelector('#t-correr')
       await g2.evaluate(() => { window.__galope.state.gold = 100 })
       await semMudar('rebaixar a sala', () => g2.locator('[data-acao="procurar"]').click(), ['pending'])
@@ -668,7 +697,7 @@ try {
       await tr.waitForSelector('#t-largada')
       const salaA = await salaAtual(tr)
       if (!salaA.training) problems.push('treino: a sala aberta não é treino')
-      await tr.getByRole('button', { name: /^Voltar/ }).click()
+      await tr.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       // tira e vende a sela inicial (+25 de Ouro): 55, acima da menor entrada. Com o equipamento suspenso nada é
       // vendido: o Ouro sobe direto no state (como uma outra fonte de Ouro)
       if (GEAR_ON) {
@@ -811,7 +840,7 @@ try {
       const cdp = await ps.context().newCDPSession(ps)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
       await abreSala(ps, false)
-      await ps.getByRole('button', { name: /^Voltar/ }).click()
+      await ps.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await ps.waitForSelector('#t-correr')
       const f1 = (await aq(ps)).feitos
       await sleep(1500)
@@ -828,7 +857,7 @@ try {
       await abreSala(pv, false)
       const t0 = Date.now(); let a = null
       while (Date.now() - t0 < 8000) { a = await aq(pv); if (a && a.pronto) break; await sleep(150) }
-      await pv.getByRole('button', { name: /^Voltar/ }).click()
+      await pv.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await pv.waitForSelector('#t-correr')
       await pv.locator('[data-acao="procurar"]').click()
       await pv.waitForSelector('#t-largada')
@@ -931,7 +960,7 @@ try {
       const P = S.pending
       if (!(P.prazo > Date.now() - 60000) || P.uid !== 'm1' || P.rank !== 1 || (P.donos || []).length !== 3) problems.push(`${label}: o páreo não guardou prazo, cavalo, rank e donos ${JSON.stringify(P)}`)
       const rel = (await pg.locator('.prep-relogio').textContent()).trim()
-      if (rel !== 'Larga sozinha em 12 s') problems.push(`${label}: relógio "${rel}"`)
+      if (rel !== 'Larga sozinha em 12 s (−50 de Ouro)') problems.push(`${label}: relógio "${rel}"`)   // Entrada P1, D8: o valor na barra
       const A = await sala()
       // o forte: indisponível, com o motivo; o toque não troca nem grava
       const bf = pg.locator('[data-acao="prep-trocar"][data-id="m3"]')
@@ -970,7 +999,7 @@ try {
       await pg.locator('[data-acao="aba"][data-id="correr"]').click()
       await pg.locator('[data-acao="procurar"]').click()
       await pg.waitForSelector('#t-largada')
-      await pg.getByRole('button', { name: /^Voltar/ }).click()
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
       if (await ate(() => !window.__galope.state.pending, 5000, 'a largada em segundo plano')) {
@@ -997,6 +1026,83 @@ try {
       const P2 = (await st()).pending
       if (!(P2.prazo > Date.now() + 9000) || P2.uid !== 'm2' || P2.rank !== 1 || (P2.donos || []).length !== 3) problems.push(`${label}: a sala antiga não ganhou os 12 s cheios ${JSON.stringify(P2)}`)
       if (JSON.stringify(await sala()) !== JSON.stringify(D)) problems.push(`${label}: a sala antiga mudou ao ganhar o prazo`)
+    } catch (e) {
+      problems.push(label + ': ' + e.message)
+    }
+    await pg.context().close()
+  }
+
+  // ---------------- Entrada P1, Tarefas 2 e 6: a sala diz "Sair sem cancelar", a barra do relógio diz o valor ----------------
+  if (quer('entrada-sala')) {
+    const label = 'entrada-sala'
+    const pg = await newPage(browser, { width: 360, height: 780 }, label)
+    const st = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+    const salvo = () => pg.evaluate(() => localStorage.getItem('galope-elemental:v1'))
+    const barra = async () => ((await pg.locator('#tela .prep-relogio').textContent()) || '').replace(/\s+/g, ' ').trim()
+    const sair = pg.locator('#tela .topo [data-acao="voltar"]')
+    try {
+      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await vaiEstabulo(pg)
+      // 1. sala paga: o botão do topo e a barra do relógio; um só [data-prep-s]; o número desce com o relógio ligado
+      const salvoAntes = await salvo()
+      const A = await abrirSala(pg)
+      const salvoNaSala = await salvo()
+      if ((await sair.textContent()).trim() !== 'Sair sem cancelar') problems.push(`${label}: o botão do topo diz "${(await sair.textContent()).trim()}"`)
+      const nome = await sair.getAttribute('aria-label')
+      if (nome !== 'Sair sem cancelar. A sala continua aberta e larga sozinha.') problems.push(`${label}: nome acessível do botão "${nome}"`)
+      if ((await barra()) !== 'Larga sozinha em 12 s (−50 de Ouro)') problems.push(`${label}: barra "${await barra()}"`)
+      if ((await pg.locator('[data-prep-s]').count()) !== 1) problems.push(`${label}: ${await pg.locator('[data-prep-s]').count()} relógios na tela`)
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() + 9000; window.__galope.relogio(true) })
+      await sleep(1300)
+      const n1 = Number(await pg.locator('[data-prep-s]').textContent())
+      if (!(n1 >= 7 && n1 <= 9)) problems.push(`${label}: o número não desceu com o relógio (${n1})`)
+      await pg.evaluate(() => window.__galope.relogio(false))
+      // 5. o botão: >= 44 px, sem empurrar o saldo a 360 e a 320 px; contraste
+      for (const w of [360, 320]) {
+        await pg.setViewportSize({ width: w, height: 780 })
+        await sleep(150)
+        const m = await pg.evaluate(() => { const b = document.querySelector('#tela .topo [data-acao="voltar"]').getBoundingClientRect(), s = document.querySelector('#tela .topo .saldo').getBoundingClientRect(); return { h: Math.round(b.height), sR: Math.round(s.right), sL: Math.round(s.left), bR: Math.round(b.right), vw: innerWidth, top: Math.round(b.top), sTop: Math.round(s.top) } })
+        if (m.h < 44 || m.sR > m.vw || m.sL < m.bR || Math.abs(m.top - m.sTop) > 30) problems.push(`${label}: a ${w} px o botão ou o saldo ${JSON.stringify(m)}`)
+        await checkOverflow(pg, `${label} ${w}`)
+      }
+      await pg.setViewportSize({ width: 360, height: 780 })
+      for (const sel of ['#tela .topo [data-acao="voltar"]', '#tela .prep-relogio']) {
+        const c = await contrasteMin(pg, sel)
+        if (!contrasteOk(c)) problems.push(`${label}: contraste de ${sel} ${JSON.stringify(c)}`)
+      }
+      // 4. "Sair sem cancelar" faz o que o Voltar fazia: cai na aba Correr e a sala fica igual
+      const P0 = JSON.stringify((await st()).pending)
+      await sair.click()
+      await pg.waitForSelector('#t-correr')
+      const depois = await pg.evaluate(() => ({ P: JSON.stringify(window.__galope.state.pending), result: window.__galope.ui.result || null, sim: !!(window.__galope.ui.lobby && window.__galope.ui.lobby.sim) }))
+      if (depois.P !== P0 || depois.result || depois.sim) problems.push(`${label}: sair mudou a sala ${JSON.stringify(depois)}`)
+      await pg.locator('[data-acao="procurar"]').click()
+      await pg.waitForSelector('#t-largada')
+      const B = await salaAtual(pg)
+      if (JSON.stringify([A.seed, A.counter, A.track, A.blocks, A.rivais]) !== JSON.stringify([B.seed, B.counter, B.track, B.blocks, B.rivais])) problems.push(`${label}: voltar à sala mostrou outra sala`)
+      // 6. o save: entrar e sair não grava nada a mais (só a sala aberta, ao procurar)
+      await sair.click(); await pg.waitForSelector('#t-correr')
+      if ((await salvo()) !== salvoNaSala || salvoNaSala === salvoAntes) problems.push(`${label}: o save mudou ao entrar e sair da sala`)
+      // 2. entradas de 100 e de 250: a barra diz o valor da sala
+      for (const fee of [100, 250]) {
+        await pg.evaluate(() => { const s = window.__galope.state; s.pending = null; s.gold = 1000 })
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        await abrirSala(pg, fee)
+        if ((await barra()) !== `Larga sozinha em 12 s (−${fee} de Ouro)`) problems.push(`${label}: barra da entrada ${fee} "${await barra()}"`)
+        await sair.click(); await pg.waitForSelector('#t-correr')
+      }
+      // 3. treino gratuito e sala que virou treino por falta de Ouro: a barra sem "−" nem "Ouro"
+      await pg.evaluate(() => { const s = window.__galope.state; s.pending = null; s.gold = 10 })
+      await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.locator('[data-acao="treino"]').click(); await pg.waitForSelector('#t-largada')
+      if ((await barra()) !== 'Larga sozinha em 12 s') problems.push(`${label}: barra do treino gratuito "${await barra()}"`)
+      if ((await sair.textContent()).trim() !== 'Sair sem cancelar') problems.push(`${label}: o botão do treino diz "${(await sair.textContent()).trim()}"`)
+      await sair.click(); await pg.waitForSelector('#t-correr')
+      await pg.evaluate(() => { const s = window.__galope.state; s.pending = null; s.gold = 10; s.tier = 50 })
+      await pg.evaluate(() => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-acao', 'treino'); document.querySelector('#tela .tela').appendChild(b); b.click() })
+      await pg.waitForSelector('#t-largada')
+      if (/−|Ouro/.test(await barra())) problems.push(`${label}: barra da sala que virou treino "${await barra()}"`)
     } catch (e) {
       problems.push(label + ': ' + e.message)
     }
@@ -1048,7 +1154,7 @@ try {
       await av.getByRole('button', { name: 'Escolher Brasa' }).click()
       await vaiEstabulo(av)
       await abrirSala(av, 250)
-      await av.getByRole('button', { name: /^Voltar/ }).click()
+      await av.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await av.evaluate(() => { window.__galope.state.gold = 2200 })
       await av.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await vaiEstabulo(av)
@@ -1131,7 +1237,7 @@ try {
       if (s.gold !== g0 || !s.pending || s.races !== 0 || lob.sim || lob.result || lob.screen !== 'largada' || (await gv.locator('#pista, #t-resultado').count())) problems.push('gravacao: Largar sem gravar ' + JSON.stringify({ gold: s.gold, g0, pending: !!s.pending, races: s.races, ...lob }))
       if (!(await temAviso())) problems.push('gravacao: Largar sem gravar não avisou')
       // 4. compra na Loja sem gravar (só com o equipamento ligado: suspenso, não há Loja)
-      await gv.getByRole('button', { name: /^Voltar/ }).click()
+      await gv.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       if (GEAR_ON) {
         await gv.locator('[data-acao="aba"][data-id="loja"]').click()
         await gv.waitForSelector('#t-loja')
@@ -1497,7 +1603,7 @@ try {
       }
       const poderAtivo = (x) => { const m = x.mounts.find((y) => y.uid === x.activeId); return S.powerRating(m, GR.resolve(m, Object.fromEntries(x.items.map((it) => [it.uid, it])))) }
       await abrirSala(av)
-      await av.getByRole('button', { name: /^Voltar/ }).click()
+      await av.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       const sA = await st()
       if (JSON.stringify(sA.pending.alloc) !== JSON.stringify(a1.alloc)) problems.push('adulterado-v5: a sala não guardou o retrato dos pontos ' + JSON.stringify(sA.pending.alloc))
       if (JSON.stringify((await bruto()).pending.alloc) !== JSON.stringify(a1.alloc)) problems.push('adulterado-v5: o retrato dos pontos não foi gravado ao abrir a sala')
@@ -2941,7 +3047,7 @@ try {
         await dev('dev-dia-mais')
         const sala = await abrirSala(pg, 50)
         const pend = (await estadoDe(pg)).pending
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await pg.waitForSelector('#t-correr')
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
@@ -3310,7 +3416,7 @@ try {
         await vaiEstabulo(pg)
         await abrirSala(pg, 50)
         const pend = (await h.estado()).pending, sim0 = await simSala(pg)
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await pg.waitForSelector('#t-correr')
         await h.irMochila()
         for (const [id, outro] of [['cupom', 'm3'], ['manual', 'm2']]) {
@@ -3952,7 +4058,7 @@ try {
         await abrirSala(pg, 50)
         const pend = (await h.estado()).pending, sim0 = await simSala(pg)
         if (pend.pr !== S.powerRating(await h.mount('m1'))) problems.push(`${label}: o Poder da sala ${pend.pr} não é o do ativo ${S.powerRating(await h.mount('m1'))}`)
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await pg.waitForSelector('#t-correr')
         await h.ficha('m1')
         for (const id of ['torrao', 'torrao', 'estrela']) { await h.usarFicha(id).click(); await h.confirmar().click() }
@@ -9148,7 +9254,7 @@ try {
       // sala aberta: na ativa, o +N que passaria do Poder da sala não vale; na outra, segue livre
       const sala = await abrirSala(bd)
       let pr = (await st()).pending.pr
-      await bd.getByRole('button', { name: /^Voltar/ }).click()
+      await bd.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await abreMontaria('m1')
       if (!/Páreo aberto/.test((await bd.locator('#tela').textContent()) || '')) problems.push('build: sala aberta sem o aviso do Poder da sala na aba Status')
       // cada +N habilitado tem de caber no Poder da sala; o +1 de Velocidade, não (todo ponto sobe o Poder arredondado)
@@ -9199,7 +9305,7 @@ try {
         if (fina !== fina0) problems.push(`build: recarregar (${i}ª vez) depois dos pontos com a sala aberta mudou a sala: ${fina0} -> ${fina}`)
       }
       if ((await st()).pending.pr !== pr) problems.push(`build: depois de recarregar, o Poder da sala ${(await st()).pending.pr} != ${pr}`)
-      await bd.getByRole('button', { name: /^Voltar/ }).click()
+      await bd.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       // outra montaria (não é a ativa): livre com a sala aberta
       await abreMontaria('m2')
       if ((await mais('acel').count()) !== 1 || (await mais('acel').isDisabled())) problems.push('build: com a sala aberta, a montaria que não é a ativa não aceita ponto')
@@ -10166,7 +10272,7 @@ try {
         await vaiEstabulo(pg)
         const sala = await abrirSala(pg, 50)
         if (sala.fee !== 50 || sala.training) throw new Error('o cenário precisa de uma sala valendo de 50: ' + JSON.stringify(sala))
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         // o ativo (m2), com o páreo aberto
         await abaSkills(pg, 'm2')
         let l = await linha(pg, 'sprint')
@@ -13782,7 +13888,7 @@ try {
         await pg.waitForSelector('#t-resultado')
         s = await estado(pg)
         if (s.pedras !== 5 || !igual(s.items, depois.items)) problems.push(`${label}: a corrida mexeu nas Pedras ou nas peças ` + JSON.stringify({ pedras: s.pedras }))
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await pg.waitForSelector('#t-correr')
 
         // potro: nasce com a redistribuição grátis e nenhum ponto (também depois de recarregar)
@@ -13939,7 +14045,7 @@ try {
         s = await estado(pg)
         if (s.activeId !== 'm1' || !(G.STAT_KEYS.some((k) => da(s, 'm2').alloc[k] > 0))) problems.push(`${label}: preparo do páreo ` + JSON.stringify({ ativa: s.activeId, m2: da(s, 'm2') && da(s, 'm2').alloc }))
         await abrirSala(pg)
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await abreStatus('m1')
         if (!(await indisp(botao())) || !/Páreo aberto/.test((await botao().getAttribute('title')) || '')) problems.push(`${label}: com páreo aberto, Redistribuir da ativa não está desabilitado com o motivo`)
         const a3 = await estado(pg)
@@ -14139,7 +14245,7 @@ try {
         s = await estado(pg)
         const m2 = s.mounts.find((m) => m.uid === 'm2'), pr = s.pending.pr
         if (s.activeId !== 'm2' || pr !== S.powerRating(m2)) problems.push(`${label}: páreo da m2 ${JSON.stringify({ ativa: s.activeId, pr, poder: S.powerRating(m2) })}`)
-        await pg.getByRole('button', { name: /^Voltar/ }).click()
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await abre('m2')
         for (const b of await botoes()) {
           const h2 = JSON.parse(JSON.stringify(m2)); h2.alloc[b.k] += b.n
@@ -14348,7 +14454,7 @@ try {
 
         // 8. páreo aberto: "Tornar ativa" apagado com o motivo de sempre; o toque mostra a frase e não muda a ativa, nem forçado
         await abrirSala(pg)
-        await pg.getByRole('button', { name: /^Voltar/ }).click(); await pg.waitForSelector('#t-correr')
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
         if (!(await pg.evaluate(() => !!window.__galope.state.pending))) problems.push(`${t}: a sala não ficou aberta para o teste da recusa`)
         await pg.locator('#tela .pasto-cavalo[data-id="m1"]').click(); await espera(pg, 'm1')
@@ -15214,7 +15320,7 @@ try {
       if (e.tela !== 'correr' || e.aba !== 'correr' || e.lobby !== null || e.pending !== p0) problems.push(`${t}: Preparar deu ${JSON.stringify({ tela: e.tela, aba: e.aba, lobby: e.lobby, pending: e.pending })} (esperado a aba Correr, ui.lobby nulo e o páreo como antes: ${p0})`)
       // 8. com páreo aberto: Preparar abre a aba Correr com o mesmo páreo (nada sorteado de novo)
       await abrirSala(pg)
-      await pg.getByRole('button', { name: /^Voltar/ }).click(); await pg.waitForSelector('#t-correr')
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
       await vaiAba(pg, 'estabulo', 't-estabulo')
       const pAberto = (await estado(pg)).pending
       if (pAberto === 'null') problems.push(`${t}: a sala não ficou aberta para o teste do Preparar`)
@@ -16622,7 +16728,7 @@ try {
       await pg.locator('[data-acao="aba"][data-id="correr"]').click()
       await pg.locator('[data-acao="procurar"]').click()
       await pg.waitForSelector('#t-largada')
-      await pg.getByRole('button', { name: /^Voltar/ }).click()
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await vaiRancho(pg)
       const pend0 = JSON.stringify((await st(pg)).pending)
       const ui0 = await pg.evaluate(() => [window.__galope.ui.result, window.__galope.ui.lobby && !!window.__galope.ui.lobby.sim])
@@ -17263,7 +17369,7 @@ try {
   const alvoMax = S.leagueFor(botGear.pr * G.ECONOMY.sala.normal.hi).id
   if (!GEAR_PVP) { if (botGear.bots.some((b) => b.pieces > 0)) problems.push('sala: bot com peças (as peças não valem no PVP) ' + JSON.stringify(botGear)) }
   else if (alvoMax === 'bronze' ? botGear.bots.some((b) => b.pieces !== 0) : !botGear.bots.some((b) => b.pieces > 0)) problems.push('sala: equipamento dos bots fora da liga do alvo (' + alvoMax + ') ' + JSON.stringify(botGear))
-  await page.getByRole('button', { name: /^Voltar/ }).click()
+  await page.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
   await page.waitForSelector('#t-correr')
   await page.reload({ waitUntil: 'domcontentloaded' })
   await vaiEstabulo(page)
@@ -17578,7 +17684,7 @@ try {
     await cz.waitForSelector('#t-resultado')
     const racedUid = await cz.evaluate(() => { const L = window.__galope.ui.lobby; return L.racers[L.playerIdx].horse.uid })
     if (racedUid !== 'm2') problems.push('cruzamento: quem correu foi ' + racedUid + ' (esperado m2)')
-    await cz.getByRole('button', { name: /^Voltar/ }).click()
+    await cz.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
     await cz.waitForSelector('#t-correr')
     // estábulo cheio
     await cz.evaluate(() => { const s = window.__galope.state; s.stableSlots = s.mounts.length })
@@ -17594,7 +17700,7 @@ try {
     await cz.waitForSelector('#t-correr')
     await cz.getByRole('button', { name: 'Procurar corrida' }).click()
     await cz.waitForSelector('#t-largada')
-    await cz.getByRole('button', { name: /^Voltar/ }).click()
+    await cz.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
     await cz.waitForSelector('#t-correr')
     await cz.locator('[data-acao="aba"][data-id="estabulo"]').click()
     await vaiEstabulo(cz)
@@ -17618,7 +17724,7 @@ try {
     await cz.waitForSelector('#pista')
     await cz.getByRole('button', { name: /Pular/ }).click()
     await cz.waitForSelector('#t-resultado')
-    await cz.getByRole('button', { name: /^Voltar/ }).click()
+    await cz.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
     await cz.waitForSelector('#t-correr')
     // cruzamento próprio: Brasa (m1, ♂, 1 cruza) × potro (m2, ♀, 1 cruza), registro
     await abreHaras(cz)
@@ -17739,7 +17845,7 @@ try {
       await mn.getByRole('button', { name: /Pular|Ver resultado/ }).click()
       await mn.waitForSelector('#t-resultado')
       await checkOverflow(mn, 'menu-390')
-      await mn.getByRole('button', { name: /^Voltar/ }).click()
+      await mn.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       await mn.waitForSelector('#t-correr')
       // o único ponto na barra é o do Rancho (save novo: a recompensa do dia ainda para resgatar; spec de itens §8, Ruling 2;
       // desde o Rancho A4 a Diária mora no Rancho, e a aba Estábulo acende só com pontos livres)
