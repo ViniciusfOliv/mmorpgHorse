@@ -3125,6 +3125,31 @@ try {
     if (!/Em 3 h, 1 vaga correu \d+ corridas/.test(rm.txt) || !rm.txt.includes(`A vaga de ${rm.nomes[1]} não rendeu${FIM}`)) problems.push(`${label}: volta no caso misto "${rm.txt}"`)
     const r10 = await volta('medida', com(0, 'm1'))
     if (!/Em 3 h, 1 vaga correu \d+ corridas/.test(r10.txt) || /não rendeu|não renderam/.test(r10.txt)) problems.push(`${label}: volta com a vaga medida "${r10.txt}"`)
+    // A4, A5 e A15 (revisão de 22/12/2026): "Coletar tudo" do topo com perda (mochila cheia) leva a tela até a confirmação,
+    // que fica à vista entre o cabeçalho e a barra; depois de coletar, o foco vai ao título do Baú (o botão do topo some)
+    {
+      const pg = await afkAbrePerfil(label + '-perda', `g.mochila.carvao = 998; g.afk.bau = { ouro: 3, xp: { m1: 40 }, itens: { carvao: 5, 'ferro-bruto': 2 }, pedras: 1, pecas: [] };`)
+      try {
+        await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
+        await pg.evaluate(() => window.scrollTo(0, 0))
+        await pg.locator('.afk-bau-topo [data-acao="afk-coletar"]').focus()
+        await pg.keyboard.press('Enter')
+        await sleep(300)
+        const v = await pg.evaluate(() => {
+          const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom) } }
+          const topo = document.querySelector('.app-topo'), abas = document.querySelector('.app-abas')
+          return { sim: r('[data-acao="afk-coletar-sim"]'), nao: r('[data-acao="afk-coletar-nao"]'), aviso: r('.afk-bau .afk-perda'), cab: topo ? Math.round(topo.getBoundingClientRect().bottom) : 0, abas: abas ? Math.round(abas.getBoundingClientRect().top) : innerHeight, foco: document.activeElement && document.activeElement.getAttribute('data-acao') }
+        })
+        const ve = (x) => x && x.t >= v.cab && x.b <= v.abas
+        if (!ve(v.sim) || !ve(v.nao) || !ve(v.aviso) || v.foco !== 'afk-coletar-nao') problems.push(`${label}: A4 a confirmação da perda fora da tela depois de "Coletar tudo" ${JSON.stringify(v)}`)
+        await pg.locator('[data-acao="afk-coletar-sim"]').focus()
+        await pg.keyboard.press('Enter')
+        await sleep(300)
+        const f = await pg.evaluate(() => ({ id: document.activeElement && document.activeElement.id, tag: document.activeElement && document.activeElement.tagName, bau: JSON.stringify(window.__galope.state.afk.bau.itens) }))
+        if (f.id !== 't-afk-bau') problems.push(`${label}: A5 depois de coletar o foco foi para ${JSON.stringify(f)} (esperado o título do Baú)`)
+      } catch (e) { problems.push(`${label} A4/A5: ` + e.message) }
+      await pg.context().close()
+    }
   }
   // ---------------- equipamento só de PVE: equipar muda a chance do treino AFK e nunca o Poder; loja, Pedra e melhoria ----------------
   const pveEst = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))

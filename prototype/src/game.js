@@ -5824,10 +5824,22 @@
       ? '<div class="acoes acoes--linha"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
       : '';
-    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
+    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau" tabindex="-1"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
       (U.coleta ? afkColetaHtml(U.coleta) : '') +
       (vazio ? '<p class="nota afk-bau-vazio">O baú está vazio. Tudo o que as vagas rendem cai aqui.</p>' : '<ul class="afk-bau-lista">' + linhas.join('') + '</ul>') +
       avisos + botoes + '</section>';
+  }
+  // A4: leva a tela até o aviso da perda e a confirmação (entre o cabeçalho e a barra de abas)
+  function afkMostraPerda() {
+    var av = telaEl.querySelector('.afk-bau .afk-perda'), bt = telaEl.querySelector('[data-acao="afk-coletar-nao"]');
+    if (!av || !bt) return;
+    var topo = telaEl.querySelector('.app-topo'), abas = document.querySelector('.app-abas');
+    var cima = topo ? topo.getBoundingClientRect().bottom : 0, baixo = abas ? abas.getBoundingClientRect().top : window.innerHeight;
+    var t = av.getBoundingClientRect().top, b = bt.getBoundingClientRect().bottom;
+    if (t >= cima && b <= baixo) return;
+    // o aviso e os botões centralizados no espaço livre; se não couberem, o aviso logo abaixo do cabeçalho
+    var livre = baixo - cima, alto = b - t, alvo = alto <= livre ? cima + (livre - alto) / 2 : cima + 8;
+    window.scrollBy(0, Math.round(t - alvo));
   }
   function afkColetaHtml(c) {
     var partes = [];
@@ -10883,15 +10895,21 @@
         var Uc = afkUi(), prev = afkPrevia();
         if (AF.bauVazioE(state.afk.bau)) break;
         // com perdas, o 1º toque só pede a confirmação
-        if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) { Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null); break; }
+        if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) {
+          Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null);
+          afkMostraPerda();   // A4: o "Coletar tudo" fica no topo e a confirmação no fim do Baú: a tela vai até ela
+          break;
+        }
         var rc = afkColeta();
         if (rc === 'outra-aba') break;
         if (rc !== 'ok') Uc.msg = FALHA_SALVAR;
         rerenderKeepScroll();
-        focusAction('afk-coletar', null);
+        // A5: com o baú vazio o botão do topo some junto com a linha; o foco vai ao título do Baú (com o resumo da coleta)
+        if (telaEl.querySelector('[data-acao="afk-coletar"]')) focusAction('afk-coletar', null);
+        else { var tBau = telaEl.querySelector('#t-afk-bau'); if (tBau) { try { tBau.focus({ preventScroll: true }); } catch (e) { tBau.focus(); } } }
         break;
       }
-      case 'afk-coletar-nao':
+      case 'afk-coletar-nao':   // o foco volta ao "Coletar tudo" do topo, como estava antes do 1º toque
         if (ui.screen !== 'afk') break;
         afkUi().confirmaPerda = false; rerenderKeepScroll(); focusAction('afk-coletar', null); break;
       case 'bestiario-abrir':
