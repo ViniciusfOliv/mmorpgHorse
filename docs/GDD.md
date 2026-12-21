@@ -279,9 +279,30 @@ jogadores · cosméticos por Gemas · desmanche · transferência de peças entr
 ### 8.1 Preparação (bloco 2)
 - **Preparação com relógio (no jogo desde a D2, 2026-11-26; spec `docs/superpowers/specs/2026-11-26-d2-preparacao.md`):**
   a sala abre, a pista aparece e o jogador tem 12 segundos (`ECONOMY.preparacaoS`) para trocar de cavalo com um toque, na
-  própria sala. No zero a corrida larga sozinha; o relógio corre fora da sala e com o jogo fechado (ao voltar, o aviso
-  traz a colocação e a corrida fica na aba Correr). O treino também tem relógio. Trocar de ferradura fica de fora: o
-  equipamento não vale no PVP.
+  própria sala. No zero a corrida larga sozinha; o relógio corre fora da sala e com o jogo fechado (ao voltar, o
+  cabeçalho avisa que a sala largou sozinha e o valor da entrada; a colocação aparece na corrida, que fica na aba
+  Correr; D10, 2026-12-21). O treino também tem relógio. Trocar de ferradura fica de fora: o equipamento não vale no PVP.
+- **A entrada do jogo (Entrada P1, decisões D1 a D15 de 2026-12-21 e V1 a V7 de 2026-12-22; plano
+  `docs/superpowers/plans/2026-12-20-entrada-p1.md`):** só textos e telas, nenhum número muda.
+  - **1ª tela:** os três iniciais de uma vez, numa carta curta (nome, elemento, lema, "Fortes: X e Y", "Bom" e "Ruim"
+    de clima); o resto fica em "Ver detalhes". Nenhum vem marcado: o botão começa em "Toque num cavalo" e vira
+    "Escolher <nome>". "Ajustes" no topo abre as Animações.
+  - **Aba Correr antes da 1ª sala:** três avisos fixos acima de "Procurar corrida": "A sala larga sozinha em 12 s e
+    cobra a entrada.", "O clima ajuda ou atrapalha cada elemento." e "Os primeiros colocados dividem o pote."
+  - **Sala:** o botão do topo é "Sair sem cancelar"; a barra diz "Larga sozinha em N s (−50 de Ouro)". Um resumo de três
+    linhas (o clima para o elemento, a distância e o que ela pede, a entrada e o prêmio de cada lugar pago); as dicas da
+    pista e a conta do pote ficam a um toque. Na sala de treino gratuito, a 3ª linha diz "Treino: sem entrada. Rende
+    metade do XP e de 10 a 30 de Ouro." (V4).
+  - **Fora da sala:** a aba Correr diz que a sala do Páreo nº N larga sozinha em N s e cobra a entrada mesmo com o
+    jogador fora, com "Voltar à sala"; nas outras abas um chip no lugar do logo conta o tempo e o valor. Depois da
+    largada sozinha, o chip diz "Sala largou" e leva à corrida já paga; na aba Correr a frase "Sua sala do Páreo nº N
+    largou sozinha (−50 de Ouro)." vem com "Ver a corrida" como botão principal e "Procurar corrida" embaixo (V3; no
+    treino, sem o valor).
+  - **Treino AFK:** enquanto mede a chance de vitória, a vaga diz que o jogo precisa ficar aberto alguns segundos e que,
+    antes disso, ela não rende com o jogo fechado; "Coletar tudo" fica numa linha no topo quando o baú tem prêmio.
+  - **Resultado:** o bloco "Como foi a corrida" diz só fatos gravados na simulação: os climas da corrida e a distância
+    para o cavalo à frente (ou ao 2º, para quem venceu; ou ao último lugar com prêmio). Na subida de nível, "+N pontos
+    livres" com o botão "Distribuir", que abre a ficha na aba Status.
 - **Limite:** o cavalo escolhido não pode ter Poder acima do que a sala viu. Nada é re-sorteado.
 - **Ferradura de tração:** família nova, reduz a perda em terra e areia.
 

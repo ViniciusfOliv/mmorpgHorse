@@ -369,13 +369,19 @@
   // O botão não tem texto: o "ⓘ" é a peça de pixel do ::before (acabamento 3a §4.13; o caractere não existe nas fontes).
   // conteudo (opcional): o rótulo à vista vira o próprio botão (.ajuda--nome, 3b §6: o nome do status), com a peça ⓘ
   // pequena junto dele; cls vai junto da classe. Sem o texto em GD.HELP, o rótulo fica num <span> com a mesma classe.
+  // Textos de ⓘ que são só da tela (não estão no GD.HELP nem no wiki): a nota do pote da aba Correr virou ⓘ (Entrada P1,
+  // Tarefa 8), palavra por palavra
+  var AJUDA_TELA = {
+    pote: 'Todos pagam a mesma entrada; a casa fica com 10% do pote. Com 4–5 corredores pagam 1º e 2º (70/30); com 6–7, 1º/2º/3º (50/30/20); com 8, 60/25/15. Quem leva prêmio nunca sai no prejuízo.'
+  };
+  function ajudaTxt(chave) { return hasOwn(GD.HELP, chave) ? GD.HELP[chave] : hasOwn(AJUDA_TELA, chave) ? AJUDA_TELA[chave] : null; }
   function ajudaBtn(chave, nome, conteudo, cls) {
-    if (!hasOwn(GD.HELP, chave)) return conteudo ? '<span class="' + (cls || '') + '">' + conteudo + '</span>' : '';
+    if (ajudaTxt(chave) == null) return conteudo ? '<span class="' + (cls || '') + '">' + conteudo + '</span>' : '';
     return '<button type="button" class="ajuda' + (conteudo ? ' ajuda--nome' : '') + (cls ? ' ' + cls : '') + '" data-ajuda="' + esc(chave) +
-      '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(GD.HELP[chave]) + '">' + (conteudo || '') + '</button>';
+      '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(ajudaTxt(chave)) + '">' + (conteudo || '') + '</button>';
   }
   // onde o texto aberto entra: 'dt' depois da linha de status (a grade do <dl>), 'in' no fim do bloco, 'after' logo depois dele
-  var AJUDA_ONDE = [['li', 'in'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
+  var AJUDA_ONDE = [['li', 'in'], ['.sala-resumo-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
     ['dt', 'dt'], ['.linha-meta', 'after'], ['.chips', 'after'], ['.build-topo', 'after']];
   // ---- Botão indisponível com motivo (3b §7): aria-disabled em vez de disabled, para o toque e o teclado mostrarem
   // o porquê. O atributo só avisa: cada ação confere a condição de novo e nunca executa com o botão forçado.
@@ -467,7 +473,7 @@
   var ajudaSeq = 0;
   function alternaAjuda(btn) {
     var chave = btn.getAttribute('data-ajuda');
-    if (!hasOwn(GD.HELP, chave)) return;
+    if (ajudaTxt(chave) == null) return;
     var aberto = btn.getAttribute('aria-expanded') === 'true', nid = btn.getAttribute('data-nota');
     if (nid) {
       var velha = document.getElementById(nid);
@@ -488,7 +494,7 @@
     nota.className = 'ajuda-txt';
     nota.id = 'ajuda-' + (++ajudaSeq);
     nota.setAttribute('role', 'note');
-    nota.textContent = GD.HELP[chave];
+    nota.textContent = ajudaTxt(chave);
     if (modo === 'in') host.appendChild(nota);
     else host.parentNode.insertBefore(nota, ref.nextSibling);
     btn.setAttribute('data-nota', nota.id);
@@ -789,7 +795,10 @@
   // Estado de UI (não persistido)
   // ===========================================================================
   var state = null;
-  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
+    salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha
+    pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória
+    confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
@@ -809,6 +818,7 @@
     vagaConfirma: false,   // o painel "Comprar 1 vaga por P de Ouro?" da placa de vaga do pasto; fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
+    iniMarca: null, iniDetalhes: null, iniAjustes: false,   // a tela inicial (Entrada P1): a carta marcada, o "Ver detalhes" e os Ajustes
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
     // modo DEV (só com DEV_MODE): gaveta, confirmação do "Zerar" e valores armados para a próxima corrida
     // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (2 = a do jogo; 0 = a antiga, a
@@ -872,7 +882,7 @@
   // naCarga: chamado no start(), antes do primeiro desenho (o start desenha).
   function bloqueiaSaveNovo(naCarga) {
     saveBloqueado = true;
-    state = null; ui.lobby = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null; ui.vit = null;
+    state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null; ui.vit = null;
     if (naCarga) ui.screen = 'bloqueio';
     else go('bloqueio');
   }
@@ -891,8 +901,8 @@
     var s = sanitize(raw);
     if (!s && devHooks) s = devHooks.novoPerfil();   // perfil DEV apagado em outra aba: nasce de novo com a Brasa
     if (!s) {
-      state = null; ui.lobby = null; ui.result = null; ui.vit = null;
-      go('inicial');
+      state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null;
+      iniZera(); go('inicial');
       return;
     }
     state = s;
@@ -901,7 +911,7 @@
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
     if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'entreduelos' || ui.screen === 'desafio') return;
     ui.notice = 'O jogo foi atualizado em outra aba; este é o progresso mais recente.';
-    ui.lobby = null;
+    ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null;
     // com o uso de um item aberto (escolha do cavalo, da skill ou a confirmação), a tela fica: ela é desenhada de novo com o
     // save adotado e confere tudo outra vez (o cavalo que saiu, virou o ativo com a sala aberta ou o item que acabou)
     if (ui.item && (ui.screen === 'loja' || ui.screen === 'montaria')) { itemPasso(); return; }
@@ -1640,7 +1650,7 @@
     state = devNovoPerfil(); ui.vit = null;
     state.settings.motion = motion;
     state.joquei = joquei;   // o jóquei continua, como no "Recomeçar" do jogo real
-    ui.lobby = null; ui.result = null; ui.devNext = null; ui.dev.f = null; ui.dev.confirmZerar = false; ui.confirmReset = false;
+    ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.devNext = null; ui.dev.f = null; ui.dev.confirmZerar = false; ui.confirmReset = false;
     persist();
     ui.dev.msg = 'Perfil de teste zerado: começa de novo com a Brasa.';
     ui.dev.aberto = false;        // a gaveta fecha (senão cobre a barra de abas); o aviso aparece no estábulo
@@ -2545,10 +2555,23 @@
   // Casca: cabeçalho fixo e barra de abas (abas e sub-telas)
   // ===========================================================================
   function appTopoHtml() {
-    return '<header class="app-topo"><span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>' +
+    var comChip = !!topoSala();
+    return '<header class="app-topo' + (comChip ? ' app-topo--sala' : '') + '">' + topoEsquerdaHtml() +
       '<span class="topo-saldos">' + (GEAR_ON ? pedrasSaldoHtml() : '') +
       '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></span>' +
       '<button type="button" class="btn btn--pequeno app-perfil" data-acao="perfil" aria-label="Perfil">' + iconeHtml('ui-perfil', '👤', 16) + '</button></header>';
+  }
+  // o canto esquerdo do cabeçalho: o logo, ou o chip da sala aberta (Entrada P1, D9 e D10) em toda tela com cabeçalho
+  // menos a aba Correr, que já diz a sala inteira
+  function topoEsquerdaHtml() {
+    var e = topoSala();
+    return e ? salaChipHtml(e) : '<span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>';
+  }
+  // o estado da sala que o cabeçalho mostra: nada na aba Correr (a frase da aba já diz a contagem e, depois da largada
+  // sozinha, que a corrida está pronta, com o "Ver a corrida": V3 da revisão de 22/12/2026)
+  function topoSala() {
+    var e = salaEstado();
+    return e && ui.screen !== 'correr' ? e : null;
   }
   // saldo de Pedras Negras ("🪨 N"), igual no cabeçalho e no Perfil
   function pedrasSaldoHtml() {
@@ -2560,7 +2583,7 @@
       // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
       // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
       // dia é lido agora)
-      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
+      var ponto = a.id === 'correr' ? !!state.pending || corridaPronta() : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
         a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
@@ -2780,7 +2803,8 @@
     var aviso = 'Progresso restaurado.';
     if (novo.avisoV6) { aviso += ' ' + AVISO_V6; novo.avisoV6 = false; }   // código de antes da v6: o mesmo aviso da abertura
     saveCorrompido = false;
-    state = novo; ui.codigo = null; ui.lobby = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
+    iniZera();
+    state = novo; ui.codigo = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
     var ok = persist();
     if (state !== novo) return;   // (não acontece: a revisão acima da do disco não deixa adotar outra aba)
@@ -2811,59 +2835,136 @@
   }
 
   // ===========================================================================
-  // Tela 1 — Escolha do inicial (carrossel no celular)
+  // Tela 1 — Escolha do inicial (Entrada P1, D1 a D4)
   // ===========================================================================
+  // Celular: as três cartas curtas num grupo de opções (role="radiogroup"), nenhuma marcada ao abrir, e o botão preso
+  // embaixo, que começa apagado ("Toque num cavalo") e vira "Escolher <nome>" com uma carta marcada. PC (≥ 900 px): lado a
+  // lado, cada carta com o seu "Escolher <nome>", sem a barra (o CSS esconde o que não é do tamanho). "Ver detalhes" abre a
+  // carta inteira de antes por cima; "Ajustes", a opção Animações (que já vale sem save). ui.iniMarca, ui.iniDetalhes e
+  // ui.iniAjustes são só da tela (memória).
+  function inicialFortes(h) {
+    // os dois status de genética mais alta (empate: a ordem de STAT_KEYS)
+    var fortes = [];
+    for (var f = 0; f < 2; f++) {
+      var best1 = null;
+      STAT_KEYS.forEach(function (k) { if (fortes.indexOf(k) < 0 && (best1 == null || h.potential[k] > h.potential[best1])) best1 = k; });
+      fortes.push(best1);
+    }
+    return '<span class="inicial-fortes">Fortes: <b>' + esc(GD.STATS[fortes[0]].name) + '</b> e <b>' + esc(GD.STATS[fortes[1]].name) + '</b></span>';
+  }
+  function inicialClimas(h) {
+    var el = GD.ELEMENTS[h.element];
+    return {
+      bom: el.weather && GD.WEATHERS[el.weather] ? [el.weather] : [],
+      ruim: Object.keys(GD.WEATHERS).filter(function (w) { return GD.WEATHERS[w].penalizes === h.element; })
+    };
+  }
+  // a carta inteira de antes (raridade, estrelas, Poder, liga, os 7 status, a skill de tipo, a bio, o clima bom e ruim e a
+  // nota dos elementos), com todos os ⓘ: o "Ver detalhes"
+  function inicialCheiaHtml(h) {
+    var stats = RS.computeStats(h);
+    var rating = RS.powerRating(h);
+    // D3: o clima soma pontos fixos em cada status (não %): (m − 1) · weatherAdd · 100 = +1,5 para o dono do clima
+    var wPts = statNum2((RS.TUNING.weatherMult - 1) * RS.TUNING.weatherAdd * 100);
+    var cl = inicialClimas(h);
+    var best = cl.bom.map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (+' + wPts + ')'); }).join(', ') || '—';
+    var worst = cl.ruim.map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (−' + wPts + ')'); }).join(', ') || '—';
+    return '<div class="retrato-palco">' + portraitHtml(h) + '</div>' +
+      '<div class="inicial-topo"><h2 class="cavalo-nome" id="ini-det-t" tabindex="-1">' + esc(h.name) + '</h2>' + elementHtml(h.element) + '</div>' +
+      '<p class="cavalo-titulo"><b>' + esc(h.title) + '.</b> ' + esc(h.bio) + '</p>' +
+      '<div class="linha-meta">' + rarityHtml(h.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(h.grau) + ajudaBtn('estrelas', 'as estrelas') +
+        '<span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
+      '<p class="inicial-fortes-p">' + inicialFortes(h) + '</p>' +
+      statsHtml(stats) +
+      vagaTipoHtml(h) +
+      '<dl class="afinidade"><dt>Clima bom</dt><dd class="mais">' + best +
+      '</dd><dt>Clima ruim</dt><dd class="menos-t">' + worst + '</dd></dl>' +
+      '<p class="nota">Elementos não batem de frente: Fogo, Água e Grama ganham ou perdem conforme o clima de cada corrida, que pode virar no Dado da Sorte.</p>';
+  }
   function renderInicial() {
+    var marca = ui.iniMarca, n = GD.STARTERS.length;
+    var temMarca = GD.STARTERS.some(function (h) { return h.id === marca; });
     var cards = GD.STARTERS.map(function (h, idx) {
-      var stats = RS.computeStats(h);
-      var el = GD.ELEMENTS[h.element];
-      var rating = RS.powerRating(h);
-      // D3: o clima soma pontos fixos em cada status (não %): (m − 1) · weatherAdd · 100 = +1,5 para o dono do clima
-      var wPts = statNum2((RS.TUNING.weatherMult - 1) * RS.TUNING.weatherAdd * 100);
-      // melhor e pior clima, cada um com o ícone (HTML pronto: o texto passa por esc)
-      var best = el.weather && GD.WEATHERS[el.weather] ? climaIcone(el.weather) + esc(GD.WEATHERS[el.weather].name + ' (+' + wPts + ')') : '—';
-      var worst = Object.keys(GD.WEATHERS).filter(function (w) { return GD.WEATHERS[w].penalizes === h.element; })
-        .map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (−' + wPts + ')'); }).join(', ') || '—';
-      // os dois status de genética mais alta (empate: a ordem de STAT_KEYS)
-      var fortes = [];
-      for (var f = 0; f < 2; f++) {
-        var best1 = null;
-        STAT_KEYS.forEach(function (k) { if (fortes.indexOf(k) < 0 && (best1 == null || h.potential[k] > h.potential[best1])) best1 = k; });
-        fortes.push(best1);
-      }
-      return '<article class="caixa inicial" id="ini-' + esc(h.id) + '" aria-label="' + esc(h.name + ', ' + (idx + 1) + ' de ' + GD.STARTERS.length) + '">' +
-        '<div class="retrato-palco">' + portraitHtml(h) + '<span class="contador">' + (idx + 1) + '/' + GD.STARTERS.length + '</span></div>' +
-        '<div class="inicial-topo"><h2 class="cavalo-nome">' + esc(h.name) + '</h2>' + elementHtml(h.element) + '</div>' +
-        '<p class="cavalo-titulo"><b>' + esc(h.title) + '.</b> ' + esc(h.bio) + '</p>' +
-        '<div class="linha-meta">' + rarityHtml(h.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(h.grau) + ajudaBtn('estrelas', 'as estrelas') +
-          '<span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
-        '<p class="inicial-fortes">Fortes: <b>' + esc(GD.STATS[fortes[0]].name) + '</b> e <b>' + esc(GD.STATS[fortes[1]].name) + '</b></p>' +
-        statsHtml(stats) +
-        vagaTipoHtml(h) +
-        '<dl class="afinidade"><dt>Clima bom</dt><dd class="mais">' + best +
-        '</dd><dt>Clima ruim</dt><dd class="menos-t">' + worst + '</dd></dl>' +
-        '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" data-id="' + esc(h.id) + '">Escolher ' + esc(h.name) + '</button>' +
-        '</article>';
+      var on = h.id === marca, cl = inicialClimas(h);
+      var clima = function (lista, rot) {
+        return '<span>' + lista.map(function (w) { return climaIcone(w); }).join('') + esc(rot + ': ' + (lista.map(function (w) { return GD.WEATHERS[w].name; }).join(', ') || '—')) + '</span>';
+      };
+      return '<div class="caixa inicial' + (on ? ' inicial--marcada' : '') + '" id="ini-' + esc(h.id) + '">' +
+        '<button type="button" class="ini-carta" role="radio" data-acao="inicial-marca" data-id="' + esc(h.id) + '" aria-checked="' + on + '"' +
+          ' tabindex="' + (on || (!temMarca && idx === 0) ? '0' : '-1') + '" aria-label="' + esc(h.name + ', ' + (idx + 1) + ' de ' + n) + '"' +
+          ' aria-describedby="ini-info-' + esc(h.id) + '">' +
+          '<span class="ini-retrato">' + portraitHtml(h, { tamanho: 'pequeno' }) + '<span class="ini-check" aria-hidden="true">✓</span></span>' +
+          '<span class="ini-info" id="ini-info-' + esc(h.id) + '">' +
+            '<span class="ini-nome-linha"><b class="cavalo-nome">' + esc(h.name) + '</b>' + elementHtml(h.element) + '</span>' +
+            '<span class="ini-lema">' + esc(h.title + '.') + '</span>' + inicialFortes(h) +
+            '<span class="ini-clima">' + clima(cl.bom, 'Bom') + ' ' + clima(cl.ruim, 'Ruim') + '</span>' +
+          '</span></button>' +
+        '<button type="button" class="ajuda ini-det" data-acao="inicial-detalhes" data-id="' + esc(h.id) + '" aria-label="' + esc('Ver detalhes de ' + h.name) + '"></button>' +
+        '<button type="button" class="btn btn--ouro btn--grande ini-escolher" data-acao="escolher" data-id="' + esc(h.id) + '">Escolher ' + esc(h.name) + '</button>' +
+        '</div>';
     }).join('');
-    var nav = GD.STARTERS.map(function (h) {
-      return '<button type="button" class="btn btn--pequeno pilula el--' + esc(h.element) + '" data-acao="ver-inicial" data-id="' + esc(h.id) + '">' +
-        iconHtml(h.element) + '<span>' + esc(h.name) + '</span></button>';
-    }).join('');
-    return '<section class="tela tela--larga" aria-labelledby="t-inicial">' +
-      '<header class="tela-cabeca"><h1 class="logo" id="t-inicial" tabindex="-1" data-foco>' + logoHtml('Galope Elemental') + '</h1>' +
+    var hm = temMarca ? GD.STARTERS.filter(function (h) { return h.id === marca; })[0] : null;
+    var principal = hm
+      ? '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" data-id="' + esc(hm.id) + '">Escolher ' + esc(hm.name) + '</button>'
+      : '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" aria-disabled="true">Toque num cavalo</button>';
+    var colar = ui.codigo && ui.codigo.parte === 'colar';
+    var link = colar ? '' : '<button type="button" class="btn btn--texto" data-acao="codigo-colar">Tenho um código de progresso</button>';
+    var det = '';
+    var hd = GD.STARTERS.filter(function (h) { return h.id === ui.iniDetalhes; })[0];
+    if (hd) {
+      det = '<div class="ini-detalhes-fundo"><div class="caixa ini-detalhes inicial-cheia" role="dialog" aria-modal="true" aria-labelledby="ini-det-t">' +
+        inicialCheiaHtml(hd) +
+        '<div class="acoes ini-detalhes-acoes"><button type="button" class="btn" data-acao="inicial-fechar">Fechar</button>' +
+        '<button type="button" class="btn btn--ouro" data-acao="escolher" data-id="' + esc(hd.id) + '">Escolher ' + esc(hd.name) + '</button></div>' +
+        '</div></div>';
+    }
+    // A6: com o "Ver detalhes" aberto, o resto da tela fica inerte (o foco e o toque não chegam às cartas por baixo)
+    return '<section class="tela tela--larga tela--inicial" aria-labelledby="t-inicial"><div class="ini-corpo"' + (hd ? ' inert' : '') + '>' +
+      '<header class="tela-cabeca ini-cabeca"><div class="ini-cabeca-topo"><h1 class="logo" id="t-inicial" tabindex="-1" data-foco>' + logoHtml('Galope Elemental') + '</h1>' +
+        '<button type="button" class="btn btn--pequeno" data-acao="inicial-ajustes" aria-expanded="' + !!ui.iniAjustes + '">Ajustes</button></div>' +
       avisoArmazenamentoHtml() +
       (saveCorrompido ? '<p class="aviso" role="status">Não foi possível ler o seu progresso salvo (o arquivo está corrompido). O jogo recomeçou; ' +
         (saveCorrompido === 'guardado' ? 'uma cópia do arquivo antigo foi guardada.' : 'não foi possível guardar uma cópia do arquivo antigo.') + '</p>' : '') +
-      '<p class="sub">Escolha seu primeiro cavalo. Ele corre sozinho nas corridas valendo Ouro: você decide ' +
-        (GEAR_PVP ? 'o item' : 'onde vão os pontos') + ' e a aposta antes da largada.</p></header>' +
+      '<p class="sub">Escolha seu primeiro cavalo. Ele corre sozinho valendo Ouro; você treina, cruza e cria campeões.</p></header>' +
+      (ui.iniAjustes ? animacoesHtml() : '') +
       // T7: quem limpou o navegador ou trocou de aparelho cai aqui: restaurar de um código
-      (ui.codigo && ui.codigo.parte === 'colar'
-        ? '<section class="caixa codigo-progresso" aria-labelledby="t-restaurar"><h2 class="titulo" id="t-restaurar">Restaurar o progresso</h2>' + restauraHtml() + '</section>'
-        : '<p class="codigo-entrada"><button type="button" class="btn btn--texto" data-acao="codigo-colar">Tenho um código de progresso</button></p>') +
-      '<div class="iniciais-nav" role="group" aria-label="Comparar os 3 iniciais">' + nav + '<span class="nota">Deslize para comparar</span></div>' +
-      '<div class="iniciais">' + cards + '</div>' +
-      '<p class="nota">Elementos não batem de frente: Fogo, Água e Grama ganham ou perdem conforme o clima de cada corrida, que pode virar no Dado da Sorte.</p>' +
-      '</section>';
+      (colar ? '<section class="caixa codigo-progresso" aria-labelledby="t-restaurar"><h2 class="titulo" id="t-restaurar">Restaurar o progresso</h2>' + restauraHtml() + '</section>' : '') +
+      '<div class="iniciais" role="radiogroup" aria-label="Escolha o primeiro cavalo">' + cards + '</div>' +
+      (link ? '<p class="codigo-entrada ini-rodape">' + link + '</p>' : '') +
+      '<div class="barra-acao ini-barra">' + principal + (link ? '<p class="codigo-entrada">' + link + '</p>' : '') + '</div></div>' +
+      det + '</section>';
+  }
+  // A11: a escolha do inicial começa do zero (sem carta marcada, sem Ajustes nem "Ver detalhes" abertos) a cada vez que se
+  // entra nela: depois de restaurar por código no inicial e recomeçar, a marca de antes não volta
+  function iniZera() { ui.iniMarca = null; ui.iniAjustes = false; ui.iniDetalhes = null; }
+  // marca uma carta sem redesenhar a tela (o foco e a rolagem ficam; sem animação): as cartas, a ordem do Tab e o botão preso
+  function iniMarca(id, foca) {
+    var h = GD.STARTERS.filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    ui.iniMarca = id;
+    var rs = telaEl.querySelectorAll('[data-acao="inicial-marca"]'), alvo = null;
+    for (var i = 0; i < rs.length; i++) {
+      var on = rs[i].getAttribute('data-id') === id;
+      rs[i].setAttribute('aria-checked', on ? 'true' : 'false');
+      rs[i].tabIndex = on ? 0 : -1;
+      if (rs[i].parentNode) rs[i].parentNode.classList.toggle('inicial--marcada', on);
+      if (on) alvo = rs[i];
+    }
+    var b = telaEl.querySelector('.ini-barra .btn--grande');
+    if (b) { b.removeAttribute('aria-disabled'); b.setAttribute('data-id', id); b.textContent = 'Escolher ' + h.name; }
+    if (foca && alvo) { try { alvo.focus({ preventScroll: false }); } catch (e) { alvo.focus(); } }
+  }
+  function escolheInicial(id) {
+    if (!GD.STARTERS.some(function (h) { return h.id === id; })) return;
+    saveCorrompido = false;   // o aviso da tela inicial vale até o jogo recomeçar
+    state = newState(id); ui.vit = null; ui.iniMarca = null; ui.iniDetalhes = null; ui.iniAjustes = false;
+    if (ui.motionKeep) { state.settings.motion = ui.motionKeep; ui.motionKeep = null; }   // "Recomeçar" e os Ajustes da 1ª tela não apagam a preferência
+    if (ui.joqueiKeep) { state.joquei = validJoquei(ui.joqueiKeep); ui.joqueiKeep = null; }   // nem o jóquei
+    persist();
+    guardaMotionKeep(null);   // a preferência agora está no save
+    guardaJoqueiKeep(null);
+    if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
+    go('rancho');
   }
 
   // ===========================================================================
@@ -3335,8 +3436,8 @@
   }
   function ranchoEstado() {
     if (!state) return {};
-    var corrida = !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result), m = ranchoPontosDe();
-    return { corrida: corrida, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
+    var corrida = corridaPronta(), m = ranchoPontosDe();
+    return { corrida: corrida, sozinha: corrida && !!ui.pareoSozinho, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
       bau: !AF.bauVazioE(state.afk.bau), pontos: m ? { nome: m.name, n: pontosQueCabem(m), uid: m.uid } : null, revanche: ginAlgumaRevanche() };
   }
   // os pontos livres de todos os cavalos (o "+N" do Estábulo)
@@ -3386,7 +3487,7 @@
   function ranchoProximoToque(id) {
     var P = ranchoProximo();
     if (P.id !== id) { render(); return; }
-    if (id === 'corrida') { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); }
+    if (id === 'corrida') { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); }
     else if (id === 'sala' || id === 'correr') go('correr');
     else if (id === 'diaria') diariaAbre();   // o mesmo cartão da caixa de correio
     else if (id === 'bau') afkAbre('rancho');
@@ -3420,9 +3521,8 @@
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
     // o aviso pendente (o progresso restaurado, o save de outra aba): por cima do céu, no topo da cena (no PC, à esquerda
-    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. O do páreo que largou sozinho não
-    // aparece no Rancho quando o balão já diz "Sua corrida terminou!" (V1): ele é gasto aqui sem ser mostrado
-    if (P.id === 'corrida' && ui.notice && ui.notice === ui.noticePareo) { ui.notice = null; ui.avisoNaTela = null; }
+    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. A sala que largou sozinha não tem aviso
+    // (Entrada P1, D10): o chip do cabeçalho e o balão dizem isso
     var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
     // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
     // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
@@ -3626,7 +3726,7 @@
   function ranchoAbre(id) {
     if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
     // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
-    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
+    if (id === 'pista') { if (corridaPronta()) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
     else if (id === 'expedicao') go('expedicao');
@@ -3643,6 +3743,17 @@
   // ===========================================================================
   // Aba Correr: montaria ativa, entrada e "Procurar corrida" (a sala aberta nunca é re-sorteada)
   // ===========================================================================
+  // Entrada P1 (D5, D6): os três avisos antes da 1ª sala, fixos na aba Correr enquanto não houve corrida e não há sala
+  // aberta. Texto de apoio com um ícone, sem moldura, fundo nem foco (não podem parecer botões); o "12" é o do relógio. Sem
+  // Ouro para a menor entrada eles saem: o aviso do treino gratuito é o que vale (e o botão dele cabe acima das abas)
+  function tresAvisosHtml(P) {
+    if (P || state.races || state.gold < MIN_ENTRY) return '';
+    var item = function (ic, txt) { return '<li>' + ic + '<span>' + esc(txt) + '</span></li>'; };
+    return '<ul class="tres-avisos" role="list" aria-label="Antes da primeira corrida">' +
+      item(iconeHtml('aba-correr', ''), 'A sala larga sozinha em ' + E.preparacaoS + ' s e cobra a entrada.') +
+      item(climaIcone('sol'), 'O clima ajuda ou atrapalha cada elemento.') +
+      item(iconeHtml('moeda-ouro', COIN), 'Os primeiros colocados dividem o pote.') + '</ul>';
+  }
   function renderCorrer() {
     var h = playerHorse();
     var rating = RS.powerRating(h);   // sem equipamento (spec 1b §7)
@@ -3657,11 +3768,15 @@
         '<span class="opcao-nome">' + ouroHtml(t) + '</span><span class="opcao-desc">' + (state.gold >= t ? 'Entrada' : 'Sem Ouro') + '</span></button>';
     }).join('');
 
-    var cta;
+    var cta, eL = salaEstado();
     if (P) {
-      cta = '<p class="aviso">Sua sala do Páreo nº ' + P.counter + ' continua aberta' + (P.training ? ' (treino)' : ' com entrada de ' + fmt(P.fee) + ' de Ouro') +
-        '. As condições e os rivais não mudam até você correr.</p>' +
-        '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">Voltar à sala de largada</button>';
+      cta = salaForaHtml(eL);   // Entrada P1 (D9): a sala larga sozinha e cobra a entrada, mesmo com você fora dela
+    } else if (eL && eL.tipo === 'largou') {
+      // V3 (revisão de 22/12/2026): a sala largou com o jogador nesta aba; a corrida pronta é o botão principal, e procurar
+      // outra (que descarta a que largou sem ser vista) fica embaixo, como secundário
+      cta = salaForaHtml(eL) + (broke
+        ? '<button type="button" class="btn" data-acao="treino">Treino gratuito</button>'
+        : '<button type="button" class="btn" data-acao="procurar">Procurar corrida</button>');
     } else if (broke) {
       cta = '<p class="aviso aviso--perda">Seu Ouro não cobre a menor entrada (' + MIN_ENTRY + '). Faça um treino gratuito: sem aposta, rende XP e de 10 a 30 de Ouro.</p>' +
         '<button type="button" class="btn btn--ouro btn--grande" data-acao="treino">Treino gratuito</button>';
@@ -3672,7 +3787,9 @@
     return '<section class="tela" aria-labelledby="t-correr">' +
       '<h1 class="titulo titulo--tela" id="t-correr" tabindex="-1" data-foco>Correr</h1>' + noticeHtml() +
       '<article class="caixa" aria-label="Montaria ativa">' +
-        '<div class="cavalo-cabeca">' + portraitHtml(h, { selo: true }) +
+        // Entrada P1 (Tarefa 8): abaixo de 900 px a caixa fica compacta (o retrato pequeno ao lado dos dados), para o
+        // "Procurar corrida" caber acima das abas; no PC, como antes
+        '<div class="cavalo-cabeca' + (window.innerWidth < 900 ? ' cavalo-cabeca--compacta' : '') + '">' + portraitHtml(h, window.innerWidth < 900 ? { selo: true, tamanho: 'pequeno' } : { selo: true }) +
           '<div class="cavalo-info"><h2 class="cavalo-nome">' + esc(h.name) + '</h2>' +
           '<div class="linha-meta">' + rarityHtml(h.rarity) + elementHtml(h.element) + '</div>' +
           xpHtml(h.level, h.xp, true) +
@@ -3682,10 +3799,9 @@
           '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="equipar-tela" data-id="' + esc(state.activeId) + '">Equipar</button></div></div>' : '') +
       '</article>' +
       '<section class="caixa" aria-labelledby="r-entrada">' +
-        '<div class="tela-cabeca"><span class="rotulo" id="r-entrada">Entrada da corrida</span>' +
-          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div>' +
-          '<p class="nota">Todos pagam a mesma entrada; a casa fica com 10% do pote. Com 4–5 corredores pagam 1º e 2º (70/30); com 6–7, 1º/2º/3º (50/30/20); com 8, 60/25/15. Quem leva prêmio nunca sai no prejuízo.</p></div>' +
-        cta +
+        '<div class="tela-cabeca"><div class="rotulo-linha"><span class="rotulo" id="r-entrada">Entrada da corrida</span>' + ajudaBtn('pote', 'o pote') + '</div>' +
+          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div></div>' +
+        tresAvisosHtml(P) + cta +
       '</section>' +
       '</section>';
   }
@@ -5402,7 +5518,7 @@
     persist();
     if (state !== s0 || !state) return null;
     var antes = clone(state), limite = afkLimite(), semAveia = limite - state.afk.aveiaMin, usouAveia = false;
-    var R = { minutos: 0, corridas: 0, vitorias: 0, xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: 0, vagas: 0, semMedida: 0, noLimite: false };
+    var R = { minutos: 0, corridas: 0, vitorias: 0, xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: 0, vagas: 0, semMedida: 0, semNomes: [], noLimite: false };
     for (var i = 0; i < state.afk.vagas.length; i++) {
       var v = state.afk.vagas[i], relogio = agora;
       if (!parada(v, i)) continue;
@@ -5419,7 +5535,7 @@
             Object.keys(off.itens).forEach(function (id) { R.itens[id] = (R.itens[id] || 0) + off.itens[id]; });
             if (state.afk.aveiaMin > 0 && gap > semAveia) usouAveia = true;
           }
-        } else if (gap >= AFK_RESUMO_MIN) R.semMedida += 1;
+        } else if (gap >= AFK_RESUMO_MIN) { R.semMedida += 1; if (mv) R.semNomes.push(mv.name); }   // semNomes: só para o texto da volta (Entrada P1, D11)
         if (gap > limite) R.noLimite = true;
         R.minutos = Math.max(R.minutos, Math.min(gap, limite));
       }
@@ -5480,22 +5596,47 @@
     var els = telaEl.querySelectorAll('.afk-vaga[data-vaga]');
     for (var k = 0; k < els.length; k++) {
       var i = Number(els[k].getAttribute('data-vaga')), v = state.afk.vagas[i], viv = U.vivo[i];
-      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), ch = els[k].querySelector('.afk-chance');
+      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao');
       if (bar && viv) bar.style.width = Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%';
       if (txt && viv) txt.textContent = afkCorrendoTxt(viv, agora);
-      if (ch && v && v.uid) ch.textContent = afkChanceTxt(v);
+      if (md && v && v.uid) afkMedicaoPinta(md, v);
     }
   }
   function afkCorrendoTxt(viv, agora) {
     var s = Math.max(0, Math.ceil((viv.fim - agora) * 60));
     return 'Corrida ' + fmt(viv.n) + ' em curso: faltam ' + fmtClock(s);
   }
-  // a chance da vaga: a medida completa da configuração de agora; ou a medição em andamento (com a última completa, se há)
-  function afkChanceTxt(v) {
-    var m = mountByUid(v.uid), ch = m ? AF.chaveConfig(afkCavalo(m), v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
-    if (pronta) return 'Chance de vitória: ' + Math.round(v.ultima.p * 100) + '%';
-    var feitos = m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0;
-    return 'Medindo a chance: ' + Math.floor(100 * feitos / GD.AFK.amostra) + '%' + (v.ultima ? ' (antes: ' + Math.round(v.ultima.p * 100) + '%)' : '');
+  // A medição da chance da vaga (Entrada P1, D11): { pronta, p, feitos, rendeFora }. pronta: a medida completa da configuração
+  // de agora; feitos: os duelos da medição em andamento; rendeFora: a vaga já rende com o jogo fechado (a mesma chance que o
+  // acerto offline usa, AF.chanceOffline: com uma medida de antes, de outra configuração, ela já rende).
+  function afkMedicao(v) {
+    var m = mountByUid(v.uid), cav = m ? afkCavalo(m) : null, ch = m ? AF.chaveConfig(cav, v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
+    return { pronta: pronta, p: pronta ? v.ultima.p : 0, feitos: m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0, rendeFora: !!m && !!AF.chanceOffline(v, cav) };
+  }
+  // o bloco da medição na largura da vaga: medindo (o pedido, a barra e, se ainda não rende fora, a ressalva) ou medida (a
+  // chance e o "já rende"). data-estado: o afkPinta troca só este nó quando o estado muda
+  function afkMedicaoEstado(M) { return M.pronta ? 'pronta' : M.rendeFora ? 'medindo' : 'medindo-sem'; }
+  function afkMedicaoHtml(v) {
+    var M = afkMedicao(v), e = afkMedicaoEstado(M), amostra = GD.AFK.amostra;
+    if (M.pronta) {
+      return '<div class="afk-medicao" data-estado="' + e + '"><p class="afk-chance">' + esc('Chance de vitória: ' + Math.round(M.p * 100) + '%') + '</p>' +
+        '<p class="afk-rende">' + esc('Já rende com o jogo fechado (até ' + afkTempoTxt(afkLimite()) + ').') + '</p></div>';
+    }
+    return '<div class="afk-medicao afk-medindo" data-estado="' + e + '"><p class="afk-medindo-txt">Medindo a chance de vitória: deixe o jogo aberto alguns segundos</p>' +
+      '<div class="barra afk-medindo-barra" role="progressbar" aria-label="Medição da chance de vitória" aria-valuemin="0" aria-valuemax="' + amostra + '" aria-valuenow="' + M.feitos + '">' +
+        '<i style="width:' + Math.round(100 * clamp(M.feitos / amostra, 0, 1)) + '%"></i></div>' +
+      (M.rendeFora ? '' : '<p class="nota afk-medindo-nota">Antes disso, esta vaga não rende com o jogo fechado.</p>') + '</div>';
+  }
+  // sem redesenhar a tela: a barra anda; quando o estado muda, troca só o bloco
+  function afkMedicaoPinta(el, v) {
+    var M = afkMedicao(v);
+    if (el.getAttribute('data-estado') !== afkMedicaoEstado(M)) { el.outerHTML = afkMedicaoHtml(v); return; }
+    if (M.pronta) return;
+    var pb = el.querySelector('[role="progressbar"]'), i = pb && pb.querySelector('i');
+    if (pb && pb.getAttribute('aria-valuenow') !== String(M.feitos)) {
+      pb.setAttribute('aria-valuenow', String(M.feitos));
+      if (i) i.style.width = Math.round(100 * clamp(M.feitos / GD.AFK.amostra, 0, 1)) + '%';
+    }
   }
 
   // ---- a medição da chance, aos poucos (fatias de AFK_FATIA duelos; pausa nas corridas, para não pesar na animação) ----
@@ -5648,6 +5789,19 @@
     U.confirmaPerda = false;
     return 'ok';
   }
+  // as linhas do baú (Ouro, o XP de cada cavalo, cada item, as Pedras, cada peça): a lista de baixo e a conta da linha do topo
+  function afkBauLinhasN(b) {
+    return (b.ouro ? 1 : 0) + Object.keys(b.xp).length + AFK_IDS.filter(function (id) { return !!b.itens[id]; }).length + (b.pedras ? 1 : 0) + b.pecas.length;
+  }
+  // Entrada P1 (D12): com o baú não vazio, uma linha de 44 px acima das vagas com o único "Coletar tudo" da tela
+  function afkBauTopoHtml() {
+    var b = state.afk.bau;
+    if (AF.bauVazioE(b)) return '';
+    var n = afkBauLinhasN(b);
+    return '<section class="caixa afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
+      '<span class="afk-bau-topo-txt">' + esc('Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</span>' +
+      '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button></section>';
+  }
   function afkBauHtml() {
     var U = afkUi(), b = state.afk.bau, vazio = AF.bauVazioE(b), c = afkPrevia(), linhas = [];
     var perde = Object.keys(c.perdidos).length > 0 || c.xpDescartado > 0;
@@ -5670,14 +5824,27 @@
     }
     if (c.xpDescartado) avisos += '<p class="aviso aviso--perda afk-perda">' + esc(fmt(c.xpDescartado) + ' de XP eram de um cavalo que saiu do estábulo: esse XP se perde ao coletar.') + '</p>';
     if (Object.keys(c.xpRetido).length) avisos += '<p class="nota">' + esc('O XP de ' + mountByUid(state.activeId).name + ' fica no baú enquanto a sala estiver aberta. ' + GIN_CORRA_TXT) + '</p>';
+    // o "Coletar tudo" fica na linha do topo (afkBauTopoHtml); aqui só a confirmação da perda, perto do aviso dela
     var botoes = U.confirmaPerda && perde
       ? '<div class="acoes acoes--linha"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '<div class="acoes"><button type="button" class="btn btn--ouro" data-acao="afk-coletar"' + indisponivel(vazio ? 'O baú está vazio.' : '') + '>Coletar tudo</button></div>';
-    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
+      : '';
+    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau" tabindex="-1"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
       (U.coleta ? afkColetaHtml(U.coleta) : '') +
       (vazio ? '<p class="nota afk-bau-vazio">O baú está vazio. Tudo o que as vagas rendem cai aqui.</p>' : '<ul class="afk-bau-lista">' + linhas.join('') + '</ul>') +
       avisos + botoes + '</section>';
+  }
+  // A4: leva a tela até o aviso da perda e a confirmação (entre o cabeçalho e a barra de abas)
+  function afkMostraPerda() {
+    var av = telaEl.querySelector('.afk-bau .afk-perda'), bt = telaEl.querySelector('[data-acao="afk-coletar-nao"]');
+    if (!av || !bt) return;
+    var topo = telaEl.querySelector('.app-topo'), abas = document.querySelector('.app-abas');
+    var cima = topo ? topo.getBoundingClientRect().bottom : 0, baixo = abas ? abas.getBoundingClientRect().top : window.innerHeight;
+    var t = av.getBoundingClientRect().top, b = bt.getBoundingClientRect().bottom;
+    if (t >= cima && b <= baixo) return;
+    // o aviso e os botões centralizados no espaço livre; se não couberem, o aviso logo abaixo do cabeçalho
+    var livre = baixo - cima, alto = b - t, alvo = alto <= livre ? cima + (livre - alto) / 2 : cima + 8;
+    window.scrollBy(0, Math.round(t - alvo));
   }
   function afkColetaHtml(c) {
     var partes = [];
@@ -5719,8 +5886,8 @@
         '<div class="afk-vaga-info"><b class="cavalo-nome">' + esc(m.name) + '</b>' +
           '<span class="linha-meta"><span>Nível ' + esc(m.level) + '</span>' + elementHtml(m.element) + '</span>' +
           '<span class="afk-fase">' + esc('Contra ' + afkFaseTxt(f)) + '</span>' +
-          '<span class="afk-chance">' + esc(afkChanceTxt(v)) + '</span>' +
           (AF.sorteRaro(m) > 0 ? '<span class="nota afk-sorte">' + esc('Sorte: +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro') + '</span>' : '') + '</div></div>' +
+      afkMedicaoHtml(v) +
       estado +
       (ult ? '<p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc('Última corrida. ' + afkUltimaTxt(ult)) + '</p>' : '') +
       '<p class="nota afk-vitorias">' + esc('Vitórias nesta dificuldade: ' + fmt(vit) + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
@@ -5742,18 +5909,22 @@
     if (R.ouro) partes.push('+' + fmt(R.ouro) + ' de Ouro');
     var ganho = afkGanhoTxt(R);
     if (ganho) partes.push(ganho);
+    // Entrada P1 (D11): as vagas que não renderam por falta da medida, com o nome do cavalo
+    var nomes = R.semNomes && R.semNomes.length ? R.semNomes : null;
+    var semTxt = !R.semMedida ? '' : (nomes ? (nomes.length === 1 ? 'A vaga de ' + nomes[0] + ' não rendeu' : 'As vagas de ' + ginJunta(nomes) + ' não renderam')
+        : (R.semMedida === 1 ? 'Uma vaga não rendeu' : R.semMedida + ' vagas não renderam')) +
+      ': o jogo fechou antes de terminar de medir a chance de vitória. A medição termina agora, em alguns segundos, com o jogo aberto.';
     var txt = R.corridas
       ? 'Em ' + afkTempoTxt(R.minutos) + ', ' + (R.vagas === 1 ? '1 vaga correu ' : R.vagas + ' vagas correram ') + fmt(R.corridas) + (R.corridas === 1 ? ' corrida' : ' corridas') +
         ' e venceu ' + fmt(R.vitorias) + '.'
-      : 'O treino ficou parado por ' + afkTempoTxt(R.minutos) + '.';
+      : semTxt || 'O treino ficou parado por ' + afkTempoTxt(R.minutos) + '.';
     return '<section class="caixa afk-resumo" aria-labelledby="t-afk-fora"><h2 class="titulo" id="t-afk-fora">Enquanto você estava fora</h2>' +
       '<p class="afk-resumo-txt">' + esc(txt) + '</p>' +
       (partes.length ? '<p class="afk-resumo-ganho">' + esc('No baú: ' + partes.join('; ') + '.') + '</p>' : '') +
       (R.corridas ? '<p class="nota afk-ritmo">' + esc('Fora da tela, o treino corre em ' + Math.round(GD.AFK.ritmoOffline * 100) +
         '% do ritmo; com a tela do treino aberta, as corridas são de verdade e rendem tudo.') + '</p>' : '') +
       (R.noLimite ? '<p class="nota">' + esc('O treino parado conta até ' + afkTempoTxt(afkLimite()) + '.') + '</p>' : '') +
-      (R.semMedida ? '<p class="nota">' + esc((R.semMedida === 1 ? 'Uma vaga ainda não tinha' : R.semMedida + ' vagas ainda não tinham') +
-        ' a chance medida e não rendeu fora da tela: a medição termina em poucos segundos com o jogo aberto.') + '</p>' : '') +
+      (R.semMedida && R.corridas ? '<p class="afk-resumo-txt afk-resumo-sem">' + esc(semTxt) + '</p>' : '') +
       '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-resumo-ok">Entendi</button></div></section>';
   }
   function renderAfk() {
@@ -5766,7 +5937,7 @@
       (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
       '<p class="nota">' + esc('Seus cavalos treinam sozinhos contra oponentes que você já venceu. Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' +
         afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p>' +
-      (U.resumo ? afkResumoHtml(U.resumo) : '') +
+      (U.resumo ? afkResumoHtml(U.resumo) : '') + afkBauTopoHtml() +
       '<section class="caixa" aria-labelledby="t-afk-vagas"><h2 class="titulo" id="t-afk-vagas">Vagas <span class="nota">' + esc(ocupadas + ' de ' + state.afk.vagas.length + ' em treino') + '</span></h2>' +
         '<ul class="afk-vagas">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul></section>' +
       afkBauHtml() +
@@ -7433,15 +7604,15 @@
     if (quer && !prepTimer) prepTimer = window.setInterval(prepTick, 250);
     else if (!quer && prepTimer) { window.clearInterval(prepTimer); prepTimer = 0; }
   }
+  // O tique troca só os números ([data-prep-s], em qualquer tela: a sala, a aba Correr, o chip do cabeçalho) e, quando o
+  // estado da sala vira, o chip e a frase no lugar (salaForaSync): nada de render(), o foco e a rolagem ficam onde estão
   function prepTick() {
     if (!state || saveBloqueado || !state.pending || !state.pending.prazo || relogioParado) { prepLaco(); return; }
-    if (prepVenceu()) { if (Date.now() >= prepDepois) prepVence(); return; }
-    if (ui.screen !== 'largada') return;
-    var n = prepRestante(), el = telaEl.querySelector('[data-prep-s]');
-    if (el && el.textContent !== String(n)) {
-      el.textContent = String(n);
-      if (n <= 5) motivoVivo('Larga em ' + n + (n === 1 ? ' segundo' : ' segundos'));   // leitor de tela: só nos 5 s finais
-    }
+    if (prepVenceu()) { if (Date.now() >= prepDepois) prepVence(); salaForaSync(); return; }
+    var n = prepRestante(), els = telaEl.querySelectorAll('[data-prep-s]'), mudou = false;
+    for (var i = 0; i < els.length; i++) if (els[i].textContent !== String(n)) { els[i].textContent = String(n); mudou = true; }
+    if (ui.screen !== 'largada') { salaForaSync(); return; }
+    if (mudou && n <= 5) motivoVivo('Larga em ' + n + (n === 1 ? ' segundo' : ' segundos'));   // leitor de tela: só nos 5 s finais, na sala
   }
   // O relógio zerou: na sala, larga como o botão; nas telas de corrida (ginásio, AFK, um resultado), espera sair delas; nas
   // outras, larga em segundo plano e avisa (a corrida fica para ver na aba Correr). Nada é sorteado aqui: a seed é da sala.
@@ -7474,9 +7645,96 @@
         esc(m.name) + ' · Poder ' + RS.powerRating(clone(m)) + '</button></li>';
     }).join('') + '</ul><p class="nota">' + esc('Só entram cavalos com Poder até o da sala (' + P.pr + '). Rivais, pista e clima não mudam.') + '</p></div>';
   }
-  function prepRelogioHtml() {
+  // a barra do relógio da sala (Entrada P1, D8): o único relógio da tela; na sala paga diz também o valor que sai ao largar
+  function prepRelogioHtml(L) {
     if (!state.pending || !state.pending.prazo) return '';
-    return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s</p>';
+    var custo = L && !L.training && L.fee > 0 ? ' (−' + fmt(L.fee) + ' de Ouro)' : '';
+    return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s' + custo + '</p>';
+  }
+
+  // ---- Entrada P1 (D9, D10): a sala aberta vista de fora dela ----
+  // salaEstado() é a única fonte do que a tela diz sobre a sala aberta: null (sem sala) ou { tipo, seg, fee, treino }.
+  // largou (D10): a sala largou em segundo plano e a corrida ainda não foi vista.
+  // conta: o relógio corre e o prazo está no futuro; aberta: o relógio parado (gancho de teste), sala de save antigo sem
+  // prazo, ou o prazo vencido e a largada ainda não aconteceu (à espera de sair de uma corrida, ou tentando gravar de novo):
+  // nunca "0 s". Só lê o que está na memória: nada é sorteado nem simulado aqui.
+  // a corrida que largou e ainda não foi vista existe de verdade (a mesma condição do toque no chip, no balão e no portão):
+  // depois de Recomeçar, de restaurar por código ou de adotar o save de outra aba, ui.pareoPronto sozinho não basta (A2)
+  function corridaPronta() { return !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result); }
+  function salaEstado() {
+    if (!state) return null;
+    var P = state.pending;
+    if (!P) {
+      var Z = ui.pareoSozinho;   // largou: a corrida já paga, ainda não vista (D10)
+      return Z && corridaPronta() ? { tipo: 'largou', seg: null, fee: Z.fee, treino: Z.treino } : null;
+    }
+    // A10: sem Ouro para a entrada a largada vira treino e não cobra: o chip e a frase não prometem o valor
+    var treino = !!P.training || state.gold < P.fee, fee = treino ? 0 : P.fee;
+    if (P.prazo && !relogioParado && Date.now() < P.prazo) return { tipo: 'conta', seg: prepRestante(), fee: fee, treino: treino };
+    return { tipo: 'aberta', seg: null, fee: fee, treino: treino };
+  }
+  function salaSegTxt(n) { return n + (n === 1 ? ' segundo' : ' segundos'); }
+  // o nome acessível do chip (o tique o refaz junto com o número)
+  function salaChipNome(e) {
+    var quem = e.treino ? 'Sua sala de treino' : 'Sua sala';
+    if (e.tipo === 'largou') return quem + ' largou sozinha' + (e.treino ? '' : ': ' + fmt(e.fee) + ' de Ouro de entrada') + '. Ver a corrida.';
+    var custo = e.treino ? '' : ', com ' + fmt(e.fee) + ' de Ouro de entrada';
+    if (e.tipo === 'conta') return quem + ' está aberta e larga sozinha em ' + salaSegTxt(e.seg) + custo + '. Voltar à sala.';
+    return quem + ' está aberta' + custo + '. Voltar à sala.';
+  }
+  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 ▶"); leva à aba Correr. A 2ª linha é a curta da
+  // lacuna G2 do plano ("−50 de Ouro ▶" passava o limite de palavras do Estábulo e do Rancho e cortava a 320 px); o nome
+  // acessível diz o valor inteiro
+  function salaChipHtml(e) {
+    var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : e.tipo === 'largou' ? 'Sala largou' : 'Sala aberta';
+    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee)) + ' <span class="chip-sala-seta">▶</span>';
+    return '<button type="button" class="btn btn--pequeno chip-sala" data-acao="sala-chip" data-id="correr" data-sala="' + e.tipo + '" aria-label="' + esc(salaChipNome(e)) + '">' +
+      '<span class="chip-sala-l">' + l1 + '</span><span class="chip-sala-l">' + l2 + '</span></button>';
+  }
+  // a aba Correr com a sala aberta: a frase do estado e o "Voltar à sala"
+  function salaForaHtml(e) {
+    if (e.tipo === 'largou') {   // V3: sem state.pending; o número vem do páreo que largou e o valor do que foi cobrado
+      var fL = (e.treino ? 'Sua sala de treino' : 'Sua sala do Páreo nº ' + ui.lobby.counter) + ' largou sozinha' +
+        (e.treino ? '.' : ' (−' + fmt(e.fee) + ' de Ouro).');
+      return '<div class="sala-fora" data-sala="largou"><p class="aviso">' + fL + '</p>' +
+        '<button type="button" class="btn btn--ouro btn--grande" data-acao="sala-chip" data-id="correr">Ver a corrida</button></div>';
+    }
+    var P = state.pending, quem = P.training ? 'Sua sala de treino' : 'Sua sala do Páreo nº ' + P.counter, frase;
+    if (e.tipo === 'conta') {
+      frase = quem + ' <b>larga sozinha em <span data-prep-s>' + e.seg + '</span> s</b>' + (P.training ? '' : ' e cobra <b>' + fmt(P.fee) + ' de Ouro</b>') + ', mesmo com você fora dela.';
+    } else frase = quem + ' continua aberta' + (P.training ? '.' : ' e cobra ' + fmt(P.fee) + ' de Ouro ao largar.');
+    frase += ' Não dá para cancelar: os rivais e as condições já estão sorteados.';
+    var bt = e.tipo === 'conta' ? 'Voltar à sala (larga em <span data-prep-s>' + e.seg + '</span> s)' : 'Voltar à sala';
+    return '<div class="sala-fora" data-sala="' + e.tipo + '"><p class="aviso">' + frase + '</p>' +
+      '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">' + bt + '</button></div>';
+  }
+  // troca no lugar o que mudou de estado (o chip, ou o logo de volta, e a frase da aba Correr), mantendo o foco nele; o
+  // nome acessível do chip acompanha o número. Sem render(): o resto da tela (o canvas do Rancho, a rolagem) fica igual
+  function salaForaSync() {
+    if (!state || !telaEl || kindOf(ui.screen) === 'full') return;
+    var e = salaEstado(), tipo = e ? e.tipo : '', et = topoSala(), tipoT = et ? et.tipo : '';
+    var topo = telaEl.querySelector('.app-topo');
+    if (topo) {
+      var ch = topo.querySelector('.chip-sala');
+      if ((ch ? ch.getAttribute('data-sala') : '') !== tipoT) {
+        var alvo = ch || topo.querySelector('.logo-mini'), focado = !!ch && document.activeElement === ch;
+        if (alvo) {
+          alvo.outerHTML = topoEsquerdaHtml();
+          topo.classList.toggle('app-topo--sala', !!et);
+          var novo = topo.querySelector('.chip-sala');
+          if (focado && novo) novo.focus({ preventScroll: true });
+        }
+      } else if (ch && et) {
+        var nome = salaChipNome(et);
+        if (ch.getAttribute('aria-label') !== nome) ch.setAttribute('aria-label', nome);
+      }
+    }
+    var fo = ui.screen === 'correr' && telaEl.querySelector('.sala-fora');
+    if (fo && e && fo.getAttribute('data-sala') !== tipo) {
+      var btF = document.activeElement && fo.contains(document.activeElement);
+      fo.outerHTML = ordFix(salaForaHtml(e));
+      if (btF) { var b2 = telaEl.querySelector('.sala-fora [data-acao="procurar"]'); if (b2) b2.focus({ preventScroll: true }); }
+    }
   }
 
   // A sala sai do módulo puro Sala (prototype/src/sala.js, T15): aqui só entram o que é da tela (o jogador, as sedas de
@@ -7539,19 +7797,27 @@
   }
   function conditionChips(cond) {
     var sh = sharePct(cond);
+    // Entrada P1 (D7): Distância, Piso e Clima inicial saíram (o resumo da sala já diz; os ⓘ foram para as linhas dele)
     return '<div class="chips">' +
-      '<span class="chip"><span class="rotulo">Distância</span><b>' + esc(cond.distance + ' m') + '</b></span>' +
-      '<span class="chip"><span class="rotulo">Piso</span>' + pisoIcone(cond.surface) + '<b>' + esc(GD.SURFACES[cond.surface].name) + '</b>' + ajudaBtn('piso', 'o piso') + '</span>' +
-      '<span class="chip"><span class="rotulo">Clima inicial</span>' + climaIcone(cond.weather) + '<b>' + esc(GD.WEATHERS[cond.weather].name) + '</b>' + ajudaBtn('clima', 'o clima') + '</span>' +
       '<span class="chip"><span class="rotulo">Traçado</span><b>' + esc(sh.reta + '% reta · ' + sh.curva + '% curva · ' + sh.subida + '% subida') + '</b></span></div>';
   }
 
+  // os traços da pista que pedem um status (a lista crua das dicas de pista; o resumo da sala usa os dois primeiros)
+  function pistaTracos(L) {
+    var sh = sharePct(L.cond), t = [];
+    if (sh.curva >= 40) t.push({ id: 'curva', traco: 'muitas curvas', status: 'Manobra' });
+    if (sh.subida >= 30) t.push({ id: 'subida', traco: 'muitas subidas', status: 'Força' });
+    if (L.cond.distance >= 1800) t.push({ id: 'longa', traco: 'pista longa', status: 'Estamina' });   // longa a partir de 1.800 m, como no balance.js (distGroup)
+    return t;
+  }
+  var TRACO_DICA = {
+    curva: 'Muitas curvas: Manobra segura a velocidade na curva e na saída dela.',
+    longa: 'Pista longa: Estamina segura o ritmo até o fim.'
+  };
   function strategyTips(L) {
-    var tips = [];
-    var sh = sharePct(L.cond);
-    if (sh.curva >= 40) tips.push('Muitas curvas: Manobra segura a velocidade na curva e na saída dela.');
-    if (sh.subida >= 30) tips.push('Muitas subidas: Força ajuda a não perder ritmo' + (GEAR_PVP ? ' (a Armadura dá Força).' : '.'));
-    if (L.cond.distance >= 1800) tips.push('Pista longa: Estamina segura o ritmo até o fim.');   // longa a partir de 1.800 m, como no balance.js (distGroup)
+    var tips = pistaTracos(L).map(function (t) {
+      return t.id === 'subida' ? 'Muitas subidas: Força ajuda a não perder ritmo' + (GEAR_PVP ? ' (a Armadura dá Força).' : '.') : TRACO_DICA[t.id];
+    });
     // clima contra o elemento: a penalidade vale sempre (o conjunto de 5 peças não a anula mais, porque o
     // equipamento não entra na corrida), e só o Dado da Sorte pode virar o clima
     var h = playerHorse();
@@ -7580,8 +7846,49 @@
     var dois = Math.round(clamp((sorte - T.sorteDiceLo) / (T.sorteDiceFull - T.sorteDiceLo), 0, 1) * 100);
     var items = '<li' + (pct > 0 ? ' class="bom"' : pct < 0 ? ' class="ruim"' : '') + '>' + esc('Clima inicial ' + w.name + ': ' + eff) + '</li>' +
       '<li class="dica">' + esc('Dado da Sorte a 1/3 e 2/3 da pista: quem tira o maior dado puxa o clima para o seu elemento. Sua Sorte (' + sorte + '): ' + dois + '% de rolar dois dados.') + ajudaBtn('dado', 'o Dado da Sorte') + '</li>';
-    var tips = strategyTips(L).map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('');
-    return '<div class="tela-cabeca"><span class="rotulo">Clima e sorte</span>' + ajudaBtn('clima', 'o clima') + '<ul class="dicas">' + items + tips + '</ul></div>';
+    var lista = strategyTips(L), tips = lista.map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('');
+    // Entrada P1 (D7): as dicas ficam numa dobra, fechada na 1ª vez (o clima e o traçado já estão no resumo da sala)
+    return dobraHtml('dicas', 'Ver as ' + (2 + lista.length) + ' dicas da pista', '<ul class="dicas">' + items + tips + '</ul>');
+  }
+  // uma dobra da sala (<details> nativo): aberta se o jogador a abriu desde que o jogo abriu (ui.salaDobras, só memória)
+  function dobraHtml(id, titulo, corpo) {
+    return '<details class="dobra" data-dobra="' + id + '"' + (ui.salaDobras[id] ? ' open' : '') + '><summary>' + esc(titulo) + '</summary>' +
+      '<div class="dobra-corpo">' + corpo + '</div></details>';
+  }
+  // o resumo de 3 linhas da sala (Entrada P1, D7 e D8): o clima para o seu cavalo, o que a pista pede e o pote. Só lê a
+  // sala montada (condições, corredores, entrada): nada da simulação, que só roda ao largar
+  function salaResumoHtml(L) {
+    var h = playerHorse(), el = elementOf(h.element), cond = L.cond, w = GD.WEATHERS[cond.weather];
+    var m = RS.weatherMult(h.element, cond.weather, false), tom = m > 1 ? 'bom' : m < 1 ? 'ruim' : 'neutro';
+    var l1 = '<p class="sala-resumo-linha sala-resumo-clima" data-tom="' + tom + '">' + climaIcone(cond.weather) +
+      '<span class="sala-resumo-txt">' + esc(w.name + ': ') + (tom === 'neutro' ? 'não muda nada' : '<b>' + tom + '</b>') +
+      esc(' para ' + h.name + ' (' + el.name + '). Pode mudar na corrida.') + '</span>' + ajudaBtn('clima', 'o clima') + '</p>';
+    var tr = pistaTracos(L).slice(0, 2);
+    var l2 = '<p class="sala-resumo-linha sala-resumo-pista">' + pisoIcone(cond.surface) + '<span class="sala-resumo-txt">' +
+      '<span class="sr sala-resumo-sr">' + esc('Piso ' + GD.SURFACES[cond.surface].name + '. ') + '</span>' + esc(cond.distance + ' m') +
+      (tr.length ? esc(', ' + tr.map(function (t) { return t.traco; }).join(' e ') + ': pede ') +
+        tr.map(function (t) { return '<b>' + esc(t.status) + '</b>'; }).join(' e ') : '') + '.</span>' + ajudaBtn('piso', 'o piso') + '</p>';
+    var l3, conta = '';
+    if (L.training) {
+      var ouro = TRAINING_GOLD.slice(0, L.n);
+      // V4 (22/12/2026): o treino rende a metade do XP (conta.js: Math.round(xpBase / 2)) e o Ouro de E.trainingGold
+      l3 = esc('Treino: sem entrada. Rende metade do XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.');
+    } else {
+      var pay = RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
+      l3 = 'Entrada <b>' + fmt(L.fee) + '</b>. Prêmio: ' + pay.prizes.map(function (p) { return p.place + 'º <b>' + fmt(p.amount) + '</b>'; }).join(' · ') +
+        '. Do ' + (pay.prizes.length + 1) + 'º em diante, nada.';
+      conta = dobraHtml('pote', 'Ver a conta do pote',
+        '<dl class="pote"><dt>Entrada ' + fmt(L.fee) + ' × ' + L.n + ' corredores</dt><dd>' + ouroHtml(pay.pot) + '</dd>' +
+        '<dt>Taxa da casa (' + Math.round(E.houseFee * 100) + '%)</dt><dd>−' + fmt(pay.fee) + '</dd>' +
+        '<div class="total" style="display:contents"><dt>Prêmios</dt><dd>' + ouroHtml(pay.pot - pay.fee) + '</dd></div></dl>' +
+        '<div class="premios premios--' + pay.prizes.length + '">' + pay.prizes.map(function (p) {
+          return '<div class="premio premio--' + p.place + '"><span class="lugar">' + podioIcone(p.place) + p.place + 'º</span>' + ouroHtml(p.amount) + '</div>';
+        }).join('') + '</div>' +
+        '<p class="nota">' + (pay.prizes.length < 3 ? 'Com ' + L.n + ' corredores só 1º e 2º são pagos. ' : '') +
+        'Ao largar, ' + fmt(L.fee) + ' de Ouro saem do seu saldo (fica ' + fmt(state.gold - L.fee) + ').</p>');
+    }
+    return '<section class="caixa sala-resumo" aria-label="Resumo da sala">' + l1 + l2 +
+      '<p class="sala-resumo-linha sala-resumo-pote">' + iconeHtml('moeda-ouro', COIN) + '<span class="sala-resumo-txt">' + l3 + '</span></p>' + conta + '</section>';
   }
 
   function racerRow(r, i) {
@@ -7601,33 +7908,15 @@
     refreshPlayerEntry(L);
     var eu = L.racers[L.playerIdx];
     var D = L.cond.distance;
-    var pay = L.training ? null : RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
-    var pote;
-    if (L.training) {
-      pote = '<section class="caixa" aria-labelledby="t-pote"><h2 class="titulo" id="t-pote">Treino gratuito</h2>' +
-        '<p class="nota">Sem aposta e sem pote. Você ganha metade do XP normal e um pouco de Ouro pela colocação.</p>' +
-        '<div class="premios">' + [0, 1, 2].map(function (p) {
-          return '<div class="premio premio--' + (p + 1) + '"><span class="lugar">' + podioIcone(p + 1) + (p + 1) + 'º</span>' + ouroHtml(TRAINING_GOLD[p]) + '</div>';
-        }).join('') + '</div></section>';
-    } else {
-      pote = '<section class="caixa" aria-labelledby="t-pote"><h2 class="titulo" id="t-pote">Pote</h2>' +
-        '<dl class="pote"><dt>Entrada ' + fmt(L.fee) + ' × ' + L.n + ' corredores</dt><dd>' + ouroHtml(pay.pot) + '</dd>' +
-        '<dt>Taxa da casa (' + Math.round(E.houseFee * 100) + '%)</dt><dd>−' + fmt(pay.fee) + '</dd>' +
-        '<div class="total" style="display:contents"><dt>Prêmios</dt><dd>' + ouroHtml(pay.pot - pay.fee) + '</dd></div></dl>' +
-        '<div class="premios premios--' + pay.prizes.length + '">' + pay.prizes.map(function (p) {
-          return '<div class="premio premio--' + p.place + '"><span class="lugar">' + podioIcone(p.place) + p.place + 'º</span>' + ouroHtml(p.amount) + '</div>';
-        }).join('') + '</div>' +
-        '<p class="nota">' + (pay.prizes.length < 3 ? 'Com ' + L.n + ' corredores só 1º e 2º são pagos. ' : '') +
-        'Ao largar, ' + fmt(L.fee) + ' de Ouro saem do seu saldo (fica ' + fmt(state.gold - L.fee) + ').</p></section>';
-    }
     var label = L.training ? 'Largar treino!' : 'Largar! (−' + fmt(L.fee) + ' Ouro)';
 
     return '<section class="tela" aria-labelledby="t-largada">' +
-      '<header class="topo"><button type="button" class="btn btn--pequeno" data-acao="voltar">Voltar</button>' +
+      // D8: sair não cancela (CLAUDE.md §8); o rótulo diz isso, a ação continua a do Voltar
+      '<header class="topo"><button type="button" class="btn btn--pequeno" data-acao="voltar" aria-label="Sair sem cancelar. A sala continua aberta e larga sozinha.">Sair sem cancelar</button>' +
         '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       '<header class="tela-cabeca placa"><span class="rotulo">Sala de largada · Páreo nº ' + L.counter + '</span>' +
         '<h1 class="titulo titulo--tela" id="t-largada" tabindex="-1" data-foco>' + esc(L.trackName) + '</h1>' +
-        '</header>' + noticeHtml() +
+        '</header>' + noticeHtml() + salaResumoHtml(L) +
       '<section class="caixa" aria-label="Condições da pista">' + conditionChips(L.cond) +
         '<canvas class="perfil" data-perfil="1" role="img" aria-label="' + esc('Mapa da pista visto de cima, ' + D + ' metros em ' + L.cond.blocks.length + ' trechos: ' +
           L.cond.blocks.map(function (bl) { return GD.BLOCK_TYPES[bl.type].name.toLowerCase(); }).join(', ')) + '"></canvas>' +
@@ -7643,8 +7932,7 @@
         '</div>' : '') + '</section>' +
       '<section class="caixa" aria-labelledby="t-corredores"><h2 class="titulo" id="t-corredores">Corredores<span class="nota">' + L.n + ' na raia</span></h2>' +
         '<ol class="programa">' + L.racers.map(racerRow).join('') + '</ol></section>' +
-      pote +
-      '<div class="barra-acao">' + prepRelogioHtml() + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
+      '<div class="barra-acao">' + prepRelogioHtml(L) + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
       '</section>';
   }
 
@@ -9639,6 +9927,25 @@
     }
     return '<div class="podio-palco podio-palco--chave' + (aba === 'foto' ? ' podio-palco--foto' : '') + '">' + chave + podio + foto + '</div>';
   }
+  // "Como foi a corrida" (Entrada P1, D13): duas linhas, só com o que a simulação gravou (L.sim, depois de pago). O clima
+  // inicial e cada virada do Dado (eventos 'dado' com changed), com "bom"/"ruim" pela afinidade do elemento do cavalo do
+  // jogador (neutro sem veredito); e a chegada em relação ao vizinho que importa: o 2º (vencedor), o 1º (com prêmio) ou o
+  // último lugar com prêmio (sem prêmio). O nome é o do cavalo, como no pódio; uma casa decimal; diferença de 0,0 s: "junto com".
+  function comoFoiHtml(L, R) {
+    var sim = L.sim, eu = L.racers[L.playerIdx].horse;
+    var ver = function (w) { var m = RS.weatherMult(eu.element, w, false); return m > 1 ? ' (bom)' : m < 1 ? ' (ruim)' : ''; };
+    var climas = [L.cond.weather].concat(sim.events.filter(function (ev) { return ev.type === 'dado' && ev.changed; }).map(function (ev) { return ev.weather; }));
+    var l1 = 'Clima: ' + climas.map(function (w) { return '<b>' + esc(GD.WEATHERS[w].name) + '</b>' + ver(w); }).join(' → ') + '.';
+    var o = sim.finishOrder, t = sim.finishTimes, k = o.indexOf(L.playerIdx), pago = R.payouts ? R.payouts.prizes.length : L.n;   // o treino paga todo lugar (E.trainingGold)
+    var nome = function (i) { return esc(L.racers[o[i]].horse.name) + ' (' + (i + 1) + 'º)'; };
+    var dif = function (a, b) { return Math.abs(t[o[a]] - t[o[b]]).toFixed(1).replace('.', ','); };
+    var junto = function (a, b) { return dif(a, b) === '0,0'; };
+    var l2;
+    if (k === 0) l2 = junto(0, 1) ? 'Chegou junto com ' + nome(1) + '.' : 'Chegou <b>' + dif(0, 1) + ' s</b> à frente de ' + nome(1) + '.';
+    else if (k < pago) l2 = junto(k, 0) ? 'Chegou junto com ' + nome(0) + '.' : 'Chegou <b>' + dif(k, 0) + ' s</b> atrás de ' + nome(0) + '.';
+    else l2 = (junto(k, pago - 1) ? 'Ficou junto com ' : 'Ficou <b>' + dif(k, pago - 1) + ' s</b> atrás de ') + nome(pago - 1) + ', o último lugar com prêmio.';
+    return '<div class="como-foi"><span class="rotulo">Como foi a corrida</span><p>' + l1 + '</p><p>' + l2 + '</p></div>';
+  }
   function renderResultado() {
     var L = ui.lobby, R = ui.result, sim = L.sim;
     var order = sim.finishOrder, winT = sim.finishTimes[order[0]];
@@ -9653,8 +9960,8 @@
       : 'Você chegou em <em>' + R.place + 'º</em> de ' + L.n;
     // frase embaixo da manchete só quando explica algo (3c §8): as de enfeite saíram (a pista está no topo e o lugar
     // na manchete)
-    var paid = R.payouts ? R.payouts.prizes.length : 3;
-    var sub = R.place > paid && R.place <= 3 ? 'Pódio sem prêmio: com ' + L.n + ' corredores só 1º e 2º são pagos.' : '';
+    // a frase "Pódio sem prêmio" saiu (Entrada P1, D13): a linha da chegada do "Como foi a corrida" diz o último lugar com prêmio
+    var sub = '';
 
     // entrada, prêmio e resultado numa linha que quebra se precisar; o saldo vai ao lado do XP
     var net = R.prize - R.fee;
@@ -9679,12 +9986,15 @@
       // pontos livres ganhos (subir mais de um nível soma); com os status que recebem pontos no teto de 150,
       // nenhum ponto rende: aí só a frase do teto. Sem status que mude e fora do teto, não diz nada sobre teto.
       var ganhos = R.after.free - R.before.free;
+      // Entrada P1 (D13): o botão "Distribuir" abre a ficha do cavalo na aba Status (o texto de antes apontava uma aba que não existe)
       var pontos = ganhos > 0 && !R.after.allCap
-        ? '<span>' + esc('+' + ganhos + (ganhos === 1 ? ' ponto livre' : ' pontos livres') + ' para distribuir na aba Status da Montaria.') + '</span>' : '';
+        ? '<span>' + esc('+' + ganhos + (ganhos === 1 ? ' ponto livre' : ' pontos livres')) + '</span>' : '';
       var teto = R.after.allCap ? '<span>' + esc('Os status já estão no teto de ' + RS.TUNING.statMax + '.') + '</span>' : '';
       var corpoNivel = ups + pontos + teto;
-      lvl = '<div class="levelup" role="status"><b>Subiu para o nível ' + R.after.level + '!</b>' +
-        (corpoNivel ? '<div class="ganhos">' + corpoNivel + '</div>' : '') + '</div>';
+      // com pontos livres, o botão fica ao lado do título e dos ganhos (a caixa não cresce: "Correr de novo" à vista, M11)
+      lvl = '<div class="levelup' + (pontos ? ' levelup--pontos' : '') + '" role="status"><b>Subiu para o nível ' + R.after.level + '!</b>' +
+        (corpoNivel ? '<div class="ganhos">' + corpoNivel + '</div>' : '') +
+        (pontos ? '<button type="button" class="btn btn--pequeno levelup-btn" data-acao="resultado-pontos">Distribuir</button>' : '') + '</div>';
     }
     if (R.learned && R.learned.length) {
       // ajustes 1: o nome, o rank (I) e o resumo de cada skill nova; o texto completo no balão
@@ -9747,11 +10057,11 @@
           '<p class="nota">' + iconeHtml('ui-dado', '🎲', 16) + ' Dado da Sorte: a 1/3 e 2/3 da pista o maior dado puxa o clima para o elemento de quem tirou.</p>' +
         '</section>';
 
-    return '<section class="tela" aria-labelledby="t-resultado">' +
+    return '<section class="tela tela--resultado" aria-labelledby="t-resultado">' +
       '<header class="topo topo--fixo"><span class="logo-mini">' + esc(L.trackName) + '</span><span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       palcoHtml(L, names) +
       '<section class="caixa resultado-caixa"><h1 class="manchete" id="t-resultado" tabindex="-1" data-foco>' + head + '</h1>' +
-        (sub ? '<p class="sub">' + sub + '</p>' : '') + balanco +
+        (sub ? '<p class="sub">' + sub + '</p>' : '') + balanco + comoFoiHtml(L, R) +
         '<div class="resultado-xp"><div class="tela-cabeca"><span class="rotulo">Experiência ' + '<span class="mais">+' + R.xpGain + ' XP</span>' + (R.training ? ' (treino: metade)' : '') + '</span>' +
           xpHtml(R.after.level, R.after.xp) + '</div>' +
           '<dl class="saldo-final"><dt>Saldo</dt><dd>' + ouroHtml(R.after.gold) + '</dd></dl></div>' +
@@ -9793,14 +10103,18 @@
     }
     if (DEV_MODE) ui.devNext = null;
     ui.result = resL;
+    ui.result.uid = state.activeId;   // o cavalo que correu (só memória): o "Distribuir" do resultado abre a ficha dele
     ui.resultAba = 'chegada';   // cada resultado novo abre na aba Chegada
     ui.podioAba = null;         // e o palco no Pódio ou na Foto pela regra da chegada (RaceFx.fotoChegada)
     ui.lobby = L;
     if (fundo) {
+      // Entrada P1 (D10): sem o aviso comprido (ele contava a colocação antes da corrida): o chip "Sala largou" / "−N · Ver ▶"
+      // no cabeçalho e o balão do Rancho levam à corrida já paga; o leitor de tela ouve uma vez
       ui.pareoPronto = true;
-      ui.notice = 'O relógio zerou e o Páreo nº ' + L.counter + ' largou: você chegou em ' + resL.place + 'º. Veja a corrida na aba Correr.';
-      ui.noticePareo = ui.notice;   // o Rancho não mostra este aviso: o balão já diz "Sua corrida terminou!" (V1)
-      rerenderKeepScroll(); return;
+      ui.pareoSozinho = { fee: L.training ? 0 : L.fee, treino: !!L.training };
+      rerenderKeepScroll();
+      motivoVivo(L.training ? 'Sua sala de treino largou sozinha.' : 'Sua sala largou sozinha: ' + fmt(L.fee) + ' de Ouro de entrada.');
+      return;
     }
     go('corrida');
   }
@@ -9811,7 +10125,7 @@
     // sem sala: não gravou (o aviso está em ui.notice) ou outra aba gravou um save mais novo (adoptExternal já navegou)
     if (!lobby) { if (ui.notice === FALHA_SALVAR) rerenderKeepScroll(); return; }
     if (state !== s) return;
-    ui.lobby = lobby; ui.pareoPronto = false;
+    ui.lobby = lobby; ui.pareoPronto = false; ui.pareoSozinho = null;
     go('largada');
   }
 
@@ -9819,6 +10133,12 @@
   // equipado, melhorado, vendido nem comprado; peças e Pedras ficam no save como estão)
   var ACOES_EQUIP = { 'loja-tab': 1, comprar: 1, 'comprar-pedra': 1, 'equipar-tela': 1, 'equip-slot': 1, equipar: 1, tirar: 1,
     melhorar: 1, 'melhorar-nao': 1, 'melhorar-sim': 1, vender: 1, 'vender-desfazer': 1 };
+  // Entrada P1 (D7): a dobra da sala aberta ou fechada fica lembrada enquanto o jogo está aberto (o toggle não sobe, por isso
+  // a captura)
+  telaEl.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.matches && d.matches('details.dobra[data-dobra]')) ui.salaDobras[d.getAttribute('data-dobra')] = d.open;
+  }, true);
   telaEl.addEventListener('click', function (e) {
     if (saveBloqueado) {   // tela de bloqueio: só o Recarregar faz alguma coisa
       var rb = e.target.closest ? e.target.closest('[data-acao="recarregar"]') : null;
@@ -9841,8 +10161,11 @@
     /*@dev:fim*/
     if (!GEAR_ON && hasOwn(ACOES_EQUIP, acaoClicada)) return;
     switch (acaoClicada) {
+      case 'sala-chip':   // o chip da sala no cabeçalho (Entrada P1, D9 e D10): o mesmo que a aba Correr
+        id = 'correr';
+        /* falls through */
       case 'aba':
-        if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); break; }
+        if (state && id === 'correr' && corridaPronta()) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
       case 'rancho-proximo':
@@ -10403,21 +10726,20 @@
         rerenderKeepScroll(); break;
       }
       case 'escolher':
-        saveCorrompido = false;   // o aviso da tela inicial vale até o jogo recomeçar
-        state = newState(id); ui.vit = null;
-        if (ui.motionKeep) { state.settings.motion = ui.motionKeep; ui.motionKeep = null; }   // "Recomeçar" não apaga a preferência
-        if (ui.joqueiKeep) { state.joquei = validJoquei(ui.joqueiKeep); ui.joqueiKeep = null; }   // nem o jóquei
-        persist();
-        guardaMotionKeep(null);   // a preferência agora está no save
-        guardaJoqueiKeep(null);
-        if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
-        go('rancho');
+        escolheInicial(id); break;
+      // Entrada P1 (D1 a D4): a tela inicial
+      case 'inicial-marca':
+        iniMarca(id, false); break;
+      case 'inicial-detalhes':
+        ui.iniDetalhes = id; rerenderKeepScroll();
+        (function () { var t = document.getElementById('ini-det-t'); if (t) { try { t.focus({ preventScroll: true }); } catch (e3) { t.focus(); } } })();
         break;
-      case 'ver-inicial': {
-        var card = document.getElementById('ini-' + id);
-        if (card) { try { card.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' }); } catch (e2) { card.scrollIntoView(); } }
-        break;
+      case 'inicial-fechar': {
+        var era = ui.iniDetalhes;
+        ui.iniDetalhes = null; rerenderKeepScroll(); focusAction('inicial-detalhes', era); break;
       }
+      case 'inicial-ajustes':
+        ui.iniAjustes = !ui.iniAjustes; rerenderKeepScroll(); focusAction('inicial-ajustes'); break;
       case 'joquei-padrao':
       case 'joquei-capacete': {
         if (!state) break;
@@ -10435,7 +10757,10 @@
         rerenderKeepScroll(); break;
       }
       case 'motion':
-        if (!state || MOTIONS.indexOf(id) < 0) break;
+        if (MOTIONS.indexOf(id) < 0) break;
+        if (!state) {   // os Ajustes da 1ª tela (D4): na chave própria de antes do save, que passa para o save novo ao escolher
+          ui.motionKeep = id; guardaMotionKeep(id); syncMotionClass(); rerenderKeepScroll(); focusAction('motion', id); break;
+        }
         state.settings = { motion: id };
         persist(); syncMotionClass(); rerenderKeepScroll(); break;
       case 'tier':
@@ -10450,6 +10775,9 @@
         go('correr'); break;
       case 'largar':
         largar(ui.lobby, false); break;
+      case 'resultado-pontos':
+        if (ui.result) goMontaria(ui.result.uid || state.activeId, 'status');
+        break;
       case 'prep-trocar':
         if (ui.screen === 'largada') prepTrocar(id);
         break;
@@ -10574,15 +10902,21 @@
         var Uc = afkUi(), prev = afkPrevia();
         if (AF.bauVazioE(state.afk.bau)) break;
         // com perdas, o 1º toque só pede a confirmação
-        if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) { Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null); break; }
+        if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) {
+          Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null);
+          afkMostraPerda();   // A4: o "Coletar tudo" fica no topo e a confirmação no fim do Baú: a tela vai até ela
+          break;
+        }
         var rc = afkColeta();
         if (rc === 'outra-aba') break;
         if (rc !== 'ok') Uc.msg = FALHA_SALVAR;
         rerenderKeepScroll();
-        focusAction('afk-coletar', null);
+        // A5: com o baú vazio o botão do topo some junto com a linha; o foco vai ao título do Baú (com o resumo da coleta)
+        if (telaEl.querySelector('[data-acao="afk-coletar"]')) focusAction('afk-coletar', null);
+        else { var tBau = telaEl.querySelector('#t-afk-bau'); if (tBau) { try { tBau.focus({ preventScroll: true }); } catch (e) { tBau.focus(); } } }
         break;
       }
-      case 'afk-coletar-nao':
+      case 'afk-coletar-nao':   // o foco volta ao "Coletar tudo" do topo, como estava antes do 1º toque
         if (ui.screen !== 'afk') break;
         afkUi().confirmaPerda = false; rerenderKeepScroll(); focusAction('afk-coletar', null); break;
       case 'bestiario-abrir':
@@ -10843,7 +11177,7 @@
         ui.confirmReset = false;
         if (!wipeSave()) break;   // save de versão mais nova: tela de bloqueio
         if (devHooks) devHooks.recomecaEscolha();   // perfil de teste: a escolha fica marcada (recarregar não cria a Brasa)
-        state = null; ui.lobby = null; ui.result = null; ui.vit = null; go('inicial'); break;
+        state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null; iniZera(); go('inicial'); break;
     }
   });
 
@@ -10874,13 +11208,36 @@
   // ou o mouse (o balão some sem mover o foco, WCAG 1.4.13)
   telaEl.addEventListener('keydown', function (e) {
     if (!e.target || !e.target.hasAttribute || !e.target.hasAttribute('data-dica') || (e.key !== 'Escape' && e.key !== 'Esc')) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopImmediatePropagation();   // A6: o Esc fecha só o balão, não o diálogo em volta
     e.target.setAttribute('aria-expanded', 'false');
     e.target.classList.add('dica-esc');
   });
   function tiraDicaEsc(e) { if (e.target && e.target.classList && e.target.hasAttribute('data-dica')) e.target.classList.remove('dica-esc'); }
   telaEl.addEventListener('focusout', tiraDicaEsc);
   telaEl.addEventListener('mouseout', tiraDicaEsc);
+  // Esc no ⓘ aberto (com o foco nele) fecha o texto (Entrada P1, Tarefa 8)
+  telaEl.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || !e.target || !e.target.matches || !e.target.matches('.ajuda[data-ajuda][aria-expanded="true"]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); alternaAjuda(e.target);   // A6: só o ⓘ, não o "Ver detalhes" em volta
+  });
+  // a escolha do inicial pelo teclado (Entrada P1): as setas trocam a carta marcada (e o foco), Enter escolhe a marcada;
+  // Esc fecha o "Ver detalhes"
+  telaEl.addEventListener('keydown', function (e) {
+    if (saveBloqueado || !e.target || !e.target.getAttribute) return;
+    if ((e.key === 'Escape' || e.key === 'Esc') && ui.screen === 'inicial' && ui.iniDetalhes) {
+      e.preventDefault(); var era = ui.iniDetalhes; ui.iniDetalhes = null; rerenderKeepScroll(); focusAction('inicial-detalhes', era); return;
+    }
+    if (e.target.getAttribute('data-acao') !== 'inicial-marca') return;
+    var ids = GD.STARTERS.map(function (h) { return h.id; }), k = ids.indexOf(e.target.getAttribute('data-id'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      var passo = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+      iniMarca(ids[(k + passo + ids.length) % ids.length], true);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.getAttribute('aria-checked') === 'true') escolheInicial(ids[k]); else iniMarca(ids[k], true);
+    }
+  });
   telaEl.addEventListener('keydown', function (e) {
     if (saveBloqueado || !e.target || e.target.id !== 'renomear-campo') return;
     if (e.key === 'Enter') { e.preventDefault(); renomearConfirma(); }
@@ -10890,7 +11247,9 @@
   // n (opcional): data-n, para os botões que repetem a ação e o id (os +1, +5 e +10 da aba Status)
   function focusAction(acao, id, n) {
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
-    var el = telaEl.querySelector(sel);
+    // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
+    var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
+    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { el = todos[iv]; break; }
     if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
     focoAcimaDaBarra(el);
   }

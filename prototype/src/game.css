@@ -574,7 +574,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 
 .liga { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .liga::before { content: ""; width: 10px; height: 10px; background: currentColor; box-shadow: 0 0 0 2px var(--sombra); }
-.liga--bronze { color: var(--l-bronze); }
+.liga--bronze { color: var(--bronze); }   /* D14: --l-bronze dava 3,1:1 em texto; o escudo não muda */
 .liga--prata { color: var(--l-prata); }
 .liga--ouro { color: var(--l-ouro); }
 .liga--platina { color: var(--l-platina); }
@@ -830,16 +830,72 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afinidade dd { margin: 0; }
 
 /* ---------- tela inicial ---------- */
-.iniciais { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: stretch; }
-.inicial > .btn--grande { margin-top: auto; }
-@media (min-width: 960px) { .inicial .cavalo-titulo { min-height: 4.2em; } .iniciais-nav { display: none; } }
-.inicial .retrato-palco { position: relative; display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0; box-shadow: inset 0 -2px 0 0 var(--linha); }
-.inicial .contador { position: absolute; right: 12px; top: 12px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-2); background: var(--sombra); padding: 4px 6px; }   /* 12px: fora do rebite do canto do painel */
-.inicial .cavalo-nome { font-size: var(--t-m); }
+/* Entrada P1 (D1 a D4): a escolha do inicial. Celular: as três cartas curtas em coluna (grupo de opções), a marcada com a
+   borda dourada e o ✓ sobre o retrato (não depende só da cor), e o botão preso embaixo. PC (≥ 900 px): lado a lado, cada
+   carta com o seu "Escolher <nome>", sem a marca e sem a barra presa. Nada anima na troca da marcada */
+.ini-cabeca-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ini-cabeca-topo .logo { margin: 0; min-width: 0; }
+/* A13: a 320 px o letreiro encolhe para não passar por baixo do "Ajustes" */
+.ini-cabeca-topo .logo-img { max-width: 100%; height: auto; }
+/* A6: o corpo da tela inicial é só um invólucro (para ficar inerte com o "Ver detalhes" aberto); o layout segue o da tela */
+.ini-corpo { display: contents; }
+/* A14: abaixo de 380 px, "Seguir o sistema" ocupa a linha toda e as outras duas ficam lado a lado */
+@media (max-width: 379px) {
+  .tela--inicial .opcoes--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tela--inicial .opcoes--3 > :first-child { grid-column: 1 / -1; }
+}
+.ini-cabeca-topo .btn { flex: none; min-height: 44px; }
+.iniciais { display: flex; flex-direction: column; gap: 8px; }
+.inicial { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 4px; }
+.ini-carta {
+  appearance: none; border: 0; margin: 0; padding: 4px; background: transparent; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; display: flex; gap: 10px; align-items: center; min-width: 0; min-height: 44px; grid-column: 1; grid-row: 1;
+}
+.ini-carta:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.inicial--marcada { box-shadow: inset 0 0 0 3px var(--ouro), 0 0 0 2px var(--sombra); }
+.ini-retrato { position: relative; flex: none; line-height: 0; }
+.ini-retrato .retrato { width: 72px; height: auto; }
+.ini-check {
+  position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; display: grid; place-items: center; line-height: 1;
+  font-family: var(--fonte-display); font-size: var(--t-m); color: var(--tinta); background: var(--ouro); box-shadow: 0 0 0 2px var(--sombra);
+  visibility: hidden;
+}
+.inicial--marcada .ini-check { visibility: visible; }
+.ini-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
+.ini-nome-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 22px; }   /* o ⓘ fica no canto */
+.ini-nome-linha .cavalo-nome { font-size: var(--t-m); color: var(--texto); }
+.ini-lema { color: var(--texto); }
+.ini-clima { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.ini-clima > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ini-det { position: absolute; top: 0; right: 0; margin: 0; }
+.ini-escolher { display: none; }
+.ini-rodape { display: none; }
+.ini-barra { display: flex; align-items: center; gap: 8px; padding-top: 10px; }
+.ini-barra .btn--grande { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ini-barra .codigo-entrada { flex: 0 1 46%; margin: 0; }
+.ini-barra .codigo-entrada .btn { text-align: center; line-height: 1.2; padding-inline: 4px; }
+.ini-barra .btn--grande[aria-disabled="true"] { color: var(--texto-2); background: var(--painel-2); }
+.ini-barra .codigo-entrada .btn { min-height: 44px; }
+/* o "Ver detalhes": a carta inteira de antes, por cima */
+.ini-detalhes-fundo { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 12px; background: rgb(46 34 47 / 0.85); }
+.ini-detalhes { width: min(100%, 520px); display: flex; flex-direction: column; gap: 10px; }
+.ini-detalhes-acoes { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.ini-detalhes-acoes .btn { min-height: 44px; }
+.inicial-cheia .retrato-palco { position: relative; display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0; box-shadow: inset 0 -2px 0 0 var(--linha); }
+.inicial-cheia .cavalo-nome { font-size: var(--t-m); }
+.inicial-fortes-p { margin: 0; }
 .inicial-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.iniciais-nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.iniciais-nav .pilula { min-height: 48px; padding-inline: 10px; gap: 6px; background: var(--painel); }   /* o nome na cor do elemento passa de 4,5:1 */
-.iniciais-nav .nota { flex-basis: 100%; }
+@media (min-width: 900px) {
+  .iniciais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .inicial { grid-template-rows: auto 1fr auto; padding: 10px; }
+  .ini-carta { flex-direction: column; align-items: flex-start; cursor: default; }
+  .ini-retrato .retrato { width: auto; }
+  .inicial--marcada { box-shadow: none; }
+  .inicial--marcada .ini-check { visibility: hidden; }
+  .ini-escolher { display: flex; grid-column: 1 / -1; grid-row: 3; margin-top: 10px; }
+  .ini-barra { display: none; }
+  .ini-rodape { display: block; }
+}
 
 /* ---------- estábulo ---------- */
 /* os cavalos selvagens (ajustes 1): só o título, num bloco recolhido e desativado com o selo "em breve"; o botão
@@ -963,6 +1019,20 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afk-fase, .afk-chance, .afk-estado, .afk-ultima, .afk-prog-txt { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .afk-chance, .afk-estado, .afk-prog-txt { color: var(--texto-2); }
 .afk-correndo { display: flex; flex-direction: column; gap: 6px; }
+/* Entrada P1 (D11): a medição da chance na largura da vaga; a barra em azul-claro (nem a cor do Ouro nem a da XP) */
+.afk-medicao { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.afk-medicao p { margin: 0; }
+.afk-medindo-txt, .afk-rende { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
+.afk-medindo-txt { color: var(--texto); }
+.afk-medindo-nota { color: var(--texto-2); }   /* sobre o --painel-2 da vaga: o --texto-3 da .nota fica abaixo de 4,5 */
+.afk-medindo-barra { margin: 2px; }
+.afk-medindo-barra > i { width: 0; background: var(--linha-luz); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
+.afk-rende { color: var(--ganho); }
+/* Entrada P1 (D12): a linha do baú no topo do treino (44 px), com o único "Coletar tudo" */
+.afk-bau-topo { flex-direction: row; align-items: center; gap: 8px; padding: 0 0 0 12px; min-height: 44px; }
+.afk-bau-topo .item-icone { grid-row: auto; flex: none; }
+.afk-bau-topo-txt { flex: 1 1 auto; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.afk-bau-topo .btn { flex: none; min-height: 44px; margin: 0; }
 .afk-prog { margin: 2px; }
 .afk-prog > i { width: 0; }
 .afk-ultima { padding: 4px 6px; background: var(--painel); }
@@ -1278,9 +1348,9 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   text-shadow: var(--px) var(--px) 0 var(--sombra); box-shadow: 0 0 0 2px var(--sombra), inset 0 -3px 0 0 var(--escuro-25);
 }
 /* dígito escuro sobre sedas claras (contraste) */
-.raia.seda-2, .raia.seda-4, .raia.seda-5, .raia.seda-6, .raia.seda-7, .raia.seda-voce { color: var(--tinta); text-shadow: none; }
+.raia.seda-2, .raia.seda-3, .raia.seda-4, .raia.seda-5, .raia.seda-6, .raia.seda-7, .raia.seda-voce { color: var(--tinta); text-shadow: none; }
 .raia--mini { width: 20px; height: 20px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; text-shadow: none; box-shadow: 0 0 0 2px var(--sombra); }
-.raia--mini:not(.seda-2):not(.seda-4):not(.seda-5):not(.seda-6):not(.seda-7):not(.seda-voce) { text-shadow: 1px 1px 0 var(--sombra); }
+.raia--mini:not(.seda-2):not(.seda-3):not(.seda-4):not(.seda-5):not(.seda-6):not(.seda-7):not(.seda-voce) { text-shadow: 1px 1px 0 var(--sombra); }
 .corredor { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .corredor b { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .corredor b .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1290,6 +1360,37 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .poder small { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .tag-voce { flex: none; padding-top: 6px; }   /* selo: com o .badge-ativa; 2px a mais em cima para o acento do "Ê" */
 
+/* Entrada P1 (D7, D8): o resumo de 3 linhas da sala (clima, pista, pote) e as dobras (<details> nativo, fechadas na 1ª
+   vez). A linha do clima leva a faixa (verde bom, vermelha ruim) e a palavra: não depende só da cor */
+.sala-resumo { gap: 6px; }
+.sala-resumo-linha { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.3; color: var(--texto-2); }
+.sala-resumo-linha > .icone { flex: none; margin-top: 1px; }
+.sala-resumo-linha b { color: var(--texto); }
+.sala-resumo-txt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sala-resumo-linha > .ajuda { flex: none; }
+.sala-resumo-clima { padding-left: 10px; box-shadow: inset 4px 0 0 0 var(--texto-3); }
+.sala-resumo-clima[data-tom="bom"] { box-shadow: inset 4px 0 0 0 var(--ganho); }
+.sala-resumo-clima[data-tom="ruim"] { box-shadow: inset 4px 0 0 0 var(--perda); }
+.dobra > summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none;
+  font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto); text-decoration: underline; text-underline-offset: 3px;
+}
+.dobra > summary::-webkit-details-marker { display: none; }
+.dobra > summary::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--texto); }
+.dobra[open] > summary::before { border-width: 7px 5px 0 5px; border-color: var(--texto) transparent transparent transparent; }
+.dobra > summary:focus-visible { outline: 2px solid var(--linha-luz); outline-offset: 2px; }
+.dobra-corpo { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+/* Entrada P1 (D5, D6): os três avisos da 1ª visita à aba Correr: texto de apoio com ícone, sem moldura, sem fundo e sem
+   foco (não podem parecer botões) */
+.tres-avisos { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.2; color: var(--texto-2); }
+.tres-avisos > li { display: flex; align-items: center; gap: 8px; }
+.tres-avisos > li > .icone { flex: none; }
+/* a caixa do cavalo compacta da aba Correr (abaixo de 900 px): o retrato pequeno ao lado dos dados, também a 380 px ou menos */
+.cavalo-cabeca.cavalo-cabeca--compacta { flex-direction: row; align-items: center; gap: 10px; }
+.cavalo-cabeca--compacta .retrato-moldura { align-self: center; margin: 0; }
+.cavalo-cabeca--compacta .cavalo-info { flex: 1 1 auto; min-width: 0; gap: 4px; }
+.cavalo-cabeca--compacta .linha-meta { gap: 2px 6px; }
+.rotulo-linha { display: flex; align-items: center; gap: 8px; }
 .pote { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-variant-numeric: tabular-nums; }
 .pote dt { color: var(--texto-2); }
 .pote dd { margin: 0; text-align: right; font-weight: 600; }
@@ -1437,10 +1538,26 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .balanco dd, .saldo-final dd { margin: 0; font-weight: 700; }
 .resultado-xp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: end; padding-top: 8px; border-top: 2px solid var(--linha); }
 .saldo-final { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
-.resultado-caixa { gap: 10px; }
+.resultado-caixa { gap: 8px; }   /* Entrada P1: 10 → 8 com o "Como foi a corrida" ("Correr de novo" à vista com a subida de nível, M11) */
 .acoes--linha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .levelup { background: var(--painel-2); padding: 10px 12px; box-shadow: inset 0 0 0 2px var(--ouro); display: flex; flex-direction: column; gap: 6px; }
 .levelup b { font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 1.25; color: var(--ouro); }
+/* Entrada P1 (D13): o botão "Distribuir" ao lado do título e de "+N pontos livres" (a caixa não cresce) */
+.levelup--pontos { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; align-items: center; padding-top: 6px; padding-bottom: 6px; }
+.levelup--pontos > * { grid-column: 1; }
+.levelup--pontos > .levelup-btn { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-height: 44px; }
+/* "Como foi a corrida": duas linhas logo abaixo do balanço */
+.como-foi { display: flex; flex-direction: column; gap: 0; }
+/* A12 (revisão de 22/12/2026): no celular, o pior caso (subida de nível, "Como foi" em 4 linhas ou balanço em 3) deixava
+   "Correr de novo" a 795 px de 780; vãos e recheios menores tiram ~36 px, sem mexer em texto nem no desenho do pódio */
+@media (max-width: 600px) {
+  .tela--resultado { gap: 10px; }
+  .tela--resultado .podio-palco { margin-bottom: 0; }   /* não o padding: no modo Foto a legenda usa os 12 px de baixo */
+  .tela--resultado .resultado-caixa { padding-top: 10px; padding-bottom: 10px; }
+  .tela--resultado .levelup--pontos { padding-top: 4px; padding-bottom: 4px; }
+}
+.como-foi p { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
+.como-foi p b { color: var(--texto); }
 .ganhos { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--fonte-9); font-size: var(--t-s); }
 .ganhos span { font-variant-numeric: tabular-nums; }
 .rolagem { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -1465,15 +1582,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   .opcoes--tier .opcao-nome { font-family: var(--fonte-9); font-size: var(--t-s); }
   .palco { margin-left: calc(-1 * var(--gl)); margin-right: calc(-1 * var(--gr)); }
   .ordem-lista { margin-inline: calc(4px - var(--gl)) calc(4px - var(--gr)); }   /* na largura da pista (8 itens a 360px) */
-  /* iniciais em carrossel: o próximo cartão aparece na borda (há 3 para comparar) */
-  .iniciais {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 86%; grid-template-columns: none;
-    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-    margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding: 2px var(--gr) 10px var(--gl);
-    scroll-padding-inline: var(--gl); scrollbar-width: none; gap: 12px;
-  }
-  .iniciais::-webkit-scrollbar { display: none; }
-  .inicial { scroll-snap-align: start; }
 }
 @media (max-width: 380px) {
   .cavalo-cabeca { flex-direction: column; align-items: stretch; }
@@ -1501,6 +1609,31 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 .app-topo .logo-mini { flex: 1 1 auto; }
 .app-topo .saldo { padding: 6px 14px; }
 .app-perfil { flex: none; min-width: 40px; }
+/* Entrada P1 (D9, D10): o chip da sala aberta, no lugar do logo. Desenho de 40 px com toque de 44 (o ::after passa 2 px
+   em cima e embaixo); fundo de painel com a borda dourada, texto branco e o número em ouro claro: não é o amarelo cheio do
+   botão principal */
+.app-topo .chip-sala {
+  position: relative; flex: 0 1 auto; min-width: 0; margin: 0 auto 0 0; min-height: 40px; height: 40px; padding: 2px 4px;
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 0;
+  background: var(--painel-2); color: var(--texto); line-height: 1.2; text-align: left;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 0 0 2px var(--ouro);
+}
+.app-topo .chip-sala:hover { background: var(--painel-3); }
+.app-topo .chip-sala::after { content: ''; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
+.chip-sala-l { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-sala b { color: var(--ouro-claro); }
+/* com o chip, o cabeçalho aperta os vãos (o chip tem duas linhas de texto; o logo encolhia sem perder nada) */
+.app-topo--sala, .app-topo--sala .topo-saldos { gap: 6px; }
+.app-topo--sala .saldo { padding-left: 8px; padding-right: 8px; }
+/* A9: a frase da sala aberta e o botão da aba Correr com vão entre si (e o botão secundário depois da largada sozinha) */
+.sala-fora { display: flex; flex-direction: column; gap: 10px; }
+/* até 370 px com Ouro de 6 dígitos: os vãos e o recheio do saldo apertam mais um pouco para o chip caber inteiro (A8: a 360 @2
+   "Sala largou" cortava) */
+@media (max-width: 370px) {
+  .app-topo--sala, .app-topo--sala .topo-saldos { gap: 4px; }
+  .app-topo--sala .saldo { padding-left: 4px; padding-right: 4px; }
+  .app-topo--sala .chip-sala { padding-left: 3px; padding-right: 3px; }
+}
 .app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 /* barra de abas (§4.8): friso --linha e contorno --sombra do painel por fora (só a borda de dentro da tela aparece), sem
    rebites; uma coluna por aba (4 ou 5, com a Loja) */
@@ -1529,7 +1662,7 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 .app-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-7); }
 /* aba atual: encaixa (sem a sombra de baixo), com a marca de ouro de 2px no topo no lugar do bisel claro */
 .app-aba--ativa {
-  color: var(--ouro); background: var(--painel-3);
+  color: var(--ouro-claro); background: var(--painel-3);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
@@ -1743,6 +1876,29 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 /* ---------- modo de cores forçadas (alto contraste do sistema, acabamento §3): as sombras somem, então botões, opções,
    painéis e abas ganham borda de 2px em cor do sistema (a escolhida e a aba atual em Highlight) e as peças de pixel
    ficam escondidas. O ⓘ vira um "i" num quadro, para o botão não sumir ---------- */
+/* D14 (Entrada P1): contraste dos textos sobre os azuis. Só cor: os fundos não mudam. Sobre --painel-2 (o azul comum),
+   o --texto-3 sobe para o --texto-2 e o nome do elemento fica branco (o ícone segue ao lado); sobre --painel-3 (o azul
+   de destaque: aba ativa, opção marcada, a sua linha), todo texto apagado fica branco e o ouro vira o ouro claro */
+:is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
+:is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) {
+  --texto-2: var(--texto); --texto-3: var(--texto);
+}
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) .ouro { color: var(--ouro-claro); }
+
 @media (forced-colors: active) {
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
   .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */

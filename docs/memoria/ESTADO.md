@@ -10,7 +10,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 ## Fase atual (conferido com o git em 2026-12-20)
 - Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V1 a V7 estão na
   `main`, junto com a arte mais rica, as pelagens, a foto de chegada, o Estábulo E1, a felicidade e o Estábulo em
-  pasto com a barra de fichas (merge `b53ba106`, 2026-12-18). Fila da Fase 2: Rancho etapa 2, entrada do jogo, V8 (som)
+  pasto com a barra de fichas (merge `b53ba106`, 2026-12-18). Fila da Fase 2: Rancho etapa 2, entrada do jogo (pronta no ramo), V8 (som)
   e V9 (tutorial).
 - Organização do Claude Code: os blocos A (travas), B (CLAUDE.md enxuto), C (memória única) e D (skills
   `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) estão na `main` e no GitHub.
@@ -36,8 +36,18 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    feitas: a revisão do Fable (Tarefa 11) com as decisões V1 a V4 aceitas, os bloqueios B1 a B3 e os consertos C1 a C13,
    a trava do layout, o GDD e as capturas oficiais regravadas. Sistema em `docs/memoria/sistemas/rancho.md`. Falta o
    sim do Vinicius para o push, o merge na `main` e a publicação dos dois artefatos (Tarefa 14, Passo 7).
-2. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
-   no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
+2. Entrada do jogo, prioridade 1 (Entrada P1): pronta no ramo `feat/entrada-p1`, sem push (plano
+   `docs/superpowers/plans/2026-12-20-entrada-p1.md`, Tarefas 1 a 15; decisões D1 a D15 e V1 a V7 em `decisoes.md`;
+   GDD §8.1). Capturas oficiais regravadas de propósito (40), `check.sh` verde. Cinco ficaram de fora, à espera de
+   decisão, porque mudaram por causa aprovada mas fora da lista do plano: `final-03`, `final-10` e `final-11` (o chip
+   da sala aberta, D9) e `final-19-tracado` e `final-desktop-tracado` (a sala nova, D7/D8). Falta o sim do Vinicius
+   para o push, o PR, o merge na `main` e a publicação dos dois artefatos. Ficou para a prioridade 2:
+   - o número da raia sobre placa escura, com a seda de moldura (hoje as sedas vermelha e rosa são exceção de contraste);
+   - a aba Correr em telas baixas (a 360 × 640 e 320 × 568, "Procurar corrida" fica fora da 1ª tela);
+   - o estado "medindo" no botão Treinar;
+   - "Primeiros passos" (a lista de passos do novato);
+   - já existiam na `main`: a coluna "Prêmio" cortada na chegada a 360 px e o logo cortado no cabeçalho com Ouro de 4
+     dígitos na densidade 2.
 3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
 4. V9, o tutorial.
 
