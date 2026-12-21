@@ -369,10 +369,16 @@
   // O botão não tem texto: o "ⓘ" é a peça de pixel do ::before (acabamento 3a §4.13; o caractere não existe nas fontes).
   // conteudo (opcional): o rótulo à vista vira o próprio botão (.ajuda--nome, 3b §6: o nome do status), com a peça ⓘ
   // pequena junto dele; cls vai junto da classe. Sem o texto em GD.HELP, o rótulo fica num <span> com a mesma classe.
+  // Textos de ⓘ que são só da tela (não estão no GD.HELP nem no wiki): a nota do pote da aba Correr virou ⓘ (Entrada P1,
+  // Tarefa 8), palavra por palavra
+  var AJUDA_TELA = {
+    pote: 'Todos pagam a mesma entrada; a casa fica com 10% do pote. Com 4–5 corredores pagam 1º e 2º (70/30); com 6–7, 1º/2º/3º (50/30/20); com 8, 60/25/15. Quem leva prêmio nunca sai no prejuízo.'
+  };
+  function ajudaTxt(chave) { return hasOwn(GD.HELP, chave) ? GD.HELP[chave] : hasOwn(AJUDA_TELA, chave) ? AJUDA_TELA[chave] : null; }
   function ajudaBtn(chave, nome, conteudo, cls) {
-    if (!hasOwn(GD.HELP, chave)) return conteudo ? '<span class="' + (cls || '') + '">' + conteudo + '</span>' : '';
+    if (ajudaTxt(chave) == null) return conteudo ? '<span class="' + (cls || '') + '">' + conteudo + '</span>' : '';
     return '<button type="button" class="ajuda' + (conteudo ? ' ajuda--nome' : '') + (cls ? ' ' + cls : '') + '" data-ajuda="' + esc(chave) +
-      '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(GD.HELP[chave]) + '">' + (conteudo || '') + '</button>';
+      '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(ajudaTxt(chave)) + '">' + (conteudo || '') + '</button>';
   }
   // onde o texto aberto entra: 'dt' depois da linha de status (a grade do <dl>), 'in' no fim do bloco, 'after' logo depois dele
   var AJUDA_ONDE = [['li', 'in'], ['.sala-resumo-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
@@ -467,7 +473,7 @@
   var ajudaSeq = 0;
   function alternaAjuda(btn) {
     var chave = btn.getAttribute('data-ajuda');
-    if (!hasOwn(GD.HELP, chave)) return;
+    if (ajudaTxt(chave) == null) return;
     var aberto = btn.getAttribute('aria-expanded') === 'true', nid = btn.getAttribute('data-nota');
     if (nid) {
       var velha = document.getElementById(nid);
@@ -488,7 +494,7 @@
     nota.className = 'ajuda-txt';
     nota.id = 'ajuda-' + (++ajudaSeq);
     nota.setAttribute('role', 'note');
-    nota.textContent = GD.HELP[chave];
+    nota.textContent = ajudaTxt(chave);
     if (modo === 'in') host.appendChild(nota);
     else host.parentNode.insertBefore(nota, ref.nextSibling);
     btn.setAttribute('data-nota', nota.id);
@@ -3718,6 +3724,17 @@
   // ===========================================================================
   // Aba Correr: montaria ativa, entrada e "Procurar corrida" (a sala aberta nunca é re-sorteada)
   // ===========================================================================
+  // Entrada P1 (D5, D6): os três avisos antes da 1ª sala, fixos na aba Correr enquanto não houve corrida e não há sala
+  // aberta. Texto de apoio com um ícone, sem moldura, fundo nem foco (não podem parecer botões); o "12" é o do relógio. Sem
+  // Ouro para a menor entrada eles saem: o aviso do treino gratuito é o que vale (e o botão dele cabe acima das abas)
+  function tresAvisosHtml(P) {
+    if (P || state.races || state.gold < MIN_ENTRY) return '';
+    var item = function (ic, txt) { return '<li>' + ic + '<span>' + esc(txt) + '</span></li>'; };
+    return '<ul class="tres-avisos" role="list" aria-label="Antes da primeira corrida">' +
+      item(iconeHtml('aba-correr', ''), 'A sala larga sozinha em ' + E.preparacaoS + ' s e cobra a entrada.') +
+      item(climaIcone('sol'), 'O clima ajuda ou atrapalha cada elemento.') +
+      item(iconeHtml('moeda-ouro', COIN), 'Os primeiros colocados dividem o pote.') + '</ul>';
+  }
   function renderCorrer() {
     var h = playerHorse();
     var rating = RS.powerRating(h);   // sem equipamento (spec 1b §7)
@@ -3747,7 +3764,9 @@
     return '<section class="tela" aria-labelledby="t-correr">' +
       '<h1 class="titulo titulo--tela" id="t-correr" tabindex="-1" data-foco>Correr</h1>' + noticeHtml() +
       '<article class="caixa" aria-label="Montaria ativa">' +
-        '<div class="cavalo-cabeca">' + portraitHtml(h, { selo: true }) +
+        // Entrada P1 (Tarefa 8): abaixo de 900 px a caixa fica compacta (o retrato pequeno ao lado dos dados), para o
+        // "Procurar corrida" caber acima das abas; no PC, como antes
+        '<div class="cavalo-cabeca' + (window.innerWidth < 900 ? ' cavalo-cabeca--compacta' : '') + '">' + portraitHtml(h, window.innerWidth < 900 ? { selo: true, tamanho: 'pequeno' } : { selo: true }) +
           '<div class="cavalo-info"><h2 class="cavalo-nome">' + esc(h.name) + '</h2>' +
           '<div class="linha-meta">' + rarityHtml(h.rarity) + elementHtml(h.element) + '</div>' +
           xpHtml(h.level, h.xp, true) +
@@ -3757,10 +3776,9 @@
           '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="equipar-tela" data-id="' + esc(state.activeId) + '">Equipar</button></div></div>' : '') +
       '</article>' +
       '<section class="caixa" aria-labelledby="r-entrada">' +
-        '<div class="tela-cabeca"><span class="rotulo" id="r-entrada">Entrada da corrida</span>' +
-          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div>' +
-          '<p class="nota">Todos pagam a mesma entrada; a casa fica com 10% do pote. Com 4–5 corredores pagam 1º e 2º (70/30); com 6–7, 1º/2º/3º (50/30/20); com 8, 60/25/15. Quem leva prêmio nunca sai no prejuízo.</p></div>' +
-        cta +
+        '<div class="tela-cabeca"><div class="rotulo-linha"><span class="rotulo" id="r-entrada">Entrada da corrida</span>' + ajudaBtn('pote', 'o pote') + '</div>' +
+          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div></div>' +
+        tresAvisosHtml(P) + cta +
       '</section>' +
       '</section>';
   }
@@ -11064,6 +11082,11 @@
   function tiraDicaEsc(e) { if (e.target && e.target.classList && e.target.hasAttribute('data-dica')) e.target.classList.remove('dica-esc'); }
   telaEl.addEventListener('focusout', tiraDicaEsc);
   telaEl.addEventListener('mouseout', tiraDicaEsc);
+  // Esc no ⓘ aberto (com o foco nele) fecha o texto (Entrada P1, Tarefa 8)
+  telaEl.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || !e.target || !e.target.matches || !e.target.matches('.ajuda[data-ajuda][aria-expanded="true"]')) return;
+    e.preventDefault(); e.stopPropagation(); alternaAjuda(e.target);
+  });
   // a escolha do inicial pelo teclado (Entrada P1): as setas trocam a carta marcada (e o foco), Enter escolhe a marcada;
   // Esc fecha o "Ver detalhes"
   telaEl.addEventListener('keydown', function (e) {

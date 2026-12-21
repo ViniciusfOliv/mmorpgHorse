@@ -46,7 +46,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -1332,6 +1332,83 @@ try {
       }
       await pg.context().close()
     }
+  }
+
+  // ---------------- Entrada P1, Tarefa 8 (D5, D6): os três avisos e a aba Correr numa tela ----------------
+  if (quer('entrada-correr')) {
+    const label = 'entrada-correr'
+    const AVISOS = ['A sala larga sozinha em 12 s e cobra a entrada.', 'O clima ajuda ou atrapalha cada elemento.', 'Os primeiros colocados dividem o pote.']
+    const NOTA_POTE = 'Todos pagam a mesma entrada; a casa fica com 10% do pote. Com 4–5 corredores pagam 1º e 2º (70/30); com 6–7, 1º/2º/3º (50/30/20); com 8, 60/25/15. Quem leva prêmio nunca sai no prejuízo.'
+    const vaiCorrer = async (p) => { await p.locator('[data-acao="aba"][data-id="correr"]').click(); await p.waitForSelector('#t-correr') }
+    const avisos = (p) => p.evaluate(() => { const u = document.querySelector('#tela .tres-avisos'); return u ? { rotulo: u.getAttribute('aria-label'), role: u.getAttribute('role'), itens: Array.prototype.map.call(u.querySelectorAll(':scope > li'), (li) => li.textContent.replace(/\s+/g, ' ').trim()) } : null })
+    const botaoAcimaDasAbas = (p, sel) => p.evaluate((s) => { const b = document.querySelector(s), ab = document.querySelector('.app-abas'); if (!b) return null; const r = b.getBoundingClientRect(), t = ab && getComputedStyle(ab).position === 'fixed' ? ab.getBoundingClientRect().top : innerHeight; return { bottom: Math.round(r.bottom), abas: Math.round(t), ok: r.bottom <= t && r.top >= 0 } }, sel)
+    const pg = await newPage(browser, { width: 360, height: 780 }, label)
+    try {
+      await escolheInicial(pg, 'Brasa')
+      await vaiEstabulo(pg)
+      await vaiCorrer(pg)
+      // 1. os três avisos (o "12" é o da constante do relógio) e <= 50 palavras (M5)
+      const prep = await pg.evaluate(() => window.GameData.ECONOMY.preparacaoS)
+      const a = await avisos(pg)
+      const esperado = AVISOS.map((t) => t.replace('12 s', prep + ' s'))
+      if (!a || a.rotulo !== 'Antes da primeira corrida' || a.role !== 'list' || JSON.stringify(a.itens) !== JSON.stringify(esperado)) problems.push(`${label}: os avisos ${JSON.stringify(a)}`)
+      const m = await pg.evaluate(medirNaPagina)
+      notes['entrada-correr-palavras'] = m.palavras
+      if (m.palavras > 50) problems.push(`${label}: M5 ${m.palavras} palavras na aba Correr (alvo 50)`)
+      // 2. M6: "Procurar corrida" acima da barra de abas a 360 x 780; medir a 360 x 640
+      const b780 = await botaoAcimaDasAbas(pg, '#tela [data-acao="procurar"]')
+      if (!b780 || !b780.ok) problems.push(`${label}: M6 o "Procurar corrida" sob a barra de abas a 360 x 780 ${JSON.stringify(b780)}`)
+      await pg.setViewportSize({ width: 360, height: 640 }); await sleep(200)
+      notes['entrada-correr-360x640'] = await botaoAcimaDasAbas(pg, '#tela [data-acao="procurar"]')
+      await pg.setViewportSize({ width: 360, height: 780 }); await sleep(150)
+      // 5. não são botões: sem foco, sem mão, sem moldura nem fundo
+      const jeito = await pg.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#tela .tres-avisos, #tela .tres-avisos > li'), (e) => { const cs = getComputedStyle(e); return { foco: e.tabIndex >= 0 || !!e.querySelector('button, a, [tabindex]'), mao: cs.cursor === 'pointer', moldura: cs.borderStyle !== 'none' && parseFloat(cs.borderWidth) > 0 || cs.boxShadow !== 'none', fundo: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent' } }))
+      if (jeito.some((j) => j.foco || j.mao || j.moldura || j.fundo)) problems.push(`${label}: os avisos parecem botões ${JSON.stringify(jeito)}`)
+      const c = await contrasteMin(pg, '#tela .tres-avisos')
+      if (!contrasteOk(c)) problems.push(`${label}: contraste dos avisos ${JSON.stringify(c)}`)
+      // 4. o ⓘ do pote: a nota de antes, palavra por palavra; Esc fecha
+      if (await pg.getByText('Todos pagam a mesma entrada').count()) problems.push(`${label}: a nota do pote continua na tela`)
+      const aj = pg.locator('#tela [aria-labelledby="r-entrada"] [data-ajuda="pote"]')
+      if ((await aj.count()) !== 1) problems.push(`${label}: sem o ⓘ do pote ao lado de "Entrada da corrida"`)
+      else {
+        await aj.click()
+        const nota = await pg.evaluate(() => { const b = document.querySelector('#tela [data-ajuda="pote"]'), n = b && document.getElementById(b.getAttribute('data-nota') || '-'); return n ? n.textContent : '' })
+        if (nota !== NOTA_POTE) problems.push(`${label}: o ⓘ do pote abriu "${nota}"`)
+        await pg.keyboard.press('Escape'); await sleep(100)
+        if ((await aj.getAttribute('aria-expanded')) !== 'false' || (await pg.locator('#tela .ajuda-txt').count())) problems.push(`${label}: Esc não fechou o ⓘ do pote`)
+      }
+      // 6. com sala aberta, sem os avisos
+      await pg.locator('#tela [data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada')
+      await pg.locator('#tela .topo [data-acao="voltar"]').click(); await pg.waitForSelector('#t-correr')
+      if (await avisos(pg)) problems.push(`${label}: os avisos aparecem com a sala aberta`)
+      // 3. depois da 1ª corrida, sem os avisos; o botão à vista
+      await pg.evaluate(() => { const g = window.__galope; g.state.pending = null; g.state.races = 1; g.go('correr') })
+      await pg.waitForSelector('#t-correr')
+      if (await avisos(pg)) problems.push(`${label}: os avisos continuam depois da 1ª corrida`)
+      const b2 = await botaoAcimaDasAbas(pg, '#tela [data-acao="procurar"]')
+      if (!b2 || !b2.ok) problems.push(`${label}: depois da 1ª corrida o botão ${JSON.stringify(b2)}`)
+      // 8. sem Ouro para a menor entrada: o aviso de hoje e o treino gratuito à vista; os três avisos saem (falam da entrada)
+      await pg.evaluate(() => { const g = window.__galope; g.state.races = 0; g.state.gold = 10; g.go('correr') })
+      await pg.waitForSelector('#t-correr')
+      if (!(await pg.locator('#tela .aviso--perda').isVisible())) problems.push(`${label}: sem Ouro, o aviso de hoje sumiu`)
+      if (await avisos(pg)) problems.push(`${label}: sem Ouro, os três avisos continuam junto do aviso do treino`)
+      const b3 = await botaoAcimaDasAbas(pg, '#tela [data-acao="treino"]')
+      if (!b3 || !b3.ok) problems.push(`${label}: sem Ouro, o "Treino gratuito" ${JSON.stringify(b3)}`)
+      await checkOverflow(pg, label + ' sem Ouro')
+    } catch (e) { problems.push(label + ': ' + e.message.split('\n')[0]) }
+    await pg.context().close()
+    // 7. 1280 x 800: o retrato no tamanho de hoje; a tela cabe sem rolar
+    const pc = await newPage(browser, { width: 1280, height: 800 }, label + '-1280')
+    try {
+      await escolheInicial(pc, 'Brasa')
+      await vaiEstabulo(pc)
+      await vaiCorrer(pc)
+      // "cabe sem rolar": o botão e os avisos na 1ª tela (a página da main já passa 18 px dos 800 pela folga de baixo)
+      const q = await pc.evaluate(() => { const c = document.querySelector('#tela [aria-label="Montaria ativa"] canvas.retrato'), b = document.querySelector('#tela [data-acao="procurar"]').getBoundingClientRect(); return { pequeno: c ? c.classList.contains('retrato--pequeno') : null, botao: b.bottom <= innerHeight, avisos: !!document.querySelector('#tela .tres-avisos'), pagina: document.scrollingElement.scrollHeight } })
+      notes['entrada-correr-1280'] = q
+      if (q.pequeno !== false || !q.botao || !q.avisos) problems.push(`${label}-1280: ${JSON.stringify(q)}`)
+    } catch (e) { problems.push(label + '-1280: ' + e.message.split('\n')[0]) }
+    await pc.context().close()
   }
 
   // ---------------- T11 (COR-1, COR-6): a dica do clima ruim aponta a troca possível; o vento é "só cenário" ----------------
