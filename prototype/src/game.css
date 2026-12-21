@@ -963,6 +963,20 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afk-fase, .afk-chance, .afk-estado, .afk-ultima, .afk-prog-txt { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .afk-chance, .afk-estado, .afk-prog-txt { color: var(--texto-2); }
 .afk-correndo { display: flex; flex-direction: column; gap: 6px; }
+/* Entrada P1 (D11): a medição da chance na largura da vaga; a barra em azul-claro (nem a cor do Ouro nem a da XP) */
+.afk-medicao { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.afk-medicao p { margin: 0; }
+.afk-medindo-txt, .afk-rende { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
+.afk-medindo-txt { color: var(--texto); }
+.afk-medindo-nota { color: var(--texto-2); }   /* sobre o --painel-2 da vaga: o --texto-3 da .nota fica abaixo de 4,5 */
+.afk-medindo-barra { margin: 2px; }
+.afk-medindo-barra > i { width: 0; background: var(--linha-luz); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
+.afk-rende { color: var(--ganho); }
+/* Entrada P1 (D12): a linha do baú no topo do treino (44 px), com o único "Coletar tudo" */
+.afk-bau-topo { flex-direction: row; align-items: center; gap: 8px; padding: 0 0 0 12px; min-height: 44px; }
+.afk-bau-topo .item-icone { grid-row: auto; flex: none; }
+.afk-bau-topo-txt { flex: 1 1 auto; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.afk-bau-topo .btn { flex: none; min-height: 44px; margin: 0; }
 .afk-prog { margin: 2px; }
 .afk-prog > i { width: 0; }
 .afk-ultima { padding: 4px 6px; background: var(--painel); }

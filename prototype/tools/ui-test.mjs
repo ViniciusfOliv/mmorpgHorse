@@ -46,7 +46,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -2233,6 +2233,99 @@ try {
     } catch (e) {
       problems.push(`[${label}-abrir] ` + e.message)
     } finally { await pg3.context().close() }
+  }
+  // ---------------- Entrada P1, Tarefa 3: o treino honesto (a medição como barra, o "Coletar tudo" no topo, a volta) ----------------
+  if (quer('entrada-treino')) {
+    const label = 'entrada-treino'
+    const PEDE = 'Medindo a chance de vitória: deixe o jogo aberto alguns segundos'
+    const RESSALVA = 'Antes disso, esta vaga não rende com o jogo fechado.'
+    const REND = 'Já rende com o jogo fechado (até 8 h).'
+    const FIM = ': o jogo fechou antes de terminar de medir a chance de vitória. A medição termina agora, em alguns segundos, com o jogo aberto.'
+    const vaga = (pg, i) => pg.evaluate((k) => {
+      const li = document.querySelector(`#tela .afk-vaga[data-vaga="${k}"]`); if (!li) return null
+      const md = li.querySelector('.afk-medindo'), pb = li.querySelector('[role="progressbar"]'), ch = li.querySelector('.afk-chance'), rd = li.querySelector('.afk-rende')
+      return { medindo: md ? md.textContent.replace(/\s+/g, ' ').trim() : null, agora: pb ? Number(pb.getAttribute('aria-valuenow')) : null, max: pb ? Number(pb.getAttribute('aria-valuemax')) : null,
+        chance: ch ? ch.textContent.replace(/\s+/g, ' ').trim() : null, rende: rd ? rd.textContent.replace(/\s+/g, ' ').trim() : null }
+    }, i)
+    const pg = await afkAbrePerfil(label)
+    try {
+      const chaves0 = await pg.evaluate(() => JSON.stringify([Object.keys(window.__galope.state).sort(), Object.keys(window.__galope.state.afk).sort()]))
+      // 7. baú vazio, sem vaga: a linha do baú não existe
+      await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
+      if (await pg.locator('#tela .afk-bau-topo').count()) problems.push(`${label}: a linha do baú com o baú vazio`)
+      // 1. logo depois de começar: o pedido, a barra e a ressalva; sem "%"; a barra anda sem a tela ser redesenhada
+      await pg.locator('[data-acao="afk-escolher"][data-id="0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+      const v1 = await vaga(pg, 0)
+      if (!v1 || !v1.medindo || !v1.medindo.includes(PEDE) || !v1.medindo.includes(RESSALVA) || /%/.test(v1.medindo) || !(v1.max > 0) || v1.chance) problems.push(`${label}: a vaga medindo ${JSON.stringify(v1)}`)
+      await sleep(1200)   // a 1ª corrida ao vivo larga logo e redesenha a tela uma vez: a marca vai depois dela
+      const v1a = await vaga(pg, 0)
+      await pg.evaluate(() => { const b = document.querySelector('#tela .afk-vaga[data-vaga="0"] [role="progressbar"]'); if (b) b.setAttribute('data-marca', '1') })
+      await sleep(1500)
+      const v1b = await vaga(pg, 0), marca = await pg.evaluate(() => !!document.querySelector('#tela [data-marca="1"]'))
+      if (!(v1b.agora > v1a.agora) || !marca) problems.push(`${label}: a barra não andou sozinha (${v1a.agora} → ${v1b && v1b.agora}; nó mantido: ${marca})`)
+      // 3. sair para a Expedição durante a medição e voltar: a medição andou
+      const feitos = () => pg.evaluate(() => { const m = window.__galope.state.afk.vagas[0].medida; return m ? m.feitos : 0 })
+      await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
+      const f0 = await feitos(); await sleep(2000); const f1 = await feitos()
+      if (!(f1 > f0)) problems.push(`${label}: a medição parou fora da tela do treino (${f0} → ${f1})`)
+      await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
+      // 2. medida: some o bloco; a chance e o "já rende"
+      await afkEsperaMedida(pg, 0); await sleep(300)
+      const v2 = await vaga(pg, 0)
+      if (v2.medindo || !/^Chance de vitória: \d+%$/.test(v2.chance || '') || v2.rende !== REND) problems.push(`${label}: a vaga medida ${JSON.stringify(v2)}`)
+      // 5. duas vagas, uma medida e outra não
+      await pg.locator('[data-acao="afk-comprar"]').click()
+      await pg.locator('[data-acao="afk-escolher"][data-id="1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await pg.locator('[data-acao="afk-esc-cavalo"][data-id="m2"]').click()
+      await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+      const d0 = await vaga(pg, 0), d1 = await vaga(pg, 1)
+      if (d0.medindo || !d0.chance || !d1.medindo || d1.chance) problems.push(`${label}: duas vagas ${JSON.stringify({ d0, d1 })}`)
+      // 6. baú com prêmio: a linha no topo, <= 50 px, "Coletar tudo" acima da barra, a vaga 1 na 1ª tela, um só botão
+      await pg.evaluate(() => { (document.scrollingElement || document.documentElement).scrollTop = 0 })
+      const bt = await pg.evaluate(() => {
+        const l = document.querySelector('#tela .afk-bau-topo'), v = document.querySelector('#tela .afk-vaga[data-vaga="0"]'), b = l && l.querySelector('[data-acao="afk-coletar"]'), a = document.querySelector('.app-abas')
+        return l && { h: Math.round(l.getBoundingClientRect().height), antes: !!(l.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING), txt: l.textContent.replace(/\s+/g, ' ').trim(),
+          bBaixo: b ? Math.round(b.getBoundingClientRect().bottom) : null, abas: a ? Math.round(a.getBoundingClientRect().top) : innerHeight, vTopo: Math.round(v.getBoundingClientRect().top), vh: innerHeight,
+          n: document.querySelectorAll('#tela [data-acao="afk-coletar"]').length, linhas: document.querySelectorAll('#tela .afk-bau-lista > li').length }
+      })
+      if (!bt || bt.h > 50 || !bt.antes || !/^Baú: \d+ prêmios? ?Coletar tudo$/.test(bt.txt) || !(bt.bBaixo <= bt.abas) || !(bt.vTopo < bt.vh) || bt.n !== 1) problems.push(`${label}: a linha do baú ${JSON.stringify(bt)}`)
+      if (bt && Number((bt.txt.match(/Baú: (\d+)/) || [])[1]) !== bt.linhas) problems.push(`${label}: a linha do baú conta ${bt.txt} e a lista tem ${bt.linhas}`)
+      for (const sel of ['#tela .afk-bau-topo', '#tela .afk-medindo', '#tela .afk-rende']) { const c = await contrasteMin(pg, sel); if (!contrasteOk(c)) problems.push(`${label}: contraste de ${sel} ${JSON.stringify(c)}`) }
+      await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').click()
+      if (!/Coletado:/.test((await afkTxt(pg, '.afk-coletado'))[0] || '')) problems.push(`${label}: coletar pela linha do topo não coletou`)
+      // 4. trocar a fase da vaga medida: a medição volta
+      await pg.locator('[data-acao="afk-escolher"][data-id="0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await pg.locator('[data-acao="afk-esc-fase"][data-id="grama:1"]').click()
+      await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+      const v4 = await vaga(pg, 0)
+      if (!v4.medindo || v4.chance) problems.push(`${label}: trocar a fase não trouxe a medição de volta ${JSON.stringify(v4)}`)
+      await checkOverflow(pg, label)
+      // 11. nenhum campo novo no save
+      const chaves1 = await pg.evaluate(() => JSON.stringify([Object.keys(window.__galope.state).sort(), Object.keys(window.__galope.state.afk).sort()]))
+      const vagaChaves = await pg.evaluate(() => window.__galope.state.afk.vagas.map((v) => Object.keys(v).sort().join()).join('|'))
+      if (chaves1 !== chaves0 || vagaChaves.split('|').some((k) => k !== 'contador,faseId,inicioMin,medida,uid,ultima')) problems.push(`${label}: o save ganhou campo ${chaves0} → ${chaves1}; vagas ${vagaChaves}`)
+    } catch (e) {
+      problems.push(`[${label}] ` + e.message)
+    } finally { await pg.context().close() }
+    // 8, 9 e 10. a volta depois de 3 h fechado: uma vaga sem medida, duas, o caso misto e a vaga medida (o resumo de hoje)
+    const volta = async (tag, monta) => {
+      const p = await afkAbrePerfil(`${label}-${tag}`, monta)
+      try {
+        await p.waitForSelector('#t-afk-fora', { timeout: 5000 })
+        return { txt: (await afkTxt(p, '.afk-resumo'))[0] || '', nomes: await p.evaluate(() => window.__galope.state.mounts.map((m) => m.name)) }
+      } catch (e) { problems.push(`[${label}-${tag}] ` + e.message.split('\n')[0]); return { txt: '', nomes: [] } } finally { await p.context().close() }
+    }
+    const sem = (i, uid) => `g.afk.vagas[${i}] = { uid: '${uid}', faseId: 'grama:0:normal', inicioMin: Date.now() / 60000 - 180, contador: 0, medida: null, ultima: null };`
+    const com = (i, uid) => `g.afk.vagas[${i}] = { uid: '${uid}', faseId: 'grama:0:normal', inicioMin: Date.now() / 60000 - 180, contador: 7, medida: null, ultima: { p: 0.9, duracaoS: 80 } };`
+    const r8 = await volta('uma', sem(0, 'm1'))
+    if (!r8.txt.includes(`A vaga de ${r8.nomes[0]} não rendeu${FIM}`) || /Uma vaga ainda não tinha/.test(r8.txt)) problems.push(`${label}: volta com uma vaga sem medida "${r8.txt}"`)
+    const r9 = await volta('duas', sem(0, 'm1') + sem(1, 'm2'))
+    if (!r9.txt.includes(`As vagas de ${r9.nomes[0]} e ${r9.nomes[1]} não renderam${FIM}`)) problems.push(`${label}: volta com duas vagas sem medida "${r9.txt}"`)
+    const rm = await volta('misto', com(0, 'm1') + sem(1, 'm2'))
+    if (!/Em 3 h, 1 vaga correu \d+ corridas/.test(rm.txt) || !rm.txt.includes(`A vaga de ${rm.nomes[1]} não rendeu${FIM}`)) problems.push(`${label}: volta no caso misto "${rm.txt}"`)
+    const r10 = await volta('medida', com(0, 'm1'))
+    if (!/Em 3 h, 1 vaga correu \d+ corridas/.test(r10.txt) || /não rendeu|não renderam/.test(r10.txt)) problems.push(`${label}: volta com a vaga medida "${r10.txt}"`)
   }
   // ---------------- equipamento só de PVE: equipar muda a chance do treino AFK e nunca o Poder; loja, Pedra e melhoria ----------------
   const pveEst = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))

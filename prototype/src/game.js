@@ -5402,7 +5402,7 @@
     persist();
     if (state !== s0 || !state) return null;
     var antes = clone(state), limite = afkLimite(), semAveia = limite - state.afk.aveiaMin, usouAveia = false;
-    var R = { minutos: 0, corridas: 0, vitorias: 0, xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: 0, vagas: 0, semMedida: 0, noLimite: false };
+    var R = { minutos: 0, corridas: 0, vitorias: 0, xp: 0, ouro: 0, itens: {}, pedras: 0, pecas: 0, vagas: 0, semMedida: 0, semNomes: [], noLimite: false };
     for (var i = 0; i < state.afk.vagas.length; i++) {
       var v = state.afk.vagas[i], relogio = agora;
       if (!parada(v, i)) continue;
@@ -5419,7 +5419,7 @@
             Object.keys(off.itens).forEach(function (id) { R.itens[id] = (R.itens[id] || 0) + off.itens[id]; });
             if (state.afk.aveiaMin > 0 && gap > semAveia) usouAveia = true;
           }
-        } else if (gap >= AFK_RESUMO_MIN) R.semMedida += 1;
+        } else if (gap >= AFK_RESUMO_MIN) { R.semMedida += 1; if (mv) R.semNomes.push(mv.name); }   // semNomes: só para o texto da volta (Entrada P1, D11)
         if (gap > limite) R.noLimite = true;
         R.minutos = Math.max(R.minutos, Math.min(gap, limite));
       }
@@ -5480,22 +5480,47 @@
     var els = telaEl.querySelectorAll('.afk-vaga[data-vaga]');
     for (var k = 0; k < els.length; k++) {
       var i = Number(els[k].getAttribute('data-vaga')), v = state.afk.vagas[i], viv = U.vivo[i];
-      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), ch = els[k].querySelector('.afk-chance');
+      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao');
       if (bar && viv) bar.style.width = Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%';
       if (txt && viv) txt.textContent = afkCorrendoTxt(viv, agora);
-      if (ch && v && v.uid) ch.textContent = afkChanceTxt(v);
+      if (md && v && v.uid) afkMedicaoPinta(md, v);
     }
   }
   function afkCorrendoTxt(viv, agora) {
     var s = Math.max(0, Math.ceil((viv.fim - agora) * 60));
     return 'Corrida ' + fmt(viv.n) + ' em curso: faltam ' + fmtClock(s);
   }
-  // a chance da vaga: a medida completa da configuração de agora; ou a medição em andamento (com a última completa, se há)
-  function afkChanceTxt(v) {
-    var m = mountByUid(v.uid), ch = m ? AF.chaveConfig(afkCavalo(m), v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
-    if (pronta) return 'Chance de vitória: ' + Math.round(v.ultima.p * 100) + '%';
-    var feitos = m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0;
-    return 'Medindo a chance: ' + Math.floor(100 * feitos / GD.AFK.amostra) + '%' + (v.ultima ? ' (antes: ' + Math.round(v.ultima.p * 100) + '%)' : '');
+  // A medição da chance da vaga (Entrada P1, D11): { pronta, p, feitos, rendeFora }. pronta: a medida completa da configuração
+  // de agora; feitos: os duelos da medição em andamento; rendeFora: a vaga já rende com o jogo fechado (a mesma chance que o
+  // acerto offline usa, AF.chanceOffline: com uma medida de antes, de outra configuração, ela já rende).
+  function afkMedicao(v) {
+    var m = mountByUid(v.uid), cav = m ? afkCavalo(m) : null, ch = m ? AF.chaveConfig(cav, v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
+    return { pronta: pronta, p: pronta ? v.ultima.p : 0, feitos: m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0, rendeFora: !!m && !!AF.chanceOffline(v, cav) };
+  }
+  // o bloco da medição na largura da vaga: medindo (o pedido, a barra e, se ainda não rende fora, a ressalva) ou medida (a
+  // chance e o "já rende"). data-estado: o afkPinta troca só este nó quando o estado muda
+  function afkMedicaoEstado(M) { return M.pronta ? 'pronta' : M.rendeFora ? 'medindo' : 'medindo-sem'; }
+  function afkMedicaoHtml(v) {
+    var M = afkMedicao(v), e = afkMedicaoEstado(M), amostra = GD.AFK.amostra;
+    if (M.pronta) {
+      return '<div class="afk-medicao" data-estado="' + e + '"><p class="afk-chance">' + esc('Chance de vitória: ' + Math.round(M.p * 100) + '%') + '</p>' +
+        '<p class="afk-rende">' + esc('Já rende com o jogo fechado (até ' + afkTempoTxt(afkLimite()) + ').') + '</p></div>';
+    }
+    return '<div class="afk-medicao afk-medindo" data-estado="' + e + '"><p class="afk-medindo-txt">Medindo a chance de vitória: deixe o jogo aberto alguns segundos</p>' +
+      '<div class="barra afk-medindo-barra" role="progressbar" aria-label="Medição da chance de vitória" aria-valuemin="0" aria-valuemax="' + amostra + '" aria-valuenow="' + M.feitos + '">' +
+        '<i style="width:' + Math.round(100 * clamp(M.feitos / amostra, 0, 1)) + '%"></i></div>' +
+      (M.rendeFora ? '' : '<p class="nota afk-medindo-nota">Antes disso, esta vaga não rende com o jogo fechado.</p>') + '</div>';
+  }
+  // sem redesenhar a tela: a barra anda; quando o estado muda, troca só o bloco
+  function afkMedicaoPinta(el, v) {
+    var M = afkMedicao(v);
+    if (el.getAttribute('data-estado') !== afkMedicaoEstado(M)) { el.outerHTML = afkMedicaoHtml(v); return; }
+    if (M.pronta) return;
+    var pb = el.querySelector('[role="progressbar"]'), i = pb && pb.querySelector('i');
+    if (pb && pb.getAttribute('aria-valuenow') !== String(M.feitos)) {
+      pb.setAttribute('aria-valuenow', String(M.feitos));
+      if (i) i.style.width = Math.round(100 * clamp(M.feitos / GD.AFK.amostra, 0, 1)) + '%';
+    }
   }
 
   // ---- a medição da chance, aos poucos (fatias de AFK_FATIA duelos; pausa nas corridas, para não pesar na animação) ----
@@ -5648,6 +5673,19 @@
     U.confirmaPerda = false;
     return 'ok';
   }
+  // as linhas do baú (Ouro, o XP de cada cavalo, cada item, as Pedras, cada peça): a lista de baixo e a conta da linha do topo
+  function afkBauLinhasN(b) {
+    return (b.ouro ? 1 : 0) + Object.keys(b.xp).length + AFK_IDS.filter(function (id) { return !!b.itens[id]; }).length + (b.pedras ? 1 : 0) + b.pecas.length;
+  }
+  // Entrada P1 (D12): com o baú não vazio, uma linha de 44 px acima das vagas com o único "Coletar tudo" da tela
+  function afkBauTopoHtml() {
+    var b = state.afk.bau;
+    if (AF.bauVazioE(b)) return '';
+    var n = afkBauLinhasN(b);
+    return '<section class="caixa afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
+      '<span class="afk-bau-topo-txt">' + esc('Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</span>' +
+      '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button></section>';
+  }
   function afkBauHtml() {
     var U = afkUi(), b = state.afk.bau, vazio = AF.bauVazioE(b), c = afkPrevia(), linhas = [];
     var perde = Object.keys(c.perdidos).length > 0 || c.xpDescartado > 0;
@@ -5670,10 +5708,11 @@
     }
     if (c.xpDescartado) avisos += '<p class="aviso aviso--perda afk-perda">' + esc(fmt(c.xpDescartado) + ' de XP eram de um cavalo que saiu do estábulo: esse XP se perde ao coletar.') + '</p>';
     if (Object.keys(c.xpRetido).length) avisos += '<p class="nota">' + esc('O XP de ' + mountByUid(state.activeId).name + ' fica no baú enquanto a sala estiver aberta. ' + GIN_CORRA_TXT) + '</p>';
+    // o "Coletar tudo" fica na linha do topo (afkBauTopoHtml); aqui só a confirmação da perda, perto do aviso dela
     var botoes = U.confirmaPerda && perde
       ? '<div class="acoes acoes--linha"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '<div class="acoes"><button type="button" class="btn btn--ouro" data-acao="afk-coletar"' + indisponivel(vazio ? 'O baú está vazio.' : '') + '>Coletar tudo</button></div>';
+      : '';
     return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
       (U.coleta ? afkColetaHtml(U.coleta) : '') +
       (vazio ? '<p class="nota afk-bau-vazio">O baú está vazio. Tudo o que as vagas rendem cai aqui.</p>' : '<ul class="afk-bau-lista">' + linhas.join('') + '</ul>') +
@@ -5719,8 +5758,8 @@
         '<div class="afk-vaga-info"><b class="cavalo-nome">' + esc(m.name) + '</b>' +
           '<span class="linha-meta"><span>Nível ' + esc(m.level) + '</span>' + elementHtml(m.element) + '</span>' +
           '<span class="afk-fase">' + esc('Contra ' + afkFaseTxt(f)) + '</span>' +
-          '<span class="afk-chance">' + esc(afkChanceTxt(v)) + '</span>' +
           (AF.sorteRaro(m) > 0 ? '<span class="nota afk-sorte">' + esc('Sorte: +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro') + '</span>' : '') + '</div></div>' +
+      afkMedicaoHtml(v) +
       estado +
       (ult ? '<p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc('Última corrida. ' + afkUltimaTxt(ult)) + '</p>' : '') +
       '<p class="nota afk-vitorias">' + esc('Vitórias nesta dificuldade: ' + fmt(vit) + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
@@ -5742,18 +5781,22 @@
     if (R.ouro) partes.push('+' + fmt(R.ouro) + ' de Ouro');
     var ganho = afkGanhoTxt(R);
     if (ganho) partes.push(ganho);
+    // Entrada P1 (D11): as vagas que não renderam por falta da medida, com o nome do cavalo
+    var nomes = R.semNomes && R.semNomes.length ? R.semNomes : null;
+    var semTxt = !R.semMedida ? '' : (nomes ? (nomes.length === 1 ? 'A vaga de ' + nomes[0] + ' não rendeu' : 'As vagas de ' + ginJunta(nomes) + ' não renderam')
+        : (R.semMedida === 1 ? 'Uma vaga não rendeu' : R.semMedida + ' vagas não renderam')) +
+      ': o jogo fechou antes de terminar de medir a chance de vitória. A medição termina agora, em alguns segundos, com o jogo aberto.';
     var txt = R.corridas
       ? 'Em ' + afkTempoTxt(R.minutos) + ', ' + (R.vagas === 1 ? '1 vaga correu ' : R.vagas + ' vagas correram ') + fmt(R.corridas) + (R.corridas === 1 ? ' corrida' : ' corridas') +
         ' e venceu ' + fmt(R.vitorias) + '.'
-      : 'O treino ficou parado por ' + afkTempoTxt(R.minutos) + '.';
+      : semTxt || 'O treino ficou parado por ' + afkTempoTxt(R.minutos) + '.';
     return '<section class="caixa afk-resumo" aria-labelledby="t-afk-fora"><h2 class="titulo" id="t-afk-fora">Enquanto você estava fora</h2>' +
       '<p class="afk-resumo-txt">' + esc(txt) + '</p>' +
       (partes.length ? '<p class="afk-resumo-ganho">' + esc('No baú: ' + partes.join('; ') + '.') + '</p>' : '') +
       (R.corridas ? '<p class="nota afk-ritmo">' + esc('Fora da tela, o treino corre em ' + Math.round(GD.AFK.ritmoOffline * 100) +
         '% do ritmo; com a tela do treino aberta, as corridas são de verdade e rendem tudo.') + '</p>' : '') +
       (R.noLimite ? '<p class="nota">' + esc('O treino parado conta até ' + afkTempoTxt(afkLimite()) + '.') + '</p>' : '') +
-      (R.semMedida ? '<p class="nota">' + esc((R.semMedida === 1 ? 'Uma vaga ainda não tinha' : R.semMedida + ' vagas ainda não tinham') +
-        ' a chance medida e não rendeu fora da tela: a medição termina em poucos segundos com o jogo aberto.') + '</p>' : '') +
+      (R.semMedida && R.corridas ? '<p class="afk-resumo-txt afk-resumo-sem">' + esc(semTxt) + '</p>' : '') +
       '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-resumo-ok">Entendi</button></div></section>';
   }
   function renderAfk() {
@@ -5766,7 +5809,7 @@
       (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
       '<p class="nota">' + esc('Seus cavalos treinam sozinhos contra oponentes que você já venceu. Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' +
         afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p>' +
-      (U.resumo ? afkResumoHtml(U.resumo) : '') +
+      (U.resumo ? afkResumoHtml(U.resumo) : '') + afkBauTopoHtml() +
       '<section class="caixa" aria-labelledby="t-afk-vagas"><h2 class="titulo" id="t-afk-vagas">Vagas <span class="nota">' + esc(ocupadas + ' de ' + state.afk.vagas.length + ' em treino') + '</span></h2>' +
         '<ul class="afk-vagas">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul></section>' +
       afkBauHtml() +
