@@ -844,8 +844,11 @@ try {
   }
 
   // ---------------- o engasgo do toque em "Largar!" (V1): bloco à parte, na fase em série do ui-test-paralelo ----------------
-  // CPU 4× mais lenta, sala aquecida: a MAIOR TAREFA da thread principal da página entre o toque e 1,5 s depois, medida
-  // em TEMPO DE CPU (o `tdur` do trace do Chromium), mediana de 3 largadas, cada uma numa página nova.
+  // Sem freio de CPU, sala aquecida: a MAIOR TAREFA da thread principal da página entre o toque e 1,5 s depois, medida
+  // em TEMPO DE CPU (o `tdur` do trace do Chromium), mediana de 3 largadas, cada uma numa página nova. Até 2026-12-21 a
+  // CPU ficava 4× mais lenta; no Linux do CI esse freio gira na própria thread e conta como CPU dela (~4× a de verdade;
+  // o porquê no topo de tools/fluidez.mjs), e aqui, no Windows, não conta: a régua abaixo foi medida aqui com freio, que é
+  // a CPU de verdade, e continua valendo sem ele.
   // Por que assim (2026-12-18, ramo chore/testes-rapidos): até aqui era a parte 4 do bloco largada-aquecida, que roda na
   // fila paralela, e media o maior intervalo entre quadros (rAF) em tempo de PAREDE, com teto de 400 ms. Dois defeitos:
   //  - instável: o intervalo de parede soma o freio de 4× e qualquer preempção do sistema. O engasgo de hoje já é ~90 ms
@@ -873,8 +876,6 @@ try {
         await pe.waitForSelector('#t-largada')
         const t0 = Date.now()
         while (Date.now() - t0 < 8000) { const a = await pe.evaluate(() => window.RaceFx._stats.aquecimento || null); if (a && a.pronto) break; await sleep(150) }
-        const cdp = await pe.context().newCDPSession(pe)
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
         await pe.evaluate(() => {
           window.__qMax = 0; let u = null; const fim = performance.now() + 1e9
           window.__qIni = () => { u = performance.now(); window.__qMax = 0; window.__qAte = performance.now() + 1500 }
@@ -897,14 +898,13 @@ try {
         const maior = tarefas.reduce((m, e) => (e.tdur > m.tdur ? e : m))
         cpuMs.push(Math.round(maior.tdur / 1000)); paredeMs.push(Math.round(maior.dur / 1000))
         quadroMs.push(Math.round(await pe.evaluate(() => window.__qMax)))
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
       } catch (e) { problems.push(`${label} ${i + 1}: ${e.message}`) }
       await pe.context().close()
     }
     const mediana = (xs) => { const o = [...xs].sort((a, b) => a - b); return o.length ? o[Math.floor(o.length / 2)] : 0 }
     const med = mediana(cpuMs)
     notes[label] = { tarefaCpuMs: cpuMs, mediana: med, teto: TETO_TAREFA_CPU_MS, tarefaParedeMs: paredeMs, maiorQuadroMs: quadroMs }
-    if (cpuMs.length !== TENTATIVAS || !(med > 0) || med > TETO_TAREFA_CPU_MS) problems.push(`${label}: maior tarefa da página do toque em "Largar!" até 1,5 s depois, mediana de ${TENTATIVAS} largadas ${med} ms de CPU (teto ${TETO_TAREFA_CPU_MS}; cada uma: ${cpuMs.join(', ')} ms; maior quadro: ${quadroMs.join(', ')} ms, CPU 4×)`)
+    if (cpuMs.length !== TENTATIVAS || !(med > 0) || med > TETO_TAREFA_CPU_MS) problems.push(`${label}: maior tarefa da página do toque em "Largar!" até 1,5 s depois, mediana de ${TENTATIVAS} largadas ${med} ms de CPU (teto ${TETO_TAREFA_CPU_MS}; cada uma: ${cpuMs.join(', ')} ms; maior quadro: ${quadroMs.join(', ')} ms, sem freio)`)
   }
 
   if (quer('preparacao')) {
@@ -2120,8 +2120,14 @@ try {
     const pg3 = await afkAbrePerfil(label + '-abrir', `g.afk.vagas[0] = { uid: 'm1', faseId: 'grama:0:normal', inicioMin: Date.now() / 60000 - 3 * 24 * 60, contador: 7, medida: null, ultima: { p: 0.9, duracaoS: 80 } };`)
     try {
       await pg3.waitForSelector('#t-afk-fora', { timeout: 5000 }).catch(() => problems.push(`${label}-abrir: o jogo não abriu no resumo do treino`))
+      // o 1º tique do laço do treino (1 s depois de a tela abrir) larga a corrida ao vivo da vaga, e a largada já conta no
+      // contador (+1). A leitura espera essa largada: antes (até 2026-12-21) lia logo e contava com ela ainda não ter
+      // acontecido, e no CI, mais lento, a leitura chegou depois do tique (contador 260 em vez de 259)
+      await pg3.waitForFunction(() => !!(window.__galope.ui.afk && window.__galope.ui.afk.vivo[0]), null, { timeout: 5000 }).catch(() => problems.push(`${label}-abrir: a vaga não largou a corrida ao vivo depois do resumo`))
       const b1 = await afkEst(pg3), r3 = (await afkTxt(pg3, '.afk-resumo'))[0] || ''
-      if (b1.tela !== 'afk' || b1.afk.vagas[0].contador !== 7 + Math.floor(G.AFK.offlineMin * 60 / 80 * G.AFK.ritmoOffline + 1e-9)) problems.push(`${label}-abrir: 3 dias fora ${JSON.stringify({ tela: b1.tela, c: b1.afk.vagas[0].contador })} (esperado só o limite de 8 h)`)
+      const viv1 = await pg3.evaluate(() => { const v = window.__galope.ui.afk.vivo[0]; return v ? v.n : null })
+      const fora1 = 7 + Math.floor(G.AFK.offlineMin * 60 / 80 * G.AFK.ritmoOffline + 1e-9)
+      if (b1.tela !== 'afk' || b1.afk.vagas[0].contador !== fora1 + 1 || viv1 !== fora1 + 1) problems.push(`${label}-abrir: 3 dias fora ${JSON.stringify({ tela: b1.tela, c: b1.afk.vagas[0].contador, aoVivo: viv1 })} (esperado só o limite de 8 h, ${fora1}, e a corrida ao vivo que largou depois, a ${fora1 + 1}ª)`)
       if (!/Em 8 h, 1 vaga correu 252 corridas/.test(r3) || !/conta até 8 h/.test(r3)) problems.push(`${label}-abrir: resumo "${r3}"`)
       await pg3.goBack(); await pg3.waitForSelector('#t-expedicao', { timeout: 3000 }).catch(() => problems.push(`${label}-abrir: o voltar do aparelho não levou à Expedição`))
     } catch (e) {
@@ -19469,7 +19475,7 @@ try {
   }
 
   // ---------------- fluidez: o tempo das trocas de tela (tools/fluidez.mjs) ----------------
-  // Mede as trocas das abas, da Expedição, do ginásio e das subtelas com a CPU 4× mais lenta (mediana de 3 rodadas) contra
+  // Mede as trocas das abas, da Expedição, do ginásio e das subtelas sem freio de CPU (mediana de 3 rodadas) contra
   // um teto por troca, em TEMPO DE CPU da thread principal da página (o `tdur` das tarefas no trace, como o bloco
   // largada-engasgo): numa troca, a soma do toque ao 2º quadro; numa viagem, a maior tarefa até a animação acabar.
   // Por que em CPU (2026-12-20, ramo fix/ci-fluidez): até aqui o teto era em tempo de parede (performance.now(), do toque
@@ -19484,6 +19490,10 @@ try {
   // 2026-11-25 a aba Expedição levava 555 ms de parede na 1ª vez (~140 de CPU) e o Haras 286 (~70): o teto ainda pega a
   // volta deles. O tempo de parede (quadro) segue nas notas, só como informação.
   // Para provar que o teto pega: UI_FLUIDEZ_INIT com um script que gasta CPU num toque (ver docs/comandos.md).
+  // Sem freio desde 2026-12-21 (ramo fix/ci-rancho; o porquê no topo de tools/fluidez.mjs): no Linux do CI o freio de 4×
+  // gira na própria thread e conta como CPU dela (CI #42: a troca do Rancho deu 119 ms de "CPU" e 108 de parede; aqui, com
+  // o mesmo freio, 26 de CPU e 117 de parede). Os tetos abaixo foram medidos no Windows com freio, que não soma CPU: sem
+  // freio a CPU é a mesma, e eles continuam valendo. O bloco confere que a medida foi sem freio.
   // Confere também o que a melhoria adiou ou guardou: o aquecimento das telas acaba sozinho no Estábulo; os retratos de fora
   // da primeira dobra acabam desenhados; o mapa-múndi e a cena da aba já saem pintados no 1º quadro da Expedição (o quadro
   // guardado do instante 0); o cache dos moldes fica entre os menus e é limpo ao entrar na corrida.
@@ -19496,13 +19506,18 @@ try {
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
       haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
     try {
-      const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined)
-      notes.fluidez = { carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }
+      const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined, 1)
+      notes.fluidez = { freio: m.freio, carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }
+      if (m.freio !== 1) problems.push(`${label}: a CPU foi medida com freio ${m.freio} (no Linux o freio conta como CPU; o teto é sem freio)`)
+      let acima = false
       for (const [nome, v] of Object.entries(m.trocas)) {
         const teto = TETO_FLUIDEZ_CPU[nome] * REGUA_FATOR
         if (!(teto > 0)) problems.push(`${label}: a troca "${nome}" não tem teto (TETO_FLUIDEZ_CPU)`)
-        else if (!(v.cpu > 0) || v.cpu > teto) problems.push(`${label}: a troca "${nome}" levou ${v.cpu} ms de CPU (teto ${teto} ms; mediana de 3, CPU 4× mais lenta; cada rodada: ${m.rodadas.map((r) => r.trocas[nome].cpu).join(', ')} ms; parede ${v.quadro} ms)`)
+        else if (!(v.cpu > 0) || v.cpu > teto) { acima = true; problems.push(`${label}: a troca "${nome}" levou ${v.cpu} ms de CPU (teto ${teto} ms; mediana de 3, sem freio; cada rodada: ${m.rodadas.map((r) => r.trocas[nome].cpu).join(', ')} ms; parede ${v.quadro} ms)`) }
       }
+      // com uma troca acima do teto, todas vão no texto do problema (CPU/parede, em ms): a anotação do CI, a única parte
+      // do run que abre sem login, passa a trazer a tabela inteira para comparar uma troca com as outras
+      if (acima) problems.push(`${label}: todas as trocas (CPU/parede, ms): ${Object.entries(m.trocas).map(([k, v]) => `${k} ${v.cpu}/${v.quadro}`).join(', ')}`)
       if (m.aquecido === null) problems.push(`${label}: o build não tem o aquecimento das telas (window.__galope.aquecido)`)
       const pg = await newPage(browser, { width: 360, height: 780 }, label, { pagina: 'jogo-dev.html', deviceScaleFactor: 3, vivo: true })
       try {
