@@ -7654,10 +7654,12 @@
     if (e.tipo === 'conta') return quem + ' está aberta e larga sozinha em ' + salaSegTxt(e.seg) + custo + '. Voltar à sala.';
     return quem + ' está aberta' + custo + '. Voltar à sala.';
   }
-  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 de Ouro ▶"); leva à aba Correr
+  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 ▶"); leva à aba Correr. A 2ª linha é a curta da
+  // lacuna G2 do plano ("−50 de Ouro ▶" passava o limite de palavras do Estábulo e do Rancho e cortava a 320 px); o nome
+  // acessível diz o valor inteiro
   function salaChipHtml(e) {
     var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : e.tipo === 'largou' ? 'Sala largou' : 'Sala aberta';
-    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee) + ' de Ouro') + ' <span class="chip-sala-seta">▶</span>';
+    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee)) + ' <span class="chip-sala-seta">▶</span>';
     return '<button type="button" class="btn btn--pequeno chip-sala" data-acao="sala-chip" data-id="correr" data-sala="' + e.tipo + '" aria-label="' + esc(salaChipNome(e)) + '">' +
       '<span class="chip-sala-l">' + l1 + '</span><span class="chip-sala-l">' + l2 + '</span></button>';
   }

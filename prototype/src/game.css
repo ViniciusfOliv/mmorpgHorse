@@ -1608,6 +1608,11 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 /* com o chip, o cabeçalho aperta os vãos (o chip tem duas linhas de texto; o logo encolhia sem perder nada) */
 .app-topo--sala, .app-topo--sala .topo-saldos { gap: 6px; }
 .app-topo--sala .saldo { padding-left: 8px; padding-right: 8px; }
+/* 320 px com Ouro de 6 dígitos: os vãos e o recheio do saldo apertam mais um pouco para o chip caber inteiro */
+@media (max-width: 340px) {
+  .app-topo--sala, .app-topo--sala .topo-saldos { gap: 4px; }
+  .app-topo--sala .saldo { padding-left: 6px; padding-right: 6px; }
+}
 .app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 /* barra de abas (§4.8): friso --linha e contorno --sombra do painel por fora (só a borda de dentro da tela aparece), sem
    rebites; uma coluna por aba (4 ou 5, com a Loja) */

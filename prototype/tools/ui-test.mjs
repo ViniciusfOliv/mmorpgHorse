@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -1468,7 +1468,7 @@ try {
 
   // ---------------- Entrada P1, Tarefas 9 e 10 (D9, D10): a contagem da sala fora dela ----------------
   // Fora da sala, a aba Correr diz que ela larga sozinha e cobra a entrada (a frase da D9 e "Voltar à sala (larga em N s)");
-  // nas outras telas com cabeçalho, Rancho incluído, um chip no lugar do logo ("Sala: N s" / "−50 de Ouro ▶") leva de
+  // nas outras telas com cabeçalho, Rancho incluído, um chip no lugar do logo ("Sala: N s" / "−50 ▶", a 2ª linha curta da G2) leva de
   // volta. O número desce sem redesenhar a tela; nada conta colocação, prêmio nem rival; o save não muda por isso.
   if (quer('entrada-fora')) {
     const label = 'entrada-fora'
@@ -1543,7 +1543,7 @@ try {
         await sleep(150)
         const c = await chip()
         textos.push(...(c.l || []), c.nome || '')
-        if (!c.tem || c.logo || c.tipo !== 'conta' || !/^Sala: \d+ s$/.test(c.l[0] || '') || c.l[1] !== '−50 de Ouro ▶' || c.acao !== 'sala-chip:correr') { problems.push(`${label}: 3. ${nome}: o chip ${JSON.stringify(c)}`); continue }
+        if (!c.tem || c.logo || c.tipo !== 'conta' || !/^Sala: \d+ s$/.test(c.l[0] || '') || c.l[1] !== '−50 ▶' || c.acao !== 'sala-chip:correr') { problems.push(`${label}: 3. ${nome}: o chip ${JSON.stringify(c)}`); continue }
         if (!/^Sua sala está aberta e larga sozinha em \d+ segundos, com 50 de Ouro de entrada\. Voltar à sala\.$/.test(c.nome || '')) problems.push(`${label}: 3. ${nome}: nome acessível "${c.nome}"`)
         if (Number(c.l[0].replace(/\D+/g, '')) !== Number((/(\d+) segundos/.exec(c.nome || '') || [])[1])) problems.push(`${label}: 3. ${nome}: o número do chip e o do nome acessível diferentes (${c.l[0]} / ${c.nome})`)
         if (!c.toque || c.caixa.h > 44) problems.push(`${label}: 3. ${nome}: a área de toque do chip ${JSON.stringify(c.caixa)} (toque ${c.toque})`)
@@ -1565,8 +1565,7 @@ try {
       }
       await pg.setViewportSize({ width: 360, height: 780 })
       await pg.evaluate((g) => { window.__galope.state.gold = g }, ouro0)
-      // nas densidades dos celulares (a grade de pixels cresce): 360 @2 e @3 e 320 @2 com Ouro de 6 dígitos, nada cortado.
-      // 320 @3 com 6 dígitos (e as Pedras no cabeçalho) não cabe: a 2ª linha perde ~36 px (nota; dúvida para a parada)
+      // nas densidades dos celulares (a grade de pixels cresce): 360 @2 e @3 e 320 @2 e @3 com Ouro de 6 dígitos, nada cortado
       for (const [w, d, ouro] of [[360, 2, 500], [360, 3, 500], [320, 2, 123456], [320, 3, 123456]]) {
         const t = `${label} ${w}@${d}`
         const p2 = await newPage(browser, { width: w, height: 780 }, t, { deviceScaleFactor: d })
@@ -1581,7 +1580,7 @@ try {
           })
           notes[t] = m
           const ruim = m.corta.some((x) => x > 1) || m.saldoL < m.chipR - 0.5 || m.perfilR > m.vw + 0.5
-          if (ruim && !(w === 320 && d === 3)) problems.push(`${t}: o chip cortado ou empurrando o saldo ${JSON.stringify(m)}`)
+          if (ruim) problems.push(`${t}: o chip cortado ou empurrando o saldo ${JSON.stringify(m)}`)
           await p2.evaluate(() => window.__galope.relogio(false))
         } catch (e) {
           problems.push(t + ': ' + e.message)
@@ -1612,7 +1611,7 @@ try {
       await vaiAba('rancho'); await vaiAba('estabulo')
       let c = await chip()
       textos.push(...(c.l || []), c.nome || '')
-      if (!c.tem || c.tipo !== 'aberta' || c.l[0] !== 'Sala aberta' || c.l[1] !== '−50 de Ouro ▶' || c.nome !== 'Sua sala está aberta, com 50 de Ouro de entrada. Voltar à sala.') problems.push(`${label}: 6. relógio parado, o chip ${JSON.stringify(c)}`)
+      if (!c.tem || c.tipo !== 'aberta' || c.l[0] !== 'Sala aberta' || c.l[1] !== '−50 ▶' || c.nome !== 'Sua sala está aberta, com 50 de Ouro de entrada. Voltar à sala.') problems.push(`${label}: 6. relógio parado, o chip ${JSON.stringify(c)}`)
       // relógio de novo ligado: o chip volta a contar no lugar, sem redesenhar a tela
       await pg.evaluate(() => { document.querySelector('#tela .app-conteudo').setAttribute('data-marca', '1'); window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
       await sleep(400)
@@ -1635,17 +1634,15 @@ try {
       const cc = await contrasteMin(pg, '.app-topo .chip-sala')
       notes['entrada-fora-contraste-chip'] = cc
       if (!cc.n || !contrasteOk(cc)) problems.push(`${label}: 13. contraste do chip ${JSON.stringify(cc)}`)
-      // 12. M17: com o chip, o Estábulo continua com <= 30 palavras à vista e o Rancho com <= 20. As duas linhas da D9
-      //     ("Sala: N s" / "−50 de Ouro ▶") somam 4 palavras ao cabeçalho, onde o logo não somava nenhuma, e as duas telas
-      //     já estavam no limite: a meta não cabe com o texto da D9 (dúvida para a parada). Aqui vale que nada além do chip
-      //     cresceu: o resto da tela continua dentro do limite (as palavras do chip vão para as notas)
+      // 12. M17: com o chip, o Estábulo continua com <= 30 palavras à vista e o Rancho com <= 20. Com a 2ª linha da D9
+      //     inteira ("−50 de Ouro ▶") as duas telas passavam (32 e 22): a 2ª linha é a curta da lacuna G2 ("−50 ▶")
       await pg.evaluate(() => window.scrollTo(0, 0))
       const pe = await palavrasNaTela(pg), chipPal = await pg.evaluate(() => document.querySelector('.app-topo .chip-sala').textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x)).length)
       await vaiAba('rancho'); await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0); await sleep(300)
       const pr = await palavrasNaTela(pg)
       notes['entrada-fora-M17'] = { estabulo: pe.visivel, rancho: pr.visivel, doChip: chipPal, estabuloSemChip: pe.visivel - chipPal, ranchoSemChip: pr.visivel - chipPal }
-      if (!(pe.visivel - chipPal <= 30)) problems.push(`${label}: 12. M17 Estábulo: ${pe.visivel - chipPal} palavras à vista fora do chip: ${pe.lista.join(' | ')}`)
-      if (!(pr.visivel - chipPal <= 20)) problems.push(`${label}: 12. M17 Rancho: ${pr.visivel - chipPal} palavras à vista fora do chip: ${pr.lista.join(' | ')}`)
+      if (!(pe.visivel <= 30)) problems.push(`${label}: 12. M17 Estábulo com o chip: ${pe.visivel} palavras à vista: ${pe.lista.join(' | ')}`)
+      if (!(pr.visivel <= 20)) problems.push(`${label}: 12. M17 Rancho com o chip: ${pr.visivel} palavras à vista: ${pr.lista.join(' | ')}`)
       // 11. 1280 × 800: o chip cabe no cabeçalho do PC; a aba Correr mostra a frase e o botão
       await pg.setViewportSize({ width: 1280, height: 800 })
       await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
@@ -3037,6 +3034,192 @@ try {
     cav.pve = GR.resolvePve(m, Object.fromEntries(s.items.map((it) => [it.uid, it])))
     return AFK.medida(AFK.medirPasso(null, cav, faseId, G.AFK.amostra)).p
   }
+  // ---------------- Entrada P1, Tarefa 11: as metas medidas (M1 a M13 e M17; M14 a M16 são da fluidez) ----------------
+  // A régua é a do medidor (medirNaPagina, a mesma função que mediu "antes" e "hoje" em medir-entrada.mjs): celular
+  // 360 × 780 @3, save vazio, salvo onde diz outra coisa. Uma linha por meta, com o número medido na mensagem; os números
+  // vão para as notas (entrada-metas). O que a meta não cobre por decisão já anotada fica nas notas como "dúvida".
+  if (quer('entrada-metas')) {
+    const label = 'entrada-metas', M = {}
+    notes[label] = M
+    const CEL = { deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+    const meta = (id, ok, medido, alvo) => { M[id] = { ok, medido, alvo }; if (!ok) problems.push(`${label}: ${id} medido ${JSON.stringify(medido)} (alvo ${alvo})`) }
+    const mede = async (pg, espera = 350) => { await pg.evaluate(() => { (document.scrollingElement || document.documentElement).scrollTop = 0 }); await sleep(espera); return pg.evaluate(medirNaPagina) }
+    // o botão (seletor) inteiro acima da barra de abas (celular) ou da dobra (PC), sem rolar
+    const aVista = (pg, sel) => pg.evaluate((s) => {
+      const b = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length), ab = document.querySelector('.app-abas')
+      if (!b) return { tem: false }
+      const r = b.getBoundingClientRect(), lim = ab && innerWidth < 900 ? ab.getBoundingClientRect().top : innerHeight
+      return { tem: true, top: Math.round(r.top), bottom: Math.round(r.bottom), limite: Math.round(lim), ok: r.top >= 0 && r.bottom <= lim + 0.5 }
+    }, sel)
+    const falhasAA = (m) => Math.max(0, m.abaixo - m.abaixoGrande - m.abaixoDesligado)
+    const contraste = {}   // tela -> textos abaixo do AA (fora controles desligados e texto grande >= 3:1)
+    const somaAA = (nome, m) => { contraste[nome] = falhasAA(m) ? { n: falhasAA(m), pares: m.pares } : 0 }
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, CEL)
+    try {
+      // ---- a jornada do novato até a 1ª largada (M1 a M7) ----
+      await pg.waitForSelector('.inicial')
+      const mI = await mede(pg)
+      somaAA('inicial', mI)
+      meta('M2', mI.palavras <= 75 && mI.info <= 3, { palavras: mI.palavras, info: mI.info }, '<= 75 / <= 3')
+      const m3a = await aVista(pg, '.ini-barra [data-acao="escolher"]')
+      const m4 = await pg.evaluate(() => { const b = document.querySelector('.ini-barra').getBoundingClientRect().top; return { cartas: [...document.querySelectorAll('.inicial')].map((c) => Math.round(c.getBoundingClientRect().bottom)), barra: Math.round(b) } })
+      meta('M4', m4.cartas.length === 3 && m4.cartas.every((y) => y <= m4.barra), m4, 'os três acima da barra presa, sem rolar')
+      await pg.locator('[data-acao="inicial-detalhes"][data-id="brasa"]').click(); await pg.waitForSelector('.ini-detalhes')
+      somaAA('inicial-detalhes', await pg.evaluate(medirNaPagina))
+      await pg.locator('.ini-detalhes [data-acao="inicial-fechar"]').click()
+      await escolheInicial(pg, 'Brasa')
+      await pg.waitForSelector('#t-rancho'); await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+      const mR = await mede(pg, 600)
+      somaAA('rancho', mR)
+      await pg.locator('.app-abas [data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      const mC = await mede(pg)
+      somaAA('correr', mC)
+      meta('M5', mC.palavras <= 50, mC.palavras, '<= 50')
+      meta('M6', (await aVista(pg, '#tela [data-acao="procurar"]')).ok, await aVista(pg, '#tela [data-acao="procurar"]'), '"Procurar corrida" acima da barra')
+      await pg.locator('#tela [data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada')
+      const mS = await mede(pg, 200)
+      somaAA('sala', mS)
+      const nSala = await pg.evaluate(() => window.__galope.ui.lobby.racers.length)
+      meta('M7', mS.palavras1 <= 65 && mS.palavras <= 105, { primeiraTela: mS.palavras1, pagina: mS.palavras, corredores: nSala }, '<= 65 / <= 105 (sala de estreia)')
+      const m1 = { inicial: mI.palavras, rancho: mR.palavras, correr: mC.palavras, sala: mS.palavras }
+      m1.total = m1.inicial + m1.rancho + m1.correr + m1.sala
+      meta('M1', m1.total <= 230, m1, '<= 230')
+      // ---- fora da sala (M8, M9, M17 e o contraste do chip e da frase) ----
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+      meta('M8', (await aVista(pg, '#tela .sala-fora [data-acao="procurar"]')).ok, await aVista(pg, '#tela .sala-fora [data-acao="procurar"]'), '"Voltar à sala" acima da barra')
+      somaAA('correr-sala-aberta', await mede(pg))
+      await pg.locator('.app-abas [data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo'); await sleep(600)
+      somaAA('estabulo-chip', await mede(pg))
+      // M17: com o chip na tela (a 2ª linha curta da lacuna G2)
+      const chipPal = await pg.evaluate(() => document.querySelector('.app-topo .chip-sala').textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x)).length)
+      const pe = await palavrasNaTela(pg)
+      await pg.locator('.app-abas [data-acao="aba"][data-id="rancho"]').click(); await pg.waitForSelector('#t-rancho'); await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0); await sleep(300)
+      const pr = await palavrasNaTela(pg)
+      meta('M17', pe.visivel <= 30 && pr.visivel <= 20, { estabulo: pe.visivel, rancho: pr.visivel, doChip: chipPal }, 'Estábulo <= 30 e Rancho <= 20, com o chip (2ª linha curta, G2)')
+      await pg.locator('.app-abas [data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo'); await sleep(400)
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
+      await pg.waitForFunction(() => !window.__galope.state.pending, null, { timeout: 6000 })
+      await pg.evaluate(() => window.__galope.relogio(false)); await sleep(300)
+      const m9 = await pg.evaluate(() => { const v = [...document.querySelectorAll('#tela button')].find((b) => b.textContent.trim() === 'Preparar para a corrida'), ab = document.querySelector('.app-abas'); return { bottom: v && Math.round(v.getBoundingClientRect().bottom), abas: Math.round(ab.getBoundingClientRect().top) } })
+      meta('M9', !!m9.bottom && m9.bottom <= m9.abas, m9, '"Preparar para a corrida" acima da barra depois da largada sozinha')
+      somaAA('estabulo-largou', await mede(pg))
+      M['M17-largou'] = (await palavrasNaTela(pg)).visivel   // só informação: o Estábulo com o chip "Sala largou" / "−50 · Ver ▶"
+      // ---- a corrida já paga e o resto da jornada (M12: contraste) ----
+      await pg.locator('.app-topo .chip-sala').click(); await pg.waitForSelector('#btn-pular')
+      for (let i = 0; i < 6 && !(await pg.locator('#t-resultado').count()); i++) { await pg.locator('#btn-pular').click().catch(() => {}); await sleep(700) }
+      await pg.waitForSelector('#t-resultado')
+      somaAA('resultado', await mede(pg))
+      await pg.locator('#tela [data-acao="voltar"]').first().click(); await pg.waitForSelector('#t-correr')
+      somaAA('correr-depois', await mede(pg))
+      const aba = async (id) => { await pg.locator(`.app-abas [data-acao="aba"][data-id="${id}"]`).click(); await sleep(400) }
+      const passo = async (nome, f, espera) => { try { await f(); somaAA(nome, await mede(pg, espera)) } catch (e) { problems.push(`${label}: M12 abrir ${nome}: ${e.message.split('\n')[0]}`) } }
+      await passo('estabulo', async () => { await aba('estabulo'); await pg.waitForSelector('#t-estabulo') }, 800)
+      await passo('expedicao', async () => { await aba('expedicao'); await pg.waitForSelector('#t-expedicao') }, 800)
+      await passo('loja', async () => { await aba('loja'); await pg.waitForSelector('#t-loja') })
+      await passo('perfil', async () => { await pg.locator('.app-topo [data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil') })
+      await passo('haras', async () => { await aba('rancho'); await pg.waitForSelector('#t-rancho'); await pg.locator('#tela [data-acao="rancho-predio"][data-id="haras"]').click(); await pg.waitForSelector('#t-haras') })
+      await passo('diaria', async () => { await aba('rancho'); await pg.waitForSelector('#t-rancho'); await sleep(500); await pg.locator('#tela .rancho-predio[data-id="diaria"]').click(); await pg.waitForSelector('#rancho-diaria') })
+      await passo('afk', async () => {
+        await pg.evaluate(() => { const s = window.__galope.state; if (s.ginasios.grama.etapa < 1) s.ginasios.grama.etapa = 1 })
+        await aba('expedicao'); await pg.waitForSelector('#t-expedicao'); await sleep(500)
+        await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk')
+      })
+      await passo('bestiario', async () => { await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(500) })
+      await passo('ginasio', async () => { await aba('expedicao'); await pg.waitForSelector('#t-expedicao'); await sleep(400); await pg.locator('[data-acao="ginasio-abrir"]').first().click(); await sleep(600) })
+      await passo('ginasio-etapa', async () => { await pg.locator('#tela [data-acao="ginasio-etapa"]:not([aria-disabled="true"])').last().click(); await sleep(500) })
+      await passo('ficha', async () => { await aba('estabulo'); await pg.waitForSelector('#t-estabulo'); await sleep(500); await fichaDe(pg, 'm1'); await pg.waitForSelector('#t-montaria') })
+      for (const [onde, abre] of [['ficha', async () => {}], ['loja', async () => { await aba('loja'); await pg.waitForSelector('#t-loja') }]]) {
+        await abre()
+        const n = await pg.locator('#tela .abas button').count()
+        for (let i = 0; i < n; i++) await passo(`${onde}-${i}`, async () => { await pg.locator('#tela .abas button').nth(i).click(); await sleep(300) })
+      }
+      // M13: a ficha da raia roxa (seda-3) e a ficha pequena (.raia--mini) em todas as sedas, desenhadas com o CSS do jogo.
+      // A vermelha (seda-0) e a rosa (seda-6) não chegam a 4,5:1 com nenhuma cor da paleta (Tarefa 5): ficam nas notas
+      const m13 = {}
+      for (const mini of [false, true]) {
+        for (const sd of ['0', '1', '2', '3', '4', '5', '6', '7', 'voce']) {
+          await pg.evaluate(([s, mn]) => { const x = document.getElementById('m13-raia') || document.querySelector('#tela').appendChild(document.createElement('div')); x.id = 'm13-raia'; x.innerHTML = `<span class="raia seda-${s}${mn ? ' raia--mini' : ''}">4</span>` }, [sd, mini])
+          m13[(mini ? 'mini-' : '') + sd] = (await contrasteMin(pg, '#m13-raia')).min
+        }
+      }
+      await pg.evaluate(() => document.getElementById('m13-raia').remove())
+      const m13ok = m13['3'] >= 4.5 && Object.entries(m13).filter(([k]) => k.startsWith('mini-') && k !== 'mini-0' && k !== 'mini-6').every(([, v]) => v >= 4.5)
+      meta('M13', m13ok, { ...m13, duvida: 'mini-0 (vermelha) e mini-6 (rosa) abaixo de 4,5 com qualquer cor da paleta' }, 'roxa >= 4,5; as pequenas >= 4,5 (fora vermelha e rosa)')
+    } catch (e) {
+      problems.push(label + ': ' + e.message)
+    }
+    await pg.context().close()
+    // M3: o botão de escolher à vista a 360 × 780 (já medido acima), 360 × 640 e 1280 × 800; e o contraste do inicial no PC
+    for (const [w, h, d] of [[360, 640, 3], [1280, 800, 1]]) {
+      const p2 = await newPage(browser, { width: w, height: h }, `${label} ${w}x${h}`, d > 1 ? CEL : {})
+      try {
+        await p2.waitForSelector('.inicial')
+        const sel = w >= 900 ? '.inicial [data-acao="escolher"]' : '.ini-barra [data-acao="escolher"]'
+        M['M3-' + w + 'x' + h] = await aVista(p2, sel)
+        const mm = await mede(p2)
+        somaAA(`inicial-${w}x${h}`, mm)
+        if (w >= 900) {
+          await escolheInicial(p2, 'Brasa')
+          await p2.locator('.app-abas [data-acao="aba"][data-id="correr"]').click(); await p2.waitForSelector('#t-correr')
+          somaAA('correr-1280', await mede(p2))
+          await p2.locator('#tela [data-acao="procurar"]').click(); await p2.waitForSelector('#t-largada')
+          somaAA('sala-1280', await mede(p2, 200))
+          await p2.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await p2.waitForSelector('#t-correr')
+          await p2.locator('.app-abas [data-acao="aba"][data-id="estabulo"]').click(); await p2.waitForSelector('#t-estabulo'); await sleep(500)
+          somaAA('estabulo-chip-1280', await mede(p2))
+        }
+      } catch (e) { problems.push(`${label} ${w}x${h}: ` + e.message) }
+      await p2.context().close()
+    }
+    meta('M3', !!(M['M3-360x640'] && M['M3-360x640'].ok && M['M3-1280x800'] && M['M3-1280x800'].ok), { '360x640': M['M3-360x640'], '1280x800': M['M3-1280x800'] }, 'o botão de escolher à vista nas três (360 × 780 conferido em M4)')
+    // M10: treino com prêmio no baú (perfil DEV, 360 × 780): "Coletar tudo" à vista e a vaga 1 na 1ª tela
+    {
+      const p3 = await afkAbrePerfil(label + '-treino', 'g.afk.bau.ouro = 40')
+      try {
+        await p3.locator('.app-abas [data-acao="aba"][data-id="expedicao"]').click(); await p3.locator('[data-acao="afk-abrir"]').click(); await p3.waitForSelector('#t-afk')
+        const cb = await aVista(p3, '#tela .afk-bau-topo [data-acao="afk-coletar"]')
+        const v1 = await p3.evaluate(() => { const v = document.querySelector('#tela .afk-vaga[data-vaga="0"]'); return v ? Math.round(v.getBoundingClientRect().top) : null })
+        meta('M10', cb.ok && v1 != null && v1 < 780, { coletar: cb, vaga1Topo: v1 }, '"Coletar tudo" acima da barra; a vaga 1 na 1ª tela')
+        somaAA('afk-bau', await mede(p3))
+      } catch (e) { problems.push(`${label} M10: ` + e.message) }
+      await p3.context().close()
+    }
+    // M11: resultado com subida de nível e sem prêmio, no jogo do novato (360 × 780 @3): "Correr de novo" à vista
+    {
+      const p4 = await newPage(browser, { width: 360, height: 780 }, label + '-m11', CEL)
+      try {
+        await escolheInicial(p4, 'Brasa'); await vaiEstabulo(p4)
+        let viu = null
+        for (let k = 0; k < 8 && !viu; k++) {
+          if (await p4.locator('#t-resultado').count()) { await p4.locator('[data-acao="voltar"]').click(); await p4.waitForSelector('#t-correr') }
+          await p4.evaluate(() => { const s = window.__galope.state, m = s.mounts.find((x) => x.uid === s.activeId); m.level = 1; m.skills = []; m.xp = window.GameData.ECONOMY.xpToLevel(m.level) - 1; s.gold = 500 })
+          await abrirSala(p4)
+          await p4.getByRole('button', { name: /^Largar/ }).click(); await p4.waitForSelector('#pista')
+          await p4.getByRole('button', { name: /Pular|Ver resultado/ }).click(); await p4.waitForSelector('#t-resultado'); await sleep(300)
+          const r = await p4.evaluate(() => ({ premio: window.__galope.ui.result.prize > 0, skill: window.__galope.ui.result.learned && window.__galope.ui.result.learned.length > 0 }))
+          if (r.premio || r.skill) continue
+          viu = await aVista(p4, '#tela .acoes [data-acao="denovo"]')
+          somaAA('resultado-nivel', await mede(p4))
+        }
+        meta('M11', !!(viu && viu.ok), viu || 'sem um resultado sem prêmio em 8 corridas', '"Correr de novo" acima da barra')
+      } catch (e) { problems.push(`${label} M11: ` + e.message) }
+      await p4.context().close()
+    }
+    // M12: nenhum texto abaixo do AA na jornada (fora controles desligados). O número das sedas vermelha (#e83b3b) e rosa
+    // (#f04f78) fica de fora e vai à parada como dúvida: a 16 px (ficha) e 13,3 px (mini) não é texto grande e nem o branco
+    // (4,10 / 3,45) nem a tinta (3,69 / 4,40) chegam a 4,5 sobre elas; só mudando a cor da seda (decisão de arte). O plano
+    // contava com 24 px (3:1). Qualquer outro par abaixo do AA falha
+    const SEDA_DUVIDA = /sobre #(e83b3b|f04f78)$/
+    const sedas = {}, ruins = []
+    for (const [nome, v] of Object.entries(contraste)) {
+      if (!v) continue
+      const resto = Object.entries(v.pares).filter(([k, x]) => !(SEDA_DUVIDA.test(k) && (x.cls || []).every((c) => /raia/.test(c))))
+      for (const [k, x] of Object.entries(v.pares)) if (!resto.some(([k2]) => k2 === k)) (sedas[k] = sedas[k] || { razao: x.razao, telas: [] }).telas.push(nome)
+      if (resto.length) ruins.push([nome, Object.fromEntries(resto)])
+    }
+    meta('M12', ruins.length === 0, { telas: Object.keys(contraste).length, abaixo: Object.fromEntries(ruins), sedasDuvida: sedas }, '0 textos abaixo do AA (fora o número das sedas vermelha e rosa, dúvida)')
+  }
+
   if (quer('equipamento')) {
     const label = 'equipamento'
     // Brasa no nível 40 contra o Cabo Tocha (Normal): sem peças ~40% de vitória, com 5 Raras +5 do Sol ~66% (2026-11-26, D4:

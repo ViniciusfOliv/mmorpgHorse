@@ -1658,6 +1658,11 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 /* com o chip, o cabeçalho aperta os vãos (o chip tem duas linhas de texto; o logo encolhia sem perder nada) */
 .app-topo--sala, .app-topo--sala .topo-saldos { gap: 6px; }
 .app-topo--sala .saldo { padding-left: 8px; padding-right: 8px; }
+/* 320 px com Ouro de 6 dígitos: os vãos e o recheio do saldo apertam mais um pouco para o chip caber inteiro */
+@media (max-width: 340px) {
+  .app-topo--sala, .app-topo--sala .topo-saldos { gap: 4px; }
+  .app-topo--sala .saldo { padding-left: 6px; padding-right: 6px; }
+}
 .app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 /* barra de abas (§4.8): friso --linha e contorno --sombra do painel por fora (só a borda de dentro da tela aparece), sem
    rebites; uma coluna por aba (4 ou 5, com a Loja) */
@@ -31035,10 +31040,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (e.tipo === 'conta') return quem + ' está aberta e larga sozinha em ' + salaSegTxt(e.seg) + custo + '. Voltar à sala.';
     return quem + ' está aberta' + custo + '. Voltar à sala.';
   }
-  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 de Ouro ▶"); leva à aba Correr
+  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 ▶"); leva à aba Correr. A 2ª linha é a curta da
+  // lacuna G2 do plano ("−50 de Ouro ▶" passava o limite de palavras do Estábulo e do Rancho e cortava a 320 px); o nome
+  // acessível diz o valor inteiro
   function salaChipHtml(e) {
     var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : e.tipo === 'largou' ? 'Sala largou' : 'Sala aberta';
-    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee) + ' de Ouro') + ' <span class="chip-sala-seta">▶</span>';
+    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee)) + ' <span class="chip-sala-seta">▶</span>';
     return '<button type="button" class="btn btn--pequeno chip-sala" data-acao="sala-chip" data-id="correr" data-sala="' + e.tipo + '" aria-label="' + esc(salaChipNome(e)) + '">' +
       '<span class="chip-sala-l">' + l1 + '</span><span class="chip-sala-l">' + l2 + '</span></button>';
   }
