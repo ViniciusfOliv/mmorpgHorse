@@ -509,7 +509,7 @@ const contrasteMin = (pg, sel) => pg.evaluate((s) => {
   const cor = (x) => { const m = /rgba?\(([^)]+)\)/.exec(x); if (!m) return [0, 0, 0, 0]; const p = m[1].split(/[ ,/]+/).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1] }
   const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1)
   const fundo = (el) => { const pilha = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = cor(getComputedStyle(e).backgroundColor); if (c[3] > 0) { pilha.push(c); if (c[3] === 1) break } } let b = [255, 255, 255, 1]; for (let i = pilha.length - 1; i >= 0; i--) b = sobre(pilha[i], b); return b }
-  const out = { min: Infinity, pior: null, n: 0, grande: false }
+  const out = { min: Infinity, pior: null, n: 0, grande: false, falhas: [] }
   for (const raiz of document.querySelectorAll(s)) {
     const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT)
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -521,6 +521,8 @@ const contrasteMin = (pg, sel) => pg.evaluate((s) => {
       const px = parseFloat(cs.fontSize), grande = px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700)
       out.n++
       if ((grande ? r * 1.5 : r) < (out.grande ? out.min * 1.5 : out.min)) { out.min = Math.round(r * 100) / 100; out.pior = t.slice(0, 40); out.grande = grande }
+      // abaixo do AA, fora de controle desligado (a WCAG não pede contraste dele)
+      if (r < (grande ? 3 : 4.5) && !el.closest('[disabled], [aria-disabled="true"]') && out.falhas.length < 12) out.falhas.push(t.slice(0, 30) + ' (' + (Math.round(r * 100) / 100) + ', ' + String(el.className || el.tagName).split(' ')[0] + ')')
     }
   }
   return out
@@ -12957,6 +12959,43 @@ try {
         problems.push('acabamento-forcado-folha: ' + e.message)
       } finally {
         await fl.context().close()
+      }
+    }
+    // Entrada P1, Tarefa 5 (D14): nas telas da jornada do novato (as do medir-entrada.mjs), todo texto dentro da aba ativa, da
+    // opção marcada, da sua linha, do dia atual, da liga, do nome do elemento, das notas e da ficha da raia tem >= 4,5:1 contra o
+    // fundo sólido mais próximo (>= 3:1 no texto grande), fora os controles desligados
+    {
+      // as sedas vermelha (seda-0) e rosa (seda-6) ficam de fora: nenhuma cor da paleta chega a 4,5:1 sobre elas (branco
+      // 4,1 na vermelha, tinta 4,4 na rosa) sem mudar o fundo, e a Tarefa 5 só muda a cor do texto (dúvida da parada)
+      const SEL = '.app-aba--ativa, [aria-pressed="true"], .voce, [aria-current], .liga, .el, .nota, .raia:not(.seda-0):not(.seda-6)'
+      for (const [perfil, vp] of [['360', { width: 360, height: 780 }], ['1280', { width: 1280, height: 800 }]]) {
+        const pg = await newPage(browser, vp, 'acabamento-contraste-' + perfil)
+        const falhas = {}
+        const mede = async (tela) => { const c = await contrasteMin(pg, '#tela :is(' + SEL + '), .app-abas :is(' + SEL + ')'); if (c.falhas.length) falhas[tela] = c.falhas }
+        try {
+          await mede('inicial')
+          await pg.getByRole('button', { name: 'Escolher Brasa' }).click(); await pg.waitForSelector('#t-rancho'); await mede('rancho')
+          await vaiEstabulo(pg); await mede('estabulo')
+          await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr'); await mede('correr')
+          await pg.locator('[data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada'); await mede('sala')
+          await pg.getByRole('button', { name: /^Largar/ }).click(); await pg.waitForSelector('#pista')
+          await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click(); await pg.waitForSelector('#t-resultado'); await mede('resultado')
+          await pg.locator('[data-acao="resultado-aba"][data-id="momentos"]').click(); await mede('resultado-momentos')
+          await pg.locator('[data-acao="voltar"]').click(); await pg.waitForSelector('#t-correr')
+          await pg.evaluate(() => { window.__galope.state.ginasios.grama.etapa = 1 })
+          await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao'); await mede('expedicao')
+          await pg.locator('[data-acao="ginasio-abrir"]').first().click(); await pg.waitForSelector('#t-ginasio'); await mede('ginasio')
+          await pg.locator('#tela [data-acao="ginasio-etapa"]:not([aria-disabled="true"])').last().click(); await sleep(300); await mede('ginasio-etapa')
+          await abreHaras(pg); await mede('haras')
+          await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
+          await fichaDe(pg, 'm1'); await pg.waitForSelector('#t-montaria'); await mede('ficha')
+          await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
+          await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk')
+          await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(300); await mede('bestiario')
+        } catch (e) { problems.push(`acabamento-contraste-${perfil}: ` + e.message.split('\n')[0]) }
+        notes['acabamento-contraste-' + perfil] = falhas
+        for (const [tela, f] of Object.entries(falhas)) problems.push(`acabamento (contraste, ${perfil}, ${tela}): abaixo do AA: ${f.join(' | ')}`)
+        await pg.context().close()
       }
     }
   }

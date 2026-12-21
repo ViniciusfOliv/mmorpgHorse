@@ -624,7 +624,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 
 .liga { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .liga::before { content: ""; width: 10px; height: 10px; background: currentColor; box-shadow: 0 0 0 2px var(--sombra); }
-.liga--bronze { color: var(--l-bronze); }
+.liga--bronze { color: var(--bronze); }   /* D14: --l-bronze dava 3,1:1 em texto; o escudo não muda */
 .liga--prata { color: var(--l-prata); }
 .liga--ouro { color: var(--l-ouro); }
 .liga--platina { color: var(--l-platina); }
@@ -1338,9 +1338,9 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   text-shadow: var(--px) var(--px) 0 var(--sombra); box-shadow: 0 0 0 2px var(--sombra), inset 0 -3px 0 0 var(--escuro-25);
 }
 /* dígito escuro sobre sedas claras (contraste) */
-.raia.seda-2, .raia.seda-4, .raia.seda-5, .raia.seda-6, .raia.seda-7, .raia.seda-voce { color: var(--tinta); text-shadow: none; }
+.raia.seda-2, .raia.seda-3, .raia.seda-4, .raia.seda-5, .raia.seda-6, .raia.seda-7, .raia.seda-voce { color: var(--tinta); text-shadow: none; }
 .raia--mini { width: 20px; height: 20px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; text-shadow: none; box-shadow: 0 0 0 2px var(--sombra); }
-.raia--mini:not(.seda-2):not(.seda-4):not(.seda-5):not(.seda-6):not(.seda-7):not(.seda-voce) { text-shadow: 1px 1px 0 var(--sombra); }
+.raia--mini:not(.seda-2):not(.seda-3):not(.seda-4):not(.seda-5):not(.seda-6):not(.seda-7):not(.seda-voce) { text-shadow: 1px 1px 0 var(--sombra); }
 .corredor { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .corredor b { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .corredor b .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1597,7 +1597,7 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 .app-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-7); }
 /* aba atual: encaixa (sem a sombra de baixo), com a marca de ouro de 2px no topo no lugar do bisel claro */
 .app-aba--ativa {
-  color: var(--ouro); background: var(--painel-3);
+  color: var(--ouro-claro); background: var(--painel-3);
   box-shadow:
     0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
     inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
@@ -1711,6 +1711,29 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 /* ---------- modo de cores forçadas (alto contraste do sistema, acabamento §3): as sombras somem, então botões, opções,
    painéis e abas ganham borda de 2px em cor do sistema (a escolhida e a aba atual em Highlight) e as peças de pixel
    ficam escondidas. O ⓘ vira um "i" num quadro, para o botão não sumir ---------- */
+/* D14 (Entrada P1): contraste dos textos sobre os azuis. Só cor: os fundos não mudam. Sobre --painel-2 (o azul comum),
+   o --texto-3 sobe para o --texto-2 e o nome do elemento fica branco (o ícone segue ao lado); sobre --painel-3 (o azul
+   de destaque: aba ativa, opção marcada, a sua linha), todo texto apagado fica branco e o ouro vira o ouro claro */
+:is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
+:is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) {
+  --texto-2: var(--texto); --texto-3: var(--texto);
+}
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
+    .app-aba--ativa) .ouro { color: var(--ouro-claro); }
+
 @media (forced-colors: active) {
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
   .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
