@@ -796,7 +796,8 @@
   // ===========================================================================
   var state = null;
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
-    salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+    salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha
+    pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
@@ -2553,7 +2554,7 @@
   // Casca: cabeçalho fixo e barra de abas (abas e sub-telas)
   // ===========================================================================
   function appTopoHtml() {
-    var comChip = ui.screen !== 'correr' && !!salaEstado();
+    var comChip = !!topoSala();
     return '<header class="app-topo' + (comChip ? ' app-topo--sala' : '') + '">' + topoEsquerdaHtml() +
       '<span class="topo-saldos">' + (GEAR_ON ? pedrasSaldoHtml() : '') +
       '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></span>' +
@@ -2562,8 +2563,14 @@
   // o canto esquerdo do cabeçalho: o logo, ou o chip da sala aberta (Entrada P1, D9 e D10) em toda tela com cabeçalho
   // menos a aba Correr, que já diz a sala inteira
   function topoEsquerdaHtml() {
-    var e = ui.screen === 'correr' ? null : salaEstado();
+    var e = topoSala();
     return e ? salaChipHtml(e) : '<span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>';
+  }
+  // o estado da sala que o cabeçalho mostra: na aba Correr só o "largou" (a frase da aba já diz a contagem; depois da largada
+  // sozinha ela fica sem nada que diga que a corrida está pronta)
+  function topoSala() {
+    var e = salaEstado();
+    return e && (ui.screen !== 'correr' || e.tipo === 'largou') ? e : null;
   }
   // saldo de Pedras Negras ("🪨 N"), igual no cabeçalho e no Perfil
   function pedrasSaldoHtml() {
@@ -3424,7 +3431,7 @@
   function ranchoEstado() {
     if (!state) return {};
     var corrida = !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result), m = ranchoPontosDe();
-    return { corrida: corrida, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
+    return { corrida: corrida, sozinha: corrida && !!ui.pareoSozinho, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
       bau: !AF.bauVazioE(state.afk.bau), pontos: m ? { nome: m.name, n: pontosQueCabem(m), uid: m.uid } : null, revanche: ginAlgumaRevanche() };
   }
   // os pontos livres de todos os cavalos (o "+N" do Estábulo)
@@ -3474,7 +3481,7 @@
   function ranchoProximoToque(id) {
     var P = ranchoProximo();
     if (P.id !== id) { render(); return; }
-    if (id === 'corrida') { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); }
+    if (id === 'corrida') { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); }
     else if (id === 'sala' || id === 'correr') go('correr');
     else if (id === 'diaria') diariaAbre();   // o mesmo cartão da caixa de correio
     else if (id === 'bau') afkAbre('rancho');
@@ -3508,9 +3515,8 @@
         '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
     }).join('');
     // o aviso pendente (o progresso restaurado, o save de outra aba): por cima do céu, no topo da cena (no PC, à esquerda
-    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. O do páreo que largou sozinho não
-    // aparece no Rancho quando o balão já diz "Sua corrida terminou!" (V1): ele é gasto aqui sem ser mostrado
-    if (P.id === 'corrida' && ui.notice && ui.notice === ui.noticePareo) { ui.notice = null; ui.avisoNaTela = null; }
+    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. A sala que largou sozinha não tem aviso
+    // (Entrada P1, D10): o chip do cabeçalho e o balão dizem isso
     var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
     // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
     // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
@@ -3714,7 +3720,7 @@
   function ranchoAbre(id) {
     if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
     // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
-    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
+    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
     else if (id === 'expedicao') go('expedicao');
@@ -7624,13 +7630,17 @@
 
   // ---- Entrada P1 (D9, D10): a sala aberta vista de fora dela ----
   // salaEstado() é a única fonte do que a tela diz sobre a sala aberta: null (sem sala) ou { tipo, seg, fee, treino }.
+  // largou (D10): a sala largou em segundo plano e a corrida ainda não foi vista.
   // conta: o relógio corre e o prazo está no futuro; aberta: o relógio parado (gancho de teste), sala de save antigo sem
   // prazo, ou o prazo vencido e a largada ainda não aconteceu (à espera de sair de uma corrida, ou tentando gravar de novo):
   // nunca "0 s". Só lê o que está na memória: nada é sorteado nem simulado aqui.
   function salaEstado() {
     if (!state) return null;
     var P = state.pending;
-    if (!P) return null;
+    if (!P) {
+      var Z = ui.pareoSozinho;   // largou: a corrida já paga, ainda não vista (D10)
+      return Z && ui.pareoPronto ? { tipo: 'largou', seg: null, fee: Z.fee, treino: Z.treino } : null;
+    }
     var treino = !!P.training, fee = treino ? 0 : P.fee;
     if (P.prazo && !relogioParado && Date.now() < P.prazo) return { tipo: 'conta', seg: prepRestante(), fee: fee, treino: treino };
     return { tipo: 'aberta', seg: null, fee: fee, treino: treino };
@@ -7639,14 +7649,15 @@
   // o nome acessível do chip (o tique o refaz junto com o número)
   function salaChipNome(e) {
     var quem = e.treino ? 'Sua sala de treino' : 'Sua sala';
+    if (e.tipo === 'largou') return quem + ' largou sozinha' + (e.treino ? '' : ': ' + fmt(e.fee) + ' de Ouro de entrada') + '. Ver a corrida.';
     var custo = e.treino ? '' : ', com ' + fmt(e.fee) + ' de Ouro de entrada';
     if (e.tipo === 'conta') return quem + ' está aberta e larga sozinha em ' + salaSegTxt(e.seg) + custo + '. Voltar à sala.';
     return quem + ' está aberta' + custo + '. Voltar à sala.';
   }
   // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 de Ouro ▶"); leva à aba Correr
   function salaChipHtml(e) {
-    var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : 'Sala aberta';
-    var l2 = (e.treino ? 'treino' : '−' + fmt(e.fee) + ' de Ouro') + ' <span class="chip-sala-seta">▶</span>';
+    var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : e.tipo === 'largou' ? 'Sala largou' : 'Sala aberta';
+    var l2 = (e.tipo === 'largou' ? (e.treino ? 'Ver' : '−' + fmt(e.fee) + ' · Ver') : e.treino ? 'treino' : '−' + fmt(e.fee) + ' de Ouro') + ' <span class="chip-sala-seta">▶</span>';
     return '<button type="button" class="btn btn--pequeno chip-sala" data-acao="sala-chip" data-id="correr" data-sala="' + e.tipo + '" aria-label="' + esc(salaChipNome(e)) + '">' +
       '<span class="chip-sala-l">' + l1 + '</span><span class="chip-sala-l">' + l2 + '</span></button>';
   }
@@ -7665,20 +7676,20 @@
   // nome acessível do chip acompanha o número. Sem render(): o resto da tela (o canvas do Rancho, a rolagem) fica igual
   function salaForaSync() {
     if (!state || !telaEl || kindOf(ui.screen) === 'full') return;
-    var e = salaEstado(), tipo = e ? e.tipo : '';
+    var e = salaEstado(), tipo = e ? e.tipo : '', et = topoSala(), tipoT = et ? et.tipo : '';
     var topo = telaEl.querySelector('.app-topo');
-    if (topo && ui.screen !== 'correr') {
+    if (topo) {
       var ch = topo.querySelector('.chip-sala');
-      if ((ch ? ch.getAttribute('data-sala') : '') !== tipo) {
+      if ((ch ? ch.getAttribute('data-sala') : '') !== tipoT) {
         var alvo = ch || topo.querySelector('.logo-mini'), focado = !!ch && document.activeElement === ch;
         if (alvo) {
           alvo.outerHTML = topoEsquerdaHtml();
-          topo.classList.toggle('app-topo--sala', !!e);
+          topo.classList.toggle('app-topo--sala', !!et);
           var novo = topo.querySelector('.chip-sala');
           if (focado && novo) novo.focus({ preventScroll: true });
         }
-      } else if (ch && e) {
-        var nome = salaChipNome(e);
+      } else if (ch && et) {
+        var nome = salaChipNome(et);
         if (ch.getAttribute('aria-label') !== nome) ch.setAttribute('aria-label', nome);
       }
     }
@@ -10060,10 +10071,13 @@
     ui.podioAba = null;         // e o palco no Pódio ou na Foto pela regra da chegada (RaceFx.fotoChegada)
     ui.lobby = L;
     if (fundo) {
+      // Entrada P1 (D10): sem o aviso comprido (ele contava a colocação antes da corrida): o chip "Sala largou" / "−N · Ver ▶"
+      // no cabeçalho e o balão do Rancho levam à corrida já paga; o leitor de tela ouve uma vez
       ui.pareoPronto = true;
-      ui.notice = 'O relógio zerou e o Páreo nº ' + L.counter + ' largou: você chegou em ' + resL.place + 'º. Veja a corrida na aba Correr.';
-      ui.noticePareo = ui.notice;   // o Rancho não mostra este aviso: o balão já diz "Sua corrida terminou!" (V1)
-      rerenderKeepScroll(); return;
+      ui.pareoSozinho = { fee: L.training ? 0 : L.fee, treino: !!L.training };
+      rerenderKeepScroll();
+      motivoVivo(L.training ? 'Sua sala de treino largou sozinha.' : 'Sua sala largou sozinha: ' + fmt(L.fee) + ' de Ouro de entrada.');
+      return;
     }
     go('corrida');
   }
@@ -10074,7 +10088,7 @@
     // sem sala: não gravou (o aviso está em ui.notice) ou outra aba gravou um save mais novo (adoptExternal já navegou)
     if (!lobby) { if (ui.notice === FALHA_SALVAR) rerenderKeepScroll(); return; }
     if (state !== s) return;
-    ui.lobby = lobby; ui.pareoPronto = false;
+    ui.lobby = lobby; ui.pareoPronto = false; ui.pareoSozinho = null;
     go('largada');
   }
 
@@ -10114,7 +10128,7 @@
         id = 'correr';
         /* falls through */
       case 'aba':
-        if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); break; }
+        if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
       case 'rancho-proximo':

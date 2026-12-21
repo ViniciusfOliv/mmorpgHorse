@@ -57,6 +57,17 @@ for (const id of ORDEM) {
     `${id}: o texto fala de resultado: ${p.frase} / ${p.sr}`)
 }
 
+// Entrada P1 (D10): a corrida da sala que largou sozinha (e.sozinha) diz isso, com o mesmo botão e o mesmo alvo
+{
+  const e = so('corrida'); e.sozinha = true
+  const p = Rancho.proximo(e)
+  confere(p.id === 'corrida' && p.alvo === 'pista' && p.frase === 'Sua sala largou sozinha' && p.botao === 'Ver' && p.sr === 'Próximo: Sua sala largou sozinha',
+    `corrida sozinha: ${JSON.stringify(p)}`)
+  confere(palavras(p.frase) <= 4 && !/\b(lugar|venceu|perdeu|pódio|colocação|ouro)\b|\b1º/i.test(p.frase + ' ' + p.sr), `corrida sozinha: a frase "${p.frase}"`)
+  const f = so('sala'); f.sozinha = true
+  confere(Rancho.proximo(f).frase === 'Sua sala está aberta', 'sozinha sem a corrida pronta mudou a frase da sala')
+}
+
 // 4. pontos: plural, singular e o nome comprido
 const pt = (nome, n) => { const e = resumo(0); e.pontos = { nome, n }; return Rancho.proximo(e) }
 confere(pt('Brasa', 1).frase === 'Brasa: 1 ponto livre', `1 ponto: "${pt('Brasa', 1).frase}"`)

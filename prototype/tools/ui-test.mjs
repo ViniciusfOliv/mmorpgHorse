@@ -1085,8 +1085,12 @@ try {
       await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
       if (await ate(() => !window.__galope.state.pending, 5000, 'a largada em segundo plano')) {
+        // Entrada P1 (D10): o aviso comprido saiu (ele contava a colocação antes da corrida); no lugar do logo, o chip
+        // "Sala largou" / "−N · Ver ▶"
         const av = (await pg.locator('#tela .aviso').allTextContents()).join(' | ')
-        if (!/O relógio zerou e o Páreo n\S* \d+ largou: você chegou em \d+\S*\. Veja a corrida na aba Correr\./.test(av)) problems.push(`${label}: aviso da largada em segundo plano "${av}"`)
+        if (/largou|zerou|chegou/i.test(av)) problems.push(`${label}: o aviso da largada em segundo plano continua: "${av}"`)
+        const ch = await pg.evaluate(() => { const b = document.querySelector('.app-topo .chip-sala'); return b ? [...b.querySelectorAll('.chip-sala-l')].map((e) => e.textContent.trim()).join(' / ') : null })
+        if (ch !== `Sala largou / −${C.fee} · Ver ▶`) problems.push(`${label}: o chip da largada em segundo plano "${ch}"`)
         if (!/app-aba--ponto/.test(await pg.locator('[data-acao="aba"][data-id="correr"]').getAttribute('class'))) problems.push(`${label}: a aba Correr sem o ponto da corrida pronta`)
         if ((await pg.evaluate(() => window.__galope.ui.screen)) !== 'estabulo') problems.push(`${label}: a largada em segundo plano saiu do Estábulo`)
         await pg.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -1696,6 +1700,104 @@ try {
       await vaiAba('rancho'); await vaiAba('estabulo')
       c = await chip()
       if (!c.tem || c.l[0] !== 'Sala aberta' || c.l[1] !== 'treino ▶' || /Ouro/.test(c.nome || '')) problems.push(`${label}: 5. o chip do treino com o relógio parado ${JSON.stringify(c)}`)
+      // ---- Tarefa 10 (D10): depois que a sala largou sozinha ----
+      // a sala de treino que estava aberta larga no Estábulo: o chip diz "Sala largou" / "Ver ▶", sem Ouro
+      await pg.evaluate(() => {
+        window.__vivos = []
+        const v = document.getElementById('motivo-vivo')
+        window.__olhaVivo = new MutationObserver(() => { const t = v.textContent.trim(); if (t) window.__vivos.push(t) })
+        window.__olhaVivo.observe(v, { subtree: true, childList: true, characterData: true })
+        window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true)
+      })
+      await pg.waitForFunction(() => !window.__galope.state.pending, null, { timeout: 6000 })
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await sleep(200)
+      c = await chip()
+      if (!c.tem || c.tipo !== 'largou' || c.l[0] !== 'Sala largou' || c.l[1] !== 'Ver ▶' || c.nome !== 'Sua sala de treino largou sozinha. Ver a corrida.') problems.push(`${label}: 14. o chip da sala de treino que largou ${JSON.stringify(c)}`)
+      await pg.locator('.app-topo .chip-sala').click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida')
+      await pg.evaluate(() => window.__galope.go('estabulo'))
+      // as três entradas: o chip com o valor, sem aviso no topo, o Ouro já descontado, e "Ver" abre a corrida já paga
+      for (const tier of [50, 100, 250]) {
+        const t = `${label} ${tier}`
+        await pg.evaluate(() => { window.__galope.state.gold = 1000 })
+        await vaiAba('rancho'); await vaiAba('estabulo')
+        const S0 = await abrirSala(pg, tier)
+        const rv = await pg.evaluate(() => window.__galope.ui.lobby.racers.filter((r) => !r.isPlayer).map((r) => r.name))
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
+        await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
+        // na de 100 o jogador fica na aba Correr (onde o "Sair sem cancelar" o deixa): o chip "Sala largou" aparece nela também
+        const naAbaCorrer = tier === 100
+        if (!naAbaCorrer) await vaiAba('estabulo')
+        const ouroA = (await st()).gold
+        await pg.evaluate(() => { window.__vivos = []; window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
+        await pg.waitForFunction(() => !window.__galope.state.pending, null, { timeout: 6000 })
+        await pg.evaluate(() => window.__galope.relogio(false))
+        await sleep(250)
+        c = await chip()
+        if (!c.tem || c.tipo !== 'largou' || c.l[0] !== 'Sala largou' || c.l[1] !== `−${tier} · Ver ▶` || c.nome !== `Sua sala largou sozinha: ${tier} de Ouro de entrada. Ver a corrida.`) problems.push(`${t}: 14. o chip depois da largada sozinha ${JSON.stringify(c)}`)
+        if (c.tem && (c.perfil.r > c.vw + 0.5 || c.saldo.l < c.caixa.r - 0.5 || !c.toque)) problems.push(`${t}: 14. o chip "Sala largou" empurra o cabeçalho ${JSON.stringify(c)}`)
+        const avs = (await pg.locator('#tela .aviso').allTextContents()).join(' | ')
+        if (/largou|zerou|chegou/i.test(avs)) problems.push(`${t}: 14. o aviso da largada continua no topo: "${avs}"`)
+        if (await pg.locator('#tela .app-conteudo .notice, #tela .app-conteudo [role="status"].aviso').count()) problems.push(`${t}: 14. um aviso no topo do Estábulo`)
+        if (naAbaCorrer && (await naTela()) !== 'correr') problems.push(`${t}: 14. a largada sozinha tirou o jogador da aba Correr (${await naTela()})`)
+        const m9 = naAbaCorrer ? { b: 0, abas: 0, naAbaCorrer: true } : await pg.evaluate(() => { const v = [...document.querySelectorAll('#tela button')].find((b) => b.textContent.trim() === 'Preparar para a corrida'), ab = document.querySelector('.app-abas'); return { b: v && v.getBoundingClientRect().bottom, abas: ab.getBoundingClientRect().top } })
+        notes[`${t}-M9`] = m9
+        if (!(m9.b <= m9.abas)) problems.push(`${t}: 14. M9 "Preparar para a corrida" sob a barra ${JSON.stringify(m9)}`)
+        // 17. nada de colocação, prêmio nem rival no chip
+        const tx = (c.l || []).join(' | ') + ' | ' + (c.nome || '')
+        if (PROIBIDO.test(tx) || rv.some((n) => tx.includes(n))) problems.push(`${t}: 17. o chip conta o resultado "${tx}"`)
+        // 18. o Ouro do cabeçalho já mostra o saldo depois da entrada (e do prêmio, se houve)
+        const r = await pg.evaluate(() => window.__galope.ui.result)
+        const S1 = await st(), saldoTxt = ((await pg.locator('.app-topo .saldo').textContent()) || '').replace(/\D+/g, '')
+        if (!r || S1.gold !== ouroA - S0.fee + r.prize || saldoTxt !== String(S1.gold)) problems.push(`${t}: 18. o Ouro depois da largada ${JSON.stringify({ ouroA, fee: S0.fee, prize: r && r.prize, gold: S1.gold, saldoTxt })}`)
+        if (tier === 50) {
+          // 20. a região viva anuncia uma vez
+          const vivos = await pg.evaluate(() => window.__vivos.slice())
+          notes[`${t}-vivo`] = vivos
+          if (vivos.filter((x) => x === 'Sua sala largou sozinha: 50 de Ouro de entrada.').length !== 1) problems.push(`${t}: 20. a região viva ${JSON.stringify(vivos)}`)
+          // 16. Rancho: o balão diz "Sua sala largou sozinha" / "Ver", sem resultado
+          await vaiAba('rancho')
+          const b = await pg.evaluate(() => { const x = document.querySelector('#tela .rancho-prox'), bt = x && x.querySelector('[data-acao="rancho-proximo"]'), fr = x && x.querySelector('.rancho-prox-frase'); const cl = bt && bt.cloneNode(true); if (cl) cl.querySelectorAll('[aria-hidden="true"]').forEach((y) => y.remove()); return { id: x && x.getAttribute('data-prox'), frase: fr && fr.textContent.trim(), botao: cl && cl.textContent.trim(), sr: bt && bt.getAttribute('aria-label'), texto: document.querySelector('#tela').innerText } })
+          if (b.id !== 'corrida' || b.frase !== 'Sua sala largou sozinha' || b.botao !== 'Ver' || b.sr !== 'Próximo: Sua sala largou sozinha') problems.push(`${t}: 16. o balão do Rancho ${JSON.stringify({ ...b, texto: undefined })}`)
+          if (/\d+\s*º|\blugar\b|prêmio/i.test(b.texto) || rv.some((n) => b.texto.includes(n))) problems.push(`${t}: 17. o Rancho conta o resultado "${b.texto.replace(/\s+/g, ' ').slice(0, 200)}"`)
+          c = await chip()
+          if (!c.tem || c.tipo !== 'largou') problems.push(`${t}: 14. o chip no Rancho ${JSON.stringify(c)}`)
+          await vaiAba('estabulo')
+        }
+        // 15. tocar no chip abre a corrida já paga; depois de vista, o chip some e o logo volta
+        const res0 = await pg.evaluate(() => JSON.stringify(window.__galope.ui.result))
+        await pg.locator('.app-topo .chip-sala').click()
+        await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 }).catch(() => problems.push(`${t}: 15. o chip não abriu a corrida`))
+        if ((await pg.evaluate(() => JSON.stringify(window.__galope.ui.result))) !== res0 || (await st()).gold !== S1.gold) problems.push(`${t}: 15. abrir a corrida mudou o resultado ou o Ouro`)
+        await pg.evaluate(() => window.__galope.go('estabulo'))
+        await sleep(150)
+        c = await chip()
+        if (c.tem || !c.logo) problems.push(`${t}: 15. depois de vista a corrida, o chip continua ${JSON.stringify(c)}`)
+      }
+      // 16. a corrida pronta sem largada sozinha (o portão da Pista de antes): o balão continua "Sua corrida terminou!"
+      await pg.evaluate(() => { const g = window.__galope; g.ui.pareoPronto = true; g.go('rancho') })
+      await pg.waitForSelector('#tela .rancho-prox[data-prox="corrida"]')
+      const fr16 = await pg.evaluate(() => document.querySelector('#tela .rancho-prox-frase').textContent.trim())
+      if (fr16 !== 'Sua corrida terminou!') problems.push(`${label}: 16. a corrida pronta sem largada sozinha, o balão "${fr16}"`)
+      await pg.evaluate(() => { window.__galope.ui.pareoPronto = false; window.__olhaVivo.disconnect() })
+      // 19. jogo fechado com a sala aberta e reaberto depois do prazo: o chip e o balão aparecem
+      await vaiAba('estabulo')
+      await abrirSala(pg, 50)
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
+      await vaiAba('rancho')
+      await pg.evaluate(() => { const k = 'galope-elemental:v1', s = JSON.parse(localStorage.getItem(k)); s.pending.prazo = Date.now() - 60000; localStorage.setItem(k, JSON.stringify(s)) })
+      await pg.reload({ waitUntil: 'domcontentloaded' })
+      await pg.waitForFunction(() => window.__galope && window.__galope.state && window.__galope.state.pending)
+      await pg.evaluate(() => window.__galope.relogio(true))   // o relógio de verdade (o teste o deixa parado na carga)
+      await pg.waitForFunction(() => !window.__galope.state.pending, null, { timeout: 6000 })
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await pg.waitForSelector('#t-rancho')
+      await sleep(250)
+      c = await chip()
+      const b19 = await pg.evaluate(() => { const fr = document.querySelector('#tela .rancho-prox-frase'); return fr && fr.textContent.trim() })
+      if (!c.tem || c.tipo !== 'largou' || c.l[1] !== '−50 · Ver ▶' || b19 !== 'Sua sala largou sozinha') problems.push(`${label}: 19. reaberto depois do prazo: chip ${JSON.stringify(c)}, balão "${b19}"`)
     } catch (e) {
       problems.push(label + ': ' + e.message)
     }
@@ -17614,7 +17716,9 @@ try {
     const label = 'rancho-proximo'
     const VP = { width: 360, height: 780 }
     const TABELA = {
-      corrida: ['Sua corrida terminou!', 'Ver', 'pista'], sala: ['Sua sala está aberta', 'Entrar', 'pista'], diaria: ['Recompensa do dia!', 'Abrir', 'diaria'],
+      corrida: ['Sua corrida terminou!', 'Ver', 'pista'], sala: ['Sua sala está aberta', 'Entrar', 'pista'],
+      diaria: ['Recompensa do dia!', 'Abrir', 'diaria'],
+      sozinha: ['Sua sala largou sozinha', 'Ver', 'pista'],   // Entrada P1 (D10): a corrida da sala que largou em segundo plano
       bau: ['Tem prêmio no baú!', 'Abrir', 'treino'], pontos: [null, 'Usar', 'estabulo'], revanche: ['Revanche do líder hoje', 'Ir', 'expedicao'], correr: ['Hora de correr!', 'Correr', '']
     }
     const balao = (p) => p.evaluate(() => {
@@ -17629,8 +17733,8 @@ try {
         pontos: [...document.querySelectorAll('.app-abas .app-aba--ponto')].map((a) => a.getAttribute('data-id')).join() }
     })
     const vaiRancho = async (p) => { await p.locator('[data-acao="aba"][data-id="rancho"]').click(); await p.waitForSelector('#t-rancho') }
-    const confere = (t, q, id) => {
-      const T = TABELA[id]
+    const confere = (t, q, id, chave) => {
+      const T = TABELA[chave || id]
       if (q.id !== id || q.btId !== id) { problems.push(`${t}: o balão diz ${q.id} (esperado ${id}; ${JSON.stringify(q.g.e)})`); return }
       if ((T[0] && q.frase !== T[0]) || q.botao !== T[1] || q.sr !== 'Próximo: ' + (T[0] || q.g.p.sr.replace(/^Próximo: /, ''))) problems.push(`${t}: o balão de ${id} diz "${q.frase}" / "${q.botao}" / "${q.sr}"`)
       // o "!" no prédio do balão; nos pontos, o "+N" do Estábulo é o selo dele, sem o "!" junto (revisão de 20/12, C9)
@@ -17737,7 +17841,7 @@ try {
       if (avisoLargada) problems.push(`${label}: com a corrida pronta, o Rancho mostra o aviso "${avisoLargada}" (V1: o balão é o aviso)`)
       await vaiRancho(pg)
       q = await balao(pg)
-      confere(`${label} corrida`, q, 'corrida')
+      confere(`${label} corrida`, q, 'corrida', 'sozinha')   // o relógio zerou com o Rancho na tela: largou sozinha (D10)
       if (/\d+º|\d+\.º|lugar|prêmio|de Ouro/i.test(q.texto)) problems.push(`${label}: com a corrida pronta, o Rancho diz o resultado: "${q.texto.replace(/\s+/g, ' ').slice(0, 200)}"`)
       await pg.locator('#tela [data-acao="rancho-proximo"]').click()
       await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 })
