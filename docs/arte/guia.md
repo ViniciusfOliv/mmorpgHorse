@@ -129,6 +129,11 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   numa cena baixa, a frente fica em 1 para as orelhas não chegarem às tábuas da cerca). Todos inteiros e sem suavização;
   o pé de cada um sai da lei do horizonte (o menor mais alto). O fundo leva um véu de ar (7% e 17% de céu) e o contorno
   `2e222f` clareado (12% e 36%), como o celeiro e a serra. Cenário, ícones, plaquinhas e tábuas seguem na grade `k`.
+- **Exceção P1 (2026-12-16), estendida ao Rancho (2026-12-20): os cavalos da cerca do Rancho usam um número inteiro de
+  pixels do aparelho por pixel do molde** (`Rancho.escalas`), que em telas baixas é menor que o da grade do jogo: `k`
+  quando a cena comporta o molde inteiro e `k − 1` (nunca abaixo de 1) quando não comporta. No PC com `k ≤ 2`, onde
+  `k − 1` seria metade do cavalo ou menos, o cavalo fica em `k` e a cerca mostra 2 cavalos em vez de 3 (V3 da revisão de
+  20/12). Sem suavização; o cenário segue na grade `k`.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:
@@ -599,6 +604,11 @@ mostrado maior que o tamanho em que foi desenhado (se precisa ser maior, gera-se
   numa cena baixa, a frente fica em 1 para as orelhas não chegarem às tábuas da cerca). Todos inteiros e sem suavização;
   o pé de cada um sai da lei do horizonte (o menor mais alto). O fundo leva um véu de ar (7% e 17% de céu) e o contorno
   `2e222f` clareado (12% e 36%), como o celeiro e a serra. Cenário, ícones, plaquinhas e tábuas seguem na grade `k`.
+- **Exceção P1 (2026-12-16), estendida ao Rancho (2026-12-20): os cavalos da cerca do Rancho usam um número inteiro de
+  pixels do aparelho por pixel do molde** (`Rancho.escalas`), que em telas baixas é menor que o da grade do jogo: `k`
+  quando a cena comporta o molde inteiro e `k − 1` (nunca abaixo de 1) quando não comporta. No PC com `k ≤ 2`, onde
+  `k − 1` seria metade do cavalo ou menos, o cavalo fica em `k` e a cerca mostra 2 cavalos em vez de 3 (V3 da revisão de
+  20/12). Sem suavização; o cenário segue na grade `k`.
 - **Desenho em resolução de arte.** Cada quadro da corrida é desenhado num canvas fora da tela do tamanho da arte
   (ex.: 270 × 320) e copiado para o canvas visível com um único `drawImage` ampliado `s` vezes (`sPista` na pista da
   corrida), sem suavização. Nunca `fillRect(x × S, …)` em resolução do aparelho (a exceção é o HUD da pista, acima:

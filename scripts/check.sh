@@ -64,6 +64,9 @@ node prototype/tools/pelagem-antigos.mjs --check
 # os lugares do pasto do Estábulo (spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §6 e §9)
 node prototype/tools/pasto-test.mjs > "$SHOTS_DIR/pasto.txt" || { cat "$SHOTS_DIR/pasto.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/pasto.txt"
+# o balão e o layout do Rancho (spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4a; plano 2026-12-20)
+node prototype/tools/rancho-test.mjs > "$SHOTS_DIR/rancho.txt" || { cat "$SHOTS_DIR/rancho.txt"; exit 1; }
+tail -n 1 "$SHOTS_DIR/rancho.txt"
 node prototype/tools/arte-check.mjs > "$SHOTS_DIR/arte.txt" || { cat "$SHOTS_DIR/arte.txt"; exit 1; }
 tail -n 1 "$SHOTS_DIR/arte.txt"
 

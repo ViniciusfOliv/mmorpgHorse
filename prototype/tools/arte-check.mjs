@@ -40,7 +40,10 @@ console.log(`\n${n} camadas de arte conferidas`);
 // critério (lá as restaurações do globalAlpha contavam; aqui, os tokens de cor da interface em game.js contam).
 // pasto.js (Estábulo em pasto, 2026-12-15; a exceção E1 do guia §3, herdada do baia.js): 5 nos degradês e manchas que o pixeliza achata (os helpers
 // grad e rgba, a parede do celeiro, o véu do celeiro e as manchas de capim) e 1 no desenho por quadro (os 40% da luz no cavalo).
-const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'pasto.js': 6 };
+// rancho.js (Rancho A4, 2026-12-20; a mesma exceção E1, portada da prévia aprovada): 21 nos degradês, véus e manchas dos
+// prédios e do chão, que o pixeliza achata em pixel opaco (o rancho-cena confere que as camadas saem só com alfa 0/255), e 1
+// no desenho por quadro (os 40% da luz no cavalo). A camada de luz é feita pixel a pixel nas tintas da paleta e não conta.
+const CATRACA_ALFA = { 'fx.js': 20, 'sprites.js': 12, 'game.js': 6, 'pasto.js': 6, 'rancho.js': 22 };
 const FONTES_ALFA = [
   /\b(rgba|hsla)\(\s*[^)]*?,\s*0?\.\d+\s*\)/g,
   /['"](rgba|hsla)\(['"]\s*\+/g,

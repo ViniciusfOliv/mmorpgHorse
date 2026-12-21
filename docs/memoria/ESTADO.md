@@ -7,7 +7,7 @@ o Vinicius quer trabalhar e ponteiros curtos. Nada de diário de commits: isso j
 Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inteiro em
 `docs/memoria/historico/ESTADO-ate-2026-12-15.md`. Decisões ficam em `decisoes.md`, com um índice no topo.
 
-## Fase atual (conferido com o git em 2026-12-18)
+## Fase atual (conferido com o git em 2026-12-20)
 - Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V1 a V7 estão na
   `main`, junto com a arte mais rica, as pelagens, a foto de chegada, o Estábulo E1, a felicidade e o Estábulo em
   pasto com a barra de fichas (merge `b53ba106`, 2026-12-18). Fila da Fase 2: Rancho etapa 2, entrada do jogo, V8 (som)
@@ -28,8 +28,11 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste da prévia) commitados em `0b7ac7de`.
 
 ## Próximos passos, em ordem
-1. Rancho, etapa 2 (A4): barra nova sem o Haras, balão "Próximo", Diária no Rancho e a carinha da felicidade sobre o
-   cavalo.
+1. Rancho, etapa 2 (A4): plano aprovado em 2026-12-20 (`docs/superpowers/plans/2026-12-20-rancho-a4.md`, ramo
+   `feat/rancho-a4`, sem push; prévia em `docs/superpowers/specs/anexos/2026-12-20-rancho-a4-previa/`). Tarefas 1 a 14
+   feitas: a revisão do Fable (Tarefa 11) com as decisões V1 a V4 aceitas, os bloqueios B1 a B3 e os consertos C1 a C13,
+   a trava do layout, o GDD e as capturas oficiais regravadas. Sistema em `docs/memoria/sistemas/rancho.md`. Falta o
+   sim do Vinicius para o push, o merge na `main` e a publicação dos dois artefatos (Tarefa 14, Passo 7).
 2. Entrada do jogo. Relatório em `../reports/Entrada do jogo e menus.md`, na pasta de cima. A prévia da parte 1 está
    no artefato `7NbnBuEK8u9DDFn3EKC4E9`. Esperam as escolhas do Vinicius e as 8 perguntas.
 3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
@@ -45,8 +48,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   - o enquadramento no PC;
   - o `guia.md` duplicado.
 - Teste manual do Estábulo (E1 e pasto; o pasto já foi testado nos artefatos). A lista "O que olhar" está no histórico, na entrada do E1.
-- Decisões que sobraram do E1:
-  - regravar as ~34 capturas oficiais que derivaram desde `dd7199ae`;
+- Decisões que sobraram do E1 (as capturas oficiais foram regravadas no ramo `feat/rancho-a4`, Tarefa 14):
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
   - o logo cortado a 360 px @2.
 - Ritmo de testes: próximo ganho seria dividir o bloco `ginasio` (caminho crítico da fase paralela do `ui-test`).

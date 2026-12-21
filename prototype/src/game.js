@@ -255,6 +255,7 @@
   // O pasto do Estábulo (pasto.js) usa três camadas do Cerrado (nuvens, horizonte e meio): pastoRegiao guarda as mesmas
   // Image, e quando o Cerrado chega inteiro o pasto é refeito com elas (pastoRegiaoChegou)
   var pastoRegiao = {};
+  var ranchoRegiao = {};   // a arquibancada do Cerrado e o capim da frente do Planalto, para o Rancho (rancho.js)
   function carregarRegioes() {
     var m = window.__REGIOES;
     if (typeof Image !== 'function' || !m || typeof m !== 'object') return;
@@ -268,8 +269,10 @@
       chaves.forEach(function (k) {
         var img = new Image();
         if (r === 'cerrado' && (k === 'nuvens' || k === 'horizonte' || k === 'meio')) pastoRegiao[k] = img;
+        if (r === 'cerrado' && k === 'arquibancada') ranchoRegiao.arquibancada = img;
+        if (r === 'planalto' && k === 'frente') ranchoRegiao.capim = img;
         // a região entra quando todas as imagens dela chegaram (o meio sem as pás do Planalto junto com as 5 camadas)
-        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); } };
+        img.onload = function () { reg.camadas[k] = img; if (--faltam === 0) { prontas[r] = reg; SP.setRegioes(prontas); if (r === 'cerrado') pastoRegiaoChegou(); if (r === 'cerrado' || r === 'planalto') ranchoChegou(); } };
         img.src = cam[k];
       });
     });
@@ -786,7 +789,9 @@
   // Estado de UI (não persistido)
   // ===========================================================================
   var state = null;
-  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'estabulo',
+  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+    harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
+    perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
     // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
     // ativa). Só interface: nunca entra no save; navegar não grava nada
@@ -799,8 +804,8 @@
     item: null, itemMsg: null,
     estbComida: false,  // o painel do Alimentar aberto no Estábulo (as comidas da mochila); fecha ao trocar de tela
     pasto: null,        // { uids }: a tabela lugar -> uid da cena do Estábulo (pastoAtrib); volta ao começo ao trocar de tela
-    diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Estábulo); fecha ao trocar de tela
-    diariaAberta: false,   // o painel da Diária aberto sobre o cartão do Estábulo (a caixa de correio do pasto); fecha ao trocar de tela
+    diariaVer: false,   // "Ver os 7 dias" aberto no cartão da recompensa diária (Rancho); fecha ao trocar de tela
+    diariaAberta: false,   // o cartão da Diária aberto sobre a cena do Rancho (a caixa de correio); fecha ao trocar de tela
     vagaConfirma: false,   // o painel "Comprar 1 vaga por P de Ouro?" da placa de vaga do pasto; fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
@@ -904,7 +909,7 @@
     // apagado com o motivo); o progresso que andou volta à trilha; o resumo de um desafio já gravado continua
     // (o aviso de uma gravação que falhou nesta aba sai: o save agora é o da outra aba)
     if (ui.screen === 'ginasio' && ui.gym) { ui.gym.msg = null; rerenderKeepScroll(); return; }
-    go(ui.screen === 'inicial' ? 'inicial' : 'estabulo');
+    go(ui.screen === 'inicial' ? 'inicial' : 'rancho');
   }
 
   // ===========================================================================
@@ -1123,6 +1128,8 @@
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
+    var ranchos = root.querySelectorAll('canvas[data-rancho]');
+    for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var barras = root.querySelectorAll('canvas[data-barra]');
     for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
@@ -1385,10 +1392,11 @@
   // ===========================================================================
   // Tipos de tela: 'aba' (raiz, com cabeçalho e barra; não empilha histórico), 'sub' (com cabeçalho e barra;
   // empilha um estado e o Voltar devolve a ui.tab) e 'full' (tela cheia, sem casca).
-  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', estabulo: 'aba', correr: 'aba', expedicao: 'aba', haras: 'aba', loja: 'aba', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
+  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
   // as 5 abas da barra (o handler 'aba' só abre as desta lista; o wiki lê esta linha). A Loja (itens e mochila, spec de
-  // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON
-  var ABAS = [{ id: 'estabulo', icone: '🐴', rotulo: 'Estábulo' }, { id: 'correr', icone: '🏁', rotulo: 'Correr' }, { id: 'expedicao', icone: '🧭', rotulo: 'Expedição' }, { id: 'haras', icone: '💞', rotulo: 'Haras' }, { id: 'loja', icone: '🛒', rotulo: 'Loja' }];
+  // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON. O Rancho
+  // (plano 2026-12-20-rancho-a4) entrou no lugar do Haras, que virou subtela: abre pelo prédio dele e pelo Cruzar
+  var ABAS = [{ id: 'rancho', icone: '🏡', rotulo: 'Rancho' }, { id: 'estabulo', icone: '🐴', rotulo: 'Estábulo' }, { id: 'correr', icone: '🏁', rotulo: 'Correr' }, { id: 'expedicao', icone: '🧭', rotulo: 'Expedição' }, { id: 'loja', icone: '🛒', rotulo: 'Loja' }];
   function abaVisivel(id) { return ABAS.some(function (a) { return a.id === id; }); }
   function kindOf(screen) { return hasOwn(SCREEN_KIND, screen) ? SCREEN_KIND[screen] : 'full'; }
   var guardPushed = false, ignorePop = false;
@@ -1426,10 +1434,10 @@
   function go(screen) {
     var abreCorrida = screen === 'corrida' && ui.screen !== 'corrida';
     if (saveBloqueado) screen = 'bloqueio';   // a tela de bloqueio não tem saída (só o Recarregar)
-    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Estábulo); sem corrida, a aba
+    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Rancho); sem corrida, a aba
     // Correr (não acontece: só garante que a tela de corrida e o cartão nunca são desenhados vazios)
-    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'estabulo'; }
-    if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'estabulo'; }
+    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
+    if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
     /*@dev:inicio*/
@@ -1458,9 +1466,14 @@
       // de novo, mesmo para a mesma sala
       if (ui.screen === 'largada') aqueceLarg = null;
     }
-    // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado do Haras e da Loja
+    // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado da Loja
     var voltaMesmaAba = kindOf(ui.screen) === 'sub' && screen === ui.tab;
-    if (screen === 'haras' && ui.screen !== 'haras' && !voltaMesmaAba) ui.haras = newHaras();
+    // o Haras é subtela (aberto pelo prédio do Rancho ou pelo Cruzar do Estábulo; ui.harasDe diz de onde): o estado dele
+    // é novo a cada entrada e continua enquanto o Perfil, aberto de dentro dele, está por cima (ui.perfilSobre)
+    var voltaAoHaras = screen === 'haras' && ui.screen === 'perfil' && ui.perfilSobre === 'haras';
+    if (screen === 'haras' && ui.screen !== 'haras' && !voltaAoHaras) ui.haras = newHaras();
+    if (screen === 'perfil' && ui.screen !== 'perfil') ui.perfilSobre = ui.screen === 'haras' ? 'haras' : null;
+    if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras')) ui.harasDe = null;
     if (screen !== 'montaria') ui.montaria = null;   // sair da Montaria descarta o "Desfazer venda" e a confirmação
     // a trilha (e o detalhe da etapa) só vive na subtela do ginásio; os duelos de um desafio pago (ui.gym.ver) passam na
     // tela de desafio, na tela de corrida e no cartão entre eles, e saem ao ir a qualquer outra tela
@@ -1490,6 +1503,16 @@
   function voltaDaSubtela() {
     // dos Créditos, de volta ao Perfil (foco no botão "Créditos")
     if (ui.screen === 'perfil' && ui.perfilVer) { ui.perfilVer = null; ui.licencaAberta = false; go('perfil'); focoNaLinha('perfil-creditos', 'creditos'); return; }
+    // o Perfil aberto de dentro do Haras volta ao Haras, como estava
+    if (ui.screen === 'perfil' && ui.perfilSobre === 'haras' && ui.haras) { go('haras'); return; }
+    // o Haras volta para onde foi aberto: o Rancho (foco no prédio dele) ou o Estábulo (foco no Cruzar)
+    if (ui.screen === 'haras') {
+      var deH = ui.harasDe || ui.tab;
+      go(deH);
+      if (ui.screen === 'rancho') focoNoPredio('haras');
+      else if (ui.screen === 'estabulo') focusAction('estb-cruzar', null);
+      return;
+    }
     // ginásio: do detalhe da etapa volta à trilha (foco na etapa); da trilha, à aba (foco no cartão do ginásio)
     // do resumo do desafio, à trilha (já atualizada), mostrando a etapa próxima como ao abrir
     if (ui.screen === 'ginasio' && ui.gym) {
@@ -1509,6 +1532,7 @@
     // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
     if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
     if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
+    if (ui.screen === 'afk' && ui.tab === 'rancho') { go('rancho'); focoNoPredio('treino'); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
       var volta = ui.screen === 'bestiario' ? 'bestiario-abrir' : ui.screen === 'forja' ? 'forja-abrir' : 'afk-abrir';
       go('expedicao');
@@ -2164,7 +2188,7 @@
         renderDev(); devFoca('[data-acao="dev-zerar"]'); break;
       case 'dev-zerar-sim':
         devZerarPerfil();
-        go('estabulo'); break;
+        go('rancho'); break;
     }
   }
 
@@ -2254,10 +2278,10 @@
     ui.dev.solo = devSoloMonta(devSoloPref());
     go('corrida');
   }
-  // a corrida solo acabou, foi pulada ("Sair") ou o voltar do aparelho: de volta ao estábulo, sem acerto nenhum
+  // a corrida solo acabou, foi pulada ("Sair") ou o voltar do aparelho: de volta ao Rancho, sem acerto nenhum
   function devSoloSai() {
     ui.dev.solo = null;
-    if (state) go('estabulo');
+    if (state) go('rancho');
   }
   function devSoloPainelHtml(S) {
     function seg(rotulo, botoes) {
@@ -2325,16 +2349,18 @@
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
-  // o painel da Diária fecha com Esc e com um toque fora dele (e fora da caixa de correio, que fecha no próprio toque)
+  // o cartão da Diária (Rancho) e a confirmação da vaga (Estábulo) fecham com Esc e com um toque fora deles (e fora do botão
+  // que os abriu, que fecha no próprio toque)
   document.addEventListener('keydown', function (e) {
-    if ((e.key !== 'Escape' && e.key !== 'Esc') || ui.screen !== 'estabulo') return;
-    if (ui.diariaAberta) { e.preventDefault(); diariaFecha(); } else if (ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    if (ui.screen === 'rancho' && ui.diariaAberta) { e.preventDefault(); diariaFecha(); }
+    else if (ui.screen === 'estabulo' && ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
   });
   document.addEventListener('click', function (e) {
-    if (ui.screen !== 'estabulo' || !e.target || !e.target.closest) return;
+    if ((ui.screen !== 'estabulo' && ui.screen !== 'rancho') || !e.target || !e.target.closest) return;
     var solto = !e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]');
-    if (ui.diariaAberta && !e.target.closest('#estb-diaria') && !e.target.closest('.estb-correio')) diariaFecha(solto);
-    if (ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
+    if (ui.screen === 'rancho' && ui.diariaAberta && !e.target.closest('#rancho-diaria') && !e.target.closest('.rancho-predio[data-id="diaria"]')) diariaFecha(solto);
+    if (ui.screen === 'estabulo' && ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
   }, true);
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2463,10 +2489,13 @@
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
     if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
+    if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
+    if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
     if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
       case 'bloqueio': html = renderBloqueio(); break;
+      case 'rancho': html = renderRancho(); break;
       case 'estabulo': html = renderEstabulo(); break;
       case 'largada': html = renderLargada(); break;
       case 'corrida': html = renderCorrida(); break;
@@ -2489,6 +2518,7 @@
     if (comCasca) html = appTopoHtml() + '<main class="app-conteudo">' + avisoArmazenamentoHtml() + html + '</main>' + appAbasHtml();
     if (appEl) appEl.classList.toggle('app-com-abas', comCasca);
     document.documentElement.classList.toggle('app-com-abas', comCasca);   // scroll-padding do foco (CSS)
+    document.documentElement.classList.toggle('app-no-rancho', ui.screen === 'rancho');   // o botão DEV sobe acima do balão (CSS)
     document.documentElement.classList.toggle('dev-ativo', DEV_MODE);   // faixa no topo e botão DEV (seção "Modo DEV")
     syncMotionClass();
     // folga no fim da tela para o conteúdo rolar acima do botão DEV fixo
@@ -2527,9 +2557,11 @@
   function appAbasHtml() {
     return '<nav class="app-abas" role="navigation" aria-label="Seções">' + ABAS.map(function (a) {
       var ativa = ui.tab === a.id;
-      // o ponto: na aba Correr com o páreo aberto; na aba Estábulo com a recompensa do dia para resgatar; na Expedição com a
-      // revanche de algum líder livre hoje (o dia é lido agora)
-      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'estabulo' ? IT.diariaEstado(state.diaria, hojeDia()).pode : a.id === 'expedicao' && ginAlgumaRevanche();
+      // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
+      // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
+      // dia é lido agora)
+      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
+        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
         '<span class="app-aba-icone" aria-hidden="true">' + iconeHtml('aba-' + a.id, a.icone, 32) + '</span><span class="app-aba-rotulo">' + esc(a.rotulo) + '</span></button>';
@@ -2755,7 +2787,7 @@
     ui.motionKeep = null; ui.joqueiKeep = null; guardaMotionKeep(null); guardaJoqueiKeep(null);   // as preferências vêm no código
     if (devHooks) devHooks.escolha(false);   // modo DEV: como escolher um inicial, tira a marca do "Recomeçar"
     ui.notice = ok ? aviso : aviso + ' ' + FALHA_SALVAR;
-    go('estabulo');
+    go('rancho');
   }
   // Copiar: a área de transferência do aparelho; se o navegador não deixar (o artefato pode bloquear), o texto fica todo
   // selecionado para copiar à mão
@@ -2994,12 +3026,14 @@
   // linhas); o "Ver os 7 dias" e o Resgatar na mesma linha. Depois do resgate, uma linha com o prêmio de amanhã (com o relógio
   // para trás, só "volte amanhã"). A mochila cheia daquele item apaga o botão e o cartão diz por quê. O leitor de tela lê o
   // título, o dia e o prêmio num texto só (o h2).
-  function diariaCartaoHtml() {
+  // fecho: o botão Fechar do cartão do Rancho, na mesma linha dos outros (Rancho A4, Tarefa 8)
+  function diariaCartaoHtml(fecho) {
     var hoje = hojeDia(), e = IT.diariaEstado(state.diaria, hoje), n = GD.DAILY.dias.length;
+    fecho = fecho || '';
     if (!e.pode) {
       var atras = state.diaria.ultimo !== null && hoje < state.diaria.ultimo;
       return '<section class="caixa diaria diaria--linha" aria-label="Recompensa do dia"><p class="diaria-linha" tabindex="-1">' +
-        esc(atras ? 'Recompensa: volte amanhã' : 'Recompensa: amanhã ' + premioTxt(e.amanha)) + '</p></section>';
+        esc(atras ? 'Recompensa: volte amanhã' : 'Recompensa: amanhã ' + premioTxt(e.amanha)) + '</p>' + fecho + '</section>';
     }
     var r = IT.resgatar(state.diaria, hoje, diariaCabe), motivo = r && r.cheia ? diariaCheiaTxt(r.cheia) : '', premio = premioTxt(e.premio);
     return '<section class="caixa diaria diaria--grande" aria-label="Recompensa do dia">' +
@@ -3010,7 +3044,7 @@
         // aria-controls só aponta para a lista quando ela está na tela (aberta)
         '"' + (ui.diariaVer ? ' aria-controls="diaria-dias"' : '') + '>Ver os 7 dias</button>' +
         '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="diaria-resgatar"' + indisponivel(motivo) + '>Resgatar' +
-          '<span class="sr"> ' + esc(premio) + '</span></button></div>' +
+          '<span class="sr"> ' + esc(premio) + '</span></button>' + fecho + '</div>' +
       (ui.diariaVer ? diariaDiasHtml(e) : '') + '</section>';
   }
 
@@ -3081,14 +3115,29 @@
     triste: [[6, 4], [5, 5], [9, 4], [10, 5], [5, 7], [5, 8], [10, 7], [10, 8], [6, 10], [7, 10], [8, 10], [9, 10], [5, 11], [10, 11]]
   };
   var rostoCache = {};
-  function rostoSvg(faixa) {
-    if (rostoCache[faixa]) return rostoCache[faixa];
+  // a grade 16 × 16 do rostinho de uma faixa (as letras de ROSTO_CORES; '.' é transparente): a mesma no cartão (SVG) e no
+  // Rancho (canvas)
+  function rostoGrade(faixa) {
     var g = [], x, y;
     for (y = 0; y < 16; y++) { g.push([]); for (x = 0; x < 16; x++) {
       var dx = x - 7.5, dy = y - 7.5, d = dx * dx + dy * dy;
       g[y].push(d <= 36 ? (dx + dy > 6 ? 's' : (dx + dy < -7 ? 'w' : 'y')) : d <= 52 ? 'o' : '.');
     } }
     (ROSTO_TRACOS[faixa] || []).forEach(function (p) { g[p[1]][p[0]] = 'k'; });
+    return g;
+  }
+  // o mesmo rostinho num canvas de 16 × 16 (a carinha sobre os cavalos do Rancho, desenhada pelo Rancho.cena)
+  var rostoCanvasCache = {};
+  function rostoCanvas(faixa) {
+    if (rostoCanvasCache[faixa]) return rostoCanvasCache[faixa];
+    var cv = document.createElement('canvas'), c, g = rostoGrade(faixa), x, y;
+    cv.width = 16; cv.height = 16; c = cv.getContext('2d');
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if (g[y][x] !== '.') { c.fillStyle = ROSTO_CORES[g[y][x]]; c.fillRect(x, y, 1, 1); }
+    return (rostoCanvasCache[faixa] = cv);
+  }
+  function rostoSvg(faixa) {
+    if (rostoCache[faixa]) return rostoCache[faixa];
+    var g = rostoGrade(faixa), x, y;
     var caminhos = {};
     for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) { var c = g[y][x]; if (c !== '.') caminhos[c] = (caminhos[c] || '') + 'M' + x + ' ' + y + 'h1v1h-1z'; }
     var html = '<svg class="estb-rosto" data-rosto="' + faixa + '" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">' +
@@ -3164,31 +3213,39 @@
         (GD.ITEMS[id].fel ? ', mais ' + GD.ITEMS[id].fel + ' de felicidade' : '') + '</span></button>';
     }).join('') + '</div>' + msg + '</div>';
   }
-  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbDiariaPainelHtml() + estbVagaPainelHtml(); }
-  // A Diária no pasto (spec do pasto §5.4 e §9a): a caixa de correio na cerca, do lado direito (geo.correio; posta pelo
-  // pastoPoePlaca), sempre na cena, com o selo só quando dá para resgatar (também com a mochila cheia: o painel explica).
-  // O toque abre o painel sobre a área do cartão, com o cartão de sempre (diariaCartaoHtml: o grande com prêmio, a linha de
-  // amanhã sem); depois do Resgatar o painel continua aberto, com a linha de amanhã. Fecha no Fechar, com um toque fora
-  // dele ou com Esc, e o foco volta para a caixa de correio. Fica no [data-vit-info] (o vitTroca o refaz junto)
-  function estbCorreioHtml() {
-    var pode = IT.diariaEstado(state.diaria, hojeDia()).pode;
-    return '<button type="button" class="estb-correio' + (pode ? ' estb-correio--pronta' : '') + '" data-acao="diaria-abrir" aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="estb-diaria"' : '') + '>' +
-      'Diária' + (pode ? '<span class="estb-selo" aria-hidden="true">!</span><span class="sr">, recompensa pronta para resgatar</span>' : '') + '</button>';
-  }
-  function estbDiariaPainelHtml() {
+  function estbInfoHtml(m) { return estbCartaoHtml(m) + estbAcoesHtml(m) + estbComidaHtml(m) + estbVagaPainelHtml(); }
+  // A Diária no Rancho (Rancho A4, Tarefa 8; antes era a caixa de correio do pasto): o toque na caixa de correio do Rancho
+  // abre o cartão sobre a cena, no lugar do balão (L.diaria; o balão some enquanto ele está aberto), com o cartão de sempre
+  // (diariaCartaoHtml: o grande com prêmio, a linha de amanhã sem) e o Fechar na mesma linha; depois do Resgatar o cartão
+  // continua aberto, com a linha de amanhã. Fecha no Fechar, com um toque fora dele ou com Esc, e o foco volta para a caixa
+  // de correio. Não abre sozinho
+  function ranchoDiariaHtml() {
     if (!ui.diariaAberta) return '';
-    return '<section class="estb-painel estb-diaria" id="estb-diaria" role="dialog" aria-label="Recompensa do dia">' + diariaCartaoHtml() +
-      '<button type="button" class="btn estb-diaria-fechar" data-acao="diaria-fechar">Fechar</button></section>';
+    return '<section class="rancho-diaria" id="rancho-diaria" role="dialog" aria-label="Recompensa do dia">' +
+      diariaCartaoHtml('<button type="button" class="btn rancho-diaria-fechar" data-acao="diaria-fechar">Fechar</button>') + '</section>';
   }
-  // fecha sem redesenhar a tela (o toque fora segue para onde foi dado: uma aba, uma ação); foca: o foco volta para a caixa
-  // de correio (no Fechar, no Esc e num toque fora que não caiu num controle)
+  // abre o cartão e põe o foco nele (no Resgatar, ou na linha de amanhã)
+  function diariaAbre() {
+    ui.diariaAberta = true;
+    rerenderKeepScroll();
+    var pD = telaEl.querySelector('#rancho-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"]:not([aria-disabled="true"]), .diaria-linha, [data-acao="diaria-resgatar"]');
+    if (fD) { try { fD.focus({ preventScroll: true }); } catch (e4) { fD.focus(); } }
+  }
+  // fecha e redesenha (o balão volta), com o foco de volta na caixa de correio: no Fechar, no Esc e num toque fora que não
+  // caiu num controle. foca === false (um toque fora num controle): só tira o cartão, sem redesenhar no meio do toque, que
+  // segue para onde foi dado (o controle redesenha, se mudar de tela)
   function diariaFecha(foca) {
     if (!ui.diariaAberta) return;
     ui.diariaAberta = false; ui.diariaVer = false;
-    var p = telaEl.querySelector('#estb-diaria'), c = telaEl.querySelector('.estb-correio');
-    if (p) p.parentNode.removeChild(p);
-    if (c) { c.setAttribute('aria-expanded', 'false'); c.removeAttribute('aria-controls'); }   // o painel saiu: nada a controlar
-    if (foca !== false) focusAction('diaria-abrir');
+    if (ui.screen !== 'rancho') return;
+    if (foca === false) {
+      var pD = telaEl.querySelector('#rancho-diaria'), cD = telaEl.querySelector('.rancho-predio[data-id="diaria"]');
+      if (pD) pD.parentNode.removeChild(pD);
+      if (cD) { cD.setAttribute('aria-expanded', 'false'); cD.removeAttribute('aria-controls'); }   // o cartão saiu: nada a controlar
+      return;
+    }
+    rerenderKeepScroll();
+    focoNoPredio('diaria');
   }
   // o que o leitor de tela ouve quando o cavalo da cena muda
   function vitAnuncioTxt(m) {
@@ -3206,7 +3263,7 @@
     return '<div class="caixa cena-painel vit estb" data-vit><div class="vit-palco">' +
         '<h1 class="titulo titulo--tela sr" id="t-estabulo" tabindex="-1" data-foco>Meu Estábulo</h1>' +
         '<canvas class="vit-cena" data-vitrine aria-hidden="true"></canvas>' +
-        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBarraHtml() + pastoBotoesHtml() + estbCorreioHtml() + estbVagaHtml() +
+        '<span class="estb-plaquinha" data-vit-nome aria-hidden="true">' + esc(m.name) + '</span>' + pastoBarraHtml() + pastoBotoesHtml() + estbVagaHtml() +
       '</div>' + (aviso || '') + '<div class="estb-info" data-vit-info>' + estbInfoHtml(m) + '</div>' +
       '<button type="button" class="btn btn--grande estb-verde" data-acao="estb-preparar">' + esc(estbVerdeTxt()) + '</button>' +
       '<p class="sr" aria-live="polite" aria-atomic="true" data-vit-anuncio></p></div>';
@@ -3259,6 +3316,322 @@
     vitEscolhe(uid);
     vitTroca(dir);
     return true;
+  }
+
+  // ===========================================================================
+  // Rancho, a 1ª aba (spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4a; plano
+  // docs/superpowers/plans/2026-12-20-rancho-a4.md): a cena do rancho de borda a borda, entre o cabeçalho e a barra de
+  // abas, com um botão sobre cada prédio. O lugar de tudo é do rancho.js (Rancho.layout), nas medidas do palco
+  // (ranchoMedidas). O Rancho só lê o estado: nada aqui grava.
+  // ===========================================================================
+  // O balão "Próximo" (spec §4a; Rancho.proximo): o resumo do estado, só lendo. A corrida terminada só com a mesma condição
+  // da aba Correr (o resultado já existe; o texto nunca o lê); a sala aberta com state.pending e sem isso. Os pontos: os
+  // da ativa ou, sem eles, os do primeiro cavalo que tem (o botão abre a ficha dele)
+  function ranchoPontosDe() {
+    if (!state) return null;
+    var a = mountByUid(state.activeId), ms = (a ? [a] : []).concat(state.mounts.filter(function (m) { return m !== a; }));
+    for (var i = 0; i < ms.length; i++) if (pontosQueCabem(ms[i]) > 0) return ms[i];
+    return null;
+  }
+  function ranchoEstado() {
+    if (!state) return {};
+    var corrida = !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result), m = ranchoPontosDe();
+    return { corrida: corrida, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
+      bau: !AF.bauVazioE(state.afk.bau), pontos: m ? { nome: m.name, n: pontosQueCabem(m), uid: m.uid } : null, revanche: ginAlgumaRevanche() };
+  }
+  // os pontos livres de todos os cavalos (o "+N" do Estábulo)
+  function ranchoPontosTotal() { return state ? state.mounts.reduce(function (s, m) { return s + pontosQueCabem(m); }, 0) : 0; }
+  // D11: o que já foi visitado nesta abertura do jogo (só na memória, nunca no save). O baú entra ao abrir o treino e só
+  // sai ao recarregar; os pontos e a revanche entram no toque do balão e saem quando a condição deles apaga (a cada desenho)
+  function ranchoVisto(id) { if (!ui.ranchoVistos) ui.ranchoVistos = []; if (ui.ranchoVistos.indexOf(id) < 0) ui.ranchoVistos.push(id); }
+  function ranchoVistosLimpa() {
+    if (!ui.ranchoVistos || !state) return;
+    var e = ranchoEstado();
+    ui.ranchoVistos = ui.ranchoVistos.filter(function (v) { return v === 'bau' || (v === 'pontos' ? !!e.pontos : v === 'revanche' ? e.revanche : true); });
+  }
+  function ranchoProximo() { return window.Rancho.proximo(ranchoEstado(), ui.ranchoVistos || []); }
+  // o estado de cada prédio, dito ao leitor de tela no nome dele (os selos são só para os olhos)
+  function ranchoEstadoDe(id, e) {
+    if (id === 'pista') return e.corrida ? 'Sua corrida terminou' : e.sala ? 'Sua sala está aberta' : '';
+    if (id === 'diaria') return e.diaria ? 'Recompensa do dia para pegar' : '';
+    if (id === 'treino') return e.bau ? 'Tem prêmio no baú' : '';
+    if (id === 'estabulo') { var n = ranchoPontosTotal(); return n > 0 ? n + (n === 1 ? ' ponto livre' : ' pontos livres') : ''; }
+    if (id === 'expedicao') return e.revanche ? 'Revanche do líder hoje' : '';
+    return '';
+  }
+  // D4: a carinha da felicidade sobre os cavalos da cerca só em quem está Triste, sem moldura. Uma constante só, para o
+  // teste de mesa trocar ('falta': quem não está Feliz; 'todos'; 'nao': nenhuma)
+  var RANCHO_CARAS = 'triste';
+  function ranchoCaraMostra(faixa) {
+    return RANCHO_CARAS === 'todos' || (RANCHO_CARAS === 'falta' && faixa !== 'feliz') || (RANCHO_CARAS === 'triste' && faixa === 'triste');
+  }
+  // as carinhas de um desenho: no lugar L.cavalos[i].cara, com o rostinho da faixa de agora
+  function ranchoCaras(L, A) {
+    var out = [];
+    A.forEach(function (u, i) {
+      var m = mountByUid(u), f = m ? felDe(m).faixa : null, c = L.cavalos[i] && L.cavalos[i].cara;
+      if (f && c && ranchoCaraMostra(f)) out.push({ x: c.x, y: c.y, img: rostoCanvas(f), faixa: f, uid: u });
+    });
+    return out;
+  }
+  // o balão (V2, a prévia aprovada): o retrato do peão por fora, à esquerda, e o balão de fala creme com o rabicho para ele,
+  // a frase e o botão verde com "▶" (fica no lugar do layout, L.balao, posto pelo ranchoPoe)
+  function ranchoProximoHtml(P) {
+    return '<div class="rancho-prox" data-prox="' + esc(P.id) + '"><canvas class="rancho-prox-retrato" data-rancho-retrato aria-hidden="true"></canvas>' +
+      '<div class="rancho-prox-fala"><p class="rancho-prox-frase" aria-hidden="true">' + esc(P.frase) + '</p>' +
+      '<button type="button" class="btn rancho-prox-btn" data-acao="rancho-proximo" data-id="' + esc(P.id) + '" aria-label="' + esc(P.sr) + '">' + esc(P.botao) +
+      '<span class="rancho-prox-seta" aria-hidden="true"> ▶</span></button></div></div>';
+  }
+  // o toque no botão do balão: confere de novo (o estado pode ter mudado entre o desenho e o toque; aí só redesenha)
+  function ranchoProximoToque(id) {
+    var P = ranchoProximo();
+    if (P.id !== id) { render(); return; }
+    if (id === 'corrida') { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); }
+    else if (id === 'sala' || id === 'correr') go('correr');
+    else if (id === 'diaria') diariaAbre();   // o mesmo cartão da caixa de correio
+    else if (id === 'bau') afkAbre('rancho');
+    else if (id === 'pontos') { var e = ranchoEstado(); ranchoVisto('pontos'); goMontaria(e.pontos.uid, 'status'); }
+    else if (id === 'revanche') { ranchoVisto('revanche'); go('expedicao'); }
+  }
+  // os prédios: o id (o data-id do botão), o nome da placa e a frase do leitor de tela
+  var RANCHO_PREDIOS = [
+    ['pista', 'Pista', 'Pista: correr valendo Ouro'],
+    ['estabulo', 'Estábulo', 'Estábulo: seus cavalos'],
+    ['haras', 'Haras', 'Haras: cruzar cavalos'],
+    ['expedicao', 'Expedição', 'Expedição: o mapa e os ginásios'],
+    ['treino', 'Treino', 'Treino: treinar enquanto você está fora'],
+    ['diaria', 'Diária', 'Diária: a recompensa do dia'],
+    ['loja', 'Loja', 'Loja: itens e mochila']
+  ];
+  // a cena em pixels de arte: de 240 a 640 de largura e de 340 a 620 de altura (Tarefa 6; 340 desde a revisão de 20/12: em
+  // 320 a placa da Expedição encostava nos cavalos, e abaixo do mínimo a página rola); no molde paisagem (a partir de
+  // 400 de largura) a altura desce a 280, cortando mais céu (o notebook de 768 px no navegador; revisão de 20/12, C4)
+  var RANCHO_W = [240, 640], RANCHO_H = [340, 620], RANCHO_H_PAISAGEM = 280;
+  function renderRancho() {
+    var e = ranchoEstado(), P = ranchoProximo(), nPontos = ranchoPontosTotal();
+    var bs = RANCHO_PREDIOS.map(function (p) {
+      // D12: o "!" só no prédio do balão; o "+N" no Estábulo sempre que há pontos livres. Quando o balão aponta para o
+      // Estábulo (os pontos), o "+N" é o selo dele, sem o "!" junto (a prévia aprovada; revisão de 20/12, C9)
+      var est = ranchoEstadoDe(p[0], e), selos = '';
+      if (p[0] === 'estabulo' && nPontos > 0) selos += '<span class="rancho-selo">+' + nPontos + '</span>';
+      else if (p[0] === P.alvo) selos += '<span class="rancho-selo rancho-selo--alvo">!</span>';
+      var exp = p[0] === 'diaria' ? ' aria-expanded="' + !!ui.diariaAberta + '"' + (ui.diariaAberta ? ' aria-controls="rancho-diaria"' : '') : '';
+      return '<button type="button" class="rancho-predio" data-acao="rancho-predio" data-id="' + p[0] + '"' + exp + ' aria-label="' + esc(p[2] + (est ? '. ' + est + '.' : '')) + '">' +
+        '<span class="rancho-placa" aria-hidden="true">' + esc(p[1]) + selos + '</span></button>';
+    }).join('');
+    // o aviso pendente (o progresso restaurado, o save de outra aba): por cima do céu, no topo da cena (no PC, à esquerda
+    // do balão), sem empurrar nada; some no próximo desenho, como nas outras telas. O do páreo que largou sozinho não
+    // aparece no Rancho quando o balão já diz "Sua corrida terminou!" (V1): ele é gasto aqui sem ser mostrado
+    if (P.id === 'corrida' && ui.notice && ui.notice === ui.noticePareo) { ui.notice = null; ui.avisoNaTela = null; }
+    var av = noticeHtml(), A = ranchoCavalos().map(mountByUid), at = A[0];
+    // os cavalos da cerca: um botão só (abre o Estábulo), e a plaquinha com o nome da ativa
+    // cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré, triste"): a carinha é só para os olhos
+    var cav = at ? '<button type="button" class="rancho-cavalos" data-acao="rancho-predio" data-id="cavalos" aria-label="' +
+      esc(ranchoCavalosRotulo(A)) + '"></button>' +
+      '<span class="estb-plaquinha rancho-nome" aria-hidden="true">' + esc(at.name) + '</span>' : '';
+    return '<section class="tela tela--larga rancho" aria-labelledby="t-rancho">' +
+      '<h1 class="sr" id="t-rancho" tabindex="-1" data-foco>Rancho</h1>' +
+      '<div class="rancho-palco"><canvas class="rancho-cena" data-rancho aria-hidden="true"></canvas>' + cav + bs + (ui.diariaAberta ? ranchoDiariaHtml() : ranchoProximoHtml(P)) +
+      (av ? '<div class="rancho-aviso">' + av + '</div>' : '') + '</div>' +
+    '</section>';
+  }
+  // As medidas da cena, lidas da página já montada: a largura do palco (de uma borda à outra; no PC, ao lado da coluna das
+  // abas) e a altura da 1ª tela entre o topo do palco e a barra de abas (no PC, o fim da janela), em pixels de arte. k é a
+  // grade da interface (gradeS) e css, px de CSS por pixel de arte
+  function ranchoMedidas(cv) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r, palco = cv.parentElement;
+    var pc = (window.innerWidth || 0) >= 900, abas = document.querySelector('.app-abas');
+    var W = clamp(Math.floor(palco.getBoundingClientRect().width / css + 1e-6) || RANCHO_W[0], RANCHO_W[0], RANCHO_W[1]);
+    var topo = palco.getBoundingClientRect().top + (window.scrollY || 0);
+    var fim = !pc && abas ? abas.getBoundingClientRect().top : (window.innerHeight || 0);
+    var cabe = Math.floor((fim - topo) / css + 1e-6), H = clamp(cabe, W >= 400 ? RANCHO_H_PAISAGEM : RANCHO_H[0], RANCHO_H[1]);
+    // rola: a cena ficou mais alta que o lugar (presa na altura mínima): a página precisa rolar até o fim dela
+    return { W: W, H: H, k: k, css: css, pc: pc, rola: H > cabe };
+  }
+  // o nome acessível do botão dos cavalos: os da cerca, cada um com a faixa da felicidade ("Brasa, ativa, feliz; Maré,
+  // triste"); a carinha é só para os olhos
+  function ranchoCavalosRotulo(A) {
+    return 'Seus cavalos: ' + A.map(function (m, i) { return m.name + (i === 0 ? ', ativa' : '') + ', ' + FEL_NOME[felDe(m).faixa].toLowerCase(); }).join('; ') + '. Abrir o Estábulo.';
+  }
+  // Os cavalos da cerca (D9): a ativa e os dois primeiros de state.mounts que não são ela
+  function ranchoCavalos() {
+    if (!state || !state.mounts || !state.mounts.length) return [];
+    var a = mountByUid(state.activeId) || state.mounts[0];
+    return [a.uid].concat(state.mounts.filter(function (m) { return m.uid !== a.uid; }).map(function (m) { return m.uid; })).slice(0, 3);
+  }
+  var ranchoUlt = null;   // as medidas da última cena desenhada: o aquecimento assa nelas (ranchoPasso)
+  // as gentes da cena: o peão do treino e a dona da vendinha (os corpos dos treinadores, 32 × 48)
+  function ranchoGente() { return { peao: treinadorImg('sargento-juazeiro'), lojista: treinadorImg('dona-capineira') }; }
+  // as opções do Rancho.assa nas medidas M (o Rancho só usa as imagens prontas)
+  function ranchoOpcoes(M) {
+    var L = window.Rancho.layout({ W: M.W, H: M.H, k: M.k, css: M.css, n: Math.max(1, ranchoCavalos().length), pc: M.pc });
+    return { L: L, g: window.Rancho.grade(M.k), luz: true, gente: ranchoGente(),
+      regiao: { nuvens: pastoRegiao.nuvens, horizonte: pastoRegiao.horizonte, meio: pastoRegiao.meio, arquibancada: ranchoRegiao.arquibancada, capim: ranchoRegiao.capim } };
+  }
+  // um cavalo da cerca: o clone, as opções visuais (só a ativa com o efeito da raridade) e a cor do chão sob os cascos
+  function ranchoCavalo(R, l, uid, i) {
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
+    if (i > 0) delete vis.raridade;
+    vis.vista = 'pasto';
+    var g = R.g, chao = SP.corDoChaoEm(R.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
+    return { h: h, vis: vis, chao: chao };
+  }
+  // A cena do Rancho (rancho.js): o cenário assado (Rancho.assa, do cache) e, a cada quadro do laço vivo, a vida e os
+  // cavalos da cerca (Rancho.cena). O custo de cada quadro entra em ambMs.rancho; com movimento reduzido, um quadro parado e
+  // nenhuma medida; enquanto o jogo aquece, 2 quadros por segundo (como o pasto). Por cima do canvas, os botões dos prédios,
+  // o dos cavalos e a plaquinha da ativa (ranchoPoe). Só nos builds de teste, o layout e os uids em data-rancho
+  function drawRancho(cv) {
+    var M = ranchoMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
+    M.k = k;
+    var A = ranchoCavalos(), O = ranchoOpcoes(M), L = O.L, R = null, cav = [];
+    // V3: o layout pode mostrar menos cavalos que a lista (2 no tamanho cheio no PC estreito): só os que cabem
+    if (L.cavalos.length < A.length) {
+      A = A.slice(0, L.cavalos.length);
+      var bcv = cv.parentElement.querySelector('.rancho-cavalos');
+      if (bcv) bcv.setAttribute('aria-label', ranchoCavalosRotulo(A.map(mountByUid)));
+    }
+    cv.parentElement.style.height = (M.H * M.css) + 'px';
+    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
+    ranchoUlt = M; M.uids = ranchoCavalos().join();
+    // C3: a cena presa na altura mínima não cabe acima da barra de abas: a página volta a ter a sobra de baixo e rola
+    document.documentElement.classList.toggle('app-rancho-rola', !!M.rola);
+    function assa() {
+      var novo = window.Rancho.assa(ranchoOpcoes(M));
+      if (novo === R) return false;
+      R = novo;
+      cav = A.map(function (u, i) { return ranchoCavalo(R, L.cavalos[i], u, i); });
+      return true;
+    }
+    function cavalos(c2, t) {
+      for (var i = 0; i < cav.length; i++) pastoDesenha(c2, k, L.cavalos[i], cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
+    }
+    var e = ranchoEstado(), op = { k: k, parado: false, L: L, cavalos: cavalos, caras: ranchoCaras(L, A), bau: e.bau, correio: e.diaria };
+    var item = {
+      drawn: false, rancho: true,
+      // as imagens da região ou das gentes chegaram: assa de novo e, se mudou, desenha
+      refaz: function () { ranchoRetrato(cv.parentElement); if (assa()) { item.drawn = false; item.draw(item.t || 0); } },
+      draw: function (t) {
+        if (item.drawn && reduced()) return;
+        if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
+        item.tq = t;
+        item.drawn = true; item.t = t;
+        op.parado = reduced();
+        var t0 = window.performance.now();
+        window.Rancho.cena(ctx, R, t, op);
+        if (!op.parado && t !== 0) ambConta('rancho', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
+      }
+    };
+    assa();
+    ranchoPoe(cv, L, M.css);
+    ranchoRetrato(cv.parentElement);
+    /*@teste:inicio*/
+    cv.setAttribute('data-rancho', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, L: L, caras: op.caras.map(function (c) { return { x: c.x, y: c.y, faixa: c.faixa, uid: c.uid }; }) }));
+    /*@teste:fim*/
+    item.draw(0);
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  // o retrato do balão: o peão da cena ampliado (D10, provisório; Rancho.retrato, assado uma vez)
+  function ranchoRetrato(palco) {
+    var cv = palco && palco.querySelector('canvas[data-rancho-retrato]'), im = ranchoGente().peao;
+    if (!cv) return;
+    var s = setupCanvasGrade(cv, 32, 32), r = window.Rancho.retrato(im);
+    s.ctx.clearRect(0, 0, cv.width, cv.height);
+    if (r) s.ctx.drawImage(r, 0, 0, cv.width, cv.height);
+  }
+  // a lista de cavalos da cerca mudou fora do Rancho (a ativa, um cavalo novo, o save de outra aba): o aquecimento ganha o
+  // passo do Rancho, para a volta não assar dentro da troca (os cavalos não entram no assado; só a cena do layout novo)
+  function ranchoConfere() {
+    if (!ranchoUlt || !state || !aqueceFila || aqueceFila.indexOf(ranchoPasso) >= 0) return;
+    if (ranchoUlt.uids === ranchoCavalos().join()) return;
+    aqueceFila.push(ranchoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // o passo do aquecimento: assa o Rancho nas medidas da última cena, esperando as imagens do Cerrado (como o pastoPasso)
+  function ranchoPasso() {
+    if (!ranchoUlt || !state || !window.Rancho) return true;
+    if (pastoRegiaoFalta()) return false;
+    var naTela = telaItems.filter(function (it) { return it.rancho; });
+    if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
+    else window.Rancho.assa(ranchoOpcoes(ranchoUlt));   // fica no cache (Rancho.assa guarda 2)
+    ranchoUlt.uids = ranchoCavalos().join();
+    return true;
+  }
+  // as imagens que o Rancho usa chegaram (a região, as gentes): a cena na tela é refeita; fora dela, o passo do Rancho
+  function ranchoChegou() {
+    var naTela = telaItems.filter(function (it) { return it.rancho; });
+    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    if (!aqueceFila || !ranchoUlt || aqueceFila.indexOf(ranchoPasso) >= 0) return;
+    aqueceFila.push(ranchoPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // os botões dos prédios sobre o canvas: cada um na caixa de toque do layout, com a placa no lugar dela
+  function ranchoPoe(cv, L, css) {
+    var palco = cv.parentElement, ox = cv.offsetLeft, oy = cv.offsetTop;
+    var bs = palco ? palco.querySelectorAll('.rancho-predio') : [];
+    for (var i = 0; i < bs.length; i++) {
+      var p = L.predios[bs[i].getAttribute('data-id')];
+      if (!p) continue;
+      var t = p.toque, x = ox + t.x * css, y = oy + t.y * css, st = bs[i].style, pl = bs[i].querySelector('.rancho-placa');
+      st.left = x + 'px'; st.top = y + 'px'; st.width = (t.w * css) + 'px'; st.height = (t.h * css) + 'px';
+      if (pl) {
+        pl.style.left = (ox + p.placa.x * css - x) + 'px'; pl.style.top = (oy + p.placa.y * css - y) + 'px';
+        // perto do topo da cena o selo sairia por cima dela (atrás do cabeçalho): vai para o lado da placa (C8)
+        pl.classList.toggle('rancho-placa--topo', oy + p.placa.y * css < 18);
+      }
+    }
+    var dc = palco && palco.querySelector('.rancho-diaria');
+    if (dc && L.diaria) {
+      // o cartão cresce a partir do lugar (o "Ver os 7 dias" aberto, um prêmio de duas linhas), sem sair do palco: no celular
+      // para cima, da base do balão; no PC (o balão no alto) para baixo
+      var d = L.diaria, alto = !!(L.balao && L.balao.onde === 'alto');
+      dc.style.left = (ox + d.x * css) + 'px'; dc.style.width = (d.w * css) + 'px';
+      if (alto) {
+        dc.style.top = (oy + d.y * css) + 'px'; dc.style.bottom = '';
+        dc.style.maxHeight = Math.max(d.h * css, palco.clientHeight - (oy + d.y * css) - 4) + 'px';
+      } else {
+        dc.style.top = ''; dc.style.bottom = Math.max(0, palco.clientHeight - (oy + (d.y + d.h) * css)) + 'px';
+        dc.style.maxHeight = Math.max(d.h * css, oy + (d.y + d.h) * css - 4) + 'px';
+      }
+      dc.setAttribute('data-onde', alto ? 'alto' : 'baixo');
+    }
+    var bx = palco && palco.querySelector('.rancho-prox');
+    if (bx && L.balao) {
+      var b = L.balao;
+      // o balão é mais alto que o lugar quando a altura do botão (44 px) passa da do lugar (@3: 36 × 4/3 = 48 px de lugar, 59 de
+      // balão): embaixo ele cresce para cima, da base do lugar, e nunca entra atrás da barra de abas; no alto, para baixo
+      bx.style.left = (ox + b.x * css) + 'px'; bx.style.width = (b.w * css) + 'px'; bx.style.minHeight = (b.h * css) + 'px';
+      if (b.onde === 'alto') { bx.style.top = (oy + b.y * css) + 'px'; bx.style.bottom = ''; }
+      else { bx.style.top = ''; bx.style.bottom = Math.max(0, palco.clientHeight - (oy + (b.y + b.h) * css)) + 'px'; }
+      bx.setAttribute('data-onde', b.onde);
+    }
+    var bc = palco && palco.querySelector('.rancho-cavalos'), nm = palco && palco.querySelector('.rancho-nome');
+    if (bc) { var q = L.toqueCavalos; bc.style.left = (ox + q.x * css) + 'px'; bc.style.top = (oy + q.y * css) + 'px'; bc.style.width = (q.w * css) + 'px'; bc.style.height = (q.h * css) + 'px'; }
+    if (nm) {
+      // a plaquinha: no máximo a largura do layout (o nome longo sai com reticências) e 8 px de CSS de cada borda (C10)
+      nm.style.maxWidth = ((L.nome.w || 68) * css) + 'px';
+      var w = nm.offsetWidth, lim = palco.clientWidth;
+      nm.style.left = clamp(ox + L.nome.x * css, w / 2 + 8, Math.max(w / 2 + 8, lim - w / 2 - 8)) + 'px';
+      nm.style.top = Math.min(oy + L.nome.y * css, palco.clientHeight - nm.offsetHeight - 8) + 'px';
+    }
+    // o aviso: no PC, à esquerda do balão, sem cobri-lo (B3); no celular, no topo da cena
+    var av = palco && palco.querySelector('.rancho-aviso');
+    if (av && L.balao && L.balao.onde === 'alto') { av.style.left = '8px'; av.style.marginLeft = '0'; av.style.right = Math.max(8, palco.clientWidth - (ox + L.balao.x * css) + 8) + 'px'; }
+  }
+  function focoNoPredio(id) {
+    var el = telaEl.querySelector('.rancho-predio[data-id="' + id + '"]');
+    if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  }
+  // o toque num prédio: a tela dele (o Haras e o Treino voltam ao Rancho; a Diária abre no lugar do balão, Tarefa 8)
+  function ranchoAbre(id) {
+    if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
+    // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
+    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
+    else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
+    else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
+    else if (id === 'expedicao') go('expedicao');
+    else if (id === 'treino') afkAbre('rancho');
+    else if (id === 'loja') go('loja');
   }
 
   // Aba Estábulo: a cena com o cartão do cavalo (e o aviso pendente, dentro do painel da cena: o Estábulo é a tela em que o
@@ -4167,8 +4540,8 @@
   // e a plaquinha do nome na estaca (geo.plaquinha), sem sair do palco
   function pastoPoeBotoes(cv, L, css) {
     var palco = cv.parentElement, bs = palco ? palco.querySelectorAll('.pasto-cavalo') : [], ox = cv.offsetLeft, oy = cv.offsetTop;
-    // a caixa de correio e a placa de vaga (já postas pelo pastoPoePlaca), em px de CSS a partir do palco e em pixels de arte
-    var obs = palco ? Array.prototype.slice.call(palco.querySelectorAll('.estb-correio, .estb-vaga, .estb-vagas')).map(function (e) {
+    // a placa de vaga (já posta pelo pastoPoePlaca), em px de CSS a partir do palco e em pixels de arte
+    var obs = palco ? Array.prototype.slice.call(palco.querySelectorAll('.estb-vaga, .estb-vagas')).map(function (e) {
       return { l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight };
     }) : [];
     var alvos = pastoAlvos(L, obs.map(function (o) { return { x: (o.l - ox) / css, y: (o.t - oy) / css, w: (o.r - o.l) / css, h: (o.b - o.t) / css }; }));
@@ -4176,7 +4549,7 @@
       var j = Number(bs[i].getAttribute('data-lugar')), a = alvos[j];
       if (!a) continue;
       var w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), cx = ox + (a.x + a.w / 2) * css, cy = oy + (a.y + a.h / 2) * css;
-      // os 44 px de alvo mínimo podem crescer por cima da caixa de correio ou da placa: o botão sai dela pelo lado mais curto
+      // os 44 px de alvo mínimo podem crescer por cima da placa: o botão sai dela pelo lado mais curto
       for (var q = 0; q < obs.length; q++) {
         var o = obs[q], x0 = cx - w / 2, y0 = cy - h / 2;
         if (!(x0 < o.r && o.l < x0 + w && y0 < o.b && o.t < y0 + h)) continue;
@@ -4195,8 +4568,8 @@
     var x = cv.offsetLeft + P.geo.plaquinha[0] * css, y = cv.offsetTop + (P.geo.plaquinha[1] - 14) * css, w = pl.offsetWidth, lim = palco.clientWidth;
     pl.style.left = clamp(x, w / 2 + 4, Math.max(w / 2 + 4, lim - w / 2 - 4)) + 'px';
     pl.style.top = y + 'px';
-    // a caixa de correio (no poste da cerca do lado direito) e a placa de vaga, de pé sobre a linha da cerca
-    [['.estb-correio', P.geo.correio], ['.estb-vaga, .estb-vagas', P.geo.vaga]].forEach(function (q) {
+    // a placa de vaga, de pé sobre a linha da cerca (a tábua da caixa de correio continua nos lugares: Pasto.placas)
+    [['.estb-vaga, .estb-vagas', P.geo.vaga]].forEach(function (q) {
       var el = palco.querySelector(q[0]);
       if (!el) return;
       var ew = el.offsetWidth;
@@ -4291,9 +4664,10 @@
   // aquecimento tenta de novo (20 vezes, ~3 s) e depois larga o passo, sem assar; o pasto fica para quando a cena abrir ou
   // para quando as imagens chegarem (pastoRegiaoChegou)
   function pastoPasso() {
+    if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4301,6 +4675,22 @@
     }
     pastoUlt.n = n; pastoUlt.mural = pastoMural();
     return true;
+  }
+  // O Estábulo ainda não desenhado (o jogo abre no Rancho desde o A4): as medidas da cena saem de uma cópia da vitrine
+  // montada no lugar da tela de agora, escondida e sem hidratar (sem ids nem aviso), lida e tirada no mesmo passo. Sem a
+  // cópia, a 1ª ida ao Estábulo assava o pasto dentro da troca (206 ms de CPU com a CPU 4× mais lenta, Tarefa 10)
+  function pastoMedidasFora() {
+    var sec = telaEl.querySelector('.app-conteudo > section.tela');
+    if (!sec || ui.screen === 'estabulo' || !window.Pasto) return null;
+    var cp = document.createElement('div');
+    cp.innerHTML = ('<section class="tela tela--larga estb-tela" aria-hidden="true">' + vitrineHtml('') + '</section>').replace(/ id="[^"]*"/g, '');
+    var c = cp.firstChild, cv = c.querySelector('canvas.vit-cena'), M = null, sx = window.scrollX || 0, sy = window.scrollY || 0;
+    c.style.visibility = 'hidden';
+    sec.parentNode.insertBefore(c, sec);
+    sec.style.display = 'none';
+    // esconder a tela de agora encurta a página e o navegador pode trazer a rolagem para cima: ela volta no fim (C12)
+    try { if (cv) M = pastoMedidas(cv); } finally { c.parentNode.removeChild(c); sec.style.display = ''; if ((window.scrollX || 0) !== sx || (window.scrollY || 0) !== sy) window.scrollTo(sx, sy); }
+    return M;
   }
   // a troca pôs na frente ou no meio um cavalo sem os quadros do pastar: o aquecimento (já pronto ou não) ganha o passo
   // dos quadros de volta (até eles ficarem prontos, o cavalo fica em pé)
@@ -4323,7 +4713,7 @@
   // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
   // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
   function pastoRegiaoChegou() {
-    var naTela = telaItems.filter(function (it) { return it.refaz; });
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; });
     if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
     aqueceFila.push(pastoPasso);
@@ -4679,7 +5069,7 @@
     if (!im) {
       im = treinadorImgs[id] = new Image();
       // ao chegar, as cenas do desafio e os mapas da trilha na tela são desenhados de novo
-      im.onload = function () { if (imgEsperada(im)) cenaItems.concat(telaItems).forEach(function (it) { it.drawn = false; it.draw(it.t || 0); }); };
+      im.onload = function () { if (imgEsperada(im)) { cenaItems.concat(telaItems).forEach(function (it) { it.drawn = false; it.draw(it.t || 0); }); ranchoChegou(); } };
       im.src = m[id].corpo;
     }
     return imgSeChegou(im);
@@ -4797,6 +5187,7 @@
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
     // 2d. as fichas da barra do pasto (uma por passo)
@@ -4954,6 +5345,9 @@
   // o save do AFK coerente com o resto (cavalo que saiu do estábulo, fase que deixou de estar liberada): a vaga esvazia
   function afkConfere() { if (state) state.afk = AF.sanear(state.afk, afkCtx()); }
   function afkNaTela() { return ui.screen === 'afk' || (ui.screen === 'corrida' && !!(ui.afk && ui.afk.ver)); }
+  // o Rancho com algum cavalo treinando: o laço do treino roda nele, para o baú que enche mudar o balão e o selo do Treino
+  // sem trocar de tela (plano do Rancho A4, Tarefa 7: o laço que já existe, sem temporizador novo)
+  function afkNoRancho() { return ui.screen === 'rancho' && !!state && state.afk.vagas.some(function (v) { return !!v.uid; }); }
   function afkPresa(v) { return !!state.pending && !!v.uid && v.uid === state.activeId; }
   // os bônus de uma vaga: o bestiário (da conta), as peças do cavalo, a Sorte dele (D8, só no drop raro) e a felicidade
   // (fel) no minuto felMin: ao vivo, agora; no offline, o início do período (sem integrar a queda; spec felicidade)
@@ -5053,8 +5447,8 @@
   // Um passo do laço (a cada segundo, só com a tela do AFK aberta e visível): acerta paradas, revela as corridas que
   // terminaram e larga as seguintes. A vaga assistida larga pela tela de corrida (afkFimDaCorrida).
   function afkTick() {
-    if (!state || saveBloqueado || !afkNaTela() || document.visibilityState === 'hidden') return;
-    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false;
+    if (!state || saveBloqueado || !(afkNaTela() || afkNoRancho()) || document.visibilityState === 'hidden') return;
+    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau);
     if (state.afk.vagas.some(function (v, i) { return !!v.uid && i !== ver && !afkPresa(v) && agora - v.inicioMin >= AFK_PARADA_MIN; })) {
       var R = afkAcerto();
       if (R && R.corridas && R.minutos >= AFK_RESUMO_MIN) U.resumo = R;
@@ -5069,12 +5463,13 @@
       if (!afkPresa(v) && agora >= v.inicioMin && afkLarga(i)) mudou = true;
       if (!state) return;
     }
+    if (ui.screen === 'rancho') { if (state && AF.bauVazioE(state.afk.bau) !== bau0) rerenderKeepScroll(); return; }
     if (ui.screen !== 'afk') return;
     if (mudou && !U.escolha) rerenderKeepScroll(); else afkPinta();
   }
   // liga o laço nas telas do AFK e o desliga nas outras (chamado pelo render)
   function afkLaco() {
-    var quer = !!state && !saveBloqueado && afkNaTela();
+    var quer = !!state && !saveBloqueado && (afkNaTela() || afkNoRancho());
     if (quer && !afkTimer) afkTimer = window.setInterval(afkTick, 1000);
     else if (!quer && afkTimer) { window.clearInterval(afkTimer); afkTimer = 0; }
     afkMedeAcorda();
@@ -5213,14 +5608,15 @@
     if (v && v.uid && !afkPresa(v) && agoraMin() - v.inicioMin >= AFK_PARADA_MIN) afkSai();
   }
   // Abre a tela do treino (da Expedição, da trilha, do começo do jogo): confere o save, acerta o tempo parado e guarda o
-  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo): a aba Estábulo fica marcada e o Voltar volta
-  // para ele; sem o argumento, a aba é a Expedição.
+  // resumo de uma parada longa. de = 'estabulo' (o "Treinar" do Estábulo) ou 'rancho' (o prédio do Treino): a aba dele fica
+  // marcada e o Voltar volta para ele; sem o argumento, a aba é a Expedição.
   function afkAbre(de) {
+    ranchoVisto('bau');   // D11: o balão dá a vez ao seguinte nesta abertura do jogo
     afkConfere();
     var R = afkAcerto();
     if (!state) return;
     if (R && (R.corridas || R.semMedida) && R.minutos >= AFK_RESUMO_MIN) afkUi().resumo = R;
-    ui.tab = de === 'estabulo' ? 'estabulo' : 'expedicao';
+    ui.tab = de === 'estabulo' || de === 'rancho' ? de : 'expedicao';
     go('afk');
   }
 
@@ -5912,7 +6308,9 @@
 
   function renderHaras() {
     var H = harasNormalize();
-    var head = cenaAbaHtml('haras', '<h1 class="titulo titulo--tela" id="t-haras" tabindex="-1" data-foco>Haras</h1>') + noticeHtml();
+    // subtela: o Voltar no alto, no padrão da ficha (montaria-voltar)
+    var head = '<button type="button" class="btn btn--pequeno" data-acao="haras-voltar">Voltar</button>' +
+      cenaAbaHtml('haras', '<h1 class="titulo titulo--tela" id="t-haras" tabindex="-1" data-foco>Haras</h1>') + noticeHtml();
     var foal = H.result ? mountByUid(H.result) : null;
     if (foal) return '<section class="tela" aria-labelledby="t-haras">' + head + harasResultHtml(foal) + '</section>';
 
@@ -6422,9 +6820,9 @@
   // renderer de uma aba pelo id (sem passar por render(), para não entrar em recursão)
   function renderTab(tab) {
     switch (tab) {
+      case 'rancho': return renderRancho();
       case 'correr': return renderCorrer();
       case 'expedicao': return renderExpedicao();
-      case 'haras': return renderHaras();
       case 'loja': return renderLoja();
       default: return renderEstabulo();
     }
@@ -9401,6 +9799,7 @@
     if (fundo) {
       ui.pareoPronto = true;
       ui.notice = 'O relógio zerou e o Páreo nº ' + L.counter + ' largou: você chegou em ' + resL.place + 'º. Veja a corrida na aba Correr.';
+      ui.noticePareo = ui.notice;   // o Rancho não mostra este aviso: o balão já diz "Sua corrida terminou!" (V1)
       rerenderKeepScroll(); return;
     }
     go('corrida');
@@ -9445,6 +9844,9 @@
       case 'aba':
         if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
+        break;
+      case 'rancho-proximo':
+        if (state && ui.screen === 'rancho') ranchoProximoToque(id);
         break;
       case 'perfil':
         if (state) go('perfil');
@@ -9491,14 +9893,14 @@
         motivoVivo(ui.lojaMsg.txt);   // a região viva anuncia (o aviso na linha é só para ver)
         break;
       }
-      // ---- Recompensa diária (cartão do Estábulo): o resgate no padrão do item-comprar e o "Ver os 7 dias" ----
+      // ---- Recompensa diária (o cartão do Rancho): o resgate no padrão do item-comprar e o "Ver os 7 dias" ----
       case 'diaria-resgatar': {
         // nunca confia no botão: sincroniza com outras abas, confere de novo pelo Itens com o dia deste instante, e o Ouro, os
         // itens e a diária vão numa gravação só; um toque recusado só diz o porquê (não grava nada)
-        if (ui.screen !== 'estabulo') break;
+        if (ui.screen !== 'rancho' || !ui.diariaAberta) break;
         var sD = state;
         persist();
-        if (state !== sD) break;      // outra aba gravou depois: adoptExternal já levou ao Estábulo com o save dela
+        if (state !== sD) break;      // outra aba gravou depois: adoptExternal já levou ao Rancho com o save dela
         var hojeD = hojeDia();
         var rD = IT.resgatar(state.diaria, hojeD, diariaCabe);
         if (!rD || rD.cheia) {
@@ -9525,19 +9927,10 @@
         motivoVivo('Você recebeu ' + premioTxt({ ouro: rD.ouro, itens: rD.itens }) + '.');
         break;
       }
-      case 'diaria-abrir':            // a caixa de correio do pasto: abre (ou fecha) o painel da Diária; o foco entra nele
-        if (ui.screen !== 'estabulo') break;
-        if (ui.diariaAberta) { diariaFecha(); break; }
-        vagaFecha(false);
-        ui.diariaAberta = true;
-        rerenderKeepScroll();
-        var pD = telaEl.querySelector('#estb-diaria'), fD = pD && pD.querySelector('[data-acao="diaria-resgatar"], .diaria-linha');
-        if (fD) { try { fD.focus({ preventScroll: true }); } catch (e4) { fD.focus(); } }
-        break;
       case 'diaria-fechar':
         diariaFecha(); break;
       case 'diaria-ver':
-        if (ui.screen !== 'estabulo') break;
+        if (ui.screen !== 'rancho' || !ui.diariaAberta) break;
         ui.diariaVer = !ui.diariaVer;
         rerenderKeepScroll(); break;   // o foco volta ao botão, agora com o aria-expanded novo
       // ---- Usar os itens (seção "Usar os itens"): nunca confia no botão; cada passo confere de novo com o estado atual ----
@@ -9883,7 +10276,11 @@
       }
       case 'montaria-voltar':
       case 'perfil-voltar':
+      case 'haras-voltar':
         voltaDaSubtela(); break;
+      case 'rancho-predio':           // um prédio do Rancho (data-id): a tela dele
+        if (state && ui.screen === 'rancho') ranchoAbre(id);
+        break;
       case 'equip-slot':
         if (!ui.montaria || GR.SLOTS.indexOf(id) < 0) break;
         ui.montaria.equip.slot = ui.montaria.equip.slot === id ? null : id;
@@ -10014,7 +10411,7 @@
         guardaMotionKeep(null);   // a preferência agora está no save
         guardaJoqueiKeep(null);
         if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
-        go('estabulo');
+        go('rancho');
         break;
       case 'ver-inicial': {
         var card = document.getElementById('ini-' + id);
@@ -10239,6 +10636,7 @@
         break;
       case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
         if (!state || ui.screen !== 'estabulo') break;
+        ui.harasDe = 'estabulo';
         go('haras');   // o Haras de sempre, no padrão (defaultMine)
         if (ui.screen !== 'haras' || !ui.haras || ui.haras.mine === id || !mountByUid(id)) break;
         ui.haras.mine = id;
@@ -10315,7 +10713,6 @@
       case 'vaga-placa':              // a placa "+ vaga" do pasto: abre a confirmação (o motivo, se apagada, já saiu acima)
         if (ui.screen !== 'estabulo' || precoVaga() == null || vagaMotivo(precoVaga())) { rerenderKeepScroll(); break; }
         if (ui.vagaConfirma) { vagaFecha(); break; }
-        diariaFecha(false);
         ui.vagaConfirma = true;
         rerenderKeepScroll();
         focusAction('expandir');
@@ -10537,6 +10934,8 @@
   function precisaLaco() {
     if (raceView) return true;
     if (reduced()) return false;   // em movimento reduzido os retratos ficam parados (já desenhados)
+    // a aba escondida: as cenas vivas (o Rancho, o pasto, as das abas) param; voltam no visibilitychange (acordaLaco)
+    if (document.visibilityState === 'hidden') return false;
     for (var i = 0; i < live.length; i++) if (live[i].cv.__visivel) return true;
     return false;
   }
@@ -10622,13 +11021,13 @@
       if (!state && !saveBloqueado && devHooks && !devHooks.escolha()) { state = devHooks.novoPerfil(); persist(); }
       if (!state && !saveBloqueado) { ui.motionKeep = leMotionKeep(); ui.joqueiKeep = leJoqueiKeep(); }   // "Recomeçar" e a aba fechou na escolha: as escolhas continuam
     }
-    ui.screen = saveBloqueado ? 'bloqueio' : state ? 'estabulo' : 'inicial';
+    ui.screen = saveBloqueado ? 'bloqueio' : state ? 'rancho' : 'inicial';
     // treino AFK: o tempo com o jogo fechado é acertado ao abrir; se rendeu (ou ficou parado sem medida), o jogo abre na
     // tela do treino com o resumo "Enquanto você estava fora"
     var foraAfk = null;
     if (state && !saveBloqueado) {
       var Rf = afkAcerto();
-      if (state && Rf && (Rf.corridas || Rf.semMedida) && Rf.minutos >= AFK_RESUMO_MIN) { afkUi().resumo = Rf; ui.screen = 'afk'; ui.tab = 'expedicao'; foraAfk = true; }
+      if (state && Rf && (Rf.corridas || Rf.semMedida) && Rf.minutos >= AFK_RESUMO_MIN) { afkUi().resumo = Rf; ui.screen = 'afk'; ui.tab = 'expedicao'; foraAfk = true; ranchoVisto('bau'); }
       if (!state) ui.screen = saveBloqueado ? 'bloqueio' : 'inicial';
     }
     // moldes do PixelLab (embutidos pelo build): decodificam em segundo plano; até lá (ou sem eles, ou
@@ -10665,7 +11064,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;
@@ -10692,6 +11091,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && diaVirou()) redesenhaDia();
       if (document.visibilityState === 'visible') { afkVoltou(); afkTick(); prepTick(); }   // o treino AFK: o tempo com a aba escondida é acertado na volta
+      if (document.visibilityState === 'visible') acordaLaco();   // as cenas vivas voltam a andar (precisaLaco)
     });
     /*@teste:inicio*/
     // ganchos para testes automatizados (fora do jogo de produção)
@@ -10718,6 +11118,16 @@
       },
       hojeDia: function () { return hojeDia(); },
       agoraMin: function () { return agoraMin(); },
+      // a navegação direta (o rancho-chegadas confere os recuos do go(): sem cartão de duelo, o Rancho)
+      go: function (t) { go(t); },
+      // um aviso na tela de agora (o estabulo-metas confere o lugar do aviso no Estábulo: o jogo abre no Rancho desde o A4)
+      aviso: function (txt) { ui.notice = txt; render(); },
+      // o balão do Rancho: o resumo do estado, o que ele diz e os vistos (D11)
+      rancho: function () { return { e: ranchoEstado(), p: ranchoProximo(), vistos: (ui.ranchoVistos || []).slice() }; },
+      // a D4 trocada para o teste ('triste' | 'falta' | 'todos' | 'nao'); redesenha
+      ranchoCaras: function (v) { RANCHO_CARAS = v; render(); },
+      // a grade e as cores do rostinho de uma faixa (o teste confere os pixels da carinha do Rancho)
+      rosto: function (f) { return { g: rostoGrade(f), cores: ROSTO_CORES }; },
       afkTick: function () { afkTick(); },
       afkVoltou: function () { afkVoltou(); },
       // relógio da preparação (D2): liga (true) ou para (false) e dá um passo dele

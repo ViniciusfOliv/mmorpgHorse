@@ -90,9 +90,9 @@ export const ICONES_NOVOS = TABELA.map(([familia, id, desc, cor, op = {}], i) =>
 // daqui com a aba Expedição dos ginásios (Ruling 16): aparecem no cartão e na trilha de cada ginásio.
 export const RESERVADOS = ['item-redea', 'moeda-gema'];
 
-// Os 16 ícones de hoje (lote `icones`).
+// Os 16 ícones de hoje (lote `icones`) e a aba Rancho (2026-12-20, desenhada em código: icones16-mapas.mjs).
 export const ANTIGOS = [
-  'aba-estabulo', 'aba-correr', 'aba-expedicao', 'aba-haras', 'aba-loja',
+  'aba-rancho', 'aba-estabulo', 'aba-correr', 'aba-expedicao', 'aba-haras', 'aba-loja',
   'slot-ferraduras', 'slot-sela', 'slot-estribos', 'slot-testeira', 'slot-armadura',
   'moeda-ouro', 'pedra-negra', 'el-fogo', 'el-agua', 'el-grama', 'el-geral',
 ];

@@ -210,3 +210,12 @@ vê esses ícones: entram na declaração de IA como os outros do lote `icones2`
   por código no `fx.js` (escolha do Vinicius sobre os esboços procedurais). Os brutos ficam em `raw/piloto-cerrado/`
   (`aura-*.png`, `auras.json`) como registro; o `arte-piloto-cerrado.mjs` só refaz as tiras com `--auras <pasta>`.
   **No jogo?** Só a arquibancada s9102. Sem geração e sem custo.
+
+## 2026-12-20 — Rancho A4: o ícone da aba e a cena (código, sem créditos)
+- **Ícone `aba-rancho`** (`prototype/assets/arte/icones16/aba-rancho.png` e `icones/aba-rancho.png`): um mapa 16×16
+  desenhado à mão em `prototype/tools/icones16-mapas.mjs` (a casinha do rancho), na Resurrect 64, sem IA. Uso: a 1ª aba
+  da barra. Ramo `feat/rancho-a4`.
+- **A cena do Rancho** é desenhada por código no `prototype/src/rancho.js` (a receita A4 da prévia aprovada: prédios,
+  cerca, luz e vida) e assada no aquecimento; reaproveita sem custo as camadas do Cerrado (serra, mata, nuvens, a
+  arquibancada s9102), o capim da frente do Planalto e os corpos de dois treinadores (o peão e a lojista). Nenhum PNG novo.
+- **Custo:** zero.

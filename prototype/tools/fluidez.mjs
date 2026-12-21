@@ -43,9 +43,13 @@ export const TROCAS = [
   ['resumo', 'Pular tudo → resumo do desafio', '[data-acao="ginasio-pular-tudo"]', '#t-resumo', 'troca'],
   ['trilha', 'resumo → trilha', '[data-acao="ginasio-resumo"][data-id="trilha"]', '#t-ginasio', 'troca'],
   ['volta-mapa', 'voltar da trilha ao mapa-múndi', '[data-acao="ginasio-voltar"]', '#t-expedicao', 'viagem'],
-  ['haras', 'aba Haras', ABA('haras'), '#t-haras', 'troca'],
+  // o Haras é subtela desde o Rancho A4 (plano 2026-12-20-rancho-a4, Tarefa 3): abre pelo prédio dele, a partir do Rancho
+  ['', '', ABA('rancho'), '#t-rancho', 'prepara'],
+  ['haras', 'prédio do Haras (a partir do Rancho)', '[data-acao="rancho-predio"][data-id="haras"]', '#t-haras', 'troca'],
   ['loja', 'aba Loja', ABA('loja'), '#t-loja', 'troca'],
   ['mochila', 'Loja → Mochila', '[data-acao="loja-parte"][data-id="mochila"]', '[data-acao="loja-parte"][data-id="mochila"][aria-pressed="true"]', 'troca'],
+  // a aba Rancho (Rancho A4, Tarefa 10): depois da Mochila, que precisa da Loja na tela
+  ['rancho', 'aba Rancho', ABA('rancho'), '#t-rancho', 'troca'],
   ['estabulo', 'aba Estábulo (8 montarias)', ABA('estabulo'), '#t-estabulo', 'troca'],
   ['ficha', 'abrir a ficha de um cavalo', '[data-acao="montaria"]', '#t-montaria', 'troca'],
   ['ficha-voltar', 'voltar da ficha ao Estábulo', '[data-acao="montaria-voltar"]', '#t-estabulo', 'troca'],
@@ -155,10 +159,11 @@ async function rodada(browser, url, semAquecer, init) {
     pg.on('pageerror', (e) => erros.push(e.message))
     const cdp = await ctx.newCDPSession(pg)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    // a carga, medida dentro da página: o título do Estábulo aparece e mais dois quadros
+    // a carga, medida dentro da página: o título da 1ª tela aparece e mais dois quadros (o Rancho desde o Rancho A4; o
+    // Estábulo num build de antes dele, como o da main na comparação com --arquivo)
     await pg.addInitScript(() => {
       const ob = new MutationObserver(() => {
-        if (!document.getElementById('t-estabulo')) return
+        if (!document.getElementById('t-rancho') && !document.getElementById('t-estabulo')) return
         ob.disconnect()
         requestAnimationFrame(() => requestAnimationFrame(() => { window.__fluidezCarga = performance.now() }))
       })
@@ -170,7 +175,7 @@ async function rodada(browser, url, semAquecer, init) {
     // os moldes chegam depois e redesenham a tela: espera, e deixa a página assentar
     await pg.waitForFunction(() => window.Sprites && window.Sprites.moldsReady === true, null, { timeout: 15000 }).catch(() => {})
     await pg.evaluate(preparaSave)
-    // o Estábulo de novo, agora com as 8 montarias (como na carga de quem já as tem): não é medido
+    // a aba Estábulo (o jogo abre no Rancho), agora com as 8 montarias (como na carga de quem já as tem): não é medido
     await pg.evaluate(async (sel) => { document.querySelector(sel).click(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))) }, ABA('estabulo'))
     // o aquecimento das telas (game.js, aqueceTelas) roda em tempo ocioso depois da carga: a medição espera ele acabar,
     // como o jogador que olha o Estábulo uns segundos antes do 1º toque (`aquecido` diz em quanto tempo acabou, em ms

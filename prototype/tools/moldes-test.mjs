@@ -1334,8 +1334,8 @@ section('Catálogo de ícones');
     assert.strictEqual(new Set(ids).size, 58);
     for (const i of ICONES_NOVOS) assert.match(i.id, /^[a-z0-9-]+$/);
   });
-  test('nenhum id novo repete um dos 16 de hoje', () => {
-    assert.strictEqual(ANTIGOS.length, 16);
+  test('nenhum id novo repete um dos 17 de hoje (os 16 do lote icones e a aba Rancho)', () => {
+    assert.strictEqual(ANTIGOS.length, 17);
     for (const i of ICONES_NOVOS) assert.ok(!ANTIGOS.includes(i.id), i.id);
   });
   test('cobre o jogo: st- por STAT_KEYS, sk- por SKILLS, sk-tipo- por TYPE_SKILLS, cl- por WEATHERS, pi- por SURFACES, liga- por LEAGUES, rar- por RARITIES', () => {
@@ -1379,7 +1379,7 @@ section('Catálogo de ícones');
     assert.ok(!fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'icons')), 'a pasta antiga assets/icons/ (32×32) voltou');
     for (const f of arquivos) {
       const id = f.slice(0, -4);
-      assert.ok(conhecidos.has(id), f + ': fora do catálogo e dos 16 antigos');
+      assert.ok(conhecidos.has(id), f + ': fora do catálogo e dos 17 antigos');
       const { width, height, rgba } = decodePng(fs.readFileSync(path.join(dirIcons, f)));
       assert.ok(width === height && (width === 16 || width === 24), f + ': ' + width + 'x' + height);
       if (lados[id] === 16 || lados[id] === 24) assert.strictEqual(width, lados[id], f + ': o lado do icones.json');

@@ -405,6 +405,26 @@ export const MAPAS = {
     '......KYK.......',
     '.......K........',
   ],
+  // a aba Rancho (plano 2026-12-20-rancho-a4, Tarefa 3): um celeiro vermelho de frente, o telhado de duas águas com a
+  // janela do feno, a viga branca e o portão com a cruz; a luz da esquerda (p) e a sombra da direita (x)
+  'aba-rancho': [
+    '................',
+    '......KKKK......',
+    '....KKpprrKK....',
+    '...KpprrrrrxK...',
+    '..KprrKKKKrrxK..',
+    '.KprrrKoyKrrrxK.',
+    'KprrrrKKKKrrrrxK',
+    'KWLLLLLLLLLLLLlK',
+    'KprLLLLLLLLLLrxK',
+    'KprLLLxxxxLLLrxK',
+    'KprLxLLxxLLxLrxK',
+    'KprLxxxLLxxxLrxK',
+    'KprLxLLxxLLxLrxK',
+    'KprLLLxxxxLLLrxK',
+    'KEEEEEEEEEEEEEEK',
+    '.KKKKKKKKKKKKKK.',
+  ],
   'aba-haras': [
     '................',
     '..KK.KK.........',
