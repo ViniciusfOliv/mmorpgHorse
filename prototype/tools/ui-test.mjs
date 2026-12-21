@@ -2120,8 +2120,14 @@ try {
     const pg3 = await afkAbrePerfil(label + '-abrir', `g.afk.vagas[0] = { uid: 'm1', faseId: 'grama:0:normal', inicioMin: Date.now() / 60000 - 3 * 24 * 60, contador: 7, medida: null, ultima: { p: 0.9, duracaoS: 80 } };`)
     try {
       await pg3.waitForSelector('#t-afk-fora', { timeout: 5000 }).catch(() => problems.push(`${label}-abrir: o jogo não abriu no resumo do treino`))
+      // o 1º tique do laço do treino (1 s depois de a tela abrir) larga a corrida ao vivo da vaga, e a largada já conta no
+      // contador (+1). A leitura espera essa largada: antes (até 2026-12-21) lia logo e contava com ela ainda não ter
+      // acontecido, e no CI, mais lento, a leitura chegou depois do tique (contador 260 em vez de 259)
+      await pg3.waitForFunction(() => !!(window.__galope.ui.afk && window.__galope.ui.afk.vivo[0]), null, { timeout: 5000 }).catch(() => problems.push(`${label}-abrir: a vaga não largou a corrida ao vivo depois do resumo`))
       const b1 = await afkEst(pg3), r3 = (await afkTxt(pg3, '.afk-resumo'))[0] || ''
-      if (b1.tela !== 'afk' || b1.afk.vagas[0].contador !== 7 + Math.floor(G.AFK.offlineMin * 60 / 80 * G.AFK.ritmoOffline + 1e-9)) problems.push(`${label}-abrir: 3 dias fora ${JSON.stringify({ tela: b1.tela, c: b1.afk.vagas[0].contador })} (esperado só o limite de 8 h)`)
+      const viv1 = await pg3.evaluate(() => { const v = window.__galope.ui.afk.vivo[0]; return v ? v.n : null })
+      const fora1 = 7 + Math.floor(G.AFK.offlineMin * 60 / 80 * G.AFK.ritmoOffline + 1e-9)
+      if (b1.tela !== 'afk' || b1.afk.vagas[0].contador !== fora1 + 1 || viv1 !== fora1 + 1) problems.push(`${label}-abrir: 3 dias fora ${JSON.stringify({ tela: b1.tela, c: b1.afk.vagas[0].contador, aoVivo: viv1 })} (esperado só o limite de 8 h, ${fora1}, e a corrida ao vivo que largou depois, a ${fora1 + 1}ª)`)
       if (!/Em 8 h, 1 vaga correu 252 corridas/.test(r3) || !/conta até 8 h/.test(r3)) problems.push(`${label}-abrir: resumo "${r3}"`)
       await pg3.goBack(); await pg3.waitForSelector('#t-expedicao', { timeout: 3000 }).catch(() => problems.push(`${label}-abrir: o voltar do aparelho não levou à Expedição`))
     } catch (e) {
