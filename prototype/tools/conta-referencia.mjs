@@ -50,7 +50,8 @@ export async function liquidarNoJogo(browser, base) {
   await pg.clock.setFixedTime(INSTANTE)
   await pg.addInitScript(() => { window.__GALOPE_SEM_RELOGIO = true })
   await pg.goto(base + 'preview.html', { waitUntil: 'domcontentloaded' })
-  await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+  await pg.getByRole('radio', { name: /^Brasa,/ }).click()   // Entrada P1 (D2): no celular, marcar a carta antes de escolher
+  await pg.getByRole('button', { name: 'Escolher Brasa', exact: true }).click()
   // depois de escolher a montaria o jogo abre no Rancho (A4, 2026-12-20; antes, no Estábulo)
   await pg.waitForSelector('#t-rancho')
   const { s0, agoraMin } = await pg.evaluate(() => ({ s0: JSON.parse(JSON.stringify(window.__galope.state)), agoraMin: window.__galope.agoraMin() }))

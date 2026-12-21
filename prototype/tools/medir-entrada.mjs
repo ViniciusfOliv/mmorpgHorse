@@ -15,6 +15,13 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { medirNaPagina } from './medir-na-pagina.mjs'
+// escolhe o primeiro inicial: na escolha enxuta (Entrada P1, D2) marca a carta antes (no celular o botão preso começa apagado);
+// na de antes (a main), o primeiro "Escolher" à vista
+async function escolheOPrimeiro(page) {
+  const marca = page.locator('[data-acao="inicial-marca"]').first()
+  if (await marca.count() && await marca.isVisible()) await marca.click()
+  await page.locator('[data-acao="escolher"]:visible:not([aria-disabled="true"])').first().click()
+}
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const TOOLS = process.env.GALOPE_TOOLS || AQUI
@@ -82,7 +89,7 @@ async function jornada(perfil) {
   const aba = async (id) => { await page.locator(`[data-acao="aba"][data-id="${id}"]`).click(); await page.waitForTimeout(250) }
 
   await med('inicial', { inteira: true })
-  await passo('escolher', async () => { await page.locator('[data-acao="escolher"]').first().click(); await page.waitForSelector('#t-rancho, #t-estabulo') })
+  await passo('escolher', async () => { await escolheOPrimeiro(page); await page.waitForSelector('#t-rancho, #t-estabulo') })
   P.chegada = (await estado(page) || {}).tela
   await med('chegada', { inteira: true, espera: 900 })
   await passo('estabulo', async () => { await aba('estabulo'); await page.waitForSelector('#t-estabulo') })
@@ -164,7 +171,7 @@ async function sustoSala() {
   const S = notas.sustos.sala = { passos: [] }
   const { ctx, page } = await abrir('m360')
   try {
-    await page.locator('[data-acao="escolher"]').first().click(); await page.waitForSelector('#t-rancho, #t-estabulo')
+    await escolheOPrimeiro(page); await page.waitForSelector('#t-rancho, #t-estabulo')
     S.ouroAntes = (await estado(page)).ouro
     await page.locator('[data-acao="aba"][data-id="correr"]').click(); await page.waitForSelector('#t-correr')
     await page.locator('[data-acao="procurar"]').click(); await page.waitForSelector('#t-largada')
@@ -200,7 +207,7 @@ async function sustoTreino() {
   const T = notas.sustos.treino = {}
   const INICIO = new Date('2026-12-20T12:00:00Z').getTime()
   const comeca = async (page) => {
-    await page.locator('[data-acao="escolher"]').first().click(); await page.waitForSelector('#t-rancho, #t-estabulo')
+    await escolheOPrimeiro(page); await page.waitForSelector('#t-rancho, #t-estabulo')
     await page.evaluate(() => { window.__galope.state.ginasios.grama.etapa = 1 })
     await page.locator('[data-acao="aba"][data-id="expedicao"]').click(); await page.waitForSelector('#t-expedicao'); await page.waitForTimeout(500)
     await page.locator('[data-acao="afk-abrir"]').first().click(); await page.waitForSelector('#t-afk')

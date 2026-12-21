@@ -830,16 +830,63 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afinidade dd { margin: 0; }
 
 /* ---------- tela inicial ---------- */
-.iniciais { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: stretch; }
-.inicial > .btn--grande { margin-top: auto; }
-@media (min-width: 960px) { .inicial .cavalo-titulo { min-height: 4.2em; } .iniciais-nav { display: none; } }
-.inicial .retrato-palco { position: relative; display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0; box-shadow: inset 0 -2px 0 0 var(--linha); }
-.inicial .contador { position: absolute; right: 12px; top: 12px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-2); background: var(--sombra); padding: 4px 6px; }   /* 12px: fora do rebite do canto do painel */
-.inicial .cavalo-nome { font-size: var(--t-m); }
+/* Entrada P1 (D1 a D4): a escolha do inicial. Celular: as três cartas curtas em coluna (grupo de opções), a marcada com a
+   borda dourada e o ✓ sobre o retrato (não depende só da cor), e o botão preso embaixo. PC (≥ 900 px): lado a lado, cada
+   carta com o seu "Escolher <nome>", sem a marca e sem a barra presa. Nada anima na troca da marcada */
+.ini-cabeca-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ini-cabeca-topo .logo { margin: 0; min-width: 0; }
+.ini-cabeca-topo .btn { flex: none; min-height: 44px; }
+.iniciais { display: flex; flex-direction: column; gap: 8px; }
+.inicial { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 4px; }
+.ini-carta {
+  appearance: none; border: 0; margin: 0; padding: 4px; background: transparent; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; display: flex; gap: 10px; align-items: center; min-width: 0; min-height: 44px; grid-column: 1; grid-row: 1;
+}
+.ini-carta:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.inicial--marcada { box-shadow: inset 0 0 0 3px var(--ouro), 0 0 0 2px var(--sombra); }
+.ini-retrato { position: relative; flex: none; line-height: 0; }
+.ini-retrato .retrato { width: 72px; height: auto; }
+.ini-check {
+  position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; display: grid; place-items: center; line-height: 1;
+  font-family: var(--fonte-display); font-size: var(--t-m); color: var(--tinta); background: var(--ouro); box-shadow: 0 0 0 2px var(--sombra);
+  visibility: hidden;
+}
+.inicial--marcada .ini-check { visibility: visible; }
+.ini-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
+.ini-nome-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 22px; }   /* o ⓘ fica no canto */
+.ini-nome-linha .cavalo-nome { font-size: var(--t-m); color: var(--texto); }
+.ini-lema { color: var(--texto); }
+.ini-clima { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.ini-clima > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ini-det { position: absolute; top: 0; right: 0; margin: 0; }
+.ini-escolher { display: none; }
+.ini-rodape { display: none; }
+.ini-barra { display: flex; align-items: center; gap: 8px; padding-top: 10px; }
+.ini-barra .btn--grande { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ini-barra .codigo-entrada { flex: 0 1 46%; margin: 0; }
+.ini-barra .codigo-entrada .btn { text-align: center; line-height: 1.2; padding-inline: 4px; }
+.ini-barra .btn--grande[aria-disabled="true"] { color: var(--texto-2); background: var(--painel-2); }
+.ini-barra .codigo-entrada .btn { min-height: 44px; }
+/* o "Ver detalhes": a carta inteira de antes, por cima */
+.ini-detalhes-fundo { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 12px; background: rgb(46 34 47 / 0.85); }
+.ini-detalhes { width: min(100%, 520px); display: flex; flex-direction: column; gap: 10px; }
+.ini-detalhes-acoes { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.ini-detalhes-acoes .btn { min-height: 44px; }
+.inicial-cheia .retrato-palco { position: relative; display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0; box-shadow: inset 0 -2px 0 0 var(--linha); }
+.inicial-cheia .cavalo-nome { font-size: var(--t-m); }
+.inicial-fortes-p { margin: 0; }
 .inicial-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.iniciais-nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.iniciais-nav .pilula { min-height: 48px; padding-inline: 10px; gap: 6px; background: var(--painel); }   /* o nome na cor do elemento passa de 4,5:1 */
-.iniciais-nav .nota { flex-basis: 100%; }
+@media (min-width: 900px) {
+  .iniciais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .inicial { grid-template-rows: auto 1fr auto; padding: 10px; }
+  .ini-carta { flex-direction: column; align-items: flex-start; cursor: default; }
+  .ini-retrato .retrato { width: auto; }
+  .inicial--marcada { box-shadow: none; }
+  .inicial--marcada .ini-check { visibility: hidden; }
+  .ini-escolher { display: flex; grid-column: 1 / -1; grid-row: 3; margin-top: 10px; }
+  .ini-barra { display: none; }
+  .ini-rodape { display: block; }
+}
 
 /* ---------- estábulo ---------- */
 /* os cavalos selvagens (ajustes 1): só o título, num bloco recolhido e desativado com o selo "em breve"; o botão
@@ -1507,15 +1554,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   .opcoes--tier .opcao-nome { font-family: var(--fonte-9); font-size: var(--t-s); }
   .palco { margin-left: calc(-1 * var(--gl)); margin-right: calc(-1 * var(--gr)); }
   .ordem-lista { margin-inline: calc(4px - var(--gl)) calc(4px - var(--gr)); }   /* na largura da pista (8 itens a 360px) */
-  /* iniciais em carrossel: o próximo cartão aparece na borda (há 3 para comparar) */
-  .iniciais {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 86%; grid-template-columns: none;
-    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-    margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding: 2px var(--gr) 10px var(--gl);
-    scroll-padding-inline: var(--gl); scrollbar-width: none; gap: 12px;
-  }
-  .iniciais::-webkit-scrollbar { display: none; }
-  .inicial { scroll-snap-align: start; }
 }
 @media (max-width: 380px) {
   .cavalo-cabeca { flex-direction: column; align-items: stretch; }

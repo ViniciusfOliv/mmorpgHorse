@@ -51,7 +51,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
-  'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
+  'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
@@ -186,7 +186,7 @@ async function corridaSemMoldes(browser, label, extra) {
     await sleep(600)   // folga para um carregamento de moldes que não deve acontecer
     const r0 = await pg.evaluate(() => window.Sprites.moldsReady)
     if (r0 !== false) problems.push(`[${label}] Sprites.moldsReady = ${r0} na tela inicial (esperado false)`)
-    await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+    await escolheInicial(pg, 'Maré')
     await vaiEstabulo(pg)
     await pg.locator('[data-acao="aba"][data-id="correr"]').click()
     await pg.waitForSelector('#t-correr')
@@ -446,6 +446,22 @@ const abreDiaria = async (pg) => {
   await pg.locator('#tela .rancho-predio[data-id="diaria"]').click()
   await pg.waitForSelector('#rancho-diaria')
 }
+// Entrada P1 (D2): no celular nenhuma carta do inicial começa marcada e o botão preso diz "Toque num cavalo"; escolher é tocar
+// na carta e depois no "Escolher <nome>". No PC (≥ 900 px) cada carta tem o seu botão (tocar na carta antes não muda nada).
+// Os testes que tocavam "Escolher <nome>" direto da tela inicial passam por aqui (troca mecânica)
+// e a carta inteira de antes (raridade, estrelas, Poder, liga, os 7 status, a skill de tipo, os ⓘ) mora no "Ver detalhes"
+async function abreDetalhesInicial(pg, id) {
+  await pg.locator(`#tela [data-acao="inicial-detalhes"][data-id="${id}"]`).click()
+  await pg.waitForSelector('#tela .ini-detalhes')
+}
+async function fechaDetalhesInicial(pg) {
+  await pg.locator('#tela .ini-detalhes [data-acao="inicial-fechar"]').click()
+  await pg.waitForSelector('#tela .ini-detalhes', { state: 'detached' })
+}
+async function escolheInicial(pg, nome) {
+  await pg.getByRole('radio', { name: new RegExp('^' + nome + ',') }).click()
+  await pg.getByRole('button', { name: 'Escolher ' + nome, exact: true }).click()
+}
 const vaiEstabulo = async (pg) => {
   await pg.waitForSelector('#t-rancho, #t-estabulo')
   if (!(await pg.locator('#t-estabulo').count())) await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
@@ -543,7 +559,7 @@ try {
     const rv = await newPage(browser, { width: 390, height: 844 }, 'reserva')
     const st = () => rv.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
-      await rv.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(rv, 'Brasa')
       await vaiEstabulo(rv)
       // 1. Ouro 500, sala de 250 aberta
       const salaA = await abrirSala(rv, 250)
@@ -637,7 +653,7 @@ try {
       if (!(await temAviso())) problems.push(`gravacao2: ${nome} sem gravar não avisou`)
     }
     try {
-      await g2.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(g2, 'Brasa')
       await vaiEstabulo(g2)
       // seed do save em que Brasa × Faísca dá potra (a Troca precisa de sexos opostos)
       const m1 = (await st()).mounts[0], faisca = G.WILD_HORSES.find((h) => h.id === 'w-faisca')
@@ -703,7 +719,7 @@ try {
     const tr = await newPage(browser, { width: 390, height: 844 }, 'treino')
     const st = () => tr.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
-      await tr.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(tr, 'Brasa')
       await vaiEstabulo(tr)
       await tr.evaluate(() => { window.__galope.state.gold = 30 })
       await tr.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -753,7 +769,7 @@ try {
     const pg = await newPage(browser, { width: 390, height: 844 }, label)
     const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
     try {
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await pg.locator('[data-acao="aba"][data-id="correr"]').click()
       await pg.locator('[data-acao="procurar"]').click()
@@ -786,7 +802,7 @@ try {
     //    as corridas que não passam pela tela "Largar!" (ginásio, treino AFK, largada em 2º plano) também o acham feito
     const pgq = await newPage(browser, { width: 390, height: 844 }, label + ' geral')
     try {
-      await pgq.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pgq, 'Brasa')
       await vaiEstabulo(pgq)
       const falta0 = await pgq.evaluate(() => ['terra', 'grama', 'areia'].map((p) => window.Sprites.passosPiso(p, []).length))
       await pgq.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 60000, polling: 250 })
@@ -798,7 +814,7 @@ try {
 
     // a sala com o gêmeo (para a troca na preparação) e a Brasa; devolve a página na tela "Largar!"
     const abreSala = async (pp, gemeo) => {
-      await pp.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pp, 'Brasa')
       await vaiEstabulo(pp)
       if (gemeo) await pp.evaluate(() => {
         const s = window.__galope.state, b = s.mounts[0], g = JSON.parse(JSON.stringify(b))
@@ -910,7 +926,7 @@ try {
     for (let i = 0; i < TENTATIVAS; i++) {
       const pe = await newPage(browser, { width: 390, height: 844 }, `${label} ${i + 1}`, init ? { init } : undefined)
       try {
-        await pe.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pe, 'Brasa')
         await vaiEstabulo(pe)
         await pe.locator('[data-acao="aba"][data-id="correr"]').click()
         await pe.locator('[data-acao="procurar"]').click()
@@ -960,7 +976,7 @@ try {
     const salvo = () => pg.evaluate(() => localStorage.getItem('galope-elemental:v1'))
     const ate = async (fn, ms, o_que) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(fn)) return true; await sleep(150) } problems.push(`${label}: ${o_que} não aconteceu em ${ms} ms`); return false }
     try {
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await pg.evaluate(() => {
         const s = window.__galope.state, b = s.mounts[0]
@@ -1056,7 +1072,7 @@ try {
     const barra = async () => ((await pg.locator('#tela .prep-relogio').textContent()) || '').replace(/\s+/g, ' ').trim()
     const sair = pg.locator('#tela .topo [data-acao="voltar"]')
     try {
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       // 1. sala paga: o botão do topo e a barra do relógio; um só [data-prep-s]; o número desce com o relógio ligado
       const salvoAntes = await salvo()
@@ -1140,7 +1156,7 @@ try {
       const label = 'entrada-sala-resumo'
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         await abrirSala(pg)
         // 7. três linhas logo abaixo da placa; a sala não foi simulada; nada de rival, lugar, vitória ou chance
@@ -1360,7 +1376,7 @@ try {
     const RES = /250 de Ouro reservados para a entrada do páreo aberto/
     const avisos = async () => (await av.locator('#tela .aviso').allTextContents()).join(' | ')
     try {
-      await av.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(av, 'Brasa')
       await vaiEstabulo(av)
       await abrirSala(av, 250)
       await av.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
@@ -1396,7 +1412,7 @@ try {
     const FALHA = 'Não foi possível salvar. Libere espaço e tente de novo.'
     const temAviso = async () => ((await gv.locator('#tela').textContent()) || '').includes(FALHA)
     try {
-      await gv.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(gv, 'Brasa')
       await vaiEstabulo(gv)
       // 1. melhoria de peça: pedras, +N e contador intactos (só com o equipamento ligado; a Redistribuição que falha
       //    está no bloco crescimento)
@@ -1477,7 +1493,7 @@ try {
       const K = 'galope-elemental:v1'
       const disco = async () => JSON.parse(await go.evaluate((k) => localStorage.getItem(k), K))
       const revMem = () => go.evaluate(() => window.__galope.state.rev)
-      await go.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(go, 'Brasa')
       await vaiEstabulo(go)
       await abrirSala(go)
       const d0 = await disco()
@@ -1517,7 +1533,7 @@ try {
       return window.RaceSim.powerRating(m, window.Gear.resolve(m, it))
     })
     try {
-      await ad.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(ad, 'Brasa')
       await vaiEstabulo(ad)
       const sala = await abrirSala(ad)
       const s0 = await st()
@@ -1756,7 +1772,7 @@ try {
     const av = await newPage(browser, { width: 390, height: 844 }, 'adulterado-v5')
     const st = () => av.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     try {
-      await av.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(av, 'Brasa')
       await vaiEstabulo(av)
       const s0 = await st()
       const m0 = s0.mounts[0]
@@ -1860,7 +1876,7 @@ try {
       return abrirSala(rt)
     }
     try {
-      await rt.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(rt, 'Brasa')
       await vaiEstabulo(rt)
       const salaA = await abrirSala(rt)
       const prA = (await st()).pending.pr
@@ -1915,7 +1931,7 @@ try {
       await cp.waitForSelector('.inicial')
       const aviso = (await cp.locator('#tela .aviso').allTextContents()).join(' ')
       if (!/corrompido/.test(aviso)) problems.push('corrompido: a tela inicial não avisa do save corrompido: ' + aviso)
-      await cp.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(cp, 'Brasa')
       await vaiEstabulo(cp)
       const ls = await cp.evaluate(() => ({ copia: localStorage.getItem('galope-elemental:v1:corrompido'), real: localStorage.getItem('galope-elemental:v1') }))
       if (ls.copia !== BRUTO) problems.push('corrompido: cópia do save bruto ' + JSON.stringify(ls.copia))
@@ -1965,7 +1981,7 @@ try {
     try {
       await sa.waitForSelector('.inicial')
       await confere(sa, 'a escolha do 1º cavalo', true)
-      await sa.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(sa, 'Brasa')
       await vaiEstabulo(sa)
       await confere(sa, 'o Estábulo', true)
       await checkOverflow(sa, label)
@@ -1983,7 +1999,7 @@ try {
     try {
       await ok.waitForSelector('.inicial')
       await confere(ok, 'com armazenamento, a escolha do 1º cavalo', false)
-      await ok.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(ok, 'Brasa')
       await vaiEstabulo(ok)
       await confere(ok, 'com armazenamento, o Estábulo', false)
     } catch (e) { problems.push(`${label}-normal: ` + e.message) }
@@ -2014,7 +2030,7 @@ try {
     const nv = await newPage(browser, { width: 390, height: 844 }, label + '-normal')
     let atual = null
     try {
-      await nv.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(nv, 'Brasa')
       await vaiEstabulo(nv)
       await nv.reload({ waitUntil: 'domcontentloaded' })
       await vaiEstabulo(nv)
@@ -2075,7 +2091,7 @@ try {
     const a = await newPage(browser, VP, label + '-exporta')
     let codigo = null, salvoA = null
     try {
-      await a.getByRole('button', { name: 'Escolher Maré' }).click()
+      await escolheInicial(a, 'Maré')
       await vaiEstabulo(a)
       await a.locator('[data-acao="perfil"]').click()
       await a.waitForSelector('#t-perfil')
@@ -2160,7 +2176,7 @@ try {
       const pg = await newPage(browser, { width: 390, height: 844 }, label, { query })
       try {
         if (inset) await pg.addStyleTag({ content: `:root { --sat: ${inset}px !important; }` })
-        if (!query) { await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
+        if (!query) { await escolheInicial(pg, 'Brasa') }
         await vaiEstabulo(pg)
         const r = await pg.evaluate(() => {
           const box = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) } }
@@ -2192,7 +2208,7 @@ try {
     const pg = await newPage(browser, { width: 360, height: 780 }, label)
     try {
       await pg.waitForSelector('.inicial')
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await pg.locator('[data-acao="perfil"]').first().click()
       await pg.waitForSelector('#t-perfil')
@@ -2844,10 +2860,14 @@ try {
     })
     try {
       await tx.waitForSelector('.inicial')
-      confere(await tamanhos(['.inicial .contador', '.inicial .status dt']), 'tela inicial')
+      // Entrada P1 (D3): o contador "1/3" saiu com o carrossel; os status moram no "Ver detalhes"
+      confere(await tamanhos(['.inicial .ini-info']), 'tela inicial')
+      await abreDetalhesInicial(tx, 'brasa')
+      confere(await tamanhos(['.ini-detalhes .status dt']), 'tela inicial (Ver detalhes)')
       await checkOverflow(tx, 'texto-inicial')
-      if (process.env.SHOTS_DIR) { await tx.locator('.inicial .status').first().scrollIntoViewIfNeeded(); await tx.screenshot({ path: join(SHOTS, 'texto-360-inicial.png') }) }   // só na pasta temporária
-      await tx.getByRole('button', { name: 'Escolher Brasa' }).click()
+      if (process.env.SHOTS_DIR) { await tx.locator('.ini-detalhes .status').first().scrollIntoViewIfNeeded(); await tx.screenshot({ path: join(SHOTS, 'texto-360-inicial.png') }) }   // só na pasta temporária
+      await fechaDetalhesInicial(tx)
+      await escolheInicial(tx, 'Brasa')
       await vaiEstabulo(tx)
       confere(await tamanhos(['#tela [data-vit-info] .estb-nv', '.app-aba-rotulo', '.badge-ativa']), 'estábulo')   // o nível no cartão do pasto (era o selo da linha)
       await checkOverflow(tx, 'texto-estabulo')
@@ -2888,7 +2908,7 @@ try {
         const cssDev = await pd.evaluate(() => Array.from(document.styleSheets).flatMap((sh) => Array.from(sh.cssRules)).map((r) => r.cssText).filter((t) => /\.dev-/.test(t)).length)
         if (cssDev) problems.push(`[${label}] produção com ${cssDev} regra(s) de CSS do modo DEV`)
         // uma corrida inteira só com cliques
-        await pd.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pd, 'Brasa')
         await vaiEstabulo(pd)
         if ((await pd.locator('.dev-painel, .dev-faixa, .dev-botao').count()) !== 0) problems.push(`[${label}] produção mostra o modo DEV no estábulo`)
         await pd.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -3086,7 +3106,7 @@ try {
       ['itens-outra-aba-recomecar', false, 'recomecar', '', REAL], ['itens-outra-aba-recomecar-dev', false, 'recomecar', '?dev=1', DEVK]]) {
       const pg = await newPage(browser, VP, label, { query })
       try {
-        if (!query) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        if (!query) await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         // revisão menor que a do jogo aberto: a versão vale mais que a revisão
         const raw9 = JSON.stringify(Object.assign(JSON.parse(SAVE_9), { rev: 0 }))
@@ -4729,7 +4749,7 @@ try {
       const pg = await ginAbre(label, { pagina, chave, espera: pagina === 'preview.html' ? '.inicial' : '#t-estabulo' })
       try {
         if (pagina === 'preview.html') {
-          await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+          await escolheInicial(pg, 'Brasa')
           await vaiEstabulo(pg)
         }
         const disco = JSON.parse(await ginDisco(pg, chave))
@@ -9291,7 +9311,7 @@ try {
       {
         const pn = await newPage(browser, { width: 360, height: 780 }, label + '-novato')
         try {
-          await pn.getByRole('button', { name: 'Escolher Brasa' }).click(); await vaiEstabulo(pn)
+          await escolheInicial(pn, 'Brasa'); await vaiEstabulo(pn)
           const viu = {}
           for (let k = 0; k < 6 && !(viu.com && viu.sem); k++) {
             if (await pn.locator('#t-resultado').count()) { await pn.locator('[data-acao="voltar"]').click(); await pn.waitForSelector('#t-correr') }
@@ -9574,7 +9594,7 @@ try {
       await bd.waitForSelector('#t-montaria')
     }
     try {
-      await bd.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(bd, 'Brasa')
       await vaiEstabulo(bd)
       // Brasa Comum ★★ nível 12: 28 pontos, todos a 1 (nenhum status com 10 comprados); m2: Comum ★★ nível 50 (213 pontos)
       await montaSave(bd, (raw) => { raw.mounts[0].level = 12; raw.mounts.push(JSON.parse(JSON.stringify(TETO_M2))); raw.nextUid = 3; raw.stableSlots = 3 })
@@ -9774,7 +9794,7 @@ try {
     const numTxt = (v) => String(Math.round(v * 100) / 100).replace('.', ',')   // até duas casas: o passo da melhoria é 0,2 e o principal 0,75 · 1 · 1,25 · 1,75
     const modsDe = (id, plus) => GR.resolve({ equip: { [G.GEAR[id].slot]: 'x' } }, { x: { uid: 'x', id, plus } }).mods
     try {
-      await vp.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(vp, 'Brasa')
       await vaiEstabulo(vp)
       const PLUS = { ferraduras: 3, sela: 4 }   // melhoria ímpar (meio ponto) e par
       await montaSave(vp, (raw) => {
@@ -9834,7 +9854,7 @@ try {
       return np.evaluate(() => Array.from(document.querySelectorAll('.levelup')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '))
     }
     try {
-      await np.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(np, 'Brasa')
       await vaiEstabulo(np)
       // Brasa ★★ 2 -> 3: nada cresce sozinho (nenhum status muda), mas ganha os pontos do nível (2 -> 4: +2)
       const brasa = G.STARTERS.find((h) => h.id === 'brasa')
@@ -9873,7 +9893,7 @@ try {
     const sq = await newPage(browser, { width: 360, height: 780 }, 'selo-teto')
     const seloDe = (uid) => seloPasto(sq, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
     try {
-      await sq.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(sq, 'Brasa')
       await vaiEstabulo(sq)
       // Comum ★★ nível 24 de genética 31: 73 pontos. m2 com 10 em cada status de corrida (custo 60): sobram 13 e o próximo
       // ponto custa 2 em todos; o selo mostra os 13 que sobram (o mesmo número do topo da aba Status). m3 com 11 em cada
@@ -9920,7 +9940,7 @@ try {
   if (quer('build-nivel1')) {
     const b1 = await newPage(browser, { width: 360, height: 780 }, 'build-nivel1')
     try {
-      await b1.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(b1, 'Brasa')
       await vaiEstabulo(b1)
       // o pasto com a Brasa só, na frente (2026-12-16; era a linha da lista)
       const naCena = await b1.evaluate(() => { const c = document.querySelector('#tela canvas[data-vitrine][data-pasto]'); return c ? JSON.parse(c.getAttribute('data-pasto')).uids : null })
@@ -9962,7 +9982,7 @@ try {
       const sl = await newPage(browser, vp, tag)
       const seloEm = async (sel) => ((await sl.locator(sel).first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim()
       try {
-        await sl.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(sl, 'Brasa')
         await vaiEstabulo(sl)
         await montaSave(sl, (raw) => { raw.mounts[0].level = 12; raw.mounts[0].xp = 40; raw.mounts.push(Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { sex: 'f', level: 7 })); raw.nextUid = 3; raw.stableSlots = 3 })
         // Estábulo em pasto (2026-12-16; era a linha da lista com o selo no retrato): o "Nv 12" no cartão do cavalo da frente
@@ -10016,7 +10036,7 @@ try {
     // o terço de cada tipo, como a descrição da skill de tipo diz (GameData.TYPE_SKILLS[el].desc)
     const tercoDe = (m) => ({ fogo: 'primeiro terço', grama: 'terço do meio', agua: 'último terço' })[m.element]
     try {
-      await vt.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(vt, 'Brasa')
       await vaiEstabulo(vt)
       await montaSave(vt, (raw) => {
         raw.mounts[0].level = 12
@@ -10056,6 +10076,156 @@ try {
     await vt.context().close()
   }
 
+  // ---------------- Entrada P1, Tarefa 7 (D1 a D4): a escolha do inicial enxuta ----------------
+  if (quer('entrada-inicial')) {
+    const label = 'entrada-inicial'
+    const salvo = (p) => p.evaluate(() => localStorage.getItem('galope-elemental:v1'))
+    const radios = (p) => p.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#tela [role="radiogroup"] [role="radio"]'), (r) => r.getAttribute('data-id') + ':' + r.getAttribute('aria-checked') + ':' + r.getAttribute('tabindex')).join('|'))
+    const principal = (p) => p.locator('#tela .ini-barra .btn--grande')
+    const ativo = (p) => p.evaluate(() => { const s = window.__galope.state; return s ? s.mounts.find((m) => m.uid === s.activeId).name : null })
+    // 1. 360 x 780: os três sem rolar; palavras e ⓘ; o botão à vista e apagado
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-360')
+      try {
+        await pg.waitForSelector('.inicial')
+        const m = await pg.evaluate(medirNaPagina)
+        notes['entrada-inicial-360'] = { palavras: m.palavras, palavras1: m.palavras1, info: m.info }
+        if (m.palavras > 75 || m.info > 3) problems.push(`${label}: ${m.palavras} palavras e ${m.info} ⓘ na tela inicial (alvo 75 e 3)`)
+        const caixas = await pg.evaluate(() => {
+          const barra = document.querySelector('#tela .ini-barra'), bt = barra ? barra.getBoundingClientRect().top : innerHeight
+          return { cartas: Array.prototype.map.call(document.querySelectorAll('#tela .inicial'), (c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] }), bt: Math.round(bt), vh: innerHeight }
+        })
+        if (caixas.cartas.length !== 3 || caixas.cartas.some(([t, b]) => t < 0 || b > caixas.bt)) problems.push(`${label}: a 360 x 780 os três cavalos não cabem sem rolar ${JSON.stringify(caixas)}`)
+        const b = principal(pg)
+        if (((await b.textContent()) || '').trim() !== 'Toque num cavalo' || (await b.getAttribute('aria-disabled')) !== 'true') problems.push(`${label}: o botão principal ao abrir diz "${await b.textContent()}" (${await b.getAttribute('aria-disabled')})`)
+        if (!(await b.isVisible()) || (await b.evaluate((e) => e.getBoundingClientRect().bottom > innerHeight))) problems.push(`${label}: o botão principal fora da 1ª tela`)
+        if (!/^brasa:false:0\|mare:false:-1\|ipe:false:-1$/.test(await radios(pg))) problems.push(`${label}: as cartas ao abrir ${await radios(pg)}`)
+        await b.click({ force: true }); await sleep(150)   // aria-disabled: o Playwright não toca sem force (o toque de verdade chega)
+        if ((await salvo(pg)) || !(await pg.locator('.inicial').count())) problems.push(`${label}: tocar no botão apagado escolheu um cavalo`)
+        // 2. tocar em Maré e em Ipê: a marca acompanha; escolher cria o save com o marcado
+        await pg.locator('#tela [role="radio"][data-id="mare"]').click()
+        if (!/mare:true:0/.test(await radios(pg)) || ((await b.textContent()) || '').trim() !== 'Escolher Maré' || (await b.getAttribute('aria-disabled')) === 'true') problems.push(`${label}: depois de tocar em Maré: ${await radios(pg)} / "${await b.textContent()}"`)
+        if (!(await pg.locator('#ini-mare .ini-check').isVisible()) || (await pg.locator('#ini-brasa .ini-check').isVisible())) problems.push(`${label}: o ✓ não acompanha a carta marcada`)
+        await pg.locator('#tela [role="radio"][data-id="ipe"]').click()
+        if (!/^brasa:false:-1\|mare:false:-1\|ipe:true:0$/.test(await radios(pg)) || ((await b.textContent()) || '').trim() !== 'Escolher Ipê') problems.push(`${label}: depois de tocar em Ipê: ${await radios(pg)} / "${await b.textContent()}"`)
+        // 9. o ✓ não depende de cor; toque >= 44 nas cartas, no ⓘ e no link; contraste
+        const toques = await pg.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#tela [role="radio"], #tela [data-acao="inicial-detalhes"], #tela [data-acao="codigo-colar"], #tela [data-acao="inicial-ajustes"]'), (e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('data-acao'), Math.round(r.width), Math.round(r.height)] }).filter(([, w, h]) => (w || h) && (w < 44 || h < 44)))   // (0 × 0: o link do rodapé do PC, escondido)
+        if (toques.length) problems.push(`${label}: alvos de toque abaixo de 44 px ${JSON.stringify(toques)}`)
+        const c = await contrasteMin(pg, '#tela .iniciais')
+        if (!contrasteOk(c)) problems.push(`${label}: contraste das cartas ${JSON.stringify(c)}`)
+        await b.click()
+        await vaiEstabulo(pg)
+        if ((await ativo(pg)) !== 'Ipê') problems.push(`${label}: escolher criou o save com ${await ativo(pg)}`)
+      } catch (e) { problems.push(label + '-360: ' + e.message.split('\n')[0]) }
+      await pg.context().close()
+    }
+    // 3. telas baixas e largas de celular: o botão à vista; nada preso sob a barra; o clima não quebra no meio de um bloco
+    for (const vp of [{ width: 360, height: 640 }, { width: 320, height: 568 }, { width: 412, height: 915 }]) {
+      const tag = `${label}-${vp.width}x${vp.height}`
+      const pg = await newPage(browser, vp, tag)
+      try {
+        await pg.waitForSelector('.inicial')
+        await checkOverflow(pg, tag)
+        const b = principal(pg)
+        if (!(await b.isVisible()) || (await b.evaluate((e) => e.getBoundingClientRect().bottom > innerHeight))) problems.push(`${tag}: o botão principal fora da tela`)
+        await pg.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await sleep(100)
+        const fim = await pg.evaluate(() => { const c = document.querySelectorAll('#tela .inicial'), u = c[c.length - 1].getBoundingClientRect(), bt = document.querySelector('#tela .ini-barra').getBoundingClientRect().top; return { u: Math.round(u.bottom), bt: Math.round(bt) } })
+        if (fim.u > fim.bt) problems.push(`${tag}: a última carta fica sob a barra presa ${JSON.stringify(fim)}`)
+        const quebra = await pg.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('#tela .ini-clima > span'), (s) => s.getClientRects().length > 1).map((s) => s.textContent))
+        if (quebra.length) problems.push(`${tag}: a linha do clima quebra no meio de um bloco: ${quebra.join(', ')}`)
+      } catch (e) { problems.push(tag + ': ' + e.message.split('\n')[0]) }
+      await pg.context().close()
+    }
+    // 4. 1280 x 800: lado a lado, os três "Escolher" à vista e na mesma altura, sem a barra presa
+    {
+      const tag = label + '-1280'
+      const pg = await newPage(browser, { width: 1280, height: 800 }, tag)
+      try {
+        await pg.waitForSelector('.inicial')
+        const q = await pg.evaluate(() => ({
+          cartas: Array.prototype.map.call(document.querySelectorAll('#tela .inicial'), (c) => Math.round(c.getBoundingClientRect().top)),
+          botoes: Array.prototype.filter.call(document.querySelectorAll('#tela [data-acao="escolher"]'), (b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.top), Math.round(r.bottom)] }),
+          barra: !!document.querySelector('#tela .ini-barra') && getComputedStyle(document.querySelector('#tela .ini-barra')).display !== 'none' && !!document.querySelector('#tela .ini-barra').offsetParent,
+          vh: innerHeight
+        }))
+        if (new Set(q.cartas).size !== 1) problems.push(`${tag}: as cartas não estão lado a lado ${JSON.stringify(q.cartas)}`)
+        if (q.botoes.map((x) => x[0]).join('|') !== 'Escolher Brasa|Escolher Maré|Escolher Ipê' || new Set(q.botoes.map((x) => x[1])).size !== 1 || q.botoes.some((x) => x[2] > q.vh)) problems.push(`${tag}: os botões ${JSON.stringify(q.botoes)}`)
+        if (q.barra) problems.push(`${tag}: a barra presa aparece no PC`)
+        await pg.getByRole('button', { name: 'Escolher Maré', exact: true }).click()
+        await vaiEstabulo(pg)
+        if ((await ativo(pg)) !== 'Maré') problems.push(`${tag}: o "Escolher Maré" do PC escolheu ${await ativo(pg)}`)
+      } catch (e) { problems.push(tag + ': ' + e.message.split('\n')[0]) }
+      await pg.context().close()
+    }
+    // 5. teclado; 6. Ver detalhes; 7. Ajustes; 8. o código de progresso
+    {
+      const tag = label + '-teclado'
+      const pg = await newPage(browser, { width: 360, height: 780 }, tag)
+      try {
+        await pg.waitForSelector('.inicial')
+        const nome = await pg.locator('#tela [role="radio"][data-id="brasa"]').evaluate((r) => [r.getAttribute('aria-label'), r.getAttribute('aria-checked'), r.closest('[role="radiogroup"]') ? 1 : 0].join('|'))
+        if (nome !== 'Brasa, 1 de 3|false|1') problems.push(`${tag}: a carta da Brasa para o leitor "${nome}"`)
+        // 6. Ver detalhes
+        const det = pg.getByRole('button', { name: 'Ver detalhes de Brasa', exact: true })
+        await det.click()
+        const dlg = pg.locator('#tela .ini-detalhes')
+        await dlg.waitFor()
+        const d = await dlg.evaluate((e) => ({ role: e.getAttribute('role'), st: e.querySelectorAll('.status dt').length, tipo: e.querySelectorAll('.vaga-tipo').length, nota: /Elementos não batem de frente/.test(e.textContent), aj: e.querySelectorAll('.ajuda[data-ajuda]').length }))
+        if (d.role !== 'dialog' || d.st !== 7 || d.tipo !== 1 || !d.nota || d.aj < 11) problems.push(`${tag}: Ver detalhes ${JSON.stringify(d)}`)
+        if (!/brasa:false/.test(await radios(pg))) problems.push(`${tag}: tocar no ⓘ marcou a carta`)
+        await dlg.getByRole('button', { name: 'Fechar', exact: true }).click()
+        await sleep(100)
+        const foco = await pg.evaluate(() => { const a = document.activeElement; return a ? a.getAttribute('data-acao') + ':' + a.getAttribute('data-id') : '' })
+        if (foco !== 'inicial-detalhes:brasa' || (await dlg.count())) problems.push(`${tag}: Fechar deixou o foco em "${foco}"`)
+        // 7. Ajustes: Animações antes de existir save
+        await pg.getByRole('button', { name: 'Ajustes', exact: true }).click()
+        await pg.getByRole('button', { name: 'Reduzidas', exact: true }).click()
+        await sleep(100)
+        if (!(await pg.evaluate(() => document.documentElement.classList.contains('mov-reduzido')))) problems.push(`${tag}: Ajustes › Reduzidas não valeu na 1ª tela`)
+        if (await salvo(pg)) problems.push(`${tag}: Ajustes criou save`)
+        // 5. teclado: Tab entra no grupo, as setas trocam a marcada, Enter escolhe
+        await pg.locator('#t-inicial').focus()
+        let noGrupo = false
+        for (let k = 0; k < 20 && !noGrupo; k++) { await pg.keyboard.press('Tab'); noGrupo = await pg.evaluate(() => !!document.activeElement && document.activeElement.getAttribute('role') === 'radio') }
+        const foc0 = await pg.evaluate(() => document.activeElement.getAttribute('data-id'))
+        if (!noGrupo || foc0 !== 'brasa') problems.push(`${tag}: o Tab não entrou no grupo pela 1ª carta (${foc0})`)
+        await pg.keyboard.press('ArrowDown')
+        const foc1 = await pg.evaluate(() => document.activeElement.getAttribute('data-id') + ':' + document.activeElement.getAttribute('aria-checked'))
+        await pg.keyboard.press('ArrowRight')
+        const foc2 = await pg.evaluate(() => document.activeElement.getAttribute('data-id') + ':' + document.activeElement.getAttribute('aria-checked'))
+        await pg.keyboard.press('ArrowUp')
+        const foc3 = await pg.evaluate(() => document.activeElement.getAttribute('data-id') + ':' + document.activeElement.getAttribute('aria-checked'))
+        if (foc1 !== 'mare:true' || foc2 !== 'ipe:true' || foc3 !== 'mare:true') problems.push(`${tag}: as setas ${foc1} ${foc2} ${foc3}`)
+        await pg.keyboard.press('Enter')
+        await vaiEstabulo(pg)
+        const fim = await pg.evaluate(() => { const s = window.__galope.state; return s.mounts[0].name + ':' + s.settings.motion })
+        if (fim !== 'Maré:reduzidas') problems.push(`${tag}: Enter escolheu ${fim} (esperado Maré, com as animações reduzidas da 1ª tela)`)
+      } catch (e) { problems.push(tag + ': ' + e.message.split('\n')[0]) }
+      await pg.context().close()
+    }
+    {
+      const tag = label + '-detalhes'
+      const pg = await newPage(browser, { width: 360, height: 780 }, tag, { reducedMotion: 'reduce' })
+      try {
+        await pg.waitForSelector('.inicial')
+        // 10. movimento reduzido: a troca da marcada sem animação
+        await pg.locator('#tela [role="radio"][data-id="mare"]').click()
+        const anim = await pg.evaluate(() => { const c = document.querySelector('#ini-mare'), r = c.querySelector('[role="radio"]'), k = c.querySelector('.ini-check'); return [c, r, k].map((e) => { const cs = getComputedStyle(e); return cs.transitionDuration + '/' + cs.animationName }).join(' ') })
+        if (/[1-9]/.test(anim.replace(/none/g, ''))) problems.push(`${tag}: com movimento reduzido a marca anima: ${anim}`)
+        // 8. o código de progresso abre a importação como hoje
+        await pg.getByRole('button', { name: 'Tenho um código de progresso' }).click()
+        await pg.waitForSelector('.codigo-progresso')
+        await pg.reload(); await pg.waitForSelector('.inicial')
+        // 6. "Escolher Brasa" de dentro do Ver detalhes também escolhe
+        await pg.getByRole('button', { name: 'Ver detalhes de Brasa', exact: true }).click()
+        await pg.locator('#tela .ini-detalhes').getByRole('button', { name: 'Escolher Brasa', exact: true }).click()
+        await vaiEstabulo(pg)
+        if ((await ativo(pg)) !== 'Brasa') problems.push(`${tag}: o "Escolher Brasa" do Ver detalhes escolheu ${await ativo(pg)}`)
+      } catch (e) { problems.push(tag + ': ' + e.message.split('\n')[0]) }
+      await pg.context().close()
+    }
+  }
+
   if (quer('inicial')) {
     for (const vp of [{ width: 360, height: 780 }, { width: 1280, height: 800 }]) {
       const tag = 'inicial-' + vp.width
@@ -10065,7 +10235,11 @@ try {
         const corpo = (await ini.locator('#tela').textContent()) || ''
         if (/Neutro/i.test(corpo)) problems.push(tag + ': a tela inicial cita Neutro')
         for (const h of G.STARTERS) {
-          const card = ini.locator('#ini-' + h.id)
+          // Entrada P1 (D3): raridade, estrelas e a skill de tipo moram no "Ver detalhes"; "Fortes" fica também na carta curta
+          const curta = ini.locator('#ini-' + h.id)
+          const fortesCurta = (await curta.locator('.inicial-fortes').count()) ? await curta.locator('.inicial-fortes').textContent() : ''
+          await abreDetalhesInicial(ini, h.id)
+          const card = ini.locator('#tela .ini-detalhes')
           const t = ((await card.textContent()) || '').replace(/\s+/g, ' ')
           const ts = S.typeSkill(h), terco = h.element === 'fogo' ? 'primeiro terço' : h.element === 'grama' ? 'terço do meio' : 'último terço'
           const fortes = G.STAT_KEYS.slice().sort((a, b) => h.potential[b] - h.potential[a]).slice(0, 2).map((k) => G.STATS[k].name)
@@ -10075,9 +10249,11 @@ try {
           if (est !== '2 de 3 estrelas' || h.grau !== 2) problems.push(`${tag}: ${h.name} sem as ★★ (estrelas "${est}", grau ${h.grau})`)
           if ((await card.locator('.vaga-tipo').count()) !== 1 || !t.includes(ts.name) || !t.toLowerCase().includes(terco)) problems.push(`${tag}: ${h.name} sem a skill de tipo e o terço (${ts.name}, ${terco})`)
           const fortesTxt = (await card.locator('.inicial-fortes').count()) ? await card.locator('.inicial-fortes').textContent() : ''
-          for (const f of fortes) if (!fortesTxt.includes(f)) problems.push(`${tag}: ${h.name} sem o status forte ${f}`)
+          for (const f of fortes) if (!fortesTxt.includes(f) || !fortesCurta.includes(f)) problems.push(`${tag}: ${h.name} sem o status forte ${f}`)
+          if (h.id === 'brasa') await confereLegivel(ini, ['.ini-detalhes .vaga-tipo', '.ini-detalhes .inicial-fortes'], tag)
+          await fechaDetalhesInicial(ini)
         }
-        await confereLegivel(ini, ['.inicial .vaga-tipo', '.inicial .inicial-fortes'], tag)
+        await confereLegivel(ini, ['.inicial .inicial-fortes'], tag)
         await capT6(ini, tag + '.png', vp.width > 400)
       } catch (e) {
         problems.push(tag + ': ' + e.message)
@@ -10462,7 +10638,7 @@ try {
     }
     const SKS = ['arranque', 'sprint', 'arrancada-final']
     const prepara = async (pg) => {
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await montaSave(pg, (raw) => {
         raw.gold = 99999
@@ -10902,8 +11078,14 @@ try {
           }
         }
         await pg.waitForSelector('.inicial')
-        espera(await confereTela(pg, tag + ' inicial'), 'inicial', ['ui-estrela', 'ui-estrela-vazia', 'rar-comum', 'liga-', 'st-vel', 'sk-tipo-fogo', 'sk-tipo-agua', 'sk-tipo-grama', 'cl-sol', 'cl-chuva', 'cl-nevoa'])
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        // Entrada P1 (D3): na carta curta, os ícones do clima; estrelas, raridade, liga, status e a skill de tipo no "Ver detalhes"
+        espera(await confereTela(pg, tag + ' inicial'), 'inicial', ['cl-sol', 'cl-chuva', 'cl-nevoa'])
+        for (const [id, el] of [['brasa', 'fogo'], ['mare', 'agua'], ['ipe', 'grama']]) {
+          await abreDetalhesInicial(pg, id)
+          espera(await confereTela(pg, tag + ' inicial (Ver detalhes ' + id + ')'), 'inicial', ['ui-estrela', 'ui-estrela-vazia', 'rar-comum', 'liga-', 'st-vel', 'sk-tipo-' + el])
+          await fechaDetalhesInicial(pg)
+        }
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         // Brasa (macho, Comum ★★) com a skill de linha da Comum: Corcel; m2 fêmea Rara ★★★, Corcel da Rara; Ouro para várias corridas
         await montaSave(pg, (raw) => {
@@ -11051,7 +11233,7 @@ try {
       }
     })
     try {
-      await fa.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(fa, 'Brasa')
       await vaiEstabulo(fa)
       await montaSave(fa, (raw) => { raw.mounts[0].skills = ['arranque'] })
       await fichaDe(fa, 'm1')
@@ -11152,7 +11334,7 @@ try {
       const label = 'marcas-save'
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         const garoa = G.WILD_HORSES.find((h) => h.id === 'w-garoa')
         const outro = (uid, o) => Object.assign(JSON.parse(JSON.stringify(TETO_M2)), { uid, name: 'Cavalo ' + uid.slice(1) }, o)
@@ -11432,7 +11614,7 @@ try {
         const tag = `${label}-${vp.width}`
         const pg = await newPage(browser, vp, tag)
         try {
-          await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+          await escolheInicial(pg, 'Brasa')
           await vaiEstabulo(pg)
           await montaSave(pg, (raw) => {
             raw.mounts[0].marcas = { cara: 'frente', patas: 2, corpo: 'ruao' }
@@ -11674,7 +11856,7 @@ try {
       const label = 'portes-save'
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         if (doModelo('brasa') !== 'padrao' || doModelo('w-ticao') !== 'robusto' || doModelo('w-pororoca') !== 'robusto') problems.push(`${label}: os portes do catálogo mudaram (Brasa ${doModelo('brasa')}, Tição ${doModelo('w-ticao')}, Pororoca ${doModelo('w-pororoca')})`)
         // RF4: nenhum cavalo com o campo porte; Tição e Pororoca pelo modelo, o sem modelo por porteDoId
@@ -11749,7 +11931,7 @@ try {
       const tag = `portes-haras-${vp.width}`
       const pg = await newPage(browser, vp, tag)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         await montaSave(pg, (raw) => {
           raw.mounts.push(deModelo('m2', 'w-ticao'))
@@ -12109,10 +12291,13 @@ try {
     try {
       // escolha do inicial: os 7 status (dl.status), raridade, estrelas, Poder e liga
       await pg.waitForSelector('#ini-brasa')
-      for (const k of G.STAT_KEYS) await confereAjuda(pg, '#ini-brasa', k, NOMES[k], 'ajuda-inicial', k === 'garra')
-      for (const k of ['raridade', 'estrelas', 'poder', 'liga']) await confereAjuda(pg, '#ini-brasa', k, OUTROS[k], 'ajuda-inicial')
+      // Entrada P1 (D3): os ⓘ da carta de antes moram no "Ver detalhes"
+      await abreDetalhesInicial(pg, 'brasa')
+      for (const k of G.STAT_KEYS) await confereAjuda(pg, '.ini-detalhes', k, NOMES[k], 'ajuda-inicial', k === 'garra')
+      for (const k of ['raridade', 'estrelas', 'poder', 'liga']) await confereAjuda(pg, '.ini-detalhes', k, OUTROS[k], 'ajuda-inicial')
       await checkOverflow(pg, 'ajuda-inicial')
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await fechaDetalhesInicial(pg)
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await montaSave(pg, (raw) => {
         raw.mounts[0].level = 12
@@ -12519,7 +12704,9 @@ try {
         // tela inicial: display na escala, ⓘ desenhado (fechado e aberto) e contraste
         await displayNaEscala(pg, 'inicial')
         await ajudaDesenhada(pg, 'inicial')
-        await ajudaAberta(pg, 'inicial', '#ini-brasa .status')
+        await abreDetalhesInicial(pg, 'brasa')   // Entrada P1 (D3): os status moram no "Ver detalhes"
+        await ajudaAberta(pg, 'inicial', '.ini-detalhes .status')
+        await fechaDetalhesInicial(pg)
         await contrasteOk(pg, 'inicial')
       } catch (e) {
         problems.push('acabamento-fontes: ' + e.message)
@@ -13180,7 +13367,7 @@ try {
         const mede = async (tela) => { const c = await contrasteMin(pg, '#tela :is(' + SEL + '), .app-abas :is(' + SEL + ')'); if (c.falhas.length) falhas[tela] = c.falhas }
         try {
           await mede('inicial')
-          await pg.getByRole('button', { name: 'Escolher Brasa' }).click(); await pg.waitForSelector('#t-rancho'); await mede('rancho')
+          await escolheInicial(pg, 'Brasa'); await pg.waitForSelector('#t-rancho'); await mede('rancho')
           await vaiEstabulo(pg); await mede('estabulo')
           await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr'); await mede('correr')
           await pg.locator('[data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada'); await mede('sala')
@@ -13314,7 +13501,7 @@ try {
     }
 
     try {
-      await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       // A: sem páreo aberto. Ouro 200 (a vaga custa 300); Brasa nível 12 (28 pontos) com 24 gastos: o +1 cabe, o +5 não
       await montaSave(pg, (raw) => {
@@ -14254,7 +14441,7 @@ try {
       const label = 'crescimento-jogo'
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         let s = await estado(pg)
         if (s.v !== SAVE_V || s.redeas !== 0 || s.avisoV6 !== false || s.mounts[0].respecFree !== true || !igual(s.mounts[0].alloc, ZERO)) problems.push(`${label}: jogo novo ` + JSON.stringify({ v: s.v, redeas: s.redeas, avisoV6: s.avisoV6, m1: s.mounts[0] }))
@@ -14395,7 +14582,7 @@ try {
         await pg.waitForSelector('.inicial')
         await pg.reload({ waitUntil: 'domcontentloaded' })
         await pg.waitForSelector('.inicial')
-        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await escolheInicial(pg, 'Maré')
         await vaiEstabulo(pg)
         s = await estado(pg)
         const d = await disco(pg)
@@ -14591,7 +14778,7 @@ try {
       }
       const seloDe = (uid) => seloPasto(pg, uid)   // o "+N" no pasto (2026-12-16; era o selo da linha da lista)
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await vaiEstabulo(pg)
         // m1: Brasa nível 30 (100 pontos) com 12 em Velocidade e 8 em Aceleração; m2: Maré nível 20 sem a redistribuição
         // grátis; m3: Lendário de Grama ★★★ nível 50 sem pontos
@@ -14990,7 +15177,7 @@ try {
       // 11. jogador novo (sem save, depois de escolher o inicial): sem botões de cavalo e sem "Tornar ativa"
       const pn = await newPage(browser, { width: larg, height: alt }, `${label}-${tag}-novo`, { deviceScaleFactor: dens })
       try {
-        await pn.getByRole('button', { name: 'Escolher Maré' }).click()
+        await escolheInicial(pn, 'Maré')
         await esperaNoEstabulo(pn, '#tela canvas[data-vitrine][data-uid]')
         const v = await vit(pn)
         if (v.nBotoes !== 0 || (await pn.locator('#tela .pasto-cavalos').count()) !== 0 || v.nAtivar !== 0 || (await pn.locator('#tela .estb-ativar').count()) !== 0) problems.push(`${label} ${tag} jogador novo: ${v.nBotoes} botão(ões) de cavalo e ${v.nAtivar} "Tornar ativa" (esperado nenhum)`)
@@ -16228,7 +16415,7 @@ try {
         const t = `${label} 360x780@${d} ${caso === 'novo' ? 'jogador novo' : caso === 'm2' ? 'SAVE_3A com o m2' : nCav + ' cavalos'}`
         const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: d, ...(caso === 'novo' ? {} : comSave(caso === 'm2' ? SAVE_METAS : saveN(nCav))) })
         try {
-          if (caso === 'novo') { await pg.waitForSelector('.inicial'); await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
+          if (caso === 'novo') { await pg.waitForSelector('.inicial'); await escolheInicial(pg, 'Brasa') }
           await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-uid]')
           if (caso === 'm2') await mostraM2(pg)
           await pg.evaluate(() => window.scrollTo(0, 0))
@@ -16573,7 +16760,7 @@ try {
       const tam = `${w}x${h}@${d}`
       const pg = await newPage(browser, { width: w, height: h }, `${label} ${tam}`, { deviceScaleFactor: d, hasTouch: true })
       try {
-        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await escolheInicial(pg, 'Maré')
         await vaiEstabulo(pg)
         const m = await pg.evaluate(() => {
           const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px'))
@@ -16598,7 +16785,7 @@ try {
     // por cima com mouse: só a aba que não é a atual muda de fundo
     const pg = await newPage(browser, { width: 390, height: 844 }, `${label} mouse`)
     try {
-      await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+      await escolheInicial(pg, 'Maré')
       await vaiEstabulo(pg)
       const fundo = (id) => pg.locator(`.app-aba[data-id="${id}"]`).evaluate((a) => getComputedStyle(a).backgroundColor)
       const antes = await fundo('correr'), antesAtiva = await fundo('estabulo')
@@ -16797,7 +16984,7 @@ try {
       try {
         await pg.waitForSelector('.inicial')
         codigo = await pg.evaluate((s) => window.Save.codigo(s), SAVE_3A)
-        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await escolheInicial(pg, 'Maré')
         await cai(pg, 'escolher o cavalo inicial', 't-rancho', 'rancho', 'rancho')
       } catch (err) {
         problems.push(`${label}-inicial: ${err.message}`)
@@ -16930,7 +17117,7 @@ try {
         const t = `${label} ${w}x${h}@${d} ${nome}`
         const pg = await newPage(browser, { width: w, height: h }, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
         try {
-          if (!save) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+          if (!save) await escolheInicial(pg, 'Brasa')
           await pg.waitForSelector('#t-rancho')
           await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
           // o retrato espera a imagem do peão (no jogo novo ela chega depois do 1º desenho: C5)
@@ -17409,7 +17596,7 @@ try {
         const t = `${label} ${nomeVp} ${nomeSave}`
         const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
         try {
-          if (!save) { await pg.getByRole('button', { name: 'Escolher Brasa' }).click() }
+          if (!save) { await escolheInicial(pg, 'Brasa') }
           await pg.waitForSelector('#t-rancho')
           await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
           await pg.waitForTimeout(300)
@@ -17518,7 +17705,7 @@ try {
       const t = `${label} ${vp.width}x${vp.height}@${d} aquecimento${save ? '' : ' novo'}`
       const pg = await newPage(browser, vp, t, { deviceScaleFactor: d, pagina: 'preview.html', ...(save ? comSave(save) : {}) })
       try {
-        if (!save) await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        if (!save) await escolheInicial(pg, 'Brasa')
         await pg.waitForSelector('#t-rancho')
         await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
         const a0 = await pg.evaluate(() => ({ assadas: window.Pasto.assadas(), guardados: window.Pasto.guardados(), ids: document.querySelectorAll('#t-estabulo, .estb-tela').length }))
@@ -17697,7 +17884,7 @@ try {
     {
       const pg = await newPage(browser, { width: 360, height: 780 }, label + ' 1 cavalo')
       try {
-        await pg.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(pg, 'Brasa')
         await esperaNoEstabulo(pg, '#tela canvas[data-vitrine][data-pasto]')
         if (await pg.locator('#tela .pasto-barra, #tela .pasto-ficha').count()) problems.push(`${label}: com um cavalo só há barra de fichas`)
       } catch (e) {
@@ -17732,7 +17919,7 @@ try {
         }
         // depois do render, o jogo põe a classe da escolha: "Seguir o sistema" no aparelho que pede menos fica mov-reduzido;
         // senão, mov-completo
-        await pg.getByRole('button', { name: 'Escolher Maré' }).click()
+        await escolheInicial(pg, 'Maré')
         await vaiEstabulo(pg)
         const cls = await pg.evaluate(() => [document.documentElement.classList.contains('mov-reduzido'), document.documentElement.classList.contains('mov-completo')])
         const esp = mov === 'reduce' ? [true, false] : [false, true]
@@ -17753,7 +17940,7 @@ try {
     if ((await page.locator('h1#t-inicial img.logo-img[alt="Galope Elemental"]').count()) !== 1) problems.push('inicial: sem img.logo-img[alt="Galope Elemental"] dentro do h1')
   }
 
-  await page.getByRole('button', { name: 'Escolher Brasa' }).click()
+  await escolheInicial(page, 'Brasa')
   await vaiEstabulo(page)
   const seedBase1 = await page.evaluate(() => window.__galope.state.seedBase)
   await sleep(400)
@@ -17949,7 +18136,7 @@ try {
   await page.waitForSelector('#t-perfil')
   await page.getByRole('button', { name: 'Recomeçar com outro inicial' }).click()
   await page.getByRole('button', { name: 'Sim, recomeçar' }).click()
-  await page.getByRole('button', { name: 'Escolher Brasa' }).click()
+  await escolheInicial(page, 'Brasa')
   const seedBase2 = await page.evaluate(() => window.__galope.state.seedBase)
   if (seedBase1 === seedBase2) problems.push('seedBase repetiu depois de recomeçar')
 
@@ -18280,7 +18467,7 @@ try {
   if (quer('fluxo-abas')) {
     const mn = await newPage(browser, { width: 390, height: 844 }, 'menu')
     try {
-      await mn.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(mn, 'Brasa')
       await vaiEstabulo(mn)
       // Ruling 19: seedBase fixo (o save novo sorteia o dele com crypto.getRandomValues), para as capturas 03, 04, 10 e 11
       // (saldo e XP depois da corrida abaixo) só mudarem quando a interface muda
@@ -18419,7 +18606,7 @@ try {
       if (!mbox || mbox.y < 700 || mbox.width < 380) problems.push('menu: barra não está embaixo em 390: ' + JSON.stringify(mbox))
       const desk = await newPage(browser, { width: 1280, height: 800 }, 'menu-desk')
       try {
-        await desk.getByRole('button', { name: 'Escolher Maré' }).click(); await vaiEstabulo(desk)
+        await escolheInicial(desk, 'Maré'); await vaiEstabulo(desk)
         const box = await desk.locator('.app-abas').boundingBox()
         if (!box || box.x > 10 || box.width > 260 || box.height < 400) problems.push('menu: barra não está à esquerda em 1280: ' + JSON.stringify(box))
         await desk.locator('[data-acao="aba"][data-id="correr"]').click(); await desk.waitForSelector('#t-correr')
@@ -18430,7 +18617,7 @@ try {
       // 13. a casca não estoura a 360 px
       const p360 = await newPage(browser, { width: 360, height: 740 }, 'menu-360')
       try {
-        await p360.getByRole('button', { name: 'Escolher Brasa' }).click(); await vaiEstabulo(p360)
+        await escolheInicial(p360, 'Brasa'); await vaiEstabulo(p360)
         await checkOverflow(p360, 'menu-360-estabulo')
         await p360.locator('[data-acao="aba"][data-id="correr"]').click(); await p360.waitForSelector('#t-correr')
         await checkOverflow(p360, 'menu-360-correr')
@@ -18920,7 +19107,7 @@ try {
       await dv.reload()
       await dv.waitForSelector('.inicial', { timeout: 5000 })
       if ((await lsDev('')) !== null) problems.push('dev: recarregar na escolha criou um perfil de teste (a Brasa)')
-      await dv.getByRole('button', { name: 'Escolher Maré' }).click()
+      await escolheInicial(dv, 'Maré')
       await vaiEstabulo(dv)
       s = await st()
       if (s.mounts.length !== 1 || s.mounts[0].templateId !== 'mare' || s.mounts[0].level !== 1 || s.gold !== 999999) problems.push('dev: escolha depois do Recomeçar ' + JSON.stringify({ n: s.mounts.length, t: s.mounts[0].templateId, lv: s.mounts[0].level, gold: s.gold }))
@@ -18955,7 +19142,7 @@ try {
     try {
       await jr.waitForSelector('.inicial', { timeout: 5000 })
       if ((await jr.locator('.dev-painel, .dev-faixa, .dev-botao').count()) !== 0) problems.push('jogo: modo DEV no jogo.html sem query')
-      await jr.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(jr, 'Brasa')
       await vaiEstabulo(jr)
       const ls = await jr.evaluate(() => ({ dev: localStorage.getItem('galope-elemental:dev'), real: localStorage.getItem('galope-elemental:v1') }))
       if (ls.dev !== null || !ls.real) problems.push('jogo: o jogo.html deveria gravar só o save real ' + JSON.stringify({ dev: ls.dev, real: !!ls.real }))
@@ -19136,7 +19323,7 @@ try {
     if (quer('fluxo-natureza')) {
       const p1 = await newPage(browser, { width: 390, height: 844 }, 'save-antigo')
       try {
-        await p1.getByRole('button', { name: 'Escolher Brasa' }).click()
+        await escolheInicial(p1, 'Brasa')
         await vaiEstabulo(p1)
         const velho = await p1.evaluate(() => {
           const s = JSON.parse(localStorage.getItem('galope-elemental:v1'))
@@ -19189,7 +19376,7 @@ try {
         await p3.waitForFunction(() => window.__galope.ui.screen === 'inicial' && !!document.querySelector('.inicial'), null, { timeout: 10000 })
         const e2 = await p3.evaluate(() => document.documentElement.classList.contains('mov-reduzido'))
         if (!e2) problems.push('save-antigo: "Reduzidas" se perdeu ao fechar a aba na escolha inicial')
-        await p3.getByRole('button', { name: 'Escolher Ipê' }).click()
+        await escolheInicial(p3, 'Ipê')
         await vaiEstabulo(p3)
         const e3 = await p3.evaluate(() => ({ motion: window.__galope.state.settings.motion, salvo: JSON.parse(localStorage.getItem('galope-elemental:v1')).settings }))
         if (e3.motion !== 'reduzidas' || !e3.salvo || e3.salvo.motion !== 'reduzidas') problems.push('save-antigo: o save novo não herdou "Reduzidas" ' + JSON.stringify(e3))
@@ -19483,7 +19670,7 @@ try {
   if (quer('fluxo-capturas-itens')) {
     const it = await newPage(browser, { width: 390, height: 844 }, 'itens-capturas')
     try {
-      await it.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(it, 'Brasa')
       await vaiEstabulo(it)
       // 4º dia do calendário para resgatar; 1.500 de Ouro (a Estrela fica "Sem Ouro"); na mochila, Torrão, Estrela e Manual
       await it.evaluate(() => {
@@ -19710,7 +19897,7 @@ try {
       const st = () => lj.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const txt = async () => (await lj.locator('#tela').textContent()) || ''
       // 1. Ipê; abrir a loja; aba inicial ferraduras com 5 produtos; aba sela com os 3 conjuntos
-      await lj.getByRole('button', { name: 'Escolher Ipê' }).click()
+      await escolheInicial(lj, 'Ipê')
       await vaiEstabulo(lj)
       await lj.locator('[data-acao="aba"][data-id="loja"]').click()
       await lj.waitForSelector('#t-loja', { timeout: 5000 })
@@ -19794,7 +19981,7 @@ try {
   await desk.waitForSelector('.inicial')
   await sleep(300)
   await checkOverflow(desk, 'desktop-inicial')
-  await desk.getByRole('button', { name: 'Escolher Maré' }).click()
+  await escolheInicial(desk, 'Maré')
   await desk.locator('[data-acao="aba"][data-id="correr"]').click()
   await desk.waitForSelector('#t-correr')
   await desk.getByRole('button', { name: 'Procurar corrida' }).click()
@@ -19910,7 +20097,7 @@ try {
       })
       notes.silhueta = { casos: sil.casos, cache: sil.cache }
       sil.erros.forEach((e) => problems.push('contorno da skill: ' + e))
-      await mc.getByRole('button', { name: 'Escolher Ipê' }).click()
+      await escolheInicial(mc, 'Ipê')
       await vaiEstabulo(mc)
       await mc.evaluate(([sd, sala]) => { window.__galope.state.seedBase = sd; window.__galope.state.raceCounter = sala - 1 }, [SEED8, SALA8])
       await mc.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -19960,7 +20147,7 @@ try {
       await sem.waitForSelector('.inicial')
       if ((await sem.locator('img').count()) !== 0) problems.push('sem-icones: há <img> na tela inicial')
       if (((await sem.locator('h1#t-inicial').textContent()) || '').trim() !== 'Galope Elemental') problems.push('sem-icones: título da tela inicial perdeu o texto')
-      await sem.getByRole('button', { name: 'Escolher Brasa' }).click()
+      await escolheInicial(sem, 'Brasa')
       await vaiEstabulo(sem)
       if ((await sem.locator('img').count()) !== 0) problems.push('sem-icones: há <img> no estábulo')
       const icones = await sem.locator('.app-aba-icone').allTextContents()
@@ -20021,7 +20208,7 @@ try {
   if (quer('fluxo-pequeno')) {
   for (const [label, vp] of [['m360', { width: 360, height: 740 }], ['land', { width: 844, height: 390 }]]) {
     const p = await newPage(browser, vp, label)
-    await p.getByRole('button', { name: 'Escolher Ipê' }).click()
+    await escolheInicial(p, 'Ipê')
     await vaiEstabulo(p)
     await checkOverflow(p, label + '-estabulo')   // telas com a casca (cabeçalho + barra de abas)
     await p.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -20043,7 +20230,7 @@ try {
     await p.context().close()
   }
   const rm = await newPage(browser, { width: 390, height: 844 }, 'reduced', { reducedMotion: 'reduce' })
-  await rm.getByRole('button', { name: 'Escolher Brasa' }).click()
+  await escolheInicial(rm, 'Brasa')
   await rm.locator('[data-acao="aba"][data-id="correr"]').click()
   await rm.waitForSelector('#t-correr')
   await rm.getByRole('button', { name: 'Procurar corrida' }).click()

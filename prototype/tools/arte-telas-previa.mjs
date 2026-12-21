@@ -43,7 +43,8 @@ const b = await chromium.launch();
 const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 await pg.goto('file://' + path.join(RAIZ, 'prototype', 'dist', 'preview.html'));
 await pg.waitForSelector('.inicial');
-await pg.getByRole('button', { name: 'Escolher Brasa' }).click();
+await pg.getByRole('radio', { name: /^Brasa,/ }).click();   // Entrada P1 (D2): no celular, marcar a carta antes de escolher
+await pg.getByRole('button', { name: 'Escolher Brasa', exact: true }).click();
 await pg.waitForSelector('#t-estabulo');
 fs.mkdirSync(path.join(DIR, 'previas'), { recursive: true });
 for (const aba of Object.keys(ESC)) {

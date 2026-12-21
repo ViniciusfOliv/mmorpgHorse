@@ -810,6 +810,7 @@
     vagaConfirma: false,   // o painel "Comprar 1 vaga por P de Ouro?" da placa de vaga do pasto; fecha ao trocar de tela
     diaTela: null,      // o dia (hojeDia) do último desenho da tela: o dia que vira com o jogo aberto (diaVirou)
     motionKeep: null,   // "Recomeçar": a opção Animações passa para o save novo
+    iniMarca: null, iniDetalhes: null, iniAjustes: false,   // a tela inicial (Entrada P1): a carta marcada, o "Ver detalhes" e os Ajustes
     joqueiKeep: null,   // e o jóquei também (padrão e capacete)
     // modo DEV (só com DEV_MODE): gaveta, confirmação do "Zerar" e valores armados para a próxima corrida
     // (ver a seção "Modo DEV"); grade: quantos degraus a grade da pista fica mais fina (2 = a do jogo; 0 = a antiga, a
@@ -2812,59 +2813,132 @@
   }
 
   // ===========================================================================
-  // Tela 1 — Escolha do inicial (carrossel no celular)
+  // Tela 1 — Escolha do inicial (Entrada P1, D1 a D4)
   // ===========================================================================
+  // Celular: as três cartas curtas num grupo de opções (role="radiogroup"), nenhuma marcada ao abrir, e o botão preso
+  // embaixo, que começa apagado ("Toque num cavalo") e vira "Escolher <nome>" com uma carta marcada. PC (≥ 900 px): lado a
+  // lado, cada carta com o seu "Escolher <nome>", sem a barra (o CSS esconde o que não é do tamanho). "Ver detalhes" abre a
+  // carta inteira de antes por cima; "Ajustes", a opção Animações (que já vale sem save). ui.iniMarca, ui.iniDetalhes e
+  // ui.iniAjustes são só da tela (memória).
+  function inicialFortes(h) {
+    // os dois status de genética mais alta (empate: a ordem de STAT_KEYS)
+    var fortes = [];
+    for (var f = 0; f < 2; f++) {
+      var best1 = null;
+      STAT_KEYS.forEach(function (k) { if (fortes.indexOf(k) < 0 && (best1 == null || h.potential[k] > h.potential[best1])) best1 = k; });
+      fortes.push(best1);
+    }
+    return '<span class="inicial-fortes">Fortes: <b>' + esc(GD.STATS[fortes[0]].name) + '</b> e <b>' + esc(GD.STATS[fortes[1]].name) + '</b></span>';
+  }
+  function inicialClimas(h) {
+    var el = GD.ELEMENTS[h.element];
+    return {
+      bom: el.weather && GD.WEATHERS[el.weather] ? [el.weather] : [],
+      ruim: Object.keys(GD.WEATHERS).filter(function (w) { return GD.WEATHERS[w].penalizes === h.element; })
+    };
+  }
+  // a carta inteira de antes (raridade, estrelas, Poder, liga, os 7 status, a skill de tipo, a bio, o clima bom e ruim e a
+  // nota dos elementos), com todos os ⓘ: o "Ver detalhes"
+  function inicialCheiaHtml(h) {
+    var stats = RS.computeStats(h);
+    var rating = RS.powerRating(h);
+    // D3: o clima soma pontos fixos em cada status (não %): (m − 1) · weatherAdd · 100 = +1,5 para o dono do clima
+    var wPts = statNum2((RS.TUNING.weatherMult - 1) * RS.TUNING.weatherAdd * 100);
+    var cl = inicialClimas(h);
+    var best = cl.bom.map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (+' + wPts + ')'); }).join(', ') || '—';
+    var worst = cl.ruim.map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (−' + wPts + ')'); }).join(', ') || '—';
+    return '<div class="retrato-palco">' + portraitHtml(h) + '</div>' +
+      '<div class="inicial-topo"><h2 class="cavalo-nome" id="ini-det-t" tabindex="-1">' + esc(h.name) + '</h2>' + elementHtml(h.element) + '</div>' +
+      '<p class="cavalo-titulo"><b>' + esc(h.title) + '.</b> ' + esc(h.bio) + '</p>' +
+      '<div class="linha-meta">' + rarityHtml(h.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(h.grau) + ajudaBtn('estrelas', 'as estrelas') +
+        '<span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
+      '<p class="inicial-fortes-p">' + inicialFortes(h) + '</p>' +
+      statsHtml(stats) +
+      vagaTipoHtml(h) +
+      '<dl class="afinidade"><dt>Clima bom</dt><dd class="mais">' + best +
+      '</dd><dt>Clima ruim</dt><dd class="menos-t">' + worst + '</dd></dl>' +
+      '<p class="nota">Elementos não batem de frente: Fogo, Água e Grama ganham ou perdem conforme o clima de cada corrida, que pode virar no Dado da Sorte.</p>';
+  }
   function renderInicial() {
+    var marca = ui.iniMarca, n = GD.STARTERS.length;
+    var temMarca = GD.STARTERS.some(function (h) { return h.id === marca; });
     var cards = GD.STARTERS.map(function (h, idx) {
-      var stats = RS.computeStats(h);
-      var el = GD.ELEMENTS[h.element];
-      var rating = RS.powerRating(h);
-      // D3: o clima soma pontos fixos em cada status (não %): (m − 1) · weatherAdd · 100 = +1,5 para o dono do clima
-      var wPts = statNum2((RS.TUNING.weatherMult - 1) * RS.TUNING.weatherAdd * 100);
-      // melhor e pior clima, cada um com o ícone (HTML pronto: o texto passa por esc)
-      var best = el.weather && GD.WEATHERS[el.weather] ? climaIcone(el.weather) + esc(GD.WEATHERS[el.weather].name + ' (+' + wPts + ')') : '—';
-      var worst = Object.keys(GD.WEATHERS).filter(function (w) { return GD.WEATHERS[w].penalizes === h.element; })
-        .map(function (w) { return climaIcone(w) + esc(GD.WEATHERS[w].name + ' (−' + wPts + ')'); }).join(', ') || '—';
-      // os dois status de genética mais alta (empate: a ordem de STAT_KEYS)
-      var fortes = [];
-      for (var f = 0; f < 2; f++) {
-        var best1 = null;
-        STAT_KEYS.forEach(function (k) { if (fortes.indexOf(k) < 0 && (best1 == null || h.potential[k] > h.potential[best1])) best1 = k; });
-        fortes.push(best1);
-      }
-      return '<article class="caixa inicial" id="ini-' + esc(h.id) + '" aria-label="' + esc(h.name + ', ' + (idx + 1) + ' de ' + GD.STARTERS.length) + '">' +
-        '<div class="retrato-palco">' + portraitHtml(h) + '<span class="contador">' + (idx + 1) + '/' + GD.STARTERS.length + '</span></div>' +
-        '<div class="inicial-topo"><h2 class="cavalo-nome">' + esc(h.name) + '</h2>' + elementHtml(h.element) + '</div>' +
-        '<p class="cavalo-titulo"><b>' + esc(h.title) + '.</b> ' + esc(h.bio) + '</p>' +
-        '<div class="linha-meta">' + rarityHtml(h.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(h.grau) + ajudaBtn('estrelas', 'as estrelas') +
-          '<span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
-        '<p class="inicial-fortes">Fortes: <b>' + esc(GD.STATS[fortes[0]].name) + '</b> e <b>' + esc(GD.STATS[fortes[1]].name) + '</b></p>' +
-        statsHtml(stats) +
-        vagaTipoHtml(h) +
-        '<dl class="afinidade"><dt>Clima bom</dt><dd class="mais">' + best +
-        '</dd><dt>Clima ruim</dt><dd class="menos-t">' + worst + '</dd></dl>' +
-        '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" data-id="' + esc(h.id) + '">Escolher ' + esc(h.name) + '</button>' +
-        '</article>';
+      var on = h.id === marca, cl = inicialClimas(h);
+      var clima = function (lista, rot) {
+        return '<span>' + lista.map(function (w) { return climaIcone(w); }).join('') + esc(rot + ': ' + (lista.map(function (w) { return GD.WEATHERS[w].name; }).join(', ') || '—')) + '</span>';
+      };
+      return '<div class="caixa inicial' + (on ? ' inicial--marcada' : '') + '" id="ini-' + esc(h.id) + '">' +
+        '<button type="button" class="ini-carta" role="radio" data-acao="inicial-marca" data-id="' + esc(h.id) + '" aria-checked="' + on + '"' +
+          ' tabindex="' + (on || (!temMarca && idx === 0) ? '0' : '-1') + '" aria-label="' + esc(h.name + ', ' + (idx + 1) + ' de ' + n) + '"' +
+          ' aria-describedby="ini-info-' + esc(h.id) + '">' +
+          '<span class="ini-retrato">' + portraitHtml(h, { tamanho: 'pequeno' }) + '<span class="ini-check" aria-hidden="true">✓</span></span>' +
+          '<span class="ini-info" id="ini-info-' + esc(h.id) + '">' +
+            '<span class="ini-nome-linha"><b class="cavalo-nome">' + esc(h.name) + '</b>' + elementHtml(h.element) + '</span>' +
+            '<span class="ini-lema">' + esc(h.title + '.') + '</span>' + inicialFortes(h) +
+            '<span class="ini-clima">' + clima(cl.bom, 'Bom') + ' ' + clima(cl.ruim, 'Ruim') + '</span>' +
+          '</span></button>' +
+        '<button type="button" class="ajuda ini-det" data-acao="inicial-detalhes" data-id="' + esc(h.id) + '" aria-label="' + esc('Ver detalhes de ' + h.name) + '"></button>' +
+        '<button type="button" class="btn btn--ouro btn--grande ini-escolher" data-acao="escolher" data-id="' + esc(h.id) + '">Escolher ' + esc(h.name) + '</button>' +
+        '</div>';
     }).join('');
-    var nav = GD.STARTERS.map(function (h) {
-      return '<button type="button" class="btn btn--pequeno pilula el--' + esc(h.element) + '" data-acao="ver-inicial" data-id="' + esc(h.id) + '">' +
-        iconHtml(h.element) + '<span>' + esc(h.name) + '</span></button>';
-    }).join('');
-    return '<section class="tela tela--larga" aria-labelledby="t-inicial">' +
-      '<header class="tela-cabeca"><h1 class="logo" id="t-inicial" tabindex="-1" data-foco>' + logoHtml('Galope Elemental') + '</h1>' +
+    var hm = temMarca ? GD.STARTERS.filter(function (h) { return h.id === marca; })[0] : null;
+    var principal = hm
+      ? '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" data-id="' + esc(hm.id) + '">Escolher ' + esc(hm.name) + '</button>'
+      : '<button type="button" class="btn btn--ouro btn--grande" data-acao="escolher" aria-disabled="true">Toque num cavalo</button>';
+    var colar = ui.codigo && ui.codigo.parte === 'colar';
+    var link = colar ? '' : '<button type="button" class="btn btn--texto" data-acao="codigo-colar">Tenho um código de progresso</button>';
+    var det = '';
+    var hd = GD.STARTERS.filter(function (h) { return h.id === ui.iniDetalhes; })[0];
+    if (hd) {
+      det = '<div class="ini-detalhes-fundo"><div class="caixa ini-detalhes inicial-cheia" role="dialog" aria-modal="true" aria-labelledby="ini-det-t">' +
+        inicialCheiaHtml(hd) +
+        '<div class="acoes ini-detalhes-acoes"><button type="button" class="btn" data-acao="inicial-fechar">Fechar</button>' +
+        '<button type="button" class="btn btn--ouro" data-acao="escolher" data-id="' + esc(hd.id) + '">Escolher ' + esc(hd.name) + '</button></div>' +
+        '</div></div>';
+    }
+    return '<section class="tela tela--larga tela--inicial" aria-labelledby="t-inicial">' +
+      '<header class="tela-cabeca ini-cabeca"><div class="ini-cabeca-topo"><h1 class="logo" id="t-inicial" tabindex="-1" data-foco>' + logoHtml('Galope Elemental') + '</h1>' +
+        '<button type="button" class="btn btn--pequeno" data-acao="inicial-ajustes" aria-expanded="' + !!ui.iniAjustes + '">Ajustes</button></div>' +
       avisoArmazenamentoHtml() +
       (saveCorrompido ? '<p class="aviso" role="status">Não foi possível ler o seu progresso salvo (o arquivo está corrompido). O jogo recomeçou; ' +
         (saveCorrompido === 'guardado' ? 'uma cópia do arquivo antigo foi guardada.' : 'não foi possível guardar uma cópia do arquivo antigo.') + '</p>' : '') +
-      '<p class="sub">Escolha seu primeiro cavalo. Ele corre sozinho nas corridas valendo Ouro: você decide ' +
-        (GEAR_PVP ? 'o item' : 'onde vão os pontos') + ' e a aposta antes da largada.</p></header>' +
+      '<p class="sub">Escolha seu primeiro cavalo. Ele corre sozinho valendo Ouro; você treina, cruza e cria campeões.</p></header>' +
+      (ui.iniAjustes ? animacoesHtml() : '') +
       // T7: quem limpou o navegador ou trocou de aparelho cai aqui: restaurar de um código
-      (ui.codigo && ui.codigo.parte === 'colar'
-        ? '<section class="caixa codigo-progresso" aria-labelledby="t-restaurar"><h2 class="titulo" id="t-restaurar">Restaurar o progresso</h2>' + restauraHtml() + '</section>'
-        : '<p class="codigo-entrada"><button type="button" class="btn btn--texto" data-acao="codigo-colar">Tenho um código de progresso</button></p>') +
-      '<div class="iniciais-nav" role="group" aria-label="Comparar os 3 iniciais">' + nav + '<span class="nota">Deslize para comparar</span></div>' +
-      '<div class="iniciais">' + cards + '</div>' +
-      '<p class="nota">Elementos não batem de frente: Fogo, Água e Grama ganham ou perdem conforme o clima de cada corrida, que pode virar no Dado da Sorte.</p>' +
-      '</section>';
+      (colar ? '<section class="caixa codigo-progresso" aria-labelledby="t-restaurar"><h2 class="titulo" id="t-restaurar">Restaurar o progresso</h2>' + restauraHtml() + '</section>' : '') +
+      '<div class="iniciais" role="radiogroup" aria-label="Escolha o primeiro cavalo">' + cards + '</div>' +
+      (link ? '<p class="codigo-entrada ini-rodape">' + link + '</p>' : '') +
+      '<div class="barra-acao ini-barra">' + principal + (link ? '<p class="codigo-entrada">' + link + '</p>' : '') + '</div>' +
+      det + '</section>';
+  }
+  // marca uma carta sem redesenhar a tela (o foco e a rolagem ficam; sem animação): as cartas, a ordem do Tab e o botão preso
+  function iniMarca(id, foca) {
+    var h = GD.STARTERS.filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    ui.iniMarca = id;
+    var rs = telaEl.querySelectorAll('[data-acao="inicial-marca"]'), alvo = null;
+    for (var i = 0; i < rs.length; i++) {
+      var on = rs[i].getAttribute('data-id') === id;
+      rs[i].setAttribute('aria-checked', on ? 'true' : 'false');
+      rs[i].tabIndex = on ? 0 : -1;
+      if (rs[i].parentNode) rs[i].parentNode.classList.toggle('inicial--marcada', on);
+      if (on) alvo = rs[i];
+    }
+    var b = telaEl.querySelector('.ini-barra .btn--grande');
+    if (b) { b.removeAttribute('aria-disabled'); b.setAttribute('data-id', id); b.textContent = 'Escolher ' + h.name; }
+    if (foca && alvo) { try { alvo.focus({ preventScroll: false }); } catch (e) { alvo.focus(); } }
+  }
+  function escolheInicial(id) {
+    if (!GD.STARTERS.some(function (h) { return h.id === id; })) return;
+    saveCorrompido = false;   // o aviso da tela inicial vale até o jogo recomeçar
+    state = newState(id); ui.vit = null; ui.iniMarca = null; ui.iniDetalhes = null; ui.iniAjustes = false;
+    if (ui.motionKeep) { state.settings.motion = ui.motionKeep; ui.motionKeep = null; }   // "Recomeçar" e os Ajustes da 1ª tela não apagam a preferência
+    if (ui.joqueiKeep) { state.joquei = validJoquei(ui.joqueiKeep); ui.joqueiKeep = null; }   // nem o jóquei
+    persist();
+    guardaMotionKeep(null);   // a preferência agora está no save
+    guardaJoqueiKeep(null);
+    if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
+    go('rancho');
   }
 
   // ===========================================================================
@@ -10507,21 +10581,20 @@
         rerenderKeepScroll(); break;
       }
       case 'escolher':
-        saveCorrompido = false;   // o aviso da tela inicial vale até o jogo recomeçar
-        state = newState(id); ui.vit = null;
-        if (ui.motionKeep) { state.settings.motion = ui.motionKeep; ui.motionKeep = null; }   // "Recomeçar" não apaga a preferência
-        if (ui.joqueiKeep) { state.joquei = validJoquei(ui.joqueiKeep); ui.joqueiKeep = null; }   // nem o jóquei
-        persist();
-        guardaMotionKeep(null);   // a preferência agora está no save
-        guardaJoqueiKeep(null);
-        if (devHooks) devHooks.escolha(false);   // modo DEV: a escolha feita tira a marca do "Recomeçar"
-        go('rancho');
+        escolheInicial(id); break;
+      // Entrada P1 (D1 a D4): a tela inicial
+      case 'inicial-marca':
+        iniMarca(id, false); break;
+      case 'inicial-detalhes':
+        ui.iniDetalhes = id; rerenderKeepScroll();
+        (function () { var t = document.getElementById('ini-det-t'); if (t) { try { t.focus({ preventScroll: true }); } catch (e3) { t.focus(); } } })();
         break;
-      case 'ver-inicial': {
-        var card = document.getElementById('ini-' + id);
-        if (card) { try { card.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' }); } catch (e2) { card.scrollIntoView(); } }
-        break;
+      case 'inicial-fechar': {
+        var era = ui.iniDetalhes;
+        ui.iniDetalhes = null; rerenderKeepScroll(); focusAction('inicial-detalhes', era); break;
       }
+      case 'inicial-ajustes':
+        ui.iniAjustes = !ui.iniAjustes; rerenderKeepScroll(); focusAction('inicial-ajustes'); break;
       case 'joquei-padrao':
       case 'joquei-capacete': {
         if (!state) break;
@@ -10539,7 +10612,10 @@
         rerenderKeepScroll(); break;
       }
       case 'motion':
-        if (!state || MOTIONS.indexOf(id) < 0) break;
+        if (MOTIONS.indexOf(id) < 0) break;
+        if (!state) {   // os Ajustes da 1ª tela (D4): na chave própria de antes do save, que passa para o save novo ao escolher
+          ui.motionKeep = id; guardaMotionKeep(id); syncMotionClass(); rerenderKeepScroll(); focusAction('motion', id); break;
+        }
         state.settings = { motion: id };
         persist(); syncMotionClass(); rerenderKeepScroll(); break;
       case 'tier':
@@ -10988,6 +11064,24 @@
   function tiraDicaEsc(e) { if (e.target && e.target.classList && e.target.hasAttribute('data-dica')) e.target.classList.remove('dica-esc'); }
   telaEl.addEventListener('focusout', tiraDicaEsc);
   telaEl.addEventListener('mouseout', tiraDicaEsc);
+  // a escolha do inicial pelo teclado (Entrada P1): as setas trocam a carta marcada (e o foco), Enter escolhe a marcada;
+  // Esc fecha o "Ver detalhes"
+  telaEl.addEventListener('keydown', function (e) {
+    if (saveBloqueado || !e.target || !e.target.getAttribute) return;
+    if ((e.key === 'Escape' || e.key === 'Esc') && ui.screen === 'inicial' && ui.iniDetalhes) {
+      e.preventDefault(); var era = ui.iniDetalhes; ui.iniDetalhes = null; rerenderKeepScroll(); focusAction('inicial-detalhes', era); return;
+    }
+    if (e.target.getAttribute('data-acao') !== 'inicial-marca') return;
+    var ids = GD.STARTERS.map(function (h) { return h.id; }), k = ids.indexOf(e.target.getAttribute('data-id'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      var passo = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+      iniMarca(ids[(k + passo + ids.length) % ids.length], true);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.target.getAttribute('aria-checked') === 'true') escolheInicial(ids[k]); else iniMarca(ids[k], true);
+    }
+  });
   telaEl.addEventListener('keydown', function (e) {
     if (saveBloqueado || !e.target || e.target.id !== 'renomear-campo') return;
     if (e.key === 'Enter') { e.preventDefault(); renomearConfirma(); }
