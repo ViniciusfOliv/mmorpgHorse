@@ -2553,10 +2553,17 @@
   // Casca: cabeçalho fixo e barra de abas (abas e sub-telas)
   // ===========================================================================
   function appTopoHtml() {
-    return '<header class="app-topo"><span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>' +
+    var comChip = ui.screen !== 'correr' && !!salaEstado();
+    return '<header class="app-topo' + (comChip ? ' app-topo--sala' : '') + '">' + topoEsquerdaHtml() +
       '<span class="topo-saldos">' + (GEAR_ON ? pedrasSaldoHtml() : '') +
       '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></span>' +
       '<button type="button" class="btn btn--pequeno app-perfil" data-acao="perfil" aria-label="Perfil">' + iconeHtml('ui-perfil', '👤', 16) + '</button></header>';
+  }
+  // o canto esquerdo do cabeçalho: o logo, ou o chip da sala aberta (Entrada P1, D9 e D10) em toda tela com cabeçalho
+  // menos a aba Correr, que já diz a sala inteira
+  function topoEsquerdaHtml() {
+    var e = ui.screen === 'correr' ? null : salaEstado();
+    return e ? salaChipHtml(e) : '<span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>';
   }
   // saldo de Pedras Negras ("🪨 N"), igual no cabeçalho e no Perfil
   function pedrasSaldoHtml() {
@@ -3751,9 +3758,7 @@
 
     var cta;
     if (P) {
-      cta = '<p class="aviso">Sua sala do Páreo nº ' + P.counter + ' continua aberta' + (P.training ? ' (treino)' : ' com entrada de ' + fmt(P.fee) + ' de Ouro') +
-        '. As condições e os rivais não mudam até você correr.</p>' +
-        '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">Voltar à sala de largada</button>';
+      cta = salaForaHtml(salaEstado());   // Entrada P1 (D9): a sala larga sozinha e cobra a entrada, mesmo com você fora dela
     } else if (broke) {
       cta = '<p class="aviso aviso--perda">Seu Ouro não cobre a menor entrada (' + MIN_ENTRY + '). Faça um treino gratuito: sem aposta, rende XP e de 10 a 30 de Ouro.</p>' +
         '<button type="button" class="btn btn--ouro btn--grande" data-acao="treino">Treino gratuito</button>';
@@ -7569,15 +7574,15 @@
     if (quer && !prepTimer) prepTimer = window.setInterval(prepTick, 250);
     else if (!quer && prepTimer) { window.clearInterval(prepTimer); prepTimer = 0; }
   }
+  // O tique troca só os números ([data-prep-s], em qualquer tela: a sala, a aba Correr, o chip do cabeçalho) e, quando o
+  // estado da sala vira, o chip e a frase no lugar (salaForaSync): nada de render(), o foco e a rolagem ficam onde estão
   function prepTick() {
     if (!state || saveBloqueado || !state.pending || !state.pending.prazo || relogioParado) { prepLaco(); return; }
-    if (prepVenceu()) { if (Date.now() >= prepDepois) prepVence(); return; }
-    if (ui.screen !== 'largada') return;
-    var n = prepRestante(), el = telaEl.querySelector('[data-prep-s]');
-    if (el && el.textContent !== String(n)) {
-      el.textContent = String(n);
-      if (n <= 5) motivoVivo('Larga em ' + n + (n === 1 ? ' segundo' : ' segundos'));   // leitor de tela: só nos 5 s finais
-    }
+    if (prepVenceu()) { if (Date.now() >= prepDepois) prepVence(); salaForaSync(); return; }
+    var n = prepRestante(), els = telaEl.querySelectorAll('[data-prep-s]'), mudou = false;
+    for (var i = 0; i < els.length; i++) if (els[i].textContent !== String(n)) { els[i].textContent = String(n); mudou = true; }
+    if (ui.screen !== 'largada') { salaForaSync(); return; }
+    if (mudou && n <= 5) motivoVivo('Larga em ' + n + (n === 1 ? ' segundo' : ' segundos'));   // leitor de tela: só nos 5 s finais, na sala
   }
   // O relógio zerou: na sala, larga como o botão; nas telas de corrida (ginásio, AFK, um resultado), espera sair delas; nas
   // outras, larga em segundo plano e avisa (a corrida fica para ver na aba Correr). Nada é sorteado aqui: a seed é da sala.
@@ -7615,6 +7620,74 @@
     if (!state.pending || !state.pending.prazo) return '';
     var custo = L && !L.training && L.fee > 0 ? ' (−' + fmt(L.fee) + ' de Ouro)' : '';
     return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s' + custo + '</p>';
+  }
+
+  // ---- Entrada P1 (D9, D10): a sala aberta vista de fora dela ----
+  // salaEstado() é a única fonte do que a tela diz sobre a sala aberta: null (sem sala) ou { tipo, seg, fee, treino }.
+  // conta: o relógio corre e o prazo está no futuro; aberta: o relógio parado (gancho de teste), sala de save antigo sem
+  // prazo, ou o prazo vencido e a largada ainda não aconteceu (à espera de sair de uma corrida, ou tentando gravar de novo):
+  // nunca "0 s". Só lê o que está na memória: nada é sorteado nem simulado aqui.
+  function salaEstado() {
+    if (!state) return null;
+    var P = state.pending;
+    if (!P) return null;
+    var treino = !!P.training, fee = treino ? 0 : P.fee;
+    if (P.prazo && !relogioParado && Date.now() < P.prazo) return { tipo: 'conta', seg: prepRestante(), fee: fee, treino: treino };
+    return { tipo: 'aberta', seg: null, fee: fee, treino: treino };
+  }
+  function salaSegTxt(n) { return n + (n === 1 ? ' segundo' : ' segundos'); }
+  // o nome acessível do chip (o tique o refaz junto com o número)
+  function salaChipNome(e) {
+    var quem = e.treino ? 'Sua sala de treino' : 'Sua sala';
+    var custo = e.treino ? '' : ', com ' + fmt(e.fee) + ' de Ouro de entrada';
+    if (e.tipo === 'conta') return quem + ' está aberta e larga sozinha em ' + salaSegTxt(e.seg) + custo + '. Voltar à sala.';
+    return quem + ' está aberta' + custo + '. Voltar à sala.';
+  }
+  // o chip do cabeçalho, no lugar do logo: duas linhas ("Sala: N s" / "−50 de Ouro ▶"); leva à aba Correr
+  function salaChipHtml(e) {
+    var l1 = e.tipo === 'conta' ? 'Sala: <b data-prep-s>' + e.seg + '</b> s' : 'Sala aberta';
+    var l2 = (e.treino ? 'treino' : '−' + fmt(e.fee) + ' de Ouro') + ' <span class="chip-sala-seta">▶</span>';
+    return '<button type="button" class="btn btn--pequeno chip-sala" data-acao="sala-chip" data-id="correr" data-sala="' + e.tipo + '" aria-label="' + esc(salaChipNome(e)) + '">' +
+      '<span class="chip-sala-l">' + l1 + '</span><span class="chip-sala-l">' + l2 + '</span></button>';
+  }
+  // a aba Correr com a sala aberta: a frase do estado e o "Voltar à sala"
+  function salaForaHtml(e) {
+    var P = state.pending, quem = P.training ? 'Sua sala de treino' : 'Sua sala do Páreo nº ' + P.counter, frase;
+    if (e.tipo === 'conta') {
+      frase = quem + ' <b>larga sozinha em <span data-prep-s>' + e.seg + '</span> s</b>' + (P.training ? '' : ' e cobra <b>' + fmt(P.fee) + ' de Ouro</b>') + ', mesmo com você fora dela.';
+    } else frase = quem + ' continua aberta' + (P.training ? '.' : ' e cobra ' + fmt(P.fee) + ' de Ouro ao largar.');
+    frase += ' Não dá para cancelar: os rivais e as condições já estão sorteados.';
+    var bt = e.tipo === 'conta' ? 'Voltar à sala (larga em <span data-prep-s>' + e.seg + '</span> s)' : 'Voltar à sala';
+    return '<div class="sala-fora" data-sala="' + e.tipo + '"><p class="aviso">' + frase + '</p>' +
+      '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">' + bt + '</button></div>';
+  }
+  // troca no lugar o que mudou de estado (o chip, ou o logo de volta, e a frase da aba Correr), mantendo o foco nele; o
+  // nome acessível do chip acompanha o número. Sem render(): o resto da tela (o canvas do Rancho, a rolagem) fica igual
+  function salaForaSync() {
+    if (!state || !telaEl || kindOf(ui.screen) === 'full') return;
+    var e = salaEstado(), tipo = e ? e.tipo : '';
+    var topo = telaEl.querySelector('.app-topo');
+    if (topo && ui.screen !== 'correr') {
+      var ch = topo.querySelector('.chip-sala');
+      if ((ch ? ch.getAttribute('data-sala') : '') !== tipo) {
+        var alvo = ch || topo.querySelector('.logo-mini'), focado = !!ch && document.activeElement === ch;
+        if (alvo) {
+          alvo.outerHTML = topoEsquerdaHtml();
+          topo.classList.toggle('app-topo--sala', !!e);
+          var novo = topo.querySelector('.chip-sala');
+          if (focado && novo) novo.focus({ preventScroll: true });
+        }
+      } else if (ch && e) {
+        var nome = salaChipNome(e);
+        if (ch.getAttribute('aria-label') !== nome) ch.setAttribute('aria-label', nome);
+      }
+    }
+    var fo = ui.screen === 'correr' && telaEl.querySelector('.sala-fora');
+    if (fo && e && fo.getAttribute('data-sala') !== tipo) {
+      var btF = document.activeElement && fo.contains(document.activeElement);
+      fo.outerHTML = ordFix(salaForaHtml(e));
+      if (btF) { var b2 = telaEl.querySelector('.sala-fora [data-acao="procurar"]'); if (b2) b2.focus({ preventScroll: true }); }
+    }
   }
 
   // A sala sai do módulo puro Sala (prototype/src/sala.js, T15): aqui só entram o que é da tela (o jogador, as sedas de
@@ -10037,6 +10110,9 @@
     /*@dev:fim*/
     if (!GEAR_ON && hasOwn(ACOES_EQUIP, acaoClicada)) return;
     switch (acaoClicada) {
+      case 'sala-chip':   // o chip da sala no cabeçalho (Entrada P1, D9 e D10): o mesmo que a aba Correr
+        id = 'correr';
+        /* falls through */
       case 'aba':
         if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);

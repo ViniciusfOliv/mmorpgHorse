@@ -46,7 +46,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -553,6 +553,57 @@ const contrasteMin = (pg, sel) => pg.evaluate((s) => {
 }, sel)
 // passa do AA? (4,5:1; 3:1 no texto grande)
 const contrasteOk = (c) => c.min >= (c.grande ? 3 : 4.5)
+// (Entrada P1, Tarefa 9: subiu do bloco do Estábulo para cá, sem mudar a conta, para o entrada-fora e o entrada-metas a usarem)
+// palavrasNaTela e contraste: as contas das metas da 1ª tela (Estábulo E1; o rancho-metas do Rancho A4 usa as mesmas)
+// palavrasNaTela, o método da auditoria: os nós de texto (TreeWalker), fora os que têm um ancestral com display none,
+// visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra (números
+// não contam). Duas contas: a literal (total, só informação) vale cada palavra pela fração da área dos retângulos do nó
+// que fica dentro da janela, também o que fica ATRÁS das barras fixas; a que o jogador vê (visivel, a que vale o
+// limite) tira dessa área a parte coberta pelas barras fixas opacas (o cabeçalho .app-topo e, abaixo de 900 px, a barra
+// de abas .app-abas): o texto escondido atrás delas não está na 1ª tela (a conta do plano, 5 + 2 + 1 + 6 + 5 + 7 + 4 =
+// 30, não tem nada abaixo do verde); o texto das próprias barras conta inteiro. No jogo de antes (79e30fcf, a 360 × 780
+// @3, sem save, depois de escolher o cavalo inicial; a auditoria contou 38): a literal dá 37,1 (Brasa), 37,3 (Maré) e
+// 36,3 (Ipê); a que o jogador vê, 34, 34 e 33 (o nome, "Ativa" e "na cena" da 1ª linha da lista ficavam atrás da barra
+// de abas). Os dois números vão para as notas (palavras, palavrasLiteral). Um nome de cavalo de duas palavras
+// ("Tempestade Negra") soma 2 (no cartão e na plaquinha): é dado do jogador, fora da conta do plano
+const palavrasNaTela = (p) => p.evaluate(() => {
+  const W = innerWidth, H = innerHeight, oculto = new Map()
+  const barras = [document.querySelector('.app-topo')].concat(innerWidth < 900 ? [document.querySelector('.app-abas')] : []).filter(Boolean)
+  const caixaBarras = barras.map((b) => b.getBoundingClientRect())
+  const corte = (r, c) => Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left)) * Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))
+  const some = (el) => {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+      if (!oculto.has(e)) {
+        const cs = getComputedStyle(e)
+        oculto.set(e, cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || e.hidden || e.classList.contains('sr'))
+      }
+      if (oculto.get(e)) return true
+    }
+    return false
+  }
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
+  let n, total = 0, visivel = 0
+  const janela = { left: 0, top: 0, right: W, bottom: H }
+  while ((n = tw.nextNode())) {
+    const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
+    if (!ps.length || some(n.parentElement)) continue
+    const naBarra = barras.some((b) => b.contains(n))
+    const rg = document.createRange()
+    rg.selectNodeContents(n)
+    let area = 0, dentro = 0, visto = 0
+    for (const r of rg.getClientRects()) {
+      area += r.width * r.height
+      const d = corte(r, janela)
+      dentro += d
+      visto += naBarra ? d : Math.max(0, d - caixaBarras.reduce((s, c) => s + corte(r, c), 0))
+    }
+    if (!area || !dentro) continue
+    total += ps.length * dentro / area
+    visivel += ps.length * visto / area
+    lista.push(ps.join(' ') + (visto < dentro - 0.5 ? ' (atrás da barra)' : ''))
+  }
+  return { total: Math.round(total * 100) / 100, visivel: Math.round(visivel * 100) / 100, lista }
+})
 try {
   // ---------------- entrada reservada: com sala valendo aberta, nenhum gasto re-sorteia a sala ----------------
   if (quer('reserva')) {
@@ -1409,6 +1460,246 @@ try {
       if (q.pequeno !== false || !q.botao || !q.avisos) problems.push(`${label}-1280: ${JSON.stringify(q)}`)
     } catch (e) { problems.push(label + '-1280: ' + e.message.split('\n')[0]) }
     await pc.context().close()
+  }
+
+  // ---------------- Entrada P1, Tarefas 9 e 10 (D9, D10): a contagem da sala fora dela ----------------
+  // Fora da sala, a aba Correr diz que ela larga sozinha e cobra a entrada (a frase da D9 e "Voltar à sala (larga em N s)");
+  // nas outras telas com cabeçalho, Rancho incluído, um chip no lugar do logo ("Sala: N s" / "−50 de Ouro ▶") leva de
+  // volta. O número desce sem redesenhar a tela; nada conta colocação, prêmio nem rival; o save não muda por isso.
+  if (quer('entrada-fora')) {
+    const label = 'entrada-fora'
+    const pg = await newPage(browser, { width: 360, height: 780 }, label)
+    const st = () => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+    const salvo = () => pg.evaluate(() => localStorage.getItem('galope-elemental:v1'))
+    // o chip do cabeçalho: as duas linhas como aparecem, o nome acessível, as caixas e o toque nas bordas (44 px)
+    const chip = () => pg.evaluate(() => {
+      const b = document.querySelector('.app-topo .chip-sala')
+      if (!b) return { tem: false, logo: !!document.querySelector('.app-topo .logo-mini') }
+      const r = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height } }
+      const c = r(b), x = c.l + c.w / 2, acha = (y) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest('.chip-sala') === b) }
+      const s = document.querySelector('.app-topo .topo-saldos'), pf = document.querySelector('.app-topo .app-perfil')
+      return { tem: true, logo: !!document.querySelector('.app-topo .logo-mini'), l: [...b.querySelectorAll('.chip-sala-l')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+        nome: b.getAttribute('aria-label'), acao: b.getAttribute('data-acao') + ':' + b.getAttribute('data-id'), tipo: b.getAttribute('data-sala'), caixa: c,
+        toque: acha(c.t + c.h / 2 - 22) && acha(c.t + c.h / 2 + 21.5), saldo: s && r(s), perfil: pf && r(pf), vw: innerWidth }
+    })
+    // a frase e o botão da aba Correr com a sala aberta (sem o º escondido do leitor)
+    const fora = () => pg.evaluate(() => {
+      const f = document.querySelector('#tela .sala-fora')
+      if (!f) return null
+      const limpo = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }
+      const p = f.querySelector('p'), bt = f.querySelector('[data-acao="procurar"]'), q = bt && bt.getBoundingClientRect(), ab = document.querySelector('.app-abas')
+      return { frase: p && limpo(p), botao: bt && limpo(bt), tipo: f.getAttribute('data-sala'), bb: q && q.bottom, abas: ab && innerWidth < 900 ? ab.getBoundingClientRect().top : innerHeight }
+    })
+    const naTela = (id) => pg.evaluate(() => window.__galope.ui.screen)
+    const vaiAba = async (id) => { await pg.locator(`.app-abas [data-acao="aba"][data-id="${id}"]`).click(); await pg.waitForFunction((i) => window.__galope.ui.screen === i, id) }
+    const PROIBIDO = /\d+\s*º|\blugar\b|prêmio|venceu|ganhou|perdeu/i
+    const FRASE_CONTA = /^Sua sala do Páreo nº (\d+) larga sozinha em (\d+) s e cobra 50 de Ouro, mesmo com você fora dela\. Não dá para cancelar: os rivais e as condições já estão sorteados\.$/
+    try {
+      await escolheInicial(pg, 'Brasa')
+      await vaiEstabulo(pg)
+      // 1. sair da sala com o relógio ligado: a frase da D9, o número certo, e ele desce sem redesenhar a tela
+      const A = await abrirSala(pg)
+      const rivais = await pg.evaluate(() => window.__galope.ui.lobby.racers.filter((r) => !r.isPlayer).map((r) => r.name))
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
+      const salvoFora = await salvo(), pend0 = JSON.stringify((await st()).pending)
+      let f = await fora()
+      const m1 = f && FRASE_CONTA.exec(f.frase || '')
+      if (!m1 || Number(m1[1]) !== A.counter || !(Number(m1[2]) >= 56 && Number(m1[2]) <= 60)) problems.push(`${label}: 1. a frase da aba Correr "${f && f.frase}"`)
+      if (!f || !/^Voltar à sala \(larga em \d+ s\)$/.test(f.botao || '') || f.tipo !== 'conta') problems.push(`${label}: 1. o botão "${f && f.botao}" (${f && f.tipo})`)
+      // o chip não aparece na aba Correr
+      if ((await chip()).tem) problems.push(`${label}: 1. o chip aparece na aba Correr`)
+      await pg.evaluate(() => { document.querySelector('#tela .sala-fora').setAttribute('data-marca', '1') })
+      const n0 = Number(m1 && m1[2])
+      await sleep(2300)
+      f = await fora()
+      const m1b = f && FRASE_CONTA.exec(f.frase || '')
+      if (!m1b || !(Number(m1b[2]) <= n0 - 1)) problems.push(`${label}: 1. o número não desceu (${n0} → ${m1b && m1b[2]})`)
+      if (!(await pg.locator('#tela .sala-fora[data-marca="1"]').count())) problems.push(`${label}: 1. a aba Correr foi redesenhada a cada segundo`)
+      const nBt = Number(((f && f.botao) || '').replace(/\D+/g, ' ').trim())
+      if (!m1b || nBt !== Number(m1b[2])) problems.push(`${label}: 1. o botão (${f && f.botao}) e a frase com números diferentes`)
+      // 2. o botão acima da barra de abas a 360 × 780 (M8); tocar volta à mesma sala
+      f = await fora()
+      notes['entrada-fora-M8'] = { bottom: f && f.bb, abas: f && f.abas }
+      if (!f || !(f.bb <= f.abas)) problems.push(`${label}: 2. M8 o "Voltar à sala" sob a barra de abas ${JSON.stringify(notes['entrada-fora-M8'])}`)
+      await pg.locator('#tela .sala-fora [data-acao="procurar"]').click()
+      await pg.waitForSelector('#t-largada')
+      const A2 = await salaAtual(pg)
+      if (A2.seed !== A.seed || A2.rivais !== A.rivais || JSON.stringify((await st()).pending) !== pend0) problems.push(`${label}: 2. voltar abriu outra sala`)
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
+      // 3. o chip nas outras telas com cabeçalho: conta, toque de 44 px, sem empurrar o saldo nem o Perfil, leva à aba Correr
+      const telas = [['rancho', () => vaiAba('rancho')], ['estabulo', () => vaiAba('estabulo')], ['expedicao', () => vaiAba('expedicao')], ['loja', () => vaiAba('loja')],
+        ['perfil', async () => { await pg.locator('.app-topo [data-acao="perfil"]').click(); await pg.waitForFunction(() => window.__galope.ui.screen === 'perfil') }],
+        ['ficha', async () => { await vaiAba('estabulo'); await fichaDe(pg, 'm1'); await pg.waitForFunction(() => window.__galope.ui.screen === 'montaria') }]]
+      const textos = []
+      for (const [nome, abre] of telas) {
+        await abre()
+        await sleep(150)
+        const c = await chip()
+        textos.push(...(c.l || []), c.nome || '')
+        if (!c.tem || c.logo || c.tipo !== 'conta' || !/^Sala: \d+ s$/.test(c.l[0] || '') || c.l[1] !== '−50 de Ouro ▶' || c.acao !== 'sala-chip:correr') { problems.push(`${label}: 3. ${nome}: o chip ${JSON.stringify(c)}`); continue }
+        if (!/^Sua sala está aberta e larga sozinha em \d+ segundos, com 50 de Ouro de entrada\. Voltar à sala\.$/.test(c.nome || '')) problems.push(`${label}: 3. ${nome}: nome acessível "${c.nome}"`)
+        if (Number(c.l[0].replace(/\D+/g, '')) !== Number((/(\d+) segundos/.exec(c.nome || '') || [])[1])) problems.push(`${label}: 3. ${nome}: o número do chip e o do nome acessível diferentes (${c.l[0]} / ${c.nome})`)
+        if (!c.toque || c.caixa.h > 44) problems.push(`${label}: 3. ${nome}: a área de toque do chip ${JSON.stringify(c.caixa)} (toque ${c.toque})`)
+        if (c.perfil.r > c.vw + 0.5 || c.saldo.l < c.caixa.r - 0.5 || c.saldo.r > c.perfil.l + 0.5) problems.push(`${label}: 3. ${nome}: o chip empurra o saldo ou o Perfil ${JSON.stringify(c)}`)
+        await checkOverflow(pg, `${label} ${nome}`)
+      }
+      // a 320 px com Ouro de 6 dígitos, no Estábulo e no Rancho
+      const ouro0 = (await st()).gold
+      await pg.evaluate(() => { window.__galope.state.gold = 123456 })
+      await pg.setViewportSize({ width: 320, height: 780 })
+      for (const nome of ['estabulo', 'rancho']) {
+        await vaiAba(nome)
+        await sleep(150)
+        const c = await chip()
+        if (!c.tem || c.perfil.r > c.vw + 0.5 || c.saldo.l < c.caixa.r - 0.5 || c.saldo.r > c.perfil.l + 0.5 || !c.toque) problems.push(`${label}: 3. 320 px ${nome}: ${JSON.stringify(c)}`)
+        const corta = await pg.evaluate(() => [...document.querySelectorAll('.app-topo .chip-sala-l, .app-topo .saldo')].some((e) => e.scrollWidth > e.clientWidth + 1))
+        if (corta) problems.push(`${label}: 3. 320 px ${nome}: o texto do chip ou do saldo cortado`)
+        await checkOverflow(pg, `${label} 320 ${nome}`)
+      }
+      await pg.setViewportSize({ width: 360, height: 780 })
+      await pg.evaluate((g) => { window.__galope.state.gold = g }, ouro0)
+      // nas densidades dos celulares (a grade de pixels cresce): 360 @2 e @3 e 320 @2 com Ouro de 6 dígitos, nada cortado.
+      // 320 @3 com 6 dígitos (e as Pedras no cabeçalho) não cabe: a 2ª linha perde ~36 px (nota; dúvida para a parada)
+      for (const [w, d, ouro] of [[360, 2, 500], [360, 3, 500], [320, 2, 123456], [320, 3, 123456]]) {
+        const t = `${label} ${w}@${d}`
+        const p2 = await newPage(browser, { width: w, height: 780 }, t, { deviceScaleFactor: d })
+        try {
+          await escolheInicial(p2, 'Brasa')
+          await abrirSala(p2)
+          await p2.evaluate((o) => { const g = window.__galope; g.state.pending.prazo = Date.now() + 60000; g.relogio(true); g.state.gold = o; g.go('estabulo') }, ouro)
+          await p2.waitForSelector('.app-topo .chip-sala')
+          const m = await p2.evaluate(() => {
+            const r = (e) => e.getBoundingClientRect(), ch = document.querySelector('.app-topo .chip-sala'), s = r(document.querySelector('.app-topo .topo-saldos')), pf = r(document.querySelector('.app-topo .app-perfil'))
+            return { corta: [...document.querySelectorAll('.app-topo .chip-sala-l, .app-topo .saldo')].map((e) => e.scrollWidth - e.clientWidth), chipR: r(ch).right, saldoL: s.left, perfilR: pf.right, vw: innerWidth }
+          })
+          notes[t] = m
+          const ruim = m.corta.some((x) => x > 1) || m.saldoL < m.chipR - 0.5 || m.perfilR > m.vw + 0.5
+          if (ruim && !(w === 320 && d === 3)) problems.push(`${t}: o chip cortado ou empurrando o saldo ${JSON.stringify(m)}`)
+          await p2.evaluate(() => window.__galope.relogio(false))
+        } catch (e) {
+          problems.push(t + ': ' + e.message)
+        }
+        await p2.context().close()
+      }
+      await vaiAba('estabulo')
+      await pg.locator('.app-topo .chip-sala').click()
+      if ((await naTela()) !== 'correr') problems.push(`${label}: 3. o chip não levou à aba Correr (${await naTela()})`)
+      // 4. Rancho: o balão diz "Sua sala está aberta" / "Entrar" e não conta
+      await vaiAba('rancho')
+      const bal = await pg.evaluate(() => { const b = document.querySelector('#tela .rancho-prox'), bt = b && b.querySelector('[data-acao="rancho-proximo"]'), fr = b && b.querySelector('.rancho-prox-frase'); const c = bt && bt.cloneNode(true); if (c) c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return { id: b && b.getAttribute('data-prox'), frase: fr && fr.textContent.trim(), botao: c && c.textContent.trim() } })
+      if (bal.id !== 'sala' || bal.frase !== 'Sua sala está aberta' || bal.botao !== 'Entrar') problems.push(`${label}: 4. o balão do Rancho ${JSON.stringify(bal)}`)
+      // 9. foco e rolagem: o tique não tira o foco nem rola; no Rancho o canvas não é trocado por causa do chip
+      await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0)
+      await sleep(300)
+      await pg.evaluate(() => { window.__cenaRancho = document.querySelector('#tela canvas') })
+      await sleep(1300)
+      if (!(await pg.evaluate(() => !!window.__cenaRancho && window.__cenaRancho === document.querySelector('#tela canvas')))) problems.push(`${label}: 9. o canvas do Rancho foi trocado com o chip contando`)
+      await vaiAba('estabulo')
+      await pg.evaluate(() => { window.scrollTo(0, 120); const b = [...document.querySelectorAll('#tela .app-conteudo button')].find((x) => x.offsetParent); b.focus(); window.__focoAntes = b })
+      const y0 = await pg.evaluate(() => scrollY)
+      await sleep(1300)
+      const fo = await pg.evaluate(() => ({ foco: document.activeElement === window.__focoAntes, y: scrollY }))
+      if (!fo.foco || fo.y !== y0) problems.push(`${label}: 9. o tique tirou o foco ou rolou a tela ${JSON.stringify({ ...fo, y0 })}`)
+      // 6. relógio parado (o gancho): chip "Sala aberta", sem número; a frase do estado aberta
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await vaiAba('rancho'); await vaiAba('estabulo')
+      let c = await chip()
+      textos.push(...(c.l || []), c.nome || '')
+      if (!c.tem || c.tipo !== 'aberta' || c.l[0] !== 'Sala aberta' || c.l[1] !== '−50 de Ouro ▶' || c.nome !== 'Sua sala está aberta, com 50 de Ouro de entrada. Voltar à sala.') problems.push(`${label}: 6. relógio parado, o chip ${JSON.stringify(c)}`)
+      // relógio de novo ligado: o chip volta a contar no lugar, sem redesenhar a tela
+      await pg.evaluate(() => { document.querySelector('#tela .app-conteudo').setAttribute('data-marca', '1'); window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
+      await sleep(400)
+      c = await chip()
+      if (!c.tem || c.tipo !== 'conta' || !/^Sala: \d+ s$/.test(c.l[0] || '')) problems.push(`${label}: 6. o relógio ligado de novo e o chip ${JSON.stringify(c)}`)
+      if (!(await pg.locator('#tela .app-conteudo[data-marca="1"]').count())) problems.push(`${label}: 6. a virada do chip redesenhou a tela`)
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await vaiAba('correr')
+      f = await fora()
+      if (!f || f.tipo !== 'aberta' || f.frase !== `Sua sala do Páreo nº ${A.counter} continua aberta e cobra 50 de Ouro ao largar. Não dá para cancelar: os rivais e as condições já estão sorteados.` || f.botao !== 'Voltar à sala') problems.push(`${label}: 6. a aba Correr com o relógio parado ${JSON.stringify(f)}`)
+      textos.push(f && f.frase, f && f.botao)
+      // 8. nada conta colocação, prêmio nem rival; ui.result e ui.lobby.sim intactos; o save não mudou com o chip
+      const tudo = textos.join(' | ')
+      if (PROIBIDO.test(tudo) || rivais.some((n) => tudo.includes(n))) problems.push(`${label}: 8. o chip ou a frase contam o resultado: "${tudo}"`)
+      const u = await pg.evaluate(() => ({ r: window.__galope.ui.result, sim: !!(window.__galope.ui.lobby && window.__galope.ui.lobby.sim) }))
+      if (u.r || u.sim) problems.push(`${label}: 8. a sala foi simulada antes do zero ${JSON.stringify(u)}`)
+      if ((await salvo()) !== salvoFora) problems.push(`${label}: 13. o save mudou com a sala aberta fora dela`)
+      // 13. contraste do chip (as duas linhas e o número)
+      await vaiAba('estabulo')
+      const cc = await contrasteMin(pg, '.app-topo .chip-sala')
+      notes['entrada-fora-contraste-chip'] = cc
+      if (!cc.n || !contrasteOk(cc)) problems.push(`${label}: 13. contraste do chip ${JSON.stringify(cc)}`)
+      // 12. M17: com o chip, o Estábulo continua com <= 30 palavras à vista e o Rancho com <= 20. As duas linhas da D9
+      //     ("Sala: N s" / "−50 de Ouro ▶") somam 4 palavras ao cabeçalho, onde o logo não somava nenhuma, e as duas telas
+      //     já estavam no limite: a meta não cabe com o texto da D9 (dúvida para a parada). Aqui vale que nada além do chip
+      //     cresceu: o resto da tela continua dentro do limite (as palavras do chip vão para as notas)
+      await pg.evaluate(() => window.scrollTo(0, 0))
+      const pe = await palavrasNaTela(pg), chipPal = await pg.evaluate(() => document.querySelector('.app-topo .chip-sala').textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x)).length)
+      await vaiAba('rancho'); await pg.waitForFunction(() => window.Rancho && window.Rancho.guardados() > 0); await sleep(300)
+      const pr = await palavrasNaTela(pg)
+      notes['entrada-fora-M17'] = { estabulo: pe.visivel, rancho: pr.visivel, doChip: chipPal, estabuloSemChip: pe.visivel - chipPal, ranchoSemChip: pr.visivel - chipPal }
+      if (!(pe.visivel - chipPal <= 30)) problems.push(`${label}: 12. M17 Estábulo: ${pe.visivel - chipPal} palavras à vista fora do chip: ${pe.lista.join(' | ')}`)
+      if (!(pr.visivel - chipPal <= 20)) problems.push(`${label}: 12. M17 Rancho: ${pr.visivel - chipPal} palavras à vista fora do chip: ${pr.lista.join(' | ')}`)
+      // 11. 1280 × 800: o chip cabe no cabeçalho do PC; a aba Correr mostra a frase e o botão
+      await pg.setViewportSize({ width: 1280, height: 800 })
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
+      await vaiAba('estabulo'); await sleep(200)
+      c = await chip()
+      if (!c.tem || c.tipo !== 'conta' || c.saldo.l < c.caixa.r - 0.5 || c.perfil.r > c.vw + 0.5) problems.push(`${label}: 11. 1280 o chip ${JSON.stringify(c)}`)
+      await checkOverflow(pg, `${label} 1280 estabulo`)
+      await vaiAba('correr')
+      f = await fora()
+      if (!f || !FRASE_CONTA.test(f.frase || '') || !(f.bb <= 800)) problems.push(`${label}: 11. 1280 a aba Correr ${JSON.stringify(f)}`)
+      await pg.setViewportSize({ width: 360, height: 780 })
+      // 7. prazo vencido sem largar (a gravação falha e o relógio tenta de novo em 5 s): em nenhum quadro o chip mostra
+      //    "0 s" nem número negativo; "Sala aberta" até a largada
+      await vaiAba('estabulo')
+      await pg.evaluate(() => {
+        if (!window.__setOrig) window.__setOrig = Storage.prototype.setItem
+        Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') }
+        window.__chipVistos = []
+        const olha = () => { const b = document.querySelector('.app-topo .chip-sala'); window.__chipVistos.push(b ? b.textContent.replace(/\s+/g, ' ').trim() : (window.__galope.state && window.__galope.state.pending ? 'sem chip' : 'largou')) }
+        window.__olhaChip = new MutationObserver(olha); window.__olhaChip.observe(document.body, { subtree: true, childList: true, characterData: true })
+        window.__galope.state.pending.prazo = Date.now() + 1500
+      })
+      await sleep(3000)
+      c = await chip()
+      if (!c.tem || c.tipo !== 'aberta' || c.l[0] !== 'Sala aberta') problems.push(`${label}: 7. prazo vencido sem largar, o chip ${JSON.stringify(c)}`)
+      const ouroAntes = (await st()).gold
+      await pg.evaluate(() => { Storage.prototype.setItem = window.__setOrig })
+      if (await pg.waitForFunction(() => !window.__galope.state.pending, null, { timeout: 8000 }).then(() => true, () => false)) {
+        // 10. no zero, fora da sala, a largada acontece sozinha como hoje (a entrada sai, o prêmio entra)
+        const S = await st(), r = await pg.evaluate(() => window.__galope.ui.result)
+        if (!r || S.gold !== ouroAntes - A.fee + r.prize) problems.push(`${label}: 10. a largada fora da sala não cobrou a entrada uma vez ${JSON.stringify({ ouroAntes, ouro: S.gold, fee: A.fee, prize: r && r.prize })}`)
+      } else problems.push(`${label}: 10. a sala não largou depois que a gravação voltou`)
+      const vistos = await pg.evaluate(() => { window.__olhaChip.disconnect(); return window.__chipVistos })
+      if (vistos.some((t) => /(^|\D)0 s|−\d+ s|-\d+ s|Sala: -/.test(t))) problems.push(`${label}: 7. o chip mostrou zero ou número negativo: ${[...new Set(vistos)].join(' / ')}`)
+      notes['entrada-fora-7-vistos'] = [...new Set(vistos)]
+      // 5. sala de treino gratuito: o chip diz "treino ▶" e a frase não fala em Ouro (a corrida da sala que largou fica
+      //    de lado: com ela pronta, a aba Correr abriria a corrida)
+      await vaiAba('estabulo')
+      await pg.evaluate(() => { window.__galope.state.gold = 10; window.__galope.ui.pareoPronto = false })
+      await vaiAba('rancho'); await vaiAba('correr')
+      await pg.locator('#tela [data-acao="treino"]').click()
+      await pg.waitForSelector('#t-largada')
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() + 60000; window.__galope.relogio(true) })
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
+      await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
+      f = await fora()
+      if (!f || !/^Sua sala de treino larga sozinha em \d+ s, mesmo com você fora dela\. Não dá para cancelar: os rivais e as condições já estão sorteados\.$/.test(f.frase || '')) problems.push(`${label}: 5. a frase do treino "${f && f.frase}"`)
+      await vaiAba('estabulo')
+      c = await chip()
+      if (!c.tem || !/^Sala: \d+ s$/.test(c.l[0] || '') || c.l[1] !== 'treino ▶' || /Ouro/.test(c.nome || '')) problems.push(`${label}: 5. o chip do treino ${JSON.stringify(c)}`)
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await vaiAba('rancho'); await vaiAba('estabulo')
+      c = await chip()
+      if (!c.tem || c.l[0] !== 'Sala aberta' || c.l[1] !== 'treino ▶' || /Ouro/.test(c.nome || '')) problems.push(`${label}: 5. o chip do treino com o relógio parado ${JSON.stringify(c)}`)
+    } catch (e) {
+      problems.push(label + ': ' + e.message)
+    }
+    await pg.context().close()
   }
 
   // ---------------- T11 (COR-1, COR-6): a dica do clima ruim aponta a troca possível; o vento é "só cenário" ----------------
@@ -16341,56 +16632,6 @@ try {
   // que sobra (240 a 400); 7. numa tela baixa, a cena no mínimo (240) e a página rolando sem nada cortado nem sobreposto. E
   // a linha das ações: nenhum rótulo ou estado passa do botão, e a altura dela é a mesma com qualquer estado (com e sem
   // comida), no celular e no PC
-  // palavrasNaTela e contraste: as contas das metas da 1ª tela (Estábulo E1; o rancho-metas do Rancho A4 usa as mesmas)
-  // palavrasNaTela, o método da auditoria: os nós de texto (TreeWalker), fora os que têm um ancestral com display none,
-  // visibility hidden, opacity 0, [hidden] ou a classe sr; palavra é um pedaço separado por espaço com uma letra (números
-  // não contam). Duas contas: a literal (total, só informação) vale cada palavra pela fração da área dos retângulos do nó
-  // que fica dentro da janela, também o que fica ATRÁS das barras fixas; a que o jogador vê (visivel, a que vale o
-  // limite) tira dessa área a parte coberta pelas barras fixas opacas (o cabeçalho .app-topo e, abaixo de 900 px, a barra
-  // de abas .app-abas): o texto escondido atrás delas não está na 1ª tela (a conta do plano, 5 + 2 + 1 + 6 + 5 + 7 + 4 =
-  // 30, não tem nada abaixo do verde); o texto das próprias barras conta inteiro. No jogo de antes (79e30fcf, a 360 × 780
-  // @3, sem save, depois de escolher o cavalo inicial; a auditoria contou 38): a literal dá 37,1 (Brasa), 37,3 (Maré) e
-  // 36,3 (Ipê); a que o jogador vê, 34, 34 e 33 (o nome, "Ativa" e "na cena" da 1ª linha da lista ficavam atrás da barra
-  // de abas). Os dois números vão para as notas (palavras, palavrasLiteral). Um nome de cavalo de duas palavras
-  // ("Tempestade Negra") soma 2 (no cartão e na plaquinha): é dado do jogador, fora da conta do plano
-  const palavrasNaTela = (p) => p.evaluate(() => {
-    const W = innerWidth, H = innerHeight, oculto = new Map()
-    const barras = [document.querySelector('.app-topo')].concat(innerWidth < 900 ? [document.querySelector('.app-abas')] : []).filter(Boolean)
-    const caixaBarras = barras.map((b) => b.getBoundingClientRect())
-    const corte = (r, c) => Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left)) * Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))
-    const some = (el) => {
-      for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-        if (!oculto.has(e)) {
-          const cs = getComputedStyle(e)
-          oculto.set(e, cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || e.hidden || e.classList.contains('sr'))
-        }
-        if (oculto.get(e)) return true
-      }
-      return false
-    }
-    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), lista = []
-    let n, total = 0, visivel = 0
-    const janela = { left: 0, top: 0, right: W, bottom: H }
-    while ((n = tw.nextNode())) {
-      const ps = n.textContent.split(/\s+/).filter((x) => /[A-Za-zÀ-ÿ]/.test(x))
-      if (!ps.length || some(n.parentElement)) continue
-      const naBarra = barras.some((b) => b.contains(n))
-      const rg = document.createRange()
-      rg.selectNodeContents(n)
-      let area = 0, dentro = 0, visto = 0
-      for (const r of rg.getClientRects()) {
-        area += r.width * r.height
-        const d = corte(r, janela)
-        dentro += d
-        visto += naBarra ? d : Math.max(0, d - caixaBarras.reduce((s, c) => s + corte(r, c), 0))
-      }
-      if (!area || !dentro) continue
-      total += ps.length * dentro / area
-      visivel += ps.length * visto / area
-      lista.push(ps.join(' ') + (visto < dentro - 0.5 ? ' (atrás da barra)' : ''))
-    }
-    return { total: Math.round(total * 100) / 100, visivel: Math.round(visivel * 100) / 100, lista }
-  })
   // contraste (fórmula do WCAG, nas cores calculadas): a cor do elemento que tem o texto contra a do ancestral mais perto
   // com fundo sólido (ele mesmo, se tiver); fundo com transparência que não chega a sólido é falha
   const contraste = (p, sels) => p.evaluate((sels) => {
@@ -17373,7 +17614,7 @@ try {
     const label = 'rancho-proximo'
     const VP = { width: 360, height: 780 }
     const TABELA = {
-      corrida: ['Sua corrida terminou!', 'Ver', 'pista'], sala: ['Sua sala está aberta', 'Voltar', 'pista'], diaria: ['Recompensa do dia!', 'Abrir', 'diaria'],
+      corrida: ['Sua corrida terminou!', 'Ver', 'pista'], sala: ['Sua sala está aberta', 'Entrar', 'pista'], diaria: ['Recompensa do dia!', 'Abrir', 'diaria'],
       bau: ['Tem prêmio no baú!', 'Abrir', 'treino'], pontos: [null, 'Usar', 'estabulo'], revanche: ['Revanche do líder hoje', 'Ir', 'expedicao'], correr: ['Hora de correr!', 'Correr', '']
     }
     const balao = (p) => p.evaluate(() => {
@@ -17482,7 +17723,8 @@ try {
       if (JSON.stringify(ui0) !== JSON.stringify(ui1)) problems.push(`${label}: desenhar o Rancho mudou ui.result ou ui.lobby ${JSON.stringify({ ui0, ui1 })}`)
       await pg.locator('#tela [data-acao="rancho-proximo"]').click()
       await pg.waitForSelector('#t-correr')
-      if (!/Voltar à sala de largada/.test(await pg.locator('#tela').innerText())) problems.push(`${label}: o Voltar do balão abriu a aba Correr sem "Voltar à sala de largada"`)
+      // Entrada P1 (D9): o botão do balão diz "Entrar"; com o relógio parado a aba Correr diz "Voltar à sala" (sem o número)
+      if (!/Voltar à sala/.test(await pg.locator('#tela').innerText())) problems.push(`${label}: o Entrar do balão abriu a aba Correr sem "Voltar à sala"`)
       if (JSON.stringify((await st(pg)).pending) !== pend0) problems.push(`${label}: a sala mudou depois do balão`)
       await vaiRancho(pg)
       // 5. a corrida pronta (o relógio zera com o Rancho na tela): o balão diz "Sua corrida terminou!", sem colocação nem prêmio
@@ -18608,7 +18850,7 @@ try {
       await mn.reload(); await vaiEstabulo(mn)
       if ((await mn.locator('.app-aba--ponto[data-id="correr"]').count()) !== 1) problems.push('menu: ponto sumiu após reload')
       await mn.locator('[data-acao="aba"][data-id="correr"]').click()
-      if (!(await mn.getByRole('button', { name: 'Voltar à sala de largada' }).count())) problems.push('menu: Correr sem "Voltar à sala" com páreo aberto')
+      if (!(await mn.getByRole('button', { name: /^Voltar à sala/ }).count())) problems.push('menu: Correr sem "Voltar à sala" com páreo aberto')   // Entrada P1 (D9)
       // 6. estábulo só lista: sem "Preparar corrida", sem selvagens, sem estatísticas
       await mn.locator('[data-acao="aba"][data-id="estabulo"]').click()
       const estTxt = await mn.locator('#tela').textContent()

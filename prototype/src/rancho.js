@@ -31,7 +31,7 @@
   // o que o balão diz em cada estado: o prédio do selo, a frase e o botão (spec §4a; a frase do pontos leva o nome)
   var TEXTO = {
     corrida: ['pista', 'Sua corrida terminou!', 'Ver'],
-    sala: ['pista', 'Sua sala está aberta', 'Voltar'],
+    sala: ['pista', 'Sua sala está aberta', 'Entrar'],
     diaria: ['diaria', 'Recompensa do dia!', 'Abrir'],
     bau: ['treino', 'Tem prêmio no baú!', 'Abrir'],
     pontos: ['estabulo', null, 'Usar'],

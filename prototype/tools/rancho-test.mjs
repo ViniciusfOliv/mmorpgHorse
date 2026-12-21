@@ -34,7 +34,7 @@ for (let b = 0; b < 64; b++) {
 // 2. a tabela: alvo, frase e botão de cada estado
 const TABELA = {
   corrida: ['pista', 'Sua corrida terminou!', 'Ver'],
-  sala: ['pista', 'Sua sala está aberta', 'Voltar'],
+  sala: ['pista', 'Sua sala está aberta', 'Entrar'],
   diaria: ['diaria', 'Recompensa do dia!', 'Abrir'],
   bau: ['treino', 'Tem prêmio no baú!', 'Abrir'],
   pontos: ['estabulo', 'Brasa: 4 pontos livres', 'Usar'],
