@@ -1723,7 +1723,8 @@ try {
         const rv = await pg.evaluate(() => window.__galope.ui.lobby.racers.filter((r) => !r.isPlayer).map((r) => r.name))
         await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
         await pg.waitForFunction(() => window.__galope.ui.screen === 'correr')
-        // na de 100 o jogador fica na aba Correr (onde o "Sair sem cancelar" o deixa): o chip "Sala largou" aparece nela também
+        // na de 100 o jogador fica na aba Correr (onde o "Sair sem cancelar" o deixa): ali não há chip; a aba diz que a sala
+        // largou, com "Ver a corrida" de botão principal e "Procurar corrida" embaixo (V3 da revisão de 22/12/2026)
         const naAbaCorrer = tier === 100
         if (!naAbaCorrer) await vaiAba('estabulo')
         const ouroA = (await st()).gold
@@ -1732,9 +1733,19 @@ try {
         await pg.evaluate(() => window.__galope.relogio(false))
         await sleep(250)
         c = await chip()
-        if (!c.tem || c.tipo !== 'largou' || c.l[0] !== 'Sala largou' || c.l[1] !== `−${tier} · Ver ▶` || c.nome !== `Sua sala largou sozinha: ${tier} de Ouro de entrada. Ver a corrida.`) problems.push(`${t}: 14. o chip depois da largada sozinha ${JSON.stringify(c)}`)
+        let foraL = null
+        if (naAbaCorrer) {
+          foraL = await pg.evaluate(() => {
+            const f = document.querySelector('#tela .sala-fora[data-sala="largou"]'), p = f && f.querySelector('.aviso')
+            const v = document.querySelector('#tela [data-acao="sala-chip"]'), pr = document.querySelector('#tela [data-acao="procurar"]')
+            const sem = (e) => { const x = e.cloneNode(true); x.querySelectorAll('[aria-hidden="true"]').forEach((y) => y.remove()); return x.textContent.trim() }
+            return { frase: p && sem(p), ver: v && v.textContent.trim(), verOuro: !!(v && v.classList.contains('btn--ouro')), procura: pr && pr.textContent.trim(), procuraOuro: !!(pr && pr.classList.contains('btn--ouro')), abaixo: !!(v && pr && pr.getBoundingClientRect().top >= v.getBoundingClientRect().bottom) }
+          })
+          if (c.tem || !c.logo) problems.push(`${t}: 14. V3: o chip na aba Correr depois da largada ${JSON.stringify(c)}`)
+          if (foraL.frase !== `Sua sala do Páreo nº ${S0.counter} largou sozinha (−${tier} de Ouro).` || foraL.ver !== 'Ver a corrida' || !foraL.verOuro || foraL.procura !== 'Procurar corrida' || foraL.procuraOuro || !foraL.abaixo) problems.push(`${t}: 14. V3: a aba Correr depois da largada ${JSON.stringify(foraL)}`)
+        } else if (!c.tem || c.tipo !== 'largou' || c.l[0] !== 'Sala largou' || c.l[1] !== `−${tier} · Ver ▶` || c.nome !== `Sua sala largou sozinha: ${tier} de Ouro de entrada. Ver a corrida.`) problems.push(`${t}: 14. o chip depois da largada sozinha ${JSON.stringify(c)}`)
         if (c.tem && (c.perfil.r > c.vw + 0.5 || c.saldo.l < c.caixa.r - 0.5 || !c.toque)) problems.push(`${t}: 14. o chip "Sala largou" empurra o cabeçalho ${JSON.stringify(c)}`)
-        const avs = (await pg.locator('#tela .aviso').allTextContents()).join(' | ')
+        const avs = (await pg.locator('#tela .aviso:not(.sala-fora .aviso)').allTextContents()).join(' | ')
         if (/largou|zerou|chegou/i.test(avs)) problems.push(`${t}: 14. o aviso da largada continua no topo: "${avs}"`)
         if (await pg.locator('#tela .app-conteudo .notice, #tela .app-conteudo [role="status"].aviso').count()) problems.push(`${t}: 14. um aviso no topo do Estábulo`)
         if (naAbaCorrer && (await naTela()) !== 'correr') problems.push(`${t}: 14. a largada sozinha tirou o jogador da aba Correr (${await naTela()})`)
@@ -1742,7 +1753,7 @@ try {
         notes[`${t}-M9`] = m9
         if (!(m9.b <= m9.abas)) problems.push(`${t}: 14. M9 "Preparar para a corrida" sob a barra ${JSON.stringify(m9)}`)
         // 17. nada de colocação, prêmio nem rival no chip
-        const tx = (c.l || []).join(' | ') + ' | ' + (c.nome || '')
+        const tx = (c.l || []).join(' | ') + ' | ' + (c.nome || '') + ' | ' + ((foraL && foraL.frase) || '')
         if (PROIBIDO.test(tx) || rv.some((n) => tx.includes(n))) problems.push(`${t}: 17. o chip conta o resultado "${tx}"`)
         // 18. o Ouro do cabeçalho já mostra o saldo depois da entrada (e do prêmio, se houve)
         const r = await pg.evaluate(() => window.__galope.ui.result)
@@ -1764,8 +1775,8 @@ try {
         }
         // 15. tocar no chip abre a corrida já paga; depois de vista, o chip some e o logo volta
         const res0 = await pg.evaluate(() => JSON.stringify(window.__galope.ui.result))
-        await pg.locator('.app-topo .chip-sala').click()
-        await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 }).catch(() => problems.push(`${t}: 15. o chip não abriu a corrida`))
+        await pg.locator(naAbaCorrer ? '#tela .sala-fora [data-acao="sala-chip"]' : '.app-topo .chip-sala').click()
+        await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 }).catch(() => problems.push(`${t}: 15. ${naAbaCorrer ? '"Ver a corrida"' : 'o chip'} não abriu a corrida`))
         if ((await pg.evaluate(() => JSON.stringify(window.__galope.ui.result))) !== res0 || (await st()).gold !== S1.gold) problems.push(`${t}: 15. abrir a corrida mudou o resultado ou o Ouro`)
         await pg.evaluate(() => window.__galope.go('estabulo'))
         await sleep(150)
@@ -1866,6 +1877,33 @@ try {
         const d = await pg.evaluate(() => ({ chip: (document.querySelector('.app-topo .chip-sala') || {}).textContent || null, frase: (document.querySelector('#tela .rancho-prox-frase') || {}).textContent || null, ponto: !!document.querySelector('.app-abas [data-id="correr"].app-aba--ponto'), pronto: window.__galope.ui.pareoPronto, sozinho: window.__galope.ui.pareoSozinho }))
         if (d.chip || /largou/.test(d.frase || '') || d.ponto || d.pronto || d.sozinho) problems.push(`${label}: A2 depois de Recomeçar sobrou a corrida que largou: ${JSON.stringify(d)}`)
       } catch (e) { problems.push(`${label} A2: ` + e.message) }
+      await pg.context().close()
+    }
+    // A3 (V3): a sala de treino larga com o jogador na aba Correr: a frase sem valor e "Ver a corrida" como principal
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-a3')
+      try {
+        await escolheInicial(pg, 'Brasa')
+        await pg.waitForSelector('#t-rancho')
+        await pg.evaluate(() => { window.__galope.state.gold = 10; window.__galope.go('correr') })
+        await pg.waitForSelector('#t-correr')
+        await pg.locator('#tela [data-acao="treino"]').click()
+        await pg.waitForSelector('#t-largada')
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).first().click()
+        await pg.waitForSelector('#t-correr')
+        await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
+        await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto === true, null, { timeout: 10000 })
+        await pg.evaluate(() => window.__galope.relogio(false))
+        await sleep(300)
+        const d = await pg.evaluate(() => {
+          const f = document.querySelector('#tela .sala-fora[data-sala="largou"]'), p = f && f.querySelector('.aviso'), v = f && f.querySelector('[data-acao="sala-chip"]')
+          const sec = [...document.querySelectorAll('#tela .app-conteudo button, #tela button')].filter((b) => /^(Procurar corrida|Treino gratuito)$/.test(b.textContent.trim())).map((b) => ({ t: b.textContent.trim(), ouro: b.classList.contains('btn--ouro') }))
+          return { frase: p && p.textContent.trim(), ver: v && v.textContent.trim(), chip: !!document.querySelector('.app-topo .chip-sala'), sec }
+        })
+        if (d.frase !== 'Sua sala de treino largou sozinha.' || d.ver !== 'Ver a corrida' || d.chip || d.sec.length !== 1 || d.sec[0].ouro) problems.push(`${label}: A3 treino que largou na aba Correr ${JSON.stringify(d)}`)
+        await pg.locator('#tela .sala-fora [data-acao="sala-chip"]').click()
+        await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 }).catch(() => problems.push(`${label}: A3 "Ver a corrida" não abriu a corrida`))
+      } catch (e) { problems.push(`${label} A3: ` + e.message) }
       await pg.context().close()
     }
   }

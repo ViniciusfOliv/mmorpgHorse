@@ -24727,11 +24727,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var e = topoSala();
     return e ? salaChipHtml(e) : '<span class="logo-mini">' + logoHtml('Galope Elemental', true) + '</span>';
   }
-  // o estado da sala que o cabeçalho mostra: na aba Correr só o "largou" (a frase da aba já diz a contagem; depois da largada
-  // sozinha ela fica sem nada que diga que a corrida está pronta)
+  // o estado da sala que o cabeçalho mostra: nada na aba Correr (a frase da aba já diz a contagem e, depois da largada
+  // sozinha, que a corrida está pronta, com o "Ver a corrida": V3 da revisão de 22/12/2026)
   function topoSala() {
     var e = salaEstado();
-    return e && (ui.screen !== 'correr' || e.tipo === 'largou') ? e : null;
+    return e && ui.screen !== 'correr' ? e : null;
   }
   // saldo de Pedras Negras ("🪨 N"), igual no cabeçalho e no Perfil
   function pedrasSaldoHtml() {
@@ -25921,9 +25921,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<span class="opcao-nome">' + ouroHtml(t) + '</span><span class="opcao-desc">' + (state.gold >= t ? 'Entrada' : 'Sem Ouro') + '</span></button>';
     }).join('');
 
-    var cta;
+    var cta, eL = salaEstado();
     if (P) {
-      cta = salaForaHtml(salaEstado());   // Entrada P1 (D9): a sala larga sozinha e cobra a entrada, mesmo com você fora dela
+      cta = salaForaHtml(eL);   // Entrada P1 (D9): a sala larga sozinha e cobra a entrada, mesmo com você fora dela
+    } else if (eL && eL.tipo === 'largou') {
+      // V3 (revisão de 22/12/2026): a sala largou com o jogador nesta aba; a corrida pronta é o botão principal, e procurar
+      // outra (que descarta a que largou sem ser vista) fica embaixo, como secundário
+      cta = salaForaHtml(eL) + (broke
+        ? '<button type="button" class="btn" data-acao="treino">Treino gratuito</button>'
+        : '<button type="button" class="btn" data-acao="procurar">Procurar corrida</button>');
     } else if (broke) {
       cta = '<p class="aviso aviso--perda">Seu Ouro não cobre a menor entrada (' + MIN_ENTRY + '). Faça um treino gratuito: sem aposta, rende XP e de 10 a 30 de Ouro.</p>' +
         '<button type="button" class="btn btn--ouro btn--grande" data-acao="treino">Treino gratuito</button>';
@@ -29813,6 +29819,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // a aba Correr com a sala aberta: a frase do estado e o "Voltar à sala"
   function salaForaHtml(e) {
+    if (e.tipo === 'largou') {   // V3: sem state.pending; o número vem do páreo que largou e o valor do que foi cobrado
+      var fL = (e.treino ? 'Sua sala de treino' : 'Sua sala do Páreo nº ' + ui.lobby.counter) + ' largou sozinha' +
+        (e.treino ? '.' : ' (−' + fmt(e.fee) + ' de Ouro).');
+      return '<div class="sala-fora" data-sala="largou"><p class="aviso">' + fL + '</p>' +
+        '<button type="button" class="btn btn--ouro btn--grande" data-acao="sala-chip" data-id="correr">Ver a corrida</button></div>';
+    }
     var P = state.pending, quem = P.training ? 'Sua sala de treino' : 'Sua sala do Páreo nº ' + P.counter, frase;
     if (e.tipo === 'conta') {
       frase = quem + ' <b>larga sozinha em <span data-prep-s>' + e.seg + '</span> s</b>' + (P.training ? '' : ' e cobra <b>' + fmt(P.fee) + ' de Ouro</b>') + ', mesmo com você fora dela.';
