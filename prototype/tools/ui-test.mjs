@@ -10813,7 +10813,8 @@ try {
       await montaSave(np, (raw) => { raw.mounts[0].level = 2; raw.mounts[0].xp = G.ECONOMY.xpToLevel(2) - 1 })
       const t1 = await corre()
       if (!/Subiu para o nível 3/.test(t1)) problems.push('nivel-pontos: sem o aviso de nível 3: ' + t1)
-      if (ganho3 !== 2 || !t1.includes(`+${ganho3} pontos livres`) || !/aba Status/.test(t1)) problems.push(`nivel-pontos: 2 -> 3 não fala dos ${ganho3} pontos livres ganhos nem da aba Status: ` + t1)
+      // Entrada P1 (D13, 936f2a94): o texto "para distribuir na aba Status" virou o botão "Distribuir", que abre a ficha nela
+      if (ganho3 !== 2 || !t1.includes(`+${ganho3} pontos livres`) || !/Distribuir/.test(t1)) problems.push(`nivel-pontos: 2 -> 3 não fala dos ${ganho3} pontos livres ganhos nem tem o botão Distribuir: ` + t1)
       if (/→/.test(t1)) problems.push('nivel-pontos: 2 -> 3 mostra status subindo sozinho: ' + t1)
       if (/teto/i.test(t1)) problems.push('nivel-pontos: 2 -> 3 fala em teto sem estar no teto: ' + t1)
       // sem o teto da raridade (bloco 1b): Comum ★★ de genética 31 com a build do bot inteira no nível 49 (o bloco 1 punha
