@@ -9685,6 +9685,25 @@
     }
     return '<div class="podio-palco podio-palco--chave' + (aba === 'foto' ? ' podio-palco--foto' : '') + '">' + chave + podio + foto + '</div>';
   }
+  // "Como foi a corrida" (Entrada P1, D13): duas linhas, só com o que a simulação gravou (L.sim, depois de pago). O clima
+  // inicial e cada virada do Dado (eventos 'dado' com changed), com "bom"/"ruim" pela afinidade do elemento do cavalo do
+  // jogador (neutro sem veredito); e a chegada em relação ao vizinho que importa: o 2º (vencedor), o 1º (com prêmio) ou o
+  // último lugar com prêmio (sem prêmio). O nome é o do cavalo, como no pódio; uma casa decimal; diferença de 0,0 s: "junto com".
+  function comoFoiHtml(L, R) {
+    var sim = L.sim, eu = L.racers[L.playerIdx].horse;
+    var ver = function (w) { var m = RS.weatherMult(eu.element, w, false); return m > 1 ? ' (bom)' : m < 1 ? ' (ruim)' : ''; };
+    var climas = [L.cond.weather].concat(sim.events.filter(function (ev) { return ev.type === 'dado' && ev.changed; }).map(function (ev) { return ev.weather; }));
+    var l1 = 'Clima: ' + climas.map(function (w) { return '<b>' + esc(GD.WEATHERS[w].name) + '</b>' + ver(w); }).join(' → ') + '.';
+    var o = sim.finishOrder, t = sim.finishTimes, k = o.indexOf(L.playerIdx), pago = R.payouts ? R.payouts.prizes.length : L.n;   // o treino paga todo lugar (E.trainingGold)
+    var nome = function (i) { return esc(L.racers[o[i]].horse.name) + ' (' + (i + 1) + 'º)'; };
+    var dif = function (a, b) { return Math.abs(t[o[a]] - t[o[b]]).toFixed(1).replace('.', ','); };
+    var junto = function (a, b) { return dif(a, b) === '0,0'; };
+    var l2;
+    if (k === 0) l2 = junto(0, 1) ? 'Chegou junto com ' + nome(1) + '.' : 'Chegou <b>' + dif(0, 1) + ' s</b> à frente de ' + nome(1) + '.';
+    else if (k < pago) l2 = junto(k, 0) ? 'Chegou junto com ' + nome(0) + '.' : 'Chegou <b>' + dif(k, 0) + ' s</b> atrás de ' + nome(0) + '.';
+    else l2 = (junto(k, pago - 1) ? 'Ficou junto com ' : 'Ficou <b>' + dif(k, pago - 1) + ' s</b> atrás de ') + nome(pago - 1) + ', o último lugar com prêmio.';
+    return '<div class="como-foi"><span class="rotulo">Como foi a corrida</span><p>' + l1 + '</p><p>' + l2 + '</p></div>';
+  }
   function renderResultado() {
     var L = ui.lobby, R = ui.result, sim = L.sim;
     var order = sim.finishOrder, winT = sim.finishTimes[order[0]];
@@ -9699,8 +9718,8 @@
       : 'Você chegou em <em>' + R.place + 'º</em> de ' + L.n;
     // frase embaixo da manchete só quando explica algo (3c §8): as de enfeite saíram (a pista está no topo e o lugar
     // na manchete)
-    var paid = R.payouts ? R.payouts.prizes.length : 3;
-    var sub = R.place > paid && R.place <= 3 ? 'Pódio sem prêmio: com ' + L.n + ' corredores só 1º e 2º são pagos.' : '';
+    // a frase "Pódio sem prêmio" saiu (Entrada P1, D13): a linha da chegada do "Como foi a corrida" diz o último lugar com prêmio
+    var sub = '';
 
     // entrada, prêmio e resultado numa linha que quebra se precisar; o saldo vai ao lado do XP
     var net = R.prize - R.fee;
@@ -9725,12 +9744,15 @@
       // pontos livres ganhos (subir mais de um nível soma); com os status que recebem pontos no teto de 150,
       // nenhum ponto rende: aí só a frase do teto. Sem status que mude e fora do teto, não diz nada sobre teto.
       var ganhos = R.after.free - R.before.free;
+      // Entrada P1 (D13): o botão "Distribuir" abre a ficha do cavalo na aba Status (o texto de antes apontava uma aba que não existe)
       var pontos = ganhos > 0 && !R.after.allCap
-        ? '<span>' + esc('+' + ganhos + (ganhos === 1 ? ' ponto livre' : ' pontos livres') + ' para distribuir na aba Status da Montaria.') + '</span>' : '';
+        ? '<span>' + esc('+' + ganhos + (ganhos === 1 ? ' ponto livre' : ' pontos livres')) + '</span>' : '';
       var teto = R.after.allCap ? '<span>' + esc('Os status já estão no teto de ' + RS.TUNING.statMax + '.') + '</span>' : '';
       var corpoNivel = ups + pontos + teto;
-      lvl = '<div class="levelup" role="status"><b>Subiu para o nível ' + R.after.level + '!</b>' +
-        (corpoNivel ? '<div class="ganhos">' + corpoNivel + '</div>' : '') + '</div>';
+      // com pontos livres, o botão fica ao lado do título e dos ganhos (a caixa não cresce: "Correr de novo" à vista, M11)
+      lvl = '<div class="levelup' + (pontos ? ' levelup--pontos' : '') + '" role="status"><b>Subiu para o nível ' + R.after.level + '!</b>' +
+        (corpoNivel ? '<div class="ganhos">' + corpoNivel + '</div>' : '') +
+        (pontos ? '<button type="button" class="btn btn--pequeno levelup-btn" data-acao="resultado-pontos">Distribuir</button>' : '') + '</div>';
     }
     if (R.learned && R.learned.length) {
       // ajustes 1: o nome, o rank (I) e o resumo de cada skill nova; o texto completo no balão
@@ -9797,7 +9819,7 @@
       '<header class="topo topo--fixo"><span class="logo-mini">' + esc(L.trackName) + '</span><span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       palcoHtml(L, names) +
       '<section class="caixa resultado-caixa"><h1 class="manchete" id="t-resultado" tabindex="-1" data-foco>' + head + '</h1>' +
-        (sub ? '<p class="sub">' + sub + '</p>' : '') + balanco +
+        (sub ? '<p class="sub">' + sub + '</p>' : '') + balanco + comoFoiHtml(L, R) +
         '<div class="resultado-xp"><div class="tela-cabeca"><span class="rotulo">Experiência ' + '<span class="mais">+' + R.xpGain + ' XP</span>' + (R.training ? ' (treino: metade)' : '') + '</span>' +
           xpHtml(R.after.level, R.after.xp) + '</div>' +
           '<dl class="saldo-final"><dt>Saldo</dt><dd>' + ouroHtml(R.after.gold) + '</dd></dl></div>' +
@@ -9839,6 +9861,7 @@
     }
     if (DEV_MODE) ui.devNext = null;
     ui.result = resL;
+    ui.result.uid = state.activeId;   // o cavalo que correu (só memória): o "Distribuir" do resultado abre a ficha dele
     ui.resultAba = 'chegada';   // cada resultado novo abre na aba Chegada
     ui.podioAba = null;         // e o palco no Pódio ou na Foto pela regra da chegada (RaceFx.fotoChegada)
     ui.lobby = L;
@@ -10496,6 +10519,9 @@
         go('correr'); break;
       case 'largar':
         largar(ui.lobby, false); break;
+      case 'resultado-pontos':
+        if (ui.result) goMontaria(ui.result.uid || state.activeId, 'status');
+        break;
       case 'prep-trocar':
         if (ui.screen === 'largada') prepTrocar(id);
         break;

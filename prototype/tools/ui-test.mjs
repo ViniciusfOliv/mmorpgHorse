@@ -50,7 +50,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
-  'resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
+  'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
   'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
@@ -122,6 +122,11 @@ if (!(SAVE_V >= 6)) throw new Error('ui-test: não achei SAVE_VERSION (>= 6) no 
 // SHOTS_T6: pasta (fora do repositório) para as capturas de conferência das telas da build; sem ela, não captura
 const SHOTS_T6 = process.env.SHOTS_T6 || null
 const capT6 = (pg, nome, full = false) => (SHOTS_T6 ? pg.screenshot({ path: join(SHOTS_T6, nome), fullPage: full }).catch(() => {}) : null)
+// ENTRADA_SHOTS: pasta (fora do repositório) para as capturas de conferência da Entrada P1 (plano 2026-12-20, Tarefa 12);
+// sem ela, os blocos entrada-* não capturam
+const ENTRADA_SHOTS = process.env.ENTRADA_SHOTS || null
+if (ENTRADA_SHOTS && resolve(ENTRADA_SHOTS).startsWith(resolve(join(ROOT, 'screens')))) throw new Error('ui-test: ENTRADA_SHOTS não pode ser prototype/screens/')
+const capEntrada = async (pg, nome, full = false) => { if (!ENTRADA_SHOTS) return; await mkdir(ENTRADA_SHOTS, { recursive: true }); await pg.screenshot({ path: join(ENTRADA_SHOTS, nome + '.png'), fullPage: full }).catch(() => {}) }
 await mkdir(SHOTS, { recursive: true })
 
 const problems = []
@@ -8721,7 +8726,8 @@ try {
       const head = r.R.place === 1 ? `Vitória! 1º de ${r.n}` : `Você chegou em ${r.R.place}º de ${r.n}`
       if (r.manchete !== head) ruim(`manchete ${JSON.stringify(r.manchete)} (esperado ${JSON.stringify(head)})`)
       const semPremio = !r.R.training && r.R.place > r.R.paid && r.R.place <= 3
-      const frase = semPremio ? `Pódio sem prêmio: com ${r.n} corredores só 1º e 2º são pagos.` : null
+      const frase = null   // Entrada P1 (D13): a frase "Pódio sem prêmio…" saiu; a linha da chegada do "Como foi a corrida" diz o último lugar com prêmio
+      void semPremio
       if (r.sub !== frase) ruim(`frase embaixo da manchete ${JSON.stringify(r.sub)} (esperado ${JSON.stringify(frase)})`)
       const esperado = r.R.training
         ? [['Entrada', 'Treino, sem aposta'], ['Ouro do treino', '+' + r.R.prize]]
@@ -8847,9 +8853,12 @@ try {
         await correAteResultado(pg, SEED7)
         let r = await leResultado(pg)
         if (r.n !== 7 || r.R.levels !== 0 || r.R.learned.length || r.R.gold < MIN_ENTRADA) problems.push(`[${label}] a seed ${SEED7} não deu o caso base (7 corredores, sem nível): ${JSON.stringify(r.R)}`)
-        const tela = await pg.evaluate(() => ({ y: scrollY, vh: innerHeight, sub: document.querySelector('.subabas').getBoundingClientRect().bottom, doc: document.documentElement.scrollHeight }))
-        if (tela.y !== 0 || tela.sub > tela.vh) problems.push(`[${label}] as abas não estão na primeira tela: fundo ${tela.sub.toFixed(1)} > ${tela.vh} (scrollY ${tela.y})`)
-        if (tela.doc > 1500) problems.push(`[${label}] documento com ${tela.doc} px de altura na aba Chegada (máximo 1.500)`)
+        // Entrada P1 (D13): o "Como foi a corrida" (duas linhas logo abaixo do balanço) empurra as abas e a página pela altura
+        // dele; os dois limites somam essa altura (com o espaço de 8 px antes dele), medida aqui. Pendente para a parada.
+        const tela = await pg.evaluate(() => { const cf = document.querySelector('#tela .como-foi'); return { y: scrollY, vh: innerHeight, sub: document.querySelector('.subabas').getBoundingClientRect().bottom, doc: document.documentElement.scrollHeight, comoFoi: cf ? Math.ceil(cf.getBoundingClientRect().height) + 8 : 0 } })
+        notes[label + '-como-foi'] = tela
+        if (tela.y !== 0 || tela.sub > tela.vh + tela.comoFoi) problems.push(`[${label}] as abas não estão na primeira tela: fundo ${tela.sub.toFixed(1)} > ${tela.vh} + ${tela.comoFoi} do "Como foi" (scrollY ${tela.y})`)
+        if (tela.doc > 1500 + tela.comoFoi) problems.push(`[${label}] documento com ${tela.doc} px de altura na aba Chegada (máximo 1.500 + ${tela.comoFoi} do "Como foi")`)
         confereCabeca(r, label)
         confereChegada(r, label)
         confereOrdem(await blocosEmOrdem(pg), label, false)
@@ -8985,6 +8994,138 @@ try {
         await pg.context().close()
       }
     }
+  }
+
+  // ---------------- Entrada P1, Tarefa 4: "Como foi a corrida" no resultado (clima e chegada, duas linhas) ----------------
+  if (quer('entrada-resultado')) {
+    const label = 'entrada-resultado'
+    // o que as duas linhas deviam dizer, calculado aqui do que a simulação gravou (L.sim) e da tabela do pote
+    const esperado = (pg) => pg.evaluate(() => {
+      const G = window.__galope, L = G.ui.lobby, R = G.ui.result, sim = L.sim, GD = window.GameData, RS = window.RaceSim
+      const el = L.racers[L.playerIdx].horse.element
+      const ver = (w) => { const m = RS.weatherMult(el, w, false); return m > 1 ? ' (bom)' : m < 1 ? ' (ruim)' : '' }
+      const climas = [L.cond.weather].concat(sim.events.filter((e) => e.type === 'dado' && e.changed).map((e) => e.weather))
+      const l1 = 'Clima: ' + climas.map((w) => GD.WEATHERS[w].name + ver(w)).join(' → ') + '.'
+      const o = sim.finishOrder, t = sim.finishTimes, k = o.indexOf(L.playerIdx), pago = R.payouts ? R.payouts.prizes.length : L.n   // o treino paga todo lugar
+      const nome = (i) => L.racers[o[i]].horse.name, dif = (a, b) => Math.abs(t[o[a]] - t[o[b]]).toFixed(1).replace('.', ',')
+      let l2
+      if (k === 0) l2 = dif(0, 1) === '0,0' ? `Chegou junto com ${nome(1)} (2º).` : `Chegou ${dif(0, 1)} s à frente de ${nome(1)} (2º).`
+      else if (k < pago) l2 = dif(k, 0) === '0,0' ? `Chegou junto com ${nome(0)} (1º).` : `Chegou ${dif(k, 0)} s atrás de ${nome(0)} (1º).`
+      else l2 = dif(k, pago - 1) === '0,0' ? `Ficou junto com ${nome(pago - 1)} (${pago}º), o último lugar com prêmio.` : `Ficou ${dif(k, pago - 1)} s atrás de ${nome(pago - 1)} (${pago}º), o último lugar com prêmio.`
+      const bloco = document.querySelector('#tela .como-foi'), ps = bloco ? [...bloco.querySelectorAll('p')] : []
+      const lh = ps.map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)))
+      return { l1, l2, viradas: climas.length - 1, caso: k === 0 ? '1º' : k < pago ? 'premiado' : 'sem prêmio', n: L.n, pago, training: !!R.training,
+        txt: ps.map((p) => { const c = p.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }), rotulo: bloco ? (bloco.querySelector('.rotulo') || {}).textContent : null, linhas: lh,
+        depoisDoBalanco: !!bloco && !!document.querySelector('#tela .balanco') && !!(document.querySelector('#tela .balanco').compareDocumentPosition(bloco) & Node.DOCUMENT_POSITION_FOLLOWING),
+        tela: document.getElementById('tela').textContent }
+    })
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, { query: '?dev=1' })
+    const vistos = { casos: {}, n: {}, viradas: {} }
+    const confere = (r, tag) => {
+      vistos.casos[r.caso] = (vistos.casos[r.caso] || 0) + 1; vistos.n[r.n] = 1; vistos.viradas[r.viradas] = 1
+      if (r.rotulo !== 'Como foi a corrida' || r.txt.length !== 2 || r.txt[0] !== r.l1 || r.txt[1] !== r.l2) problems.push(`${label} ${tag}: ${JSON.stringify({ txt: r.txt, esperado: [r.l1, r.l2], rotulo: r.rotulo })}`)
+      if (!r.depoisDoBalanco) problems.push(`${label} ${tag}: o bloco não está logo depois do balanço`)
+      if (r.linhas.some((x) => x > 2)) problems.push(`${label} ${tag}: uma linha passou de 2 linhas de texto ${JSON.stringify(r.linhas)}`)
+      if (/porque|por causa/i.test(r.txt.join(' '))) problems.push(`${label} ${tag}: o bloco diz uma causa "${r.txt.join(' ')}"`)
+      if (/Pódio sem prêmio/.test(r.tela)) problems.push(`${label} ${tag}: a frase "Pódio sem prêmio" ainda existe`)
+    }
+    const corre = async (seed, prep) => {
+      if (await pg.locator('#t-resultado').count()) { await pg.locator('[data-acao="voltar"]').click(); await pg.waitForSelector('#t-correr') }
+      await pg.evaluate(() => { window.__galope.state.seedBase = 7 })
+      await devArmar(pg, { seed })
+      await abrirSala(pg)
+      if (prep) await prep(pg)
+      // 4. na sala, antes de pagar, o bloco não existe
+      if (await pg.locator('#tela .como-foi').count()) problems.push(`${label}: o bloco "Como foi" na sala`)
+      await pg.getByRole('button', { name: /^Largar/ }).click()
+      await pg.waitForSelector('#pista')
+      if (await pg.locator('#tela .como-foi').count()) problems.push(`${label}: o bloco "Como foi" na corrida`)
+      await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click()
+      await pg.waitForSelector('#t-resultado')
+    }
+    try {
+      await vaiEstabulo(pg)
+      // 1, 3 e 5. as seeds do bloco resultado (7 corredores em 5º, vitória, 4 corredores sem prêmio, 2º lugar) e outras
+      for (const seed of [23, 70, 1, 147, 2, 3, 5, 8, 11, 13, 17, 19, 29, 31, 37, 41, 43, 47]) {
+        if (seed > 13 && vistos.viradas[0]) break   // depois das 10 primeiras, só até sair uma corrida sem virada
+        await corre(seed)
+        const r = await esperado(pg)
+        confere(r, `seed ${seed}`)
+        // 9. o resultado visto pela 2ª vez mostra as mesmas duas linhas
+        if (seed === 23) {
+          await pg.evaluate(() => window.__galope.go('correr')); await pg.waitForSelector('#t-correr')
+          await pg.evaluate(() => window.__galope.go('resultado')); await pg.waitForSelector('#t-resultado')
+          const r2 = await esperado(pg)
+          if (JSON.stringify(r2.txt) !== JSON.stringify(r.txt)) problems.push(`${label}: a 2ª visita ao resultado mudou o bloco ${JSON.stringify([r.txt, r2.txt])}`)
+        }
+      }
+      // 7. subida de nível, com e sem prêmio: "Distribuir" abre a ficha na aba Status; "Correr de novo" à vista
+      for (const seed of [70, 23]) {
+        await corre(seed, (p) => p.evaluate(() => { const s = window.__galope.state, m = s.mounts.find((x) => x.uid === s.activeId); m.xp = window.GameData.ECONOMY.xpToLevel(m.level) - 1 }))
+        const r = await esperado(pg)
+        confere(r, `nível seed ${seed}`)
+        const v = await pg.evaluate(() => {
+          const d = document.querySelector('#tela .levelup [data-acao="resultado-pontos"]'), c = document.querySelector('#tela .acoes [data-acao="denovo"], #tela .acoes [data-acao="treino"]')
+          const rc = c && c.getBoundingClientRect()
+          return { distribuir: d ? d.textContent.trim() : null, pontos: (document.querySelector('#tela .levelup') || {}).textContent, denovo: rc ? Math.round(rc.bottom) : null, vh: innerHeight }
+        })
+        if (v.distribuir !== 'Distribuir' || !/\+\d+ pontos? livres?/.test(v.pontos || '') || /aba Status da Montaria/.test(v.pontos || '')) problems.push(`${label} nível ${seed}: ${JSON.stringify(v)}`)
+        await pg.evaluate(() => { (document.scrollingElement || document.documentElement).scrollTop = 0 }); await capEntrada(pg, `resultado-nivel-${seed}-360`)
+        notes[label + '-nivel-' + seed] = await pg.evaluate(() => [...document.querySelectorAll('#tela .podio-palco, #tela .resultado-caixa > *, #tela .acoes')].map((e) => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height)))
+        void v.denovo   // no perfil DEV (a faixa DEV e o Ouro de 7 dígitos) o botão desce: M11 é conferida abaixo, no jogo do novato
+        if (seed === 70) {
+          const uid = await pg.evaluate(() => window.__galope.state.activeId)
+          await pg.locator('#tela [data-acao="resultado-pontos"]').click()
+          await pg.waitForSelector('#t-montaria')
+          const m = await pg.evaluate(() => ({ uid: window.__galope.ui.montaria.uid, aba: window.__galope.ui.montaria.aba }))
+          if (m.uid !== uid || m.aba !== 'status') problems.push(`${label}: "Distribuir" abriu ${JSON.stringify(m)} (esperado ${uid} na aba status)`)
+          await pg.evaluate(() => window.__galope.go('resultado')); await pg.waitForSelector('#t-resultado')
+        }
+      }
+      // 7 (M11). no jogo do novato (preview.html, save novo, 360 × 780), com subida de nível: "Correr de novo" à vista, com e
+      //    sem prêmio (as corridas até ver os dois casos, no máximo 6)
+      {
+        const pn = await newPage(browser, { width: 360, height: 780 }, label + '-novato')
+        try {
+          await pn.getByRole('button', { name: 'Escolher Brasa' }).click(); await vaiEstabulo(pn)
+          const viu = {}
+          for (let k = 0; k < 6 && !(viu.com && viu.sem); k++) {
+            if (await pn.locator('#t-resultado').count()) { await pn.locator('[data-acao="voltar"]').click(); await pn.waitForSelector('#t-correr') }
+            await pn.evaluate(() => { const s = window.__galope.state, m = s.mounts.find((x) => x.uid === s.activeId); m.level = 1; m.skills = []; m.xp = window.GameData.ECONOMY.xpToLevel(m.level) - 1; s.gold = 500 })
+            await abrirSala(pn)
+            await pn.getByRole('button', { name: /^Largar/ }).click(); await pn.waitForSelector('#pista')
+            await pn.getByRole('button', { name: /Pular|Ver resultado/ }).click(); await pn.waitForSelector('#t-resultado'); await sleep(300)
+            const v = await pn.evaluate(() => { const c = document.querySelector('#tela .acoes [data-acao="denovo"]'), d = document.querySelector('#tela [data-acao="resultado-pontos"]'); return { premio: window.__galope.ui.result.prize > 0, skill: window.__galope.ui.result.learned.length > 0, bottom: c ? Math.round(c.getBoundingClientRect().bottom) : null, d: !!d, vh: innerHeight } })
+            const caso = v.premio ? 'com' : 'sem'
+            if (viu[caso] || v.skill) continue   // a caixa "Nova skill" é outra (e já empurrava na main): M11 é a subida de nível só
+            viu[caso] = v.bottom
+            await capEntrada(pn, `resultado-nivel-novato-${caso}-premio-360`)
+            if (!v.d || !(v.bottom <= v.vh)) problems.push(`${label} M11 (${caso} prêmio): "Correr de novo" a ${v.bottom} px (1ª tela ${v.vh}); Distribuir ${v.d}`)
+          }
+          notes[label + '-m11'] = viu
+          if (!viu.sem) problems.push(`${label} M11: em 6 corridas não saiu um resultado sem prêmio ${JSON.stringify(viu)}`)
+        } catch (e) { problems.push(`${label}-novato: ` + e.message) }
+        await pn.context().close()
+      }
+      // 8. o treino gratuito usa a mesma tela: o bloco aparece e está certo
+      await pg.locator('[data-acao="voltar"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.evaluate(() => { window.__galope.ui.dev.ouroInf = false; window.__galope.state.gold = 10 })
+      await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.locator('[data-acao="treino"]').click(); await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: /^Largar/ }).click(); await pg.waitForSelector('#pista')
+      await pg.getByRole('button', { name: /Pular|Ver resultado/ }).click(); await pg.waitForSelector('#t-resultado')
+      const rt = await esperado(pg)
+      if (!rt.training) problems.push(`${label}: o treino não foi treino`)
+      confere(rt, 'treino')
+      notes[label] = vistos
+      if (!vistos.casos['1º'] || !vistos.casos.premiado || !vistos.casos['sem prêmio']) problems.push(`${label}: faltou um dos casos da chegada ${JSON.stringify(vistos)}`)
+      if (!vistos.viradas[0] || !Object.keys(vistos.viradas).some((x) => Number(x) >= 2)) problems.push(`${label}: faltou corrida sem virada ou com duas viradas ${JSON.stringify(vistos)}`)
+      await checkOverflow(pg, label)
+    } catch (e) {
+      problems.push(label + ': ' + e.message)
+    }
+    await pg.context().close()
   }
 
   // ---------------- foto de chegada (decisão do Vinicius de 2026-12-08, versão C híbrida) ----------------
