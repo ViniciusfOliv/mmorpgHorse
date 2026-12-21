@@ -1,0 +1,613 @@
+{
+ "dist": "prototype/dist (main 1685d93f)",
+ "medidas": {
+  "inicial-cel-antes": {
+   "palavras1": 85,
+   "palavras": 215,
+   "numeros": 39,
+   "info": 39,
+   "controles": 46,
+   "telas": 1.63,
+   "abaixo45": 6,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×3 Liga Bronze",
+    "#9babb2 sobre #4d65b4": "2.31 ×3 Skill de tipo · sempre ativa"
+   },
+   "botoes": [
+    "Escolher Brasa · y 1070 · abaixo da dobra",
+    "Escolher Maré · y 1070 · abaixo da dobra",
+    "Escolher Ipê · y 1070 · abaixo da dobra"
+   ]
+  },
+  "inicial-cel-rec": {
+   "palavras1": 66,
+   "palavras": 66,
+   "numeros": 0,
+   "info": 3,
+   "controles": 6,
+   "telas": 1,
+   "abaixo45": 0,
+   "pares": {},
+   "botoes": [
+    "Toque num cavalo · y 674 · à vista · desligado"
+   ]
+  },
+  "inicial-cel-rec-marcada": {
+   "palavras1": 65,
+   "palavras": 65,
+   "numeros": 0,
+   "info": 3,
+   "controles": 6,
+   "telas": 1,
+   "abaixo45": 0,
+   "pares": {},
+   "botoes": [
+    "Escolher Brasa · y 674 · à vista"
+   ]
+  },
+  "inicial-cel-opcao": {
+   "palavras1": 53,
+   "palavras": 84,
+   "numeros": 6,
+   "info": 0,
+   "controles": 11,
+   "telas": 1,
+   "abaixo45": 0,
+   "pares": {},
+   "botoes": [
+    "Escolher Brasa · y 567 · à vista",
+    "Escolher Maré · y 567 · ao lado (carrossel)",
+    "Escolher Ipê · y 567 · ao lado (carrossel)"
+   ]
+  },
+  "inicial-pc-antes": {
+   "palavras1": 98,
+   "palavras": 215,
+   "numeros": 39,
+   "info": 39,
+   "controles": 46,
+   "telas": 1.99,
+   "abaixo45": 6,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×3 Liga Bronze",
+    "#9babb2 sobre #4d65b4": "2.31 ×3 Skill de tipo · sempre ativa"
+   },
+   "botoes": [
+    "Escolher Brasa · y 1401 · abaixo da dobra",
+    "Escolher Maré · y 1401 · abaixo da dobra",
+    "Escolher Ipê · y 1401 · abaixo da dobra"
+   ]
+  },
+  "inicial-pc-rec": {
+   "palavras1": 69,
+   "palavras": 69,
+   "numeros": 0,
+   "info": 3,
+   "controles": 8,
+   "telas": 1,
+   "abaixo45": 0,
+   "pares": {},
+   "botoes": [
+    "Escolher Brasa · y 552 · à vista",
+    "Escolher Maré · y 552 · à vista",
+    "Escolher Ipê · y 552 · à vista"
+   ]
+  },
+  "rancho-cel-hoje": {
+   "palavras1": 6,
+   "palavras": 6,
+   "numeros": 2,
+   "info": 0,
+   "controles": 15,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Rancho"
+   },
+   "botoes": [
+    "Abrir ▶ · y 667 · à vista"
+   ]
+  },
+  "correr-cel-antes": {
+   "palavras1": 47,
+   "palavras": 47,
+   "numeros": 21,
+   "info": 2,
+   "controles": 12,
+   "telas": 1.12,
+   "abaixo45": 4,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×1 Liga Bronze",
+    "#f9c22b sobre #4d65b4": "3.33 ×2 50",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×1 Entrada"
+   },
+   "botoes": [
+    "Procurar corrida · y 681 · sob a barra"
+   ]
+  },
+  "contraste-correr-cel-rec": {
+   "palavras1": 47,
+   "palavras": 47,
+   "numeros": 21,
+   "info": 2,
+   "controles": 12,
+   "telas": 1.12,
+   "abaixo45": 0,
+   "pares": {},
+   "botoes": [
+    "Procurar corrida · y 681 · sob a barra"
+   ]
+  },
+  "correr-cel-rec": {
+   "palavras1": 46,
+   "palavras": 46,
+   "numeros": 10,
+   "info": 3,
+   "controles": 13,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#c7dcd0 sobre #4d65b4": "3.8 ×1 Entrada"
+   },
+   "botoes": [
+    "Procurar corrida · y 590 · à vista"
+   ]
+  },
+  "correr-cel-opcao": {
+   "palavras1": 73,
+   "palavras": 73,
+   "numeros": 23,
+   "info": 2,
+   "controles": 14,
+   "telas": 1.12,
+   "abaixo45": 1,
+   "pares": {
+    "#c7dcd0 sobre #4d65b4": "3.8 ×1 Entrada"
+   },
+   "botoes": [
+    "Procurar corrida · y 681 · sob a barra · coberto",
+    "Próximo · y 685 · sob a barra"
+   ]
+  },
+  "sala-cel-antes": {
+   "palavras1": 95,
+   "palavras": 157,
+   "numeros": 46,
+   "info": 4,
+   "controles": 6,
+   "telas": 2.61,
+   "abaixo45": 6,
+   "pares": {
+    "#2e222f sobre #f04f78": "4.4 ×1 1",
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#f79617 sobre #4d65b4": "2.43 ×1 Fogo",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×2 Nv 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 711 · à vista"
+   ]
+  },
+  "contraste-sala-cel-rec": {
+   "palavras1": 95,
+   "palavras": 157,
+   "numeros": 46,
+   "info": 4,
+   "controles": 6,
+   "telas": 2.61,
+   "abaixo45": 1,
+   "pares": {
+    "#2e222f sobre #f04f78": "4.4 ×1 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 711 · à vista"
+   ]
+  },
+  "sala-cel-rec": {
+   "palavras1": 60,
+   "palavras": 98,
+   "numeros": 34,
+   "info": 1,
+   "controles": 3,
+   "telas": 2.03,
+   "abaixo45": 6,
+   "pares": {
+    "#2e222f sobre #f04f78": "4.4 ×1 1",
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#f79617 sobre #4d65b4": "2.43 ×1 Fogo",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×2 Nv 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 711 · à vista"
+   ]
+  },
+  "sala-cel-opcao": {
+   "palavras1": 91,
+   "palavras": 186,
+   "numeros": 54,
+   "info": 4,
+   "controles": 6,
+   "telas": 2.83,
+   "abaixo45": 6,
+   "pares": {
+    "#2e222f sobre #f04f78": "4.4 ×1 1",
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#f79617 sobre #4d65b4": "2.43 ×1 Fogo",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×2 Nv 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 711 · à vista"
+   ]
+  },
+  "fora-correr-cel-antes": {
+   "palavras1": 67,
+   "palavras": 72,
+   "numeros": 23,
+   "info": 2,
+   "controles": 12,
+   "telas": 1.23,
+   "abaixo45": 2,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×1 Liga Bronze",
+    "#f9c22b sobre #4d65b4 (desligado)": "3.33 ×1 50",
+    "#c7dcd0 sobre #4d65b4 (desligado)": "3.8 ×1 Entrada",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Correr"
+   },
+   "botoes": [
+    "Voltar à sala de largada · y 769 · abaixo da dobra"
+   ]
+  },
+  "fora-correr-cel-rec": {
+   "palavras1": 57,
+   "palavras": 57,
+   "numeros": 13,
+   "info": 3,
+   "controles": 13,
+   "telas": 1,
+   "abaixo45": 2,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×1 Liga Bronze",
+    "#f9c22b sobre #4d65b4 (desligado)": "3.33 ×1 50",
+    "#c7dcd0 sobre #4d65b4 (desligado)": "3.8 ×1 Entrada",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Correr"
+   },
+   "botoes": [
+    "Voltar à sala (larga em 9 s) · y 565 · à vista"
+   ]
+  },
+  "fora-rancho-cel-antes": {
+   "palavras1": 6,
+   "palavras": 6,
+   "numeros": 2,
+   "info": 0,
+   "controles": 15,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Rancho"
+   },
+   "botoes": [
+    "Voltar ▶ · y 667 · à vista"
+   ]
+  },
+  "fora-rancho-cel-rec": {
+   "palavras1": 10,
+   "palavras": 10,
+   "numeros": 4,
+   "info": 0,
+   "controles": 16,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Rancho"
+   },
+   "botoes": [
+    "Entrar ▶ · y 667 · à vista"
+   ]
+  },
+  "fora-estabulo-cel-antes": {
+   "palavras1": 27,
+   "palavras": 27,
+   "numeros": 13,
+   "info": 0,
+   "controles": 15,
+   "telas": 1.07,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Estábulo"
+   },
+   "botoes": [
+    "Preparar para a corrida · y 667 · à vista"
+   ]
+  },
+  "fora-estabulo-cel-rec": {
+   "palavras1": 31,
+   "palavras": 31,
+   "numeros": 15,
+   "info": 0,
+   "controles": 16,
+   "telas": 1.07,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Estábulo"
+   },
+   "botoes": [
+    "Preparar para a corrida · y 667 · à vista"
+   ]
+  },
+  "resultado-cel-antes": {
+   "palavras1": 44,
+   "palavras": 93,
+   "numeros": 38,
+   "info": 0,
+   "controles": 6,
+   "telas": 1.56,
+   "abaixo45": 2,
+   "pares": {
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#2e222f sobre #f04f78": "4.4 ×1 1"
+   },
+   "botoes": [
+    "Correr de novo · y 630 · à vista"
+   ]
+  },
+  "resultado-cel-rec": {
+   "palavras1": 48,
+   "palavras": 102,
+   "numeros": 40,
+   "info": 0,
+   "controles": 7,
+   "telas": 1.66,
+   "abaixo45": 2,
+   "pares": {
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#2e222f sobre #f04f78": "4.4 ×1 1"
+   },
+   "botoes": [
+    "Correr de novo · y 710 · à vista"
+   ]
+  },
+  "resultado-3o-cel-antes": {
+   "palavras1": 46,
+   "palavras": 91,
+   "numeros": 39,
+   "info": 0,
+   "controles": 6,
+   "telas": 1.5,
+   "abaixo45": 2,
+   "pares": {
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#2e222f sobre #f04f78": "4.4 ×1 5"
+   },
+   "botoes": [
+    "Correr de novo · y 584 · à vista"
+   ]
+  },
+  "resultado-3o-cel-rec": {
+   "palavras1": 49,
+   "palavras": 101,
+   "numeros": 38,
+   "info": 0,
+   "controles": 6,
+   "telas": 1.57,
+   "abaixo45": 2,
+   "pares": {
+    "#ffffff sobre #a884f3": "2.89 ×1 4",
+    "#2e222f sobre #f04f78": "4.4 ×1 5"
+   },
+   "botoes": [
+    "Correr de novo · y 641 · à vista"
+   ]
+  },
+  "correr-pc-antes": {
+   "palavras1": 47,
+   "palavras": 47,
+   "numeros": 21,
+   "info": 2,
+   "controles": 12,
+   "telas": 1.02,
+   "abaixo45": 4,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×1 Liga Bronze",
+    "#f9c22b sobre #4d65b4": "3.33 ×2 50",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×1 Entrada"
+   },
+   "botoes": [
+    "Procurar corrida · y 684 · à vista"
+   ]
+  },
+  "correr-pc-rec": {
+   "palavras1": 46,
+   "palavras": 46,
+   "numeros": 10,
+   "info": 3,
+   "controles": 13,
+   "telas": 1.02,
+   "abaixo45": 4,
+   "pares": {
+    "#cd683d sobre #3e3546": "3.13 ×1 Liga Bronze",
+    "#f9c22b sobre #4d65b4": "3.33 ×2 50",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×1 Entrada"
+   },
+   "botoes": [
+    "Procurar corrida · y 685 · à vista"
+   ]
+  },
+  "sala-pc-antes": {
+   "palavras1": 78,
+   "palavras": 134,
+   "numeros": 43,
+   "info": 4,
+   "controles": 6,
+   "telas": 2.64,
+   "abaixo45": 3,
+   "pares": {
+    "#f79617 sobre #4d65b4": "2.43 ×1 Fogo",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×2 Nv 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 730 · à vista"
+   ]
+  },
+  "sala-pc-rec": {
+   "palavras1": 49,
+   "palavras": 83,
+   "numeros": 31,
+   "info": 1,
+   "controles": 3,
+   "telas": 2.08,
+   "abaixo45": 3,
+   "pares": {
+    "#f79617 sobre #4d65b4": "2.43 ×1 Fogo",
+    "#c7dcd0 sobre #4d65b4": "3.8 ×2 Nv 1"
+   },
+   "botoes": [
+    "Largar! (−50 Ouro) · y 730 · à vista"
+   ]
+  },
+  "largou-estabulo-cel-antes": {
+   "palavras1": 44,
+   "palavras": 44,
+   "numeros": 15,
+   "info": 0,
+   "controles": 15,
+   "telas": 1.16,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Estábulo"
+   },
+   "botoes": [
+    "Preparar para a corrida · y 738 · abaixo da dobra · coberto"
+   ]
+  },
+  "largou-estabulo-cel-opcao": {
+   "palavras1": 50,
+   "palavras": 50,
+   "numeros": 16,
+   "info": 0,
+   "controles": 15,
+   "telas": 1.18,
+   "abaixo45": 2,
+   "pares": {
+    "#f68181 sobre #484a77": "3.32 ×1 −50 de Ouro",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Estábulo"
+   },
+   "botoes": [
+    "Preparar para a corrida · y 757 · abaixo da dobra"
+   ]
+  },
+  "largou-estabulo-cel-rec": {
+   "palavras1": 30,
+   "palavras": 30,
+   "numeros": 14,
+   "info": 0,
+   "controles": 16,
+   "telas": 1.07,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Estábulo"
+   },
+   "botoes": [
+    "Preparar para a corrida · y 667 · à vista"
+   ]
+  },
+  "largou-rancho-cel-antes": {
+   "palavras1": 6,
+   "palavras": 6,
+   "numeros": 2,
+   "info": 0,
+   "controles": 15,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Rancho"
+   },
+   "botoes": [
+    "Ver ▶ · y 667 · à vista"
+   ]
+  },
+  "largou-rancho-cel-rec": {
+   "palavras1": 9,
+   "palavras": 9,
+   "numeros": 3,
+   "info": 0,
+   "controles": 16,
+   "telas": 1,
+   "abaixo45": 1,
+   "pares": {
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Rancho"
+   },
+   "botoes": [
+    "Ver ▶ · y 667 · à vista"
+   ]
+  },
+  "treino-medindo-cel-antes": {
+   "palavras1": 81,
+   "palavras": 88,
+   "numeros": 16,
+   "info": 0,
+   "controles": 13,
+   "telas": 1.53,
+   "abaixo45": 4,
+   "pares": {
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#9babb2 sobre #484a77": "3.51 ×2 Sorte: +5,81% de drop raro",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Expedição"
+   },
+   "botoes": [
+    "Coletar tudo · y 947 · abaixo da dobra"
+   ]
+  },
+  "treino-medido-cel-antes": {
+   "palavras1": 81,
+   "palavras": 88,
+   "numeros": 16,
+   "info": 0,
+   "controles": 13,
+   "telas": 1.53,
+   "abaixo45": 4,
+   "pares": {
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#9babb2 sobre #484a77": "3.51 ×2 Sorte: +5,81% de drop raro",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Expedição"
+   },
+   "botoes": [
+    "Coletar tudo · y 947 · abaixo da dobra"
+   ]
+  },
+  "treino-medindo-cel-rec": {
+   "palavras1": 94,
+   "palavras": 115,
+   "botoes": [
+    "Coletar tudo · y 305 · à vista"
+   ]
+  },
+  "treino-medido-cel-rec": {
+   "palavras1": 87,
+   "palavras": 105,
+   "botoes": [
+    "Coletar tudo · y 305 · à vista"
+   ]
+  },
+  "treino-volta-cel-antes": {
+   "palavras1": 96,
+   "palavras": 127,
+   "numeros": 21,
+   "info": 0,
+   "controles": 14,
+   "telas": 1.98,
+   "abaixo45": 4,
+   "pares": {
+    "#f79617 sobre #484a77": "3.7 ×1 Fogo",
+    "#9babb2 sobre #484a77": "3.51 ×2 Sorte: +5,81% de drop raro",
+    "#f9c22b sobre #4d65b4": "3.33 ×1 Expedição"
+   },
+   "botoes": [
+    "Coletar tudo · y 1291 · abaixo da dobra"
+   ]
+  }
+ },
+ "erros": []
+}

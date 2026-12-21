@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia: Entrada do jogo, prioridade 1</title>
+<style>
+  :root { --fundo: #1f2033; --painel: #2b2d47; --linha: #4d65b4; --texto: #f2f4f8; --apoio: #b9c3cf; --ok: #91db69; --ouro: #f9c22b; --perda: #f68181; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; padding-top: 16px; border-top: 2px solid var(--linha); }
+  h3 { font-size: 16px; margin: 18px 0 6px; color: var(--ouro); }
+  p { margin: 6px 0; max-width: 78ch; }
+  a { color: #8fd3ff; }
+  .apoio { color: var(--apoio); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; }
+  .fotos { display: flex; flex-wrap: wrap; gap: 18px; margin: 14px 0; align-items: flex-start; }
+  figure { margin: 0; width: 300px; }
+  figure.pc { width: 560px; }
+  figure img { display: block; width: 100%; height: auto; border: 3px solid #3a3d5c; image-rendering: auto; background: #000; }
+  figure.rec img { border-color: var(--ok); }
+  figcaption { font-size: 14px; margin-top: 6px; color: var(--apoio); }
+  figcaption b { color: var(--texto); }
+  .selo { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 3px; margin-right: 6px; }
+  .selo.rec { background: var(--ok); color: #14210c; }
+  .selo.op { background: #8fd3ff; color: #0d2233; }
+  .selo.hoje { background: #56597c; color: #fff; }
+  table { border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+  th, td { border: 1px solid #454868; padding: 5px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--painel); }
+  .cx { background: var(--painel); border-left: 4px solid var(--ok); padding: 10px 14px; margin: 12px 0; max-width: 90ch; }
+  .cx.juizes { border-left-color: #8fd3ff; }
+  .cx.decisao { border-left-color: var(--ouro); }
+  .cx p { margin: 4px 0; }
+  ul { margin: 6px 0; padding-left: 22px; max-width: 86ch; }
+  code { background: #15162a; padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+  q, .txt { color: #fff3dc; font-style: normal; }
+</style>
+</head>
+<body>
+<main>
+<h1>Prévia: Entrada do jogo, prioridade 1</h1>
+<p class="apoio">20/12/2026 · sobre a <code>main</code> em <code>1685d93f</code> (com o Rancho A4) · plano:
+<code>docs/superpowers/plans/2026-12-20-entrada-p1.md</code></p>
+<p>Cada foto é do <b>jogo de verdade</b> (<code>prototype/dist/preview.html</code>). A coluna "Hoje" é a tela como está; nas
+outras, a proposta foi posta só na página aberta pelo teste (CSS e HTML por cima), sem tocar em
+<code>prototype/src</code> nem em <code>prototype/dist</code>. Celular: 360 × 780. PC: 1280 × 800. Em cada ponto a
+<span class="selo rec">Recomendada</span> vem primeiro, já com os ajustes pedidos por duas opiniões independentes (a caixa azul de cada ponto resume o que elas disseram). Só apresentação: nenhuma regra, preço ou save muda.</p>
+<p class="apoio">Para refazer as fotos: <code>node docs/superpowers/specs/anexos/2026-12-20-entrada-p1-previa/gerar-previa.mjs</code>.
+As medidas de cada foto estão em <code>medidas-previa.json</code>.</p>
+<nav id="indice"></nav>
+
+<div id="itens"></div>
+
+<h2 id="medidas">Medidas: antes do Rancho, hoje e com a proposta</h2>
+<table>
+<thead><tr><th>Medida (celular 360 × 780)</th><th>08/12 (relatório)</th><th>Hoje (com o Rancho)</th><th>Com a proposta</th></tr></thead>
+<tbody>
+<tr><td>Palavras até a 1ª largada</td><td>~438 (o relatório contou ~470)</td><td>~400</td><td>~215 (66 + 6 + 46 + 98)</td></tr>
+<tr><td>Escolha do inicial: palavras / ⓘ / telas</td><td>215 / 36 + 3 nomes / 1,63</td><td>igual</td><td>66 / 3 / 1</td></tr>
+<tr><td>"Escolher" (distância do topo)</td><td>1.070 px, abaixo da dobra (PC: 1.401)</td><td>igual</td><td>674 px, à vista (PC: 552)</td></tr>
+<tr><td>Depois de escolher</td><td>Estábulo, 41 palavras, sem próximo passo</td><td>Rancho, 6 palavras, balão "Próximo"</td><td>igual a hoje</td></tr>
+<tr><td>"Procurar corrida"</td><td>681 px, 14 px sob a barra</td><td>igual</td><td>590 px, à vista</td></tr>
+<tr><td>Sala: palavras (1ª tela / página)</td><td>73 / 135</td><td>69–81 / 127–143</td><td>60 / 98 (varia com a pista sorteada)</td></tr>
+<tr><td>Sair da sala: o que a tela diz</td><td>"Voltar"; "não mudam até você correr"</td><td>igual (o balão do Rancho aponta a sala)</td><td>"Sair sem cancelar"; o relógio diz o valor; contagem em toda tela</td></tr>
+<tr><td>"Voltar à sala" com a sala aberta</td><td>—</td><td>769 px, abaixo da dobra</td><td>565 px, à vista</td></tr>
+<tr><td>Aviso da largada sozinha</td><td>sem o valor cobrado</td><td>igual; empurra o botão do Estábulo para baixo da barra</td><td>"Sala largou / −50 · Ver" no cabeçalho, sem empurrar e sem contar a colocação</td></tr>
+<tr><td>Treino: a medição</td><td>"Medindo a chance: 14%"</td><td>igual</td><td>barra + "deixe o jogo aberto alguns segundos"</td></tr>
+<tr><td>"Coletar tudo"</td><td>sob a barra / abaixo da dobra</td><td>947–1.291 px, abaixo da dobra</td><td>305 px, à vista</td></tr>
+<tr><td>Pares de cor abaixo de 4,5:1</td><td>10 pares (107 textos na conta do relatório)</td><td>9 pares (48 textos em 23 telas)</td><td>0 (o número da raia tem 24 px e vale como texto grande)</td></tr>
+</tbody></table>
+
+<h2 id="fora">O que ficou de fora (é regra, não tela)</h2>
+<ul>
+<li>1ª corrida sem entrada ou com prêmio garantido; pausar, alongar ou desligar o relógio de 12 s; "Voltar" que cancela a sala.</li>
+<li>Treino: medir antes de começar, render fora com estimativa, liberar antes do 1º ginásio. E o resumo "Em 54 min, 28 corridas" depois de 3 h fora, visto na prévia anterior (é conta da simulação).</li>
+<li>Cruza de demonstração; "Sua estratégia" com escolha de verdade (COR-1).</li>
+<li>Uma confirmação antes de "Procurar corrida" dizendo que a entrada já fica presa (um revisor pediu). O 1º dos três avisos cobre o texto; a confirmação mudaria o fluxo da sala.</li>
+<li>Se o aviso da largada sozinha deve ou não trazer a colocação antes de o jogador assistir (hoje traz; está escrito no GDD). A proposta do chip não mostra; é a decisão D10 do plano.</li>
+</ul>
+</main>
+<script>
+const C = 'capturas/'
+const ITENS = [
+  { id: 'inicial', t: '1. Escolha do inicial', porque: 'Hoje são 215 palavras, 36 ⓘ e o botão "Escolher" a 1.070 px, numa tela e meia. O Rancho não mexeu nesta tela.',
+    fotos: [['rec', 'inicial-cel-rec', 'Os três de uma vez, nenhum marcado. <b>66 palavras, 3 ⓘ, 1 tela</b>; o botão começa apagado, "Toque num cavalo"; Ajustes no topo.'],
+            ['rec', 'inicial-cel-rec-marcada', 'Depois de tocar na Brasa: borda dourada, ✓ e o botão vira "Escolher Brasa".'],
+            ['op', 'inicial-cel-opcao', 'O carrossel de hoje com a carta curta e o botão dentro. 84 palavras; só se vê um cavalo por vez.'],
+            ['hoje', 'inicial-cel-antes', 'Hoje: 85 palavras na 1ª tela, 215 na página.'],
+            ['rec pc', 'inicial-pc-rec', 'PC: três cartas curtas, cada uma com o seu botão. 69 palavras, 1 tela.'],
+            ['hoje pc', 'inicial-pc-antes', 'PC hoje: "Escolher" a 1.401 px.']],
+    textos: ['Frase: <q>Escolha seu primeiro cavalo. Ele corre sozinho valendo Ouro; você treina, cruza e cria campeões.</q>',
+             'Carta: nome, elemento, lema (<q>A fagulha veloz.</q>), <q>Fortes: Velocidade e Aceleração</q>, <q>Bom: Sol</q> e <q>Ruim: Chuva</q>, um ⓘ "Ver detalhes" (abre a carta inteira de hoje).',
+             'Botão: <q>Toque num cavalo</q> (apagado) → <q>Escolher Brasa</q>.',
+             'Sai da tela e vai para "Ver detalhes": raridade, estrelas, Poder, liga, os 7 status, a skill de tipo, a bio, a nota dos elementos e as pílulas de comparar.'] },
+  { id: 'correr', t: '2. Aba Correr na 1ª visita: os três avisos', porque: 'Hoje "Procurar corrida" fica 14 px sob a barra, e nada explica a corrida antes do relógio de 12 s. Os três avisos entram aqui, onde o relógio ainda não corre.',
+    fotos: [['rec', 'correr-cel-rec', 'Tela compacta, três linhas com ícone acima do botão (não parecem botões). <b>46 palavras</b>; "Procurar corrida" a 590 px, à vista. Somem depois da 1ª corrida.'],
+            ['op', 'correr-cel-opcao', 'Folha de três passos por cima da tela ao tocar em "Procurar corrida". Três toques a mais antes da 1ª sala.'],
+            ['hoje', 'correr-cel-antes', 'Hoje: 47 palavras; o botão cortado pela barra.'],
+            ['rec pc', 'correr-pc-rec', 'PC: o retrato fica do tamanho de hoje; só entram os três avisos.'],
+            ['hoje pc', 'correr-pc-antes', 'PC hoje.']],
+    textos: ['Avisos: <q>A sala larga sozinha em 12 s e cobra a entrada.</q> · <q>O clima ajuda ou atrapalha cada elemento.</q> · <q>Os primeiros colocados dividem o pote.</q>',
+             'A nota do pote (40 palavras) vai para um ⓘ ao lado de "Entrada da corrida".'] },
+  { id: 'sala', t: '3. Sala de largada: sair e o resumo de 3 linhas', porque: 'Hoje são 127 a 143 palavras em duas telas e meia para ler em 12 s, e o botão do topo diz só "Voltar".',
+    fotos: [['rec', 'sala-cel-rec', 'Botão "Sair sem cancelar"; a barra do relógio diz o valor; resumo de 3 linhas no lugar dos chips; a conta do pote a um toque. <b>Cerca de 95 palavras, 60 na 1ª tela</b>.'],
+            ['rec', 'sala-cel-rec-inteira', 'A página inteira da recomendada: mapa, dicas a um toque, estratégia e corredores.'],
+            ['op', 'sala-cel-opcao', 'Só somar o resumo, sem tirar nem fechar nada: 150 a 190 palavras.'],
+            ['hoje', 'sala-cel-antes', 'Hoje.'],
+            ['rec pc', 'sala-pc-rec', 'PC, recomendada.'], ['hoje pc', 'sala-pc-antes', 'PC hoje.']],
+    textos: ['Botão: <q>Sair sem cancelar</q>. Barra do relógio: <q>Larga sozinha em 12 s (−50 de Ouro)</q>.',
+             'Resumo: <q>Sol: bom para Brasa (Fogo). Pode mudar na corrida.</q> · <q>2000 m, pista longa: pede Estamina.</q> · <q>Entrada 50. Prêmio: 1º 126 · 2º 54. Do 3º em diante, nada.</q>',
+             'A um toque: <q>Ver as 3 dicas da pista</q> e <q>Ver a conta do pote</q>. Saem os chips Distância, Piso e Clima inicial (o resumo já diz).'] },
+  { id: 'fora', t: '4. Fora da sala, com o relógio contando', porque: 'Hoje, fora da sala, nada mostra que ela larga sozinha: a aba Correr diz "não mudam até você correr" e o botão de voltar fica abaixo da dobra.',
+    fotos: [['rec', 'fora-correr-cel-rec', 'Aba Correr: a frase diz o tempo, o valor e que não dá para cancelar; "Voltar à sala (larga em 9 s)" a 565 px, à vista.'],
+            ['hoje', 'fora-correr-cel-antes', 'Hoje: "continua aberta… não mudam até você correr"; o botão a 769 px.'],
+            ['rec', 'fora-estabulo-cel-rec', 'Nas outras abas: um chip no lugar do logo, "Sala: 5 s / −50 de Ouro", que leva de volta.'],
+            ['hoje', 'fora-estabulo-cel-antes', 'Estábulo hoje: nenhum sinal.'],
+            ['rec', 'fora-rancho-cel-rec', 'Rancho: o mesmo chip conta; o balão fica como hoje, com o botão "Entrar".'],
+            ['hoje', 'fora-rancho-cel-antes', 'Rancho hoje: "Sua sala está aberta" / "Voltar".']],
+    textos: ['Aba Correr: <q>Sua sala do Páreo nº 1 larga sozinha em 9 s e cobra 50 de Ouro, mesmo com você fora dela. Não dá para cancelar: os rivais e as condições já estão sorteados.</q>',
+             'Chip: <q>Sala: 5 s</q> / <q>−50 de Ouro ▶</q>. Balão: <q>Sua sala está aberta</q> / <q>Entrar</q>.',
+             'Na sala de treino gratuito nada fala em Ouro; com o relógio vencido à espera, o chip diz "Sala aberta", nunca "0 s".'] },
+  { id: 'largou', t: '5. Depois que a sala largou sozinha', porque: 'Hoje o aviso não cita os 50 de Ouro, conta a colocação antes de o jogador ver a corrida e, no Estábulo, empurra o botão principal para baixo da barra.',
+    fotos: [['rec', 'largou-estabulo-cel-rec', 'O chip vira "Sala largou / −50 · Ver" e leva à corrida; nada é empurrado e a colocação não é contada.'],
+            ['op', 'largou-estabulo-cel-opcao', 'Manter o aviso de hoje, somando o valor. Continua empurrando a tela (o botão cai a 757 px) e contando o resultado.'],
+            ['hoje', 'largou-estabulo-cel-antes', 'Hoje: sem o valor; "Preparar para a corrida" sob a barra.'],
+            ['rec', 'largou-rancho-cel-rec', 'Rancho: o chip e o balão "Sua sala largou sozinha".'],
+            ['hoje', 'largou-rancho-cel-antes', 'Rancho hoje: "Sua corrida terminou!".']],
+    textos: ['Chip: <q>Sala largou</q> / <q>−50 · Ver ▶</q>. Balão: <q>Sua sala largou sozinha</q> / <q>Ver</q>.',
+             'Opção: <q>O relógio zerou e o Páreo nº 1 largou sozinho, com −50 de Ouro de entrada: você chegou em 4º. Veja a corrida na aba Correr.</q>',
+             'A recomendada muda uma frase do GDD (§8.1, "o aviso traz a colocação"): é a decisão D10 do plano.'] },
+  { id: 'treino', t: '6. Treino AFK: a medição e o baú', porque: 'Hoje a vaga só diz "Medindo a chance: 17%", sem pedir para esperar; quem fecha o jogo antes volta com o treino parado. E "Coletar tudo" fica abaixo da dobra.',
+    fotos: [['rec', 'treino-medindo-cel-rec', 'A medição vira barra, com o pedido e a ressalva. O baú ganha uma linha no topo: "Coletar tudo" a 305 px.'],
+            ['hoje', 'treino-medindo-cel-antes', 'Hoje, medindo.'],
+            ['rec', 'treino-medido-cel-rec', 'Medido: "Chance de vitória: N%" e "Já rende com o jogo fechado (até 8 h)."'],
+            ['hoje', 'treino-medido-cel-antes', 'Hoje, medido.'],
+            ['rec', 'treino-volta-cel-rec', 'Na volta, a frase diz o que aconteceu e o que fazer.'],
+            ['hoje', 'treino-volta-cel-antes', 'Hoje, na volta de 3 h.']],
+    textos: ['Na vaga: <q>Medindo a chance de vitória: deixe o jogo aberto alguns segundos</q> + barra + <q>Antes disso, esta vaga não rende com o jogo fechado.</q>',
+             'Medido: <q>Já rende com o jogo fechado (até 8 h).</q>',
+             'Na volta: <q>A vaga de Brasa não rendeu: o jogo fechou antes de terminar de medir a chance de vitória. A medição termina agora, em alguns segundos, com o jogo aberto.</q>',
+             'Medido no jogo: a medição leva ~11 s neste PC e continua em qualquer tela; o que a interrompe é fechar o jogo. Por isso "deixe o jogo aberto", e não "fique nesta tela".'] },
+  { id: 'resultado', t: '7. Resultado: como foi a corrida', porque: 'Hoje a derrota não tem explicação, o pódio sem prêmio usa uma frase torta e os pontos mandam para uma aba que não tem esse nome.',
+    fotos: [['rec', 'resultado-cel-rec', '"Como foi a corrida": duas linhas de fatos da simulação.'],
+            ['hoje', 'resultado-cel-antes', 'Hoje.'],
+            ['rec', 'resultado-3o-cel-rec', '3º sem prêmio, com subida de nível: a linha da chegada diz qual foi o último lugar com prêmio; "+2 pontos livres" com o botão "Distribuir".'],
+            ['hoje', 'resultado-3o-cel-antes', 'Hoje: "Pódio sem prêmio: com 4 corredores só 1º e 2º são pagos."']],
+    textos: ['Linha do clima: <q>Clima: Chuva (ruim) → Sol (bom).</q>',
+             'Linha da chegada: <q>Chegou 2,9 s à frente de Maré (2º).</q> · <q>Chegou 0,9 s atrás de Lambari (1º).</q> · <q>Ficou 0,1 s atrás de Maré (2º), o último lugar com prêmio.</q>',
+             'Só fatos que a simulação já gravou, com o nome do cavalo; a tela não afirma a causa. Quem tirou o dado continua em "Momentos".'] },
+  { id: 'contraste', t: '8. Contraste: só a cor do texto muda', porque: 'Nove pares de cor ficam abaixo de 4,5:1, quase todos sobre o azul de destaque (a aba ativa, a entrada marcada, a sua linha na sala).',
+    fotos: [['rec', 'contraste-correr-cel-rec', 'Aba Correr de hoje só com as cores novas: aba ativa e "50" em amarelo-claro; "Entrada" em branco; "Liga Bronze" mais clara. 0 abaixo de 4,5.'],
+            ['hoje', 'correr-cel-antes', 'Hoje: 4 textos abaixo de 4,5.'],
+            ['rec', 'contraste-sala-cel-rec-inteira', 'Sala de hoje só com as cores novas: o nome do elemento em branco sobre azul (o ícone segura a cor); número da raia escuro na seda roxa.'],
+            ['hoje', 'sala-cel-antes-inteira', 'Sala hoje.']],
+    textos: ['Sobre o azul de destaque: ouro → amarelo-claro <code>#fbff86</code> (5,15); texto de apoio e nome do elemento → branco (5,47).',
+             'Sobre o azul comum: nome do elemento → branco (8,33). Notas apagadas → <code>#c7dcd0</code> (5,78). "Liga Bronze" → <code>#e6904e</code> (4,70).',
+             'Número da raia: tem 24 px, texto grande pela WCAG (pede 3:1). As sedas vermelha (4,10) e rosa (4,40) já passam; só a roxa (2,89) muda, para número escuro (5,24).'] },
+  { id: 'rancho', t: '9. O que o Rancho já resolveu', porque: 'O relatório pedia um botão "Correr agora" e um cartão "Primeiros passos" no Estábulo. O balão do peão já dá o próximo passo, um por vez.',
+    fotos: [['hoje', 'rancho-cel-hoje', 'Depois de escolher: 6 palavras; "Recompensa do dia!" e, em seguida, "Hora de correr!".']],
+    textos: ['Proposta: não fazer o cartão "Primeiros passos" nesta etapa. A lista de passos (pontos, ginásio, treino, Haras) é a prioridade 2 do relatório.'] }
+]
+window.JUIZES = {
+  inicial: '<p>Notas 7 e 8. Os dois preferiram os três de uma vez. Os dois apontaram que a etiqueta "Escolhido" e a Brasa pré-marcada puxavam a escolha: saíram (nenhum marcado, ✓ só depois do toque). Entrou o clima ruim ao lado do bom, e no PC cada carta tem o seu botão.</p>',
+  correr: '<p>Notas 6 e 6. Os dois disseram que os cartões pareciam botões e que nenhum avisava do relógio: viraram linhas com ícone, e a 1ª agora diz que a sala larga sozinha e cobra a entrada. No PC o retrato voltou ao tamanho de hoje.</p>',
+  sala: '<p>Notas 7 e 7. Os dois disseram que o resumo repetia os chips e que "O dado pode virar" é jargão: os três chips saíram e a frase virou "Pode mudar na corrida". Divergiram no botão: um queria "Sair sem cancelar", o outro o custo na barra do relógio, com um relógio só. Ficaram os dois juntos.</p>',
+  fora: '<p>Notas 8 e 7. Os dois aprovaram a frase da aba Correr. O chip deixou de ser amarelo (disputava com o botão principal) e ganhou o valor. Divergiram no balão: ficou sem contagem e sem custo (a regra do balão proíbe falar em Ouro), com o chip também no Rancho. Risco que os dois levantaram: a contagem não pode mentir no treino gratuito nem com o prazo vencido à espera; o plano tem uma tabela de estados para isso.</p>',
+  largou: '<p>Notas 8 e 7. Os dois preferiram o chip e notaram que o aviso de hoje conta a colocação antes da corrida. "Largou: −50" era críptico: virou "Sala largou / −50 · Ver", que some quando a corrida é aberta.</p>',
+  treino: '<p>Notas 7 e 8. Os dois aprovaram a barra. Saíram "rival" (termo novo) e "uns 10 s" (promessa que um celular lento não cumpre). Entrou "Já rende com o jogo fechado" ao terminar. Custo que os dois apontaram e ficou: a linha do baú desce os botões da vaga em 50 px.</p>',
+  resultado: '<p>Notas 5 e 6, as mais baixas. A 1ª versão era longa e tinha erros ("3oº", "no dado de Você", apelido do dono em vez do cavalo). Virou duas linhas curtas com o nome do cavalo, e "Distribuir" deixou de ser amarelo.</p>',
+  contraste: '<p>Notas 8 e 8. Os dois preferiram mudar só a cor do texto e lembraram que texto grande pede 3:1: o número da raia tem 24 px, então só a seda roxa precisa mudar, sem exceção.</p>',
+  rancho: '<p>Notas 9 e 9. Os dois concordam em não fazer "Primeiros passos" agora: duplicaria o balão.</p>'
+}
+const ROT = { rec: ['rec', 'Recomendada'], op: ['op', 'Outra opção'], hoje: ['hoje', 'Hoje'] }
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild }
+ITENS.forEach((it) => {
+  document.getElementById('indice').appendChild(el(`<a href="#${it.id}">${it.t}</a>`))
+  const fotos = it.fotos.map(([k, arq, leg]) => { const [tipo, pc] = k.split(' '); return `<figure class="${tipo}${pc ? ' pc' : ''}"><a href="${C}${arq}.png"><img loading="lazy" src="${C}${arq}.png" alt="${ROT[tipo][1]}: ${leg.replace(/<[^>]+>/g, '')}"></a><figcaption><span class="selo ${ROT[tipo][0]}">${ROT[tipo][1]}</span>${leg}</figcaption></figure>` }).join('')
+  document.getElementById('itens').appendChild(el(`<section><h2 id="${it.id}">${it.t}</h2><p>${it.porque}</p><div class="fotos">${fotos}</div>
+    <h3>Textos exatos</h3><ul>${it.textos.map((t) => `<li>${t}</li>`).join('')}</ul>
+    <div class="cx juizes" data-juizes="${it.id}"></div></section>`))
+})
+document.getElementById('indice').appendChild(el('<a href="#medidas">Medidas</a>'))
+document.getElementById('indice').appendChild(el('<a href="#fora">O que ficou de fora</a>'))
+// O que as duas opiniões independentes disseram, por item (preenchido depois da revisão)
+const JUIZES = window.JUIZES || {}
+document.querySelectorAll('[data-juizes]').forEach((d) => { const j = JUIZES[d.dataset.juizes]; if (j) d.innerHTML = '<p><b>As duas opiniões independentes:</b></p>' + j; else d.remove() })
+</script>
+</body>
+</html>
