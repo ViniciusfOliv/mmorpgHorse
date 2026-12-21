@@ -882,7 +882,7 @@
   // naCarga: chamado no start(), antes do primeiro desenho (o start desenha).
   function bloqueiaSaveNovo(naCarga) {
     saveBloqueado = true;
-    state = null; ui.lobby = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null; ui.vit = null;
+    state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.notice = null; ui.montaria = null; ui.devNext = null; ui.vit = null;
     if (naCarga) ui.screen = 'bloqueio';
     else go('bloqueio');
   }
@@ -901,7 +901,7 @@
     var s = sanitize(raw);
     if (!s && devHooks) s = devHooks.novoPerfil();   // perfil DEV apagado em outra aba: nasce de novo com a Brasa
     if (!s) {
-      state = null; ui.lobby = null; ui.result = null; ui.vit = null;
+      state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null;
       go('inicial');
       return;
     }
@@ -911,7 +911,7 @@
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
     if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'entreduelos' || ui.screen === 'desafio') return;
     ui.notice = 'O jogo foi atualizado em outra aba; este é o progresso mais recente.';
-    ui.lobby = null;
+    ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null;
     // com o uso de um item aberto (escolha do cavalo, da skill ou a confirmação), a tela fica: ela é desenhada de novo com o
     // save adotado e confere tudo outra vez (o cavalo que saiu, virou o ativo com a sala aberta ou o item que acabou)
     if (ui.item && (ui.screen === 'loja' || ui.screen === 'montaria')) { itemPasso(); return; }
@@ -1650,7 +1650,7 @@
     state = devNovoPerfil(); ui.vit = null;
     state.settings.motion = motion;
     state.joquei = joquei;   // o jóquei continua, como no "Recomeçar" do jogo real
-    ui.lobby = null; ui.result = null; ui.devNext = null; ui.dev.f = null; ui.dev.confirmZerar = false; ui.confirmReset = false;
+    ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.devNext = null; ui.dev.f = null; ui.dev.confirmZerar = false; ui.confirmReset = false;
     persist();
     ui.dev.msg = 'Perfil de teste zerado: começa de novo com a Brasa.';
     ui.dev.aberto = false;        // a gaveta fecha (senão cobre a barra de abas); o aviso aparece no estábulo
@@ -2583,7 +2583,7 @@
       // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
       // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
       // dia é lido agora)
-      var ponto = a.id === 'correr' ? !!state.pending || !!ui.pareoPronto : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
+      var ponto = a.id === 'correr' ? !!state.pending || corridaPronta() : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
         a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
@@ -2803,7 +2803,7 @@
     var aviso = 'Progresso restaurado.';
     if (novo.avisoV6) { aviso += ' ' + AVISO_V6; novo.avisoV6 = false; }   // código de antes da v6: o mesmo aviso da abertura
     saveCorrompido = false;
-    state = novo; ui.codigo = null; ui.lobby = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
+    state = novo; ui.codigo = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
     var ok = persist();
     if (state !== novo) return;   // (não acontece: a revisão acima da do disco não deixa adotar outra aba)
@@ -3431,7 +3431,7 @@
   }
   function ranchoEstado() {
     if (!state) return {};
-    var corrida = !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result), m = ranchoPontosDe();
+    var corrida = corridaPronta(), m = ranchoPontosDe();
     return { corrida: corrida, sozinha: corrida && !!ui.pareoSozinho, sala: !!state.pending && !corrida, diaria: IT.diariaEstado(state.diaria, hojeDia()).pode,
       bau: !AF.bauVazioE(state.afk.bau), pontos: m ? { nome: m.name, n: pontosQueCabem(m), uid: m.uid } : null, revanche: ginAlgumaRevanche() };
   }
@@ -3721,7 +3721,7 @@
   function ranchoAbre(id) {
     if (id === 'diaria') { if (ui.diariaAberta) diariaFecha(); else diariaAbre(); return; }
     // a Pista com a corrida pronta abre a corrida, como a aba Correr e o "Ver" do balão (revisão de 20/12, B2)
-    if (id === 'pista') { if (ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
+    if (id === 'pista') { if (corridaPronta()) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); } else go('correr'); }
     else if (id === 'estabulo' || id === 'cavalos') go('estabulo');
     else if (id === 'haras') { ui.harasDe = 'rancho'; go('haras'); }
     else if (id === 'expedicao') go('expedicao');
@@ -7635,12 +7635,15 @@
   // conta: o relógio corre e o prazo está no futuro; aberta: o relógio parado (gancho de teste), sala de save antigo sem
   // prazo, ou o prazo vencido e a largada ainda não aconteceu (à espera de sair de uma corrida, ou tentando gravar de novo):
   // nunca "0 s". Só lê o que está na memória: nada é sorteado nem simulado aqui.
+  // a corrida que largou e ainda não foi vista existe de verdade (a mesma condição do toque no chip, no balão e no portão):
+  // depois de Recomeçar, de restaurar por código ou de adotar o save de outra aba, ui.pareoPronto sozinho não basta (A2)
+  function corridaPronta() { return !!(ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result); }
   function salaEstado() {
     if (!state) return null;
     var P = state.pending;
     if (!P) {
       var Z = ui.pareoSozinho;   // largou: a corrida já paga, ainda não vista (D10)
-      return Z && ui.pareoPronto ? { tipo: 'largou', seg: null, fee: Z.fee, treino: Z.treino } : null;
+      return Z && corridaPronta() ? { tipo: 'largou', seg: null, fee: Z.fee, treino: Z.treino } : null;
     }
     var treino = !!P.training, fee = treino ? 0 : P.fee;
     if (P.prazo && !relogioParado && Date.now() < P.prazo) return { tipo: 'conta', seg: prepRestante(), fee: fee, treino: treino };
@@ -10131,7 +10134,7 @@
         id = 'correr';
         /* falls through */
       case 'aba':
-        if (state && id === 'correr' && ui.pareoPronto && ui.lobby && ui.lobby.sim && ui.result) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); break; }
+        if (state && id === 'correr' && corridaPronta()) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
       case 'rancho-proximo':
@@ -11137,7 +11140,7 @@
         ui.confirmReset = false;
         if (!wipeSave()) break;   // save de versão mais nova: tela de bloqueio
         if (devHooks) devHooks.recomecaEscolha();   // perfil de teste: a escolha fica marcada (recarregar não cria a Brasa)
-        state = null; ui.lobby = null; ui.result = null; ui.vit = null; go('inicial'); break;
+        state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null; go('inicial'); break;
     }
   });
 

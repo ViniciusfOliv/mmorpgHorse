@@ -1835,6 +1835,39 @@ try {
       } catch (e) { problems.push(`${label} A1: ` + e.message) }
       await pg.context().close()
     }
+    // larga a sala fora dela (prazo vencido com o relógio ligado) e espera a corrida pronta, sem vê-la
+    const largaFora = async (pg) => {
+      await abrirSala(pg)
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).first().click()
+      await pg.waitForSelector('#t-correr')
+      await pg.locator('.app-abas [data-acao="aba"][data-id="estabulo"]').click()
+      await pg.waitForSelector('#t-estabulo')
+      await pg.evaluate(() => { window.__galope.state.pending.prazo = Date.now() - 1; window.__galope.relogio(true) })
+      await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto === true, null, { timeout: 10000 })
+      await pg.evaluate(() => window.__galope.relogio(false))
+      await sleep(300)
+    }
+    const chipTipo = (pg) => pg.evaluate(() => { const c = document.querySelector('.app-topo .chip-sala'); return c ? c.getAttribute('data-sala') : null })
+    // A2: o chip "largou" não sobra num save que não tem a corrida (Recomeçar; código de progresso)
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-a2')
+      try {
+        await escolheInicial(pg, 'Brasa')
+        await largaFora(pg)
+        if ((await chipTipo(pg)) !== 'largou') problems.push(`${label}: A2 preparo: o chip não mostrou "largou" (${await chipTipo(pg)})`)
+        await pg.locator('.app-topo [data-acao="perfil"]').click()
+        await pg.waitForSelector('#t-perfil')
+        await pg.getByRole('button', { name: 'Recomeçar com outro inicial' }).click()
+        await pg.getByRole('button', { name: 'Sim, recomeçar' }).click()
+        await pg.waitForSelector('.inicial')
+        await escolheInicial(pg, 'Maré')
+        await pg.waitForSelector('#t-rancho')
+        await sleep(300)
+        const d = await pg.evaluate(() => ({ chip: (document.querySelector('.app-topo .chip-sala') || {}).textContent || null, frase: (document.querySelector('#tela .rancho-prox-frase') || {}).textContent || null, ponto: !!document.querySelector('.app-abas [data-id="correr"].app-aba--ponto'), pronto: window.__galope.ui.pareoPronto, sozinho: window.__galope.ui.pareoSozinho }))
+        if (d.chip || /largou/.test(d.frase || '') || d.ponto || d.pronto || d.sozinho) problems.push(`${label}: A2 depois de Recomeçar sobrou a corrida que largou: ${JSON.stringify(d)}`)
+      } catch (e) { problems.push(`${label} A2: ` + e.message) }
+      await pg.context().close()
+    }
   }
 
   // ---------------- T11 (COR-1, COR-6): a dica do clima ruim aponta a troca possível; o vento é "só cenário" ----------------
