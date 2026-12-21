@@ -902,7 +902,7 @@
     if (!s && devHooks) s = devHooks.novoPerfil();   // perfil DEV apagado em outra aba: nasce de novo com a Brasa
     if (!s) {
       state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null;
-      go('inicial');
+      iniZera(); go('inicial');
       return;
     }
     state = s;
@@ -2803,6 +2803,7 @@
     var aviso = 'Progresso restaurado.';
     if (novo.avisoV6) { aviso += ' ' + AVISO_V6; novo.avisoV6 = false; }   // código de antes da v6: o mesmo aviso da abertura
     saveCorrompido = false;
+    iniZera();
     state = novo; ui.codigo = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.montaria = null; ui.haras = null; ui.vit = null;
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }
     var ok = persist();
@@ -2917,7 +2918,8 @@
         '<button type="button" class="btn btn--ouro" data-acao="escolher" data-id="' + esc(hd.id) + '">Escolher ' + esc(hd.name) + '</button></div>' +
         '</div></div>';
     }
-    return '<section class="tela tela--larga tela--inicial" aria-labelledby="t-inicial">' +
+    // A6: com o "Ver detalhes" aberto, o resto da tela fica inerte (o foco e o toque não chegam às cartas por baixo)
+    return '<section class="tela tela--larga tela--inicial" aria-labelledby="t-inicial"><div class="ini-corpo"' + (hd ? ' inert' : '') + '>' +
       '<header class="tela-cabeca ini-cabeca"><div class="ini-cabeca-topo"><h1 class="logo" id="t-inicial" tabindex="-1" data-foco>' + logoHtml('Galope Elemental') + '</h1>' +
         '<button type="button" class="btn btn--pequeno" data-acao="inicial-ajustes" aria-expanded="' + !!ui.iniAjustes + '">Ajustes</button></div>' +
       avisoArmazenamentoHtml() +
@@ -2929,9 +2931,12 @@
       (colar ? '<section class="caixa codigo-progresso" aria-labelledby="t-restaurar"><h2 class="titulo" id="t-restaurar">Restaurar o progresso</h2>' + restauraHtml() + '</section>' : '') +
       '<div class="iniciais" role="radiogroup" aria-label="Escolha o primeiro cavalo">' + cards + '</div>' +
       (link ? '<p class="codigo-entrada ini-rodape">' + link + '</p>' : '') +
-      '<div class="barra-acao ini-barra">' + principal + (link ? '<p class="codigo-entrada">' + link + '</p>' : '') + '</div>' +
+      '<div class="barra-acao ini-barra">' + principal + (link ? '<p class="codigo-entrada">' + link + '</p>' : '') + '</div></div>' +
       det + '</section>';
   }
+  // A11: a escolha do inicial começa do zero (sem carta marcada, sem Ajustes nem "Ver detalhes" abertos) a cada vez que se
+  // entra nela: depois de restaurar por código no inicial e recomeçar, a marca de antes não volta
+  function iniZera() { ui.iniMarca = null; ui.iniAjustes = false; ui.iniDetalhes = null; }
   // marca uma carta sem redesenhar a tela (o foco e a rolagem ficam; sem animação): as cartas, a ordem do Tab e o botão preso
   function iniMarca(id, foca) {
     var h = GD.STARTERS.filter(function (x) { return x.id === id; })[0];
@@ -7663,7 +7668,8 @@
       var Z = ui.pareoSozinho;   // largou: a corrida já paga, ainda não vista (D10)
       return Z && corridaPronta() ? { tipo: 'largou', seg: null, fee: Z.fee, treino: Z.treino } : null;
     }
-    var treino = !!P.training, fee = treino ? 0 : P.fee;
+    // A10: sem Ouro para a entrada a largada vira treino e não cobra: o chip e a frase não prometem o valor
+    var treino = !!P.training || state.gold < P.fee, fee = treino ? 0 : P.fee;
     if (P.prazo && !relogioParado && Date.now() < P.prazo) return { tipo: 'conta', seg: prepRestante(), fee: fee, treino: treino };
     return { tipo: 'aberta', seg: null, fee: fee, treino: treino };
   }
@@ -11170,7 +11176,7 @@
         ui.confirmReset = false;
         if (!wipeSave()) break;   // save de versão mais nova: tela de bloqueio
         if (devHooks) devHooks.recomecaEscolha();   // perfil de teste: a escolha fica marcada (recarregar não cria a Brasa)
-        state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null; go('inicial'); break;
+        state = null; ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null; ui.result = null; ui.vit = null; iniZera(); go('inicial'); break;
     }
   });
 
@@ -11201,7 +11207,7 @@
   // ou o mouse (o balão some sem mover o foco, WCAG 1.4.13)
   telaEl.addEventListener('keydown', function (e) {
     if (!e.target || !e.target.hasAttribute || !e.target.hasAttribute('data-dica') || (e.key !== 'Escape' && e.key !== 'Esc')) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopImmediatePropagation();   // A6: o Esc fecha só o balão, não o diálogo em volta
     e.target.setAttribute('aria-expanded', 'false');
     e.target.classList.add('dica-esc');
   });
@@ -11211,7 +11217,7 @@
   // Esc no ⓘ aberto (com o foco nele) fecha o texto (Entrada P1, Tarefa 8)
   telaEl.addEventListener('keydown', function (e) {
     if ((e.key !== 'Escape' && e.key !== 'Esc') || !e.target || !e.target.matches || !e.target.matches('.ajuda[data-ajuda][aria-expanded="true"]')) return;
-    e.preventDefault(); e.stopPropagation(); alternaAjuda(e.target);
+    e.preventDefault(); e.stopImmediatePropagation(); alternaAjuda(e.target);   // A6: só o ⓘ, não o "Ver detalhes" em volta
   });
   // a escolha do inicial pelo teclado (Entrada P1): as setas trocam a carta marcada (e o foco), Enter escolhe a marcada;
   // Esc fecha o "Ver detalhes"
@@ -11240,7 +11246,9 @@
   // n (opcional): data-n, para os botões que repetem a ação e o id (os +1, +5 e +10 da aba Status)
   function focusAction(acao, id, n) {
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
-    var el = telaEl.querySelector(sel);
+    // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
+    var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
+    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { el = todos[iv]; break; }
     if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
     focoAcimaDaBarra(el);
   }

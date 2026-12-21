@@ -1741,6 +1741,7 @@ try {
             const sem = (e) => { const x = e.cloneNode(true); x.querySelectorAll('[aria-hidden="true"]').forEach((y) => y.remove()); return x.textContent.trim() }
             return { frase: p && sem(p), ver: v && v.textContent.trim(), verOuro: !!(v && v.classList.contains('btn--ouro')), procura: pr && pr.textContent.trim(), procuraOuro: !!(pr && pr.classList.contains('btn--ouro')), abaixo: !!(v && pr && pr.getBoundingClientRect().top >= v.getBoundingClientRect().bottom) }
           })
+          await capEntrada(pg, `t13-correr-largou-${t}-360`)
           if (c.tem || !c.logo) problems.push(`${t}: 14. V3: o chip na aba Correr depois da largada ${JSON.stringify(c)}`)
           if (foraL.frase !== `Sua sala do Páreo nº ${S0.counter} largou sozinha (−${tier} de Ouro).` || foraL.ver !== 'Ver a corrida' || !foraL.verOuro || foraL.procura !== 'Procurar corrida' || foraL.procuraOuro || !foraL.abaixo) problems.push(`${t}: 14. V3: a aba Correr depois da largada ${JSON.stringify(foraL)}`)
         } else if (!c.tem || c.tipo !== 'largou' || c.l[0] !== 'Sala largou' || c.l[1] !== `−${tier} · Ver ▶` || c.nome !== `Sua sala largou sozinha: ${tier} de Ouro de entrada. Ver a corrida.`) problems.push(`${t}: 14. o chip depois da largada sozinha ${JSON.stringify(c)}`)
@@ -1900,10 +1901,126 @@ try {
           const sec = [...document.querySelectorAll('#tela .app-conteudo button, #tela button')].filter((b) => /^(Procurar corrida|Treino gratuito)$/.test(b.textContent.trim())).map((b) => ({ t: b.textContent.trim(), ouro: b.classList.contains('btn--ouro') }))
           return { frase: p && p.textContent.trim(), ver: v && v.textContent.trim(), chip: !!document.querySelector('.app-topo .chip-sala'), sec }
         })
+        await capEntrada(pg, 't13-correr-largou-treino-360')
         if (d.frase !== 'Sua sala de treino largou sozinha.' || d.ver !== 'Ver a corrida' || d.chip || d.sec.length !== 1 || d.sec[0].ouro) problems.push(`${label}: A3 treino que largou na aba Correr ${JSON.stringify(d)}`)
         await pg.locator('#tela .sala-fora [data-acao="sala-chip"]').click()
         await pg.waitForFunction(() => window.__galope.ui.screen === 'corrida', null, { timeout: 5000 }).catch(() => problems.push(`${label}: A3 "Ver a corrida" não abriu a corrida`))
       } catch (e) { problems.push(`${label} A3: ` + e.message) }
+      await pg.context().close()
+    }
+    // A6, A7, A11, A13, A14: a tela inicial
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-inicial', { deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+      try {
+        await pg.waitForSelector('.inicial')
+        // A6: Esc num ⓘ dentro do "Ver detalhes" fecha só o ⓘ; o resto da tela fica inerte enquanto o diálogo está aberto
+        await pg.locator('[data-acao="inicial-detalhes"][data-id="brasa"]').click()
+        await pg.waitForSelector('.ini-detalhes')
+        const aj = pg.locator('.ini-detalhes .ajuda[data-ajuda]').first()
+        await aj.click()
+        await aj.focus()
+        await pg.keyboard.press('Escape')
+        await sleep(150)
+        const d6 = await pg.evaluate(() => {
+          const fora = ['.iniciais', '.ini-barra', '.ini-cabeca'].map((q) => { const e = document.querySelector(q); return !!(e && e.closest('[inert]')) })
+          const a = document.querySelector('.ini-detalhes .ajuda[data-ajuda]')
+          return { aberto: !!document.querySelector('.ini-detalhes'), ajuda: a && a.getAttribute('aria-expanded'), inerte: fora }
+        })
+        if (!d6.aberto || d6.ajuda !== 'false' || d6.inerte.some((x) => !x)) problems.push(`${label}: A6 o "Ver detalhes" ${JSON.stringify(d6)}`)
+        await pg.keyboard.press('Escape')
+        await sleep(150)
+        const d6b = await pg.evaluate(() => ({ aberto: !!document.querySelector('.ini-detalhes'), inerte: document.querySelectorAll('#tela [inert]').length }))
+        if (d6b.aberto || d6b.inerte) problems.push(`${label}: A6 o 2º Esc não fechou o diálogo, ou ficou algo inerte ${JSON.stringify(d6b)}`)
+        // A14: os Ajustes da 1ª tela a 360 px: nenhum botão das Animações passa de 2 linhas
+        await pg.locator('[data-acao="inicial-ajustes"]').click()
+        await sleep(150)
+        await capEntrada(pg, 't13-inicial-ajustes-360')
+        const d14 = await pg.evaluate(() => [...document.querySelectorAll('#tela [data-acao="motion"] .opcao-nome')].map((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))))
+        if (!d14.length || d14.some((x) => x > 2)) problems.push(`${label}: A14 os botões das Animações em linhas ${JSON.stringify(d14)}`)
+        await pg.locator('[data-acao="inicial-ajustes"]').click()
+        // A7: "Cancelar" do código volta o foco ao link visível
+        await pg.locator('[data-acao="codigo-colar"]:visible').first().click()
+        await pg.waitForSelector('#codigo-colar')
+        await pg.locator('[data-acao="codigo-fechar"]').click()
+        await sleep(150)
+        const d7 = await pg.evaluate(() => { const a = document.activeElement; return { acao: a && a.getAttribute('data-acao'), visivel: !!(a && a.getClientRects().length) } })
+        if (d7.acao !== 'codigo-colar' || !d7.visivel) problems.push(`${label}: A7 depois de Cancelar o foco ficou em ${JSON.stringify(d7)}`)
+      } catch (e) { problems.push(`${label} A6/A7/A14: ` + e.message) }
+      await pg.context().close()
+    }
+    {
+      const pg = await newPage(browser, { width: 320, height: 568 }, label + '-a13', { deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+      try {
+        await pg.waitForSelector('.inicial')
+        await capEntrada(pg, 't13-inicial-320')
+        const d13 = await pg.evaluate(() => { const lg = document.querySelector('.ini-cabeca .logo'), b = document.querySelector('[data-acao="inicial-ajustes"]').getBoundingClientRect(); const r = Math.max(...[lg, ...lg.querySelectorAll('*')].map((e) => e.getBoundingClientRect().right)); return { logoR: Math.round(r), ajL: Math.round(b.left) } })
+        if (d13.logoR > d13.ajL) problems.push(`${label}: A13 a 320 px o logo fica por baixo do "Ajustes" ${JSON.stringify(d13)}`)
+      } catch (e) { problems.push(`${label} A13: ` + e.message) }
+      await pg.context().close()
+    }
+    {
+      // A11: marcar uma carta, restaurar por código e recomeçar: a carta não volta marcada
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-a11', { isMobile: true, hasTouch: true })
+      try {
+        await escolheInicial(pg, 'Brasa')
+        await pg.waitForSelector('#t-rancho')
+        const codigo = await pg.evaluate(() => window.Save.codigo(window.__galope.state))
+        await pg.locator('.app-topo [data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil')
+        await pg.getByRole('button', { name: 'Recomeçar com outro inicial' }).click()
+        await pg.getByRole('button', { name: 'Sim, recomeçar' }).click()
+        await pg.waitForSelector('.inicial')
+        await pg.getByRole('radio', { name: /^Maré,/ }).click()
+        await pg.locator('[data-acao="inicial-ajustes"]').click()
+        await pg.locator('[data-acao="codigo-colar"]:visible').first().click()
+        await pg.locator('#codigo-colar').fill(codigo)
+        await pg.locator('[data-acao="codigo-conferir"]').click()
+        await pg.locator('[data-acao="codigo-sim"]').click()
+        await pg.waitForSelector('#t-rancho')
+        await pg.locator('.app-topo [data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil')
+        await pg.getByRole('button', { name: 'Recomeçar com outro inicial' }).click()
+        await pg.getByRole('button', { name: 'Sim, recomeçar' }).click()
+        await pg.waitForSelector('.inicial')
+        const d11 = await pg.evaluate(() => ({ marcadas: document.querySelectorAll('[data-acao="inicial-marca"][aria-checked="true"]').length, ajustes: document.querySelector('[data-acao="inicial-ajustes"]').getAttribute('aria-expanded'), botao: document.querySelector('.ini-barra .btn--grande').textContent.trim() }))
+        if (d11.marcadas || d11.ajustes !== 'false' || d11.botao !== 'Toque num cavalo') problems.push(`${label}: A11 depois de restaurar e recomeçar ${JSON.stringify(d11)}`)
+      } catch (e) { problems.push(`${label} A11: ` + e.message) }
+      await pg.context().close()
+    }
+    // A8, A9, A10: o chip e a aba Correr com a sala aberta (360 px nas densidades 1, 2 e 3)
+    for (const dpr of [1, 2, 3]) {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-chip@' + dpr, { deviceScaleFactor: dpr, isMobile: dpr > 1, hasTouch: dpr > 1 })
+      try {
+        await escolheInicial(pg, 'Brasa')
+        await pg.waitForSelector('#t-rancho')
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).first().click()
+        await pg.waitForSelector('#t-correr')
+        // A9: a frase e o botão da aba Correr com a sala aberta têm vão entre si
+        const d9 = await pg.evaluate(() => { const p = document.querySelector('#tela .sala-fora .aviso'), b = document.querySelector('#tela .sala-fora [data-acao="procurar"]'); return p && b ? Math.round(b.getBoundingClientRect().top - p.getBoundingClientRect().bottom) : null })
+        if (!(d9 >= 8)) problems.push(`${label}: A9 o vão entre a frase e "Voltar à sala" é ${d9} px`)
+        // A8: 360 @3 com Ouro de 6 dígitos, o chip inteiro nos três estados
+        const corta = () => pg.evaluate(() => { const c = document.querySelector('.app-topo .chip-sala'); return c ? { tipo: c.getAttribute('data-sala'), l: [...c.querySelectorAll('.chip-sala-l')].map((e) => e.scrollWidth - e.clientWidth), txt: c.textContent } : null })
+        await pg.locator('.app-abas [data-acao="aba"][data-id="estabulo"]').click(); await pg.waitForSelector('#t-estabulo')
+        await pg.evaluate(() => { const g = window.__galope; g.state.gold = 123456; g.state.pedras = 99; g.state.pending.prazo = Date.now() + 60000; g.relogio(true); g.go('estabulo') })
+        await sleep(400)
+        const cConta = await corta()
+        await capEntrada(pg, `t13-chip-conta-360@${dpr}`)
+        await pg.evaluate(() => { window.__galope.relogio(false); window.__galope.go('estabulo') })
+        await sleep(200)
+        const cAberta = await corta()
+        await capEntrada(pg, `t13-chip-aberta-360@${dpr}`)
+        // A10: Ouro abaixo da entrada com a sala paga aberta: a largada não cobra, então o chip não promete "−50"
+        await pg.evaluate(() => { window.__galope.state.gold = 10; window.__galope.go('estabulo') })
+        await sleep(200)
+        const c10 = await corta()
+        if (!c10 || /−50/.test(c10.txt)) problems.push(`${label}: A10 com 10 de Ouro e a sala de 50 aberta o chip diz ${JSON.stringify(c10)}`)
+        await pg.evaluate(() => { const g = window.__galope; g.state.gold = 123456; g.state.pending.prazo = Date.now() - 1; g.relogio(true) })
+        await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto === true, null, { timeout: 10000 })
+        await pg.evaluate(() => { window.__galope.relogio(false); window.__galope.state.gold = 123456; window.__galope.go('estabulo') })
+        await sleep(300)
+        const cLargou = await corta()
+        await capEntrada(pg, `t13-chip-largou-360@${dpr}`)
+        for (const [n, c] of [['conta', cConta], ['aberta', cAberta], ['largou', cLargou]]) if (!c || c.tipo !== n || c.l.some((x) => x > 1)) problems.push(`${label}: A8 360 @${dpr}, 6 dígitos, chip ${n} cortado ${JSON.stringify(c)}`)
+      } catch (e) { problems.push(`${label} A8/A9/A10: ` + e.message) }
       await pg.context().close()
     }
   }
@@ -3140,6 +3257,7 @@ try {
           const topo = document.querySelector('.app-topo'), abas = document.querySelector('.app-abas')
           return { sim: r('[data-acao="afk-coletar-sim"]'), nao: r('[data-acao="afk-coletar-nao"]'), aviso: r('.afk-bau .afk-perda'), cab: topo ? Math.round(topo.getBoundingClientRect().bottom) : 0, abas: abas ? Math.round(abas.getBoundingClientRect().top) : innerHeight, foco: document.activeElement && document.activeElement.getAttribute('data-acao') }
         })
+        await capEntrada(pg, 't13-treino-coletar-perda-360')
         const ve = (x) => x && x.t >= v.cab && x.b <= v.abas
         if (!ve(v.sim) || !ve(v.nao) || !ve(v.aviso) || v.foco !== 'afk-coletar-nao') problems.push(`${label}: A4 a confirmação da perda fora da tela depois de "Coletar tudo" ${JSON.stringify(v)}`)
         await pg.locator('[data-acao="afk-coletar-sim"]').focus()

@@ -889,6 +889,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
    carta com o seu "Escolher <nome>", sem a marca e sem a barra presa. Nada anima na troca da marcada */
 .ini-cabeca-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ini-cabeca-topo .logo { margin: 0; min-width: 0; }
+/* A13: a 320 px o letreiro encolhe para não passar por baixo do "Ajustes" */
+.ini-cabeca-topo .logo-img { max-width: 100%; height: auto; }
+/* A6: o corpo da tela inicial é só um invólucro (para ficar inerte com o "Ver detalhes" aberto); o layout segue o da tela */
+.ini-corpo { display: contents; }
+/* A14: abaixo de 380 px, "Seguir o sistema" ocupa a linha toda e as outras duas ficam lado a lado */
+@media (max-width: 379px) {
+  .tela--inicial .opcoes--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tela--inicial .opcoes--3 > :first-child { grid-column: 1 / -1; }
+}
 .ini-cabeca-topo .btn { flex: none; min-height: 44px; }
 .iniciais { display: flex; flex-direction: column; gap: 8px; }
 .inicial { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 4px; }
@@ -1666,10 +1675,14 @@ html.mov-reduzido *, html.mov-reduzido *::before, html.mov-reduzido *::after { t
 /* com o chip, o cabeçalho aperta os vãos (o chip tem duas linhas de texto; o logo encolhia sem perder nada) */
 .app-topo--sala, .app-topo--sala .topo-saldos { gap: 6px; }
 .app-topo--sala .saldo { padding-left: 8px; padding-right: 8px; }
-/* 320 px com Ouro de 6 dígitos: os vãos e o recheio do saldo apertam mais um pouco para o chip caber inteiro */
-@media (max-width: 340px) {
+/* A9: a frase da sala aberta e o botão da aba Correr com vão entre si (e o botão secundário depois da largada sozinha) */
+.sala-fora { display: flex; flex-direction: column; gap: 10px; }
+/* até 370 px com Ouro de 6 dígitos: os vãos e o recheio do saldo apertam mais um pouco para o chip caber inteiro (A8: a 360 @2
+   "Sala largou" cortava) */
+@media (max-width: 370px) {
   .app-topo--sala, .app-topo--sala .topo-saldos { gap: 4px; }
-  .app-topo--sala .saldo { padding-left: 6px; padding-right: 6px; }
+  .app-topo--sala .saldo { padding-left: 4px; padding-right: 4px; }
+  .app-topo--sala .chip-sala { padding-left: 3px; padding-right: 3px; }
 }
 .app-conteudo { display: block; padding-top: calc(56px + var(--sat)); padding-bottom: calc(var(--abas-alt) + 16px + env(safe-area-inset-bottom, 0px)); }
 /* barra de abas (§4.8): friso --linha e contorno --sombra do painel por fora (só a borda de dentro da tela aparece), sem
