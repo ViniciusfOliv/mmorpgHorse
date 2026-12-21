@@ -46,7 +46,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -1799,6 +1799,42 @@ try {
       problems.push(label + ': ' + e.message)
     }
     await pg.context().close()
+  }
+
+  // ---------------- Entrada P1, Tarefa 13: os ajustes da revisão da Fase 1 (veredito de 22/12/2026, A1 a A15) ----------------
+  if (quer('entrada-ajustes')) {
+    const label = 'entrada-ajustes'
+    const abaMarcada = (pg) => pg.evaluate(() => [...document.querySelectorAll('.app-abas [aria-current="page"]')].map((a) => a.getAttribute('data-id')))
+    // A1: o estado inicial do ui (tab, notice, montaria…) existe ao abrir com save: aba marcada; Perfil e ficha voltam
+    {
+      const pg = await newPage(browser, { width: 360, height: 780 }, label + '-a1')
+      try {
+        await escolheInicial(pg, 'Brasa')
+        await pg.waitForSelector('#t-rancho')
+        await pg.reload({ waitUntil: 'domcontentloaded' })
+        await pg.waitForSelector('#t-rancho, #t-estabulo, #t-inicial')
+        await sleep(300)
+        const a0 = await abaMarcada(pg)
+        if (a0.length !== 1 || a0[0] !== 'rancho') problems.push(`${label}: A1 recarregado com save: abas marcadas ${JSON.stringify(a0)} (esperado ["rancho"])`)
+        const t0 = await pg.evaluate(() => window.__galope.ui.tab)
+        if (t0 !== 'rancho') problems.push(`${label}: A1 ui.tab ao abrir com save: ${JSON.stringify(t0)}`)
+        await pg.locator('.app-topo [data-acao="perfil"]').click()
+        await pg.waitForSelector('#t-perfil')
+        await pg.locator('#tela [data-acao="perfil-voltar"]').first().click()
+        await sleep(300)
+        const d1 = await pg.evaluate(() => ({ rancho: !!document.querySelector('#t-rancho'), inicial: !!document.querySelector('#t-inicial'), tela: window.__galope.ui.screen }))
+        if (!d1.rancho) problems.push(`${label}: A1 Perfil → Voltar não caiu no Rancho: ${JSON.stringify(d1)}`)
+        await vaiEstabulo(pg)
+        const uid = await pg.evaluate(() => window.__galope.state.activeId)
+        await fichaDe(pg, uid)
+        await pg.locator('#tela [data-acao="montaria-voltar"]').first().click()
+        await sleep(300)
+        const d2 = await pg.evaluate(() => ({ estabulo: !!document.querySelector('#t-estabulo'), tela: window.__galope.ui.screen }))
+        const a2 = await abaMarcada(pg)
+        if (!d2.estabulo || a2[0] !== 'estabulo') problems.push(`${label}: A1 ficha → Voltar: ${JSON.stringify(d2)}, abas ${JSON.stringify(a2)}`)
+      } catch (e) { problems.push(`${label} A1: ` + e.message) }
+      await pg.context().close()
+    }
   }
 
   // ---------------- T11 (COR-1, COR-6): a dica do clima ruim aponta a troca possível; o vento é "só cenário" ----------------
