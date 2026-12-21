@@ -1355,6 +1355,26 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .poder small { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .tag-voce { flex: none; padding-top: 6px; }   /* selo: com o .badge-ativa; 2px a mais em cima para o acento do "Ê" */
 
+/* Entrada P1 (D7, D8): o resumo de 3 linhas da sala (clima, pista, pote) e as dobras (<details> nativo, fechadas na 1ª
+   vez). A linha do clima leva a faixa (verde bom, vermelha ruim) e a palavra: não depende só da cor */
+.sala-resumo { gap: 6px; }
+.sala-resumo-linha { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.3; color: var(--texto-2); }
+.sala-resumo-linha > .icone { flex: none; margin-top: 1px; }
+.sala-resumo-linha b { color: var(--texto); }
+.sala-resumo-txt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sala-resumo-linha > .ajuda { flex: none; }
+.sala-resumo-clima { padding-left: 10px; box-shadow: inset 4px 0 0 0 var(--texto-3); }
+.sala-resumo-clima[data-tom="bom"] { box-shadow: inset 4px 0 0 0 var(--ganho); }
+.sala-resumo-clima[data-tom="ruim"] { box-shadow: inset 4px 0 0 0 var(--perda); }
+.dobra > summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none;
+  font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto); text-decoration: underline; text-underline-offset: 3px;
+}
+.dobra > summary::-webkit-details-marker { display: none; }
+.dobra > summary::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--texto); }
+.dobra[open] > summary::before { border-width: 7px 5px 0 5px; border-color: var(--texto) transparent transparent transparent; }
+.dobra > summary:focus-visible { outline: 2px solid var(--linha-luz); outline-offset: 2px; }
+.dobra-corpo { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
 .pote { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-variant-numeric: tabular-nums; }
 .pote dt { color: var(--texto-2); }
 .pote dd { margin: 0; text-align: right; font-weight: 600; }
@@ -23670,7 +23690,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(GD.HELP[chave]) + '">' + (conteudo || '') + '</button>';
   }
   // onde o texto aberto entra: 'dt' depois da linha de status (a grade do <dl>), 'in' no fim do bloco, 'after' logo depois dele
-  var AJUDA_ONDE = [['li', 'in'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
+  var AJUDA_ONDE = [['li', 'in'], ['.sala-resumo-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
     ['dt', 'dt'], ['.linha-meta', 'after'], ['.chips', 'after'], ['.build-topo', 'after']];
   // ---- Botão indisponível com motivo (3b §7): aria-disabled em vez de disabled, para o toque e o teclado mostrarem
   // o porquê. O atributo só avisa: cada ação confere a condição de novo e nunca executa com o botão forçado.
@@ -24084,7 +24104,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // Estado de UI (não persistido)
   // ===========================================================================
   var state = null;
-  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada', confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+  var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
+    salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
@@ -30879,19 +30900,27 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function conditionChips(cond) {
     var sh = sharePct(cond);
+    // Entrada P1 (D7): Distância, Piso e Clima inicial saíram (o resumo da sala já diz; os ⓘ foram para as linhas dele)
     return '<div class="chips">' +
-      '<span class="chip"><span class="rotulo">Distância</span><b>' + esc(cond.distance + ' m') + '</b></span>' +
-      '<span class="chip"><span class="rotulo">Piso</span>' + pisoIcone(cond.surface) + '<b>' + esc(GD.SURFACES[cond.surface].name) + '</b>' + ajudaBtn('piso', 'o piso') + '</span>' +
-      '<span class="chip"><span class="rotulo">Clima inicial</span>' + climaIcone(cond.weather) + '<b>' + esc(GD.WEATHERS[cond.weather].name) + '</b>' + ajudaBtn('clima', 'o clima') + '</span>' +
       '<span class="chip"><span class="rotulo">Traçado</span><b>' + esc(sh.reta + '% reta · ' + sh.curva + '% curva · ' + sh.subida + '% subida') + '</b></span></div>';
   }
 
+  // os traços da pista que pedem um status (a lista crua das dicas de pista; o resumo da sala usa os dois primeiros)
+  function pistaTracos(L) {
+    var sh = sharePct(L.cond), t = [];
+    if (sh.curva >= 40) t.push({ id: 'curva', traco: 'muitas curvas', status: 'Manobra' });
+    if (sh.subida >= 30) t.push({ id: 'subida', traco: 'muitas subidas', status: 'Força' });
+    if (L.cond.distance >= 1800) t.push({ id: 'longa', traco: 'pista longa', status: 'Estamina' });   // longa a partir de 1.800 m, como no balance.js (distGroup)
+    return t;
+  }
+  var TRACO_DICA = {
+    curva: 'Muitas curvas: Manobra segura a velocidade na curva e na saída dela.',
+    longa: 'Pista longa: Estamina segura o ritmo até o fim.'
+  };
   function strategyTips(L) {
-    var tips = [];
-    var sh = sharePct(L.cond);
-    if (sh.curva >= 40) tips.push('Muitas curvas: Manobra segura a velocidade na curva e na saída dela.');
-    if (sh.subida >= 30) tips.push('Muitas subidas: Força ajuda a não perder ritmo' + (GEAR_PVP ? ' (a Armadura dá Força).' : '.'));
-    if (L.cond.distance >= 1800) tips.push('Pista longa: Estamina segura o ritmo até o fim.');   // longa a partir de 1.800 m, como no balance.js (distGroup)
+    var tips = pistaTracos(L).map(function (t) {
+      return t.id === 'subida' ? 'Muitas subidas: Força ajuda a não perder ritmo' + (GEAR_PVP ? ' (a Armadura dá Força).' : '.') : TRACO_DICA[t.id];
+    });
     // clima contra o elemento: a penalidade vale sempre (o conjunto de 5 peças não a anula mais, porque o
     // equipamento não entra na corrida), e só o Dado da Sorte pode virar o clima
     var h = playerHorse();
@@ -30920,8 +30949,48 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var dois = Math.round(clamp((sorte - T.sorteDiceLo) / (T.sorteDiceFull - T.sorteDiceLo), 0, 1) * 100);
     var items = '<li' + (pct > 0 ? ' class="bom"' : pct < 0 ? ' class="ruim"' : '') + '>' + esc('Clima inicial ' + w.name + ': ' + eff) + '</li>' +
       '<li class="dica">' + esc('Dado da Sorte a 1/3 e 2/3 da pista: quem tira o maior dado puxa o clima para o seu elemento. Sua Sorte (' + sorte + '): ' + dois + '% de rolar dois dados.') + ajudaBtn('dado', 'o Dado da Sorte') + '</li>';
-    var tips = strategyTips(L).map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('');
-    return '<div class="tela-cabeca"><span class="rotulo">Clima e sorte</span>' + ajudaBtn('clima', 'o clima') + '<ul class="dicas">' + items + tips + '</ul></div>';
+    var lista = strategyTips(L), tips = lista.map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('');
+    // Entrada P1 (D7): as dicas ficam numa dobra, fechada na 1ª vez (o clima e o traçado já estão no resumo da sala)
+    return dobraHtml('dicas', 'Ver as ' + (2 + lista.length) + ' dicas da pista', '<ul class="dicas">' + items + tips + '</ul>');
+  }
+  // uma dobra da sala (<details> nativo): aberta se o jogador a abriu desde que o jogo abriu (ui.salaDobras, só memória)
+  function dobraHtml(id, titulo, corpo) {
+    return '<details class="dobra" data-dobra="' + id + '"' + (ui.salaDobras[id] ? ' open' : '') + '><summary>' + esc(titulo) + '</summary>' +
+      '<div class="dobra-corpo">' + corpo + '</div></details>';
+  }
+  // o resumo de 3 linhas da sala (Entrada P1, D7 e D8): o clima para o seu cavalo, o que a pista pede e o pote. Só lê a
+  // sala montada (condições, corredores, entrada): nada da simulação, que só roda ao largar
+  function salaResumoHtml(L) {
+    var h = playerHorse(), el = elementOf(h.element), cond = L.cond, w = GD.WEATHERS[cond.weather];
+    var m = RS.weatherMult(h.element, cond.weather, false), tom = m > 1 ? 'bom' : m < 1 ? 'ruim' : 'neutro';
+    var l1 = '<p class="sala-resumo-linha sala-resumo-clima" data-tom="' + tom + '">' + climaIcone(cond.weather) +
+      '<span class="sala-resumo-txt">' + esc(w.name + ': ') + (tom === 'neutro' ? 'não muda nada' : '<b>' + tom + '</b>') +
+      esc(' para ' + h.name + ' (' + el.name + '). Pode mudar na corrida.') + '</span>' + ajudaBtn('clima', 'o clima') + '</p>';
+    var tr = pistaTracos(L).slice(0, 2);
+    var l2 = '<p class="sala-resumo-linha sala-resumo-pista">' + pisoIcone(cond.surface) + '<span class="sala-resumo-txt">' +
+      '<span class="sr sala-resumo-sr">' + esc('Piso ' + GD.SURFACES[cond.surface].name + '. ') + '</span>' + esc(cond.distance + ' m') +
+      (tr.length ? esc(', ' + tr.map(function (t) { return t.traco; }).join(' e ') + ': pede ') +
+        tr.map(function (t) { return '<b>' + esc(t.status) + '</b>'; }).join(' e ') : '') + '.</span>' + ajudaBtn('piso', 'o piso') + '</p>';
+    var l3, conta = '';
+    if (L.training) {
+      var ouro = TRAINING_GOLD.slice(0, L.n);
+      l3 = esc('Treino: sem entrada. Rende XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.');
+    } else {
+      var pay = RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
+      l3 = 'Entrada <b>' + fmt(L.fee) + '</b>. Prêmio: ' + pay.prizes.map(function (p) { return p.place + 'º <b>' + fmt(p.amount) + '</b>'; }).join(' · ') +
+        '. Do ' + (pay.prizes.length + 1) + 'º em diante, nada.';
+      conta = dobraHtml('pote', 'Ver a conta do pote',
+        '<dl class="pote"><dt>Entrada ' + fmt(L.fee) + ' × ' + L.n + ' corredores</dt><dd>' + ouroHtml(pay.pot) + '</dd>' +
+        '<dt>Taxa da casa (' + Math.round(E.houseFee * 100) + '%)</dt><dd>−' + fmt(pay.fee) + '</dd>' +
+        '<div class="total" style="display:contents"><dt>Prêmios</dt><dd>' + ouroHtml(pay.pot - pay.fee) + '</dd></div></dl>' +
+        '<div class="premios premios--' + pay.prizes.length + '">' + pay.prizes.map(function (p) {
+          return '<div class="premio premio--' + p.place + '"><span class="lugar">' + podioIcone(p.place) + p.place + 'º</span>' + ouroHtml(p.amount) + '</div>';
+        }).join('') + '</div>' +
+        '<p class="nota">' + (pay.prizes.length < 3 ? 'Com ' + L.n + ' corredores só 1º e 2º são pagos. ' : '') +
+        'Ao largar, ' + fmt(L.fee) + ' de Ouro saem do seu saldo (fica ' + fmt(state.gold - L.fee) + ').</p>');
+    }
+    return '<section class="caixa sala-resumo" aria-label="Resumo da sala">' + l1 + l2 +
+      '<p class="sala-resumo-linha sala-resumo-pote">' + iconeHtml('moeda-ouro', COIN) + '<span class="sala-resumo-txt">' + l3 + '</span></p>' + conta + '</section>';
   }
 
   function racerRow(r, i) {
@@ -30941,25 +31010,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     refreshPlayerEntry(L);
     var eu = L.racers[L.playerIdx];
     var D = L.cond.distance;
-    var pay = L.training ? null : RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
-    var pote;
-    if (L.training) {
-      pote = '<section class="caixa" aria-labelledby="t-pote"><h2 class="titulo" id="t-pote">Treino gratuito</h2>' +
-        '<p class="nota">Sem aposta e sem pote. Você ganha metade do XP normal e um pouco de Ouro pela colocação.</p>' +
-        '<div class="premios">' + [0, 1, 2].map(function (p) {
-          return '<div class="premio premio--' + (p + 1) + '"><span class="lugar">' + podioIcone(p + 1) + (p + 1) + 'º</span>' + ouroHtml(TRAINING_GOLD[p]) + '</div>';
-        }).join('') + '</div></section>';
-    } else {
-      pote = '<section class="caixa" aria-labelledby="t-pote"><h2 class="titulo" id="t-pote">Pote</h2>' +
-        '<dl class="pote"><dt>Entrada ' + fmt(L.fee) + ' × ' + L.n + ' corredores</dt><dd>' + ouroHtml(pay.pot) + '</dd>' +
-        '<dt>Taxa da casa (' + Math.round(E.houseFee * 100) + '%)</dt><dd>−' + fmt(pay.fee) + '</dd>' +
-        '<div class="total" style="display:contents"><dt>Prêmios</dt><dd>' + ouroHtml(pay.pot - pay.fee) + '</dd></div></dl>' +
-        '<div class="premios premios--' + pay.prizes.length + '">' + pay.prizes.map(function (p) {
-          return '<div class="premio premio--' + p.place + '"><span class="lugar">' + podioIcone(p.place) + p.place + 'º</span>' + ouroHtml(p.amount) + '</div>';
-        }).join('') + '</div>' +
-        '<p class="nota">' + (pay.prizes.length < 3 ? 'Com ' + L.n + ' corredores só 1º e 2º são pagos. ' : '') +
-        'Ao largar, ' + fmt(L.fee) + ' de Ouro saem do seu saldo (fica ' + fmt(state.gold - L.fee) + ').</p></section>';
-    }
     var label = L.training ? 'Largar treino!' : 'Largar! (−' + fmt(L.fee) + ' Ouro)';
 
     return '<section class="tela" aria-labelledby="t-largada">' +
@@ -30968,7 +31018,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       '<header class="tela-cabeca placa"><span class="rotulo">Sala de largada · Páreo nº ' + L.counter + '</span>' +
         '<h1 class="titulo titulo--tela" id="t-largada" tabindex="-1" data-foco>' + esc(L.trackName) + '</h1>' +
-        '</header>' + noticeHtml() +
+        '</header>' + noticeHtml() + salaResumoHtml(L) +
       '<section class="caixa" aria-label="Condições da pista">' + conditionChips(L.cond) +
         '<canvas class="perfil" data-perfil="1" role="img" aria-label="' + esc('Mapa da pista visto de cima, ' + D + ' metros em ' + L.cond.blocks.length + ' trechos: ' +
           L.cond.blocks.map(function (bl) { return GD.BLOCK_TYPES[bl.type].name.toLowerCase(); }).join(', ')) + '"></canvas>' +
@@ -30984,7 +31034,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '</div>' : '') + '</section>' +
       '<section class="caixa" aria-labelledby="t-corredores"><h2 class="titulo" id="t-corredores">Corredores<span class="nota">' + L.n + ' na raia</span></h2>' +
         '<ol class="programa">' + L.racers.map(racerRow).join('') + '</ol></section>' +
-      pote +
       '<div class="barra-acao">' + prepRelogioHtml(L) + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
       '</section>';
   }
@@ -33183,6 +33232,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // equipado, melhorado, vendido nem comprado; peças e Pedras ficam no save como estão)
   var ACOES_EQUIP = { 'loja-tab': 1, comprar: 1, 'comprar-pedra': 1, 'equipar-tela': 1, 'equip-slot': 1, equipar: 1, tirar: 1,
     melhorar: 1, 'melhorar-nao': 1, 'melhorar-sim': 1, vender: 1, 'vender-desfazer': 1 };
+  // Entrada P1 (D7): a dobra da sala aberta ou fechada fica lembrada enquanto o jogo está aberto (o toggle não sobe, por isso
+  // a captura)
+  telaEl.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.matches && d.matches('details.dobra[data-dobra]')) ui.salaDobras[d.getAttribute('data-dobra')] = d.open;
+  }, true);
   telaEl.addEventListener('click', function (e) {
     if (saveBloqueado) {   // tela de bloqueio: só o Recarregar faz alguma coisa
       var rb = e.target.closest ? e.target.closest('[data-acao="recarregar"]') : null;
