@@ -1246,7 +1246,9 @@ try {
         await pg.locator('[data-acao="treino"]').click(); await esperaSala(pg)
         const tr = await pg.evaluate(() => { const L = window.__galope.ui.lobby, ouro = window.GameData.ECONOMY.trainingGold.slice(0, L.n); return { a: Math.min(...ouro), b: Math.max(...ouro) } })
         const l11 = (await linhasDoResumo(pg))[2] || ''
-        if (l11 !== `Treino: sem entrada. Rende XP e de ${tr.a} a ${tr.b} de Ouro.`) problems.push(`${label}: 3ª linha do treino "${l11}"`)
+        await capEntrada(pg, 't13-sala-treino-360')
+        // V4 (22/12/2026): o XP do treino é a metade (conta.js)
+        if (l11 !== `Treino: sem entrada. Rende metade do XP e de ${tr.a} a ${tr.b} de Ouro.`) problems.push(`${label}: 3ª linha do treino "${l11}"`)
         if (await pg.locator('#tela details.dobra[data-dobra="pote"]').count()) problems.push(`${label}: o treino tem a conta do pote`)
         await pg.evaluate(() => { window.__galope.state.gold = 500 })
         // 13. sem os chips Distância, Piso e Clima inicial; o ⓘ do clima mora na 1ª linha e abre a ajuda de hoje
@@ -3268,6 +3270,34 @@ try {
       } catch (e) { problems.push(`${label} A4/A5: ` + e.message) }
       await pg.context().close()
     }
+    // A15 (revisão de 22/12/2026): o prazo da sala vence enquanto se assiste a uma corrida (a do treino, com outro cavalo): a
+    // sala espera a tela de corrida acabar e larga depois, em segundo plano, com o chip "largou"
+    {
+      const pg = await afkAbrePerfil(label + '-prazo')
+      try {
+        await afkVaiTrilha(pg, 'grama')
+        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+        await pg.evaluate(() => { window.__galope.state.activeId = 'm2' })
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).first().click(); await pg.waitForSelector('#t-correr')
+        await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
+        await pg.waitForFunction(() => !!window.__galope.ui.afk.vivo[0], null, { timeout: 5000 }).catch(() => {})
+        await pg.locator('[data-acao="afk-assistir"][data-id="0"]').click(); await pg.waitForSelector('#t-corrida')
+        await pg.evaluate(() => { const g = window.__galope; g.state.pending.prazo = Date.now() - 1; g.relogio(true) })
+        await sleep(2500)
+        const durante = await pg.evaluate(() => ({ tela: window.__galope.ui.screen, sala: !!window.__galope.state.pending, pronto: !!window.__galope.ui.pareoPronto }))
+        if (durante.tela !== 'corrida' || !durante.sala || durante.pronto) problems.push(`${label}: A15 com o prazo vencido durante a corrida assistida ${JSON.stringify(durante)} (esperado: segue na corrida, sala aberta)`)
+        await pg.locator('#btn-pular').click(); await pg.waitForSelector('#t-afk')
+        await pg.waitForFunction(() => !window.__galope.state.pending && window.__galope.ui.pareoPronto === true, null, { timeout: 10000 })
+          .catch(() => problems.push(`${label}: A15 a sala não largou depois de sair da corrida assistida`))
+        await sleep(300)
+        const chip = await pg.evaluate(() => { const c = document.querySelector('.app-topo .chip-sala'); return c ? c.getAttribute('data-sala') : null })
+        if (chip !== 'largou') problems.push(`${label}: A15 depois da largada em segundo plano o chip é ${chip}`)
+        await pg.evaluate(() => window.__galope.relogio(false))
+      } catch (e) { problems.push(`${label} A15 prazo: ` + e.message) }
+      await pg.context().close()
+    }
   }
   // ---------------- equipamento só de PVE: equipar muda a chance do treino AFK e nunca o Poder; loja, Pedra e melhoria ----------------
   const pveEst = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
@@ -3458,7 +3488,7 @@ try {
     // M12: nenhum texto abaixo do AA na jornada (fora controles desligados). O número das sedas vermelha (#e83b3b) e rosa
     // (#f04f78) fica de fora e vai à parada como dúvida: a 16 px (ficha) e 13,3 px (mini) não é texto grande e nem o branco
     // (4,10 / 3,45) nem a tinta (3,69 / 4,40) chegam a 4,5 sobre elas; só mudando a cor da seda (decisão de arte). O plano
-    // contava com 24 px (3:1). Qualquer outro par abaixo do AA falha
+    // contava com 24 px (3:1). Qualquer outro par abaixo do AA falha. V1: exceção aprovada em 22/12/2026 (as sedas não mudam)
     const SEDA_DUVIDA = /sobre #(e83b3b|f04f78)$/
     const sedas = {}, ruins = []
     for (const [nome, v] of Object.entries(contraste)) {
@@ -10228,6 +10258,23 @@ try {
             const v = await pn.evaluate(() => { const c = document.querySelector('#tela .acoes [data-acao="denovo"]'), d = document.querySelector('#tela [data-acao="resultado-pontos"]'); return { premio: window.__galope.ui.result.prize > 0, skill: window.__galope.ui.result.learned.length > 0, bottom: c ? Math.round(c.getBoundingClientRect().bottom) : null, vh: innerHeight, d: d ? d.textContent.trim() : null, como: [...document.querySelectorAll('#tela .como-foi p')].map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight))) } })
             viu[caso] = v
             await capEntrada(pn, `resultado-nivel-novato-${caso}-premio-360`)
+            // A15: o "Como foi" conferido contra o texto escrito à mão (não contra uma cópia da fórmula) e o empate forçado
+            const como = () => pn.evaluate(() => [...document.querySelectorAll('#tela .como-foi p')].map((p) => { const c = p.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }))
+            if (caso === 'sem') {
+              const t0 = await como()
+              if (JSON.stringify(t0) !== JSON.stringify(['Clima: Chuva (ruim) → Sol (bom) → Chuva (ruim).', 'Ficou 0,3 s atrás de Lambari (2º), o último lugar com prêmio.']))
+                problems.push(`${label} A15: "Como foi" da corrida fixa seed 1 / páreo 2 ${JSON.stringify(t0)}`)
+            }
+            const emp = await pn.evaluate(() => {
+              const G = window.__galope, L = G.ui.lobby, R = G.ui.result, o = L.sim.finishOrder, t = L.sim.finishTimes, k = o.indexOf(L.playerIdx)
+              const pago = R.payouts ? R.payouts.prizes.length : L.n, alvo = k === 0 ? 1 : k < pago ? 0 : pago - 1
+              t[o[k]] = t[o[alvo]]; G.go('resultado')
+              return { k, alvo, nome: L.racers[o[alvo]].horse.name }
+            })
+            await sleep(200)
+            const t1 = (await como())[1], pos = emp.alvo + 1
+            const querTxt = emp.k === 0 || emp.alvo === 0 ? `Chegou junto com ${emp.nome} (${pos}º).` : `Ficou junto com ${emp.nome} (${pos}º), o último lugar com prêmio.`
+            if (t1 !== querTxt) problems.push(`${label} A15: empate forçado (${caso} prêmio) "${t1}" (esperado "${querTxt}")`)
             if (v.premio !== (caso === 'com') || v.skill) problems.push(`${label} M11: a corrida fixa seed ${sb} / páreo ${k} mudou de caso ${JSON.stringify(v)}`)
             if (!v.d || !(v.bottom <= 764)) problems.push(`${label} M11 (${caso} prêmio, seed ${sb} / páreo ${k}): "Correr de novo" a ${v.bottom} px (alvo ≤ 764); Distribuir ${v.d}`)
           }
@@ -14263,7 +14310,8 @@ try {
     // fundo sólido mais próximo (>= 3:1 no texto grande), fora os controles desligados
     {
       // as sedas vermelha (seda-0) e rosa (seda-6) ficam de fora: nenhuma cor da paleta chega a 4,5:1 sobre elas (branco
-      // 4,1 na vermelha, tinta 4,4 na rosa) sem mudar o fundo, e a Tarefa 5 só muda a cor do texto (dúvida da parada)
+      // 4,1 na vermelha, tinta 4,4 na rosa) sem mudar o fundo, e a Tarefa 5 só muda a cor do texto. V1: exceção aprovada em
+      // 22/12/2026 (as sedas não mudam)
       const SEL = '.app-aba--ativa, [aria-pressed="true"], .voce, [aria-current], .liga, .el, .nota, .raia:not(.seda-0):not(.seda-6)'
       for (const [perfil, vp] of [['360', { width: 360, height: 780 }], ['1280', { width: 1280, height: 800 }]]) {
         const pg = await newPage(browser, vp, 'acabamento-contraste-' + perfil)

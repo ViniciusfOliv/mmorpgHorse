@@ -30036,7 +30036,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var l3, conta = '';
     if (L.training) {
       var ouro = TRAINING_GOLD.slice(0, L.n);
-      l3 = esc('Treino: sem entrada. Rende XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.');
+      // V4 (22/12/2026): o treino rende a metade do XP (conta.js: Math.round(xpBase / 2)) e o Ouro de E.trainingGold
+      l3 = esc('Treino: sem entrada. Rende metade do XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.');
     } else {
       var pay = RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
       l3 = 'Entrada <b>' + fmt(L.fee) + '</b>. Prêmio: ' + pay.prizes.map(function (p) { return p.place + 'º <b>' + fmt(p.amount) + '</b>'; }).join(' · ') +
