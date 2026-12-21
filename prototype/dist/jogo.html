@@ -1585,6 +1585,14 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .levelup--pontos > .levelup-btn { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-height: 44px; }
 /* "Como foi a corrida": duas linhas logo abaixo do balanço */
 .como-foi { display: flex; flex-direction: column; gap: 0; }
+/* A12 (revisão de 22/12/2026): no celular, o pior caso (subida de nível, "Como foi" em 4 linhas ou balanço em 3) deixava
+   "Correr de novo" a 795 px de 780; vãos e recheios menores tiram ~36 px, sem mexer em texto nem no desenho do pódio */
+@media (max-width: 600px) {
+  .tela--resultado { gap: 10px; }
+  .tela--resultado .podio-palco { padding-bottom: 6px; }
+  .tela--resultado .resultado-caixa { padding-top: 10px; padding-bottom: 10px; }
+  .tela--resultado .levelup--pontos { padding-top: 4px; padding-bottom: 4px; }
+}
 .como-foi p { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
 .como-foi p b { color: var(--texto); }
 .ganhos { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--fonte-9); font-size: var(--t-s); }
@@ -32133,7 +32141,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '<p class="nota">' + iconeHtml('ui-dado', '🎲', 16) + ' Dado da Sorte: a 1/3 e 2/3 da pista o maior dado puxa o clima para o elemento de quem tirou.</p>' +
         '</section>';
 
-    return '<section class="tela" aria-labelledby="t-resultado">' +
+    return '<section class="tela tela--resultado" aria-labelledby="t-resultado">' +
       '<header class="topo topo--fixo"><span class="logo-mini">' + esc(L.trackName) + '</span><span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       palcoHtml(L, names) +
       '<section class="caixa resultado-caixa"><h1 class="manchete" id="t-resultado" tabindex="-1" data-foco>' + head + '</h1>' +

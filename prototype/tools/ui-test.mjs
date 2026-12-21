@@ -10091,28 +10091,29 @@ try {
           await pg.evaluate(() => window.__galope.go('resultado')); await pg.waitForSelector('#t-resultado')
         }
       }
-      // 7 (M11). no jogo do novato (preview.html, save novo, 360 × 780), com subida de nível: "Correr de novo" à vista, com e
-      //    sem prêmio (as corridas até ver os dois casos, no máximo 6)
+      // 7 (M11, A12 da revisão de 22/12/2026). no jogo do novato (preview.html, 360 × 780), com subida de nível: "Correr de
+      //    novo" termina até 764 px (20 px de folga). As corridas são as dos piores casos, fixas (seedBase e nº do páreo):
+      //    antes o save novo sorteava a seed e o teste oscilava. Seed 1 / páreo 2: sem prêmio, "Como foi" em 4 linhas (795 px
+      //    antes do ajuste); seed 7 / páreo 5: com prêmio, balanço em 3 linhas (783 px antes)
       {
         const pn = await newPage(browser, { width: 360, height: 780 }, label + '-novato')
         try {
           await escolheInicial(pn, 'Brasa'); await vaiEstabulo(pn)
           const viu = {}
-          for (let k = 0; k < 6 && !(viu.com && viu.sem); k++) {
+          for (const [sb, k, caso] of [[1, 2, 'sem'], [7, 5, 'com']]) {
             if (await pn.locator('#t-resultado').count()) { await pn.locator('[data-acao="voltar"]').click(); await pn.waitForSelector('#t-correr') }
-            await pn.evaluate(() => { const s = window.__galope.state, m = s.mounts.find((x) => x.uid === s.activeId); m.level = 1; m.skills = []; m.xp = window.GameData.ECONOMY.xpToLevel(m.level) - 1; s.gold = 500 })
+            await pn.evaluate(([b, kk]) => { const g = window.__galope, s = g.state, m = s.mounts.find((x) => x.uid === s.activeId); s.seedBase = b; s.raceCounter = kk; s.pending = null; m.level = 1; m.skills = []; m.xp = window.GameData.ECONOMY.xpToLevel(m.level) - 1; s.gold = 500; g.go('estabulo') }, [sb, k])
+            await pn.waitForSelector('#t-estabulo')
             await abrirSala(pn)
             await pn.getByRole('button', { name: /^Largar/ }).click(); await pn.waitForSelector('#pista')
             await pn.getByRole('button', { name: /Pular|Ver resultado/ }).click(); await pn.waitForSelector('#t-resultado'); await sleep(300)
-            const v = await pn.evaluate(() => { const c = document.querySelector('#tela .acoes [data-acao="denovo"]'), d = document.querySelector('#tela [data-acao="resultado-pontos"]'); return { premio: window.__galope.ui.result.prize > 0, skill: window.__galope.ui.result.learned.length > 0, bottom: c ? Math.round(c.getBoundingClientRect().bottom) : null, d: !!d, vh: innerHeight } })
-            const caso = v.premio ? 'com' : 'sem'
-            if (viu[caso] || v.skill) continue   // a caixa "Nova skill" é outra (e já empurrava na main): M11 é a subida de nível só
-            viu[caso] = v.bottom
+            const v = await pn.evaluate(() => { const c = document.querySelector('#tela .acoes [data-acao="denovo"]'), d = document.querySelector('#tela [data-acao="resultado-pontos"]'); return { premio: window.__galope.ui.result.prize > 0, skill: window.__galope.ui.result.learned.length > 0, bottom: c ? Math.round(c.getBoundingClientRect().bottom) : null, vh: innerHeight, d: d ? d.textContent.trim() : null, como: [...document.querySelectorAll('#tela .como-foi p')].map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight))) } })
+            viu[caso] = v
             await capEntrada(pn, `resultado-nivel-novato-${caso}-premio-360`)
-            if (!v.d || !(v.bottom <= v.vh)) problems.push(`${label} M11 (${caso} prêmio): "Correr de novo" a ${v.bottom} px (1ª tela ${v.vh}); Distribuir ${v.d}`)
+            if (v.premio !== (caso === 'com') || v.skill) problems.push(`${label} M11: a corrida fixa seed ${sb} / páreo ${k} mudou de caso ${JSON.stringify(v)}`)
+            if (!v.d || !(v.bottom <= 764)) problems.push(`${label} M11 (${caso} prêmio, seed ${sb} / páreo ${k}): "Correr de novo" a ${v.bottom} px (alvo ≤ 764); Distribuir ${v.d}`)
           }
           notes[label + '-m11'] = viu
-          if (!viu.sem) problems.push(`${label} M11: em 6 corridas não saiu um resultado sem prêmio ${JSON.stringify(viu)}`)
         } catch (e) { problems.push(`${label}-novato: ` + e.message) }
         await pn.context().close()
       }

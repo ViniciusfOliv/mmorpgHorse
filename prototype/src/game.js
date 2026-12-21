@@ -10050,7 +10050,7 @@
           '<p class="nota">' + iconeHtml('ui-dado', '🎲', 16) + ' Dado da Sorte: a 1/3 e 2/3 da pista o maior dado puxa o clima para o elemento de quem tirou.</p>' +
         '</section>';
 
-    return '<section class="tela" aria-labelledby="t-resultado">' +
+    return '<section class="tela tela--resultado" aria-labelledby="t-resultado">' +
       '<header class="topo topo--fixo"><span class="logo-mini">' + esc(L.trackName) + '</span><span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
       palcoHtml(L, names) +
       '<section class="caixa resultado-caixa"><h1 class="manchete" id="t-resultado" tabindex="-1" data-foco>' + head + '</h1>' +
