@@ -16781,7 +16781,7 @@ try {
         const est = await pg.evaluate(() => ({ correio: document.querySelectorAll('#tela .estb-correio, #tela [data-acao="diaria-abrir"]').length, cartao: document.querySelectorAll('#tela .diaria, #tela #rancho-diaria').length }))
         if (est.correio || est.cartao) problems.push(`${t}: o Estábulo ainda tem a Diária ${JSON.stringify(est)}`)
         await checkOverflow(pg, t)
-        await pg.screenshot({ path: join(SHOTS, `${label}-${vp.width}.png`) })
+        if (process.env.SHOTS_DIR) await pg.screenshot({ path: join(SHOTS, `${label}-${vp.width}.png`) })   // só na pasta temporária
       } catch (e) {
         problems.push(`${t}: ${e.message}`)
       } finally {
@@ -16853,7 +16853,9 @@ try {
           for (const s of CONTRASTE_RANCHO) if (s !== '.rancho-selo' && !c.some((x) => x.sel === s)) problems.push(`${t}: nenhum ${s} na tela`)
           for (const x of c) if (!x.fgA || !(x.razao >= 4.5)) problems.push(`${t}: contraste ${x.razao.toFixed(2)}:1 em ${x.sel} "${x.txt}" (${x.cor} sobre ${x.fundo}; mínimo 4,5)`)
           await checkOverflow(pg, t)
-          if (nomeSave === 'nome' && nomeVp === '360x780@3') await foto(pg, 'rancho-metas-nome-360.png')
+          // as capturas oficiais do Rancho (Tarefa 14): a 1ª tela e o balão dos pontos com o nome de 16 letras
+          if (nomeVp === '360x780@3' && nomeSave === '3a') await pg.screenshot({ path: join(SHOTS, 'final-00-rancho.png') })
+          if (nomeVp === '360x780@3' && nomeSave === 'nome') await pg.screenshot({ path: join(SHOTS, 'final-00b-rancho-proximo.png') })
         } catch (e) {
           problems.push(`${t}: ${e.message}`)
         } finally {
@@ -16890,6 +16892,7 @@ try {
         for (const x of c) if (!x.fgA || !(x.razao >= 4.5)) problems.push(`${t}: contraste ${x.razao.toFixed(2)}:1 em ${x.sel} "${x.txt}"`)
         await checkOverflow(pg, t)
         if (vp.width === 1920) await foto(pg, 'rancho-metas-1920.png')
+        if (vp.width === 1280) await pg.screenshot({ path: join(SHOTS, 'final-desktop-rancho.png') })
       } catch (e) {
         problems.push(`${t}: ${e.message}`)
       } finally {
