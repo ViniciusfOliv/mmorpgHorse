@@ -14,8 +14,11 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
   e V9 (tutorial).
 - Organização do Claude Code: os blocos A (travas), B (CLAUDE.md enxuto), C (memória única) e D (skills
   `/revisao-visual`, `/publicar-jogo`, `/fechar-ticket` e o `REVIEW.md`) estão na `main` e no GitHub.
-- CI da `main` verde em `5c8f01b7` (2026-12-20, run #41), depois de #39 e #40 vermelhos pelo `fluidez`, que agora
-  mede em tempo de CPU. Se o CI falhar, o motivo sai como anotação pública (`scripts/anota-falha.sh`), sem login.
+- CI da `main` vermelho em `1685d93f` (merge do Rancho A4, run #42) pelo `afk-abrir` e pela troca `rancho` do
+  `fluidez`. Conserto no ramo `fix/ci-rancho` (2026-12-21, sem push): o teste do treino espera a largada ao vivo, e o
+  `fluidez` e o `largada-engasgo` medem a CPU sem o freio do Chromium, que no Linux conta como CPU (decisoes.md,
+  2026-12-21). Se o CI falhar, o motivo sai como anotação pública (`scripts/anota-falha.sh`), sem login; no `fluidez`,
+  com a tabela de todas as trocas.
 - Ainda medem em tempo de relógio e falham com a máquina carregada: os blocos `ambiente` e `expedicao-mapa`
   (check.sh local de 2026-12-20). Próximo conserto de testes: passar os dois para tempo de CPU.
 
@@ -28,7 +31,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - `.claude/launch.json` e `prototype/tools/servir-dist.mjs` (servidor de teste da prévia) commitados em `0b7ac7de`.
 
 ## Próximos passos, em ordem
-1. Rancho, etapa 2 (A4): plano aprovado em 2026-12-20 (`docs/superpowers/plans/2026-12-20-rancho-a4.md`, ramo
+1. Rancho, etapa 2 (A4), na `main` desde `1685d93f`: plano aprovado em 2026-12-20 (`docs/superpowers/plans/2026-12-20-rancho-a4.md`, ramo
    `feat/rancho-a4`, sem push; prévia em `docs/superpowers/specs/anexos/2026-12-20-rancho-a4-previa/`). Tarefas 1 a 14
    feitas: a revisão do Fable (Tarefa 11) com as decisões V1 a V4 aceitas, os bloqueios B1 a B3 e os consertos C1 a C13,
    a trava do layout, o GDD e as capturas oficiais regravadas. Sistema em `docs/memoria/sistemas/rancho.md`. Falta o

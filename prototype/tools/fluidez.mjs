@@ -1,11 +1,13 @@
-// Fluidez das trocas de tela: quanto tempo cada troca leva do toque até a tela nova pintada, num celular simples.
+// Fluidez das trocas de tela: quanto tempo de CPU cada troca leva do toque até a tela nova pintada (e a parede, só informação).
 //   node tools/fluidez.mjs                 -> imprime a tabela (mediana de 5 rodadas)
 //   node tools/fluidez.mjs --teto 30       -> idem, e sai com código 1 se alguma troca (a carga não conta) passar de 30 ms de CPU
 //   node tools/fluidez.mjs --rodadas 9     -> mais rodadas (a mediana oscila menos)
 //   node tools/fluidez.mjs --arquivo X.html -> mede outro build (ex.: o de um commit antigo, para comparar)
 //   node tools/fluidez.mjs --json          -> a medição em JSON (para guardar o "antes")
 //   node tools/fluidez.mjs --sem-aquecer   -> não espera o aquecimento das telas (o toque logo que o jogo abre)
-// Cenário: Chromium do Playwright com a CPU 4× mais lenta (CDP Emulation.setCPUThrottlingRate), janela 360 × 780 com
+//   node tools/fluidez.mjs --freio 4       -> CPU 4× mais lenta (CDP Emulation.setCPUThrottlingRate), para ver a parede
+//                                             de um celular simples; a coluna de CPU só vale sem freio (ver abaixo)
+// Cenário: Chromium do Playwright sem freio de CPU (desde 2026-12-21; ver "cpu" abaixo), janela 360 × 780 com
 // deviceScaleFactor 3, dist/jogo-dev.html com o save DEV novo (cada rodada num contexto novo: localStorage vazio), e, por
 // cima dele, o "save de quem já joga": 8 montarias no estábulo (cópias da inicial), state.gold = 5000 e o Ginásio da Grama
 // na etapa 2 (o Estábulo é desenhado de novo com elas antes de medir, como na carga de quem já as tem). A medição começa
@@ -16,13 +18,21 @@
 //              pior intervalo entre dois quadros seguidos do toque até a animação acabar (o engasgo que o jogador vê; um
 //              quadro sem engasgo dá ~17 ms). "resposta" é do toque ao 2º quadro e "total" é a viagem inteira.
 // "cpu" é o número que o bloco "fluidez" do ui-test confere (2026-12-20): o TEMPO DE CPU da thread principal da página
-// (o `tdur` das tarefas no trace do Chromium), que não soma o freio de 4× nem a preempção do sistema. Numa 'troca', é a
+// (o `tdur` das tarefas no trace do Chromium), que não soma a preempção do sistema. Numa 'troca', é a
 // soma da CPU das tarefas da página do toque ao 2º quadro; numa 'viagem', a maior tarefa do toque ao fim da animação (o
 // engasgo, como o bloco largada-engasgo). "quadro" segue em tempo de parede, só como informação: varia com a carga da
 // máquina (no check.sh de 2026-12-20 o Estábulo deu 142 ms contra um teto de 130 sem o jogo ter piorado).
+// Por que sem freio (2026-12-21, ramo fix/ci-rancho): o freio de CPU do Chromium não para a thread do mesmo jeito em
+// todo sistema. No Windows ela fica parada sem gastar CPU (aqui, com freio de 4×, a troca do Rancho dá ~26 ms de CPU e
+// ~117 de parede). No Linux o freio manda um sinal e o tratador GIRA enquanto a thread devia estar parada
+// (content/renderer/devtools/devtools_cpu_throttler.cc: `while (Acquire_Load(&suspended_)) { }`), e esse giro conta
+// como CPU da própria thread: no CI #42 a mesma troca deu 119 ms de "CPU" e 108 de parede, ~4× a CPU de verdade. Sem
+// freio, a CPU é a mesma nos dois (aqui, rancho 34 sem freio e 38 com, na mesma hora) e os tetos, calibrados no
+// Windows com freio, continuam valendo.
 // "js" é só o tempo do tratador do toque (montar o HTML e o 1º desenho dos canvas); "imagens" é até as <img> da tela
 // decodificarem (só informação). A carga é do início da navegação até o 2º quadro depois de o título do Estábulo aparecer.
-// Também exporta medirFluidez(browser, url, rodadas), que o bloco "fluidez" do tools/ui-test.mjs usa.
+// Também exporta medirFluidez(browser, url, rodadas, semAquecer, init, freio), que o bloco "fluidez" do tools/ui-test.mjs
+// usa (sem freio; o resultado diz o freio usado).
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -150,7 +160,7 @@ export function cpuDoTrace(evs) {
 }
 
 // uma rodada: contexto novo, carga, e as trocas em sequência. Devolve { carga, trocas: { nome: { quadro, js, imagens, ... } } }
-async function rodada(browser, url, semAquecer, init) {
+async function rodada(browser, url, semAquecer, init, freio) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 })
   if (init) await ctx.addInitScript(init)
   try {
@@ -158,7 +168,7 @@ async function rodada(browser, url, semAquecer, init) {
     const erros = []
     pg.on('pageerror', (e) => erros.push(e.message))
     const cdp = await ctx.newCDPSession(pg)
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    if (freio !== 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: freio })
     // a carga, medida dentro da página: o título da 1ª tela aparece e mais dois quadros (o Rancho desde o Rancho A4; o
     // Estábulo num build de antes dele, como o da main na comparação com --arquivo)
     await pg.addInitScript(() => {
@@ -213,17 +223,19 @@ async function rodada(browser, url, semAquecer, init) {
 
 // mede `rodadas` vezes e devolve as medianas: { carga, trocas: { nome: { quadro, js, imagens, ... } }, rodadas: [...] }
 // semAquecer: não espera o aquecimento (o jogador que toca logo que o jogo abre); init: um script posto em cada página
-// antes da carga (só para provar o teste: UI_FLUIDEZ_INIT do bloco fluidez)
-export async function medirFluidez(browser, url, rodadas = 5, semAquecer = false, init) {
+// antes da carga (só para provar o teste: UI_FLUIDEZ_INIT do bloco fluidez); freio: quantas vezes mais lenta a CPU
+// (1, o padrão: sem freio; a CPU medida com freio só vale no Windows, ver o topo)
+export async function medirFluidez(browser, url, rodadas = 5, semAquecer = false, init, freio = 1) {
+  if (!(freio >= 1)) throw new Error('fluidez: o freio precisa ser 1 ou mais')
   const todas = []
-  for (let i = 0; i < rodadas; i++) todas.push(await rodada(browser, url, semAquecer, init))
+  for (let i = 0; i < rodadas; i++) todas.push(await rodada(browser, url, semAquecer, init, freio))
   const trocas = {}
   for (const [nome] of MEDIDAS) {
     trocas[nome] = {}
     for (const k of Object.keys(todas[0].trocas[nome])) trocas[nome][k] = mediana(todas.map((r) => r.trocas[nome][k]))
   }
   const aq = todas.map((r) => r.aquecido).filter((x) => x != null)
-  return { carga: mediana(todas.map((r) => r.carga)), aquecido: aq.length ? mediana(aq) : null, trocas, rodadas: todas }
+  return { carga: mediana(todas.map((r) => r.carga)), aquecido: aq.length ? mediana(aq) : null, trocas, rodadas: todas, freio }
 }
 
 export function tabelaFluidez(m) {
@@ -241,18 +253,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const rodadas = Math.max(1, Math.floor(Number(arg('--rodadas')) || 5))
   const arquivo = resolve(arg('--arquivo') || join(AQUI, '..', 'dist', 'jogo-dev.html'))
   if (teto !== null && !(teto > 0)) { console.error('--teto precisa de um número de ms'); process.exit(2) }
+  const freio = arg('--freio') !== undefined ? Number(arg('--freio')) : 1
+  if (!(freio >= 1)) { console.error('--freio precisa de um número, 1 ou mais'); process.exit(2) }
   const { chromium } = createRequire(import.meta.url)('playwright')
   const browser = await chromium.launch()
   let m
   try {
-    m = await medirFluidez(browser, pathToFileURL(arquivo).href, rodadas, process.argv.includes('--sem-aquecer'))
+    m = await medirFluidez(browser, pathToFileURL(arquivo).href, rodadas, process.argv.includes('--sem-aquecer'), undefined, freio)
   } finally {
     await browser.close()
   }
   if (process.argv.includes('--json')) {
-    console.log(JSON.stringify({ carga: m.carga, aquecido: m.aquecido, trocas: m.trocas }))
+    console.log(JSON.stringify({ freio: m.freio, carga: m.carga, aquecido: m.aquecido, trocas: m.trocas }))
   } else {
-    console.log(`Fluidez (${arquivo}; CPU 4× mais lenta, 360 × 780, dpr 3; mediana de ${rodadas} rodadas)\n`)
+    console.log(`Fluidez (${arquivo}; ${freio === 1 ? 'sem freio de CPU' : `CPU ${freio}× mais lenta (a CPU só vale no Windows)`}, 360 × 780, dpr 3; mediana de ${rodadas} rodadas)\n`)
     console.log(tabelaFluidez(m))
   }
   if (teto !== null) {
