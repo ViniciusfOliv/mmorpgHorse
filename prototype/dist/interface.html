@@ -1602,7 +1602,7 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
    "Correr de novo" a 795 px de 780; vãos e recheios menores tiram ~36 px, sem mexer em texto nem no desenho do pódio */
 @media (max-width: 600px) {
   .tela--resultado { gap: 10px; }
-  .tela--resultado .podio-palco { padding-bottom: 6px; }
+  .tela--resultado .podio-palco { margin-bottom: 0; }   /* não o padding: no modo Foto a legenda usa os 12 px de baixo */
   .tela--resultado .resultado-caixa { padding-top: 10px; padding-bottom: 10px; }
   .tela--resultado .levelup--pontos { padding-top: 4px; padding-bottom: 4px; }
 }
