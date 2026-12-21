@@ -10,6 +10,7 @@ Os números são linhas deste arquivo. As seções `##` logo abaixo vão de 2026
   D3 e D5 37, D4 ginásios 68, D6 ramos 18, D7 CI 1539, D8 Sorte 51, D9 salas 82.
 - D11, tamanho do `jogo.html` e `dist/` no git até o empacotamento do Play: 1551.
 - Fase 2 (V1 a V9): plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. V2 a V7: 1552 a 1560.
+- Entrada P1 (D1 a D15 de 2026-12-21 e V1 a V7 de 2026-12-22; outra série, não confundir com as acima): no fim do arquivo.
 - Grade 2 das corridas: 1561. Treino AFK fechado a 70 % exatos: 1589 (a regra original está em 31).
 - Estábulo E1: de 1590 em diante. Felicidade: de 1600 em diante.
 - Steam no escopo: 703. Engine fica web: 711. Redesenho dos cavalos e da economia em blocos: 1387.
@@ -1667,3 +1668,46 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - 2026-12-20 · **Rancho A4 (etapa 2), plano aprovado** com as 12 recomendações: Haras fora da barra (prédio e Cruzar, subtela com Voltar); balão do peão com "sala aberta" em 2º e a Diária antes do baú, sem a palavra "PRÓXIMO"; baú, pontos e revanche dão a vez depois de vistos; um "!" só, no alvo do balão; Diária só no Rancho, no lugar do balão; carinha só no cavalo Triste; casca azul até a etapa 3; todas as capturas regravadas no fim. Motivo: as duas opiniões do Fable concordaram, e com sala aberta o jogo trava cruzar, tornar ativa e o ginásio (o balão mandaria para portas fechadas). Spec §4a.
 - 2026-12-20 · **Rancho A4, revisão do Fable (Tarefa 11): o Vinicius aceitou as 4 recomendações** ("Sim, todas"). V1: no Rancho, o aviso "O relógio zerou…" não aparece quando o balão já diz "Sua corrida terminou!"; nas outras telas fica como está. V2: o balão volta ao creme da prévia aprovada (rabicho, retrato fora, "▶" no botão, botão verde de 44 px). V3: a DPR 1 entre 900 e ~1200 px de largura, pula o "cavalo menor" (D8) e vai a 2 cavalos em tamanho cheio. V4: só se a memória da 1ª tela não fechar em 16 MB, tirar primeiro a camada do céu no tamanho do aparelho; exceção no guia só depois de avisar · O aviso cobria o balão no PC e repetia a colocação que o balão não diz; o balão escuro lia como uma segunda barra e não era o aprovado; o cavalo pela metade a DPR 1 ficava da altura do peão. Veredito completo na pasta de notas das sessões (`rancho-a4-tarefa11-veredito.md`).
 - 2026-12-20 · **Rancho A4 pronto no ramo `feat/rancho-a4`** (Tarefas 12 a 14, sem push): a revisão aplicada (B1 a B3, C1 a C13, V1 a V4), a trava `RANCHO_TRAVA` e as capturas oficiais regravadas de propósito (D7; 3 novas: `final-00-rancho`, `final-00b-rancho-proximo`, `final-desktop-rancho`). Medido: 1ª tela a 360 × 780 @3 com 13,98 MB (teto 16, sem a camada do céu do aparelho, V4); 17 a 19 palavras na 1ª tela (meta 20); a troca para a aba Rancho 21 ms de CPU (teto 58) e o prédio do Haras 24 ms (teto 78); o laço vivo 0,088 ms por quadro a 60 q/s (teto 0,35). Nenhum teto subiu. Motivo: fechar a etapa 2 com a revisão do Fable e os números à vista antes do merge.
+- 2026-12-21 · **Entrada P1 (entrada do jogo, prioridade 1): o Vinicius aprovou D1 a D15 na recomendação** (plano
+  `docs/superpowers/plans/2026-12-20-entrada-p1.md`, onde estão os textos exatos). Só textos e telas; nenhum número de
+  regra muda. Motivo geral: o novato chegava à 1ª corrida sem saber que a sala larga sozinha e cobra, e as telas da
+  entrada tinham palavras e ⓘ demais (medidos pela régua `entrada-medidor`).
+  - D1 · os três iniciais de uma vez, numa carta curta — o carrossel mostrava um cavalo por vez.
+  - D2 · nenhum inicial vem marcado; o botão começa em "Toque num cavalo" — a Brasa pré-marcada puxava a escolha.
+  - D3 · raridade, estrelas, Poder, status e o resto vão para "Ver detalhes" — a carta fica com o que decide a escolha.
+  - D4 · "Ajustes" na 1ª tela abre só as Animações — é a única opção que já funciona sem save.
+  - D5 · os três avisos fixos na aba Correr antes da 1ª corrida — zero toque a mais e nenhum relógio correndo.
+  - D6 · os textos dos avisos ("A sala larga sozinha em 12 s e cobra a entrada." e os outros dois) — o 1º ensina o susto
+    antes de ele acontecer.
+  - D7 · resumo de 3 linhas na sala; as dicas e a conta do pote a um toque — a sala tinha 150 a 190 palavras.
+  - D8 · "Sair sem cancelar" e "Larga sozinha em N s (−50 de Ouro)" — "Sair… cobra 50" era lido como "sair cobra".
+  - D9 · a contagem fora da sala: frase na aba Correr e chip no lugar do logo nas outras abas — o relógio corre fora e o
+    jogador não sabia.
+  - D10 · depois da largada sozinha, o chip "Sala largou" sem a colocação; muda a frase do GDD §8.1 — o aviso antigo
+    contava o resultado antes da corrida.
+  - D11 · os textos da medição do treino ("Medindo a chance de vitória…") — "rival" era termo novo e "10 s" uma promessa
+    que um celular lento não cumpre.
+  - D12 · "Coletar tudo" numa linha no topo do Treino — o botão ficava fora da 1ª tela.
+  - D13 · "Como foi a corrida", só com fatos gravados na simulação, e o botão "Distribuir" na subida de nível — "por
+    que" prometia uma causa que a tela não calcula, e o texto antigo apontava uma aba que não existe.
+  - D14 · contraste: só a cor do texto muda (ouro claro, branco e cinza claro sobre o azul; "Liga Bronze" `#e6904e`) —
+    vários textos ficavam abaixo do AA.
+  - D15 · uma etapa só, em três blocos, com uma parada para a revisão — o contraste mexe em quase toda captura, e três
+    entregas seriam três rodadas de capturas e de `check.sh`.
+- 2026-12-22 · **Entrada P1, revisão do Fable: o Vinicius aprovou os ajustes A1 a A15 e as escolhas V1 a V7 na
+  recomendação** (veredito na pasta de notas da sessão; aplicados na Tarefa 13).
+  - V1 · as sedas vermelha (`#e83b3b`) e rosa (`#f04f78`) ficam como **exceção de contraste**: o número da raia, a 16 px
+    no celular, chega a 4,10 e 4,40 (nenhuma cor de texto da paleta chega a 4,5). Motivo: passam de 3:1 e a raia também
+    se lê pela posição e pelo nome; escurecer as sedas é arte e veste o jóquei. O conserto (número sobre placa escura)
+    vai para a prioridade 2. Está anotado nos testes M12 e `acabamento`.
+  - V2 · telas baixas (360 × 640, 320 × 568) aceitas com "Procurar corrida" fora da 1ª tela, mantendo os três avisos —
+    já era assim na `main`; compactar fica para a prioridade 2.
+  - V3 · na aba Correr, depois da largada sozinha: "Sua sala do Páreo nº N largou sozinha (−50 de Ouro).", "Ver a
+    corrida" como botão principal e "Procurar corrida" embaixo; o chip sai dessa aba — sem isso, a corrida não vista se
+    perdia.
+  - V4 · a sala de treino diz "Rende metade do XP e de 10 a 30 de Ouro." — "Rende XP" escondia que o treino rende menos.
+  - V5 · o chip fica com a 2ª linha curta ("−50 ▶") — a linha inteira estourava as palavras do Estábulo e cortava a
+    320 px; o leitor de tela ouve o valor inteiro.
+  - V6 · o piso só no ícone na linha da pista — o nome fica para o leitor de tela e no ⓘ.
+  - V7 · salas de 6 a 8 corredores com ~113 palavras aceitas — a meta de 105 vale para a sala de estreia; cada corredor
+    é informação.
