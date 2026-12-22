@@ -17276,7 +17276,7 @@ try {
       const g = window.__galope, B = $('.haras-acao'), b = $('.haras-acao [data-acao="cruzar"], .haras-acao [data-acao="troca"]'), cv = $('canvas[data-haras-cena]')
       return { barra: r(B), abas: r(document.querySelector('.app-abas')), palco: r($('.haras-palco')), voltar: r($('.haras-voltar')), modo: r($('.haras-modo')), fita: $('.haras-fita') && { txt: T($('.haras-fita')), ...r($('.haras-fita')) }, placas: [...document.querySelectorAll('#tela .haras-placa')].map(r),
         cena: r(cv),
-        b: b && { acao: b.getAttribute('data-acao'), dis: b.disabled, cls: b.className, txt: [...b.childNodes].map((n) => n.nodeType === 3 ? n.nodeValue : n.classList.contains('ouro') ? n.querySelector('span:not(.sr)').textContent : n.textContent).join('').replace(/\s+/g, ' ').trim(), moeda: !!b.querySelector('.ouro .icone, .ouro svg'), sw: b.scrollWidth, cw: b.clientWidth, ...r(b) },
+        b: b && { acao: b.getAttribute('data-acao'), dis: b.disabled, cls: b.className, desc: b.getAttribute('aria-describedby') === null ? null : b.getAttribute('aria-describedby').split(' ').map((i) => T(document.getElementById(i))), txt: [...b.childNodes].map((n) => n.nodeType === 3 ? n.nodeValue : n.classList.contains('ouro') ? n.querySelector('span:not(.sr)').textContent : n.textContent).join('').replace(/\s+/g, ' ').trim(), moeda: !!b.querySelector('.ouro .icone, .ouro svg'), sw: b.scrollWidth, cw: b.clientWidth, ...r(b) },
         motivo: T($('.haras-acao > .motivo')), avisos: [...document.querySelectorAll('#tela .haras-acao > .aviso')].map((a) => ({ txt: T(a.querySelector('span')), bts: [...a.querySelectorAll('button')].map((x) => [T(x), x.getAttribute('data-acao'), x.getBoundingClientRect().height >= 44]) })),
         conf: $('.haras-acao > .confirma') && { txt: T($('.confirma > p')), fortes: [...document.querySelectorAll('#tela .confirma b')].map(T), bts: [...document.querySelectorAll('#tela .confirma button')].map((x) => [T(x), x.getAttribute('data-acao'), x.classList.contains('btn--perigo'), x.getBoundingClientRect().height >= 44]) },
         modoOn: [...document.querySelectorAll('#tela .haras-modo > button')].map((x) => [T(x), x.getAttribute('data-id'), x.getAttribute('aria-pressed'), x.getBoundingClientRect().width, x.getBoundingClientRect().height]), perigo: !!$('.haras-modo--perigo'),
@@ -17292,7 +17292,8 @@ try {
       q('rolagem lateral', e.larg <= 0, e.larg)
       const alvo = e.b || e.barra
       q('o botão não fica inteiro acima das abas', alvo && alvo.b <= (e.abas.t > 100 ? e.abas.t : innerH) + 0.5 && alvo.t >= 0, [alvo, e.abas])
-      if (e.b) { q('o botão com menos de 48 px ou com o texto cortado', e.b.h >= 47.99 && e.b.sw <= e.b.cw, e.b); q('botão apagado sem motivo visível', !e.b.dis || !!e.motivo || e.avisos.length > 0, e) }
+      if (e.b) { q('o botão com menos de 48 px ou com o texto cortado', e.b.h >= 47.99 && e.b.sw <= e.b.cw, e.b); q('botão apagado sem motivo visível', !e.b.dis || !!e.motivo || e.avisos.length > 0, e)
+        q('o botão apagado não aponta (aria-describedby) para os avisos e a linha do motivo', JSON.stringify(e.b.desc) === JSON.stringify(e.b.dis ? e.avisos.map((a) => a.txt).concat(e.motivo || []) : null), [e.b.desc, e.avisos, e.motivo]) }
       q('atalho com menos de 44 px', e.avisos.every((a) => a.bts.every((b) => b[2])) && e.modoOn.length === 2 && e.modoOn.every((b) => b[3] >= 43.99 && b[4] >= 43.99), [e.avisos, e.modoOn])
       q('o interruptor fora do canto ou por cima do Voltar', e.modo && e.modo.r <= e.palco.r && e.modo.t >= e.palco.t && !cruza(e.modo, e.voltar), [e.modo, e.voltar])
       if (e.fita) q('a fita sai do palco ou cobre algo', e.fita.l >= e.palco.l && e.fita.r <= e.palco.r && ![e.voltar, e.modo, e.cena, ...e.placas].some((x) => cruza(e.fita, x)), [e.fita, e.cena, e.placas])
@@ -17304,6 +17305,15 @@ try {
       const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...comSave(save) })
       innerH = vp.height
       try { await f(pg, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+    }
+    // com o mouse por cima, o botão de perigo segue vermelho, com o texto a 4,5:1 ou mais; no fim o mouse sai de cima
+    const vermelho = async (q, pg, sel) => {
+      await pg.mouse.move(180, 300); await pg.locator('#tela ' + sel).hover()
+      const c = await pg.evaluate((s) => { const e = document.querySelector('#tela ' + s), k = getComputedStyle(e); return { por: e.matches(':hover'), fundo: k.backgroundColor.match(/\d+/g).map(Number), txt: k.color.match(/\d+/g).map(Number) } }, sel)
+      const lum = (v) => v.slice(0, 3).map((x) => x / 255).map((x) => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0)
+      const [a, b] = [lum(c.fundo), lum(c.txt)].sort((x, y) => y - x), [R, Gr, Bl] = c.fundo
+      q('com o mouse por cima, ' + sel + ' devia seguir vermelho e legível', c.por && R > 2 * Gr && R > 2 * Bl && (a + 0.05) / (b + 0.05) >= 4.5, c)
+      await pg.mouse.move(180, 300)
     }
     const modoTroca = (pg) => pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click()
     const FAISCA = B.rentalPrice(G.WILD_HORSES.find((h) => h.id === 'w-faisca')), nivel = (n) => SAVE_3A.mounts.find((m) => m.uid === n)
@@ -17374,6 +17384,7 @@ try {
       await harasEscolhe(pg, { kind: 'own', id: 'm2' })
       e = await le(pg); q = confere(t, e)
       q('o botão', e.b.acao === 'troca' && !e.b.dis && /btn--perigo/.test(e.b.cls) && e.b.moeda && e.b.txt === 'Trocar os dois por um potro · 50' && e.motivo === 'Os dois pais saem; o potro fica com a vaga de um deles.', [e.b, e.motivo])
+      await vermelho(q, pg, '[data-acao="troca"]'); await vermelho(q, pg, '.haras-modo > [data-id="troca"]')
       await capHaras(pg, 'acao-troca')
       // um toque duplo no botão abre a confirmação e não a aceita
       await pg.locator('#tela [data-acao="troca"]').click({ position: { x: 60, y: 24 } })
@@ -17387,6 +17398,7 @@ try {
       q('a confirmação', e.conf && !e.b && !e.motivo && JSON.stringify(e.conf.fortes) === JSON.stringify([a.name + ' (Nv 20)', b.name + ' (Nv 12)']) &&
         e.conf.txt === a.name + ' (Nv 20) e ' + b.name + ' (Nv 12) saem do estábulo para sempre e viram um potro de nível 1. O treino AFK deles para; o que renderam fica no baú. O potro passa a ser a sua montaria ativa.' &&
         JSON.stringify(e.conf.bts) === JSON.stringify([['Sim, trocar', 'troca-sim', true, true], ['Cancelar', 'troca-nao', false, true]]) && e.foco[0] === 'troca-nao', [e.conf, e.foco])
+      await vermelho(q, pg, '[data-acao="troca-sim"]')
       await capHaras(pg, 'acao-troca-confirma')
       await pg.locator('#tela [data-acao="troca-nao"]').click(); e = await le(pg)
       q('Cancelar', !e.conf && e.b && e.b.acao === 'troca' && e.n === 3 && e.ouro === 1200 && e.foco[0] === 'troca', [e.conf, e.b, e.foco])
@@ -17428,6 +17440,13 @@ try {
       await capHaras(pg, 'acao-sem-cruzas')
       await pg.locator('#tela [data-acao="haras-usar-troca"]').click(); e = await le(pg)
       q('Usar a Troca', e.perigo && e.b.acao === 'troca' && !e.avisos.length && e.placas.length === 2, [e.perigo, e.b, e.avisos])
+    })
+    // sem cruzas e com o estábulo cheio: dois avisos, um "Usar a Troca" só, no primeiro
+    await abre('sem cruzas e cheio', com({ stableSlots: 3 }, (s) => s.mounts.forEach((m) => { m.breedLeft = 0 })), async (pg, t) => {
+      await abreHaras(pg)
+      const e = await le(pg), q = confere(t, e)
+      q('os atalhos', JSON.stringify(e.avisos.map((a) => a.bts.map((b) => b[1]))) === JSON.stringify([['haras-usar-troca'], ['haras-vaga']]), e.avisos)
+      await capHaras(pg, 'acao-sem-cruzas-cheio')
     })
     await abre('troca de um só', com({}, (s) => { s.mounts = s.mounts.slice(0, 1) }), async (pg, t) => {
       await abreHaras(pg); await modoTroca(pg)

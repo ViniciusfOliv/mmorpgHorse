@@ -6916,8 +6916,9 @@
       '<b class="agora"><i>2</i>' + (P.mine.sex === 'f' ? 'Parceiro' : 'Parceira') + '</b><u></u>' +
       '<b><i>3</i>' + (ui.haras.mode === 'troca' ? 'Trocar' : 'Cruzar') + '</b></div>';
   }
-  // o que cada problema diz na barra e os atalhos dele ([ação, rótulo]); 'sem-par' e 'cruzas' ficam na linha do motivo
-  function harasAvisoHtml(p, P) {
+  // o que cada problema diz na barra e os atalhos dele ([ação, rótulo]); 'sem-par' e 'cruzas' ficam na linha do motivo.
+  // semTroca: um aviso de cima já traz o "Usar a Troca"
+  function harasAvisoHtml(p, P, semTroca) {
     var usar = ['haras-usar-troca', 'Usar a Troca'], txt = p.txt, bts = [];
     if (p.cod === 'pareo') { txt += '.'; bts = [['haras-pareo', 'Ir ao páreo']]; }
     else if (p.cod === 'sem-meu') { txt = 'Nenhum cavalo seu pode cruzar agora (sem cruzas restantes).'; bts = [usar]; }
@@ -6925,7 +6926,8 @@
       txt = 'Estábulo cheio (' + state.mounts.length + '/' + state.stableSlots + '): o potro precisa de uma vaga.';
       bts = precoVaga() == null ? [usar] : [['haras-vaga', 'Abrir vaga'], usar];   // no máximo de vagas não há o que abrir
     } else if (p.cod === 'ouro') txt = 'Falta Ouro: você tem ' + fmt(state.gold) + ' e isto custa ' + fmt(P.price) + '.';
-    return '<div class="aviso"><span>' + esc(txt) + '</span>' + (bts.length ? '<div class="haras-atalhos">' : '') + bts.map(function (b) {
+    if (semTroca) bts = bts.filter(function (b) { return b !== usar; });
+    return '<div class="aviso"><span id="haras-aviso-' + p.cod + '">' + esc(txt) + '</span>' + (bts.length ? '<div class="haras-atalhos">' : '') + bts.map(function (b) {
       return '<button type="button" class="btn btn--pequeno" data-acao="' + b[0] + '">' + b[1] + '</button>';
     }).join('') + (bts.length ? '</div>' : '') + '</div>';
   }
@@ -6944,9 +6946,13 @@
   // A barra de ação, presa acima das abas: os avisos, o botão com o preço e a linha do que muda. Botão apagado nunca fica
   // sem motivo à vista: um aviso em cima ou a linha embaixo
   function harasAcaoHtml(P) {
-    var troca = ui.haras.mode === 'troca', probs = harasProblemas(P), motivo = '';
+    var troca = ui.haras.mode === 'troca', probs = harasProblemas(P), motivo = '', avisos = '', porque = [];
     function tem(cod) { return probs.some(function (p) { return p.cod === cod; }); }
-    var avisos = probs.filter(function (p) { return p.cod !== 'sem-par' && p.cod !== 'cruzas'; }).map(function (p) { return harasAvisoHtml(p, P); }).join('');
+    probs.forEach(function (p) {
+      if (p.cod === 'sem-par' || p.cod === 'cruzas') return;
+      avisos += harasAvisoHtml(p, P, avisos.indexOf('haras-usar-troca') >= 0);
+      porque.push('haras-aviso-' + p.cod);
+    });
     if (troca && ui.haras.confirmTroca && !probs.length) return '<div class="barra-acao haras-acao">' + harasConfirmaHtml(P) + '</div>';
     if (tem('sem-par')) motivo = 'Falta escolher ' + harasFaltaTxt(P.mine) + '.';
     else if (tem('cruzas')) motivo = 'Uma das montarias não pode mais cruzar';
@@ -6956,10 +6962,11 @@
       motivo = 'Gasta 1 cruza de ' + P.mine.name + ' (fica com ' + (P.mine.breedLeft - 1) + ')' + (P.kind === 'own' ? ' e 1 de ' + P.partner.name : '') +
         ' · vaga ' + n + '/' + s + ' → ' + (n + 1) + '/' + s;
     }
+    if (motivo) porque.push('haras-motivo');   // os avisos e a linha: o que o leitor de tela diz do botão apagado
     return '<div class="barra-acao haras-acao">' + avisos +
-      '<button type="button" class="btn btn--grande ' + (troca ? 'btn--perigo" data-acao="troca"' : 'estb-verde" data-acao="cruzar"') + (probs.length ? ' disabled' : '') + '>' +
+      '<button type="button" class="btn btn--grande ' + (troca ? 'btn--perigo" data-acao="troca"' : 'estb-verde" data-acao="cruzar"') + (probs.length ? ' disabled aria-describedby="' + porque.join(' ') + '"' : '') + '>' +
         (troca ? 'Trocar os dois por um potro' : 'Cruzar') + (P.price != null ? ' · ' + ouroHtml(P.price) : '') + '</button>' +
-      (motivo ? '<p class="motivo motivo--fixo">' + esc(motivo) + '</p>' : '') + '</div>';
+      (motivo ? '<p class="motivo motivo--fixo" id="haras-motivo">' + esc(motivo) + '</p>' : '') + '</div>';
   }
   // O palco do casal (Haras, proposta A): o pasto do Estábulo com os dois pais de frente um para o outro (drawHaras). O h1
   // fica só para o leitor de tela; o Voltar diz para onde volta (ui.harasDe). Sobre cada cavalo, um botão transparente com o
