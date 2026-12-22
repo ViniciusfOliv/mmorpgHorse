@@ -5020,7 +5020,9 @@
   // mesmo cache) e os dois pais de frente um para o outro (Pasto.par), vivos; quem falta é um vulto parado. Sem o anel
   // (semAnel: nenhum dos dois está em foco)
   var harasUlt = null;   // as medidas da última cena do casal: o aquecimento assa nelas quando não há página para medir (harasPasso)
-  var HARAS_H = [132, 164], HARAS_JANELA = 700;   // a altura em pixels de arte: na janela baixa e com HARAS_JANELA px de CSS ou mais
+  // A altura no celular: com HARAS_JANELA px de CSS ou mais, HARAS_H pixels de arte; na janela baixa, HARAS_BAIXA px de CSS
+  // (132 de arte em 360x640), porque o Voltar, o interruptor e as plaquinhas têm tamanho de CSS e não encolhem com a arte
+  var HARAS_H = 164, HARAS_BAIXA = 198, HARAS_JANELA = 700;
   // O PC em duas colunas (ESTB_COLUNA px ou mais): à esquerda o palco, o cartão e a barra; à direita o painel, de
   // HARAS_PAINEL px. O palco fica com o que sobra da coluna (CSS) e o canvas, preso embaixo dele, tem uma altura que só
   // depende da janela: a faixa de passos ou um aviso corta um pouco do céu, sem assar outro pasto. HARAS_RESTO: o que a coluna
@@ -5031,7 +5033,7 @@
   function harasAltura(css, nasc) {
     var janela = window.innerHeight || 0;
     if (harasFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
-    return janela >= HARAS_JANELA ? HARAS_H[1] : HARAS_H[0];
+    return janela >= HARAS_JANELA ? HARAS_H : Math.round(HARAS_BAIXA / css);
   }
   function harasGrade() { return gradeS || Math.max(1, Math.round(1.5 * dpr())); }
   function harasMedidas(cv, nasc) {
@@ -5051,10 +5053,12 @@
   // Os lugares do casal nas medidas M. A plaquinha fica sob cada cavalo (a prévia), não por cima das patas: o Pasto.par
   // recebe a cena sem a faixa delas, com os cascos (que ele põe HARAS_CASCO acima do fim) logo acima delas: HARAS_FAIXA, o
   // recuo e as margens em px de CSS e as duas linhas de texto em pixels de arte (game.css, .haras-placa); na cena
-  // baixa a faixa encolhe até o cavalo do tamanho do meio caber em pé
-  var HARAS_FAIXA = [28, 22], HARAS_CASCO = 9;
+  // baixa a faixa encolhe até o cavalo do tamanho do meio caber em pé. HARAS_PLACA: o recuo e o min-height da plaquinha, o
+  // mínimo da faixa quando a arte é pequena (320 px)
+  var HARAS_FAIXA = [28, 22], HARAS_PLACA = 52, HARAS_CASCO = 9;
   function harasLugares(M) {
-    var base = Math.max(-window.Pasto.CAIXA.topo, M.H - Math.ceil(HARAS_FAIXA[0] * dpr() / M.k + HARAS_FAIXA[1]));
+    var r = dpr() / M.k, faixa = Math.ceil(Math.max(HARAS_FAIXA[0] * r + HARAS_FAIXA[1], HARAS_PLACA * r));
+    var base = Math.max(-window.Pasto.CAIXA.topo, M.H - faixa);
     return window.Pasto.par({ W: M.W, H: base + HARAS_CASCO, k: M.k });
   }
   // no nascimento não há plaquinhas: os três usam a cena até embaixo e ficam abaixo do que está em cima (HARAS_TOPO, px de

@@ -17688,38 +17688,42 @@ try {
     })
     // 4. celular: a barra no fundo, com pouco e com muito conteúdo; o casal sem rolagem também em 360 × 640, com nomes de 20
     // letras; nada do palco por cima dos cavalos
-    for (const [w, h] of [[360, 780], [360, 640]]) await abre(`${w}x${h}`, { width: w, height: h }, async (pg, q) => {
+    for (const [w, h, escala] of [[360, 780, 2], [360, 640, 2], [360, 640, 3], [320, 568, 2]]) await abre(`${w}x${h}@${escala}`, { width: w, height: h }, async (pg, q) => {
       await pg.evaluate((n) => window.__galope.state.mounts.forEach((m) => { m.name = n }), LONGO)
       await abreHaras(pg); let e = await le(pg)
       cheia(q, 'sem par', e)
-      await capHaras(pg, `baixa-${w}x${h}-vulto`)
+      if (escala === 2) await capHaras(pg, `baixa-${w}x${h}-vulto`)
       await harasEscolhe(pg, { kind: 'own', id: 'm2' }); e = await le(pg)
       cheia(q, 'casal', e); inteiros(q, 'casal', e)
       q('as fichas de elemento e skills só com 700 px de altura', e.extra === (h >= 700), e.extra)
       q('a plaquinha estoura', e.placas.length === 2 && e.placas.every((b) => b.sw <= b.cw && b.l >= 0 && b.r <= w && b.filhos.every((f) => f.l >= b.l - 0.5 && f.r <= b.r + 0.5)), e.placas)
       q('o Voltar com menos de 44 px', e.voltar.w >= 43.99 && e.voltar.h >= 43.99, e.voltar)
-      await capHaras(pg, `baixa-${w}x${h}-casal`)
-    })
-    await abre('360x640 botões e cavalos', { width: 360, height: 640 }, async (pg, q) => {
+      if (h < 700) q('o palco com cerca de 198 px de CSS', Math.abs(e.palco.h - 198) < 2, e.palco)
+      if (escala === 2) await capHaras(pg, `baixa-${w}x${h}-casal`)
+    }, save(), { deviceScaleFactor: escala })
+    for (const [w, h, escala] of [[360, 640, 2], [360, 640, 3], [320, 568, 2]]) await abre(`${w}x${h}@${escala} botões e cavalos`, { width: w, height: h }, async (pg, q) => {
       await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      const e = await le(pg)
+      cheia(q, 'com o aluguel', e); inteiros(q, 'com o aluguel', e)
+      q('uma plaquinha por cima dos cascos', e.placas.every((b) => b.t >= e.cena.t + e.d.lugares[0].base * e.css - 0.5), [e.placas.map((b) => b.t), e.cena.t + e.d.lugares[0].base * e.css])
       const portes = await pg.evaluate(() => window.GameData.PORTES.valores), cheios = {}
       for (const s of ['.haras-voltar', '.haras-modo']) cheios[s] = []
       for (const p of portes) {
         await pg.evaluate((n) => { const g = window.__galope; g.state.mounts[0].porte = n; g.go('haras') }, p)
         for (const s of Object.keys(cheios)) cheios[s].push(await sob(pg, s))
       }
-      await capHaras(pg, 'baixa-360x640-porte')
+      if (escala === 2) await capHaras(pg, `baixa-${w}x${h}-porte`)
       await pg.evaluate(() => { const g = window.__galope; g.state.mounts.forEach((m) => { m.breedLeft = 0 }); g.go('haras') })
       for (const s of Object.keys(cheios)) {
         const vazio = await sob(pg, s)
         cheios[s].forEach((c, i0) => {
           const p = portes[i0]
           let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] !== vazio[i] || c[i + 1] !== vazio[i + 1] || c[i + 2] !== vazio[i + 2]) n++
-          notes[`${label} ${s} porte ${p}`] = n
+          notes[`${label} ${w}x${h}@${escala} ${s} porte ${p}`] = n
           if (c.length !== vazio.length || n > (s === '.haras-voltar' ? 0 : 9)) q(`porte ${p}: ${n} de ${c.length / 4} pixels de cavalo debaixo do ${s}`, false, null)
         })
       }
-    }, save(), { reducedMotion: 'reduce' })
+    }, save(), { reducedMotion: 'reduce', deviceScaleFactor: escala })
     // 5. três avisos de uma vez em 360 × 640: páreo aberto, estábulo cheio e falta de Ouro
     await abre('360x640 avisos', { width: 360, height: 640 }, async (pg, q) => {
       await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')

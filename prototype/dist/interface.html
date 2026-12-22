@@ -1481,6 +1481,13 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .barra-acao.haras-acao--nasc > .btn--grande { grid-column: 1 / -1; min-height: 48px; padding-block: 4px; white-space: normal; line-height: 1.15; }   /* o nome comprido quebra a linha */
 .barra-acao.haras-acao--nasc > .btn:not(.btn--grande) { min-height: 48px; font-size: var(--t-s); }
 @media (min-width: 900px) { .haras-acao { bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); } }
+/* na tela mais baixa (320 × 568) o palco fica com os mesmos 198 px (harasAltura) e as folgas em volta do cartão e do botão encolhem */
+@media (max-height: 599.98px) and (max-width: 899.98px) {
+  .haras-tela { gap: 4px; }
+  .haras-tela .haras-prev-miolo { gap: 4px; padding: 6px 8px; }
+  .haras-tela > .haras-acao { padding-block: 6px; gap: 4px; }
+  .haras-tela > .haras-acao > .btn { min-height: 48px; }
+}
 .haras-tela:not(.haras-tela--pc) > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
 @media (max-width: 899.98px) {
