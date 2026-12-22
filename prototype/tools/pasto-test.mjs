@@ -63,15 +63,17 @@ for (const [nome, [W, H, k]] of Object.entries(TAMANHOS_TRAVA)) for (let n = 1; 
 const ESC = { 6: { frente: 9, meio: 6, fundo: [5, 4] }, 4: { frente: 6, meio: 4, fundo: [3, 2] }, 3: { frente: 4, meio: 3, fundo: [2, 1] }, 2: { frente: 3, meio: 2, fundo: [1, 1] }, 1: { frente: 2, meio: 1, fundo: [1, 1] } }
 for (const k of Object.keys(ESC)) if (!igual(Pasto.escalas(Number(k)), ESC[k])) falhas.push(`escalas(${k}) = ${JSON.stringify(Pasto.escalas(Number(k)))} (esperado ${JSON.stringify(ESC[k])})`)
 
-// par: o casal frente a frente (o piquete do Haras). As caixas na cena, as cabeças a 4 pixels de arte ou mais e o maior
-// z inteiro, da frente ao meio, em que os dois cabem
+// par: o casal frente a frente (o piquete do Haras). As caixas inteiras na cena (também na altura, com a cena baixa de
+// 132), as cabeças a 4 pixels de arte ou mais e o maior z inteiro, da frente ao meio, em que os dois cabem
 const PAR_FIXOS = { '580 k2': 3, '240 k3': 3, '270 k4': 5 }
-for (const W of [240, 270, 300, 360, 480, 580]) for (const k of [1, 2, 3, 4]) {
-  const H = 164, nome = `par ${W} k${k}`, L = Pasto.par({ W, H, k }), [a, b] = L.lugares, E = Pasto.escalas(k)
+const PAR = [240, 241, 270, 275, 300, 301, 360, 480, 580].flatMap((W) => [1, 2, 3, 4].map((k) => [W, 164, k]))
+  .concat([240, 270, 360, 580].flatMap((W) => [2, 4].map((k) => [W, 132, k])))
+for (const [W, H, k] of PAR) {
+  const nome = `par ${W}x${H} k${k}`, L = Pasto.par({ W, H, k }), [a, b] = L.lugares, E = Pasto.escalas(k)
   const falha = (m) => falhas.push(`${nome}: ${m}`)
   if (L.lugares.length !== 2 || !igual(L.ordem, [0, 1])) falha(`${L.lugares.length} lugares, ordem ${JSON.stringify(L.ordem)}`)
   for (const l of L.lugares) {
-    if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9) falha(`caixa fora de 0..${W}: ${JSON.stringify(l.caixa)}`)
+    if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9 || l.caixa.y < -1e-9) falha(`caixa fora da cena: ${JSON.stringify(l.caixa)}`)
     if (!igual(l.caixa, Pasto.caixaQ(Pasto.CAIXA, l.cx, l.base, l.z / k, false)) || !igual(l.cabeca, Pasto.caixaQ(Pasto.CABECA, l.cx, l.base, l.z / k, l.espelha))) falha('caixa ou cabeça não é a do molde')
     if (l.plano !== 'frente' || typeof l.pasta !== 'boolean' || !Number.isInteger(l.cx)) falha(`plano ${l.plano}, pasta ${l.pasta}, cx ${l.cx}`)
     if (l.z !== L.z) falha(`z ${l.z} (esperado ${L.z})`)
@@ -85,9 +87,10 @@ for (const W of [240, 270, 300, 360, 480, 580]) for (const k of [1, 2, 3, 4]) {
   // z máximo: com um z maior, nenhuma distância d põe os dois na cena sem as cabeças se tocarem
   for (let z = L.z + 1; z <= E.frente; z++) for (let d = 0; d <= W / 2; d++) {
     const cx = Math.round(W / 2), q = (c, x, e) => Pasto.caixaQ(c, x, base, z / k, e), ha = q(Pasto.CABECA, cx - d, false)
-    if (q(Pasto.CAIXA, cx - d, false).x >= 0 && q(Pasto.CABECA, cx + d, true).x - ha.x - ha.w >= 4) { falha(`z ${L.z}, mas o casal cabe em ${z} (d ${d})`); break }
+    const ca = q(Pasto.CAIXA, cx - d, false), cb = q(Pasto.CAIXA, cx + d, false)
+    if (ca.x >= 0 && ca.y >= 0 && cb.x + cb.w <= W && q(Pasto.CABECA, cx + d, true).x - ha.x - ha.w >= 4) { falha(`z ${L.z}, mas o casal cabe em ${z} (d ${d})`); break }
   }
-  const fixo = PAR_FIXOS[`${W} k${k}`]
+  const fixo = H === 164 && PAR_FIXOS[`${W} k${k}`]
   if (fixo && L.z !== fixo) falha(`z ${L.z} (esperado ${fixo})`)
   if (!igual(L, Pasto.par({ W, H, k }))) falha('duas chamadas deram lugares diferentes')
 }

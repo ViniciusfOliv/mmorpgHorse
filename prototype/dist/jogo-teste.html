@@ -21800,15 +21800,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return clona(L);
   }
   function clona(L) { return JSON.parse(JSON.stringify(L)); }
-  // o casal frente a frente: o maior z inteiro, da frente ao meio, em que as caixas ficam na cena (d <= dmax) e as cabeças
-  // a 4 pixels de arte ou mais (d >= dmin); d: a distância de cada um ao centro
+  // o casal frente a frente: o maior z inteiro, da frente ao meio, em que as caixas ficam na cena (d <= dmax e o topo em 0
+  // ou mais) e as cabeças a 4 pixels de arte ou mais (d >= dmin); d: a distância de cada um ao centro
   function par(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), z = E.frente, s, dmin, dmax;
+    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
     for (;; z--) {
-      s = z / k; dmin = Math.ceil(CABECA.dir * s + 2); dmax = Math.floor(W / 2 - CAIXA.dir * s);
-      if (dmin <= dmax || z <= E.meio) break;
+      s = z / k; dmin = Math.ceil(CABECA.dir * s + 2); dmax = Math.floor(lado - CAIXA.dir * s);
+      if ((dmin <= dmax && base + CAIXA.topo * s >= 0) || z <= E.meio) break;
     }
-    var d = Math.max(dmin, Math.min(dmax, Math.round(W * 0.23))), meio = Math.round(W / 2), base = H - PE;
+    var d = Math.max(dmin, Math.min(dmax, Math.round(W * 0.23)));
     var lista = [false, true].map(function (esp) {
       var cx = meio + (esp ? d : -d);
       return { plano: 'frente', cx: cx, base: base, z: z, espelha: esp, caixa: caixaDe(cx, base, s), cabeca: cabecaDe(cx, base, s, esp) };
