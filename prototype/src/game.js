@@ -3071,21 +3071,6 @@
     if (P) return 'Páreo aberto: corra a sala antes de liberar uma montaria.';
     return '';
   }
-  // Cartão do potro no resultado do Haras (sem botões: "Tornar ativa" fica no próprio resultado). O Estábulo usa mountRowHtml.
-  function mountCardHtml(m, isActive) {
-    var corcel = window.Breed && window.Breed.isCorcel(m)
-      ? '<span class="corcel" title="Corcel: herança garantida">' + corcelHtml() + '</span>' : '';
-    return '<article class="montaria' + (isActive ? ' montaria--ativa' : '') + '" data-uid="' + esc(m.uid) + '">' +
-      portraitHtml(m, { selo: true, pontos: pontosQueCabem(m) }) +
-      '<h3 class="cavalo-nome">' + esc(m.name) + ' <small>#' + esc(uidNum(m.uid)) + '</small></h3>' +
-      '<div class="linha-meta">' + rarityHtml(m.rarity) + estrelasHtml(m.grau) + elementHtml(m.element) +
-        '<span>' + sexoHtml(m.sex) + '</span>' +
-        '<span>cruza ' + esc(m.breedLeft) + 'x</span>' + corcel +
-        (isActive ? '<span class="badge-ativa">Ativa</span>' : '') +
-      '</div>' + xpHtml(m.level, m.xp, true) + (GEAR_PVP ? gearSummaryHtml(m) : '') +
-    '</article>';
-  }
-
   // Linha do Estábulo (3b §4): um botão por cavalo, que leva o cavalo para a cena (V5; a ficha abre pelo nome no cartão
   // de madeira, Estábulo E1; nas outras listas, o que o chamador pedir em `o`). À esquerda o retrato pequeno com o selo do nível e
   // o "+N" (escondido do leitor de tela: o nome acessível já diz nome, número, nível e se é a ativa); à direita o nome e o
@@ -4390,9 +4375,9 @@
   // (prototype/src/ambiente.js) no topo das abas. Uma por cena, montada quando a imagem dela chega;
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
-  // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo saiu daqui (Estábulo E1): a cena dele é
-  // o pasto do pasto.js (drawVitrine), e o custo dela também entra em ambMs ('estabulo').
-  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], haras: ['cavalos', 'telas/haras'], loja: ['loja', 'telas/loja'] };
+  // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo e o Haras saíram daqui: a cena deles é
+  // o pasto do pasto.js (drawVitrine, drawHaras), e o custo dela também entra em ambMs ('estabulo', 'haras').
+  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], loja: ['loja', 'telas/loja'] };
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
   function ambConta(id, t0) {
@@ -4407,7 +4392,7 @@
     try {
       AMB.dados({ manifesto: window.__ANIM_MANIFESTO });
       AMB.IMG[par[1]] = img;
-      ambCenas[par[0]] = AMB.cena(par[0], { mais: true, semCavalos: true });
+      ambCenas[par[0]] = AMB.cena(par[0], { mais: true });
       ambCenas[par[0]].tAnt = null;
     } catch (e) { ambCenas[par[0]] = false; if (window.console) console.warn('ambiente ' + par[0] + ': ' + e.message); }
     return ambCenas[par[0]] || null;
@@ -4478,16 +4463,9 @@
     // a palha do chão na frente dos cascos (Regra 7)
     if (chao) SP.drawTufosFrente(ctx, cx, base, 46, chao, k, Math.round(cx), palha !== false);
   }
-  // os cavalos do pasto do Haras (animação ambiente, etapa 3): até 2 do jogador, os que não estão ativos (com 1 só, ele)
-  function cavalosDoHaras() {
-    if (!state || !state.mounts || !state.mounts.length) return [];
-    var outros = state.mounts.filter(function (m) { return m.uid !== state.activeId; });
-    return (outros.length ? outros : state.mounts).slice(0, 2);
-  }
   function drawCenaAba(cv) {
     var aba = cv.getAttribute('data-cena-aba'), L = larguraTela(cv), s = setupCanvasGrade(cv, L.W, CENA_ABA_H), k = s.k, ctx = s.ctx;
     cv.setAttribute('data-arte', L.W + 'x' + CENA_ABA_H);
-    var pasto = aba === 'haras' ? cavalosDoHaras().map(function (m) { return { h: m, vis: opcoesVisuais(m, null) }; }) : [];
     var item = {
       drawn: false,
       draw: function (t) {
@@ -4499,16 +4477,10 @@
         var amb = reduced() ? null : ambienteDe(AMB_ABA[aba], img);
         if (amb) desenhaAmbiente(amb, ctx, t, -L.ox * k, 0, k);
         else ctx.drawImage(img, -L.ox * k, 0, TELA_W * k, CENA_ABA_H * k);
-        // no pasto do Haras, de frente um para o outro, na luz do dia (sem tinta de cena); a sombra na cor do chão da cena,
-        // lida da imagem sob os cascos (uma vez; guia de integração, Regra 2). O cavalo do Estábulo fica na vitrine (drawVitrine)
-        pasto.forEach(function (p, i) {
-          var cx = (i ? 178 : 78) - L.ox, base = 116;
-          cavaloParado(ctx, k, p.h, p.vis, cx, base, (reduced() ? 0.5 : t) + i * 7.3, SP.corDoChaoEm(img, cx + L.ox - 16, cx + L.ox + 16, base + 1, base + 4), null, i === 1, false);
-        });
       }
     };
     item.draw(0);
-    if (pasto.length || AMB_ABA[aba]) vivo(item, cv);   // os cavalos do pasto (Haras) ou a cena animada (Expedição, Haras, Loja)
+    if (AMB_ABA[aba]) vivo(item, cv);   // a cena animada (Expedição, Loja)
     telaItems.push(item);
   }
   // A cena do Estábulo: o pasto P1 (Estábulo em pasto, 2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md
@@ -5519,7 +5491,7 @@
     var passos = [];
     // 1. as imagens (decodificam fora da linha principal; os passos seguintes esperam por elas)
     passos.push(function () {
-      ['correr', 'expedicao', 'haras', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
+      ['correr', 'expedicao', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
       GD.GYM_ORDER.forEach(function (id) {
         if (temTela('mapas', id)) telaImg('mapas', id);
         arenaImg(id);
@@ -5591,15 +5563,6 @@
       for (var q = 0; q < fat.length; q += 4) (function (q0) {
         passos.push(function () { for (var z = q0; z < q0 + 4 && z < fat.length; z++) fat[z](); return true; });
       }(q));
-    });
-    // 6. os cavalos do pasto do Haras: os estados do idle dos próximos segundos (o cavalo ativo do Estábulo já passou por
-    // isso na carga). Um cavalo por passo.
-    [0, 1].forEach(function (i) {
-      passos.push(function () {
-        var m = state && !reduced() && SP.moldsReady ? cavalosDoHaras()[i] : null;
-        if (m) SP.quadroIdle(opcoesParado(1, m, opcoesVisuais(m, null), 0, 0, relogio() + i * 7.3, null, null, i === 1));
-        return true;
-      });
     });
     return passos;
   }
@@ -6906,17 +6869,6 @@
         '<button type="button" class="btn btn--grande estb-verde" data-acao="haras-ficha">Ver a ficha de ' + esc(foal.name) + '</button>' +
         '<button type="button" class="btn" data-acao="haras-ativar"' + (ativa || state.pending ? ' disabled' : '') + '>' + (ativa ? 'É a ativa ✓' : 'Tornar ativa') + '</button>' +
         '<button type="button" class="btn" data-acao="haras-denovo">Cruzar de novo</button></div>';
-  }
-
-  // o resultado de antes do refino: o Haras não o usa mais (sai na limpeza do refino, Tarefa 8)
-  function harasResultHtml(foal) {
-    var isActive = foal.uid === state.activeId;
-    return '<section class="caixa" aria-labelledby="t-nasceu"><h2 class="titulo" id="t-nasceu">' + esc('Nasceu ' + foal.name + '!') + '</h2>' +
-      mountCardHtml(foal, isActive) +
-      '<div class="acoes">' +
-        '<button type="button" class="btn btn--ouro" data-acao="haras-ativar"' + (isActive || state.pending ? ' disabled' : '') + '>Tornar ativa</button>' +
-        '<button type="button" class="btn" data-acao="haras-denovo">Cruzar de novo</button>' +
-      '</div></section>';
   }
 
   // Quem está no palco: { meu, par, vulto, nasc }. Sem parceiro escolhido, vulto é o cavalo que empresta a forma ao lugar

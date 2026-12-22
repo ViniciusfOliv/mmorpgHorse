@@ -492,7 +492,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
     inset 0 -2px 0 0 var(--noite-2),
     inset -2px 0 0 0 var(--noite-2);
 }
-/* aba atual das sub-abas (§4.8, Montaria, Haras e Loja): o destaque "encaixa" no conteúdo, sem a sombra de baixo; o bisel
+/* aba atual das sub-abas (§4.8, Montaria e Loja): o destaque "encaixa" no conteúdo, sem a sombra de baixo; o bisel
    --ouro de 2px no topo é a marca de ouro. Apertada, só desce */
 :is(.abas, .subabas) .opcao[aria-pressed="true"],
 :is(.abas, .subabas) .opcao[aria-pressed="true"]:active:not(:disabled),
@@ -1162,12 +1162,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   .tela--entreduelos + .dev-espaco { display: none; }
   /*@dev:fim*/
 }
-/* cartão da montaria: só o do potro no resultado do Haras (o Estábulo é a lista de linhas, abaixo) */
-.montaria { background: var(--painel-2); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.montaria .retrato, .montaria .retrato-moldura { align-self: center; }
-.montaria.montaria--ativa { padding: 10px; }   /* o destaque tem rebites nos cantos: 2px a mais de respiro */
-.montaria .cavalo-nome { overflow-wrap: anywhere; }
-.montaria .cavalo-nome small { color: var(--texto-2); font-size: 1em; text-shadow: none; }   /* "#1": a display do nome, em 16px */
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
 /* lista do Estábulo (3b §4): uma linha (botão) por cavalo, numa coluna em qualquer largura, na ordem do estábulo. Avança

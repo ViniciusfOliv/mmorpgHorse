@@ -29,8 +29,7 @@ const png = await pg.evaluate(() => {
     ['litoral', 'torcida', 'deforma', 'Litoral · torcida'], ['litoral', 'capim', 'deforma', 'Litoral · capim'],
     ['planalto', 'copas', 'deforma', 'Planalto · araucárias'], ['planalto', 'capim', 'deforma', 'Planalto · capim'],
     ['expedicao', 'ciclo', 'ciclo', 'Expedição · lava e rio'], ['expedicao', 'giro', 'deforma', 'Expedição · placas'],
-    ['expedicao', 'capim', 'deforma', 'Expedição · capim e pinheiros'], ['expedicao', 'mata', 'deforma', 'Expedição · matas'],
-    ['cavalos', 'pasto', 'ciclo', 'Haras · pasto'], ['cavalos', 'arvores', 'deforma', 'Haras · árvores']
+    ['expedicao', 'capim', 'deforma', 'Expedição · capim e pinheiros'], ['expedicao', 'mata', 'deforma', 'Expedição · matas']
   ];
   const TINTAS = ['#f04f78', '#4d9be6', '#f9c22b', '#1ebc73', '#a884f3', '#fb6b1d', '#30e1b9'];
   const blocos = [];

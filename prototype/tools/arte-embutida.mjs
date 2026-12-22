@@ -7,7 +7,7 @@
 //   lerMarca(root)          -> { logo, w, h, mini, miniW, miniH } ou { logo: null }  (window.__MARCA; etapa 7)
 //   lerTreinadores(root)    -> { id: { corpo, busto } }  (window.__TREINADORES: os finais da etapa 5 da direção de arte)
 //   lerArenas(root)         -> { fogo, agua, grama }  (window.__ARENAS: a arena 0 de cada ginásio, o fundo da cena do desafio, 256×160)
-//   lerTelas(root)          -> { cenas: { haras, loja, expedicao }, mapas: { fogo, agua, grama } }  (window.__TELAS:
+//   lerTelas(root)          -> { cenas: { loja, expedicao }, mapas: { fogo, agua, grama } }  (window.__TELAS:
 //                              as cenas das abas, 256×160, com as 24 linhas de baixo sumindo em pontilhado; os mapas das
 //                              trilhas, 256×384, só o terreno; etapa 6)
 //   lerRegioes(root)        -> { regiao: { nome, pistas, posicao, camadas: { nuvens, horizonte, meio, arquibancada,
@@ -282,8 +282,9 @@ export function cenaComPontilhado(img, linhas = 24) {
 }
 export async function lerTelas(root) {
   const dir = 'assets/arte/telas/finais', out = { cenas: {}, mapas: {} }
-  // (sem o Estábulo: a cena dele é o pasto, desenhado por código; a imagem saiu do build, P3 de 2026-12-16)
-  for (const aba of ['haras', 'loja', 'expedicao']) {
+  // (sem o Estábulo e o Haras: a cena deles é o pasto, desenhado por código; as imagens saíram do build, P3 de 2026-12-16 e
+  // refino do Haras de 2026-12-21)
+  for (const aba of ['loja', 'expedicao']) {
     const arq = join(root, dir, `cena-${aba}.png`)
     if (existsSync(arq)) out.cenas[aba] = 'data:image/png;base64,' + encodePng(cenaComPontilhado(decodePng(await readFile(arq)))).toString('base64')
   }

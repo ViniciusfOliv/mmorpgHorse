@@ -14,9 +14,8 @@
  *   §9 orçamento: ≤ 2 ms de JavaScript por quadro, ≤ 150 partículas, ≤ 300 chamadas de desenho
  *
  * API (UMD: window.Ambiente no navegador, require no Node):
- *   Ambiente.config({ criaCanvas(w, h), pilotoCanvas })   o canvas novo (padrão: document ou OffscreenCanvas) e o
- *                                                         canvas do painel do piloto PixelLab (só a amostra)
- *   Ambiente.dados(A)          os dados embutidos (imagens em data: URI, moldes, regiões, piloto); A.imagens etc.
+ *   Ambiente.config({ criaCanvas(w, h) })   o canvas novo (padrão: document ou OffscreenCanvas)
+ *   Ambiente.dados(A)          os dados embutidos (imagens em data: URI, moldes, regiões); A.imagens etc.
  *   Ambiente.IMG               as imagens decodificadas, por nome (quem carrega preenche)
  *   Ambiente.cena(id, opts)    -> { W, H, atualiza(t, dt), desenha(ctx, cam), parada(ctx), def }: a cena pronta, no
  *                                 buffer dela; opts = { mais, manifesto }; desenha copia o buffer 1:1 em ctx
@@ -41,7 +40,6 @@
       else return canvasMudo(w, h);   // Node sem canvas: carrega o módulo (os testes passam o criaCanvas deles)
       c.width = w; c.height = h; return c;
     },
-    pilotoCanvas: null,
     preassado: true,   // pré-assado por estado das peças (Deforma.preassado); false: tudo calculado a cada passo
     regiaoSem: {}      // diagnóstico (spike do teste de engine): { camadas: true } congela as camadas vivas, { cima: true } tira o que vai por cima
   };
@@ -789,7 +787,6 @@
   };
 
   // pelagens na mestra (contorno, pelagem, sombra, crina, sombra da crina, detalhe, seda, pele, sela)
-  var PELAGEM_DO_ESTILO = { lisa: 'baio', chamas: 'alazao', ondas: 'tordilho', folhas: 'castanho' };
   var PELAGENS = {
     baio: [null, P.tinta, P.ouroC, P.madCC, P.areia, P.areiaE, P.branco, P.vermV, P.areia, P.madE],
     alazao: [null, P.tinta, P.madC, P.mad, P.vinho, P.violetaE, P.claro, P.ceu2, P.areia, P.madE],
@@ -1410,129 +1407,6 @@
       if (L.vulcao.ativo && s.jorro >= 0) mede(L.vulcao, function () { desenhaJorro(220, 29, s.jorro, 16, Math.floor(t * 12)); });
     }
   };
-
-  // ---------------------------------------------------------------- Cavalos (idle no Haras)
-  CENAS.cavalos = {
-    titulo: 'Cavalos · idle', legenda: 'quatro cavalos no pasto do Haras',
-    W: 256, H: 160,
-    notas: [
-      '<span class="tag cod">código</span> <b>Respiração</b>: a barriga desce 1 px a cada 3–4 s (cada cavalo no seu ritmo).',
-      '<span class="tag cod">código</span> <b>Variações raras</b>, sorteadas a cada 3–8 s pela RNG cosmética (fora da seed das regras): piscar (às vezes duas vezes), abanar a cauda, girar a orelha, baixar a cabeça 1–2 px.',
-      '<span class="tag cod">código</span> <b>Vento</b> na crina do pescoço e na ponta da cauda (o mesmo vento das outras cenas).',
-      '<span class="tag cod">código</span> Tudo sai do molde que já existe (o mapa de papéis), para qualquer pelagem e marca: custo de arte zero, 1 desenho por cavalo.',
-      '<span class="tag pago">PixelLab</span> <b>Piloto pago (6 gerações)</b> no painel de baixo: comer e cavar (8 quadros, 2 seeds cada), cauda e respiração (4 quadros), a partir do molde padrão em cores de papel, então servem a qualquer pelagem. O código não chega a baixar a cabeça até o chão nem a levantar a pata: aí o PixelLab ganha. Na cauda e na respiração o código já basta. Comer (B) deixou pixels soltos no fim.',
-      'Use os botões para disparar cada variação e a lupa para ver os pixels de perto.'
-    ],
-    camadas: [['cavalos', 'Cavalos (idle)'], ['paisagem', 'Árvores e pasto'], ['ceu', 'Pássaros, borboletas e folhas'], ['piloto', 'Painel PixelLab × código'], ['fundo', 'Fundo parado']],
-    init: function () {
-      var s = this;
-      // (no jogo, semCavalos: só a paisagem; os cavalos são os do jogador, desenhados pelo Sprites)
-      var MH = man('telas/haras'), defs = s.semCavalos || !A.moldes ? [] : MH.cavalos;
-      s.cavalos = defs.map(function (d, j) {
-        var cv = new CavaloIdle(A.moldes[d[0]], d[2], PELAGENS[d[1]], 300 + j * 29, { espelho: d[5] });
-        return { cv: cv, x: d[3], pe: d[4], ref: cv.anc.footY };
-      });
-      s.passaros = new Bando(rngCosmetica(51), 3, { tipo: 'longe', cor: P.sombra, y0: 8, y1: 40, v: 7, qps: 7, largura: 320, paralaxe: 0 });
-      s.revoada = new Revoada({ tipo: 'longe', cor: P.sombra, n: 7, y: 20, v: 16, qps: 8, periodo: 16 });
-      s.part = new Particulas(60); s.rng = rngCosmetica(52);
-      // paisagem (mais movimento): o pasto ondula em faixas de brilho que correm (vento no campo) e as copas balançam
-      var hb = Buf.de(IMG['telas/haras']); s.hb = hb; s.comp = new Buf(256, 160);
-      var PA = MH.pasto;
-      s.pasto = new CicloCor(hb, function (x, y, h) { return y >= PA.y[0] && y < PA.y[1] ? (PA.rampa.indexOf(h) >= 0 ? 0 : -1) : -1; },
-        [PA.rampa], function (x, y, r, d, t) {
-          var v = fsin(x * 0.055 - t * 1.9 + y * 0.18) + 0.45 * fsin(x * 0.13 + t * 0.7 - y * 0.3);
-          return Math.max(0, Math.min(3, d + (v > 0.95 ? 1 : v < -1.1 ? -1 : 0)));
-        }, 12);
-      var AV = MH.arvores, VERDE_H = AV.cores, mh = new Int16Array(256 * 160), TOPO = new Int16Array(256).fill(999), PESO = new Float32Array(256 * 160);
-      for (var y = AV.y[0]; y < AV.y[1]; y++) for (var x = 0; x < 256; x++) {
-        if (dentroDe(AV.exclui, x, y)) continue;
-        if (VERDE_H.indexOf(hexDe(hb.d[y * 256 + x])) >= 0) { mh[y * 256 + x] = 1; if (TOPO[x] === 999) TOPO[x] = y; }
-      }
-      for (y = AV.y[0]; y < AV.y[1]; y++) for (x = 0; x < 256; x++) { var dd = y - TOPO[x]; PESO[y * 256 + x] = dd >= 0 && dd < AV.faixa ? 1 - dd / (AV.faixa + 2) : dd >= AV.faixa && dd < 20 ? 0.45 : 0; }
-      s.arvores = new Deforma(hb, mh, [{ id: 1, x0: 0, x1: 102, y0: 40, y1: 96 }, { id: 1, x0: 218, x1: 256, y0: 40, y1: 96 }], function (x, y, cx, t, v, i) {
-        v[0] = PESO[i] ? Math.round(PESO[i] * cx.amp * fsin(cx.tt + x * 0.11 + y * 0.05)) : 0; v[1] = 0;
-      }, 12, function (t) { s.arvores.caixas.forEach(function (c) { c.tt = t * 1.4; c.amp = 0.9 + ventoEm(c.x0, t) * 0.7; }); });
-      s.borboletas = MH.borboletas.map(function (b, i) { return { x: b[0], y: b[1], f: b[2], cor: [P.ouro, P.branco, P.ouroC][i % 3] }; });
-      // painel do piloto pago: o mesmo cavalo (padrão, baio) por código à esquerda e com os quadros do PixelLab à direita
-      s.pl = { acoes: {}, ordem: [], buf: tela(256, 88), fundo: tela(256, 88), atual: null, t0: 0, fila: 0, seq: true };
-      if (!defs.length) { s.pl.trocaMolde = function () {}; s.antes = tela(256, 160); s.antes.getContext('2d').drawImage(IMG['telas/haras'], 0, 0); return; }
-      s.pl.fundo.getContext('2d').drawImage(IMG['telas/haras'], 0, -72);
-      var fb = Buf.de(s.pl.fundo); s.pl.sombras = [sombraContato(fb, 40 + 32 + 2, 85, 25, 3), sombraContato(fb, 150 + 32 + 2, 85, 25, 3)];
-      s.pl.trocaMolde = function (mol) {   // o mesmo molde e a mesma pelagem nos dois lados
-        var pel = PELAGENS[PELAGEM_DO_ESTILO[mol.split('-')[1]]], cores = [0].concat(pel.slice(1).map(c32)), Q = A.pilotoIdx[mol] || {};
-        s.pl.molde = mol; s.pl.acoes = {};
-        s.pl.codigo = new CavaloIdle(A.moldes[mol], 'retrato', pel, 777);
-        s.pl.codigoJ = new CavaloIdle(A.moldes[mol], 'parado', pel, 778);   // para o cavar com jóquei
-        Object.keys(Q).forEach(function (k) {
-          s.pl.acoes[k] = Q[k].map(function (idx) { var b = new Buf(64, 64); for (var i = 0; i < 4096; i++) b.d[i] = idx[i] ? cores[idx[i]] : 0; b.poe(); return b.c; });
-        });
-        var pref = ['comer', 'cavar', 'cavarJ', 'cauda', 'respira'];
-        s.pl.ordem = Object.keys(s.pl.acoes).sort(function (a, b) { return pref.indexOf(a.split('-')[0]) - pref.indexOf(b.split('-')[0]) || a.localeCompare(b); });
-        s.pl.fila = 0; s.pl.atual = null;
-      };
-      s.pl.trocaMolde('padrao-lisa');
-      s.antes = tela(256, 160); var ag = s.antes.getContext('2d'); ag.drawImage(IMG['telas/haras'], 0, 0);
-      s.cavalos.forEach(function (h) { ag.drawImage(h.cv.parado(), h.x, h.pe - h.ref); });
-      // sombra de contato de cada cavalo (do fundo parado do Haras), no centro dos cascos + 2 px
-      var fundoH = Buf.de(IMG['telas/haras']);
-      s.cavalos.forEach(function (h) { var a = h.cv.anc.bbox, cx = h.x + (h.cv.espelho ? 63 - (a.x + a.w / 2) : a.x + a.w / 2); h.sombra = sombraContato(fundoH, Math.round(cx) + 2, h.pe + 1, Math.round(a.w * 0.42), 3); });
-    },
-    quadro: function (t, dt, L) {
-      var s = this;
-      if (MAIS && L.paisagem.ativo) {
-        var q = Math.floor(t * 12);
-        if (q !== s.tique) mede(L.paisagem, function () {
-          s.tique = q; s.pasto.passo = -1; s.pasto.atualiza(t);
-          var src = s.pasto.saida.d, d = s.comp.d; d.set(src); s.arvores.aplica(src, d, q / 12); s.comp.poe();
-        });
-        mede(L.fundo, function () { D(s.comp.c, 0, 0); });
-      } else { s.tique = -1; mede(L.fundo, function () { D(IMG['telas/haras'], 0, 0); }); }
-      mede(L.piloto, function () { desenhaPiloto(s, t); });
-      mede(L.ceu, function () {
-        s.passaros.desenha(t, 0, 256);
-        if (!MAIS) return;
-        s.revoada.desenha(t, 0, 256);
-        // borboletas: voo em laço, batendo as asas (aberta 3 px, fechada 1 px), pousando de vez em quando
-        s.borboletas.forEach(function (b, i) {
-          var pousa = Math.sin(t * 0.35 + b.f) > 0.75, bx = Math.round(b.x + Math.sin(t * 0.6 + b.f) * 26 + Math.sin(t * 1.7 + b.f) * 6);
-          var by = Math.round(b.y + Math.sin(t * 1.1 + b.f * 2) * 7 + (pousa ? 6 : 0)), aberta = pousa ? Math.floor(t * 2 + i) % 3 === 0 : Math.floor(t * 12 + i) % 2;
-          if (aberta) { R(bx - 1, by, 1, 1, b.cor); R(bx + 1, by, 1, 1, b.cor); R(bx, by, 1, 1, P.tinta); } else R(bx, by - 1, 1, 2, b.cor);
-        });
-        // folhas soltas das árvores no vento
-        var r = s.rng;
-        if (r() < dt * (0.4 + vento(t) * 2)) s.part.nasce(T_FOLHA, 200 + r() * 60, 40 + r() * 30, 10, 0, 8, r());
-        if (rajadaForte(t) && r() < dt * 10) s.part.nasce(T_GIRO, 60 + r() * 150, 120 + r() * 20, 0, 0, 2 + r(), r() * 0.5);
-        s.part.passo(dt, t); s.part.desenha(0, 0, Math.floor(t * 12));
-      });
-      if (!mede(L.cavalos, function () { s.cavalos.forEach(function (h) { if (MAIS) D(h.sombra.c, h.sombra.x, h.sombra.y); D(h.cv.quadro(t, estado.auto), h.x, h.pe - h.ref); }); }))
-        s.cavalos.forEach(function (h) { D(h.cv.parado(), h.x, h.pe - h.ref); });
-    }
-  };
-
-  // comparação com o piloto pago (só na cena dos cavalos): cada ação toca a 6 q/s e depois o cavalo fica parado
-  // 1,6 s; o cavalo por código faz, ao mesmo tempo, o gesto equivalente que ele sabe fazer (cabeça, cauda)
-  var GESTO_CODIGO = { comer: 'cabeca', cavar: 'orelha', cauda: 'cauda', respira: null };
-  function desenhaPiloto(s, t) {
-    var pl = s.pl; if (!pl.ordem.length || !cfg.pilotoCanvas) return;
-    if (!pl.atual) { pl.atual = pl.ordem[0]; pl.t0 = t; }
-    var Q = pl.acoes[pl.atual], laco = Q.length <= 5 ? 2 : 1, dur = (Q.length * laco) / 6, u = t - pl.t0;
-    if (u > dur + 1.6) {   // próxima
-      if (pl.seq) { pl.fila = (pl.fila + 1) % pl.ordem.length; pl.atual = pl.ordem[pl.fila]; }
-      pl.t0 = t; u = 0; Q = pl.acoes[pl.atual];
-    }
-    var comJ = pl.atual.indexOf('cavarJ') === 0, cod = comJ ? pl.codigoJ : pl.codigo;
-    if (pl.disparado !== pl.t0) { var gst = GESTO_CODIGO[pl.atual.split('-')[0].replace('J', '')]; if (gst) cod.dispara(gst, t); pl.disparado = pl.t0; }
-    var q = u < dur ? Math.floor(u * 6) % Q.length : 0;
-    var g0 = g; g = pl.buf.getContext('2d');
-    D(pl.fundo, 0, 0);
-    pl.sombras.forEach(function (sm) { D(sm.c, sm.x, sm.y); });
-    D(cod.quadro(t, false), 40, 84 - 57);
-    D(Q[q], 150, 84 - 57);
-    g = g0;
-    var cv = cfg.pilotoCanvas, gp = cv.getContext('2d'); gp.imageSmoothingEnabled = false;
-    gp.drawImage(pl.buf, 0, 0, cv.width, cv.height);
-  }
-
 
   // ================================================================ API
   // a cena pronta: monta uma vez (init), desenha no buffer dela e copia 1:1; todas as camadas ligadas
@@ -2472,7 +2346,6 @@
     if (!c) throw new Error('Ambiente.cena: cena desconhecida ' + id);
     c.id = id;
     if (opts.manifesto) c.manifesto = opts.manifesto;
-    if (opts.semCavalos) c.semCavalos = true;
     if (opts.imagem || opts.caminho) c.opts = opts;   // os mapas das trilhas: a imagem e a máscara do caminho
     if (!c.pronta) { c.init(); c.pronta = true; }
     var buf = tela(c.W, c.H), cam = {}, tUlt = 0, dtUlt = 0;

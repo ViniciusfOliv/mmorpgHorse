@@ -452,6 +452,16 @@ const harasDetalhes = async (pg, aba) => {
   if ((await b.getAttribute('aria-pressed')) !== 'true') throw new Error(`harasDetalhes: a aba ${aba} não ficou marcada`)
   return (await pg.locator('#tela [data-gaveta="haras-detalhes"] .calc').innerText()).replace(/\s+/g, ' ').trim()
 }
+// Fecha a gaveta que estiver aberta por cima da tela (no PC o painel é fixo e não cobre nada)
+const harasFecha = async (pg) => {
+  if (!(await pg.locator('#tela .gaveta-fundo').count())) return
+  await pg.locator('#tela .gaveta-x').click(); await pg.waitForSelector('#tela .gaveta-fundo', { state: 'detached' })
+}
+// Abre uma das duas listas do Haras ('haras-meu' | 'haras-parceiro'); no PC a de parceiros já está aberta
+const harasLista = async (pg, gaveta) => {
+  if (!(await pg.locator(`#tela [data-gaveta="${gaveta}"]`).count())) await pg.locator(`#tela .haras-placa[data-id="${gaveta}"]`).click({ force: true })   // force: a plaquinha vazia balança sem parar
+  await pg.waitForSelector(`#tela [data-gaveta="${gaveta}"] .haras-linha`)
+}
 // inteiros somando 100 (maiores restos), escrito à parte do pctRound do jogo
 const inteiros100 = (ps) => {
   const out = ps.map((x) => Math.floor(x * 100 + 1e-9)), falta = 100 - out.reduce((a, b) => a + b, 0)
@@ -754,17 +764,16 @@ try {
       await g2.evaluate((seed) => { const s = window.__galope.state; s.gold = 5000; s.seedBase = seed }, SEED)
       // 1. cruzar
       await abreHaras(g2)
-      await g2.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+      await harasEscolhe(g2, { kind: 'rent', id: 'w-faisca' })
       await semMudar('cruzar', () => g2.locator('[data-acao="cruzar"]').click(), ['gold', 'mounts', 'breedCounter', 'nextUid'])
       if (await g2.locator('#t-nasceu').count()) problems.push('gravacao2: cruzar sem gravar mostrou o potro')
-      await g2.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+      await harasEscolhe(g2, { kind: 'rent', id: 'w-faisca' })
       await g2.locator('[data-acao="cruzar"]').click()
       await g2.waitForSelector('#t-nasceu')
       // 2. Troca
       await g2.locator('[data-acao="haras-denovo"]').click()
       await g2.locator('[data-acao="haras-mode"][data-id="troca"]').click()
-      await g2.locator('[data-acao="haras-mine"][data-id="m1"]').click()
-      await g2.locator('[data-acao="haras-partner"][data-kind="own"][data-id="m2"]').click()
+      await harasEscolhe(g2, { mine: 'm1', kind: 'own', id: 'm2' })
       await g2.locator('[data-acao="troca"]').click()
       await semMudar('Troca', () => g2.locator('[data-acao="troca-sim"]').click(), ['gold', 'mounts', 'activeId', 'breedCounter'])
       // 3. vender e desfazer venda (só com o equipamento ligado: suspenso, nada é vendido; o bloco crescimento confere)
@@ -8576,14 +8585,14 @@ try {
   }
 
   // ---------------- animação ambiente nas abas e no desafio (plano da animação ambiente, etapa 3) ----------------
-  // As cenas animadas por código no topo das abas — as do motor do ambiente (prototype/src/ambiente.js) na Expedição, no
-  // Haras e na Loja, e a baia do Estábulo (prototype/src/baia.js, Estábulo E1: saiu do motor; o custo dela continua em
-  // ambienteMs().estabulo) — e a cena do desafio (mapa.js, com o idle dos cavalos de frente e de costas): a tela anima (o
+  // As cenas animadas por código no topo das abas — as do motor do ambiente (prototype/src/ambiente.js) na Expedição e na
+  // Loja, e o pasto (prototype/src/pasto.js) no Estábulo e no Haras (saíram do motor; o custo deles continua em
+  // ambienteMs(), .estabulo e .haras) — e a cena do desafio (mapa.js, com o idle dos cavalos de frente e de costas): a tela anima (o
   // canvas muda), o custo equivalente por quadro a 60 q/s das abas fica abaixo de 1,5 × o teto da spec §2.4 (0,35 ms; no
   // contêiner), e em "Reduzidas" (movimento reduzido) cada tela fica parada, sem o motor e sem medida de custo.
   if (quer('ambiente')) {
     const label = 'ambiente'
-    const TETO = { expedicao: 0.35, cavalos: 0.35, estabulo: 0.35, loja: 0.35, rancho: 0.35 }
+    const TETO = { expedicao: 0.35, haras: 0.35, estabulo: 0.35, loja: 0.35, rancho: 0.35 }
     const hashCv = (pg, sel) => pg.locator(sel).first().evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x = 0; for (let k = 0; k < d.length; k += 31) x = (x * 31 + d[k]) >>> 0; return x })
     const quadros = async (pg, sel, n = 10) => { const hs = new Set(); for (let i = 0; i < n; i++) { await pg.waitForTimeout(200); hs.add(await hashCv(pg, sel)) } return hs.size }
     const abreDesafio = async (pg) => {
@@ -8600,14 +8609,14 @@ try {
       const pg = await newPage(browser, { width: 1000, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
         await vaiEstabulo(pg)
-        const vistos = {}, ms = {}, CENA = { expedicao: 'expedicao', haras: 'cavalos', estabulo: 'estabulo', loja: 'loja', rancho: 'rancho' }
+        const vistos = {}, ms = {}, CANVAS = { estabulo: 'canvas.vit-cena', rancho: 'canvas[data-rancho]', haras: 'canvas[data-haras-cena]' }
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'rancho', 'haras']) {
           if (aba === 'haras') await abreHaras(pg); else await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click()   // o Haras é subtela do Rancho (A4)
           await pg.waitForTimeout(2500)
-          // no Estábulo a cena é a da vitrine (a baia); no Rancho, a do Rancho A4 (Tarefa 10)
-          vistos[aba] = await quadros(pg, aba === 'estabulo' ? 'canvas.vit-cena' : aba === 'rancho' ? 'canvas[data-rancho]' : 'canvas.cena-aba')
-          await leMs(CENA[aba])   // logo depois da tela (voltar a ela recomeça a medida)
+          // no Estábulo a cena é a da vitrine (o pasto); no Rancho, a do Rancho A4 (Tarefa 10); no Haras, a do palco do casal
+          vistos[aba] = await quadros(pg, CANVAS[aba] || 'canvas.cena-aba')
+          await leMs(aba)   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
         }
         await abreDesafio(pg); await pg.waitForTimeout(2500)
@@ -11005,15 +11014,22 @@ try {
         await sl.waitForSelector('#t-correr')
         if ((await seloEm('#tela .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(tag + ': Correr sem o selo "Nv 12"')
         await confereLegivel(sl, ['.selo-nivel'], tag + '-correr')
-        // Haras (a Brasa é macho: a montaria dele aparece em "Sua montaria")
+        // Haras: as linhas das duas listas (a Brasa em "Qual cavalo seu?" e os parceiros) e os Detalhes, nas três abas
         await abreHaras(sl)
-        if ((await seloEm('.haras-card[data-id="m1"] .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(tag + ': Haras sem o selo "Nv 12" no cartão da Brasa')
-        const harasMeta = await sl.evaluate(() => Array.from(document.querySelectorAll('.haras-card .linha-meta')).map((e) => e.textContent).join(' | '))
-        if (/Nv\s*\d/.test(harasMeta)) problems.push(tag + ': "Nv" continua nas etiquetas do Haras')
-        await confereLegivel(sl, ['.haras-card .selo-nivel'], tag + '-haras')
-        const calcTxt = ((await sl.locator('#tela').textContent()) || '')
-        await sl.locator('[data-acao="haras-partner"]').first().click()
-        const calc = ((await sl.locator('.calc').textContent().catch(() => '')) || '')
+        let calcTxt = ((await sl.locator('#tela').textContent()) || '')
+        for (const lista of ['haras-meu', 'haras-parceiro']) {
+          await harasLista(sl, lista)
+          if (lista === 'haras-meu' && (await seloEm('.haras-linha[data-id="m1"] .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(tag + ': Haras sem o selo "Nv 12" na linha da Brasa')
+          const metas = await sl.evaluate(() => Array.from(document.querySelectorAll('.haras-linha')).map((l) => Array.from(l.querySelectorAll('.haras-linha-meta')).map((e) => e.textContent).join(' ')))
+          if (!metas.length || metas.some((m) => !m.trim())) problems.push(`${tag}: ${lista} com linhas sem etiquetas ${JSON.stringify(metas)}`)
+          if (/Nv\s*\d/.test(metas.join(' | '))) problems.push(tag + ': "Nv" continua nas etiquetas do Haras')
+          await confereLegivel(sl, ['.haras-linha .selo-nivel'], tag + '-' + lista)
+          calcTxt += (await sl.locator('#tela').textContent()) || ''
+          await harasEscolhe(sl, lista === 'haras-meu' ? { mine: 'm1' } : { kind: 'rent' })
+        }
+        let calc = ''
+        for (const aba of ['chances', 'heranca', 'aparencia']) calc += ' ' + await harasDetalhes(sl, aba)
+        await harasFecha(sl)
         if (!/metade herdada/i.test(calc)) problems.push(tag + ': calculadora do Haras sem "a genética é metade herdada": ' + calc)
         if (/janela/i.test(calc + calcTxt)) problems.push(tag + ': Haras ainda fala em janela de status')
         // sala de largada
@@ -12170,13 +12186,21 @@ try {
           await checkOverflow(pg, `skills ${vp.width} ${uid}`)
         }
         await pg.locator('[data-acao="montaria-voltar"]').click()
-        // Haras: cartões (sexo, estrelas) e calculadora (estrelas do potro, Corcel, "Fêmea × Macho")
+        // Haras: a lista de parceiros (sexo, estrelas), a tela com o casal (Corcel) e os Detalhes (estrelas do potro, "Fêmea ×
+        // Macho"); os ícones esperados, somando as três
         await abreHaras(pg)
-        await pg.locator('[data-acao="haras-partner"]').first().click()
-        await pg.waitForSelector('.calc')
-        espera(await confereTela(pg, tag + ' haras'), 'haras', ['ui-macho', 'ui-femea', 'ui-corcel', 'ui-estrela', 'ui-estrela-vazia'])
+        await harasLista(pg, 'haras-parceiro')
+        const doHaras = [...(await confereTela(pg, tag + ' haras, parceiros')).nomes]
+        await harasEscolhe(pg, { kind: 'rent' })
+        doHaras.push(...(await confereTela(pg, tag + ' haras')).nomes)
+        await harasDetalhes(pg, 'aparencia')
+        doHaras.push(...(await confereTela(pg, tag + ' haras, aparência')).nomes)
+        await harasDetalhes(pg, 'chances')
+        doHaras.push(...(await confereTela(pg, tag + ' haras, chances')).nomes)
+        espera({ nomes: doHaras }, 'haras', ['ui-macho', 'ui-femea', 'ui-corcel', 'ui-estrela', 'ui-estrela-vazia'])
         const calcEst = await pg.locator('.calc .estrelas').count()
         if (calcEst < 3) problems.push(`${tag} haras: a calculadora mostra ${calcEst} grupos de estrelas (esperado 1, 2 e 3 estrelas)`)
+        await harasFecha(pg)
         // Perfil
         await pg.locator('[data-acao="perfil"]').click()
         await pg.waitForSelector('#t-perfil')
@@ -12563,7 +12587,7 @@ try {
         const potroNode = B.foal({ f: faisca, m: s0.mounts[0], seedBase: s0.seedBase, breedCounter: s0.breedCounter, nextUid: s0.nextUid })
         await abreHaras(pg)
         await espia(pg)
-        await pg.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+        await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
         await sleep(150)
         confereDesenhos(await desenhos(pg), [{ chave: 'w-faisca', marcas: faisca.marcas, joquei: null, raridade: faisca.rarity }], 'haras', (d) => d.quadro)
         await semQuebra(pg, label + '-haras')
@@ -12707,9 +12731,8 @@ try {
           }
           // Haras: as linhas dos dois pais escolhidos
           await abreHaras(pg)
-          await pg.locator('[data-acao="haras-mine"][data-id="m1"]').click()
-          await pg.locator('[data-acao="haras-partner"][data-kind="rent"]').first().click()
-          await pg.waitForSelector('.calc')
+          await harasEscolhe(pg, { mine: 'm1', kind: 'rent' })
+          await harasDetalhes(pg, 'aparencia')
           const par = await pg.evaluate(() => ({
             linhas: Array.from(document.querySelectorAll('.calc .marcas-linha')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
             parceiro: window.__galope.ui.haras.partner && window.__galope.ui.haras.partner.id
@@ -12944,13 +12967,10 @@ try {
         const vistas = {}   // linha do potro de cada caso
         let mineAtual = null
         for (const [mine, rent] of casos) {
-          if (mine !== mineAtual) {
-            await pg.locator(`[data-acao="haras-mine"][data-id="${mine}"]`).click()
-            await pg.waitForSelector(`[data-acao="haras-partner"][data-kind="rent"][data-id="${rent}"]`)
-            mineAtual = mine
-          }
-          await pg.locator(`[data-acao="haras-partner"][data-kind="rent"][data-id="${rent}"]`).click()
-          await pg.waitForFunction((id) => window.__galope.ui.haras.partner && window.__galope.ui.haras.partner.id === id && document.querySelector('.calc'), rent)
+          await harasFecha(pg)
+          await harasEscolhe(pg, { mine: mine !== mineAtual ? mine : null, kind: 'rent', id: rent })
+          mineAtual = mine
+          await harasDetalhes(pg, 'aparencia')
           const t = CAT.find((x) => x.id === rent)
           const calc = await pg.evaluate(() => ({
             pais: Array.from(document.querySelectorAll('.calc .marcas-linha')).map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
@@ -15559,7 +15579,7 @@ try {
 
         // potro: nasce com a redistribuição grátis e nenhum ponto (também depois de recarregar)
         await abreHaras(pg)
-        await pg.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+        await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
         await pg.locator('[data-acao="cruzar"]').click()
         await pg.waitForSelector('#t-nasceu')
         s = await estado(pg)
@@ -17955,8 +17975,14 @@ try {
       await pg.locator('[data-acao="montaria-voltar"]').click(); await vaiEstabulo(pg)
       // 6. Cruzar abre o Haras com o cavalo mostrado (m2, a ativa é o m1) como "Sua montaria", quando o Haras o aceita;
       // Treinar abre o treino com a aba Estábulo marcada, e o Voltar devolve o Estábulo com o foco no Treinar
-      const harasSel = (p) => p.evaluate(() => ({ mine: window.__galope.ui.haras && window.__galope.ui.haras.mine,
-        on: [...document.querySelectorAll('#tela [data-acao="haras-mine"][aria-pressed="true"]')].map((b) => b.getAttribute('data-id')), foco: document.activeElement && document.activeElement.id }))
+      // (o foco, antes de abrir a lista "Qual cavalo seu?", onde se lê a linha marcada)
+      const harasSel = async (p) => {
+        const r = await p.evaluate(() => ({ mine: window.__galope.ui.haras && window.__galope.ui.haras.mine, foco: document.activeElement && document.activeElement.id }))
+        await harasLista(p, 'haras-meu')
+        r.on = await p.evaluate(() => [...document.querySelectorAll('#tela [data-acao="haras-mine"][aria-pressed="true"]')].map((b) => b.getAttribute('data-id')))
+        await harasFecha(p)
+        return r
+      }
       await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
       if ((await estado(pg)).aba !== 'estabulo') problems.push(`${t}: Cruzar abriu o Haras sem a aba Estábulo marcada (o Haras é subtela)`)
       let hs = await harasSel(pg)
@@ -18816,7 +18842,7 @@ try {
         await predio(pg, 'haras', 't-haras')
         const padrao = (await estado(pg)).haras
         await pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click()
-        await pg.locator('#tela [data-acao="haras-mine"][data-id="m2"]').click()
+        await harasEscolhe(pg, { mine: 'm2' })
         await pg.locator('[data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil')
         await pg.locator('[data-acao="perfil-voltar"]').click(); await pg.waitForSelector('#t-haras')
         e = await estado(pg)
@@ -18830,8 +18856,7 @@ try {
         await pg.evaluate(() => { const s = window.__galope.state; s.stableSlots = 4; s.gold = 5000 })
         await pg.locator('#tela [data-acao="haras-voltar"]').click(); await pg.waitForSelector('#t-rancho')
         await predio(pg, 'haras', 't-haras')
-        await pg.locator('#tela [data-acao="haras-mine"][data-id="m1"]').click()
-        await pg.locator('#tela [data-acao="haras-partner"][data-kind="rent"]').first().click()
+        await harasEscolhe(pg, { mine: 'm1', kind: 'rent' })
         await pg.locator('#tela [data-acao="cruzar"]').click()
         await pg.waitForFunction(() => /Nasceu/.test(document.querySelector('#tela').textContent))
         await pg.locator('#tela [data-acao="haras-voltar"]').click(); await pg.waitForSelector('#t-rancho')
@@ -20265,13 +20290,16 @@ try {
     await cz.evaluate((seed) => { const s = window.__galope.state; s.gold = 5000; s.seedBase = seed }, SEED)
     await rerender()
     await abreHaras(cz)
-    await cz.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
-    const calcTxt = await cz.locator('.calc').textContent()
-    if (!/125/.test(calcTxt)) problems.push('cruzamento: calculadora sem o preço 125: ' + calcTxt)
+    await harasEscolhe(cz, { kind: 'rent', id: 'w-faisca' })
+    const btCruzar = await cz.locator('[data-acao="cruzar"]').textContent()   // o preço está no botão (refino de 2026-12-21; era a calculadora)
+    if (!/125/.test(btCruzar)) problems.push('cruzamento: botão Cruzar sem o preço 125: ' + btCruzar)
+    let calcTxt = ''
+    for (const aba of ['heranca', 'aparencia', 'chances']) calcTxt += await harasDetalhes(cz, aba) + ' '   // as chances por último: a linha da Sorte, abaixo
     if (!/Mítico 0% \(Mítico não nasce de cruzamento\)/.test(calcTxt) || /despertar/.test(calcTxt)) problems.push('cruzamento: calculadora com o texto antigo do Mítico: ' + calcTxt)
     // D8: a linha da Sorte dos pais (genética), com o quanto ela move
     const czSorte = ((await cz.locator('.calc-sorte').textContent()) || '').trim()
     if (!/^Sorte dos pais \(genética\): (até \+[\d,]+ p\.p\.|sem efeito) para subir de raridade e de estrela \(máximo \+5 p\.p\. com a genética de Sorte 31 nos dois\)\. Já está nas chances\.$/.test(czSorte)) problems.push('cruzamento: linha da Sorte dos pais "' + czSorte + '"')
+    await harasFecha(cz)
     await cz.locator('[data-acao="cruzar"]').click()
     const c1 = await cz.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     if (c1.gold !== 4875) problems.push('cruzamento: ouro ' + c1.gold + ' (esperado 4875)')
@@ -20288,7 +20316,7 @@ try {
       problems.push('cruzamento: potro diferente do calculado no Node\n  jogo: ' + JSON.stringify(c1.mounts[1]) + '\n  node: ' + JSON.stringify(esperado))
     }
     if (!/Nasceu/.test(await cz.locator('#tela').textContent())) problems.push('cruzamento: resultado sem "Nasceu"')
-    if (await cz.locator('.montaria .montaria-acoes').count()) problems.push('cruzamento: card do potro no resultado com ativar/renomear/liberar')
+    if (!(await cz.locator('.haras-nasc').count()) || await cz.locator('.haras-nasc button, #tela :is([data-acao="ativar"], [data-acao="renomear"], [data-acao="liberar"])').count()) problems.push('cruzamento: card do potro no resultado ausente ou com ativar/renomear/liberar')
     await cz.locator('[data-acao="haras-ativar"]').click()
     if ((await cz.evaluate(() => window.__galope.state.activeId)) !== 'm2') problems.push('cruzamento: haras-ativar não ativou m2')
     // o potro corre
@@ -20308,8 +20336,7 @@ try {
     await cz.evaluate(() => { const s = window.__galope.state; s.stableSlots = s.mounts.length })
     await rerender()
     await abreHaras(cz)
-    await cz.locator('[data-acao="haras-mine"][data-id="m1"]').click()
-    await cz.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+    await harasEscolhe(cz, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
     if (!(await cz.locator('[data-acao="cruzar"]').isDisabled())) problems.push('cruzamento: cruzar habilitado com o estábulo cheio')
     if (!/cheio/.test(await avisos())) problems.push('cruzamento: sem aviso de estábulo cheio: ' + await avisos())
     await cz.evaluate(() => { window.__galope.state.stableSlots = 3 })
@@ -20330,8 +20357,7 @@ try {
     await cz.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
     if (!(await indisp(cz.locator('.montaria-ficha [data-acao="ativar"]').first()))) problems.push('cruzamento: ativar habilitado com páreo aberto')
     await abreHaras(cz)
-    await cz.locator('[data-acao="haras-mine"][data-id="m1"]').click()
-    await cz.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-faisca"]').click()
+    await harasEscolhe(cz, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
     if (!(await cz.locator('[data-acao="cruzar"]').isDisabled())) problems.push('cruzamento: cruzar habilitado com páreo aberto')
     if (!/páreo/.test(await avisos())) problems.push('cruzamento: sem aviso de páreo aberto: ' + await avisos())
     await cz.locator('[data-acao="aba"][data-id="correr"]').click()
@@ -20347,9 +20373,7 @@ try {
     // cruzamento próprio: Brasa (m1, ♂, 1 cruza) × potro (m2, ♀, 1 cruza), registro
     await abreHaras(cz)
     await cz.locator('[data-acao="haras-mode"][data-id="cruzar"]').click()
-    await cz.locator('[data-acao="haras-mine"][data-id="m1"]').click()
-    await cz.locator('[data-acao="haras-tab"][data-id="minhas"]').click()
-    await cz.locator('[data-acao="haras-partner"][data-kind="own"][data-id="m2"]').click()
+    await harasEscolhe(cz, { mine: 'm1', kind: 'own', id: 'm2' })   // pela aba Minhas
     const goldBeforeOwn = await cz.evaluate(() => window.__galope.state.gold)
     await cz.locator('[data-acao="cruzar"]').click()
     const own = await cz.evaluate(() => {
@@ -20363,11 +20387,12 @@ try {
     await cz.locator('[data-acao="haras-denovo"]').click()
     // Troca: Brasa (m1, ♂, 0 cruzas) × potro (m2, ♀, 0 cruzas) — a Troca ignora as cruzas
     await cz.locator('[data-acao="haras-mode"][data-id="troca"]').click()
-    await cz.locator('[data-acao="haras-mine"][data-id="m1"]').click()
+    await harasEscolhe(cz, { mine: 'm1' })
+    await harasLista(cz, 'haras-parceiro')
     if (await cz.locator('[data-acao="haras-tab"][data-id="aluguel"]').count()) problems.push('troca: aba Aluguel visível no modo Troca')
-    await cz.locator('[data-acao="haras-partner"][data-kind="own"][data-id="m2"]').click()
+    await harasEscolhe(cz, { kind: 'own', id: 'm2' })
     await cz.locator('[data-acao="troca"]').click()
-    if (!/deixam de existir/.test(await cz.locator('#tela').textContent())) problems.push('troca: sem a confirmação "deixam de existir"')
+    if (!/saem do estábulo para sempre e viram um potro de nível 1/.test(await cz.locator('#tela .confirma').textContent())) problems.push('troca: sem a confirmação "saem do estábulo para sempre"')
     const goldBeforeTroca = await cz.evaluate(() => window.__galope.state.gold)
     await cz.locator('[data-acao="troca-sim"]').click()
     const tr = await cz.evaluate(() => { const s = window.__galope.state; return { n: s.mounts.length, uids: s.mounts.map((m) => m.uid).join(','), active: s.activeId, gold: s.gold } })
@@ -20378,13 +20403,11 @@ try {
     await vaiEstabulo(cz)
     const per = await cz.evaluate(() => ({ n: window.__galope.state.mounts.length, active: window.__galope.state.activeId }))
     if (per.n !== 2 || per.active !== 'm4') problems.push('troca: não persistiu ' + JSON.stringify(per))
-    // captura do haras com a calculadora
+    // captura do haras com o casal no palco e o "Potro previsto" (a tela inteira cabe na janela, sem rolar)
     await abreHaras(cz)
-    const capim = cz.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-capim"]')
-    if (await capim.count()) await capim.click()
-    else await cz.locator('[data-acao="haras-partner"][data-kind="rent"]').first().click()
-    if (!(await cz.locator('.calc').count())) problems.push('haras: sem calculadora para a captura')
-    await cz.evaluate(() => document.getElementById('t-parceiro').scrollIntoView({ block: 'start' }))
+    await harasLista(cz, 'haras-parceiro')
+    await harasEscolhe(cz, { kind: 'rent', id: (await cz.locator('[data-acao="haras-partner"][data-kind="rent"][data-id="w-capim"]').count()) ? 'w-capim' : null })
+    if (!(await cz.locator('.haras-previsto .haras-barra').count())) problems.push('haras: sem o potro previsto para a captura')
     await sleep(400)
     await checkOverflow(cz, 'haras')
     await cz.screenshot({ path: join(SHOTS, 'final-08-haras.png') })
