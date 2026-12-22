@@ -73,7 +73,7 @@ pasto contra a baia do prédio "Haras" no Rancho. Decisões que esperam o Vinici
 - Cartão: a linha de fichas passa 2 a 4 px da área útil em 360 px com "Água ou Grama"; a ficha "Corcel" não explica o
   que é; a 360 px a linha do total em Chances quebra entre as estrelas e o número.
 - Nascimento: no PC sobra madeira vazia abaixo do cartão; em 390×844 a 3× os pais descem duas escalas
-  em relação ao casal (6 para 4); com a grade em 1 (360 px a 1×) vale a conta de reserva e o potro sai maior que os pais.
+  em relação ao casal (6 para 4); com a grade em 1 (360 px a 1×) vale a reserva e o potro sai do tamanho dos pais.
 - Código: `HARAS_H`, `HARAS_FAIXA`, `HARAS_TOPO`, `HARAS_PLACA` e outras repetem medidas do CSS; `HARAS_CASCO` copia
   o `PE` privado do `pasto.js`; `harasRevela` refaz no DOM o que `renderHaras` produz com `revelado`.
 - Testes: o `pasto-test` do `par` não confere a simetria; o bloco

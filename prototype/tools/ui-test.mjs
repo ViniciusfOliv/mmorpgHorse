@@ -17673,8 +17673,8 @@ try {
       q('volta ao piquete', !v.nasc && v.casal.includes('.haras-placa') && !v.cartao, v.casal)
     })
     // 6. a tela baixa e o PC; o nome de 16 letras (renomeado na ficha) não estoura. Do casal para o nascimento, os pais descem no
-    // máximo uma escala; só em 390 × 844 a 3× descem duas (6 para 4): em 5 não há lugar em que o potro não cubra a cabeça deles
-    // e o Voltar não fique por cima (a busca do pasto-test confere)
+    // máximo uma escala; só em 390 × 844 a 3× descem duas (6 para 4): em 5, com o topo
+    // deles abaixo do Voltar, o potro cobre a cabeça deles (a busca do pasto-test confere)
     for (const [width, height, escala, desce = 1] of [[360, 640], [360, 780], [360, 780, 3], [320, 568], [390, 844], [390, 844, 3, 2], [1280, 800], [1280, 800, 2]]) { const vp = { width, height }, nome = `${width}x${height}${escala ? '@' + escala : ''}`; await abre(nome, async (pg, q) => {
       await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
       const casal = (await le(pg)).d.lugares[0].z

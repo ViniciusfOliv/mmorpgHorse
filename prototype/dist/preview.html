@@ -21728,10 +21728,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0], anel }: o
  *                            nascimento no Haras, com o potro no plano 'frente' (z é o dele) e os pais no 'meio', virados
  *                            para ele. Os pais têm a maior escala, de escalas(k).frente até 2, em que as caixas ficam na
- *                            cena sem se cobrir; o potro, uma a menos. Se nem 2 couber, os pais ficam em
- *                            escalas(k).fundo[0] e o potro no maior que couber na frente. topo e topoPais: até onde vão, em
- *                            pixels de arte, a faixa sobre o potro e o Voltar sobre os pais. anel: [rx, ry] do anel do
- *                            tamanho do potro.
+ *                            cena e o potro, uma escala abaixo, não cobre a cabeça nem o tronco deles (as pernas pode). Se
+ *                            nem 2 couber, os três ficam em 1. topo e topoPais: até onde vão, em pixels de arte, a faixa
+ *                            sobre o potro e o Voltar sobre os pais. anel: [rx, ry] do anel do tamanho do potro.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
@@ -21750,6 +21749,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o corpo sem o pescoço e a cabeça (o que tapa a cabeça de quem está atrás) e o lugar da cabeça baixa de quem pasta
   var CORPO = Object.freeze({ esq: -45, dir: 24, topo: -58, fundo: 0 });
   var PASTA = Object.freeze({ esq: 20, dir: 54, topo: -50, fundo: 0 });
+  // o tronco dos pais no nascimento (o que o potro na frente deles não cobre; as pernas pode): até o peito e a barriga do
+  // porte Robusto, o mais fundo e o mais baixo dos três (no Padrão a barriga fica em −34)
+  var TRONCO = Object.freeze({ esq: -45, dir: 31, topo: -58, fundo: -25 });
   // o focinho e a cauda: um focinho nunca encosta na cauda de outro (o estudo de profundidade, 360 × 780 com 5 e 8)
   var FOCINHO = Object.freeze({ esq: 32, dir: 47, topo: -62, fundo: -40 }), CAUDA = Object.freeze({ esq: -47, dir: -28, topo: -60, fundo: -8 });
   // as escalas de cada plano (pixels do aparelho por pixel do molde, inteiros: todo cavalo cai em pixel inteiro de tela).
@@ -21945,28 +21947,34 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
     return { z: z, lugares: lista, ordem: [0, 1] };
   }
-  // o nascimento no Haras: o potro na frente, no meio da cena, e os pais um de cada lado, virados para ele. Não há arte de
-  // potro: o tamanho vem da escala, uma inteira abaixo da dos pais, que ficam na maior, da frente para baixo, em que ninguém
-  // cobre ninguém. A cabeça vai até a borda da frente da CAIXA e até o topo dela, e os pais são simétricos: cabeça livre
-  // quer dizer caixas separadas, ou lado a lado (d >= lados, com os pais quase na base do potro) ou os pais atrás, com os
-  // cascos no topo da caixa do potro. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
+  // o nascimento no Haras: o potro na frente, no meio da cena, desenhado por último, e os pais um de cada lado, virados para
+  // ele. Não há arte de potro: o tamanho vem da escala, uma inteira abaixo da dos pais, que ficam na maior, da frente para
+  // baixo, que couber: lado a lado (d >= lados), com os cascos dos pais TRIO_PAIS acima dos do potro, ou, sem largura, com os
+  // pais na borda e o potro na frente das pernas deles; aí os pais sobem até a cabeça (e o tronco, se o potro chega nele)
+  // ficar acima do topo do potro. A cabeça dos pais fica abaixo da linha da cerca se couber assim nesta escala ou na de
+  // baixo. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
+  var TRIO_PAIS = 6;
   function trio(o) {
-    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.frente, zF, d, baseP;
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), zP, zF, d, baseP;
     var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE, chao = placas(W, H, 3).vaga.y + PLACA_H + 6;
-    function cabe() {
+    var topoPais = o.topoPais || 0, cerca = Math.max(topoPais, linhas(H, false).cerca);
+    // põe os três com os pais em z e o topo deles em teto ou abaixo; false se não couberem
+    function cabe(z, teto) {
+      zP = z; zF = Math.max(1, z - 1);
       var sP = zP / k, sF = zF / k, dmax = Math.floor(lado - CAIXA.dir * sP + 1e-9), lados = Math.ceil(CAIXA.dir * (sP + sF) - 1e-9);
-      var topoF = base + CAIXA.topo * sF, baseMin = Math.max(chao, Math.ceil((o.topoPais || 0) - CAIXA.topo * sP - 1e-9));
+      var topoF = base + CAIXA.topo * sF, baseMin = Math.max(chao, Math.ceil(teto - CAIXA.topo * sP - 1e-9)), baseMax = base;
       d = Math.min(dmax, lados + 6);
-      baseP = lados <= dmax ? Math.max(baseMin, base - 6) : Math.floor(topoF + 1e-9);
-      return d >= CAIXA.dir * sP && topoF >= (o.topo || 0) && baseP >= baseMin && baseP <= base;
+      if (d < lados) baseMax = Math.floor(topoF - (d < TRONCO.dir * sP + CAIXA.dir * sF - 1e-9 ? TRONCO : CABECA).fundo * sP + 1e-9);
+      baseP = Math.min(baseMax, Math.max(baseMin, base - TRIO_PAIS));
+      return d >= CAIXA.dir * sP && topoF >= (o.topo || 0) && baseP >= baseMin;
     }
-    for (; zP >= 2; zP--) { zF = zP - 1; if (cabe()) break; }
-    if (zP < 2) {   // a cena pequena demais (ou k = 1): o potro na frente, do tamanho que couber, e os pais no do fundo
-      zP = E.fundo[0]; zF = E.frente;
-      while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + zP) / k > Math.floor(lado - CAIXA.dir * zP / k) || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
-      d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
-      baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
+    for (var z = escalas(k).frente; z >= 2; z--) {
+      if (cabe(z, cerca)) break;
+      if (!cabe(z, topoPais)) continue;
+      if (z < 3 || !cabe(z - 1, cerca)) cabe(z, topoPais);   // nem uma abaixo livra a cerca: fica esta
+      break;
     }
+    if (z < 2) cabe(1, topoPais);   // a reserva (k = 1 ou cena pequena demais): os três em 1, o potro do tamanho dos pais
     function lugar(plano, cx, b, z, esp) {
       return { plano: plano, cx: cx, base: b, z: z, espelha: esp, caixa: caixaDe(cx, b, z / k), cabeca: cabecaDe(cx, b, z / k, esp), pasta: false };
     }
