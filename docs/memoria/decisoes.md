@@ -1735,3 +1735,6 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   - F11 · no celular, a gaveta aberta mostra as cinco seções em ícones ao lado do ✕ — troca de assunto sem fechar
     (sugestão do Gemini).
   - F12 · o custo do próximo ponto aparece ao lado do "+" quando passa de 1 — só interface; a regra do custo não muda.
+- 2026-12-21 · Ficha do cavalo: plano de implementação aprovado (`docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`),
+  execução por subagentes (Opus implementa, Fable revisa). A gaveta é a peça comum com o Haras (`gavetaHtml`), no modo
+  embutido — para não nascerem duas gavetas no jogo.

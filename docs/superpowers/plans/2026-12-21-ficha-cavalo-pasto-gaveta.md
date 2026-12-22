@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** escrito em 2026-12-21, **à espera da aprovação do Vinicius**. As decisões F1 a F12 já estão aprovadas na
+**Status:** escrito em 2026-12-21 e **aprovado pelo Vinicius em 2026-12-21**; em execução por subagentes (Opus implementa, Fable revisa). As decisões F1 a F12 já estão aprovadas na
 recomendação (`docs/memoria/decisoes.md`, 2026-12-21). Nenhum código de `prototype/src` foi escrito.
 
 **Goal:** a ficha do cavalo deixa de ser a baia escura com quatro abas expostas e passa a ser o cavalo vivo no pasto de
@@ -97,7 +97,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 
 ---
 
-### Tarefa 1: Estado e navegação da ficha (menu, cinco seções, entrada híbrida, voltar)
+### Task 1: Estado e navegação da ficha (menu, cinco seções, entrada híbrida, voltar)
 
 **Files:**
 - Modify: `prototype/src/game.js` (`MONTARIA_ABAS`, `montariaAbaValida`, `goMontaria`, os casos `'montaria'`,
@@ -135,7 +135,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 5: rodar** `UI_SO=ficha-menu,estabulo-acoes,build,skills-aba node prototype/tools/ui-test.mjs` — esperado: verde.
 - [ ] **Passo 6: commit** — "abre a ficha no menu e separa Dados de Mais".
 
-### Tarefa 2: A cena do pasto na ficha
+### Task 2: A cena do pasto na ficha
 
 **Files:**
 - Modify: `prototype/src/pasto.js` (o limite do cache de cenas assadas), `prototype/src/game.js` (`render`, `hydrate`,
@@ -174,7 +174,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 6: se alguma troca da ficha passar de 30 ms mesmo com o aquecimento:** a cena fechada passa a usar as medidas do Estábulo (`pastoUlt`: a mesma cena assada) e a aberta vira um corte da mesma cena (o canvas preso embaixo num palco de 150 px de arte, com `overflow: hidden`). Registrar a escolha em `docs/memoria/decisoes.md`.
 - [ ] **Passo 7: commit** — "desenha o cavalo da ficha no pasto".
 
-### Tarefa 3: Placa, ladrilhos e gaveta (celular e PC)
+### Task 3: Placa, ladrilhos e gaveta (celular e PC)
 
 **Files:**
 - Modify: `prototype/src/game.js` (`renderMontaria`, `gavetaHtml`), `prototype/src/game.css` (bloco "Gaveta", da peça comum, e bloco novo "Ficha do cavalo: pasto com gaveta"; as regras `.montaria-cabeca` e `.retrato-palco` da ficha saem se nada mais as usar)
@@ -220,7 +220,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 4: rodar** `UI_SO=ficha-layout,ficha-menu,ficha-cena,celular,areasegura,acabamento,texto node prototype/tools/ui-test.mjs` — ajustar nos blocos antigos só os seletores da casca que saiu (`.montaria-cabeca`, `.subabas`) e as medidas que eram da baia; esperado: verde.
 - [ ] **Passo 5: commit** — "troca a casca da ficha pela placa, pelos ladrilhos e pela gaveta".
 
-### Tarefa 4: Pontos com seletor de passo e um "+" por status
+### Task 4: Pontos com seletor de passo e um "+" por status
 
 **Files:**
 - Modify: `prototype/src/game.js` (`montariaStatusHtml`, `redistribuirHtml`/`itensStatusHtml` só no invólucro, o tratador de ações), `prototype/src/game.css`
@@ -247,7 +247,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 5: rodar** `UI_SO=build,nivel-pontos,selo-teto,build-nivel1,fluxo-build-teste,itens node prototype/tools/ui-test.mjs` — esperado: verde.
 - [ ] **Passo 6: commit** — "põe o seletor de passo e um mais por status nos pontos".
 
-### Tarefa 5: Rascunho protegido e troca de cavalo dentro da ficha
+### Task 5: Rascunho protegido e troca de cavalo dentro da ficha
 
 **Files:**
 - Modify: `prototype/src/game.js` (tratador de ações, `voltaDaSubtela`, `montariaStatusHtml` no rodapé, `fichaCenaHtml`)
@@ -270,7 +270,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 3: rodar** os dois blocos — esperado: falha. **Passo 4: implementar. Passo 5: rodar** `UI_SO=ficha-rascunho,ficha-troca,ficha-menu,build` — esperado: verde.
 - [ ] **Passo 6: commit** — "pergunta antes de descartar o rascunho e troca de cavalo na ficha".
 
-### Tarefa 6: Tocar no cavalo faz ele pastar
+### Task 6: Tocar no cavalo faz ele pastar
 
 **Files:**
 - Modify: `prototype/src/pasto.js` (`poseToque`), `prototype/src/game.js` (`drawFichaCena`, `fichaCenaHtml`, tratador de ações)
@@ -290,7 +290,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 3: implementar. Passo 4: rodar** `node prototype/tools/pasto-test.mjs` e `UI_SO=ficha-cena node prototype/tools/ui-test.mjs` — esperado: verde.
 - [ ] **Passo 5: commit** — "faz o cavalo da ficha pastar ao toque".
 
-### Tarefa 7: PARADA — revisão visual (skill `/revisao-visual`, passos 7 e 8)
+### Task 7: PARADA — revisão visual (skill `/revisao-visual`, passos 7 e 8)
 
 **Files:** nenhum de código antes da revisão; os ajustes entram em commits próprios.
 
@@ -299,7 +299,7 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 3:** publicar o `jogo-dev.html` no artefato DEV para o Vinicius jogar, e trazer a ele as divergências dos revisores como decisões numeradas.
 - [ ] **Passo 4:** aplicar o que ele aprovar, com os testes de cada ajuste.
 
-### Tarefa 8: Fechamento
+### Task 8: Fechamento
 
 **Files:**
 - Modify: `docs/GDD.md` (as menções à ficha: "aba Status" vira "Pontos", "aba Ficha" vira "Dados" e "Mais"; linhas perto de 198 e 330), `docs/memoria/ESTADO.md`, `docs/memoria/decisoes.md`; Create: `docs/memoria/sistemas/ficha.md`

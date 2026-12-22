@@ -58,7 +58,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Ficha do cavalo: aprovar o plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md` (F1 a F12 já decididas).
+- Ficha do cavalo: plano aprovado em 2026-12-21, em execução (`docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`); a Tarefa 7 é a parada para a revisão visual.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
