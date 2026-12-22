@@ -5482,8 +5482,8 @@
     cenaItems.push(item);
   }
   // ---- Aquecimento das telas (fluidez, 2026-11-25). O que cada tela monta uma vez só — as imagens embutidas, a cena
-  // animada de cada aba, o mapa-múndi, as trilhas e as arenas da cena de desafio, e os estados do idle dos cavalos do
-  // pasto do Haras — custava de 0,1 a 0,5 s no 1º toque que abria a tela (celular simples). Agora é montado adiantado, um
+  // animada de cada aba, o pasto do Estábulo, do Haras e do Rancho, o mapa-múndi, as trilhas e as arenas da cena de
+  // desafio — custava de 0,1 a 0,5 s no 1º toque que abria a tela (celular simples). Agora é montado adiantado, um
   // passo por vez, em tempo ocioso depois da carga (requestIdleCallback; sem ele, um temporizador). Só nos menus: nunca na
   // corrida, na sala, nos duelos, no meio da viagem ou com a aba escondida. Quem abrir uma tela antes de o passo dela
   // rodar monta na hora, como antes. Só desenho: nada lê nem grava o save, nada sorteia.

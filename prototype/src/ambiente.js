@@ -1169,8 +1169,8 @@
     }
   };
 
-  // poeira e feno: posições calculadas do tempo (sem estado), cada grão na sua fase (a Loja e o Haras usam; a cena do
-  // Estábulo de lampiões saiu com o pasto, P3 de 2026-12-16)
+  // poeira e feno: posições calculadas do tempo (sem estado), cada grão na sua fase (a Loja usa; a cena do Estábulo de
+  // lampiões saiu com o pasto, P3 de 2026-12-16, e a do Haras com o refino de 2026-12-21)
   function grao(i, k) { return hash(i * 7 + 3, k * 13 + 5); }
 
   // ---------------------------------------------------------------- Loja (topo da aba; etapa 3b)
