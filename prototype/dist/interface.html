@@ -1288,8 +1288,10 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 }
 .montaria-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .montaria-acoes .btn { flex: 1 1 auto; }
-/* tela da Montaria (3b §5): cabeça (retrato grande, nome, raridade, Poder, XP) e sub-abas Status / Skills / Ficha */
-.tela > [data-acao="montaria-voltar"], .tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
+/* tela da Montaria (3b §5): cabeça (retrato grande, nome, raridade, Poder, XP) e o menu das seções (Pontos, Skills, Peças, Dados, Mais) */
+.tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
+.ficha-topo { display: flex; justify-content: space-between; gap: 8px; }   /* o voltar e, com uma seção aberta, o Fechar */
+.ficha-secao { display: flex; flex-direction: column; gap: 16px; min-width: 0; }   /* o mesmo espaço da .tela */
 /* o retrato grande na baia, de borda a borda do painel como o palco da tela inicial: o canvas sai do tamanho da escala
    (setupCanvas) e a moldura de madeira (6px) fica dentro do palco; os rebites do painel ficam por cima */
 .montaria-cabeca .retrato-palco {
@@ -1307,7 +1309,10 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .montaria-cabeca .titulo--tela .badge-ativa { margin-left: auto; text-shadow: none; }
 .subabas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .subabas .opcao { min-height: 48px; min-width: 0; padding-left: 4px; padding-right: 4px; overflow-wrap: anywhere; }
-/* aba Ficha (3b §5): as ações em cima (o motivo do toque entra logo abaixo delas) e os dados em linhas de rótulo e valor,
+/* os cinco ladrilhos da ficha a 320 e 360 px: letra menor e menos folga, para o rótulo ficar inteiro numa linha */
+.ficha-menu { gap: 6px; }
+.ficha-menu .opcao { font-size: var(--t-s); padding-left: 0; padding-right: 0; overflow-wrap: normal; }
+/* seção Dados (3b §5): linhas de rótulo e valor,
    separadas por um tracejado de 2px, como no programa de corrida */
 .ficha-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 1.25; }
 .ficha-dados > li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0; min-width: 0; }
@@ -1316,6 +1321,11 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .ficha-valor { color: var(--texto); min-width: 0; overflow-wrap: anywhere; }
 .ficha-valor .corcel { font-size: inherit; white-space: nowrap; }
 .ficha-fora { color: var(--texto-2); }
+.ficha-valor .liga, .ficha-valor .ajuda { vertical-align: middle; }
+/* cruzas restantes: um quadradinho por cruza, cheio enquanto resta */
+.ficha-cruzas { display: inline-flex; gap: 6px; }
+.ficha-cruzas i { width: 12px; height: 12px; background: var(--noite-2); box-shadow: inset 0 0 0 2px var(--texto-2); }
+.ficha-cruzas i.on { background: var(--ouro); box-shadow: inset 0 0 0 2px var(--ouro-escuro); }
 /* avisos (§4.14): a faixa de 4px à esquerda (ouro ou perda), contorno --sombra e bisel de 2px */
 .aviso, .motivo {
   background: var(--painel-2); padding: 10px 12px 10px 14px; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); margin: 0;
@@ -1853,6 +1863,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
   .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
   .item-linha--vazia { border-color: GrayText; }
+  .ficha-cruzas i { border: 2px solid CanvasText; }   /* o que resta: cheio (sem o fundo do tema, a borda e o Highlight dizem) */
+  .ficha-cruzas i.on { background: Highlight; }
   .diaria-dia { border: 2px solid CanvasText; }   /* os 7 dias da recompensa: o de hoje em Highlight (o cartão: .caixa) */
   .diaria-dia[aria-current] { border-color: Highlight; }
   .montaria-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }   /* o cavalo que não pode receber o item */

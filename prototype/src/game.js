@@ -83,7 +83,7 @@
   var GE = E.gear;
   // Equipamento só no PVE (spec 2026-11-23-afk-drops §5.7; antes, suspenso desde o bloco 1b). A corrida valendo, a sala,
   // o Poder e os duelos de ginásio ignoram as peças (sim.js): elas só valem no treino AFK (afk.js).
-  // GEAR_ON = true liga as telas do equipamento: a sub-aba Equipamento da Montaria (com o selo "só AFK"), a loja de peças
+  // GEAR_ON = true liga as telas do equipamento: a seção Peças da ficha (com o selo "só AFK"), a loja de peças
   //   e de Pedras Negras, o saldo de Pedras e as ações de peça (equipar, tirar, melhorar, vender, comprar, reforjar).
   // GEAR_PVP = false, e fica: nada de peça na aba Correr, na largada, nos rivais nem no resultado; os bots sem peças; a
   //   Pedra Negra do pódio não cai (o pódio dá o Pergaminho de técnica; a Pedra vem da loja, do treino e da forja).
@@ -989,7 +989,7 @@
       esc('Retrato de ' + horse.name) + '"></canvas>';
     if (!opts.selo) return cv;
     var pts = opts.pontos > 0 ? '<span class="pontos-livres pontos-livres--selo" title="' +
-      esc((opts.pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + opts.pontos + ' pontos') + ' para distribuir na aba Status') + '">+' + esc(opts.pontos) +
+      esc((opts.pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + opts.pontos + ' pontos') + ' para distribuir na seção Pontos') + '">+' + esc(opts.pontos) +
       (opts.tamanho === 'grande' ? '<span class="sr">' + esc(opts.pontos === 1 ? ' ponto para distribuir' : ' pontos para distribuir') + '</span>' : '') + '</span>' : '';
     return '<span class="retrato-moldura">' + cv + '<span class="selo-nivel">Nv ' + esc(horse.level) + '</span>' + pts + '</span>';
   }
@@ -1425,6 +1425,8 @@
     guardPushed = false;
     if (ui.screen === 'corrida') corridaAtual().voltar();
     else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
+    // a ficha com uma seção aberta pelo menu: fecha a seção e fica na ficha, com o guarda do histórico reposto
+    else if (ui.screen === 'montaria' && state && ui.montaria && ui.montaria.aba && ui.montaria.peloMenu) { fichaFechaSecao(); syncHistory(ui.screen); }
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
   });
 
@@ -1508,7 +1510,7 @@
     syncHistory(screen);
   }
   // "Voltar" (ou o voltar do aparelho) de uma sub-tela (Montaria, Perfil) para a aba de origem. Da ficha para o Estábulo
-  // o foco vai para o nome daquele cavalo no cartão, com ele na cena (Estábulo E1; antes, o "Ver ficha" da vitrine e, antes
+  // o foco vai para o nome daquele cavalo no cartão (ou para o atalho Pontos ou Equipar que a abriu), com ele na cena (Estábulo E1; antes, o "Ver ficha" da vitrine e, antes
   // da V5, a linha dele), não para o título (3b, Review Focus 2), e a página rola só o que precisar para o botão aparecer (o scroll-padding desconta o cabeçalho e a barra de abas)
   function voltaDaSubtela() {
     // dos Créditos, de volta ao Perfil (foco no botão "Créditos")
@@ -1549,11 +1551,12 @@
       focoNaLinha(volta, null);
       return;
     }
-    var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null;
+    var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null, entrada = uid && ui.montaria.entrada;
     if (uid && ui.tab === 'estabulo' && state) vitEscolhe(uid);   // a cena mostra o cavalo da ficha que fechou
     go(ui.tab);
     if (!uid || ui.screen !== 'estabulo') return;
-    focoNaLinha('montaria', uid);   // o nome dele no cartão
+    // o botão do cartão que abriu a ficha: o Pontos, o Equipar ou o nome dele
+    focoNaLinha(entrada === 'status' ? 'estb-pontos' : entrada === 'equip' ? 'estb-equipar' : 'montaria', uid);
   }
   // rola a página na hora (sem animação) só o que precisar para el ficar inteiro entre o cabeçalho fixo (com a faixa DEV
   // acima dele) e a barra de abas. A barra é a de baixo quando o topo dela está na metade de baixo da janela; senão é a
@@ -3170,7 +3173,7 @@
     for (var i = 0; i < state.mounts.length; i++) if (state.mounts[i].uid === u) return i;
     return 0;
   }
-  // o cartão de madeira: o nome (abre a ficha na sub-aba Status) com o símbolo do sexo; o selo "Ativa" na ativa ou, nos
+  // o cartão de madeira: o nome (abre a ficha no menu) com o símbolo do sexo; o selo "Ativa" na ativa ou, nos
   // outros, "Tornar ativa" (apagado com o motivo quando há páreo aberto); as estrelas; o nível e a barra de XP (o "x / y XP"
   // fica na ficha); o elemento só pelo ícone (o nome fica para o leitor de tela); a raridade; o Poder (sem equipamento, spec
   // 1b §7); e os 6 status com o ícone, a barra até o teto (RS.TUNING.statMax) e o número, os mesmos da ficha (a Sorte, que
@@ -6715,7 +6718,7 @@
     return true;
   }
 
-  // conteúdo da sub-aba Equipamento da Montaria (estado em ui.montaria.equip)
+  // conteúdo da seção Peças da ficha (estado em ui.montaria.equip)
   function montariaEquipHtml(m) {
     var Q = ui.montaria.equip;
     var gear = gearOf(m);
@@ -6754,18 +6757,19 @@
   }
 
   // ===========================================================================
-  // Tela da Montaria (sub-tela): cabeça com o retrato grande e sub-abas Status / Skills / (Equipamento) / Ficha
+  // Tela da Montaria (sub-tela): cabeça com o retrato grande e um menu de ladrilhos (Pontos, Skills, Peças, Dados, Mais);
+  // cada um abre a sua seção (plano 2026-12-21-ficha-cavalo-pasto-gaveta). Os ids são os de sempre; só os rótulos mudaram
   // ===========================================================================
-  // a sub-aba Equipamento some com o equipamento suspenso (GEAR_ON); o handler 'montaria-aba' só abre as desta lista
-  var MONTARIA_ABAS = [{ id: 'status', rotulo: 'Status' }, { id: 'skills', rotulo: 'Skills' }, { id: 'equip', rotulo: 'Peças' },
-    { id: 'ficha', rotulo: 'Ficha' }]
+  // a seção Peças some com o equipamento suspenso (GEAR_ON); o handler 'montaria-aba' só abre as desta lista
+  var MONTARIA_ABAS = [{ id: 'status', rotulo: 'Pontos' }, { id: 'skills', rotulo: 'Skills' }, { id: 'equip', rotulo: 'Peças' },
+    { id: 'ficha', rotulo: 'Dados' }, { id: 'mais', rotulo: 'Mais' }]
     .filter(function (a) { return GEAR_ON || a.id !== 'equip'; });
   function montariaAbaValida(id) { return MONTARIA_ABAS.some(function (a) { return a.id === id; }); }
 
   // ---- Aba Status: comprar pontos (spec v3 §10 e spec 1b §11) ----
   // Cada status tem os botões +1, +5 e +10 (a Sorte não: é de nascimento) e "Distribuir sugerido" põe no rascunho a
   // build dos bots. O rascunho (ui.montaria.rascunho: pontos a somar por status, ou null) fica só na memória da tela:
-  // sair da tela ou trocar de sub-aba o descarta. Somado ao que já foi comprado, ele nunca passa do que
+  // sair da tela, trocar de seção ou fechá-la o descarta. Somado ao que já foi comprado, ele nunca passa do que
   // RaceSim.validAlloc aceita (custo por faixa dentro dos pontos, teto de 150 e Sorte sem pontos). "Confirmar" pede
   // um segundo toque e grava como um gasto (gravaGasto: se a gravação falha, nada muda). Com páreo aberto, o Poder
   // da ativa não passa do da sala (state.pending.pr): os +N que passariam ficam desabilitados e, se o sugerido
@@ -6978,14 +6982,39 @@
       barra + '</section>';
   }
 
-  // abre a Montaria numa sub-aba; o estado do equipamento (confirmação, Desfazer) começa zerado
+  // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado
   function goMontaria(uid, aba) {
     if (!state || !mountByUid(uid)) return;
-    if (!montariaAbaValida(aba)) aba = 'status';   // a sub-aba Equipamento some com o equipamento suspenso
-    ui.montaria = { uid: uid, aba: aba, renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
+    if (aba !== null && !montariaAbaValida(aba)) aba = 'status';   // a seção Peças some com o equipamento suspenso
+    ui.montaria = { uid: uid, aba: aba,
+      entrada: aba,      // a seção em que a ficha abriu (null: no menu): diz que atalho recebe o foco ao voltar
+      peloMenu: false,   // a seção aberta veio do menu: o voltar do aparelho a fecha, em vez de sair da ficha
+      passo: 1, recolhe: false, sair: null,
+      renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
       rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
       confirmaRedist: false };                                   // 1º toque do "Redistribuir pontos"
     go('montaria');
+  }
+  // o que ficou pela metade numa seção não passa para outra nem para o menu: o rascunho dos pontos, as confirmações
+  // (redistribuir, liberar, subir rank), o campo de renomear e o uso de item
+  function fichaLimpaSecao() {
+    var M = ui.montaria;
+    M.rascunho = null; M.confirmaPontos = false; M.pontosMsg = null; M.confirmaRedist = false;
+    M.renomear = null; ui.confirmLiberar = null;
+    ui.item = null; ui.itemMsg = null;
+    M.rank = null;
+  }
+  // fecha a seção aberta e volta ao menu, com o foco no ladrilho dela
+  function fichaFechaSecao() {
+    var M = ui.montaria, aba = M && M.aba;
+    if (!aba) return;
+    fichaLimpaSecao();
+    M.aba = null; M.peloMenu = false;
+    rerenderKeepScroll(); focusAction('montaria-aba', aba);
+  }
+  // o voltar da ficha diz para onde vai: a aba de origem (a mesma da voltaDaSubtela)
+  function fichaVoltarRotulo() {
+    return '‹ ' + ABAS.filter(function (a) { return a.id === ui.tab; })[0].rotulo;
   }
 
   // renderer de uma aba pelo id (sem passar por render(), para não entrar em recursão)
@@ -6999,12 +7028,13 @@
     }
   }
 
-  // ---- Aba Ficha (3b §5): as ações da montaria e os dados que saíram da cabeça ----
-  // Ações no contêiner .montaria-acoes (o MOTIVO_ONDE põe o motivo do toque logo depois dele): Tornar ativa só nas outras
-  // (trava com páreo aberto), Renomear (o campo na própria tela) e Liberar (com a confirmação; trava na ativa, no único
-  // cavalo e com páreo aberto). Os handlers conferem tudo de novo. Dados: sexo (e Corcel), porte, marcas, cruzas
-  // restantes, chance de skill e, com m.parents, os pais (no estábulo: nome atual e #n, T13; fora: o nome salvo), com "(fora do estábulo)" quando o uid é null ou
-  // não está mais em state.mounts (o critério é o uid: nomes podem repetir).
+  // ---- Seções Dados e Mais (3b §5; separadas no plano 2026-12-21): os dados do cavalo e as ações ----
+  // Mais: as ações no contêiner .montaria-acoes (o MOTIVO_ONDE põe o motivo do toque logo depois dele): Tornar ativa só nas
+  // outras (trava com páreo aberto), Renomear (o campo na própria tela) e Liberar (com a confirmação; trava na ativa, no
+  // único cavalo e com páreo aberto). Os handlers conferem tudo de novo. Dados: sexo (e Corcel), pelagem, porte, marcas,
+  // cruzas restantes, vagas de skill, raridade, estrelas, liga, XP e, com m.parents, os pais (no estábulo: nome atual e #n,
+  // T13; fora: o nome salvo), com "(fora do estábulo)" quando o uid é null ou não está mais em state.mounts (o critério é o
+  // uid: nomes podem repetir).
   function fichaLinha(rotulo, valorHtml) {
     return '<li><span class="ficha-rotulo">' + esc(rotulo) + ':</span> <span class="ficha-valor">' + valorHtml + '</span></li>';
   }
@@ -7020,12 +7050,35 @@
     if (vivo) return esc(vivo.name) + ' <small>#' + esc(uidNum(vivo.uid)) + '</small>';
     return esc(p.name || 'sem nome') + ' <span class="ficha-fora">(fora do estábulo)</span>';
   }
-  function montariaFichaHtml(m) {
-    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId;
-    var h = clone(m);
-    // a corrida não usa mais o bônus de chance de skill do conjunto (o equipamento não entra: sim.js)
+  // cruzas restantes em pontinhos: um por cruza com que o cavalo nasce (macho 2, fêmea 1; mais, se ele tiver mais), os que
+  // restam cheios; o número fica no texto alternativo
+  function cruzasHtml(m) {
+    var total = Math.max(GD.BREED_LEFT[m.sex], m.breedLeft), pontos = '';
+    for (var i = 0; i < total; i++) pontos += '<i' + (i < m.breedLeft ? ' class="on"' : '') + '></i>';
+    return '<span class="ficha-cruzas" role="img" aria-label="' + esc(m.breedLeft + ' de ' + total) + '">' + pontos + '</span>';
+  }
+  function montariaDadosHtml(m) {
     var corcel = window.Breed && window.Breed.isCorcel(m)
       ? fichaLinha('Corcel', '<span class="corcel" title="Corcel: herança garantida">' + iconeHtml('ui-corcel', '⚑', 16) + ' herança garantida</span>') : '';
+    var xp = m.level >= (E.maxLevel || 50) ? 'nível máximo' : fmt(m.xp) + ' / ' + fmt(E.xpToLevel(m.level));
+    return '<section class="caixa montaria-ficha" aria-label="Dados">' +
+      '<ul class="ficha-dados">' +
+        fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
+        fichaLinhaTexto(pelagemTexto(m)) +
+        fichaLinhaTexto(porteTexto(m)) +
+        fichaLinhaTexto(marcasTexto(m)) +
+        fichaLinha('Cruzas restantes', cruzasHtml(m)) +
+        // a corrida não usa mais o bônus de chance de skill do conjunto (o equipamento não entra: sim.js)
+        fichaLinha('Skills', skillsFichaTxt(clone(m))) +
+        fichaLinha('Raridade', rarityHtml(m.rarity) + ajudaBtn('raridade', 'a raridade')) +
+        fichaLinha('Estrelas', estrelasHtml(m.grau) + ajudaBtn('estrelas', 'as estrelas')) +
+        fichaLinha('Liga', leagueHtml(RS.powerRating(clone(m))) + ajudaBtn('liga', 'a liga')) +
+        fichaLinha('XP', esc(xp)) +
+        (m.parents ? fichaLinha('Pais', paiHtml(m.parents.f) + ' e ' + paiHtml(m.parents.m)) : '') +
+      '</ul></section>';
+  }
+  function montariaMaisHtml(m) {
+    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId;
     // renomear: campo na própria tela (window.prompt não abre num iframe sem allow-modals, como o do artefato)
     var R = M.renomear;
     var acoes = R
@@ -7044,22 +7097,13 @@
         '<button type="button" class="btn btn--pequeno" data-acao="renomear" data-id="' + uid + '">Renomear</button>' +
         '<button type="button" class="btn btn--pequeno" data-acao="liberar" data-id="' + uid + '"' + indisponivel(motivoLiberar(m)) + '>Liberar</button>' +
         '</div>';
-    return '<section class="caixa montaria-ficha" aria-label="Ficha">' + acoes +
-      '<ul class="ficha-dados">' +
-        fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
-        fichaLinhaTexto(pelagemTexto(m)) +
-        fichaLinhaTexto(porteTexto(m)) +
-        fichaLinhaTexto(marcasTexto(m)) +
-        fichaLinha('Cruzas restantes', esc(m.breedLeft)) +
-        fichaLinha('Skills', skillsFichaTxt(h)) +
-        (m.parents ? fichaLinha('Pais', paiHtml(m.parents.f) + ' e ' + paiHtml(m.parents.m)) : '') +
-      '</ul></section>';
+    return '<section class="caixa montaria-mais" aria-label="Mais">' + acoes + '</section>';
   }
 
   // Ficha da montaria (3b §5). Cabeça: o retrato grande na baia, de borda a borda do painel (escala PORTRAIT_SCALE_GRANDE,
   // a maior inteira que cabe na coluna a 360 px com a linha de abas ainda inteira acima da barra de abas do app), com os
   // selos do nível e do +N nos cantos; o nome na placa (h1, com o #N e o selo "Ativa"); raridade, estrelas e tipo; Poder
-  // e liga; o XP. Abaixo, as sub-abas; ações e os outros dados ficam na aba Ficha.
+  // e liga; o XP. Abaixo, o menu de ladrilhos (.ficha-menu) e, com uma seção aberta, o conteúdo dela em [data-ficha-secao].
   function renderMontaria() {
     var m = ui.montaria ? mountByUid(ui.montaria.uid) : null;
     if (!m) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); return renderTab(ui.tab); } // montaria sumiu (liberada, outra aba): volta à aba
@@ -7075,15 +7119,17 @@
         '<div class="linha-meta">' + rarityHtml(m.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(m.grau) + ajudaBtn('estrelas', 'as estrelas') + elementHtml(m.element) + '</div>' +
         '<div class="linha-meta"><span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
         xpHtml(m.level, m.xp, true) +
-        (GEAR_PVP ? gearSummaryHtml(m) : '') +   // só de PVE: as peças ficam na sub-aba Peças (a cabeça é a do cavalo no PVP)
+        (GEAR_PVP ? gearSummaryHtml(m) : '') +   // só de PVE: as peças ficam na seção Peças (a cabeça é a do cavalo no PVP)
       '</div></article>';
 
-    var subabas = '<div class="subabas" role="group" aria-label="Seções da montaria">' + MONTARIA_ABAS.map(function (a) {
+    var menu = '<div class="subabas ficha-menu" role="group" aria-label="Seções da montaria">' + MONTARIA_ABAS.map(function (a) {
       return '<button type="button" class="btn opcao opcao--centro" data-acao="montaria-aba" data-id="' + esc(a.id) + '" aria-pressed="' + (M.aba === a.id) + '">' + esc(a.rotulo) + '</button>';
     }).join('') + '</div>';
 
     var corpo;
-    if (M.aba === 'skills') {
+    if (!M.aba) {
+      corpo = '';   // o menu: nenhuma seção aberta
+    } else if (M.aba === 'skills') {
       var vagas = (GD.RARITIES[m.rarity] || GD.RARITIES.comum).skillSlots - m.skills.length;
       corpo = '<section class="caixa" aria-label="Skills">' + vagaTipoHtml(m) +
         (m.skills.length ? skillsVagasHtml(m) : '<p class="nota">Nenhuma skill de vaga ainda.</p>') +
@@ -7095,18 +7141,21 @@
     } else if (M.aba === 'equip' && GEAR_ON) {
       corpo = montariaEquipHtml(m);
     } else if (M.aba === 'ficha') {
-      corpo = montariaFichaHtml(m);
+      corpo = montariaDadosHtml(m);
+    } else if (M.aba === 'mais') {
+      corpo = montariaMaisHtml(m);
     } else {
       corpo = montariaStatusHtml(m);
     }
-    // o uso de um item aberto pela ficha deste cavalo: o passo dele no lugar da sub-aba; o aviso do último uso, em cima dela
+    // o uso de um item aberto pela ficha deste cavalo: o passo dele no lugar da seção; o aviso do último uso, em cima dela
     if (ui.item && ui.item.origem === 'ficha' && ui.item.mountUid === m.uid) corpo = itemPassoHtml();
     else if (M.aba === 'skills' && M.rank && m.skills.indexOf(M.rank.skillId) >= 0) corpo = rankPassoHtml(m);   // a confirmação do "Subir rank"
     else if (ui.itemMsg && ui.itemMsg.origem === 'ficha' && ui.itemMsg.uid === m.uid) corpo = '<p class="aviso" role="status">' + esc(ui.itemMsg.txt) + '</p>' + corpo;
 
     return '<section class="tela" aria-labelledby="t-montaria">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="montaria-voltar">Voltar</button>' +
-      cabeca + subabas + corpo +
+      '<div class="ficha-topo"><button type="button" class="btn btn--pequeno" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
+        (M.aba ? '<button type="button" class="btn btn--pequeno" data-acao="montaria-fechar">Fechar</button>' : '') + '</div>' +
+      cabeca + menu + (M.aba ? '<div class="ficha-secao" data-ficha-secao="' + esc(M.aba) + '">' + corpo + '</div>' : '') +
     '</section>';
   }
 
@@ -7293,7 +7342,7 @@
     }).join('');
     return skillRankTopoHtml() + lista + (algum && mot ? '<p class="nota">' + esc('Trocar: ' + mot) + '</p>' : '');
   }
-  // o passo de confirmação do "Subir rank" (ui.montaria.rank = { skillId }), no lugar da sub-aba: o antes e o depois, o
+  // o passo de confirmação do "Subir rank" (ui.montaria.rank = { skillId }), no lugar da seção: o antes e o depois, o
   // custo e o Poder; sem sorteio e sem volta. Desenhado com o estado atual (o que mudou aparece apagado, com o motivo).
   function rankPassoHtml(m) {
     var id = ui.montaria.rank.skillId, rank = RS.rankOf(m, id), max = GD.SKILL_RANKS.max;
@@ -10395,8 +10444,8 @@
         ui.loja.msg = 'Comprou ' + pedrasTxt(pn) + ' negra' + (pn === 1 ? '' : 's') + '.';
         rerenderKeepScroll(); break;
       }
-      case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, na sub-aba Status
-        goMontaria(id, 'status'); break;
+      case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, no menu
+        goMontaria(id, null); break;
       case 'pasto-cavalo':            // um cavalo do pasto (na cena ou na barra de fichas): ele vem para a frente e troca de
         if (id === vitMostrado().uid) break;   // lugar com o da frente (nada é gravado); o foco fica no mesmo botão (o da
         vitMostra(id); break;                  // cena passa a nomear o cavalo que saiu da frente); a ficha do mostrado não faz nada
@@ -10412,13 +10461,12 @@
         rerenderKeepScroll(); break;
       case 'montaria-aba':
         if (!ui.montaria || !montariaAbaValida(id)) break;
+        if (!ui.montaria.aba) ui.montaria.peloMenu = true;   // do menu; de uma seção para outra, vale como a primeira abriu
         ui.montaria.aba = id;
-        ui.montaria.rascunho = null; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null;   // o rascunho não sai da aba Status
-        ui.montaria.confirmaRedist = false;
-        ui.montaria.renomear = null; ui.confirmLiberar = null;   // nem o campo de renomear e a confirmação de liberar da aba Ficha
-        ui.item = null; ui.itemMsg = null;                       // nem o uso de item aberto
-        ui.montaria.rank = null;                                 // nem a confirmação do "Subir rank"
+        fichaLimpaSecao();
         rerenderKeepScroll(); break;
+      case 'montaria-fechar':         // a seção aberta fecha: volta o menu da ficha
+        fichaFechaSecao(); break;
       case 'ponto-mais': {
         // +1, +5 ou +10 (data-n): soma exatamente N ao rascunho, ou nada
         var pm = ui.montaria ? mountByUid(ui.montaria.uid) : null, pn = Number(b.getAttribute('data-n'));
@@ -10956,7 +11004,7 @@
         if (state.pending || !mountByUid(id) || id === state.activeId) break;   // nunca confia no botão
         state.activeId = id; persist(); rerenderKeepScroll();
         if (ui.screen === 'estabulo') focusAction('montaria', id);   // o "Tornar ativa" do cartão virou o selo "Ativa": o foco vai para o nome
-        if (ui.screen === 'montaria') {   // o "Tornar ativa" some da aba Ficha da nova ativa: o foco iria para o body
+        if (ui.screen === 'montaria') {   // o "Tornar ativa" some da seção Mais da nova ativa: o foco iria para o body
           var hf = telaEl.querySelector('[data-foco]');
           if (hf) { try { hf.focus({ preventScroll: true }); } catch (e) { hf.focus(); } }
         }
@@ -10965,7 +11013,7 @@
       case 'estb-treinar':
         if (state && ui.screen === 'estabulo') afkAbre('estabulo');
         break;
-      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
+      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na seção Pontos
         if (ui.screen === 'estabulo') goMontaria(id, 'status');
         break;
       case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
@@ -10980,7 +11028,7 @@
         if (hH) { try { hH.focus({ preventScroll: true }); } catch (eH) { hH.focus(); } }
         break;
       }
-      case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
+      case 'estb-equipar':            // a ficha do cavalo mostrado, na seção Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;
       case 'estb-alimentar':          // abre e fecha o painel das comidas (sem comida o botão fica indisponível)
