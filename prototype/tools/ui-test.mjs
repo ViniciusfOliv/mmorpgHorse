@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -123,7 +123,7 @@ if (!(SAVE_V >= 6)) throw new Error('ui-test: não achei SAVE_VERSION (>= 6) no 
 // SHOTS_T6: pasta (fora do repositório) para as capturas de conferência das telas da build; sem ela, não captura
 const SHOTS_T6 = process.env.SHOTS_T6 || null
 const capT6 = (pg, nome, full = false) => (SHOTS_T6 ? pg.screenshot({ path: join(SHOTS_T6, nome), fullPage: full }).catch(() => {}) : null)
-// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete e haras-gaveta; sem ela, não captura
+// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete, haras-gaveta e haras-acao; sem ela, não captura
 const HARAS_SHOTS = process.env.HARAS_SHOTS || null
 if (HARAS_SHOTS && resolve(HARAS_SHOTS).startsWith(resolve(join(ROOT, 'screens')))) throw new Error('ui-test: HARAS_SHOTS não pode ser prototype/screens/')
 const capHaras = async (pg, nome) => { if (!HARAS_SHOTS) return; await mkdir(HARAS_SHOTS, { recursive: true }); await pg.screenshot({ path: join(HARAS_SHOTS, nome + '.png') }).catch(() => {}) }
@@ -17199,6 +17199,212 @@ try {
         confereLinhas(t + ' meu', await le(p))
         await capHaras(p, 'gaveta-meu-' + nome.replace(/ /g, '-'))
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
+    }
+  }
+
+  // ---------------- a barra de ação, os avisos e a Troca do Haras (plano 2026-12-21-haras-refino, Tarefa 5) ----------------
+  // O botão com o preço, a linha do que muda, os avisos com atalho, o interruptor Cruzar | Troca, a fita e a confirmação;
+  // Review Focus 1 (sala aberta) e 2 (sem cruzas; Troca sem sexo oposto)
+  if (quer('haras-acao')) {
+    const label = 'haras-acao'
+    const le = (p) => p.evaluate(() => {
+      const $ = (q) => document.querySelector('#tela ' + q), T = (e) => e && e.textContent.replace(/\s+/g, ' ').trim()
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const g = window.__galope, B = $('.haras-acao'), b = $('.haras-acao [data-acao="cruzar"], .haras-acao [data-acao="troca"]'), cv = $('canvas[data-haras-cena]')
+      return { barra: r(B), abas: r(document.querySelector('.app-abas')), palco: r($('.haras-palco')), voltar: r($('.haras-voltar')), modo: r($('.haras-modo')), fita: $('.haras-fita') && { txt: T($('.haras-fita')), ...r($('.haras-fita')) }, placas: [...document.querySelectorAll('#tela .haras-placa')].map(r),
+        cena: r(cv),
+        b: b && { acao: b.getAttribute('data-acao'), dis: b.disabled, cls: b.className, txt: [...b.childNodes].map((n) => n.nodeType === 3 ? n.nodeValue : n.classList.contains('ouro') ? n.querySelector('span:not(.sr)').textContent : n.textContent).join('').replace(/\s+/g, ' ').trim(), moeda: !!b.querySelector('.ouro .icone, .ouro svg'), sw: b.scrollWidth, cw: b.clientWidth, ...r(b) },
+        motivo: T($('.haras-acao > .motivo')), avisos: [...document.querySelectorAll('#tela .haras-acao > .aviso')].map((a) => ({ txt: T(a.querySelector('span')), bts: [...a.querySelectorAll('button')].map((x) => [T(x), x.getAttribute('data-acao'), x.getBoundingClientRect().height >= 44]) })),
+        conf: $('.haras-acao > .confirma') && { txt: T($('.confirma > p')), fortes: [...document.querySelectorAll('#tela .confirma b')].map(T), bts: [...document.querySelectorAll('#tela .confirma button')].map((x) => [T(x), x.getAttribute('data-acao'), x.classList.contains('btn--perigo'), x.getBoundingClientRect().height >= 44]) },
+        modoOn: [...document.querySelectorAll('#tela .haras-modo > button')].map((x) => [T(x), x.getAttribute('data-id'), x.getAttribute('aria-pressed'), x.getBoundingClientRect().height >= 44]), perigo: !!$('.haras-modo--perigo'),
+        passos: $('.haras-passos') && { txt: [...document.querySelectorAll('#tela .haras-passos b')].map((x) => x.lastChild.textContent.trim()).join(' · '), oculto: $('.haras-passos').getAttribute('aria-hidden'), bts: document.querySelectorAll('#tela .haras-passos button').length },
+        antiga: !!$('section[aria-label="Modo"]') || document.querySelectorAll('#tela .barra-acao').length !== 1, previsto: T($('.haras-previsto')), larg: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ouro: g.state.gold, n: g.state.mounts.length, tela: g.ui.screen, foco: document.activeElement && [document.activeElement.getAttribute('data-acao'), document.activeElement.getAttribute('data-id')] }
+    })
+    const cruza = (a, b) => a && b && a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5
+    // o que vale em toda situação: o botão inteiro acima das abas, com motivo se apagado; nada do palco se cobre
+    const confere = (t, e) => {
+      const q = (oque, ok, v) => { if (!ok) problems.push(t + ': ' + oque + ': ' + JSON.stringify(v)) }
+      q('sobrou a caixa Modo ou a barra antiga', !e.antiga, null)
+      q('rolagem lateral', e.larg <= 0, e.larg)
+      const alvo = e.b || e.barra
+      q('o botão não fica inteiro acima das abas', alvo && alvo.b <= (e.abas.t > 100 ? e.abas.t : innerH) + 0.5 && alvo.t >= 0, [alvo, e.abas])
+      if (e.b) { q('o botão com menos de 48 px ou com o texto cortado', e.b.h >= 47.99 && e.b.sw <= e.b.cw, e.b); q('botão apagado sem motivo visível', !e.b.dis || !!e.motivo || e.avisos.length > 0, e) }
+      q('atalho com menos de 44 px', e.avisos.every((a) => a.bts.every((b) => b[2])) && e.modoOn.length === 2 && e.modoOn.every((b) => b[3]), [e.avisos, e.modoOn])
+      q('o interruptor fora do canto ou por cima do Voltar', e.modo && e.modo.r <= e.palco.r && e.modo.t >= e.palco.t && !cruza(e.modo, e.voltar), [e.modo, e.voltar])
+      if (e.fita) q('a fita sai do palco ou cobre algo', e.fita.l >= e.palco.l && e.fita.r <= e.palco.r && ![e.voltar, e.modo, e.cena, ...e.placas].some((x) => cruza(e.fita, x)), [e.fita, e.cena, e.placas])
+      return q
+    }
+    let innerH = 780
+    const com = (o, f) => { const s = Object.assign({}, SAVE_3A, { stableSlots: 4, mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m)) }, o); if (f) f(s); return s }
+    const abre = async (nome, save, f, vp = { width: 360, height: 780 }) => {
+      const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...comSave(save) })
+      innerH = vp.height
+      try { await f(pg, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+    }
+    const modoTroca = (pg) => pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click()
+    const FAISCA = B.rentalPrice(G.WILD_HORSES.find((h) => h.id === 'w-faisca')), nivel = (n) => SAVE_3A.mounts.find((m) => m.uid === n)
+
+    // 1. sem par e com o casal completo
+    await abre('cruzar', com(), async (pg, t) => {
+      await abreHaras(pg)
+      let e = await le(pg), q = confere(t + ' sem par', e)
+      q('o botão sem par', e.b.acao === 'cruzar' && e.b.dis && e.b.txt === 'Cruzar' && /btn--grande/.test(e.b.cls) && /estb-verde/.test(e.b.cls), e.b)
+      q('o motivo', e.motivo === 'Falta escolher a parceira.' && !e.avisos.length, [e.motivo, e.avisos])
+      q('os passos', e.passos && e.passos.txt === 'Seu cavalo · Parceira · Cruzar' && e.passos.oculto === 'true' && !e.passos.bts, e.passos)
+      q('o interruptor', JSON.stringify(e.modoOn.map((x) => x.slice(0, 3))) === JSON.stringify([['Cruzar', 'cruzar', 'true'], ['Troca', 'troca', 'false']]) && !e.perigo && !e.fita, e.modoOn)
+      // um toque em qualquer lugar da tela não leva o motivo embora (o tiraMotivo tira as frases do toque)
+      await pg.locator('#tela .haras-prev-miolo').click()
+      q('o toque no cartão tirou o motivo', (await le(pg)).motivo === 'Falta escolher a parceira.', null)
+      await capHaras(pg, 'acao-sem-par')
+      await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      e = await le(pg); q = confere(t + ' casal', e)
+      q('o botão (esperado Cruzar · ' + FAISCA + ')', !e.b.dis && e.b.moeda && e.b.txt === 'Cruzar · ' + FAISCA, e.b)
+      q('a linha do que muda', e.motivo === 'Gasta 1 cruza de Brasa (fica com 1) · vaga 3/4 → 4/4', e.motivo)
+      q('os passos deviam sair com o par', !e.passos, e.passos)
+      await capHaras(pg, 'acao-casal')
+      await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+      e = await le(pg)
+      q('com o parceiro próprio', e.b.txt === 'Cruzar · 50' && e.motivo === 'Gasta 1 cruza de Brasa (fica com 1) e 1 de ' + nivel('m2').name + ' · vaga 3/4 → 4/4', [e.b.txt, e.motivo])
+      const ouro = e.ouro
+      await pg.locator('#tela [data-acao="cruzar"]').click(); await pg.waitForSelector('#t-nasceu')
+      const d = await pg.evaluate(() => ({ g: window.__galope.state.gold, n: window.__galope.state.mounts.length, modo: !!document.querySelector('.haras-modo') }))
+      q('o débito do Cruzar é o do botão', d.g === ouro - 50 && d.n === 4 && !d.modo, d)
+    })
+    // 2. estábulo cheio: os dois atalhos
+    await abre('cheio', com({ stableSlots: 3 }), async (pg, t) => {
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      let e = await le(pg), q = confere(t, e)
+      q('o aviso', e.b.dis && !e.motivo && JSON.stringify(e.avisos.map((a) => [a.txt, a.bts.map((b) => b[1])])) === JSON.stringify([['Estábulo cheio (3/3): o potro precisa de uma vaga.', ['haras-vaga', 'haras-usar-troca']]]) && e.avisos[0].bts.map((b) => b[0]).join() === 'Abrir vaga,Usar a Troca', e.avisos)
+      await capHaras(pg, 'acao-cheio')
+      await pg.locator('#tela [data-acao="haras-usar-troca"]').click()
+      e = await le(pg); q = confere(t + ' na Troca', e)
+      q('Usar a Troca', e.perigo && e.modoOn[1][2] === 'true' && e.fita && e.fita.txt === 'Na Troca os dois pais saem do estábulo' && !e.avisos.length && e.foco.join() === 'haras-mode,troca', e)
+      q('sem par na Troca', e.b.acao === 'troca' && e.b.dis && e.b.txt === 'Trocar os dois por um potro' && e.motivo === 'Falta escolher a parceira.' && e.passos.txt === 'Seu cavalo · Parceira · Trocar', [e.b, e.motivo, e.passos])
+      await pg.locator('#tela [data-acao="haras-mode"][data-id="cruzar"]').click()
+      e = await le(pg)
+      q('de volta ao Cruzar', !e.perigo && !e.fita && e.b.acao === 'cruzar' && e.avisos.length === 1 && e.motivo === 'Falta escolher a parceira.', [e.b, e.avisos, e.motivo])
+      await pg.locator('#tela [data-acao="haras-vaga"]').click(); await pg.waitForSelector('#t-estabulo')
+      const f = await pg.evaluate(() => [window.__galope.ui.screen, document.activeElement.className])
+      q('Abrir vaga leva à placa do Estábulo', f[0] === 'estabulo' && /estb-vaga/.test(f[1]), f)
+    })
+    // no máximo de vagas não há o que abrir: só a Troca
+    await abre('cheio no máximo', com({}), async (pg, t) => {
+      await vaiRancho(pg)
+      await pg.evaluate(() => { const s = window.__galope.state; s.stableSlots = 1; while (window.Breed.precoVaga(s.stableSlots) != null) s.stableSlots++; while (s.mounts.length < s.stableSlots) s.mounts.push(Object.assign(JSON.parse(JSON.stringify(s.mounts[1])), { uid: 'x' + s.mounts.length })) })
+      await abreHaras(pg)
+      const e = await le(pg), q = confere(t, e)
+      q('o aviso', e.avisos.length === 1 && e.avisos[0].bts.map((b) => b[1]).join() === 'haras-usar-troca', e.avisos)
+    })
+    // 3. falta de Ouro: os dois números; e a reserva do páreo
+    await abre('sem ouro', com({ gold: 60 }), async (pg, t) => {
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      const e = await le(pg), q = confere(t, e)
+      q('o aviso', e.b.dis && e.b.txt === 'Cruzar · ' + FAISCA && JSON.stringify(e.avisos) === JSON.stringify([{ txt: 'Falta Ouro: você tem 60 e isto custa ' + FAISCA + '.', bts: [] }]), e.avisos)
+      await capHaras(pg, 'acao-sem-ouro')
+    })
+    // 4. a Troca: o botão, a confirmação (treino AFK e ativa), o Cancelar e a troca de verdade
+    await abre('troca', com(), async (pg, t) => {
+      await abreHaras(pg); await modoTroca(pg)
+      let e = await le(pg), q = confere(t + ' ligada', e)
+      await pg.evaluate(() => Object.assign(window.__galope.state.afk.vagas[0], { uid: 'm2', faseId: 'grama:0:normal' }))   // o m2 no treino AFK
+      await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+      e = await le(pg); q = confere(t, e)
+      q('o botão', e.b.acao === 'troca' && !e.b.dis && /btn--perigo/.test(e.b.cls) && e.b.moeda && e.b.txt === 'Trocar os dois por um potro · 50' && e.motivo === 'Os dois pais saem; o potro fica com a vaga de um deles.', [e.b, e.motivo])
+      await capHaras(pg, 'acao-troca')
+      // um toque duplo no botão abre a confirmação e não a aceita
+      await pg.locator('#tela [data-acao="troca"]').click({ position: { x: 60, y: 24 } })
+      const antes = await pg.evaluate(() => {
+        document.querySelector('#tela [data-acao="troca-sim"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))
+        return [window.__galope.state.gold, window.__galope.state.mounts.length]
+      })
+      q('o 2º toque de um toque duplo aceitou a Troca', antes[0] === 1200 && antes[1] === 3, antes)
+      e = await le(pg); confere(t + ' confirmação', e)
+      const [a, b] = [nivel('m1'), nivel('m2')]
+      q('a confirmação', e.conf && !e.b && !e.motivo && JSON.stringify(e.conf.fortes) === JSON.stringify([a.name + ' (Nv 20)', b.name + ' (Nv 12)']) &&
+        e.conf.txt === a.name + ' (Nv 20) e ' + b.name + ' (Nv 12) saem do estábulo para sempre e viram um potro de nível 1. O treino AFK deles para; o que renderam fica no baú. O potro passa a ser a sua montaria ativa.' &&
+        JSON.stringify(e.conf.bts) === JSON.stringify([['Sim, trocar', 'troca-sim', true, true], ['Cancelar', 'troca-nao', false, true]]) && e.foco[0] === 'troca-nao', [e.conf, e.foco])
+      await capHaras(pg, 'acao-troca-confirma')
+      await pg.locator('#tela [data-acao="troca-nao"]').click(); e = await le(pg)
+      q('Cancelar', !e.conf && e.b && e.b.acao === 'troca' && e.n === 3 && e.ouro === 1200 && e.foco[0] === 'troca', [e.conf, e.b, e.foco])
+      // sem a ativa e sem o AFK, a confirmação não fala deles
+      await pg.evaluate(() => { const s = window.__galope.state; s.activeId = 'm3'; Object.assign(s.afk.vagas[0], { uid: null, faseId: null }) })
+      await pg.locator('#tela [data-acao="troca"]').click(); e = await le(pg)
+      q('a confirmação sem AFK nem ativa', e.conf && / de nível 1\.$/.test(e.conf.txt), e.conf)
+      await pg.locator('#tela [data-acao="troca-sim"]').click(); await pg.waitForSelector('#t-nasceu')
+      const d = await pg.evaluate(() => [window.__galope.state.gold, window.__galope.state.mounts.map((m) => m.uid).join()])
+      q('a Troca', d[0] === 1150 && d[1] === 'm3,m4', d)
+    })
+    // 5. Review Focus 1: com a sala aberta nada gasta; o atalho leva ao páreo
+    await abre('sala aberta', com(), async (pg, t) => {
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.getByRole('button', { name: 'Procurar corrida' }).click(); await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      const e = await le(pg), q = confere(t, e)
+      q('o aviso', e.b.dis && JSON.stringify(e.avisos.map((a) => [a.txt, a.bts.map((b) => b.slice(0, 2))])) === JSON.stringify([['Termine o páreo aberto antes de cruzar.', [['Ir ao páreo', 'haras-pareo']]]]), e.avisos)
+      await capHaras(pg, 'acao-sala-aberta')
+      await pg.evaluate(() => { const b = document.querySelector('#tela [data-acao="cruzar"]'); b.disabled = false; b.click() })
+      const d = await le(pg)
+      q('o botão forçado gastou', d.ouro === e.ouro && d.n === e.n && d.tela === 'haras', [d.ouro, d.n])
+      // com o Ouro curto para a reserva, a frase é a da reserva
+      await pg.evaluate((p) => { const s = window.__galope.state; s.gold = p + s.pending.fee - 1 }, FAISCA)
+      await modoTroca(pg); await pg.locator('#tela [data-acao="haras-mode"][data-id="cruzar"]').click()
+      await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      const r = await le(pg)
+      q('a reserva', r.avisos.length === 2 && /de Ouro reservados para a entrada do páreo aberto$/.test(r.avisos[1].txt), r.avisos)
+      await pg.locator('#tela [data-acao="haras-pareo"]').click(); await pg.waitForSelector('#t-correr')
+      q('Ir ao páreo', (await pg.evaluate(() => window.__galope.ui.screen)) === 'correr', null)
+    })
+    // 6. Review Focus 2: ninguém com cruzas; e a Troca sem cavalo do sexo oposto
+    await abre('sem cruzas', com({}, (s) => s.mounts.forEach((m) => { m.breedLeft = 0 })), async (pg, t) => {
+      await abreHaras(pg)
+      let e = await le(pg), q = confere(t, e)
+      q('o aviso', e.b.dis && e.b.txt === 'Cruzar' && !e.motivo && !e.passos && JSON.stringify(e.avisos.map((a) => [a.txt, a.bts.map((b) => b[1])])) === JSON.stringify([['Nenhum cavalo seu pode cruzar agora (sem cruzas restantes).', ['haras-usar-troca']]]), [e.avisos, e.motivo, e.passos])
+      q('o cartão vazio', /As chances do potro aparecem aqui quando houver um casal\./.test(e.previsto) && !/Escolha/.test(e.previsto), e.previsto)
+      await capHaras(pg, 'acao-sem-cruzas')
+      await pg.locator('#tela [data-acao="haras-usar-troca"]').click(); e = await le(pg)
+      q('Usar a Troca', e.perigo && e.b.acao === 'troca' && !e.avisos.length && e.placas.length === 2, [e.perigo, e.b, e.avisos])
+    })
+    await abre('troca de um só', com({}, (s) => { s.mounts = s.mounts.slice(0, 1) }), async (pg, t) => {
+      await abreHaras(pg); await modoTroca(pg)
+      confere(t, await le(pg))
+      await pg.locator('#tela .haras-placa--par').click({ force: true }); await pg.waitForSelector('#tela [data-gaveta="haras-parceiro"]')
+      const v = await pg.evaluate(() => { const x = document.querySelector('#tela .haras-lista-vazia'); return [x && x.textContent.trim(), document.querySelectorAll('#tela .gaveta .haras-linha').length] })
+      if (!v[0] || v[1]) problems.push(t + ': a lista vazia da Troca ' + JSON.stringify(v))
+    })
+    // 7. o interruptor não cobre o cavalo da direita: os pixels debaixo dele são os do pasto vazio
+    for (const vp of [{ width: 360, height: 780 }, { width: 360, height: 640 }]) {
+      const t = label + ' interruptor ' + vp.height, pg = await newPage(browser, vp, t, { deviceScaleFactor: 2, vivo: true, reducedMotion: 'reduce', ...comSave(com()) })
+      const sob = () => pg.evaluate(() => {
+        const cv = document.querySelector('#tela canvas[data-haras-cena]'), c = cv.getBoundingClientRect(), m = document.querySelector('#tela .haras-modo').getBoundingClientRect(), k = cv.width / c.width
+        return [...cv.getContext('2d').getImageData(Math.round((m.left - c.left) * k), Math.round((m.top - c.top) * k), Math.round(m.width * k), Math.round(m.height * k)).data]
+      })
+      try {
+        await abreHaras(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+        await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+        const cheio = await sob()
+        await pg.evaluate(() => { const g = window.__galope; g.state.mounts.forEach((m) => { m.breedLeft = 0 }); g.go('haras') })
+        const vazio = await sob()
+        let n = 0
+        for (let i = 0; i < cheio.length; i += 4) if (cheio[i] !== vazio[i] || cheio[i + 1] !== vazio[i + 1] || cheio[i + 2] !== vazio[i + 2]) n++
+        notes[t] = n
+        if (cheio.length !== vazio.length || n > cheio.length / 4 * 0.02) problems.push(t + ': ' + n + ' de ' + cheio.length / 4 + ' pixels do cavalo debaixo do interruptor')
+      } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+    }
+    // 8. a tela baixa e o PC (a barra de abas vira a coluna da esquerda: a barra gruda no fundo da janela)
+    for (const vp of [{ width: 360, height: 640 }, { width: 1280, height: 600 }]) {
+      await abre(vp.width + 'x' + vp.height, com(), async (pg, t) => {
+        await abreHaras(pg); confere(t + ' sem par', await le(pg))
+        await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+        let e = await le(pg), q = confere(t + ' casal', e)
+        const fundo = vp.width > 900 ? vp.height : e.abas.t
+        q('a barra não encosta no fundo livre', e.barra.b <= fundo + 0.5 && e.barra.b >= fundo - 1, [e.barra, fundo])
+        await capHaras(pg, 'acao-' + vp.width + 'x' + vp.height)
+        await modoTroca(pg); await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+        confere(t + ' troca', await le(pg)); await pg.locator('#tela [data-acao="troca"]').click()
+        confere(t + ' confirmação', await le(pg)); await capHaras(pg, 'acao-confirma-' + vp.width + 'x' + vp.height)
+      }, vp)
     }
   }
 

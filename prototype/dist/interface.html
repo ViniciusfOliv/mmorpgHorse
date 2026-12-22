@@ -1401,6 +1401,46 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-cruzas > i { width: 6px; height: 6px; background: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .haras-cruzas > i.gasto { background: transparent; }
 /* a .tela--larga é do palco: as caixas continuam na coluna de 520 px */
+/* o interruptor Cruzar | Troca no canto do palco e, com a Troca ligada, a fita. O vermelho é o do balão do Rancho: o texto
+   branco passa de 4,5:1 nele */
+.haras-seg.haras-modo { position: absolute; z-index: 4; right: 6px; top: 6px; padding: 0; box-shadow: 0 0 0 2px var(--sombra); }
+.haras-seg.haras-modo--perigo > button[aria-pressed="true"] { background: #ae2334; color: var(--texto); }
+/* na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito, não a cobre */
+@media (max-height: 699.98px) { .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); } }
+/* a fita: uma faixa embaixo da cena, para não cobrir os cavalos; as plaquinhas sobem a altura dela e ficam onde estavam na cena */
+.haras-fita { height: 24px; margin: 0; background: #ae2334; color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 24px; text-align: center; white-space: nowrap; }
+.haras-fita ~ .haras-placa { bottom: 32px; }
+/* a faixa de três passos */
+.haras-passos { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--madeira-2); color: var(--texto-2);
+  font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); white-space: nowrap; box-shadow: inset 0 2px 0 0 rgb(46 34 47 / 0.5); }
+.haras-passos > b { display: inline-flex; align-items: center; gap: 5px; font-weight: inherit; }
+.haras-passos i { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; background: var(--sombra); color: var(--texto-2); }
+.haras-passos > b.ok i { background: var(--ganho); color: var(--tinta); }
+.haras-passos > b.agora { color: var(--ouro-claro); }
+.haras-passos > b.agora i { background: var(--ouro); color: var(--tinta); }
+.haras-passos > u { flex: 1; min-width: 6px; height: 2px; background: var(--sombra); text-decoration: none; }
+/* a barra de ação (medidas da prévia, .acao): uma tábua opaca presa acima da barra de abas do app e da área segura (no
+   computador a barra de abas é a coluna da esquerda: presa no fundo da janela), como a .barra-acao--pontos */
+.haras-acao { bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 10px; display: grid; gap: 8px;
+  background: var(--madeira-2); box-shadow: inset 0 2px 0 0 rgb(46 34 47 / 0.5); }
+.barra-acao.haras-acao > .btn { min-height: 52px; margin: 2px 2px 4px; padding: 8px; width: auto; font-size: var(--t-m); white-space: nowrap; }
+.barra-acao.haras-acao > .btn--perigo { font-size: var(--t-s); }   /* a frase e o preço numa linha a 360 px */
+.haras-acao .btn .ouro { gap: 4px; color: inherit; font-size: inherit; }
+.haras-acao .btn--perigo { background: #ae2334; color: var(--texto); }
+.haras-acao .btn--perigo:hover:not(:disabled) { background: var(--sombra); }
+.barra-acao.haras-acao > .btn:disabled { opacity: 1; background: #9babb2; color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas o preço continua legível */
+.haras-acao > .motivo { margin: 0; padding: 0; background: none; box-shadow: none; color: var(--texto-2); text-align: center; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.haras-acao > .aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px; padding: 6px 8px 6px 12px; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.haras-atalhos { display: flex; gap: 6px; }
+.haras-acao > .aviso > span { flex: 1 1 150px; }
+.haras-acao .btn--pequeno { min-height: 44px; }
+.haras-acao > .confirma { margin: 2px; padding: 8px; background: var(--painel); box-shadow: 0 0 0 2px #ae2334, 0 0 0 4px var(--sombra); font-family: var(--fonte-9); font-size: var(--t-s); }
+.haras-acao > .confirma > p { flex: 1 0 100%; margin: 0; }
+.haras-acao > .confirma b { font-family: var(--fonte-display); }
+.haras-acao > .confirma > .btn { flex: 1; }
+.haras-det-btn { scroll-margin-bottom: 200px; }   /* o foco do teclado para acima da barra presa */
+@media (min-width: 900px) { .haras-acao { bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); } }
 .haras-tela > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
 @media (max-width: 899.98px) {
@@ -1409,6 +1449,8 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 }
 @media (forced-colors: active) {
   .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
+  .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
+  .haras-acao { background: Canvas; border-top: 2px solid CanvasText; }
   .haras-interroga { border: 2px solid CanvasText; }
   .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i { forced-color-adjust: none; }
   .haras-ficha { border: 1px solid CanvasText; }

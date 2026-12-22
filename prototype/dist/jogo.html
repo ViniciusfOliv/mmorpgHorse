@@ -1397,6 +1397,46 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-cruzas > i { width: 6px; height: 6px; background: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .haras-cruzas > i.gasto { background: transparent; }
 /* a .tela--larga é do palco: as caixas continuam na coluna de 520 px */
+/* o interruptor Cruzar | Troca no canto do palco e, com a Troca ligada, a fita. O vermelho é o do balão do Rancho: o texto
+   branco passa de 4,5:1 nele */
+.haras-seg.haras-modo { position: absolute; z-index: 4; right: 6px; top: 6px; padding: 0; box-shadow: 0 0 0 2px var(--sombra); }
+.haras-seg.haras-modo--perigo > button[aria-pressed="true"] { background: #ae2334; color: var(--texto); }
+/* na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito, não a cobre */
+@media (max-height: 699.98px) { .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); } }
+/* a fita: uma faixa embaixo da cena, para não cobrir os cavalos; as plaquinhas sobem a altura dela e ficam onde estavam na cena */
+.haras-fita { height: 24px; margin: 0; background: #ae2334; color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 24px; text-align: center; white-space: nowrap; }
+.haras-fita ~ .haras-placa { bottom: 32px; }
+/* a faixa de três passos */
+.haras-passos { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--madeira-2); color: var(--texto-2);
+  font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); white-space: nowrap; box-shadow: inset 0 2px 0 0 rgb(46 34 47 / 0.5); }
+.haras-passos > b { display: inline-flex; align-items: center; gap: 5px; font-weight: inherit; }
+.haras-passos i { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; background: var(--sombra); color: var(--texto-2); }
+.haras-passos > b.ok i { background: var(--ganho); color: var(--tinta); }
+.haras-passos > b.agora { color: var(--ouro-claro); }
+.haras-passos > b.agora i { background: var(--ouro); color: var(--tinta); }
+.haras-passos > u { flex: 1; min-width: 6px; height: 2px; background: var(--sombra); text-decoration: none; }
+/* a barra de ação (medidas da prévia, .acao): uma tábua opaca presa acima da barra de abas do app e da área segura (no
+   computador a barra de abas é a coluna da esquerda: presa no fundo da janela), como a .barra-acao--pontos */
+.haras-acao { bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 10px; display: grid; gap: 8px;
+  background: var(--madeira-2); box-shadow: inset 0 2px 0 0 rgb(46 34 47 / 0.5); }
+.barra-acao.haras-acao > .btn { min-height: 52px; margin: 2px 2px 4px; padding: 8px; width: auto; font-size: var(--t-m); white-space: nowrap; }
+.barra-acao.haras-acao > .btn--perigo { font-size: var(--t-s); }   /* a frase e o preço numa linha a 360 px */
+.haras-acao .btn .ouro { gap: 4px; color: inherit; font-size: inherit; }
+.haras-acao .btn--perigo { background: #ae2334; color: var(--texto); }
+.haras-acao .btn--perigo:hover:not(:disabled) { background: var(--sombra); }
+.barra-acao.haras-acao > .btn:disabled { opacity: 1; background: #9babb2; color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas o preço continua legível */
+.haras-acao > .motivo { margin: 0; padding: 0; background: none; box-shadow: none; color: var(--texto-2); text-align: center; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.haras-acao > .aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px; padding: 6px 8px 6px 12px; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.haras-atalhos { display: flex; gap: 6px; }
+.haras-acao > .aviso > span { flex: 1 1 150px; }
+.haras-acao .btn--pequeno { min-height: 44px; }
+.haras-acao > .confirma { margin: 2px; padding: 8px; background: var(--painel); box-shadow: 0 0 0 2px #ae2334, 0 0 0 4px var(--sombra); font-family: var(--fonte-9); font-size: var(--t-s); }
+.haras-acao > .confirma > p { flex: 1 0 100%; margin: 0; }
+.haras-acao > .confirma b { font-family: var(--fonte-display); }
+.haras-acao > .confirma > .btn { flex: 1; }
+.haras-det-btn { scroll-margin-bottom: 200px; }   /* o foco do teclado para acima da barra presa */
+@media (min-width: 900px) { .haras-acao { bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); } }
 .haras-tela > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
 @media (max-width: 899.98px) {
@@ -1405,6 +1445,8 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 }
 @media (forced-colors: active) {
   .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
+  .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
+  .haras-acao { background: Canvas; border-top: 2px solid CanvasText; }
   .haras-interroga { border: 2px solid CanvasText; }
   .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i { forced-color-adjust: none; }
   .haras-ficha { border: 1px solid CanvasText; }
@@ -23630,7 +23672,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function tiraMotivo(alvo) {
     motivoVivo('');
     tiraAlvo();
-    var velhas = telaEl.querySelectorAll('.motivo');
+    var velhas = telaEl.querySelectorAll('.motivo:not(.motivo--fixo)');   // --fixo: a linha da barra do Haras é da tela, não do toque
     if (!velhas.length) return;
     // mede só com o alvo na tela, fora das .motivo que saem e abaixo de alguma delas
     var y0 = alvo && telaEl.contains(alvo) ? alvo.getBoundingClientRect().top : null, acima = false, i;
@@ -28867,17 +28909,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     out.price = H.mode === 'troca' ? BR.exchange : (out.kind === 'rent' ? BRD.rentalPrice(partner) : BR.ownRegistration);
     return out;
   }
-  function harasProblems(P) {
+  // por que o casal P não pode cruzar agora: [{ cod, txt }], vazio quando pode. As ações que gastam conferem o harasProblems;
+  // a tela (harasAcaoHtml) escolhe o aviso pelo cod
+  function harasProblemas(P) {
     var mode = ui.haras.mode, out = [];
-    if (state.pending) out.push('Termine o páreo aberto antes de cruzar');
-    if (!P.mine) out.push('Nenhuma montaria sua pode cruzar agora');
-    else if (!P.partner) out.push('Escolha um parceiro');
-    if (mode === 'cruzar' && state.mounts.length >= state.stableSlots) out.push('Estábulo cheio: libere uma montaria ou expanda');
-    if (P.price != null && !podeGastar(P.price)) out.push(state.gold >= P.price ? reservaTxt() : 'Ouro insuficiente');
-    if (P.partner && mode === 'cruzar' && (P.mine.breedLeft < 1 || (P.kind === 'own' && P.partner.breedLeft < 1))) out.push('Uma das montarias não pode mais cruzar');
-    if (P.partner && mode === 'troca' && P.kind !== 'own') out.push('A Troca é só entre duas montarias suas');
+    function poe(cod, txt) { out.push({ cod: cod, txt: txt }); }
+    if (state.pending) poe('pareo', 'Termine o páreo aberto antes de cruzar');
+    if (!P.mine) poe('sem-meu', 'Nenhuma montaria sua pode cruzar agora');
+    else if (!P.partner) poe('sem-par', 'Escolha um parceiro');
+    if (mode === 'cruzar' && state.mounts.length >= state.stableSlots) poe('cheio', 'Estábulo cheio: libere uma montaria ou expanda');
+    if (P.price != null && !podeGastar(P.price)) { if (state.gold >= P.price) poe('reserva', reservaTxt()); else poe('ouro', 'Ouro insuficiente'); }
+    if (P.partner && mode === 'cruzar' && (P.mine.breedLeft < 1 || (P.kind === 'own' && P.partner.breedLeft < 1))) poe('cruzas', 'Uma das montarias não pode mais cruzar');
+    if (P.partner && mode === 'troca' && P.kind !== 'own') poe('troca-aluguel', 'A Troca é só entre duas montarias suas');
     return out;
   }
+  function harasProblems(P) { return harasProblemas(P).map(function (p) { return p.txt; }); }
+  // quem falta para o casal, com o artigo: o sexo oposto ao do seu cavalo
+  function harasFaltaTxt(mine) { return mine && mine.sex === 'f' ? 'o parceiro' : 'a parceira'; }
 
   // percentuais inteiros somando 100 (maiores restos: arredonda para baixo e distribui os pontos
   // que faltam para os maiores restos; empate fica com a ordem da lista). values já em %.
@@ -28972,7 +29020,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function harasGavetaHtml(P) {
     var id = ui.gaveta && ui.gaveta.id;
     if (id === 'haras-meu') return gavetaHtml(id, 'Qual cavalo seu?', harasMeuHtml());
-    if (id === 'haras-parceiro' && P.mine) return gavetaHtml(id, 'Escolha ' + (P.mine.sex === 'f' ? 'o parceiro' : 'a parceira') + ' de ' + P.mine.name, harasParceiroHtml(P.mine));
+    if (id === 'haras-parceiro' && P.mine) return gavetaHtml(id, 'Escolha ' + harasFaltaTxt(P.mine) + ' de ' + P.mine.name, harasParceiroHtml(P.mine));
     if (id === 'haras-detalhes' && P.f && P.m) return gavetaHtml(id, 'Detalhes do potro previsto', harasDetalhesHtml(P));
     return '';
   }
@@ -28998,8 +29046,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function harasPrevistoHtml(P) {
     var cheio = !!(P.f && P.m), miolo;
     if (!cheio) {
-      miolo = '<div class="haras-prev-vazio"><span class="haras-vulto-q" aria-hidden="true">?</span><p>Escolha ' + (P.mine && P.mine.sex === 'f' ? 'o parceiro' : 'a parceira') +
-        ': as chances de raridade, estrelas, elemento e skills do potro aparecem aqui, antes de pagar.</p></div>';
+      miolo = '<div class="haras-prev-vazio"><span class="haras-vulto-q" aria-hidden="true">?</span><p>' +
+        (P.mine ? 'Escolha ' + harasFaltaTxt(P.mine) + ': as chances de raridade, estrelas, elemento e skills do potro aparecem aqui, antes de pagar.'
+          : 'As chances do potro aparecem aqui quando houver um casal.') + '</p></div>';
     } else {
       var rars = harasRaridades(BRD.odds(P.f, P.m)), g = BRD.grauTotal(P.f, P.m), H = harasHeranca(P), n = H.cands.length;
       var est = [g[1], g[2], g[3]], gp = pctRound(est.map(function (p) { return p * 100; })), top = est.indexOf(Math.max.apply(null, est));
@@ -29111,6 +29160,65 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var nome = '<b>' + esc(h.name) + '</b>' + sexoIconeHtml(h.sex), ic = '<span aria-hidden="true">⇄</span>';
     return ini + esc(rot) + '"><span class="haras-placa-nome">' + (lado === 'meu' ? nome + ic : ic + nome) + '</span><small>' + harasPlacaSub(h, aluguel) + '</small></button>';
   }
+  // o interruptor Cruzar | Troca, no canto do palco; com a Troca ligada fica vermelho
+  function harasModoHtml() {
+    var troca = ui.haras.mode === 'troca';
+    return '<div class="haras-seg haras-modo' + (troca ? ' haras-modo--perigo' : '') + '" role="group" aria-label="Modo">' +
+      '<button type="button" data-acao="haras-mode" data-id="cruzar" aria-pressed="' + !troca + '">Cruzar</button>' +
+      '<button type="button" data-acao="haras-mode" data-id="troca" aria-pressed="' + troca + '">Troca</button></div>';
+  }
+  // a faixa de três passos, só enquanto falta escolher o par (só leitura: a plaquinha e o motivo dizem o mesmo)
+  function harasPassosHtml(P) {
+    if (!P.mine || P.partner) return '';
+    return '<div class="haras-passos" aria-hidden="true"><b class="ok"><i>✓</i>Seu cavalo</b><u></u>' +
+      '<b class="agora"><i>2</i>' + (P.mine.sex === 'f' ? 'Parceiro' : 'Parceira') + '</b><u></u>' +
+      '<b><i>3</i>' + (ui.haras.mode === 'troca' ? 'Trocar' : 'Cruzar') + '</b></div>';
+  }
+  // o que cada problema diz na barra e os atalhos dele ([ação, rótulo]); 'sem-par' e 'cruzas' ficam na linha do motivo
+  function harasAvisoHtml(p, P) {
+    var usar = ['haras-usar-troca', 'Usar a Troca'], txt = p.txt, bts = [];
+    if (p.cod === 'pareo') { txt += '.'; bts = [['haras-pareo', 'Ir ao páreo']]; }
+    else if (p.cod === 'sem-meu') { txt = 'Nenhum cavalo seu pode cruzar agora (sem cruzas restantes).'; bts = [usar]; }
+    else if (p.cod === 'cheio') {
+      txt = 'Estábulo cheio (' + state.mounts.length + '/' + state.stableSlots + '): o potro precisa de uma vaga.';
+      bts = precoVaga() == null ? [usar] : [['haras-vaga', 'Abrir vaga'], usar];   // no máximo de vagas não há o que abrir
+    } else if (p.cod === 'ouro') txt = 'Falta Ouro: você tem ' + fmt(state.gold) + ' e isto custa ' + fmt(P.price) + '.';
+    return '<div class="aviso"><span>' + esc(txt) + '</span>' + (bts.length ? '<div class="haras-atalhos">' : '') + bts.map(function (b) {
+      return '<button type="button" class="btn btn--pequeno" data-acao="' + b[0] + '">' + b[1] + '</button>';
+    }).join('') + (bts.length ? '</div>' : '') + '</div>';
+  }
+  // a pergunta da Troca diz o que se perde (H10): os dois pais, o treino AFK e quem fica como ativa
+  function harasConfirmaHtml(P) {
+    var dois = [P.mine, P.partner], uids = dois.map(function (h) { return h.uid; });
+    var treina = state.afk.vagas.some(function (v) { return !!v.uid && uids.indexOf(v.uid) >= 0; });
+    return '<div class="confirma" role="group" aria-label="Confirmar a troca"><p>' +
+      dois.map(function (h) { return '<b>' + esc(h.name) + ' (Nv ' + esc(h.level) + ')</b>'; }).join(' e ') +
+      ' saem do estábulo para sempre e viram um potro de nível 1.' +
+      (treina ? ' O treino AFK deles para; o que renderam fica no baú.' : '') +
+      (uids.indexOf(state.activeId) >= 0 ? ' O potro passa a ser a sua montaria ativa.' : '') + '</p>' +
+      '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="troca-sim">Sim, trocar</button>' +
+      '<button type="button" class="btn btn--pequeno" data-acao="troca-nao">Cancelar</button></div>';
+  }
+  // A barra de ação, presa acima das abas: os avisos, o botão com o preço e a linha do que muda. Botão apagado nunca fica
+  // sem motivo à vista: um aviso em cima ou a linha embaixo
+  function harasAcaoHtml(P) {
+    var troca = ui.haras.mode === 'troca', probs = harasProblemas(P), motivo = '';
+    function tem(cod) { return probs.some(function (p) { return p.cod === cod; }); }
+    var avisos = probs.filter(function (p) { return p.cod !== 'sem-par' && p.cod !== 'cruzas'; }).map(function (p) { return harasAvisoHtml(p, P); }).join('');
+    if (troca && ui.haras.confirmTroca && !probs.length) return '<div class="barra-acao haras-acao">' + harasConfirmaHtml(P) + '</div>';
+    if (tem('sem-par')) motivo = 'Falta escolher ' + harasFaltaTxt(P.mine) + '.';
+    else if (tem('cruzas')) motivo = 'Uma das montarias não pode mais cruzar';
+    else if (!probs.length && troca) motivo = 'Os dois pais saem; o potro fica com a vaga de um deles.';
+    else if (!probs.length) {
+      var n = state.mounts.length, s = state.stableSlots;
+      motivo = 'Gasta 1 cruza de ' + P.mine.name + ' (fica com ' + (P.mine.breedLeft - 1) + ')' + (P.kind === 'own' ? ' e 1 de ' + P.partner.name : '') +
+        ' · vaga ' + n + '/' + s + ' → ' + (n + 1) + '/' + s;
+    }
+    return '<div class="barra-acao haras-acao">' + avisos +
+      '<button type="button" class="btn btn--grande ' + (troca ? 'btn--perigo" data-acao="troca"' : 'estb-verde" data-acao="cruzar"') + (probs.length ? ' disabled' : '') + '>' +
+        (troca ? 'Trocar os dois por um potro' : 'Cruzar') + (P.price != null ? ' · ' + ouroHtml(P.price) : '') + '</button>' +
+      (motivo ? '<p class="motivo motivo--fixo">' + esc(motivo) + '</p>' : '') + '</div>';
+  }
   // O palco do casal (Haras, proposta A): o pasto do Estábulo com os dois pais de frente um para o outro (drawHaras). O h1
   // fica só para o leitor de tela; o Voltar diz para onde volta (ui.harasDe). Sobre cada cavalo, um botão transparente com o
   // mesmo destino da plaquinha dele, só para o toque (o teclado e o leitor de tela usam a plaquinha); posto pelo harasPoe
@@ -29123,44 +29231,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         (c.vulto ? '<span class="haras-interroga" aria-hidden="true">?</span>' : '');
     }
     return '<div class="haras-palco"><h1 class="titulo titulo--tela sr" id="t-haras" tabindex="-1" data-foco>Haras</h1>' +
-      '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' +
-      '<canvas class="haras-cena" data-haras-cena aria-hidden="true"></canvas>' + html + '</div>';
+      '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' + (c.nasceu ? '' : harasModoHtml()) +
+      '<canvas class="haras-cena" data-haras-cena aria-hidden="true"></canvas>' +
+      (!c.nasceu && ui.haras.mode === 'troca' ? '<p class="haras-fita">Na Troca os dois pais saem do estábulo</p>' : '') + html + '</div>';
   }
 
   function renderHaras() {
     var H = harasNormalize();
-    var head = harasPalcoHtml() + noticeHtml();
     var foal = H.result ? mountByUid(H.result) : null;
-    if (foal) return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head + harasResultHtml(foal) + '</section>';
-
-    var troca = H.mode === 'troca';
+    var ini = '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + harasPalcoHtml();
+    if (foal) return ini + noticeHtml() + harasResultHtml(foal) + '</section>';
     var P = harasPair();
-    var probs = harasProblems(P);
-
-    var modo = '<div class="abas" role="group" aria-label="Modo">' +
-      '<button type="button" class="btn opcao opcao--centro" data-acao="haras-mode" data-id="cruzar" aria-pressed="' + !troca + '">Cruzar</button>' +
-      '<button type="button" class="btn opcao opcao--centro" data-acao="haras-mode" data-id="troca" aria-pressed="' + troca + '">Troca</button></div>' +
-      '<p class="nota">' + (troca
-        ? esc('Troca: duas montarias suas, de sexos opostos e com qualquer número de cruzas, viram um potro (' + BR.exchange + ' de Ouro). Os dois pais deixam o estábulo.')
-        : esc('Cruzar com um reprodutor de aluguel ou com outra montaria sua (registro de ' + BR.ownRegistration + ' de Ouro). O potro ocupa uma vaga.')) + '</p>';
-
-    var avisos = probs.map(function (t) { return '<p class="aviso">' + esc(t) + '</p>'; }).join('');
-    var acao;
-    if (troca && H.confirmTroca && !probs.length) {
-      acao = '<div class="confirma" role="group" aria-label="Confirmar troca"><span>' +
-          esc('Os dois pais deixam de existir. Trocar ' + P.mine.name + ' e ' + P.partner.name + ' por um potro?') + '</span>' +
-        '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="troca-sim">Sim, trocar</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="troca-nao">Cancelar</button></div>';
-    } else if (troca) {
-      acao = '<button type="button" class="btn btn--ouro btn--grande" data-acao="troca"' + (probs.length ? ' disabled' : '') + '>Trocar por um potro</button>';
-    } else {
-      acao = '<button type="button" class="btn btn--ouro btn--grande" data-acao="cruzar"' + (probs.length ? ' disabled' : '') + '>Cruzar</button>';
-    }
-    return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head + harasPrevistoHtml(P) +
-      '<section class="caixa" aria-label="Modo">' + modo + '</section>' +
-      avisos +
-      '<div class="barra-acao">' + acao + '</div>' + harasGavetaHtml(P) +
-    '</section>';
+    return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + harasAcaoHtml(P) + harasGavetaHtml(P) + '</section>';
   }
 
   // gera o potro já com o Ouro debitado; nunca chamada sem validar antes
@@ -32707,6 +32789,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     // o 2º toque de um toque duplo que fechou a gaveta não cai no que estava atrás dela (o Cruzar, que gasta Ouro)
     if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
+    // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
+    if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -33649,11 +33733,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'haras-det-aba':
         if (!ui.haras || !HARAS_DET.some(function (a) { return a[0] === id; })) break;
         ui.haras.detAba = id; harasListaNova(); break;
+      case 'haras-usar-troca':        // o atalho dos avisos: o mesmo que tocar em Troca no interruptor
+        id = 'troca';
+        /* falls through */
       case 'haras-mode':
         if (!ui.haras || (id !== 'cruzar' && id !== 'troca') || id === ui.haras.mode) break;
         ui.haras.mode = id; ui.haras.partner = null; ui.haras.confirmTroca = false;
         ui.haras.tab = id === 'troca' ? 'minhas' : 'aluguel';
-        rerenderKeepScroll(); break;
+        rerenderKeepScroll(); focusAction('haras-mode', id); break;
+      case 'haras-pareo': go('correr'); break;
+      case 'haras-vaga': go('estabulo'); vagaFoca(); break;
       case 'haras-partner': {
         var kind = b.getAttribute('data-kind');
         if (!ui.haras || (kind !== 'own' && kind !== 'rent')) break;
