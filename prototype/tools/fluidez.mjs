@@ -124,6 +124,18 @@ function preparaSave() {
   st.stableSlots = Math.max(st.stableSlots, st.mounts.length)
 }
 
+// o tempo de CPU de cada tarefa (o `tdur` do trace). O Chromium às vezes não põe o `tdur` nas tarefas minúsculas (medido em
+// 2026-12-22, depois de reiniciar o computador: 16 de ~1500, todas de 1 a 3 µs): nelas vale a duração de parede (`dur`),
+// que nunca é menor que a CPU. A conta só pode errar para mais: o teste pode reprovar à toa, nunca aprovar à toa. Se as
+// tarefas sem `tdur` passam de 10% do tempo da janela, a medida já seria de parede, não de CPU: falha e diz quanto falta.
+export const SEM_TDUR_MAX = 0.1
+export function comCpu(tarefas, quem) {
+  const sem = tarefas.filter((e) => !(e.tdur >= 0)), soma = (xs) => xs.reduce((s, e) => s + (e.dur || 0), 0)
+  if (!tarefas.length || sem.length === tarefas.length || sem.some((e) => !(e.dur >= 0)) || soma(sem) > SEM_TDUR_MAX * soma(tarefas))
+    throw new Error(`${quem}: o trace não trouxe as tarefas com tempo de CPU (${sem.length} de ${tarefas.length} sem ele, ${soma(sem)} de ${soma(tarefas)} µs de parede)`)
+  return tarefas.map((e) => (e.tdur >= 0 ? e : { ...e, tdur: e.dur }))
+}
+
 // a CPU de cada troca, a partir do trace da rodada: as tarefas de nível de cima da thread principal da página (a das
 // marcas) que se sobrepõem à janela da troca. 'troca': a soma da CPU, de fz-ini a fz-q2; 'viagem': a maior tarefa, de
 // fz-ini a fz-fim. Devolve { marca: { cpu, cpuTarefas } }
@@ -151,8 +163,7 @@ export function cpuDoTrace(evs) {
   for (const [marca, m] of Object.entries(marcas)) {
     const fim = m.fim ?? m.q2
     if (m.ini == null || fim == null) throw new Error(`fluidez: o trace não trouxe as marcas da troca ${marca}`)
-    const tarefas = (porThread.get(m.pid + ':' + m.tid) || []).filter((e) => e.ts + e.dur >= m.ini && e.ts <= fim)
-    if (!tarefas.length || tarefas.some((e) => !(e.tdur >= 0))) throw new Error(`fluidez: o trace não trouxe as tarefas com tempo de CPU da troca ${marca} (${tarefas.length})`)
+    const tarefas = comCpu((porThread.get(m.pid + ':' + m.tid) || []).filter((e) => e.ts + e.dur >= m.ini && e.ts <= fim), `fluidez: troca ${marca}`)
     const soma = tarefas.reduce((s, e) => s + e.tdur, 0), maior = tarefas.reduce((x, e) => Math.max(x, e.tdur), 0)
     r[marca] = { cpu: Math.round((m.fim != null ? maior : soma) / 1000), cpuTarefas: tarefas.length }
   }
