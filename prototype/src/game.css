@@ -1318,7 +1318,13 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .gaveta:not(.gaveta--embutida) > .gaveta-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .gaveta-x { appearance: none; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
   background: var(--madeira-2); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; box-shadow: 0 0 0 2px var(--sombra); }
+/* o painel fixo do PC (opts.fixa): no fluxo da página, na altura que a tela lhe der */
+.gaveta.gaveta--fixa:not(.gaveta--embutida) { position: relative; z-index: auto; max-width: none; margin: 0; max-height: none; box-shadow: -3px 0 0 0 var(--sombra); }
+.gaveta--fixa > .gaveta-cab { min-height: 60px; }
+.gaveta-volta { appearance: none; flex: none; min-height: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
+  background: var(--madeira-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1; white-space: nowrap; }
 @media (forced-colors: active) {
+  .gaveta-volta { border: 2px solid ButtonText; }
   .gaveta { border: 2px solid CanvasText; }
   .gaveta-x { border: 2px solid ButtonText; }
 }
@@ -1357,7 +1363,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-modo > button { min-width: 44px; }
 .haras-seg.haras-modo--perigo > button[aria-pressed="true"] { background: #ae2334; color: var(--texto); }
 /* na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito, não a cobre */
-@media (max-height: 699.98px) { .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); } }
+@media (max-height: 699.98px) {
+  .haras-seg.haras-modo { top: 2px; }
+  .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); }
+  /* o Voltar, com os mesmos 44 px, mais estreito e encostado no alto: a garupa do cavalo da esquerda começa logo abaixo dele */
+  .haras-voltar { top: 2px; padding: 0 6px 0 4px; font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+  /* o casal, o cartão e a barra na mesma tela: o elemento e as skills ficam em Detalhes */
+  .haras-tela { gap: 8px; }
+  .haras-previsto:not(.haras-nasc) .haras-prev-extra { display: none; }
+}
 /* a fita: uma faixa embaixo da cena, para não cobrir os cavalos; as plaquinhas sobem a altura dela e ficam onde estavam na cena */
 .haras-fita { height: 24px; margin: 0; background: #ae2334; color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 24px; text-align: center; white-space: nowrap; }
 .haras-fita ~ .haras-placa { bottom: 32px; }
@@ -1417,12 +1431,39 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .barra-acao.haras-acao--nasc > .btn--grande { grid-column: 1 / -1; min-height: 48px; padding-block: 4px; white-space: normal; line-height: 1.15; }   /* o nome comprido quebra a linha */
 .barra-acao.haras-acao--nasc > .btn:not(.btn--grande) { min-height: 48px; font-size: var(--t-s); }
 @media (min-width: 900px) { .haras-acao { bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); } }
-.haras-tela > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
+.haras-tela:not(.haras-tela--pc) > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
 @media (max-width: 899.98px) {
   .haras-palco { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
   .app-conteudo > .haras-tela:first-child > .haras-palco { margin-top: calc(-24px - var(--sat)); }
+  /* a tela ocupa a altura útil, do cabeçalho à barra de abas, e a barra de ação vai para o fundo dela; a margem de baixo
+     desconta a folga do .app-conteudo e do .app, para não sobrar rolagem. 72 px: a folga de cima dos dois */
+  .haras-tela { --haras-base: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px));
+    min-height: calc(100vh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px));
+    min-height: calc(100dvh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px)); margin-bottom: -56px; }
+  .haras-acao { margin-top: auto; }
 }
+/* PC em duas colunas (harasFixa no game.js; medidas da prévia, .ap--pc): do cabeçalho ao fundo da janela, de borda a borda
+   até os 1120 px da .tela--larga. À esquerda o palco (com o que sobra da altura), o cartão e a barra; à direita o painel, que
+   rola por dentro, ou o cartão do potro */
+.haras-tela--pc { --haras-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --haras-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0; min-height: var(--haras-alt);
+  margin: calc(-24px - var(--sat)) max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); background: var(--madeira-2); }
+.haras-coluna { display: flex; flex-direction: column; min-width: 0; }
+/* a cena presa embaixo: o que não cabe é o céu, cortado em cima */
+.haras-tela--pc .haras-palco { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.haras-tela--pc :is(.haras-cena, .haras-fita) { flex: none; }
+.haras-tela--pc .haras-placa--meu { left: 16px; }
+.haras-tela--pc .haras-placa--par { right: 16px; }
+.haras-tela--pc .haras-previsto { margin: 6px 8px 4px; }
+/* o cartão vazio guarda a altura do cheio: escolher o par não muda o tamanho do palco */
+@media (min-height: 700px) { .haras-tela--pc .haras-coluna > .haras-previsto { min-height: calc(var(--px) * 124); } }
+.haras-tela--pc .haras-coluna .haras-prev-miolo { flex: 1; align-content: center; }
+.haras-tela--pc .haras-coluna > .aviso { margin: 8px; }
+.haras-tela--pc .haras-acao { margin-top: auto; }
+.haras-tela--pc > :is(.gaveta, .haras-nasc) { align-self: start; }
+.haras-tela--pc > .gaveta.gaveta--fixa:not(.gaveta--embutida) { position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); height: var(--haras-alt); }
+.haras-tela--pc > .haras-nasc { min-height: var(--haras-alt); margin: 0; box-shadow: -3px 0 0 0 var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
 @media (forced-colors: active) {
   .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
   .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
@@ -1902,6 +1943,7 @@ a.btn { text-decoration: none; }
 html.dev-ativo .app { padding-top: calc(40px + var(--sat)); }
 html.dev-ativo .app--corrida { padding-top: calc(32px + var(--sat)); }
 html.dev-ativo .app-topo { top: calc(24px + var(--sat)); height: 48px; padding-top: 0; }
+html.dev-ativo { --haras-dev: 24px; }   /* a altura da tela do Haras sem a faixa */
 html.dev-ativo.app-com-abas { scroll-padding-top: calc(80px + var(--sat)); }
 .dev-faixa {
   position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: calc(24px + var(--sat));

@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'haras-nasce', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'haras-nasce', 'haras-pc', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -123,7 +123,7 @@ if (!(SAVE_V >= 6)) throw new Error('ui-test: não achei SAVE_VERSION (>= 6) no 
 // SHOTS_T6: pasta (fora do repositório) para as capturas de conferência das telas da build; sem ela, não captura
 const SHOTS_T6 = process.env.SHOTS_T6 || null
 const capT6 = (pg, nome, full = false) => (SHOTS_T6 ? pg.screenshot({ path: join(SHOTS_T6, nome), fullPage: full }).catch(() => {}) : null)
-// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete, haras-gaveta, haras-acao e haras-nasce; sem ela, não captura
+// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete, haras-gaveta, haras-acao, haras-nasce e haras-pc; sem ela, não captura
 const HARAS_SHOTS = process.env.HARAS_SHOTS || null
 if (HARAS_SHOTS && resolve(HARAS_SHOTS).startsWith(resolve(join(ROOT, 'screens')))) throw new Error('ui-test: HARAS_SHOTS não pode ser prototype/screens/')
 const capHaras = async (pg, nome) => { if (!HARAS_SHOTS) return; await mkdir(HARAS_SHOTS, { recursive: true }); await pg.screenshot({ path: join(HARAS_SHOTS, nome + '.png') }).catch(() => {}) }
@@ -16942,7 +16942,7 @@ try {
         const e = await dadosHaras(pg)
         if (JSON.stringify(e.d.uids) !== JSON.stringify(uids) || e.d.vulto !== !!uids[0]) problems.push(`${t}: a cena com ${JSON.stringify([e.d.uids, e.d.vulto])} (esperado ${JSON.stringify(uids)})`)
         if (e.placas.length !== (uids[0] ? 2 : 0)) problems.push(`${t}: ${e.placas.length} plaquinhas`)
-        if (e.d.H !== (vp.height >= 700 ? 164 : 132)) problems.push(`${t}: a cena com ${e.d.H} pixels de arte de altura`)
+        if (vp.width < 900 && e.d.H !== (vp.height >= 700 ? 164 : 132)) problems.push(`${t}: a cena com ${e.d.H} pixels de arte de altura`)
         confereCasal(t, e)
         await capHaras(pg, nome.replace(/ /g, '-'))
         if (save === longo) {   // o parceiro próprio, também de 20 letras: as duas plaquinhas; e o de aluguel mais caro
@@ -17181,9 +17181,10 @@ try {
       e = await le(pg)
       espera(label, 'com o save adotado', !e.ui && !e.id && !e.fundo && e.tela === 'rancho' && e.foco && e.foco.id === 't-rancho', [e.ui, e.id, e.fundo, e.tela, e.foco])
     } catch (err) { problems.push(`${label}: ${err.message}`) } finally { await pg.context().close() }
-    // 11. movimento reduzido: sem deslize; sem Ouro: o preço em destaque de caro; nome comprido na tela baixa; e o PC
+    // 11. movimento reduzido: sem deslize; sem Ouro: o preço em destaque de caro; nome comprido na tela baixa; e a
+    // coluna única larga (a partir de 1180 px é o painel fixo: bloco haras-pc)
     const pobre = Object.assign({}, SAVE_G, { gold: 60 })
-    for (const [nome, vp, save, extra] of [['reduzido sem Ouro', { width: 360, height: 640 }, pobre, { reducedMotion: 'reduce' }], ['PC', { width: 1280, height: 800 }, SAVE_G, {}]]) {
+    for (const [nome, vp, save, extra] of [['reduzido sem Ouro', { width: 360, height: 640 }, pobre, { reducedMotion: 'reduce' }], ['larga', { width: 1000, height: 800 }, SAVE_G, {}]]) {
       const t = `${label} ${nome}`, p = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...extra, ...comSave(save) })
       try {
         await abreHaras(p)
@@ -17558,13 +17559,202 @@ try {
     for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) await abre(vp.width + 'x' + vp.height, async (pg, q) => {
       await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
       await clicaELe(pg, '#tela [data-acao="cruzar"]'); await revelado(pg)
-      confere(q, await le(pg), ['m1', 'w-faisca'], oddsCruzar, vp.height < 700 || vp.width > 900)   // no PC, as duas colunas são da Tarefa 7
+      confere(q, await le(pg), ['m1', 'w-faisca'], oddsCruzar, vp.height < 700 || vp.width > 900)   // no PC o cartão fica na outra coluna: bloco haras-pc
       await capHaras(pg, `nasce-${vp.width}x${vp.height}`)
       await pg.evaluate(() => { const g = window.__galope; g.state.mounts.find((m) => m.uid === g.ui.haras.nasc.uid).name = 'Relâmpago Magnum'; g.go('haras') })
       const e = await le(pg)
       q('o nome comprido', e.nasc && !cruza(e.faixa, e.voltar) && e.faixa.l >= e.palco.l && e.faixa.r <= e.palco.r && e.larg <= 0 && e.bts.every((b) => !b.corta) && !e.fichas.some((x) => x.fora), [e.faixa, e.larg, e.bts])
       await capHaras(pg, `nasce-nome-${vp.width}x${vp.height}`)
     }, vp)
+  }
+
+  // ---------------- o Haras no PC, em duas colunas, e nas telas baixas (plano 2026-12-21-haras-refino, Tarefa 7) ----------------
+  // O painel fixo da direita, o palco que cabe com o cartão e a barra, a coluna única de 900 a 1179 px, a barra no fundo do
+  // celular, os avisos empilhados e o cartão do potro em tela baixa (Review Focus 4)
+  if (quer('haras-pc')) {
+    const label = 'haras-pc', LONGO = 'Tempestade Trovejant'
+    const save = (o) => Object.assign({}, SAVE_3A, { stableSlots: 5, mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m)) }, o)
+    const abre = async (nome, vp, f, sv = save(), extra = {}) => {
+      const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...extra, ...comSave(sv) })
+      const q = (oque, ok, v) => { if (!ok) problems.push(t + ': ' + oque + ': ' + JSON.stringify(v)) }
+      try { await vaiRancho(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR }); await f(pg, q, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+    }
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), D = document.documentElement
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const g = $('.gaveta'), cv = $('canvas[data-haras-cena]'), d = JSON.parse(cv.getAttribute('data-haras')), abas = r(document.querySelector('.app-abas')), a = document.activeElement
+      return { palco: r($('.haras-palco')), cena: r(cv), d, css: r(cv).w / d.W, previsto: r($('.haras-previsto:not(.haras-nasc)')), barra: r($('.haras-acao')), botao: r($('.haras-acao .btn--grande')), fundo: innerWidth >= 900 ? innerHeight : abas.t,
+        gaveta: r(g), id: g && g.getAttribute('data-gaveta'), titulo: g && g.querySelector('h2').textContent, x: !!$('.gaveta-x'), volta: $('.gaveta-volta') && [$('.gaveta-volta').textContent, r($('.gaveta-volta')).h], escuro: document.querySelectorAll('.gaveta-fundo').length, corpo: g && [g.querySelector('.gaveta-corpo').scrollHeight, g.querySelector('.gaveta-corpo').clientHeight],
+        linhas: document.querySelectorAll('#tela .gaveta .haras-linha').length, on: [...document.querySelectorAll('#tela .gaveta .haras-linha[aria-pressed="true"]')].map((b) => b.getAttribute('data-id')), extra: !!$('.haras-prev-extra') && $('.haras-prev-extra').getClientRects().length > 0,
+        voltar: r($('.haras-voltar')), modo: r($('.haras-modo')), placas: [...document.querySelectorAll('#tela .haras-placa')].map((b) => ({ ...r(b), sw: b.scrollWidth, cw: b.clientWidth, filhos: [...b.children].map(r) })),
+        avisos: [...document.querySelectorAll('#tela .haras-acao > .aviso')].map((x) => ({ txt: x.querySelector('span').textContent, ...r(x) })),
+        nasc: r($('.haras-nasc')), partes: ['.haras-nasc h2', '.haras-nasc .raridade', '.haras-nasc .estrelas', '.haras-nasc-chance'].map((s) => r($(s))), faixa: r($('.haras-nasceu')), bts: [...document.querySelectorAll('#tela .haras-acao button')].map((b) => ({ corta: b.scrollWidth > b.clientWidth, ...r(b) })),
+        alto: D.scrollHeight - innerHeight, larg: D.scrollWidth - D.clientWidth, y: scrollY, ui: window.__galope.ui.gaveta, tela: window.__galope.ui.screen, foco: a && [a.id, a.getAttribute('data-acao'), a.getAttribute('data-id')], assadas: window.Pasto.assadas() }
+    })
+    const assadas = (pg) => pg.evaluate(() => window.Pasto.assadas())
+    const nasce = async (pg) => { await pg.locator('#tela [data-acao="cruzar"]').click(); await pg.waitForFunction(() => { const c = document.querySelector('#tela .haras-nasc'); return !!c && getComputedStyle(c).visibility === 'visible' }, null, { timeout: 4000 * REGUA_FATOR }) }
+    const cheia = (q, oque, e) => {
+      q(oque + ': rolagem da página', e.alto <= 0 && e.larg <= 0, [e.alto, e.larg])
+      q(oque + ': o botão inteiro acima do fundo', e.botao.b <= e.fundo && e.botao.h >= 47.99 && Math.abs(e.barra.b - e.fundo) <= 1, [e.botao, e.barra, e.fundo])
+      if (e.previsto) q(oque + ': o cartão atrás da barra ou do palco', e.previsto.b <= e.barra.t + 0.5 && e.previsto.t >= e.palco.b - 0.5, [e.palco, e.previsto, e.barra])
+    }
+    const inteiros = (q, oque, e) => e.d.lugares.forEach((l, i) => q(oque + ': o cavalo ' + i + ' cortado pelo palco', e.cena.t + l.caixa.y * e.css >= e.palco.t - 0.5 && e.cena.l + l.caixa.x * e.css >= e.palco.l - 0.5 && e.cena.l + (l.caixa.x + l.caixa.w) * e.css <= e.palco.r + 0.5, [l.caixa, e.cena, e.palco]))
+    // os pixels de cavalo debaixo de um botão do palco (a diferença entre a cena do casal e a do pasto vazio); a sombra conta. No interruptor
+    // passa 1 pixel de arte (9 do aparelho), na sombra do canto
+    const sob = (pg, sel) => pg.evaluate((s) => {
+      const cv = document.querySelector('#tela canvas[data-haras-cena]'), c = cv.getBoundingClientRect(), m = document.querySelector('#tela ' + s).getBoundingClientRect(), k = cv.width / c.width
+      const y0 = Math.max(0, Math.round((m.top - c.top) * k)), x0 = Math.max(0, Math.round((m.left - c.left - 2) * k))
+      return [...cv.getContext('2d').getImageData(x0, y0, Math.round((m.width + 4) * k), Math.round((m.bottom + 2 - c.top) * k) - y0).data]
+    }, sel)
+
+    // 1. 1280 × 800: a lista à direita sem clicar em nada; escolher não fecha; Detalhes e a volta; nada assa nos toques
+    await abre('1280x800', { width: 1280, height: 800 }, async (pg, q) => {
+      const a0 = await assadas(pg)
+      await abreHaras(pg)
+      let e = await le(pg)
+      q('a ida ao Haras assou um pasto', e.assadas === a0, [a0, e.assadas])
+      q('a lista de parceiros à direita, sem fundo escuro nem ✕', e.id === 'haras-parceiro' && e.linhas > 0 && e.gaveta.l >= e.palco.r - 0.5 && Math.abs(e.gaveta.w - 440) < 1 && e.gaveta.b <= 800.5 && !e.escuro && !e.x && !e.volta && !e.ui, e)
+      cheia(q, 'sem par', e); inteiros(q, 'sem par', e)
+      await capHaras(pg, 'pc-1280-vulto')
+      const linha = pg.locator('#tela [data-acao="haras-partner"][data-id="w-faisca"]')
+      await linha.click(); e = await le(pg)
+      q('escolher fechou o painel, tirou o foco da linha ou não a marcou', e.id === 'haras-parceiro' && e.on.join() === 'w-faisca' && e.foco[2] === 'w-faisca' && e.d.uids[1] === 'w-faisca', [e.id, e.on, e.foco, e.d.uids])
+      cheia(q, 'com par', e); inteiros(q, 'com par', e)
+      q('a cena baixa demais para os cavalos grandes', e.d.lugares.every((l) => l.z === 3), e.d.lugares)
+      q('as fichas de elemento e skills', e.extra, null)
+      q('escolher assou um pasto', e.assadas === a0, [a0, e.assadas])
+      await capHaras(pg, 'pc-1280-casal')
+      await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="haras-detalhes"]').click(); e = await le(pg)
+      q('Detalhes no painel', e.id === 'haras-detalhes' && e.volta && e.volta[0] === '‹ Parceiros' && e.volta[1] >= 43.99 && !e.escuro && !e.x && e.foco[0] === 'gaveta-t' && e.gaveta.l >= e.palco.r - 0.5, [e.id, e.volta, e.escuro, e.foco])
+      cheia(q, 'Detalhes', e)
+      await capHaras(pg, 'pc-1280-detalhes')
+      await pg.keyboard.press('Escape')
+      q('o Esc é só da folha', (await le(pg)).id === 'haras-detalhes', null)
+      await pg.locator('#tela .gaveta-volta').click(); e = await le(pg)
+      q('‹ Parceiros', e.id === 'haras-parceiro' && !e.volta && !e.ui && e.foco[2] === 'haras-detalhes', [e.id, e.volta, e.foco])
+      await pg.locator('#tela .haras-placa--meu').click(); e = await le(pg)
+      q('"Qual cavalo seu?" no painel', e.id === 'haras-meu' && e.volta && e.titulo === 'Qual cavalo seu?', [e.id, e.volta])
+      await pg.locator('#tela [data-acao="haras-mine"][data-id="m2"]').click(); e = await le(pg)
+      q('escolhido o seu, volta à lista de parceiros dele', e.id === 'haras-parceiro' && e.d.uids[0] === 'm2' && !e.volta, [e.id, e.d.uids])
+      // o Tab sai do painel (nada fica preso)
+      await pg.evaluate(() => { const l = document.querySelectorAll('#tela .gaveta button'); l[l.length - 1].focus() }); await pg.keyboard.press('Tab')
+      q('o Tab ficou preso no painel', !(await pg.evaluate(() => { const g = document.querySelector('#tela .gaveta'); return g.contains(document.activeElement) && document.activeElement !== g.querySelectorAll('button')[g.querySelectorAll('button').length - 1] })), null)
+      // o voltar do navegador sai da tela, mesmo com outra coisa no painel
+      await pg.locator('#tela .haras-placa--meu').click(); await pg.goBack(); await pg.waitForSelector('#t-rancho', { timeout: 3000 })
+      // o nascimento: palco e botões à esquerda, o cartão à direita
+      await abreHaras(pg); await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' }); const a1 = await assadas(pg); await nasce(pg); e = await le(pg)
+      q('o nascimento assou um pasto no toque', e.assadas === a1, [a1, e.assadas])
+      q('o cartão do potro à direita', e.nasc.l >= e.palco.r - 0.5 && e.barra.r <= e.nasc.l + 0.5 && !e.gaveta, [e.palco, e.nasc, e.barra])
+      cheia(q, 'nascimento', e); inteiros(q, 'nascimento', e)
+      await capHaras(pg, 'pc-1280-nasce')
+      await pg.locator('#tela [data-acao="haras-denovo"]').click(); e = await le(pg)
+      q('cruzar de novo', e.id === 'haras-parceiro' && e.d.uids[1] === null, [e.id, e.d.uids])
+    })
+    // 2. outras janelas do PC: o palco inteiro, sem buraco em cima dele; a baixa rola, com a barra no fundo; a Troca; sem cruzas
+    for (const [w, h, escala] of [[1180, 768, 1], [1366, 768, 1.25], [1920, 1080, 1], [1280, 600, 1]]) await abre(`${w}x${h}@${escala}`, { width: w, height: h }, async (pg, q) => {
+      const a0 = await assadas(pg)
+      await abreHaras(pg); let e = await le(pg)
+      q('a ida ao Haras assou um pasto', e.assadas === a0, [a0, e.assadas])
+      for (const nome of ['sem par', 'com par', 'troca']) {
+        if (nome === 'com par') await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+        if (nome === 'troca') { await pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click(); await harasEscolhe(pg, { kind: 'own', id: 'm2' }) }
+        e = await le(pg); inteiros(q, nome, e)
+        if (h > 700) cheia(q, nome, e)
+        else q(nome + ': o botão acima do fundo', e.botao.b <= h && e.larg <= 0, e.botao)
+        q(nome + ': a cena não cobre o palco', e.cena.t <= e.palco.t + 0.5 && Math.abs(e.palco.b - e.cena.b - (nome === 'troca' ? 24 : 0)) <= 0.5, [e.palco, e.cena])
+        await capHaras(pg, `pc-${w}x${h}-${nome.replace(' ', '-')}`)
+      }
+    }, save(), { deviceScaleFactor: escala })
+    await abre('1280x800 sem cruzas', { width: 1280, height: 800 }, async (pg, q) => {
+      await abreHaras(pg); const e = await le(pg)
+      q('sem cavalo que cruze, o painel mostra os seus', e.id === 'haras-meu' && !e.volta && e.linhas === 3, [e.id, e.volta, e.linhas])
+    }, save({ mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m, { breedLeft: 0 })) }))
+    // 3. 1000 × 800: uma coluna; a plaquinha abre a folha; o casal junto (até 72 pixels de arte do centro). Cruzar a largura
+    // das duas colunas com uma folha aberta não a deixa pela metade
+    await abre('1000x800', { width: 1000, height: 800 }, async (pg, q) => {
+      const a0 = await assadas(pg)
+      await abreHaras(pg); let e = await le(pg)
+      q('a ida ao Haras assou um pasto', e.assadas === a0, [a0, e.assadas])
+      q('sem painel fixo', !e.gaveta, e.id)
+      await capHaras(pg, 'pc-1000-vulto')
+      await pg.locator('#tela .haras-placa--par').click({ force: true }); await pg.waitForFunction(() => !document.querySelector('#tela .gaveta').getAnimations().length); e = await le(pg)
+      q('a folha', e.id === 'haras-parceiro' && e.escuro === 1 && e.x && Math.abs(e.gaveta.b - 800) < 0.5, [e.id, e.escuro, e.gaveta])
+      await pg.setViewportSize({ width: 1280, height: 800 }); await pg.waitForFunction(() => !!document.querySelector('#tela .gaveta--fixa')); e = await le(pg)
+      q('alargada, o painel', !e.escuro && !e.ui && e.id === 'haras-parceiro', [e.escuro, e.ui, e.id])
+      await pg.setViewportSize({ width: 1000, height: 800 }); await pg.waitForFunction(() => !document.querySelector('#tela .gaveta'))
+      await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' }); e = await le(pg)
+      q('o casal separado demais', e.d.lugares[1].cx - e.d.lugares[0].cx <= 144, e.d.lugares.map((l) => l.cx))
+      await pg.evaluate(() => scrollTo(0, 0)); await capHaras(pg, 'pc-1000-casal')
+    })
+    // 4. celular: a barra no fundo, com pouco e com muito conteúdo; o casal sem rolagem também em 360 × 640, com nomes de 20
+    // letras; nada do palco por cima dos cavalos
+    for (const [w, h] of [[360, 780], [360, 640]]) await abre(`${w}x${h}`, { width: w, height: h }, async (pg, q) => {
+      await pg.evaluate((n) => window.__galope.state.mounts.forEach((m) => { m.name = n }), LONGO)
+      await abreHaras(pg); let e = await le(pg)
+      cheia(q, 'sem par', e)
+      await capHaras(pg, `baixa-${w}x${h}-vulto`)
+      await harasEscolhe(pg, { kind: 'own', id: 'm2' }); e = await le(pg)
+      cheia(q, 'casal', e); inteiros(q, 'casal', e)
+      q('as fichas de elemento e skills só com 700 px de altura', e.extra === (h >= 700), e.extra)
+      q('a plaquinha estoura', e.placas.length === 2 && e.placas.every((b) => b.sw <= b.cw && b.l >= 0 && b.r <= w && b.filhos.every((f) => f.l >= b.l - 0.5 && f.r <= b.r + 0.5)), e.placas)
+      q('o Voltar com menos de 44 px', e.voltar.w >= 43.99 && e.voltar.h >= 43.99, e.voltar)
+      await capHaras(pg, `baixa-${w}x${h}-casal`)
+    })
+    await abre('360x640 botões e cavalos', { width: 360, height: 640 }, async (pg, q) => {
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      const portes = await pg.evaluate(() => window.GameData.PORTES.valores), cheios = {}
+      for (const s of ['.haras-voltar', '.haras-modo']) cheios[s] = []
+      for (const p of portes) {
+        await pg.evaluate((n) => { const g = window.__galope; g.state.mounts[0].porte = n; g.go('haras') }, p)
+        for (const s of Object.keys(cheios)) cheios[s].push(await sob(pg, s))
+      }
+      await capHaras(pg, 'baixa-360x640-porte')
+      await pg.evaluate(() => { const g = window.__galope; g.state.mounts.forEach((m) => { m.breedLeft = 0 }); g.go('haras') })
+      for (const s of Object.keys(cheios)) {
+        const vazio = await sob(pg, s)
+        cheios[s].forEach((c, i0) => {
+          const p = portes[i0]
+          let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] !== vazio[i] || c[i + 1] !== vazio[i + 1] || c[i + 2] !== vazio[i + 2]) n++
+          notes[`${label} ${s} porte ${p}`] = n
+          if (c.length !== vazio.length || n > (s === '.haras-voltar' ? 0 : 9)) q(`porte ${p}: ${n} de ${c.length / 4} pixels de cavalo debaixo do ${s}`, false, null)
+        })
+      }
+    }, save(), { reducedMotion: 'reduce' })
+    // 5. três avisos de uma vez em 360 × 640: páreo aberto, estábulo cheio e falta de Ouro
+    await abre('360x640 avisos', { width: 360, height: 640 }, async (pg, q) => {
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.getByRole('button', { name: 'Procurar corrida' }).click(); await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+      await pg.evaluate(() => { window.__galope.state.gold = 60 })
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      for (const y of [0, 9999]) {
+        await pg.evaluate((v) => scrollTo(0, v), y); const e = await le(pg)
+        q(`os três avisos (rolagem ${y})`, e.avisos.length === 3 && /páreo/.test(e.avisos[0].txt) && /cheio/.test(e.avisos[1].txt) && /Ouro/.test(e.avisos[2].txt), e.avisos.map((a) => a.txt))
+        q(`um aviso ou o botão fora da vista (rolagem ${y})`, e.avisos.every((a) => a.t >= 48 && a.b <= e.botao.t) && e.botao.b <= e.fundo && e.larg <= 0, [e.avisos, e.botao, e.fundo])
+        if (y) q('no fim da rolagem, o cartão atrás da barra', e.previsto.b <= e.barra.t + 0.5, [e.previsto, e.barra])
+        await capHaras(pg, 'baixa-360x640-avisos' + (y ? '-fim' : ''))
+      }
+    }, save({ stableSlots: 3 }))
+    // 6. o cartão do potro no pior caso (Lendário, 5 skills, nome de 20 letras): o nome, a raridade, as estrelas e a chance sem
+    // rolar; no fim da rolagem, o cartão inteiro acima da barra. E em 320 × 568, a faixa não cobre o potro
+    for (const [w, h] of [[360, 640], [360, 780], [320, 568], [1280, 800]]) await abre(`nascimento ${w}x${h}`, { width: w, height: h }, async (pg, q) => {
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+      await capHaras(pg, `baixa-${w}x${h}-casal-curto`)
+      await nasce(pg); let e = await le(pg)
+      const sobre = (a, c) => a.l < c.r - 0.5 && a.r > c.l + 0.5 && a.t < c.b - 0.5 && a.b > c.t + 0.5
+      const livre = (e) => e.d.lugares.forEach((l, i) => { const c = { l: e.cena.l + l.caixa.x * e.css, t: e.cena.t + l.caixa.y * e.css }; c.r = c.l + l.caixa.w * e.css; c.b = c.t + l.caixa.h * e.css; q('a faixa ou o Voltar sobre o cavalo ' + i, !sobre(e.faixa, c) && !sobre(e.voltar, c), [c, e.faixa, e.voltar]) })
+      livre(e); inteiros(q, 'nascimento', e)
+      await capHaras(pg, `nasce-${w}x${h}`)
+      await pg.evaluate((n) => { const g = window.__galope, f = g.state.mounts.find((m) => m.uid === g.ui.haras.nasc.uid), G = window.GameData; f.name = n; f.rarity = 'lendario'; g.ui.haras.nasc.odds.rarity = { comum: 0.4, magico: 0.3, raro: 0.2, lendario: 0.1 }; f.skills = Object.keys(G.SKILLS).sort((a, b) => G.SKILLS[b].name.length - G.SKILLS[a].name.length).slice(0, 5); g.go('haras') }, LONGO)
+      e = await le(pg); livre(e)
+      q('a frase da chance', (await pg.locator('#tela .haras-nasc-chance').innerText()).trim() === 'Lendário · tinha 10% de chance', null)
+      if (w >= 360) q('o nome, a raridade, as estrelas ou a chance fora da vista', e.y === 0 && e.partes.every((p) => p && p.h > 0 && p.t >= 48 && p.b <= (w > 900 ? e.fundo : e.barra.t)), [e.partes, e.barra])
+      q('os botões', e.bts.length === 3 && e.bts.every((b) => !b.corta && b.b <= e.fundo && b.h >= 47.99) && e.larg <= 0, [e.bts, e.larg])
+      await capHaras(pg, `nasce-pior-${w}x${h}`)
+      await pg.evaluate(() => scrollTo(0, 9999)); e = await le(pg)
+      q('no fim da rolagem, o cartão inteiro acima da barra', w > 900 ? e.nasc.b <= 800.5 && e.alto <= 0 : e.nasc.b <= e.barra.t + 0.5 && Math.abs(e.barra.b - e.fundo) <= 1, [e.nasc, e.barra])
+      await capHaras(pg, `nasce-pior-${w}x${h}-fim`)
+    })
   }
 
   if (quer('estabulo-acoes')) {

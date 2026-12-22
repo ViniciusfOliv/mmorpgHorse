@@ -35,7 +35,8 @@
  *                            (a)–(j)). Guardado por W|H|k|n.
  *   Pasto.par({ W, H, k })   -> { z, lugares: [esq, dir], ordem: [0, 1] }: dois cavalos frente a frente (o piquete do
  *                            Haras), com os campos dos lugares acima (plano 'frente', a base do da frente). O da esquerda
- *                            olha para a direita; o da direita é o espelhado. z: o maior inteiro, de escalas(k).frente até
+ *                            olha para a direita; o da direita é o espelhado, cada um a até PAR_D do centro. z: o maior
+ *                            inteiro, de escalas(k).frente até
  *                            escalas(k).meio, em que as caixas cabem na cena com as cabeças a 4 pixels de arte ou mais; se
  *                            nem o do meio couber, fica o do meio e as cabeças não se tocam (as caixas saem da cena).
  *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0] }: o nascimento
@@ -236,6 +237,7 @@
   function clona(L) { return JSON.parse(JSON.stringify(L)); }
   // o casal frente a frente: o maior z inteiro, da frente ao meio, em que as caixas ficam na cena (d <= dmax e o topo em 0
   // ou mais) e as cabeças a 4 pixels de arte ou mais (d >= dmin); d: a distância de cada um ao centro
+  var PAR_D = 72;   // na cena larga os dois não se afastam mais que isto do centro (pixels de arte)
   function par(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), z = E.frente, s, dmin, dmax;
     var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
@@ -243,7 +245,7 @@
       s = z / k; dmin = Math.ceil(CABECA.dir * s + 2); dmax = Math.floor(lado - CAIXA.dir * s);
       if ((dmin <= dmax && base + CAIXA.topo * s >= 0) || z <= E.meio) break;
     }
-    var d = Math.max(dmin, Math.min(dmax, Math.round(W * 0.23)));
+    var d = Math.max(dmin, Math.min(dmax, PAR_D, Math.round(W * 0.23)));
     var lista = [false, true].map(function (esp) {
       var cx = meio + (esp ? d : -d);
       return { plano: 'frente', cx: cx, base: base, z: z, espelha: esp, caixa: caixaDe(cx, base, s), cabeca: cabecaDe(cx, base, s, esp) };
@@ -254,12 +256,12 @@
   // o nascimento no Haras: o potro na frente, no meio da cena, e os pais atrás, um de cada lado, virados para ele. O
   // Pasto.lugares com n = 3 não serve aqui: nas cenas de 240 pixels de arte de largura (360 px de CSS) um dos pais não acha
   // lugar e fica escondido atrás do potro. Os pais têm o tamanho maior do fundo; o potro, o maior z inteiro, da frente ao
-  // meio, em que nenhuma caixa cobre outra e o topo dele fica em o.topo ou abaixo. o.topo e o.topoPais: o que os botões
-  // do palco ocupam em cima (pixels de arte)
+  // meio, em que nenhuma caixa cobre outra e o topo dele fica em o.topo ou abaixo; se nem o do meio passa por baixo de
+  // o.topo (320 × 568), um tamanho a menos. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
   function trio(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.fundo[0], zF = E.frente;
     var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
-    while (zF > E.meio && (CAIXA.dir * (zF + 2 * zP) > lado * k || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
+    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + 2 * zP) > lado * k || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
     var d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
     var baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
     function lugar(plano, cx, b, z, esp) {
