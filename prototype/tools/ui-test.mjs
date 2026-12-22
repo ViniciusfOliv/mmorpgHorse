@@ -26,7 +26,7 @@ import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { PECAS as PECAS_ARTE } from './interface-arte.mjs'
-import { medirFluidez } from './fluidez.mjs'
+import { comCpu, medirFluidez } from './fluidez.mjs'
 import { medirNaPagina } from './medir-na-pagina.mjs'
 import { RESURRECT64 } from './arte-paleta.mjs'
 import { CASOS as CASOS_PASTO, PENDENTES as PENDENTES_PASTO, problemasDosLugares } from './pasto-casos.mjs'
@@ -1036,9 +1036,8 @@ try {
         // a marca dá o processo e a thread principal da página; as tarefas são as que se sobrepõem à janela de 1,5 s
         const ini = evs.find((e) => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'engasgo-ini')
         if (!ini) throw new Error('o trace não trouxe a marca engasgo-ini')
-        const tarefas = evs.filter((e) => (e.name === 'ThreadControllerImpl::RunTask' || e.name === 'RunTask') && e.ph === 'X' &&
-          e.pid === ini.pid && e.tid === ini.tid && e.ts + e.dur >= ini.ts && e.ts <= ini.ts + 1.5e6)
-        if (!tarefas.length || tarefas.some((e) => !(e.tdur >= 0))) throw new Error(`o trace não trouxe as tarefas com tempo de CPU (${tarefas.length})`)
+        const tarefas = comCpu(evs.filter((e) => (e.name === 'ThreadControllerImpl::RunTask' || e.name === 'RunTask') && e.ph === 'X' &&
+          e.pid === ini.pid && e.tid === ini.tid && e.ts + e.dur >= ini.ts && e.ts <= ini.ts + 1.5e6), 'largada')
         const maior = tarefas.reduce((m, e) => (e.tdur > m.tdur ? e : m))
         cpuMs.push(Math.round(maior.tdur / 1000)); paredeMs.push(Math.round(maior.dur / 1000))
         quadroMs.push(Math.round(await pe.evaluate(() => window.__qMax)))
@@ -22219,6 +22218,14 @@ try {
     // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
       haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
+    // a conta da CPU (comCpu, tools/fluidez.mjs): a tarefa minúscula sem `tdur` conta pela parede; a grande derruba a medida
+    {
+      const recusa = (xs) => { try { comCpu(xs, 'x'); return false } catch { return true } }
+      const boa = { dur: 30000, tdur: 20000 }
+      const c = comCpu([boa, { dur: 3 }], 'x')
+      if (c.length !== 2 || c[0].tdur !== 20000 || c[1].tdur !== 3) problems.push(`${label}: comCpu contou errado a tarefa sem tdur ${JSON.stringify(c)}`)
+      if (!recusa([]) || !recusa([{ dur: 3 }]) || !recusa([boa, { dur: 9000 }]) || !recusa([boa, {}])) problems.push(`${label}: comCpu aceitou um trace sem tempo de CPU bastante`)
+    }
     try {
       const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined, 1)
       notes.fluidez = { freio: m.freio, carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }
