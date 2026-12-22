@@ -181,6 +181,9 @@ mesma gaveta da plaquinha; mais contraste na linha da pelagem. O resto virou dec
   (como na prévia) · tirar (Gemini: sobra numa tela única).
 - **H12 · Cartão mais leve:** silhueta menor, skills numa linha só e a estrela mais provável em destaque (sugestões do
   Gemini) · como está na prévia.
+- **H13 · Toque no cavalo do pasto** (liga com a F9 da ficha, onde o toque faz o cavalo pastar): no Haras o toque abre a
+  troca daquele cavalo, pela regra proposta na linguagem comum v2 ("onde há escolha de cavalo, o toque escolhe ou troca;
+  onde só há um, ele reage") · o toque só faz o cavalo reagir, e a troca fica só na plaquinha.
 
 ## 8. Ideias boas que exigem regra ou arte paga (à parte, com o custo)
 
