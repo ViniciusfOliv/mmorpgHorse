@@ -64,7 +64,7 @@ export const TROCAS = [
   ['ficha', 'abrir a ficha de um cavalo', '[data-acao="montaria"]', '#t-montaria', 'troca'],
   // a ficha abre no menu; a seção e o menu têm alturas de cena diferentes, assadas no aquecimento (fichaPasso)
   ['ficha-secao', 'abrir Pontos pelo menu', '[data-acao="montaria-aba"][data-id="status"]', '[data-ficha-secao="status"]', 'troca'],
-  ['ficha-fechar', 'fechar a gaveta', '[data-acao="montaria-fechar"]', '.ficha-menu', 'troca'],
+  ['ficha-fechar', 'fechar a gaveta', '[data-acao="montaria-fechar"]', '.ficha-tela:not(.ficha-tela--aberta)', 'troca'],
   ['ficha-voltar', 'voltar da ficha ao Estábulo', '[data-acao="montaria-voltar"]', '#t-estabulo', 'troca'],
   ['perfil', 'abrir o Perfil', '[data-acao="perfil"]', '#t-perfil', 'troca'],
   ['perfil-voltar', 'voltar do Perfil', '[data-acao="perfil-voltar"]', '#t-estabulo', 'troca'],

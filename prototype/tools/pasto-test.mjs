@@ -100,6 +100,10 @@ assa(MEDIDAS[1])
 if (Pasto.assadas() !== assadas) falhas.push('cache: a 2ª medida, ainda guardada, foi assada de novo')
 assa(MEDIDAS[0])
 if (Pasto.assadas() !== assadas + 1) falhas.push('cache: a 1ª medida, a mais antiga, devia ter saído do cache')
+// sem a estaca (a ficha do cavalo): outra cena, com o lugar dela no cache; a com estaca, do Estábulo, continua guardada
+const comEstaca = assa(MEDIDAS[0]), semEstaca = Pasto.assa({ W: MEDIDAS[0][0], H: MEDIDAS[0][1], g: 1, cheio: false, semEstaca: true })
+if (semEstaca === comEstaca || Pasto.assadas() !== assadas + 2) falhas.push(`cache: a cena sem a estaca devia ser assada à parte (${Pasto.assadas() - assadas - 1} assada(s))`)
+if (assa(MEDIDAS[0]) !== comEstaca || Pasto.assa({ W: MEDIDAS[0][0], H: MEDIDAS[0][1], g: 1, cheio: false, semEstaca: true }) !== semEstaca || Pasto.assadas() !== assadas + 2) falhas.push('cache: a cena com a estaca e a sem ela não ficaram guardadas ao mesmo tempo')
 
 for (const p of pendentes) console.log('PENDENTE ' + p)
 for (const f of falhas) console.log('FALHA ' + f)

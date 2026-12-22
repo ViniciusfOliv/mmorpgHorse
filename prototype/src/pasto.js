@@ -265,7 +265,8 @@
    * grade normal. Os helpers de pixel vêm do baia.js do E1 (tinta.js da maquete).
    *   Pasto.LUZ_CAVALO, Pasto.LUZ_TINTAS, Pasto.VEU_FUNDO ([0,07, 0,17]: o véu de distância dos cavalos do fundo, para #c7dcd0, no tamanho maior e no menor)
    *   Pasto.grade(s)           2 quando a escala do aparelho s é par, senão 1
-   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3] }
+   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3],
+   *                            semEstaca? (true: sem a estaca da plaquinha, para a ficha do cavalo) }
    *                            -> P = { W, H, g, cheio, mural, ceu, nuvens, fundo, anel, luz, geo }
    *                            geo = { horY, cercaY, nuvY, hc, anel: [rx, ry], plaquinha: [x, y], correio: [x, y],
    *                            vaga: [x, y] } (pixels de arte). Camadas: céu (W × hc, grade de arte), nuvens (a faixa de
@@ -273,7 +274,7 @@
    *                            mural das insígnias na parede — a medalha de cada insígnia ganha —, as árvores, a cerca
    *                            baixa, o pasto e a estaca da plaquinha), anel (o anel dourado na grama, sob o da frente) e
    *                            luz (W × H). Com o pasto cheio (n > 5) o pasto começa mais alto (o céu encurta). Cache por
-   *                            W|H|g|cheio|mural|região pronta, no máximo CENAS_MAX guardados.
+   *                            W|H|g|cheio|mural|estaca|região pronta, no máximo CENAS_MAX guardados.
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
    *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
@@ -583,7 +584,7 @@
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, cheio = !!o.cheio, i;
     var mural = [0, 1, 2].map(function (n) { return !!(o.mural && o.mural[n]); });
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
-    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
+    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), o.semEstaca ? 0 : 1, comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e = CENAS.splice(i, 1)[0]; CENAS.push(e); return e.P; }
     ASSADAS++;
     var G = geoDe(W, H, cheio);
@@ -608,7 +609,8 @@
     // a cerca baixa no fundo do pasto
     poe(c, spr(W + 16, 20, g, function (k) { cerca(k, 4, W + 12, 4, 10, 16, 5); }), -8, G.cercaY - 14);
     // a estaca da plaquinha do cavalo da frente
-    var pl = G.plaquinha; ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2);
+    var pl = G.plaquinha;
+    if (!o.semEstaca) { ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2); }
     P.fundo = pixeliza(fundo);
     P.anel = anelDe(G.anel[0], G.anel[1], g);
     P.luz = luzDe(W, H, fontesLuz(W, H, G.sol));
