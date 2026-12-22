@@ -48,11 +48,17 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    - "Primeiros passos" (a lista de passos do novato);
    - já existiam na `main`: a coluna "Prêmio" cortada na chegada a 360 px e o logo cortado no cabeçalho com Ouro de 4
      dígitos na densidade 2.
-3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-4. V9, o tutorial.
+3. Ficha do cavalo (refino): estudo e prévia prontos em 2026-12-21, **à espera da escolha do Vinicius** (nada no jogo).
+   Três propostas navegáveis (A pasto com gaveta, recomendada; B painel fixo; C ficha dentro do Estábulo) e as decisões
+   F1 a F12 em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`; prévia em
+   https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM (ramo `claude/ficha-cavalo-cff779`, sem push). Depois da escolha:
+   plano, implementação (Opus) e revisão (Fable). O Haras está em estudo em paralelo, com a mesma linguagem.
+4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+5. V9, o tutorial.
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
+- Ficha do cavalo: escolher a proposta e responder F1 a F12 (prévia no item 3 dos próximos passos).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

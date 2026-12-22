@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia da ficha do cavalo</title>
+<meta name="claude:search" content="Galope Elemental: três propostas navegáveis para a ficha do cavalo (pasto com gaveta, painel fixo, ficha dentro do Estábulo) ao lado da tela de hoje, com referências, opiniões e as decisões F1 a F12.">
+<link rel="stylesheet" href="pecas/fontes.css">
+<style>
+/* Plano: um mundo só, o do jogo. Azul-noite de fundo, madeira nas placas, ouro só no que é escolha ou recomendação.
+   Layout: seletor preso no alto, palco com "Hoje" ao lado da proposta, depois o texto em colunas de leitura. */
+:root {
+  color-scheme: dark;
+  --fundo: #23243c;
+  --painel: #2e2f4e;
+  --painel-2: #3a3c63;
+  --linha: #4d65b4;
+  --madeira: #9e4539;
+  --madeira-2: #4c3e24;
+  --ouro: #f9c22b;
+  --verde: #91db69;
+  --texto: #ffffff;
+  --texto-2: #c7dcd0;
+  --texto-3: #9babb2;
+  --tinta: #2e222f;
+  --display: 'Nunito ExtraBold', 'Nunito', system-ui, sans-serif;
+  --corpo: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--fundo); color: var(--texto); font-family: var(--corpo); font-size: 16px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; }
+h2 { font-size: 22px; }
+h3 { font-size: 17px; }
+p { margin: 0; }
+a { color: #8fd3ff; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+.pagina { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
+.abre { display: flex; flex-direction: column; gap: 10px; }
+.abre p { max-width: 70ch; color: var(--texto-2); }
+.medidas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.medidas li { background: var(--painel); padding: 6px 10px; font-size: 14px; color: var(--texto-2); box-shadow: 0 0 0 2px var(--tinta); }
+.medidas b { color: var(--texto); font-family: var(--display); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* o seletor */
+.barra { position: sticky; top: 0; z-index: 20; background: var(--fundo); padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; border-bottom: 2px solid var(--painel-2); }
+.grupo { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.grupo > span { font-size: 13px; color: var(--texto-3); margin-right: 4px; }
+.grupo button { min-height: 40px; padding: 6px 12px; border: 0; background: var(--painel-2); box-shadow: 0 0 0 2px var(--tinta); font-family: var(--display); font-size: 15px; }
+.grupo button[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); }
+.grupo button small { font-family: var(--corpo); font-size: 12px; margin-left: 4px; opacity: 0.85; }
+
+/* o palco */
+.palco { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; }
+.palco[data-ap="pc"] { flex-direction: column; align-items: center; }
+.quadro { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.quadro-topo { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-height: 40px; }
+.quadro-topo h3 { margin-right: auto; }
+.etiqueta { font-family: var(--display); font-size: 12px; padding: 2px 8px; background: var(--ouro); color: var(--tinta); }
+.moldura { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 3px var(--tinta), 0 0 0 5px var(--painel-2); }
+.moldura > * { position: absolute; top: 0; left: 0; transform-origin: 0 0; border: 0; }
+.rola { overflow-y: auto; overflow-x: hidden; background: #323353; }
+.rola img { display: block; width: 100%; height: auto; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 4px; }
+.atalhos button { min-height: 36px; padding: 4px 10px; border: 0; background: var(--painel); box-shadow: 0 0 0 2px var(--tinta); font-size: 14px; }
+.atalhos button[aria-pressed="true"] { background: var(--painel-2); box-shadow: 0 0 0 2px var(--tinta), inset 0 -3px 0 var(--ouro); }
+.legenda { font-size: 14px; color: var(--texto-3); max-width: 60ch; }
+.cheia { min-height: 36px; padding: 4px 10px; border: 0; background: var(--verde); color: var(--tinta); font-family: var(--display); font-size: 14px; box-shadow: 0 0 0 2px var(--tinta); }
+
+/* tela cheia: só a proposta, no tamanho do aparelho de quem abre */
+.cheio { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; }
+.cheio[hidden] { display: none; }
+.cheio-barra { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--tinta); font-size: 13px; color: var(--texto-2); }
+.cheio-barra button { margin-left: auto; min-height: 36px; padding: 4px 12px; border: 0; background: var(--ouro); color: var(--tinta); font-family: var(--display); }
+.cheio iframe { flex: 1 1 auto; width: 100%; border: 0; }
+
+/* o texto */
+section { display: flex; flex-direction: column; gap: 14px; }
+section > p { max-width: 70ch; color: var(--texto-2); }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.cartao { background: var(--painel); padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 0 0 2px var(--tinta); border-top: 6px solid var(--madeira); }
+.cartao[data-atual="true"] { border-top-color: var(--ouro); }
+.cartao h3 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.cartao .ideia { color: var(--texto); }
+.cartao dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+.cartao dt { font-family: var(--display); font-size: 13px; color: var(--ouro); }
+.cartao dd { margin: 0; font-size: 15px; color: var(--texto-2); }
+.cartao button { align-self: flex-start; min-height: 40px; padding: 6px 12px; border: 0; background: var(--painel-2); box-shadow: 0 0 0 2px var(--tinta); font-family: var(--display); font-size: 14px; }
+.tabela { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 2px solid var(--painel-2); }
+th { font-family: var(--display); font-weight: 400; font-size: 13px; color: var(--ouro); }
+td:first-child { color: var(--texto); }
+td { color: var(--texto-2); }
+.duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.bloco { background: var(--painel); padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px var(--tinta); }
+.bloco ul, .lista { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--texto-2); font-size: 15px; }
+.bloco b, .lista b { color: var(--texto); }
+.aviso { border-left: 6px solid var(--ouro); }
+.decisoes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.decisoes li { background: var(--painel); padding: 10px 12px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 10px; box-shadow: 0 0 0 2px var(--tinta); }
+.decisoes .n { font-family: var(--display); font-size: 18px; color: var(--ouro); grid-row: 1 / span 2; }
+.decisoes .rec { color: var(--texto); }
+.decisoes .alt { color: var(--texto-3); font-size: 14px; }
+.rodape { font-size: 13px; color: var(--texto-3); max-width: 80ch; }
+@media (max-width: 720px) { .barra { position: static; } h1 { font-size: 24px; } .abre p { font-size: 15px; } .medidas li { font-size: 13px; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+<header class="abre">
+  <h1>Ficha do cavalo: como ela pode ficar</h1>
+  <p>O pedido: um fundo que combine com corrida de cavalos, as informações em menus em vez de tudo exposto, o cavalo com o movimento leve do pasto e um menu mais cuidado. Abaixo, a tela de hoje ao lado de três caminhos que dá para tocar. Os números são de mentira e nada é gravado; o pasto, o cavalo e os ícones são os do jogo.</p>
+  <ul class="medidas" aria-label="O que a tela de hoje mede">
+    <li><b>416 px</b> de cabeçalho antes da primeira ação (celular)</li>
+    <li><b>45</b> controles na aba Status, <b>18</b> deles são +1, +5 e +10</li>
+    <li><b>1.533 px</b> de página para uma tela de 780</li>
+    <li>No PC, uma coluna de <b>520 px</b> no meio de 1.280</li>
+  </ul>
+</header>
+
+<nav class="barra" aria-label="Escolher o que ver">
+  <div class="grupo" id="g-prop" role="group" aria-label="Proposta">
+    <span>Proposta</span>
+    <button type="button" data-prop="a" aria-pressed="true">A · Pasto com gaveta<small>recomendada</small></button>
+    <button type="button" data-prop="b" aria-pressed="false">B · Painel fixo</button>
+    <button type="button" data-prop="c" aria-pressed="false">C · Dentro do Estábulo</button>
+  </div>
+  <div class="grupo" id="g-ap" role="group" aria-label="Aparelho">
+    <span>Aparelho</span>
+    <button type="button" data-ap="cel" aria-pressed="true">Celular 360</button>
+    <button type="button" data-ap="cel390" aria-pressed="false">Celular 390</button>
+    <button type="button" data-ap="pc" aria-pressed="false">PC 1280</button>
+  </div>
+</nav>
+
+<div class="palco" id="palco" data-ap="cel">
+  <div class="quadro" id="q-prop">
+    <div class="quadro-topo"><h3 id="t-prop">A · Pasto com gaveta</h3><button type="button" class="cheia" id="b-cheia">Abrir em tela cheia</button></div>
+    <div class="moldura" id="m-prop"><iframe id="tela" src="tela.html#a" title="Proposta, tela de mentira"></iframe></div>
+    <div class="atalhos" id="a-sec" role="group" aria-label="Abrir a proposta em">
+      <button type="button" data-sec="" aria-pressed="true">Entrada</button>
+      <button type="button" data-sec="pontos" aria-pressed="false">Pontos</button>
+      <button type="button" data-sec="skills" aria-pressed="false">Skills</button>
+      <button type="button" data-sec="pecas" aria-pressed="false">Peças</button>
+      <button type="button" data-sec="dados" aria-pressed="false">Dados</button>
+      <button type="button" data-sec="mais" aria-pressed="false">Mais</button>
+    </div>
+    <p class="legenda" id="l-prop">Toque dentro da moldura: os ladrilhos abrem as gavetas, o "+" soma pontos, as setas trocam de cavalo e tocar no cavalo faz ele pastar.</p>
+  </div>
+  <div class="quadro" id="q-hoje">
+    <div class="quadro-topo"><h3>Hoje</h3></div>
+    <div class="moldura" id="m-hoje"><div class="rola" id="rola" tabindex="0" aria-label="Captura da tela de hoje, com rolagem"><img id="foto" src="capturas/hoje-cel-status-inteira.png" alt="A ficha do cavalo de hoje, aba Status, página inteira"></div></div>
+    <div class="atalhos" id="a-hoje" role="group" aria-label="Aba da ficha de hoje">
+      <button type="button" data-aba="status" aria-pressed="true">Status</button>
+      <button type="button" data-aba="skills" aria-pressed="false">Skills</button>
+      <button type="button" data-aba="equip" aria-pressed="false">Peças</button>
+      <button type="button" data-aba="ficha" aria-pressed="false">Ficha</button>
+      <button type="button" data-aba="estabulo" aria-pressed="false">Estábulo (de onde se vem)</button>
+    </div>
+    <p class="legenda">Captura do jogo de hoje, página inteira. Role dentro da moldura para ver quanto fica abaixo da primeira tela.</p>
+  </div>
+</div>
+
+<section id="propostas">
+  <h2>As três propostas</h2>
+  <p>Nas três, o fundo vira o pasto de dia do Estábulo, o cavalo é o mesmo "parado" do pasto (respira, pisca, abana o rabo e pasta) na escala da frente, e a distribuição de pontos troca os três botões por linha por um seletor de passo e um "+" por status. O que muda entre elas é a estrutura.</p>
+  <div class="cartoes">
+    <article class="cartao" data-cartao="a" data-atual="true">
+      <h3>A · Pasto com gaveta <span class="etiqueta">recomendada</span></h3>
+      <p class="ideia">A ficha é o cavalo no pasto e um menu de cinco ladrilhos; cada ladrilho abre uma gaveta só com aquele assunto.</p>
+      <dl>
+        <dt>Celular</dt><dd>Cena de 375 a 450 px, placa com nome, nível, tipo, raridade e Poder, e os ladrilhos Pontos, Skills, Peças, Dados e Mais. Ao abrir um deles, a cena encolhe para 225 px (o cavalo continua inteiro) e a gaveta sobe com as cinco seções em ícones e um ✕ na mesma linha, para trocar de assunto sem fechar.</dd>
+        <dt>PC</dt><dd>Cena de 580 × 700 à esquerda. À direita, a placa, os ladrilhos e a seção aberta; sem seção aberta, um resumo dos status.</dd>
+        <dt>À vista</dt><dd>Cavalo, nome, Ativa, nível e XP, tipo, raridade, estrelas, Poder e o menu com os avisos (+35 pontos, 2 de 5 peças).</dd>
+        <dt>Nos menus</dt><dd>Pontos, Skills, Peças, Dados (aparência, cruzas, liga, linhagem) e Mais (tornar ativa, renomear, liberar).</dd>
+        <dt>A favor</dt><dd>A primeira tela cabe sem rolagem (780 px contra 1.533). O cavalo é o assunto. É a mesma linguagem do Estábulo. Cada assunto abre do começo. No PC usa a largura.</dd>
+        <dt>Contra</dt><dd>Entrando pelo nome, distribuir pontos fica a um toque a mais (os atalhos "Pontos" e "Equipar" do Estábulo já abrem na seção). A gaveta pede regras claras: uma por vez, ✕ visível, o voltar do aparelho fecha. Com ela aberta, as seções viram ícones (nome só na ativa).</dd>
+        <dt>Custo e risco</dt><dd>Custo médio: a tela ganha a cena do pasto e o estado "seção aberta"; o miolo das quatro abas é reaproveitado. Risco médio-baixo: a tela e os nomes dos botões continuam os mesmos para os testes.</dd>
+      </dl>
+      <button type="button" data-prop="a">Ver a proposta A</button>
+    </article>
+    <article class="cartao" data-cartao="b" data-atual="false">
+      <h3>B · Pasto com painel fixo</h3>
+      <p class="ideia">A cena fica curta no alto e uma seção está sempre aberta embaixo; quatro abas de ícone, com o nome só na ativa, e um "Mais" trocam o assunto.</p>
+      <dl>
+        <dt>Celular</dt><dd>Cena de 225 px, uma faixa com nome, nível e Poder, as abas de ícone e a seção, que rola com a página.</dd>
+        <dt>PC</dt><dd>Mesmas duas colunas da A, com a seção sempre aberta à direita.</dd>
+        <dt>À vista</dt><dd>Cavalo, nome, Ativa, nível, Poder e, logo de entrada, os Pontos.</dd>
+        <dt>Nos menus</dt><dd>Skills, Peças, Dados (que recebe também tipo, raridade e estrelas) e Mais.</dd>
+        <dt>A favor</dt><dd>Nenhum toque para distribuir pontos, que é a tarefa mais comum. É a mais próxima da tela de hoje, logo a mais barata. Sem gaveta para administrar.</dd>
+        <dt>Contra</dt><dd>Uma seção continua toda exposta e a de Pontos ainda rola (1.193 px). O cavalo ocupa menos de um terço da tela. É a que menos muda a sensação de planilha.</dd>
+        <dt>Custo e risco</dt><dd>Custo baixo a médio. Risco baixo.</dd>
+      </dl>
+      <button type="button" data-prop="b">Ver a proposta B</button>
+    </article>
+    <article class="cartao" data-cartao="c" data-atual="false">
+      <h3>C · Ficha dentro do Estábulo</h3>
+      <p class="ideia">Não existe tela de ficha. O Estábulo é a tela, e tocar no nome ou num atalho abre a gaveta do cavalo sobre o cartão, com a tira de seções no alto.</p>
+      <dl>
+        <dt>Celular</dt><dd>O pasto com os cavalos continua à vista; a gaveta cobre o cartão e os ladrilhos. As plaquinhas do alto trocam de cavalo com a gaveta aberta.</dd>
+        <dt>PC</dt><dd>O painel da direita do Estábulo vira a gaveta.</dd>
+        <dt>À vista</dt><dd>O Estábulo como é hoje: cartão com os seis status, ladrilhos de ação e "Preparar para a corrida".</dd>
+        <dt>Nos menus</dt><dd>Tudo da ficha, na gaveta: Pontos, Skills, Peças, Dados e Mais.</dd>
+        <dt>A favor</dt><dd>Nenhuma troca de tela e nenhum "Voltar". Troca de cavalo sem sair. Uma tela a menos para manter coerente.</dd>
+        <dt>Contra</dt><dd>O Estábulo passa a ter dois modos e bem mais estados para testar. Os ladrilhos de ação (Treinar, Cruzar, Alimentar) e as seções da ficha disputam o mesmo lugar.</dd>
+        <dt>Custo e risco</dt><dd>Custo alto: a ficha é citada em 84 pontos do código, os testes usam o "Voltar" dela 25 vezes e há 6 entradas diferentes. Risco alto: mexe na tela mais usada logo depois do refino dela.</dd>
+      </dl>
+      <button type="button" data-prop="c">Ver a proposta C</button>
+    </article>
+  </div>
+  <div class="bloco aviso">
+    <h3>Recomendo a A, com o atalho híbrido</h3>
+    <p>Pelo nome do cavalo, a ficha abre no menu. Pelos atalhos "Pontos" e "Equipar" do Estábulo, ela já abre na seção. Isso tira o principal contra da A (o toque a mais) e mantém a primeira tela limpa, que foi o pedido. A B é o plano de segurança se o prazo apertar: usa as mesmas peças e pode virar A depois. A C fica como destino possível mais adiante, porque a gaveta da A é a mesma peça.</p>
+    <p>Duas ideias ficaram de fora: um "caderno" em que cada assunto é uma tela inteira (perde o cavalo de vista e multiplica os "Voltar") e só repintar a baia (resolve o fundo, não resolve o excesso).</p>
+  </div>
+</section>
+
+<section id="funcoes">
+  <h2>Onde vai parar cada função de hoje</h2>
+  <p>Nada some. A coluna da direita vale para as três propostas; o que muda é como se chega à seção.</p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Hoje</th><th>Na proposta</th></tr></thead>
+      <tbody>
+        <tr><td>Nome, sexo, Ativa, estrelas, raridade, tipo, nível, XP, Poder, liga</td><td>Placa sob a cena. Liga e XP em número ficam no ⓘ da placa e em Dados.</td></tr>
+        <tr><td>Distribuir pontos (+1, +5, +10 em cada status)</td><td>Pontos: seletor ×1, ×5, ×10 no alto e um "+" por status. De 18 botões para 9.</td></tr>
+        <tr><td>Distribuir sugerido</td><td>Pontos, abaixo da lista, enquanto houver pontos livres e nenhum rascunho.</td></tr>
+        <tr><td>Desfazer e Confirmar (dois toques)</td><td>Rodapé preso da seção Pontos, com o Poder antes → depois. O segundo toque continua.</td></tr>
+        <tr><td>Torrão de açúcar, Estrela de treino, Redistribuir</td><td>Pontos, no bloco recolhido "Itens de treino e redistribuir".</td></tr>
+        <tr><td>Nota de genética e as 13 explicações ⓘ</td><td>A nota fica na linha do status. As explicações viram uma nota no bloco recolhido e o ⓘ da placa.</td></tr>
+        <tr><td>Skill de tipo, skills de vaga, subir rank, trocar, Manual de doma, Garra</td><td>Skills: cada skill é uma linha que abre o detalhe ao toque, com custo e botões.</td></tr>
+        <tr><td>Peças: cinco slots, equipar, trocar, tirar, melhorar, conjunto, selo "só AFK"</td><td>Peças: os cinco slots numa fila e o detalhe do slot escolhido embaixo.</td></tr>
+        <tr><td>Pelagem, porte, marcas, cruzas, corcel, linhagem</td><td>Dados (a aba "Ficha" de hoje, com outro nome para não repetir o nome da tela).</td></tr>
+        <tr><td>Tornar ativa</td><td>Botão na placa quando o cavalo não é o ativo, e também em Mais.</td></tr>
+        <tr><td>Renomear, Liberar (com confirmação e o motivo da trava)</td><td>Mais.</td></tr>
+        <tr><td>Voltar</td><td>"‹ Estábulo" no canto de cima à esquerda da cena, igual em todas as telas filhas.</td></tr>
+        <tr><td>(não existe)</td><td>Trocar de cavalo sem voltar ao Estábulo: setas na cena. É novidade e está na decisão F7.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="opinioes">
+  <h2>O que disseram de fora</h2>
+  <div class="duas">
+    <div class="bloco">
+      <h3>Os dois revisores independentes concordam</h3>
+      <ul>
+        <li>A tarefa da tela começa abaixo da dobra e o cabeçalho repete o que o Estábulo já mostrou.</li>
+        <li>O cavalo da baia já se mexe, mas é menor que o do pasto (cerca de 125 px contra 165) e não pasta. Trocar a cena e a escala resolve "fundo feio" e "movimento do pasto" de uma vez.</li>
+        <li>Seletor de passo e um "+" por status no lugar dos 18 botões.</li>
+        <li>No PC, duas colunas: cena de 580 a 640 px e painel de 420 a 440 px.</li>
+        <li>Levar a ficha para dentro do Estábulo é caro e arriscado agora.</li>
+        <li>Chamar a aba "Ficha" de "Dados", não empilhar gavetas, manter o Confirmar em dois toques e os motivos de trava.</li>
+      </ul>
+    </div>
+    <div class="bloco">
+      <h3>Onde divergem</h3>
+      <ul>
+        <li><b>Revisor 1 prefere a B.</b> Uma seção sempre aberta, entrar já em Status, "Tornar ativa" e "Liberar" num menu de ações, trocar de cavalo dentro da ficha só depois, avisar antes de descartar o rascunho de pontos.</li>
+        <li><b>Revisor 2 prefere a A.</b> Menu de ladrilhos e gaveta, abrir no menu pelo nome e na seção pelos atalhos, "Tornar ativa" à vista e não escondida, cavalo que reage ao toque.</li>
+        <li>Fiquei com a A porque atende ao pedido de menus e, com o atalho híbrido, não custa o toque a mais que o Revisor 1 temia. Dele aproveitei o aviso do rascunho e o "Mais" para as ações sem volta. Placar final: Revisor 2 e Gemini pela A, Revisor 1 pela B, ninguém pela C.</li>
+      </ul>
+    </div>
+    <div class="bloco aviso">
+      <h3>Gemini Pro também escolheu a A</h3>
+      <ul>
+        <li><b>Por quê:</b> é a única que entrega o pasto vivo, o respiro e a informação sob demanda, e é a que melhor se estende ao PC.</li>
+        <li><b>Crítica à A que aproveitei:</b> com a gaveta aberta, os outros ladrilhos sumiam e era preciso fechar para trocar de seção. Agora as seções ficam em ícones no alto da gaveta.</li>
+        <li><b>Crítica à B:</b> a cena curta achata o pasto, o título da seção repete o que está logo acima e só cabem quatro status sem rolar.</li>
+        <li><b>Crítica à C:</b> mistura a gestão do estábulo inteiro com o ajuste fino de um cavalo e tira dele o momento de destaque.</li>
+        <li><b>Sugestões que viraram decisão:</b> mostrar o custo do próximo ponto ao lado do "+" (F12). Ele também pediu um rodapé preso com Desfazer e Confirmar, que a prévia já tem (aparece ao somar o primeiro ponto).</li>
+        <li><b>Onde ele errou por ver só imagens:</b> achou as setas e o ✕ menores que 44 px (têm 44 a 48) e que fechar a gaveta no PC deixa a coluna vazia (entra o resumo dos status).</li>
+        <li><b>Referências que citou</b> (sem link, não conferidas): Umamusume, AFK Arena e Pokémon Scarlet/Violet.</li>
+      </ul>
+    </div>
+    <div class="bloco">
+      <h3>O que os outros jogos ensinam</h3>
+      <ul>
+        <li><a href="https://umamusu.wiki/Game:Career_Mode">Umamusume</a>: resumo curto à vista, o completo atrás de um botão.</li>
+        <li><a href="https://www.gamecity.ne.jp/manual/WP102025/jp/4200.html">Winning Post 10</a>: consultar (abas) separado de fazer (menu de ações); linhagem em seção própria.</li>
+        <li><a href="https://www.uploadvr.com/rival-stars-horse-racing-vr-edition-review/">Rival Stars Horse Racing</a>: o cavalo é a porta do menu e reage ao toque.</li>
+        <li><a href="https://crema.gg/?p=1393">Temtem</a>: em tela estreita, só a aba ativa mostra o nome.</li>
+        <li><a href="https://nightbeam.dev/docs/remnants-rpg-stats">Remnants</a> e <a href="https://www.grimdawn.com/guide/character/character-basics/">Grim Dawn</a>: um "+" por atributo, passo ajustável e "atual → depois" antes de confirmar.</li>
+        <li><a href="https://apps.apple.com/us/app/id923917775">Neko Atsume</a>: a cena é o lugar principal e a ficha abre por cima.</li>
+        <li><a href="https://www.nngroup.com/articles/bottom-sheet/">NN/g, gaveta inferior</a>: precisa de Fechar visível, não se empilha e não serve para conteúdo longo.</li>
+        <li><a href="https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts">Android, painel de apoio</a>: no celular vai para baixo; em tela larga fica ao lado.</li>
+      </ul>
+      <p class="legenda">A lista inteira, com 13 jogos, as diretrizes e o que não deu para confirmar, está em referencias.md, na pasta da prévia. Servem de padrão; nada de arte, layout ou nome copiado.</p>
+    </div>
+  </div>
+</section>
+
+<section id="decisoes">
+  <h2>Decisões</h2>
+  <p>Em cada uma, a minha recomendação vem primeiro.</p>
+  <ol class="decisoes">
+    <li><span class="n">F1</span><span class="rec">Estrutura: proposta A, pasto com gaveta.</span><span class="alt">Ou B (painel fixo), ou C (dentro do Estábulo).</span></li>
+    <li><span class="n">F2</span><span class="rec">Entrada: pelo nome abre o menu; pelos atalhos "Pontos" e "Equipar" do Estábulo abre direto na seção.</span><span class="alt">Ou sempre no menu, ou sempre em Pontos.</span></li>
+    <li><span class="n">F3</span><span class="rec">Pontos: seletor ×1, ×5, ×10 e um "+" por status.</span><span class="alt">Ou manter os três botões por linha.</span></li>
+    <li><span class="n">F4</span><span class="rec">Cenário: o pasto de dia do Estábulo, que já existe.</span><span class="alt">Ou um cenário próprio da ficha, que pede arte nova (lista à parte).</span></li>
+    <li><span class="n">F5</span><span class="rec">"Tornar ativa" na placa quando o cavalo não é o ativo; "Renomear" e "Liberar" em Mais.</span><span class="alt">Ou as três em Mais.</span></li>
+    <li><span class="n">F6</span><span class="rec">A seção de aparência e linhagem se chama "Dados".</span><span class="alt">Ou continua "Ficha".</span></li>
+    <li><span class="n">F7</span><span class="rec">Setas para trocar de cavalo dentro da ficha, já nesta etapa.</span><span class="alt">Ou deixar para depois (era a posição do Revisor 1).</span></li>
+    <li><span class="n">F8</span><span class="rec">Com rascunho de pontos aberto, sair da seção pergunta antes de descartar.</span><span class="alt">Ou descarta em silêncio, como hoje.</span></li>
+    <li><span class="n">F9</span><span class="rec">Tocar no cavalo faz ele pastar, com a animação que já existe.</span><span class="alt">Ou o toque não faz nada.</span></li>
+    <li><span class="n">F10</span><span class="rec">"‹ Estábulo" no canto de cima à esquerda vira o formato único de voltar das telas filhas, Haras incluído.</span><span class="alt">Ou cada tela mantém o seu.</span></li>
+    <li><span class="n">F11</span><span class="rec">No celular, a gaveta aberta mostra as cinco seções em ícones ao lado do ✕, para trocar sem fechar.</span><span class="alt">Ou só o título e o ✕ (troca de seção passa pelo menu).</span></li>
+    <li><span class="n">F12</span><span class="rec">Mostrar o custo do próximo ponto ao lado do "+" quando passar de 1.</span><span class="alt">Ou só a nota no bloco recolhido, como na prévia.</span></li>
+  </ol>
+</section>
+
+<section id="aparte">
+  <h2>À parte: o que pediria arte paga</h2>
+  <p>Nenhuma das três propostas muda regra, preço, número ou campo do save, e nenhuma precisa de arte nova. Duas ideias boas precisariam:</p>
+  <ul class="lista">
+    <li><b>Cenário próprio para a ficha</b> (um piquete ou uma baia clara de dia). Uma imagem de fundo nova no PixelLab, mais o recorte em camadas e a revisão visual. Só vale se o pasto parecer repetido depois de usar.</li>
+    <li><b>Reação nova ao toque</b> (relinchar, sacudir a crina). Quadros novos por molde de cavalo no PixelLab, e cada pelagem herda. A prévia usa o pastar, que já existe e não custa nada.</li>
+  </ul>
+</section>
+
+<p class="rodape">Prévia de estudo, 21 de dezembro de 2026. As capturas de "Hoje" vêm do jogo com um save de teste (Brasa no nível 14 com 35 pontos livres e uma segunda montaria). Nas propostas, os valores são fixos e os botões que gastariam algo só avisam o que fariam.</p>
+
+</div>
+
+<div class="cheio" id="cheio" hidden>
+  <div class="cheio-barra"><span id="cheio-nome">Proposta A</span><button type="button" id="b-sair">Sair da tela cheia</button></div>
+  <iframe id="tela-cheia" title="Proposta em tela cheia"></iframe>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var AP = { cel: [360, 780], cel390: [390, 844], pc: [1280, 800] };
+  var NOME = { a: 'A · Pasto com gaveta', b: 'B · Pasto com painel fixo', c: 'C · Ficha dentro do Estábulo' };
+  var LEG = {
+    a: 'Toque dentro da moldura: os ladrilhos abrem as gavetas, o "+" soma pontos, as setas trocam de cavalo e tocar no cavalo faz ele pastar.',
+    b: 'Toque dentro da moldura: as abas de ícone trocam a seção, que fica sempre aberta. Role para ver o resto dos Pontos.',
+    c: 'Toque dentro da moldura: é o Estábulo. O nome do cavalo e os ladrilhos "Pontos" e "Equipar" abrem a gaveta; as plaquinhas do alto trocam de cavalo.'
+  };
+  var S = { prop: 'a', ap: 'cel', sec: '', aba: 'status' };
+  var $ = function (id) { return document.getElementById(id); };
+  var palco = $('palco'), tela = $('tela'), foto = $('foto');
+
+  function marca(grupo, attr, valor) {
+    Array.prototype.forEach.call(grupo.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === valor)); });
+  }
+  function ajusta() {
+    var t = AP[S.ap], w = t[0], h = t[1], livre = palco.clientWidth, k = Math.min(1, livre / w);
+    ['m-prop', 'm-hoje'].forEach(function (id) {
+      var m = $(id), dentro = m.firstElementChild;
+      m.style.width = Math.floor(w * k) + 'px'; m.style.height = Math.floor(h * k) + 'px';
+      dentro.style.width = w + 'px'; dentro.style.height = h + 'px'; dentro.style.transform = k < 1 ? 'scale(' + k + ')' : 'none';
+    });
+    ['q-prop', 'q-hoje'].forEach(function (id) { $(id).style.width = Math.floor(w * k) + 'px'; });
+  }
+  function endereco() { return 'tela.html#' + S.prop + (S.sec ? '-' + S.sec : ''); }
+  function mostra(recarrega) {
+    palco.dataset.ap = S.ap;
+    marca($('g-prop'), 'data-prop', S.prop); marca($('g-ap'), 'data-ap', S.ap); marca($('a-sec'), 'data-sec', S.sec); marca($('a-hoje'), 'data-aba', S.aba);
+    $('t-prop').textContent = NOME[S.prop]; $('l-prop').textContent = LEG[S.prop];
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cartao]'), function (c) { c.dataset.atual = String(c.dataset.cartao === S.prop); });
+    var ap = S.ap, aba = S.aba;
+    foto.src = 'capturas/hoje-' + ap + '-' + aba + (aba === 'estabulo' ? '' : '-inteira') + '.png';
+    foto.alt = aba === 'estabulo' ? 'O Estábulo de hoje, de onde se entra na ficha' : 'A ficha do cavalo de hoje, aba ' + aba + ', página inteira';
+    $('rola').scrollTop = 0;
+    ajusta();
+    if (recarrega) tela.src = endereco();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var d = b.dataset;
+    if (d.prop) { S.prop = d.prop; S.sec = ''; mostra(true); if (b.closest('.cartao')) palco.scrollIntoView({ block: 'start' }); }
+    else if (d.ap) { S.ap = d.ap; mostra(true); }
+    else if ('sec' in d) { S.sec = d.sec; mostra(true); }
+    else if (d.aba) { S.aba = d.aba; mostra(false); }
+    else if (b.id === 'b-cheia') { $('cheio-nome').textContent = 'Proposta ' + NOME[S.prop] + ' (de mentira)'; $('tela-cheia').src = endereco(); $('cheio').hidden = false; $('b-sair').focus(); }
+    else if (b.id === 'b-sair') { $('cheio').hidden = true; $('tela-cheia').removeAttribute('src'); $('b-cheia').focus(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cheio').hidden) $('b-sair').click(); });
+  // a tela de mentira avisa em que seção está, para os atalhos de baixo acompanharem
+  window.addEventListener('message', function (e) {
+    var p = e.data && e.data.previaFicha; if (!p || e.source !== tela.contentWindow || p.prop !== S.prop) return;
+    S.sec = p.sec || ''; marca($('a-sec'), 'data-sec', S.sec);
+  });
+  window.addEventListener('resize', ajusta);
+  mostra(false);
+}());
+</script>
+</body>
+</html>
