@@ -2147,6 +2147,9 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
 .ficha-voltar, .ficha-seta, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
 .ficha-voltar:active, .ficha-seta:active { transform: translateY(2px); }
+/* o toque no cavalo (ele pasta): um botão transparente na caixa dele (fichaPoeToque), por baixo do voltar e das setas */
+.ficha-toque { appearance: none; border: 0; position: absolute; z-index: 1; min-width: 44px; min-height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.ficha-toque:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
 /* "Nome · Poder" sobre o céu, ao lado do voltar */
 .ficha-selo { position: absolute; right: 6px; top: 8px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
@@ -2322,7 +2325,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .pasto-ficha[aria-current="true"] .pasto-ficha-q { box-shadow: inset 0 0 0 3px Highlight; }
   .pasto-ficha[aria-current="true"]::after { border-top-color: Highlight; }
   .pasto-ficha[data-ativa]::before { forced-color-adjust: none; background: Highlight; }
-  .pasto-cavalo:focus-visible { outline: 2px solid Highlight; }
+  .pasto-cavalo:focus-visible, .ficha-toque:focus-visible { outline: 2px solid Highlight; }
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-vaga::before { border: 2px solid ButtonText; }

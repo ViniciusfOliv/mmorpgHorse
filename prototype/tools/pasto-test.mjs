@@ -80,6 +80,22 @@ for (let n = 1; n <= 8; n++) {
   if (!igual(a, copia)) falhas.push(`troca n${n}: mudou a tabela de entrada`)
 }
 
+// o pastar do toque (a ficha do cavalo): 4 s, a cabeça descendo e subindo nos mesmos degraus do Pasto.pose
+if (typeof Pasto.poseToque !== 'function') falhas.push('poseToque: não existe')
+else {
+  for (const [dt, u] of [[-1, null], [0, 0.35], [0.05, 0.35], [0.2, 0.7], [0.3, 1], [2, 1], [3.7, 1], [3.8, 0.7], [3.95, 0.35], [4, null], [60, null]]) {
+    const q = Pasto.poseToque(dt)
+    if (u === null ? q !== null : !q || q.u !== u) falhas.push(`poseToque(${dt}): ${JSON.stringify(q)} (esperado ${u === null ? 'null' : 'u ' + u})`)
+  }
+  let mastiga = 0
+  for (let i = 0; i < 400; i++) {
+    const dt = i / 100, q = Pasto.poseToque(dt), m = q && q.u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0
+    if (!q || q.m !== m) falhas.push(`poseToque(${dt}): ${JSON.stringify(q)} (esperado m ${m})`)
+    mastiga += m
+  }
+  if (!mastiga) falhas.push('poseToque: nunca mastiga')
+}
+
 // o cache das cenas assadas (Pasto.assa): quatro guardadas (o Estábulo, a ficha fechada, a ficha aberta e uma de folga). O
 // Node não tem canvas: um de mentira, que aceita todo desenho e devolve pixels vazios (aqui só o cache interessa)
 function semTela() {

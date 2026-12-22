@@ -34,6 +34,7 @@
  *                            ver busca(); folga 1 a 3 e duro dizem quanto ela precisou afrouxar (pasto-casos.mjs, regras
  *                            (a)–(j)). Guardado por W|H|k|n.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
+ *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
@@ -243,6 +244,12 @@
     if (!dur || s < ini || s >= ini + dur) return null;
     var a = s - ini, q = Math.min(a, ini + dur - s), u = q < 0.14 ? 0.35 : q < 0.28 ? 0.7 : 1;
     return { u: u, m: u === 1 && Math.floor(a * 2.2) % 4 === 1 ? 1 : 0 };
+  }
+  // o pastar de quem foi tocado (a ficha do cavalo), dt segundos depois do toque: os degraus do pose em 4 s; depois, null
+  function poseToque(dt) {
+    if (!(dt >= 0 && dt < 4)) return null;
+    var u = dt < 0.14 || dt >= 3.86 ? 0.35 : dt < 0.28 || dt >= 3.72 ? 0.7 : 1;
+    return { u: u, m: u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0 };
   }
   // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
   function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
@@ -904,6 +911,7 @@
     caixaQ: caixaQ,
     lugares: lugares,
     pose: pose,
+    poseToque: poseToque,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,

@@ -4774,16 +4774,18 @@
     if (l.plano === 'fundo' || !l.pasta) return false;
     var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
     delete vis.raridade;
-    var m = pastoPosesMem.get(pastoPoseChave(cav, vis.porte));
-    for (var j = 0; j < PASTO_POSES.length; j++) {
-      if (m && m[pastoPoseId(PASTO_POSES[j])]) continue;
-      var cv = document.createElement('canvas');
-      cv.width = cv.height = 8;
-      vis.reduzido = true;
-      pastoDesenha(cv.getContext('2d'), k, l, cav, 0.5, vis, 0, PASTO_POSES[j], true);
-      return true;
-    }
-    return false;
+    var q = pastoPoseSem(cav);
+    if (!q) return false;
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 8;
+    vis.reduzido = true;
+    pastoDesenha(cv.getContext('2d'), k, l, cav, 0.5, vis, 0, q, true);
+    return true;
+  }
+  // a 1ª pose do pastar sem o quadro pronto do cavalo cav ({ h, vis }), ou null com todos prontos; não monta nada
+  function pastoPoseSem(cav) {
+    var m = pastoPosesMem.get(pastoPoseChave(cav, cav.vis.porte));
+    return PASTO_POSES.filter(function (q) { return !m || !m[pastoPoseId(q)]; })[0] || null;
   }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
@@ -4865,13 +4867,13 @@
   }
   // ---- o que o quadro do Estábulo (drawVitrine) e o da ficha (drawFichaCena) têm em comum ----
   // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), em c2, nas coordenadas da cena inteira (com movimento
-  // reduzido, todos em pé e parados); dx: o deslize do da frente
-  function pastoCavalos(c2, k, L, cav, t, dx) {
+  // reduzido, todos em pé e parados); dx: o deslize do da frente; toque: a pose do da frente tocado (Pasto.poseToque) ou null
+  function pastoCavalos(c2, k, L, cav, t, dx, toque) {
     var parado = reduced(), pode = !parado && SP.moldsReady;
     for (var q = 0; q < L.ordem.length; q++) {
       var i = L.ordem[q], l = L.lugares[i];
       if (l.plano === 'fundo') continue;
-      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
+      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? (i === 0 && toque) || window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
     }
   }
   // o quadro do instante t pode ser pulado? (com movimento reduzido, já desenhado; enquanto o jogo aquece — os passos dividem
@@ -5059,12 +5061,13 @@
   function fichaCascaHtml(attrs, cls, cena, painel) {
     return '<section class="tela tela--larga ficha-tela' + cls + '"' + attrs + '><div class="ficha-palco">' + cena + '</div><div class="ficha-painel">' + painel + '</div></section>';
   }
-  // o que vai no palco: a cena e, por cima, o voltar, as setas de trocar de cavalo e, com uma seção aberta na coluna única (a
-  // placa dá lugar à gaveta), o selo "Nome · Poder"
+  // o que vai no palco: a cena e, por cima, o voltar, as setas de trocar de cavalo, o botão de tocar no cavalo e, com uma seção
+  // aberta na coluna única (a placa dá lugar à gaveta), o selo "Nome · Poder"
   function fichaCenaHtml(m) {
     return '<canvas class="ficha-cena" data-ficha-cena aria-hidden="true"></canvas>' +
       '<button type="button" class="ficha-voltar" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
       fichaSetaHtml(-1) + fichaSetaHtml(1) +
+      '<button type="button" class="ficha-toque" data-acao="ficha-toque" aria-label="' + esc('Fazer ' + m.name + ' pastar') + '"></button>' +
       (ui.montaria.aba && !fichaColuna() ? '<span class="ficha-selo"><span class="ficha-selo-nome">' + esc(m.name) + '</span><span> · Poder <b>' + RS.powerRating(clone(m)) + '</b></span></span>' : '');
   }
   // o cavalo anterior (d = -1) ou o próximo (1) ao da ficha, na ordem do estábulo e dando a volta; null com um só
@@ -5077,8 +5080,9 @@
     return v ? '<button type="button" class="ficha-seta ficha-seta--' + (d < 0 ? 'e' : 'd') + '" data-acao="ficha-cavalo" data-id="' + d + '" aria-label="' +
       esc((d < 0 ? 'Cavalo anterior: ' : 'Próximo cavalo: ') + v.name) + '">' + pixelSvg(SETA_ROWS) + '</button>' : '';
   }
-  // Desenha a cena da ficha em cv. cv.__ficha: troca(m) (o cavalo ou a altura da cena mudou), refaz() (o cenário mudou), draw(t)
-  // e L (os lugares). O render() passa o canvas de uma tela da ficha para a seguinte: aqui ele só troca o que mudou
+  // Desenha a cena da ficha em cv. cv.__ficha: troca(m) (o cavalo ou a altura da cena mudou), refaz() (o cenário mudou), toque()
+  // (o jogador tocou no cavalo), draw(t) e L (os lugares). O render() passa o canvas de uma tela da ficha para a seguinte: aqui
+  // ele só troca o que mudou
   function drawFichaCena(cv) {
     var m = mountByUid(ui.montaria.uid), item = cv.__ficha;
     if (!item) item = cv.__ficha = fichaItem(cv);
@@ -5086,15 +5090,26 @@
     vivo(item, cv);
     telaItems.push(item);
   }
+  // o botão de tocar no cavalo, sobre a caixa dele (px de CSS a partir do canto do palco), com 44 × 44 no mínimo; escondido se
+  // o cavalo não pode pastar ali (movimento reduzido ou sem o lugar da cabeça baixa)
+  function fichaPoeToque(cv, l, css) {
+    var b = cv.parentElement.querySelector('.ficha-toque'), a = l.caixa, w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), st = b.style;
+    b.hidden = reduced() || !l.pasta;
+    st.left = (cv.offsetLeft + (a.x + a.w / 2) * css - w / 2) + 'px'; st.top = (cv.offsetTop + (a.y + a.h / 2) * css - h / 2) + 'px';
+    st.width = w + 'px'; st.height = h + 'px';
+  }
   function fichaItem(cv) {
-    var M = null, ctx = null, P = null, cav = null, uid = null, op = { k: 1, parado: false, L: null, fundo: null, marcas: [], entra: 0 };
-    op.cavalos = function (c2, t) { pastoCavalos(c2, M.k, item.L, cav, t, 0); };
+    // tocado: o instante do último toque no cavalo, no relógio do draw(t); null sem toque
+    var M = null, ctx = null, P = null, cav = null, uid = null, tocado = null, op = { k: 1, parado: false, L: null, fundo: null, marcas: [], entra: 0 };
+    op.cavalos = function (c2, t) { pastoCavalos(c2, M.k, item.L, cav, t, 0, poseTocado(t)); };
+    function poseTocado(t) { return tocado === null ? null : window.Pasto.poseToque(t - tocado); }
     // o tamanho da cena (a janela, a seção aberta ou fechada); no mesmo tamanho, o canvas e os lugares ficam
     function mede() {
       var F = fichaMedidas(cv.parentElement), H = ui.montaria.aba ? F.aberta : F.fechada;
       if (!fichaUlt || fichaUlt.tela !== fichaTela() || fichaUlt.M.W !== F.W) fichaUlt = { tela: fichaTela(), M: F, feito: null };
       if (M && M.W === F.W && M.H === H && M.k === F.k) return;
       M = { W: F.W, H: H, g: F.g, k: F.k };
+      tocado = null;
       ctx = setupCanvasGrade(cv, M.W, M.H).ctx;
       op.k = M.k;
       item.L = op.L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: 1 });
@@ -5111,7 +5126,15 @@
     }
     var item = {
       ficha: true, drawn: false, L: null,
-      troca: function (m) { uid = m.uid; mede(); monta(); },
+      troca: function (m) { if (m.uid !== uid) tocado = null; uid = m.uid; mede(); fichaPoeToque(cv, item.L.lugares[0], M.k / dpr()); monta(); },
+      // o cavalo pasta por 4 s. Nada acontece se ele não pode pastar, se os quadros ainda não estão prontos (o aquecimento os
+      // monta) ou se já está pastando, pelo toque ou pela agenda
+      toque: function () {
+        var l = item.L.lugares[0], t = relogioQuadro(window.performance.now());
+        if (reduced() || !l.pasta || !SP.moldsReady || pastoPoseSem(cav[0])) return;
+        if (poseTocado(t) || window.Pasto.pose(0, l.plano, t, l.pasta)) return;
+        tocado = t;
+      },
       refaz: function () { if (mountByUid(uid) && window.Pasto.assa(fichaOpcoes(M)) !== P) monta(); },
       draw: function (t) { if (!pastoPula(item, t, false)) pastoPinta(ctx, P, t, op, 'ficha'); }
     };
@@ -10708,6 +10731,11 @@
       case 'ficha-cavalo':            // as setas da cena: o cavalo anterior (-1) ou o próximo (1)
         if (!ui.montaria || (id !== '-1' && id !== '1')) break;
         fichaSaida(acaoClicada, id); break;
+      case 'ficha-toque': {           // o cavalo da cena: ele baixa a cabeça e pasta (só o desenho)
+        var cvT = telaEl.querySelector('canvas[data-ficha-cena]');
+        if (cvT && cvT.__ficha) cvT.__ficha.toque();
+        break;
+      }
       case 'montaria-fechar':         // a seção aberta fecha: volta o menu da ficha
       case 'montaria-voltar':
         if (ui.montaria) fichaSaida(acaoClicada, null);
@@ -11639,6 +11667,8 @@
     lacoAtivo = true;
     window.requestAnimationFrame(loop);
   }
+  // o instante das cenas vivas (o t do draw), em segundos
+  function relogioQuadro(now) { return QUADRO_FIXO != null ? QUADRO_FIXO : now / 1000; }
   function loop(now) {
     reducedQuadro = null;
     reducedQuadro = reduced();
@@ -11648,7 +11678,7 @@
       if (raceView) raceView.frame(now);
       if (live.length && !reducedQuadro) {
         // o ritmo de sempre (~14 q/s) e, a cada quadro, só os itens marcados como rápidos (a viagem e a trilha se pintando)
-        var t = QUADRO_FIXO != null ? QUADRO_FIXO : now / 1000, todos = now - lastIdle > 70;
+        var t = relogioQuadro(now), todos = now - lastIdle > 70;
         if (todos) lastIdle = now;
         for (var i = 0; i < live.length; i++) if (live[i].cv.__visivel && (todos || live[i].rapido || viagem)) live[i].draw(t);
       }

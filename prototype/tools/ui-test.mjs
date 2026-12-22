@@ -17562,6 +17562,121 @@ try {
     }
   }
 
+  // tocar no cavalo da ficha (Tarefa 6): ele baixa a cabeça, pasta e volta em 4 s; o botão acompanha o cavalo e o lugar dele
+  if (quer('ficha-cena')) {
+    const label = 'ficha-cena toque'
+    // o botão: um só, sobre o cavalo, com 44 px ou mais, por baixo do voltar e das setas e depois deles na ordem do Tab
+    const confereBotao = async (pg, onde) => {
+      const e = await pg.evaluate(() => {
+        const bs = document.querySelectorAll('#tela button.ficha-toque[data-acao="ficha-toque"]'), b = bs[0], cv = document.querySelector('#tela canvas[data-ficha-cena]')
+        if (!b) return { n: 0 }
+        const d = JSON.parse(cv.getAttribute('data-pasto')), q = d.lugares[0].caixa, r = b.getBoundingClientRect(), c = cv.getBoundingClientRect(), css = c.width / d.W
+        const outros = [...document.querySelectorAll('#tela .ficha-voltar, #tela .ficha-seta')], focaveis = [...cv.parentElement.querySelectorAll('button')]
+        const no = (x) => { const s = x.getBoundingClientRect(); return [[s.left + 1, s.top + s.height / 2], [s.right - 1, s.top + s.height / 2], [s.left + s.width / 2, s.top + 1], [s.left + s.width / 2, s.bottom - 1]].every(([px, py]) => x.contains(document.elementFromPoint(px, py))) }
+        const m = window.__galope.state.mounts.find((x) => x.uid === window.__galope.ui.montaria.uid)
+        return { n: bs.length, rotulo: b.getAttribute('aria-label'), nome: m.name, txt: b.textContent, oculto: b.hidden, tab: b.tabIndex, w: r.width, h: r.height,
+          desvio: Math.max(Math.abs(r.left - c.left - q.x * css), Math.abs(r.top - c.top - q.y * css), Math.abs(r.width - q.w * css), Math.abs(r.height - q.h * css)),
+          meio: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b, outros: outros.length, livres: outros.every(no), ultimo: focaveis.indexOf(b) === focaveis.length - 1 }
+      })
+      if (e.n !== 1 || e.oculto || e.rotulo !== `Fazer ${e.nome} pastar` || e.txt || e.tab !== 0 || !(e.w >= 44 && e.h >= 44) || !(e.desvio <= 1) || !e.meio || e.outros !== 3 || !e.livres || !e.ultimo) problems.push(`${label} ${onde}: o botão ${JSON.stringify(e)} (esperado um, sobre a caixa do cavalo, com o nome dele, por baixo do voltar e das duas setas e depois deles no Tab)`)
+    }
+    // toca no botão com o relógio da cena na mão: tudo no mesmo passo, sem o laço no meio. A cada instante, o quadro e o de
+    // referência (o cavalo em pé no mesmo instante: trocar de cavalo e voltar esquece o toque), só a cabeça e inteiro
+    const toca = (pg, forca) => pg.evaluate((forca) => {
+      const cv = document.querySelector('#tela canvas[data-ficha-cena]'), b = document.querySelector('#tela button.ficha-toque'), f = cv && cv.__ficha
+      if (!f || !b) return null
+      const d = JSON.parse(cv.getAttribute('data-pasto')), q = d.lugares[0].cabeca, k = d.k, ms = window.__galope.state.mounts, m = ms.find((x) => x.uid === d.uids[0]), outro = ms.find((x) => x !== m)
+      const c2 = document.createElement('canvas')
+      c2.width = Math.floor(q.w * k); c2.height = Math.floor(q.h * k)
+      const cabeca = () => { const x = c2.getContext('2d'); x.clearRect(0, 0, c2.width, c2.height); x.drawImage(cv, -Math.floor(q.x * k), -Math.floor(q.y * k)); return c2.toDataURL() }
+      const foto = () => ({ cabeca: cabeca(), tudo: cv.toDataURL() })
+      const save = () => JSON.stringify([window.__galope.state, Object.entries(localStorage).sort()]), s0 = save(), a0 = window.Pasto.assadas()
+      if (forca) b.hidden = false
+      const t0 = performance.now() / 1000, out = { mudou: {} }
+      const emPe = foto()
+      f.draw(t0 + 2); const pe2 = foto()
+      b.click()
+      const semDesenhar = foto()
+      f.draw(t0 + 2); const q2 = foto()
+      b.click()                                // um 2º toque no meio: a cabeça continua embaixo e a volta não atrasa
+      f.draw(t0 + 2); const q2b = foto()
+      f.draw(t0 + 4.2); const q4 = foto()
+      f.troca(outro); f.troca(m); const pe4 = foto()
+      b.click(); f.troca(outro); f.troca(m); f.draw(t0 + 4.2); const esquecido = foto()
+      out.pasta2 = pe2.cabeca !== q2.cabeca; out.igual2b = q2.tudo === q2b.tudo; out.volta4 = q4.tudo === pe4.tudo; out.esqueceu = esquecido.tudo === pe4.tudo
+      out.nada = emPe.tudo === pe2.tudo && pe2.tudo === semDesenhar.tudo && semDesenhar.tudo === q2.tudo && q2.tudo === q4.tudo
+      out.save = save() === s0; out.assadas = window.Pasto.assadas() - a0
+      return out
+    }, !!forca)
+    // o cavalo em pé pela agenda de sempre (Pasto.pose) nos próximos segundos: sem isso, o toque não faria nada
+    const emPe = (pg) => pg.waitForFunction(() => { for (let s = 0; s < 5; s += 0.1) if (window.Pasto.pose(0, 'frente', performance.now() / 1000 + s, true)) return false; return true }, null, { timeout: 40000 })
+    const aquecido = (pg) => pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+    for (const [width, height] of [[360, 780], [320, 568], [1280, 800]]) {
+      const t = `${width}x${height}`, pg = await newPage(browser, { width, height }, `${label} ${t}`, comSave(SAVE_3A))
+      try {
+        await vaiEstabulo(pg); await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#tela canvas[data-ficha-cena]')
+        await aquecido(pg)
+        await confereBotao(pg, `${t} menu`)
+        await emPe(pg)
+        const r = await toca(pg)
+        if (!r || !r.pasta2 || !r.igual2b || !r.volta4 || !r.esqueceu || !r.save || r.assadas) problems.push(`${label} ${t}: ${JSON.stringify(r)} (esperado a cabeça baixa a 2 s, o mesmo quadro com um 2º toque, em pé a 4,2 s, o toque esquecido ao trocar de cavalo, o save igual e nenhuma cena assada)`)
+        // com o cavalo já pastando pela agenda, o toque não faz nada
+        const ag = await pg.evaluate(() => {
+          const cv = document.querySelector('#tela canvas[data-ficha-cena]'), b = document.querySelector('#tela button.ficha-toque'), P = window.Pasto, agenda = P.pose, t0 = performance.now() / 1000
+          cv.__ficha.troca(window.__galope.state.mounts[0])
+          P.pose = () => ({ u: 1, m: 0 }); b.click(); P.pose = () => null
+          cv.__ficha.draw(t0 + 2); const a = cv.toDataURL()
+          b.click(); cv.__ficha.draw(t0 + 2); const c = cv.toDataURL()
+          cv.__ficha.troca(window.__galope.state.mounts[1]); cv.__ficha.troca(window.__galope.state.mounts[0])
+          const pe = cv.toDataURL()
+          // sem os quadros do pastar prontos (outra chave de aparência, com as mesmas cores na tela), o toque também não vale
+          const m = window.__galope.state.mounts[0], cores = m.palette
+          m.palette = Object.assign({}, cores, { teste: 1 }); cv.__ficha.troca(m); const s0 = cv.toDataURL()
+          b.click(); cv.__ficha.draw(t0 + 2); const semQuadros = cv.toDataURL() === s0
+          m.palette = cores; cv.__ficha.troca(window.__galope.state.mounts[1]); cv.__ficha.troca(m)
+          b.click(); cv.__ficha.draw(t0 + 2); const deVolta = cv.toDataURL() !== pe
+          P.pose = agenda
+          return { nada: a === pe, vale: c !== pe, semQuadros, deVolta }
+        })
+        if (!ag.nada || !ag.vale || !ag.semQuadros || !ag.deVolta) problems.push(`${label} ${t}: o toque com o cavalo já pastando pela agenda ${JSON.stringify(ag)} (esperado não fazer nada, nem sem os quadros prontos, e valer com ele em pé)`)
+        // a seção aberta e a seta: o botão no lugar e com o nome novos
+        await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click(); await confereBotao(pg, `${t} seção aberta`)
+        await pg.locator('#tela [data-acao="ficha-cavalo"][data-id="1"]').click(); await confereBotao(pg, `${t} seção aberta, outro cavalo`)
+        await pg.locator('#tela [data-acao="montaria-fechar"]').click(); await confereBotao(pg, `${t} fechada, outro cavalo`)
+        await checkOverflow(pg, `${label} ${t}`)
+        // o toque de verdade, no meio do cavalo: o foco fica no botão e a ficha continua no menu
+        await pg.locator('#tela button.ficha-toque').click()
+        const e = await pg.evaluate(() => ({ foco: document.activeElement.className, aba: window.__galope.ui.montaria && window.__galope.ui.montaria.aba, uid: window.__galope.ui.montaria && window.__galope.ui.montaria.uid }))
+        if (e.foco !== 'ficha-toque' || e.aba !== null || e.uid !== 'm2') problems.push(`${label} ${t}: depois do toque ${JSON.stringify(e)} (esperado a mesma ficha, com o foco no botão)`)
+        if (process.env.SHOTS_DIR) { await sleep(1000); await pg.screenshot({ path: join(SHOTS, `ficha-cena-toque-${width}.png`) }) }
+        // sem o lugar da cabeça baixa livre: nada muda, e na tela seguinte o botão some
+        const sem = await pg.evaluate(() => { const l = document.querySelector('#tela canvas[data-ficha-cena]').__ficha.L.lugares[0], antes = l.pasta; l.pasta = false; return antes })
+        const rs = await toca(pg, true)
+        if (!sem || !rs || rs.pasta2) problems.push(`${label} ${t}: sem o lugar da cabeça baixa, o toque ${JSON.stringify([sem, rs])} (esperado nenhuma mudança)`)
+        if (!(await pg.evaluate(() => document.querySelector('#tela button.ficha-toque').hidden))) problems.push(`${label} ${t}: sem o lugar da cabeça baixa, o botão continua na tela`)
+      } catch (e) {
+        problems.push(`${label} ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    {
+      // com movimento reduzido: o botão fica escondido e, mesmo forçado, nenhum quadro muda
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} reduzido`, { ...comSave(SAVE_3A), reducedMotion: 'reduce' })
+      try {
+        await vaiEstabulo(pg); await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#tela canvas[data-ficha-cena]')
+        await aquecido(pg)
+        const b = await pg.evaluate(() => [...document.querySelectorAll('#tela button.ficha-toque')].map((x) => x.hidden && !x.getClientRects().length))
+        const r = await toca(pg, true)
+        if (b.join() !== 'true' || !r || !r.nada || !r.save || r.assadas) problems.push(`${label}: com movimento reduzido, o botão escondido ${JSON.stringify(b)} e o toque forçado ${JSON.stringify(r)} (esperado um botão, escondido, sem mudar nada)`)
+      } catch (e) {
+        problems.push(`${label} reduzido: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+  }
+
   // o rascunho protegido (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 5): com pontos no rascunho, as seis saídas da
   // seção (outra seção, ✕, Esc, "‹ Estábulo", a seta e o voltar do aparelho) perguntam antes; "Continuar" fica com tudo como
   // estava, "Descartar" faz a saída pedida; sem rascunho, nenhuma pergunta
@@ -17815,9 +17930,9 @@ try {
         lateral(e, `${t} menu`)
         if (!e.placa || !e.menu || e.menu.y < e.placa.b || e.menu.b > e.abas.y) problems.push(`${label} ${t} menu: a placa ${JSON.stringify(e.placa)} e os ladrilhos ${JSON.stringify(e.menu)} (esperado os ladrilhos embaixo da placa e acima da barra de abas, ${e.abas.y})`)
         if (e.sh > e.alt) problems.push(`${label} ${t} menu: a página rola (${e.sh} > ${e.alt})`)
-        // limite 11 com as duas setas (dois ou mais cavalos) e 12 depois da Tarefa 6 (o botão de toque no cavalo). A conta é só
-        // dentro da .ficha-tela: a casca do app (cabeçalho e barra de abas) não entra
-        if (e.controles > 11) problems.push(`${label} ${t} menu: ${e.controles} controles à vista na ficha (esperado 11 ou menos)`)
+        // limite 12, com as duas setas (dois ou mais cavalos) e o botão de toque no cavalo. A conta é só dentro da
+        // .ficha-tela: a casca do app (cabeçalho e barra de abas) não entra
+        if (e.controles > 12) problems.push(`${label} ${t} menu: ${e.controles} controles à vista na ficha (esperado 12 ou menos)`)
         if (e.gaveta) problems.push(`${label} ${t} menu: a gaveta está na tela sem seção aberta`)
         for (const a of e.alvos) if (a[2] < 44 || a[3] < 44) problems.push(`${label} ${t} menu: alvo ${JSON.stringify(a)} (mínimo 44 × 44)`)
         await foto(pg, `${t}-menu`)
