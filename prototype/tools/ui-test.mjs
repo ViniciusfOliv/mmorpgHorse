@@ -10868,9 +10868,13 @@ try {
       await esperaNoEstabulo(sq, '#tela canvas[data-vitrine][data-uid="m2"]')
       if ((await seloDe('m2')) !== '+13' || !/13 livres/.test((await sq.locator('#tela [data-vit-info] [data-acao="estb-pontos"] .estb-acao-estado').first().textContent().catch(() => '')) || '')) problems.push(`selo-teto: com a m2 na frente o Pontos do cartão tem o selo "${await seloDe('m2')}" (esperado "+13" e "13 livres")`)
       if (await seloDe('m3')) problems.push('selo-teto: o pasto mostra "+N" para a m3 sem nenhum ponto que caiba: ' + await seloDe('m3'))
-      await fichaDe(sq, 'm3')
+      // no menu da ficha (com a seção aberta a 360 px os ladrilhos saem da tela): o ladrilho Pontos, com ou sem o "+N"
+      const seloLadrilho = () => sq.evaluate(() => { const b = document.querySelector('#tela .ficha-menu [data-acao="montaria-aba"][data-id="status"]'), s = b && b.querySelector('.estb-selo'); return !b || !b.getClientRects().length ? null : s ? s.textContent.replace(/\s+/g, '') : '' })
+      await fichaDe(sq, 'm3', { menu: true })
       await sq.waitForSelector('#t-montaria')
-      if (await sq.locator('#tela .ficha-tela .estb-selo, #tela .ficha-tela .pontos-livres--selo').count()) problems.push('selo-teto: o retrato da Montaria mostra "+N" sem nenhum ponto que caiba')
+      if ((await seloLadrilho()) !== '') problems.push(`selo-teto: o ladrilho Pontos da m3 com o selo ${JSON.stringify(await seloLadrilho())} (esperado o ladrilho à vista, sem "+N": nenhum ponto cabe)`)
+      await sq.locator('#tela .ficha-menu [data-acao="montaria-aba"][data-id="status"]').click()
+      await gavetaPousa(sq)
       const tx = ((await sq.locator('#tela').textContent()) || '').replace(/\s+/g, ' ')
       if (!/Sobra 1 ponto: não pagam o próximo ponto de nenhum status/.test(tx)) problems.push('selo-teto: a aba Status não explica o ponto que sobra')
       if (!tx.includes('Pontos: sobram 1 de 73')) problems.push('selo-teto: topo da m3 sem "Pontos: sobram 1 de 73"')
@@ -10880,8 +10884,11 @@ try {
       // a m2 (13 sobrando, ponto a 2): +1 e +5 cabem, +10 (custa 20) desabilitado com o motivo
       await sq.locator('[data-acao="montaria-voltar"]').click()
       await vaiEstabulo(sq)
-      await fichaDe(sq, 'm2')
+      await fichaDe(sq, 'm2', { menu: true })
       await sq.waitForSelector('#t-montaria')
+      if ((await seloLadrilho()) !== '+13') problems.push(`selo-teto: o ladrilho Pontos da m2 com o selo ${JSON.stringify(await seloLadrilho())} (esperado "+13")`)
+      await sq.locator('#tela .ficha-menu [data-acao="montaria-aba"][data-id="status"]').click()
+      await gavetaPousa(sq)
       const b10 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="10"]'), b1 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]')
       if ((await b1.isDisabled()) || !(await indisp(b10)) || (await b10.getAttribute('title')) !== tituloMais(ms[1].alloc, 'vel', 10) + '. Faltam pontos: sobram 13.') problems.push(`selo-teto: m2 com +1 ${await indisp(b1) ? 'desabilitado' : 'habilitado'} e +10 "${await b10.getAttribute('title')}"`)
       // a Brasa nível 12 (28 pontos, todos a 1) continua com o selo de todos os pontos
@@ -12077,11 +12084,11 @@ try {
           if (l.sexo !== e || l.role !== 'img' || (l.id === 'm2' && !new RegExp(', ' + e + ',').test(l.anuncio))) problems.push(`${tag} estábulo: símbolo do sexo no cartão de ${l.id} ${JSON.stringify(l)} (esperado "${e}")`)
         }
         if (sexoLinhas.filter((l) => sexoEsperado[l.id]).length !== 2) problems.push(`${tag} estábulo: cartões do m1 e da m2 não achados ${JSON.stringify(sexoLinhas)}`)
-        // a cabeça da ficha: o símbolo ao lado do nome, dentro do h1 (o leitor de tela lê "Brasa, macho, #1")
+        // a placa da ficha, medida no menu (com a seção aberta no celular o h1 é .sr, de 1 px): o símbolo ao lado do nome, dentro do h1 (o leitor de tela lê "Brasa, macho, #1")
         const sexoCabeca = () => pg.evaluate(() => {
           const s = document.querySelector('#t-montaria .montaria-nome .sexo-icone')
           const n = document.querySelector('#t-montaria .montaria-nome')
-          if (!s || !n) return null
+          if (!s || !n || !n.closest('.ficha-placa') || !(s.getBoundingClientRect().width > 8)) return null
           const a = s.getBoundingClientRect(), b = n.firstChild && n.firstChild.nodeType === 3 ? (() => { const r = document.createRange(); r.selectNodeContents(n.firstChild); return r.getBoundingClientRect() })() : null
           return { sexo: s.getAttribute('aria-label'), role: s.getAttribute('role'), img: !!s.querySelector('img.icone'), junto: !!b && Math.abs(a.left - b.right) < 16 && Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 12 }
         })
@@ -12089,11 +12096,13 @@ try {
         const rotPerfil = await pg.locator('.app-perfil').getAttribute('aria-label')
         if (rotPerfil !== 'Perfil') problems.push(`${tag} estábulo: botão do Perfil com aria-label "${rotPerfil}"`)
         // Montaria m1: aba Status (os 7 status) e aba Skills (ícones de 32 px)
-        await fichaDe(pg, 'm1')
+        await fichaDe(pg, 'm1', { menu: true })
         await pg.waitForSelector('#t-montaria')
-        espera(await confereTela(pg, tag + ' montaria-status'), 'montaria-status', G.STAT_KEYS.map((k) => 'st-' + k).concat(['ui-macho']))
         const sc1 = await sexoCabeca()
         if (!sc1 || sc1.sexo !== 'macho' || sc1.role !== 'img' || !sc1.junto || (ICONES.includes('ui-macho') && !sc1.img)) problems.push(`${tag} ficha m1: símbolo do sexo na cabeça ${JSON.stringify(sc1)}`)
+        await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
+        await gavetaPousa(pg)
+        espera(await confereTela(pg, tag + ' montaria-status'), 'montaria-status', G.STAT_KEYS.map((k) => 'st-' + k).concat(['ui-macho']))
         await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
         espera(await confereTela(pg, tag + ' montaria-ficha'), 'montaria-ficha', ['ui-corcel', 'ui-macho', 'liga-'])
         const txt1 = await fichaTxt()
@@ -12101,12 +12110,14 @@ try {
         for (const uid of ['m1', 'm2', 'm3', 'm4']) {
           if (uid === 'm2') {
             await pg.locator('[data-acao="montaria-voltar"]').click()
-            await fichaDe(pg, 'm2')
+            await fichaDe(pg, 'm2', { menu: true })
             await pg.waitForSelector('#t-montaria')
-            // a aba Status da m2 (a ficha abre nela): as regras gerais da tela e os 7 status, como na m1 (a liga fica na seção Dados)
-            espera(await confereTela(pg, tag + ' montaria-status m2'), 'montaria-status m2', G.STAT_KEYS.map((k) => 'st-' + k).concat(['ui-femea']))
             const sc2 = await sexoCabeca()
             if (!sc2 || sc2.sexo !== 'fêmea' || sc2.role !== 'img' || !sc2.junto || (ICONES.includes('ui-femea') && !sc2.img)) problems.push(`${tag} ficha m2: símbolo do sexo na cabeça ${JSON.stringify(sc2)}`)
+            await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
+            await gavetaPousa(pg)
+            // a aba Status da m2 (a ficha abre nela): as regras gerais da tela e os 7 status, como na m1 (a liga fica na seção Dados)
+            espera(await confereTela(pg, tag + ' montaria-status m2'), 'montaria-status m2', G.STAT_KEYS.map((k) => 'st-' + k).concat(['ui-femea']))
             await pg.locator('[data-acao="montaria-aba"][data-id="ficha"]').click()
             espera(await confereTela(pg, tag + ' montaria-ficha m2'), 'montaria-ficha m2', ['ui-femea', 'ui-corcel', 'liga-'])
             const txt2 = await fichaTxt()
@@ -13753,9 +13764,10 @@ try {
         })
         if (!/10\/10/.test(t.est || '') || t.titulo !== 'Meu Estábulo' || t.n !== 8 || t.placa !== NOME_LONGO || !t.dentro) problems.push(`acabamento-longo: o Estábulo não ficou com "10/10" na placa da cerca, 8 cavalos no pasto, "Meu Estábulo" no título e o nome longo na plaquinha, dentro do palco (${JSON.stringify(t)})`)
         await confere('estabulo')
-        await fichaDe(pg, 'm1')
+        await fichaDe(pg, 'm1', { menu: true })
         await pg.waitForSelector('#t-montaria')
         if (!(await pg.locator('#t-montaria').textContent()).includes(NOME_LONGO)) problems.push('acabamento-longo: a Montaria não mostra o nome de 24 caracteres')
+        await confere('montaria menu')
         for (const sub of ['status', 'skills', 'ficha', 'mais']) {
           await pg.locator(`[data-acao="montaria-aba"][data-id="${sub}"]`).click()
           await confere('montaria ' + sub)
@@ -14344,7 +14356,8 @@ try {
           await pg.locator('#tela [data-acao="ginasio-etapa"]:not([aria-disabled="true"])').last().click(); await sleep(300); await mede('ginasio-etapa')
           await abreHaras(pg); await mede('haras')
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg)
-          await fichaDe(pg, 'm1'); await pg.waitForSelector('#t-montaria'); await mede('ficha')
+          await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria'); await mede('ficha-menu')
+          await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click(); await gavetaPousa(pg); await mede('ficha')
           await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
           await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk')
           await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(300); await mede('bestiario')
@@ -17474,7 +17487,8 @@ try {
         lateral(e, `${t} menu`)
         if (!e.placa || !e.menu || e.menu.y < e.placa.b || e.menu.b > e.abas.y) problems.push(`${label} ${t} menu: a placa ${JSON.stringify(e.placa)} e os ladrilhos ${JSON.stringify(e.menu)} (esperado os ladrilhos embaixo da placa e acima da barra de abas, ${e.abas.y})`)
         if (e.sh > e.alt) problems.push(`${label} ${t} menu: a página rola (${e.sh} > ${e.alt})`)
-        // 12 no máximo na ficha pronta: as setas e o toque no cavalo (Tarefas 5 e 6) somam 3
+        // limite 9 agora e 12 depois das Tarefas 5 e 6 (as setas e o toque no cavalo somam 3). A conta é só dentro da
+        // .ficha-tela: a casca do app (cabeçalho e barra de abas) não entra
         if (e.controles > 9) problems.push(`${label} ${t} menu: ${e.controles} controles à vista na ficha (esperado 9 ou menos)`)
         if (e.gaveta) problems.push(`${label} ${t} menu: a gaveta está na tela sem seção aberta`)
         for (const a of e.alvos) if (a[2] < 44 || a[3] < 44) problems.push(`${label} ${t} menu: alvo ${JSON.stringify(a)} (mínimo 44 × 44)`)
@@ -17534,30 +17548,36 @@ try {
         await pg.context().close()
       }
     }
-    {
+    for (const [width, height] of [[360, 780], [360, 640], [320, 568]]) {
+      const t = `${width}x${height}`
       // o nome mais comprido (16 letras, sem espaço) na placa e no selo da cena; páreo aberto: o "Tornar ativa" da placa
       // de outro cavalo fica indisponível, com o motivo logo abaixo
-      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} nome`, comSave(Object.assign({}, SAVE_LAY, { mounts: SAVE_LAY.mounts.map((m) => (m.uid === 'm2' ? Object.assign({}, m, { name: 'Abcdefghijklmnop' }) : m)) })))
+      const pg = await newPage(browser, { width, height }, `${label} nome ${t}`, comSave(Object.assign({}, SAVE_LAY, { mounts: SAVE_LAY.mounts.map((m) => (m.uid === 'm2' ? Object.assign({}, m, { name: 'Abcdefghijklmnop' }) : m)) })))
       try {
         await vaiEstabulo(pg)
         await montaSave(pg, (raw) => { raw.raceCounter = 4; raw.pending = { counter: 4, training: false, fee: 100, pr: 100000, alloc: JSON.parse(JSON.stringify(raw.mounts[0].alloc)), gear: [] } })
         await abreMenu(pg, 'm2')
         let e = await mede(pg)
-        lateral(e, 'nome comprido, menu')
-        if (e.placa.r > e.vw || e.menu.b > e.abas.y) problems.push(`${label} nome comprido: a placa ${JSON.stringify(e.placa)} e os ladrilhos ${JSON.stringify(e.menu)} (esperado dentro da tela, ${e.vw} × ${e.abas.y})`)
+        lateral(e, `${t} nome comprido, menu`)
+        if (e.placa.x < 0 || e.placa.r > e.vw || e.menu.x < 0 || e.menu.r > e.vw || e.menu.y < e.placa.b || e.menu.b > e.abas.y || e.y) problems.push(`${label} ${t} nome comprido: a placa ${JSON.stringify(e.placa)} e os ladrilhos ${JSON.stringify(e.menu)} (esperado dentro da tela, ${e.vw} × ${e.abas.y}, sem rolar)`)
+        const nm = await pg.evaluate(() => { const p = document.querySelector('#tela .ficha-placa').getBoundingClientRect(), n = document.querySelector('#t-montaria .montaria-nome'), r = document.createRange(); r.selectNodeContents(n); return { txt: n.textContent, fora: [...r.getClientRects()].some((c) => c.left < p.left || c.right > p.right) } })
+        if (!nm.txt.includes('Abcdefghijklmnop') || nm.fora) problems.push(`${label} ${t}: o nome comprido sai da placa ${JSON.stringify(nm)}`)
+        await foto(pg, `${t}-nome-menu`)
         const bt = pg.locator('#tela .ficha-placa [data-acao="ativar"][data-id="m2"]')
         if ((await bt.getAttribute('aria-disabled')) !== 'true') problems.push(`${label}: com páreo aberto, o "Tornar ativa" da placa está disponível`)
         await bt.click({ force: true })
         const mot = await pg.evaluate(() => { const b = document.querySelector('.ficha-placa [data-acao="ativar"]'), m = document.querySelector('.ficha-placa .motivo'); return m && { txt: m.textContent, abaixo: m.getBoundingClientRect().top >= b.getBoundingClientRect().bottom - 1, ativa: window.__galope.state.activeId } })
         if (!mot || !/^Páreo aberto: /.test(mot.txt) || !mot.abaixo || mot.ativa !== 'm1') problems.push(`${label}: o motivo do "Tornar ativa" da placa ${JSON.stringify(mot)} (esperado "Páreo aberto: ...", abaixo do botão)`)
-        await foto(pg, '360x780-nome-motivo')
+        await foto(pg, `${t}-nome-motivo`)
         await ladrilho(pg, 'status'); await gavetaPousa(pg)
         e = await mede(pg)
-        lateral(e, 'nome comprido, Pontos')
-        if (!e.selo || e.selo.r > e.vw || e.selo.x < 0) problems.push(`${label} nome comprido: o selo da cena ${JSON.stringify(e.selo)} (esperado dentro da tela)`)
-        await foto(pg, '360x780-nome-selo')
+        lateral(e, `${t} nome comprido, Pontos`)
+        // o selo inteiro na tela, sem cobrir o "‹ Estábulo"; o nome encurta e o Poder fica inteiro dentro dele
+        const sl = await pg.evaluate(() => { const b = document.querySelector('#tela .ficha-selo b'), v = document.querySelector('#tela [data-acao="montaria-voltar"]'); return { poder: b && b.getBoundingClientRect().right, voltar: v.getBoundingClientRect().right } })
+        if (!e.selo || e.selo.r > e.vw || e.selo.x < sl.voltar || !(sl.poder <= e.selo.r)) problems.push(`${label} ${t} nome comprido: o selo da cena ${JSON.stringify([e.selo, sl])} (esperado dentro da tela, ao lado do voltar e com o Poder inteiro)`)
+        await foto(pg, `${t}-nome-selo`)
       } catch (e) {
-        problems.push(`${label} nome: ${e.message}`)
+        problems.push(`${label} ${t} nome: ${e.message}`)
       } finally {
         await pg.context().close()
       }
