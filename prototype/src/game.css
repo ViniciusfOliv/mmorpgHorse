@@ -1305,6 +1305,23 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .codigo-resumo { display: flex; flex-direction: column; gap: 8px; }
 .codigo-resumo p { margin: 0; }
 .codigo-entrada { margin: 0; text-align: center; }
+/* ---------- gaveta (peça comum: gavetaHtml no game.js) ---------- */
+/* a folha que sobe de baixo, por cima da barra de abas (z-index 40); o corpo rola por dentro. O modo embutido da ficha
+   (.gaveta--embutida, reservado) fica fora destas regras */
+.gaveta-fundo { position: fixed; inset: 0; z-index: 50; background: rgb(46 34 47 / 0.45); touch-action: none; }
+.gaveta:not(.gaveta--embutida) { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 60vh; max-height: 60dvh;
+  display: flex; flex-direction: column; background: var(--madeira); color: var(--texto); box-shadow: 0 0 0 3px var(--sombra), inset 0 3px 0 0 var(--madeira-luz); }
+.gaveta--sobe:not(.gaveta--embutida) { animation: gaveta-sobe .18s ease-out; }
+@keyframes gaveta-sobe { from { transform: translateY(40%); opacity: .4; } }
+.gaveta:not(.gaveta--embutida) > .gaveta-cab { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+.gaveta:not(.gaveta--embutida) > .gaveta-cab > h2 { flex: 1; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.2; overflow-wrap: anywhere; text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.gaveta:not(.gaveta--embutida) > .gaveta-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.gaveta-x { appearance: none; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
+  background: var(--madeira-2); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; box-shadow: 0 0 0 2px var(--sombra); }
+@media (forced-colors: active) {
+  .gaveta { border: 2px solid CanvasText; }
+  .gaveta-x { border: 2px solid ButtonText; }
+}
 /* ---------- haras ---------- */
 /* o palco do casal (refino de 2026-12-21, proposta A; medidas da prévia .pa): o pasto com os dois pais (drawHaras) e, por
    cima, o Voltar, as plaquinhas e os botões dos cavalos (postos pelo harasPoe). Todo texto tem fundo: nenhum cai na grama */
@@ -1334,7 +1351,7 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-cruzas > i { width: 6px; height: 6px; background: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .haras-cruzas > i.gasto { background: transparent; }
 /* a .tela--larga é do palco: as caixas continuam na coluna de 520 px */
-.haras-tela > :not(.haras-palco) { width: 100%; max-width: 520px; align-self: center; }
+.haras-tela > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
 @media (max-width: 899.98px) {
   .haras-palco { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
@@ -1343,17 +1360,49 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 @media (forced-colors: active) {
   .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
   .haras-interroga { border: 2px solid CanvasText; }
-  .haras-cruzas > i { forced-color-adjust: none; }
+  .haras-cruzas > i, .haras-mini-barra { forced-color-adjust: none; }
+  .haras-linha, .haras-seg > button, .haras-ord { border: 2px solid ButtonText; }
+  .haras-linha[aria-pressed="true"], .haras-seg > button[aria-pressed="true"] { border-color: Highlight; }
 }
 .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.haras-sel { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 4px 10px; min-width: 0; position: relative; }
-.haras-card { gap: 4px; padding: 8px; font-family: var(--fonte-9); font-size: var(--t-s); }
-.haras-card .retrato { align-self: center; margin-bottom: 4px; }   /* o tamanho vem da grade (nunca ampliado nem encolhido pelo CSS) */
-.haras-card .retrato-moldura { align-self: center; margin-bottom: 4px; }
-.haras-card .retrato-moldura .retrato { margin-bottom: 0; }
-.haras-card .linha-meta { gap: 4px 8px; font-family: var(--fonte-9); font-size: var(--t-s); }
-.haras-card.sel--on { background: var(--painel-3); }   /* moldura: o painel em destaque (.opcao[aria-pressed="true"]) */
-.haras-nome { overflow-wrap: anywhere; }
+/* as linhas das gavetas (medidas da prévia, .linha e .minibar): 64 px, o busto do retrato, o nome e as etiquetas, o fim */
+.haras-filtro { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; background: var(--madeira); }
+.haras-seg { display: flex; gap: 2px; padding: 2px; background: var(--sombra); }
+.haras-seg > button, .haras-ord { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; min-height: 44px; padding: 0 10px;
+  background: var(--madeira-2); color: var(--texto-2); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.haras-seg > button[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); }
+.haras-ord { margin-left: auto; color: var(--texto); font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra); }
+.haras-lista { display: grid; gap: 8px; padding: 8px; }
+.haras-lista-vazia { margin: 0; padding: 16px 12px; color: var(--texto-2); }
+.haras-linha { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 64px; padding: 2px 8px 2px 2px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: var(--painel); color: var(--texto);
+  font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.haras-linha[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.haras-linha[aria-disabled="true"] { cursor: not-allowed; }
+.haras-linha[aria-disabled="true"] > :not(.haras-linha-fim) { opacity: .5; }
+.haras-linha .retrato-moldura { display: block; width: 64px; height: 60px; overflow: hidden; }
+.haras-linha .retrato { position: absolute; right: calc(var(--px) * -4); top: calc(var(--px) * -4); }   /* o busto: cabeça, pescoço e peito */
+.haras-linha .selo-nivel { font-size: var(--t-7); padding: 2px 4px; }
+/* os ícones de 16 não empurram a altura da linha: ela fica em 64 px também na grade de 2 px do PC */
+.haras-linha .icone, .haras-linha .ouro img.icone { margin-block: calc(var(--px) * -2); }
+.haras-linha-meio { display: grid; gap: 4px; min-width: 0; }
+.haras-linha-nome { display: flex; align-items: center; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; white-space: nowrap; }
+.haras-linha-nome > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
+.haras-linha-meta { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.haras-linha .raridade { font-size: var(--t-7); line-height: 1.2; letter-spacing: 0; padding: 1px 5px; }
+.haras-linha .estrelas { display: inline-flex; }
+.haras-linha-fim { display: grid; gap: 3px; justify-items: end; white-space: nowrap; }
+.haras-linha .ouro { gap: 4px; font-size: var(--t-s); }
+.haras-linha .ouro--caro { color: var(--perda); }
+.haras-linha[aria-pressed="true"] .ouro--caro { color: var(--perda); background: var(--sombra); }   /* sobre o azul de destaque o vermelho não se lê */
+.haras-linha .badge-ativa { font-size: var(--t-7); }
+.haras-mini { display: grid; gap: 2px; justify-items: end; }
+.haras-mini-barra { display: flex; width: 64px; height: 8px; background: #000; box-shadow: 0 0 0 2px var(--sombra); }
+.haras-mini-barra > i { min-width: 2px; }
+.haras-mini--comum { background: var(--r-comum); }
+.haras-mini--magico { background: var(--r-magico); }
+.haras-mini--raro { background: var(--r-raro); }
+.haras-mini--lendario { background: var(--r-lendario); }
 .calc p { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
 .calc-barras { display: flex; flex-direction: column; gap: 6px; }
 .calc-linha { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 8px; align-items: center; font-family: var(--fonte-9); font-size: var(--t-s); }
@@ -1921,19 +1970,19 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
     .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) {
   --texto-2: var(--texto); --texto-3: var(--texto);
 }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
     .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-card.sel--on, .vaga-tipo,
+    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
     .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) .ouro { color: var(--ouro-claro); }

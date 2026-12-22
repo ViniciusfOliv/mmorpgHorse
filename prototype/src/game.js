@@ -800,6 +800,8 @@
     pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória
     confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
+    // a gaveta aberta (peça comum: ver gavetaHtml): { id, de: { acao, id } }, de = o botão que a abriu (o foco volta a ele), ou null
+    gaveta: null,
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
     // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
@@ -906,6 +908,7 @@
       return;
     }
     state = s;
+    ui.gaveta = null;   // a lista aberta era do save de antes
     ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
@@ -944,6 +947,7 @@
   // Retrato: baia com parede de tábuas e palha; cavalo parado (respira, pisca, abana o rabo,
   // descansa um posterior e abaixa a cabeça de vez em quando).
   var PORTRAIT_W = 48, PORTRAIT_H = 36;
+  // opts.parado: um desenho só, sem animação (as linhas das gavetas);
   // opts.selo: moldura com o selo "Nv N" no canto (e, com opts.pontos > 0, o aviso "+N" dos pontos que sobram para
   // distribuir enquanto algum cabe: pontosQueCabem);
   // opts.jockey: montado (seda opts.silks, a sua por padrão; jóquei opts.joquei, o seu por padrão). Marcas e raridade
@@ -1112,19 +1116,20 @@
         var item = {
           drawn: false,
           draw: function (t) {
-            if (item.drawn && reduced()) return;
+            var parado = o.parado || reduced();
+            if (item.drawn && parado) return;
             item.drawn = true;
             drawStall(s.ctx, s.k, RW, RH, seed);
             // o molde 1:1 na grade, com os cascos na palha e o corpo no meio da baia (sem moldes, o desenho por código)
-            vis.reduzido = reduced();
+            vis.reduzido = parado;
             SP.drawHorse(s.ctx, Math.round((RW - 40) / 2) * s.k, (RH - 37) * s.k, comVisuais({
-              palette: horse.palette, element: horse.element, idle: true, t: reduced() ? 0.5 : t + phase,
+              palette: horse.palette, element: horse.element, idle: true, t: parado ? 0.5 : t + phase,
               scale: s.k, jockey: !!o.jockey, silks: o.silks || PLAYER_SILKS, chao: C.palha2,   // sombra na palha da baia
               quadro: { topo: 0, base: (RH - 3) * s.k, grade: s.k, centro: Math.round(RW / 2) * s.k }
             }, vis));
           }
         };
-        vivo(item, cv);
+        if (o.parado) item.cv = cv; else vivo(item, cv);
         adiaDesenho(item, cv);
       })(ps[j]);
     }
@@ -1425,6 +1430,7 @@
   window.addEventListener('popstate', function () {
     if (ignorePop) { ignorePop = false; return; }
     guardPushed = false;
+    if (ui.gaveta) { gavetaFecha(); syncHistory(ui.screen); return; }   // o voltar fecha a gaveta e a tela fica (a guarda volta para o próximo)
     if (ui.screen === 'corrida') corridaAtual().voltar();
     else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
@@ -1456,6 +1462,7 @@
     // a corrida solo de avaliação do galope só vive na tela de corrida (e a perna de lá volta ao padrão do jogo)
     if (DEV_MODE && screen !== 'corrida') { ui.dev.solo = null; if (SP.pernaDeLa) SP.pernaDeLa(2); }
     /*@dev:fim*/
+    ui.gaveta = null;   // a gaveta é da tela que a abriu
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
     ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
@@ -1578,6 +1585,54 @@
     if (!el || el.getAttribute('data-id') !== id || !el.scrollIntoView) return;
     try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
   }
+
+  // ---- Gaveta (peça comum): a folha que sobe de baixo, por cima da tela e da barra de abas ----
+  // Uma por vez: ui.gaveta guarda qual está aberta e a tela a desenha com gavetaHtml. Fecha no ✕, no fundo, com Esc, com o
+  // voltar do aparelho (popstate), ao trocar de tela (go) e com o save de outra aba (adoptExternal).
+  // gavetaHtml é pura (não lê ui.gaveta nem outro estado). titulo é texto, corpoHtml é HTML pronto. opts.fixa (painel do PC):
+  // sem fundo e sem ✕. opts.fechar = { acao, id }: a ação do ✕ e do fundo (padrão: gaveta-fechar)
+  function gavetaHtml(id, titulo, corpoHtml, opts) {
+    var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' };
+    var fecha = ' data-acao="' + esc(f.acao) + '"' + (f.id != null ? ' data-id="' + esc(f.id) + '"' : '');
+    return (o.fixa ? '' : '<div class="gaveta-fundo"' + fecha + '></div>') +
+      '<div class="gaveta' + (o.fixa ? ' gaveta--fixa' : '') + '" role="dialog" aria-labelledby="gaveta-t" data-gaveta="' + esc(id) + '">' +
+        '<div class="gaveta-cab"><h2 id="gaveta-t" tabindex="-1">' + esc(titulo) + '</h2>' +
+          (o.fixa ? '' : '<button type="button" class="gaveta-x"' + fecha + ' aria-label="Fechar">✕</button>') + '</div>' +
+        '<div class="gaveta-corpo">' + corpoHtml + '</div></div>';
+  }
+  function gavetaFoco() {
+    var h = document.getElementById('gaveta-t');
+    if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+  }
+  function gavetaAbre(id, de) {
+    var tinha = !!ui.gaveta;
+    ui.gaveta = { id: id, de: de };
+    rerenderKeepScroll();
+    var g = telaEl.querySelector('.gaveta');
+    if (g && !tinha) g.classList.add('gaveta--sobe');   // só ao abrir: os redesenhos com ela aberta não repetem a subida
+    gavetaFoco();
+  }
+  var GAVETA_GUARDA_MS = 400, gavetaFechou = -Infinity;   // quando a última fechou (a guarda do toque duplo, no clique da tela)
+  function gavetaFecha() {
+    var de = ui.gaveta && ui.gaveta.de;
+    ui.gaveta = null;
+    rerenderKeepScroll();
+    if (de) focusAction(de.acao, de.id);
+    gavetaFechou = performance.now();
+  }
+  // com a folha aberta: Esc fecha e o Tab dá a volta dentro dela
+  document.addEventListener('keydown', function (e) {
+    if (!ui.gaveta || !telaEl.querySelector('.gaveta-fundo')) return;
+    if (e.target !== document.body && !telaEl.contains(e.target)) return;   // o foco está fora da tela do jogo (o painel DEV)
+    if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); gavetaFecha(); return; }
+    if (e.key !== 'Tab') return;
+    var g = telaEl.querySelector('.gaveta'), a = document.activeElement;
+    var els = g.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]');
+    if (!els.length) { e.preventDefault(); return; }
+    var pri = els[0], ult = els[els.length - 1], fora = !g.contains(a), vai = null;
+    if (e.shiftKey ? fora || a === pri || a.id === 'gaveta-t' : fora || a === ult) vai = e.shiftKey ? ult : pri;
+    if (vai) { e.preventDefault(); vai.focus(); }
+  });
 
   /*@dev:inicio*/
   // ===========================================================================
@@ -2536,6 +2591,7 @@
     // folga no fim da tela para o conteúdo rolar acima do botão DEV fixo
     if (DEV_MODE && ui.screen !== 'corrida') html += '<div class="dev-espaco" aria-hidden="true"></div>';
     telaEl.innerHTML = ordFix(html);
+    if (ui.gaveta && !telaEl.querySelector('.gaveta')) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
     if (ui.screen === 'corrida') {
@@ -6448,14 +6504,11 @@
     return null;
   }
   function newHaras() {
-    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', result: null, confirmTroca: false };
+    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', ord: 'preco', result: null, confirmTroca: false };
   }
   function rentalById(id) { return GD.WILD_HORSES.filter(function (h) { return h.id === id; })[0] || null; }
   function rentalList(mine) {
     return GD.WILD_HORSES.filter(function (h) { return h.sex !== mine.sex && h.rarity !== 'mitico' && BRD.rentalPrice(h) != null; });
-  }
-  function mineList(mode) {
-    return state.mounts.filter(function (o) { return mode === 'troca' || o.breedLeft >= 1; });
   }
   function ownPartnerList(mine, mode) {
     return state.mounts.filter(function (o) { return o.uid !== mine.uid && o.sex !== mine.sex && (mode === 'troca' || o.breedLeft >= 1); });
@@ -6520,15 +6573,78 @@
     return out;
   }
 
-  function harasCardHtml(h, acao, kind, id, on, extra) {
-    return '<button type="button" class="btn opcao haras-card' + (on ? ' sel--on' : '') + '" data-acao="' + acao + '"' +
-        (kind ? ' data-kind="' + kind + '"' : '') + ' data-id="' + esc(id) + '" aria-pressed="' + on + '">' +
-      portraitHtml(h, { selo: true, tamanho: 'pequeno' }) +
-      '<b class="haras-nome">' + esc(h.name) + '</b>' +
-      '<span class="linha-meta">' + rarityHtml(h.rarity) + estrelasHtml(h.grau) + '</span>' +
-      '<span class="linha-meta">' + elementHtml(h.element) + '</span>' +
-      '<span class="linha-meta"><span>' + sexoHtml(h.sex) + '</span>' + extra + '</span>' +
-    '</button>';
+  // os quadradinhos das cruzas: cheios as que restam, vazados as que já foram
+  function harasCruzasHtml(h, attrs) {
+    var pts = '';
+    for (var i = 0; i < harasCruzasMax(h); i++) pts += '<i' + (i < h.breedLeft ? '' : ' class="gasto"') + '></i>';
+    return '<span class="haras-cruzas" ' + attrs + '>' + pts + '</span>';
+  }
+  function harasCruzasMax(h) { return Math.max(h.breedLeft, GD.BREED_LEFT[h.sex]); }
+
+  // ---- as duas listas do Haras, na gaveta: "Qual cavalo seu?" (haras-meu) e "Escolha a parceira" (haras-parceiro) ----
+  // a raridade mais alta que sai em 1% ou mais das vezes: { id, p }
+  function harasMelhor(odds) {
+    var out = null;
+    BRD.RARITY_IDS.forEach(function (id) { var p = odds.rarity[id] || 0; if (p >= 0.01) out = { id: id, p: p }; });
+    return out;
+  }
+  // a mini previsão de um parceiro: a barra das chances de raridade e, embaixo, a mais alta delas
+  function harasMiniHtml(odds) {
+    var m = harasMelhor(odds);
+    return '<span class="haras-mini"><span class="haras-mini-barra" aria-hidden="true">' + BRD.RARITY_IDS.map(function (id) {
+      var p = odds.rarity[id] || 0;
+      return p > 0 ? '<i class="haras-mini--' + esc(id) + '" style="width:' + (p * 100).toFixed(1) + '%"></i>' : '';
+    }).join('') + '</span><span>' + esc(GD.RARITIES[m.id].name + ' ' + Math.round(m.p * 100) + '%') + '</span></span>';
+  }
+  // uma linha da lista. o: { acao, kind, id, on, fim (HTML da direita), motivo (indisponível: a linha apagada) }
+  function harasLinhaHtml(h, o) {
+    return '<button type="button" class="haras-linha" data-acao="' + o.acao + '"' + (o.kind ? ' data-kind="' + o.kind + '"' : '') +
+        ' data-id="' + esc(o.id) + '" aria-pressed="' + !!o.on + '"' + indisponivel(o.motivo) + '>' +
+      portraitHtml(h, { selo: true, tamanho: 'pequeno', parado: true }) +
+      '<span class="haras-linha-meio"><span class="haras-linha-nome"><b>' + esc(h.name) + '</b>' + sexoIconeHtml(h.sex) + '</span>' +
+        '<span class="haras-linha-meta">' + rarityHtml(h.rarity) + estrelasHtml(h.grau) + iconHtml(h.element) + '<span class="sr">' + esc(elementOf(h.element).name) + '</span></span></span>' +
+      '<span class="haras-linha-fim">' + o.fim + '</span></button>';
+  }
+  function harasMeuHtml() {
+    var H = ui.haras, troca = H.mode === 'troca';
+    return '<div class="haras-lista">' + state.mounts.map(function (o) {
+      var pode = troca || o.breedLeft >= 1;
+      return harasLinhaHtml(o, { acao: 'haras-mine', id: o.uid, on: o.uid === H.mine, motivo: pode ? '' : 'Sem cruzas restantes.',
+        fim: (o.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>' : '') +
+          (troca ? '' : pode ? '<span>cruzas ' + harasCruzasHtml(o, 'role="img" aria-label="' + o.breedLeft + ' de ' + harasCruzasMax(o) + '"') + '</span>' : '<span>sem cruzas</span>') });
+    }).join('') + '</div>';
+  }
+  function harasParceiroHtml(mine) {
+    var H = ui.haras, troca = H.mode === 'troca', aluguel = H.tab === 'aluguel', sel = H.partner;
+    var lista = (aluguel ? rentalList(mine) : ownPartnerList(mine, H.mode)).map(function (h) {
+      var odds = mine.sex === 'f' ? BRD.odds(mine, h) : BRD.odds(h, mine);
+      return { h: h, id: aluguel ? h.id : h.uid, preco: troca ? BR.exchange : aluguel ? BRD.rentalPrice(h) : BR.ownRegistration, odds: odds, melhor: harasMelhor(odds) };
+    });
+    lista.sort(H.ord === 'chance' ? function (a, b) {
+      return BRD.RARITY_IDS.indexOf(b.melhor.id) - BRD.RARITY_IDS.indexOf(a.melhor.id) || b.melhor.p - a.melhor.p;
+    } : function (a, b) { return a.preco - b.preco; });
+    var aba = function (id, txt) { return '<button type="button" data-acao="haras-tab" data-id="' + id + '" aria-pressed="' + (H.tab === id) + '">' + txt + '</button>'; };
+    return '<div class="haras-filtro">' + (troca ? '' : '<div class="haras-seg" role="group" aria-label="Parceiros">' + aba('aluguel', 'Aluguel') + aba('minhas', 'Minhas') + '</div>') +
+        '<button type="button" class="haras-ord" data-acao="haras-ord">Ordem: ' + (H.ord === 'chance' ? 'chance' : 'preço') + ' ⇅</button></div>' +
+      (lista.length ? '<div class="haras-lista">' + lista.map(function (x) {
+        var kind = aluguel ? 'rent' : 'own', caro = !podeGastar(x.preco);
+        return harasLinhaHtml(x.h, { acao: 'haras-partner', kind: kind, id: x.id, on: !!sel && sel.kind === kind && sel.id === x.id,
+          fim: ouroHtml(x.preco, caro ? 'ouro--caro' : '') + (caro ? '<span class="sr">, falta Ouro</span>' : '') + harasMiniHtml(x.odds) });
+      }).join('') + '</div>'
+        : '<p class="haras-lista-vazia">' + (aluguel ? 'Nenhum reprodutor de aluguel.' : 'Nenhum cavalo seu de sexo oposto ' + (troca ? 'no estábulo.' : 'com cruzas restantes.')) + '</p>');
+  }
+  // outra aba ou outra ordem: a lista nova começa do alto
+  function harasListaNova() {
+    rerenderKeepScroll();
+    var c = telaEl.querySelector('.gaveta-corpo');
+    if (c) c.scrollTop = 0;
+  }
+  // a gaveta aberta no Haras, ou '' (sem gaveta, ou sem o que listar)
+  function harasGavetaHtml(P) {
+    var id = ui.gaveta && ui.gaveta.id;
+    if (id === 'haras-meu') return gavetaHtml(id, 'Qual cavalo seu?', harasMeuHtml());
+    if (id === 'haras-parceiro' && P.mine) return gavetaHtml(id, 'Escolha ' + (P.mine.sex === 'f' ? 'o parceiro' : 'a parceira') + ' de ' + P.mine.name, harasParceiroHtml(P.mine));
+    return '';
   }
 
   // D8: a Sorte do par (genética) já está nas chances; a linha diz quanto ela move, em pontos percentuais
@@ -6612,17 +6728,16 @@
     var P = harasPair();
     return { meu: P.mine, par: P.partner, vulto: P.mine && !P.partner ? rentalList(P.mine)[0] || P.mine : null, nasceu: false };
   }
-  // a 2ª linha da plaquinha; as cruzas em quadradinhos: cheios os que restam, vazados os que já foram
+  // a 2ª linha da plaquinha
   function harasPlacaSub(h, aluguel) {
     var nv = 'Nv ' + esc(h.level) + ' · ';
     if (ui.haras.mode === 'troca') return nv + 'sai na troca';
     if (aluguel) return nv + 'aluguel ' + ouroHtml(BRD.rentalPrice(h));
-    var pts = '';
-    for (var i = 0; i < Math.max(h.breedLeft, GD.BREED_LEFT[h.sex]); i++) pts += '<i' + (i < h.breedLeft ? '' : ' class="gasto"') + '></i>';
-    return nv + 'cruzas <span class="haras-cruzas" aria-hidden="true">' + pts + '</span>';
+    return nv + 'cruzas ' + harasCruzasHtml(h, 'aria-hidden="true"');
   }
+  var HARAS_GAVETA = { meu: 'haras-meu', par: 'haras-parceiro' };   // a gaveta que cada lado do palco abre
   function harasPlacaHtml(lado, h, falta) {
-    var ini = '<button type="button" class="haras-placa haras-placa--' + lado + (h ? '' : ' haras-placa--vazia') + '" data-lado="' + lado + '" aria-label="';
+    var ini = '<button type="button" class="haras-placa haras-placa--' + lado + (h ? '' : ' haras-placa--vazia') + '" data-lado="' + lado + '" data-acao="gaveta-abrir" data-id="' + HARAS_GAVETA[lado] + '" aria-label="';
     if (!h) return ini + 'Escolher ' + falta + '"><span class="haras-placa-nome">＋ Escolher ' + falta + '</span><small>toque aqui</small></button>';
     var aluguel = !h.uid, troca = ui.haras.mode === 'troca';
     var rot = (lado === 'meu' ? 'Trocar o seu cavalo: ' : h.sex === 'f' ? 'Trocar a parceira: ' : 'Trocar o parceiro: ') + h.name + ', ' + sexoNomeTxt(h.sex) + ', nível ' + h.level +
@@ -6636,9 +6751,10 @@
   function harasPalcoHtml() {
     var c = harasCena(), html = '';
     if (c.meu && !c.nasceu) {
-      html = ['meu', 'par'].map(function (l) { return '<button type="button" class="haras-toque" data-lado="' + l + '" tabindex="-1" aria-hidden="true"></button>'; }).join('') +
-        (c.vulto ? '<span class="haras-interroga" aria-hidden="true">?</span>' : '') +
-        harasPlacaHtml('meu', c.meu) + harasPlacaHtml('par', c.par, c.meu.sex === 'f' ? 'parceiro' : 'parceira');
+      // as plaquinhas antes: é nelas (o 1º botão com a ação e o id) que o foco volta quando a gaveta fecha
+      html = harasPlacaHtml('meu', c.meu) + harasPlacaHtml('par', c.par, c.meu.sex === 'f' ? 'parceiro' : 'parceira') +
+        ['meu', 'par'].map(function (l) { return '<button type="button" class="haras-toque" data-lado="' + l + '" data-acao="gaveta-abrir" data-id="' + HARAS_GAVETA[l] + '" tabindex="-1" aria-hidden="true"></button>'; }).join('') +
+        (c.vulto ? '<span class="haras-interroga" aria-hidden="true">?</span>' : '');
     }
     return '<div class="haras-palco"><h1 class="titulo titulo--tela sr" id="t-haras" tabindex="-1" data-foco>Haras</h1>' +
       '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' +
@@ -6662,32 +6778,6 @@
         ? esc('Troca: duas montarias suas, de sexos opostos e com qualquer número de cruzas, viram um potro (' + BR.exchange + ' de Ouro). Os dois pais deixam o estábulo.')
         : esc('Cruzar com um reprodutor de aluguel ou com outra montaria sua (registro de ' + BR.ownRegistration + ' de Ouro). O potro ocupa uma vaga.')) + '</p>';
 
-    var mines = mineList(H.mode).map(function (o) {
-      return harasCardHtml(o, 'haras-mine', null, o.uid, o.uid === H.mine, '<span>cruza ' + esc(o.breedLeft) + 'x</span>');
-    }).join('');
-    var mineBox = '<section class="caixa" aria-labelledby="t-sua"><h2 class="titulo" id="t-sua">Sua montaria</h2>' +
-      (mines ? '<div class="haras-sel">' + mines + '</div>' : '<p class="nota">Nenhuma montaria sua pode cruzar agora.</p>') + '</section>';
-
-    var partnerBox = '';
-    if (P.mine) {
-      var tabs = troca ? '' : '<div class="abas" role="group" aria-label="Parceiros">' +
-        '<button type="button" class="btn opcao opcao--centro" data-acao="haras-tab" data-id="aluguel" aria-pressed="' + (H.tab === 'aluguel') + '">Aluguel</button>' +
-        '<button type="button" class="btn opcao opcao--centro" data-acao="haras-tab" data-id="minhas" aria-pressed="' + (H.tab === 'minhas') + '">Minhas</button></div>';
-      var sel = H.partner;
-      var list = H.tab === 'aluguel'
-        ? rentalList(P.mine).map(function (t) {
-          return harasCardHtml(t, 'haras-partner', 'rent', t.id, !!(sel && sel.kind === 'rent' && sel.id === t.id), ouroHtml(BRD.rentalPrice(t)));
-        }).join('')
-        : ownPartnerList(P.mine, H.mode).map(function (o) {
-          return harasCardHtml(o, 'haras-partner', 'own', o.uid, !!(sel && sel.kind === 'own' && sel.id === o.uid), '<span>cruza ' + esc(o.breedLeft) + 'x</span>');
-        }).join('');
-      partnerBox = '<section class="caixa" aria-labelledby="t-parceiro"><h2 class="titulo" id="t-parceiro">Parceiro ' +
-          '<span class="nota">' + (P.mine.sex === 'f' ? 'machos' : 'fêmeas') + '</span></h2>' + tabs +
-        (list ? '<div class="haras-sel">' + list + '</div>'
-          : '<p class="nota">' + (H.tab === 'aluguel' ? 'Nenhum reprodutor de aluguel disponível.' : 'Nenhuma montaria sua de sexo oposto ' + (troca ? 'no estábulo.' : 'com cruzas restantes.')) + '</p>') +
-      '</section>';
-    }
-
     var calc = P.f && P.m ? calcHtml(P) : '';
     var avisos = probs.map(function (t) { return '<p class="aviso">' + esc(t) + '</p>'; }).join('');
     var acao;
@@ -6703,8 +6793,8 @@
     }
     return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head +
       '<section class="caixa" aria-label="Modo">' + modo + '</section>' +
-      mineBox + partnerBox + calc + avisos +
-      '<div class="barra-acao">' + acao + '</div>' +
+      calc + avisos +
+      '<div class="barra-acao">' + acao + '</div>' + harasGavetaHtml(P) +
     '</section>';
   }
 
@@ -10311,6 +10401,8 @@
       if (rb) window.location.reload();
       return;
     }
+    // o 2º toque de um toque duplo que fechou a gaveta não cai no que estava atrás dela (o Cruzar, que gasta Ouro)
+    if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -10334,6 +10426,9 @@
         if (state && id === 'correr' && corridaPronta()) { ui.pareoPronto = false; ui.pareoSozinho = null; ui.tab = 'correr'; go('corrida'); break; }
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
+      // ---- a gaveta (peça comum): data-id = qual ----
+      case 'gaveta-abrir': gavetaAbre(id, { acao: acaoClicada, id: id }); break;
+      case 'gaveta-fechar': gavetaFecha(); break;
       case 'rancho-proximo':
         if (state && ui.screen === 'rancho') ranchoProximoToque(id);
         break;
@@ -11242,10 +11337,13 @@
         rerenderKeepScroll(); vagaFoca(); break;
       case 'haras-mine':
         if (!ui.haras || !mountByUid(id)) break;
-        ui.haras.mine = id; ui.haras.partner = null; ui.haras.confirmTroca = false; rerenderKeepScroll(); break;
+        ui.haras.mine = id; ui.haras.partner = null; ui.haras.confirmTroca = false; gavetaFecha(); break;
       case 'haras-tab':
         if (!ui.haras || (id !== 'aluguel' && id !== 'minhas')) break;
-        ui.haras.tab = id; ui.haras.partner = null; ui.haras.confirmTroca = false; rerenderKeepScroll(); break;
+        ui.haras.tab = id; ui.haras.partner = null; ui.haras.confirmTroca = false; harasListaNova(); break;
+      case 'haras-ord':
+        if (!ui.haras) break;
+        ui.haras.ord = ui.haras.ord === 'chance' ? 'preco' : 'chance'; harasListaNova(); break;
       case 'haras-mode':
         if (!ui.haras || (id !== 'cruzar' && id !== 'troca') || id === ui.haras.mode) break;
         ui.haras.mode = id; ui.haras.partner = null; ui.haras.confirmTroca = false;
@@ -11254,7 +11352,7 @@
       case 'haras-partner': {
         var kind = b.getAttribute('data-kind');
         if (!ui.haras || (kind !== 'own' && kind !== 'rent')) break;
-        ui.haras.partner = { kind: kind, id: id }; ui.haras.confirmTroca = false; rerenderKeepScroll(); break;
+        ui.haras.partner = { kind: kind, id: id }; ui.haras.confirmTroca = false; gavetaFecha(); break;
       }
       case 'cruzar': {
         if (!ui.haras || ui.haras.mode !== 'cruzar') break;
@@ -11431,8 +11529,14 @@
     var id = active && active.getAttribute && active.getAttribute('data-id');
     var n = active && active.getAttribute && active.getAttribute('data-n');
     var naDiaria = !!(active && active.classList && active.classList.contains('diaria-linha'));   // o foco depois do resgate
+    // a gaveta aberta continua onde estava rolada, com o foco no título se era lá que ele estava
+    var gv = telaEl.querySelector('.gaveta'), gvId = gv && gv.getAttribute('data-gaveta'), gvY = gv ? gv.querySelector('.gaveta-corpo').scrollTop : 0;
+    var noTitulo = !!active && active.id === 'gaveta-t';
     render();
     window.scrollTo(0, y);
+    gv = telaEl.querySelector('.gaveta');
+    if (gv && gvY && gv.getAttribute('data-gaveta') === gvId) gv.querySelector('.gaveta-corpo').scrollTop = gvY;
+    if (gv && noTitulo) gavetaFoco();
     if (acao) focusAction(acao, id, n);
     else if (naDiaria) { var ld = telaEl.querySelector('.diaria-linha'); if (ld) { try { ld.focus({ preventScroll: true }); } catch (e) { ld.focus(); } } }
   }
