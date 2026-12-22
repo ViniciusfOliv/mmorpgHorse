@@ -349,6 +349,24 @@ async function checkRaceFits(page, label) {
 }
 
 // tempo de simulação para a captura: o momento com mais cavalos na tela, de preferência num boost
+// espera a corrida chegar ao instante t da simulação. Sem prazo fixo de parede (era 60 s): a corrida anda por quadro, com
+// passo de até 0,1 s, e numa máquina lenta ou cheia passa disso sem defeito (CI #44, 2026-12-22). Falha se a corrida acabar
+// antes, se avançar menos de 1 s de simulação em 20 s de parede, ou aos 4 min.
+async function esperaSimT(pg, t) {
+  const agora = () => pg.evaluate(() => { const r = window.__galope.race; return r ? r._state.simT : null })
+  const t0 = Date.now()
+  for (let antes = await agora(); ;) {
+    const chegou = await pg.waitForFunction((x) => window.__galope.race && window.__galope.race._state.simT >= x, t, { timeout: 20000 })
+      .then(() => true, (e) => { if (e.name !== 'TimeoutError') throw e; return false })
+    if (chegou) return
+    const sim = await agora()
+    if (sim === null) throw new Error(`a corrida acabou antes de simT ${t.toFixed(1)}`)
+    if (antes !== null && sim - antes < 1) throw new Error(`a corrida parou em simT ${sim.toFixed(1)} (esperado ${t.toFixed(1)}; ${Math.round((Date.now() - t0) / 1000)} s de espera)`)
+    if (Date.now() - t0 > 240000) throw new Error(`a corrida não chegou a simT ${t.toFixed(1)} em 4 min (está em ${sim.toFixed(1)})`)
+    antes = sim
+  }
+}
+
 async function pickShotTime(page) {
   return page.evaluate(() => {
     const L = window.__galope.ui.lobby, sim = L.sim, me = L.playerIdx, st = window.__galope.race._state
@@ -18998,7 +19016,7 @@ try {
   const shot = await pickShotTime(page)
   notes.shot = shot
   await checkRaceFits(page, 'm390')
-  await page.waitForFunction((t) => window.__galope.race && window.__galope.race._state.simT >= t, shot.t, { timeout: 60000 })
+  await esperaSimT(page, shot.t)
   const selected = await page.evaluate(() => String(window.getSelection()))
   if (selected) problems.push('texto selecionado na tela de corrida depois do duplo clique: ' + selected.slice(0, 40))
   await checkOverflow(page, 'corrida')
@@ -20686,7 +20704,7 @@ try {
       await pg.waitForSelector('#tela .tela--corrida #btn-pular', { timeout: 6000 })
       await pg.getByRole('button', { name: 'x2' }).click()
       const meio = await pg.evaluate(() => { const L = window.__galope.ui.gym.ver.L; return 0.55 * Math.min(...L.sim.finishTimes) })
-      await pg.waitForFunction((t) => window.__galope.race && window.__galope.race._state.simT >= t, meio, { timeout: 60000 })
+      await esperaSimT(pg, meio)
       const duelo = await pg.evaluate(() => ({ placa: (document.querySelector('#tela .tela--corrida .saldo--pote .rotulo') || {}).textContent, linha: (document.getElementById('corrida-duelo') || {}).textContent }))
       if (duelo.placa !== 'Duelo 1' || !/^Vantagem: Maré \(/.test(duelo.linha || '')) problems.push(`${label}: o duelo capturado ${JSON.stringify(duelo)}`)
       await checkRaceFits(pg, label + '-duelo')
@@ -20902,7 +20920,7 @@ try {
   const dshot = await pickShotTime(desk)
   notes.dshot = dshot
   await checkRaceFits(desk, 'd1280')
-  await desk.waitForFunction((t) => window.__galope.race && window.__galope.race._state.simT >= t, dshot.t, { timeout: 60000 })
+  await esperaSimT(desk, dshot.t)
   await checkOverflow(desk, 'desktop-corrida')
   await desk.getByRole('button', { name: 'x2' }).click()
   await desk.waitForSelector('#t-resultado', { timeout: 90000 })
