@@ -15300,7 +15300,7 @@ try {
       try {
         await vaiEstabulo(pe); await fichaDe(pe, 'm1'); await pe.waitForSelector('#t-montaria', { state: 'attached' })
         await confereLinhas(pe, '320 SAVE_3A')
-        if (process.env.SHOTS_DIR) await pe.screenshot({ path: join(SHOTS, 'nivel-pontos-320.png') })
+        if (process.env.SHOTS_DIR) await pe.screenshot({ path: join(SHOTS, 'celular-pontos-320.png') })
       } catch (e) {
         problems.push(`${label}-status-320: ${e.message}`)
       } finally {
