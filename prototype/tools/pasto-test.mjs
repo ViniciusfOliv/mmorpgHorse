@@ -96,6 +96,26 @@ else {
   if (!mastiga) falhas.push('poseToque: nunca mastiga')
 }
 
+// o toque e a agenda ao mesmo tempo (a agenda começa dentro dos 4 s do toque): vale a cabeça mais baixa, e ela não sobe antes
+// de a agenda acabar; com uma pose só, ela; sem nenhuma, null
+if (typeof Pasto.maisBaixa !== 'function') falhas.push('maisBaixa: não existe')
+else {
+  const a = { u: 0.35, m: 0 }, b = { u: 1, m: 1 }
+  for (const [x, y, z] of [[a, b, b], [b, a, b], [a, null, a], [null, b, b], [null, null, null]]) if (Pasto.maisBaixa(x, y) !== z) falhas.push(`maisBaixa(${JSON.stringify(x)}, ${JSON.stringify(y)}) = ${JSON.stringify(Pasto.maisBaixa(x, y))} (esperado ${JSON.stringify(z)})`)
+  // o começo de um pastar da agenda do lugar 0 (a frente), com a cabeça em pé logo antes
+  let ini = null
+  for (let i = 1; i < 60000 && ini === null; i++) if (Pasto.pose(0, 'frente', i / 100, true) && !Pasto.pose(0, 'frente', (i - 1) / 100, true)) ini = i
+  if (ini === null) falhas.push('maisBaixa: a agenda do lugar 0 nunca pasta em 10 min')
+  else for (const antes of [50, 200, 385]) {
+    // o toque entra `antes` centésimos antes da agenda: da cabeça embaixo em diante, u só desce quando a agenda está acabando
+    const us = []
+    for (let i = ini - antes; i < ini + 460; i++) { const p = Pasto.maisBaixa(Pasto.poseToque((i - ini + antes) / 100), Pasto.pose(0, 'frente', i / 100, true)); us.push(p ? p.u : 0) }
+    const embaixo = us.indexOf(1), sobe = us.findIndex((u, i) => i > embaixo && u < 1)
+    if (antes <= 200 && (embaixo < 0 || sobe < antes + 415)) falhas.push(`maisBaixa: o toque ${antes / 100} s antes da agenda e a cabeça sobe ${(sobe - antes) / 100} s depois do começo dela (esperado só no fim, 4,2 s)`)
+    if (us.slice(0, us.lastIndexOf(1)).some((u) => u === 0)) falhas.push(`maisBaixa: o toque ${antes / 100} s antes da agenda deixou o cavalo em pé no meio`)
+  }
+}
+
 // o cache das cenas assadas (Pasto.assa): quatro guardadas (o Estábulo, a ficha fechada, a ficha aberta e uma de folga). O
 // Node não tem canvas: um de mentira, que aceita todo desenho e devolve pixels vazios (aqui só o cache interessa)
 function semTela() {

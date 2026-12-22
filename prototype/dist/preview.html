@@ -511,6 +511,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .item-usos > .item-uso > .nota, .item-usos > .item-uso > .motivo { grid-column: 1 / -1; }
 .item-uso-info { min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 20px; color: var(--texto-2); }
 .item-uso-info > span { display: block; }
+/* legenda, uma linha por informação: "Torrões usados: N de 10" cabe ao lado do botão a 360 px e no painel do PC */
+.item-usos .item-uso-info { font-size: max(var(--t-7), 10px); letter-spacing: -0.04em; white-space: nowrap; }
 .item-uso--skill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
 .item-uso--skill > .nota, .item-uso--skill > .motivo { grid-column: 1 / -1; }
 .item-escolha > li { display: flex; flex-direction: column; gap: 6px; }
@@ -2236,14 +2238,14 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
 .ficha-palco { position: relative; flex: none; overflow: hidden; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
 .ficha-cena { display: block; margin: 0 auto; }
 .ficha-painel { position: relative; display: flex; flex-direction: column; min-width: 0; }
-.ficha-voltar { appearance: none; border: 0; position: absolute; z-index: 2; left: 6px; top: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px 6px; cursor: pointer;
+.ficha-voltar { appearance: none; border: 0; position: absolute; z-index: 2; left: 6px; top: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px 6px 6px; display: flex; align-items: center; gap: 4px; cursor: pointer;
   color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
-/* trocar de cavalo: uma seta em cada borda da cena, a meia altura */
-.ficha-seta { appearance: none; border: 0; position: absolute; z-index: 2; top: calc(50% - 22px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--texto); }
+/* trocar de cavalo: uma seta em cada borda da cena, a meia altura; na cena baixa, 12 px abaixo do voltar (6 + 44 + 12) */
+.ficha-seta { appearance: none; border: 0; position: absolute; z-index: 2; top: max(calc(50% - 22px), 62px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--texto); }
 .ficha-seta--e { left: 6px; }
 .ficha-seta--d { right: 6px; }
-.ficha-seta svg { width: 16px; height: 16px; fill: currentColor; }
-.ficha-seta--e svg { transform: scaleX(-1); }
+.ficha-seta svg, .ficha-voltar svg { width: 16px; height: 16px; fill: currentColor; }
+.ficha-seta--e svg, .ficha-voltar svg { transform: scaleX(-1); }
 /* a madeira da placa, nos botões da ficha */
 .ficha-voltar, .ficha-seta, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
@@ -2251,10 +2253,12 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
 /* o toque no cavalo (ele pasta): um botão transparente na caixa dele (fichaPoeToque), por baixo do voltar e das setas */
 .ficha-toque { appearance: none; border: 0; position: absolute; z-index: 1; min-width: 44px; min-height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
 .ficha-toque:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
-/* "Nome · Poder" sobre o céu, ao lado do voltar */
-.ficha-selo { position: absolute; right: 6px; top: 8px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
+/* "Nome · Poder" sobre o céu, ao lado do voltar; ao lado do cavalo (fichaPoeSelo), o nome que não cabe na linha fica em cima do Poder */
+.ficha-selo { position: absolute; right: 6px; top: 6px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
 .ficha-selo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* o nome comprido encurta; o Poder fica inteiro */
+.ficha-selo--duas { flex-direction: column; text-align: right; }
+.ficha-selo--duas > .ficha-selo-ponto { display: none; }
 .ficha-selo b { font-family: var(--fonte-display); }
 /* a placa: o cartão do Estábulo com o nome no h1 (não abre nada) */
 .ficha-placa .estb-nome { cursor: default; }
@@ -2297,6 +2301,8 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
   /* o painel tem a altura da janela, sem o recuo do topo da página (24 px abaixo do cabeçalho) */
   .ficha-painel { height: calc(100vh - var(--ficha-topo) - 24px - var(--ficha-baixo)); height: calc(100dvh - var(--ficha-topo) - 24px - var(--ficha-baixo)); min-height: 480px; }
   .ficha-painel > .estb-cartao:first-child { margin-top: 0; }
+  /* a altura do "Tornar ativa" (48 px e a margem dele) também com o selo "Ativa": o painel não pula ao trocar de cavalo */
+  .ficha-placa > .estb-cartao-linha:first-child { min-height: calc(48px + 2 * var(--px)); }
 }
 /* ---------- Rancho, a 1ª aba (plano docs/superpowers/plans/2026-12-20-rancho-a4.md) ----------
    A cena vai de uma borda à outra da tela (sai do recuo da página, como o painel do Estábulo no celular) e encosta no
@@ -2411,7 +2417,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
   .gaveta-pe { border-top: 2px solid CanvasText; }
   .gaveta-x, .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
-  .ficha-seta svg { fill: ButtonText; }
+  .ficha-seta svg, .ficha-voltar svg { fill: ButtonText; }
   .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
   /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
   .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }
@@ -3109,7 +3115,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     //   pela seed da sala). Não se usa pela mochila: é gasto, com Ouro, ao subir o rank de uma skill (SKILL_RANKS.custo).
     pergaminho: {
       id: 'pergaminho', name: 'Pergaminho de técnica', plural: 'Pergaminhos de técnica', cap: 99, podio: [0.5, 0.3, 0.15],
-      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na aba Skills.',
+      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na seção Skills da ficha.',
       origem: 'Cai no pódio das corridas valendo e vem nos ginásios; não está à venda.'
     }
   };
@@ -8054,7 +8060,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     semCandidata: 'Não há skill nova que este cavalo possa aprender.',
     vagasCheias: 'As vagas de skill deste cavalo estão cheias.',
     semCavalo: 'Escolha um cavalo para usar este item.',
-    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na aba Skills do cavalo.',
+    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na seção Skills da ficha do cavalo.',
     outro: 'Este item não se usa por aqui.'
   };
   // ctx = { tem: quantos o jogador tem, ativaComSala: o cavalo é o ativo e há sala aberta }
@@ -21681,6 +21687,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            (a)–(j)). Guardado por W|H|k|n.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
+ *   Pasto.maisBaixa(a, b)    das duas poses (ou null), a de cabeça mais baixa (u maior); com uma só, ela; empate: a
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
@@ -21897,6 +21904,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var u = dt < 0.14 || dt >= 3.86 ? 0.35 : dt < 0.28 || dt >= 3.72 ? 0.7 : 1;
     return { u: u, m: u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0 };
   }
+  // o toque e a agenda ao mesmo tempo: vale a cabeça mais baixa, para ela não subir e descer na passagem de um para a outra
+  function maisBaixa(a, b) { return a && b ? (b.u > a.u ? b : a) : a || b || null; }
   // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
   function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
   function distribui(uids, frente) {
@@ -22558,6 +22567,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     lugares: lugares,
     pose: pose,
     poseToque: poseToque,
+    maisBaixa: maisBaixa,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,
@@ -28377,13 +28387,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // ---- o que o quadro do Estábulo (drawVitrine) e o da ficha (drawFichaCena) têm em comum ----
   // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), em c2, nas coordenadas da cena inteira (com movimento
-  // reduzido, todos em pé e parados); dx: o deslize do da frente; toque: a pose do da frente tocado (Pasto.poseToque) ou null
+  // reduzido, todos em pé e parados); dx: o deslize do da frente; toque: a pose do da frente tocado (Pasto.poseToque) ou null; com a
+  // da agenda ao mesmo tempo, vale a de cabeça mais baixa (Pasto.maisBaixa)
   function pastoCavalos(c2, k, L, cav, t, dx, toque) {
     var parado = reduced(), pode = !parado && SP.moldsReady;
     for (var q = 0; q < L.ordem.length; q++) {
       var i = L.ordem[q], l = L.lugares[i];
       if (l.plano === 'fundo') continue;
-      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? (i === 0 && toque) || window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
+      var pose = pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null;
+      if (pode && i === 0 && toque) pose = window.Pasto.maisBaixa(toque, pose);
+      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pose, false);
     }
   }
   // o quadro do instante t pode ser pulado? (com movimento reduzido, já desenhado; enquanto o jogo aquece — os passos dividem
@@ -28505,13 +28518,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // dependem do que está na página: o aquecimento (fichaPasso) assa a cena fechada (o menu) e a aberta (uma seção) antes.
   // As alturas em pixels de arte, com css px de CSS por pixel de arte. Abaixo de ESTB_COLUNA px (uma coluna): aberta, 150;
   // fechada, o maior degrau que cabe na 1ª tela com o cabeçalho (50 px), a barra de abas (62; de 900 px para cima ela é a
-  // coluna da esquerda, e o pixel é maior) e a placa com os ladrilhos (212; 252). Com as duas colunas, uma só: a janela sem
-  // o cabeçalho e as margens (80), nos limites do Estábulo no PC
+  // coluna da esquerda) e a placa com os ladrilhos, que medem 66 + 72 × css (138 a 320 px de largura, 174 a 360, 210 com o
+  // pixel de 2), mais 38 de folga. Com as duas colunas, uma só: a janela sem o cabeçalho e as margens (80), nos limites do
+  // Estábulo no PC. No modo DEV, a faixa (24) e o botão (58; de 900 px para cima, 56) saem da altura da janela
   var FICHA_ABERTA = 150, FICHA_DEGRAUS = [300, 250, 190];
   function fichaColuna() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
   function fichaAlturas(larg, alt, css) {
+    /*@dev:inicio*/
+    if (DEV_MODE) alt -= larg >= 900 ? 80 : 82;
+    /*@dev:fim*/
     if (larg >= ESTB_COLUNA) { var h = clamp(Math.floor((alt - 80) / css + 1e-6), PASTO_H_PC[0], PASTO_H_PC[1]); return { fechada: h, aberta: h }; }
-    var cabe = FICHA_DEGRAUS.filter(function (d) { return d * css <= alt - 50 - (larg >= 900 ? 252 : 62 + 212) + 1e-6; });
+    var cabe = FICHA_DEGRAUS.filter(function (d) { return d * css <= alt - 50 - (larg >= 900 ? 0 : 62) - (66 + 72 * css + 38) + 1e-6; });
     return { fechada: cabe.length ? cabe[0] : FICHA_DEGRAUS[FICHA_DEGRAUS.length - 1], aberta: FICHA_ABERTA };
   }
   // o cenário da ficha: o do Estábulo com um cavalo, sem a estaca (a ficha não tem a plaquinha do nome)
@@ -28575,10 +28592,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // aberta na coluna única (a placa dá lugar à gaveta), o selo "Nome · Poder"
   function fichaCenaHtml(m) {
     return '<canvas class="ficha-cena" data-ficha-cena aria-hidden="true"></canvas>' +
-      '<button type="button" class="ficha-voltar" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
+      '<button type="button" class="ficha-voltar" data-acao="montaria-voltar">' + pixelSvg(SETA_ROWS) + '<span class="sr">‹ </span>' + esc(fichaVoltarRotulo()) + '</button>' +
       fichaSetaHtml(-1) + fichaSetaHtml(1) +
       '<button type="button" class="ficha-toque" data-acao="ficha-toque" aria-label="' + esc('Fazer ' + m.name + ' pastar') + '"></button>' +
-      (ui.montaria.aba && !fichaColuna() ? '<span class="ficha-selo"><span class="ficha-selo-nome">' + esc(m.name) + '</span><span> · Poder <b>' + RS.powerRating(clone(m)) + '</b></span></span>' : '');
+      (ui.montaria.aba && !fichaColuna() ? '<span class="ficha-selo"><span class="ficha-selo-nome">' + esc(m.name) + '</span><span class="ficha-selo-ponto"> · </span><span>Poder <b>' + RS.powerRating(clone(m)) + '</b></span></span>' : '');
   }
   // o cavalo anterior (d = -1) ou o próximo (1) ao da ficha, na ordem do estábulo e dando a volta; null com um só
   function fichaVizinho(d) {
@@ -28608,6 +28625,27 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     st.left = (cv.offsetLeft + (a.x + a.w / 2) * css - w / 2) + 'px'; st.top = (cv.offsetTop + (a.y + a.h / 2) * css - h / 2) + 'px';
     st.width = w + 'px'; st.height = h + 'px';
   }
+  // o lugar do cavalo na cena M do palco dado. Com uma seção aberta na coluna única, se o cavalo chega à altura do selo "Nome ·
+  // Poder", ele vai para a esquerda (o centro em 37% da largura: a cauda ao lado da seta), e a cabeça sai de baixo do selo
+  function fichaLugares(M, palco) {
+    var L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: 1 }), l = L.lugares[0], s = palco.querySelector('.ficha-selo');
+    if (s) s.classList.remove('ficha-selo--duas');   // a altura de uma linha
+    if (!s || l.caixa.y * M.k / dpr() >= s.offsetTop + s.offsetHeight) return L;
+    var d = Math.min(0, Math.max(Math.round(M.W * 0.37) - l.cx, Math.ceil(-l.caixa.x)));
+    l.cx += d; l.caixa.x += d; l.cabeca.x += d;
+    return L;
+  }
+  // o selo não entra na caixa do cavalo: ao lado dela, só o espaço até a borda (4 px de vão); o nome que não cabe numa linha
+  // com o Poder fica em cima dele e, se ainda não couber, encurta
+  function fichaPoeSelo(cv, l, css) {
+    var s = cv.parentElement.querySelector('.ficha-selo');
+    if (!s) return;
+    s.classList.remove('ficha-selo--duas'); s.style.maxWidth = '';
+    if (l.caixa.y * css >= s.offsetTop + s.offsetHeight) return;
+    s.style.maxWidth = Math.floor(cv.parentElement.clientWidth - 6 - 4 - cv.offsetLeft - (l.caixa.x + l.caixa.w) * css) + 'px';
+    var n = s.querySelector('.ficha-selo-nome');
+    s.classList.toggle('ficha-selo--duas', n.scrollWidth > n.clientWidth);
+  }
   function fichaItem(cv) {
     // tocado: o instante do último toque no cavalo, no relógio do draw(t); null sem toque
     var M = null, ctx = null, P = null, cav = null, uid = null, tocado = null, op = { k: 1, parado: false, L: null, fundo: null, marcas: [], entra: 0 };
@@ -28622,7 +28660,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       tocado = null;
       ctx = setupCanvasGrade(cv, M.W, M.H).ctx;
       op.k = M.k;
-      item.L = op.L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: 1 });
+      item.L = op.L = fichaLugares(M, cv.parentElement);
       cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + M.k);
     }
     function monta() {
@@ -28636,7 +28674,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     var item = {
       ficha: true, drawn: false, L: null,
-      troca: function (m) { if (m.uid !== uid) tocado = null; uid = m.uid; mede(); fichaPoeToque(cv, item.L.lugares[0], M.k / dpr()); monta(); },
+      troca: function (m) { if (m.uid !== uid) tocado = null; uid = m.uid; mede(); fichaPoeToque(cv, item.L.lugares[0], M.k / dpr()); fichaPoeSelo(cv, item.L.lugares[0], M.k / dpr()); monta(); },
       // o cavalo pasta por 4 s. Nada acontece se ele não pode pastar, se os quadros ainda não estão prontos (o aquecimento os
       // monta) ou se já está pastando, pelo toque ou pela agenda
       toque: function () {
@@ -29858,7 +29896,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       state.forjaCounter = c + 1;   // o contador novo vai na mesma gravação da peça
       var it = addItem(state, r.peca.id, r.peca.linhas, 'forja');
       state.afk.bestiario = AF.bestiarioObter(state.afk.bestiario, {}, [r.peca]);
-      txt = 'Forjou ' + forjaSaiTxt(rec, U) + (it.linhas.length ? ': ' + it.linhas.map(linhaTxt).join(', ') : '') + '. Está no inventário (aba Peças da montaria).';
+      txt = 'Forjou ' + forjaSaiTxt(rec, U) + (it.linhas.length ? ': ' + it.linhas.map(linhaTxt).join(', ') : '') + '. Está no inventário (seção Peças da ficha).';
     } else if (r.pedra) {
       state.pedras = Math.min(1e6, state.pedras + r.pedra);
       txt = 'Forjou 1 Pedra Negra. Você tem ' + pedrasTxt(state.pedras) + '.';
@@ -29895,7 +29933,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '>Forjar<span class="sr"> ' + esc(sai) + '</span></button></div>';
       }
       return '<li class="forja-receita" data-receita="' + esc(rec) + '"><h3 class="forja-nome">' + esc(FORJA_ROT[rec]) + '</h3>' +
-        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na aba Peças da montaria.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
+        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
         '<p class="nota forja-custo">' + esc('Custa ' + forjaCustoTxt(rec, g) + '.') + '</p>' + corpo + '</li>';
     }).join('');
     return '<section class="tela tela--afk" aria-labelledby="t-forja">' +
@@ -30757,13 +30795,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     rerenderKeepScroll(); focusAction('montaria-aba', id);
   }
   // o cavalo anterior ou o próximo, na mesma seção; o resto do estado começa zerado, como no goMontaria, menos o de onde a
-  // ficha e a seção foram abertas
+  // ficha e a seção foram abertas e o passo por toque. Sem vizinho (o outro saiu do save por outra aba), só redesenha
   function fichaTrocaCavalo(d) {
     var v = fichaVizinho(d), M = ui.montaria;
-    if (!v) return;
+    if (!v) { rerenderKeepScroll(); return; }
     fichaLimpaSecao();
     ui.montaria = fichaEstado(v.uid, M.aba, false);
-    ui.montaria.entrada = M.entrada; ui.montaria.peloMenu = M.peloMenu; ui.montaria.sobe = false;
+    ui.montaria.entrada = M.entrada; ui.montaria.peloMenu = M.peloMenu; ui.montaria.passo = M.passo; ui.montaria.sobe = false;
     rerenderKeepScroll(); focusAction('ficha-cavalo', d);
   }
   // As saídas que perderiam o rascunho passam todas por aqui: outra seção, o ✕ (e o Esc), o voltar da tela, as setas e o
@@ -30783,9 +30821,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     else if (acao === 'montaria-fechar' || (acao === 'aparelho' && M.aba && M.peloMenu)) fichaFechaSecao();
     else voltaDaSubtela();
   }
-  // o voltar da ficha diz para onde vai: a aba de origem (a mesma da voltaDaSubtela)
+  // o voltar da ficha diz para onde vai: a aba de origem (a mesma da voltaDaSubtela), depois da seta em pixel (fichaCenaHtml)
   function fichaVoltarRotulo() {
-    return '‹ ' + ABAS.filter(function (a) { return a.id === ui.tab; })[0].rotulo;
+    return ABAS.filter(function (a) { return a.id === ui.tab; })[0].rotulo;
   }
 
   // ---- Seções Dados e Mais (3b §5; separadas no plano 2026-12-21): os dados do cavalo e as ações ----
@@ -31018,10 +31056,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function lojaMochilaHtml() {
     var msg = ui.itemMsg && ui.itemMsg.origem === 'mochila' ? ui.itemMsg : null;
     return '<section class="caixa item-lista" aria-label="Mochila">' + GD.ITENS_USO.map(function (id) {
-      var n = itemQtd(id), semUso = id === 'pergaminho';   // o Pergaminho é gasto ao subir rank, na aba Skills
+      var n = itemQtd(id), semUso = id === 'pergaminho';   // o Pergaminho é gasto ao subir rank, na seção Skills
       var usar = n > 0 && !semUso ? '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="item-usar" data-id="' + esc(id) + '">Usar' +
         '<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button></div>' : '';
-      return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: usar + (n > 0 && semUso ? '<p class="nota item-nota-uso">Use em Subir rank, na aba Skills do cavalo.</p>' : ''),
+      return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: usar + (n > 0 && semUso ? '<p class="nota item-nota-uso">Use em Subir rank, na seção Skills da ficha do cavalo.</p>' : ''),
         aviso: msg && msg.id === id ? msg.txt : null });
     }).join('') + '</section>' + mochilaAfkHtml();
   }
@@ -31322,7 +31360,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function pedraProdutoHtml(n) {
     return '<article class="produto">' +
       '<h3 class="produto-nome">Pedra Negra ×' + n + '</h3>' +
-      '<p class="produto-diff">' + esc('Melhora peças na aba Peças da montaria. Você tem ' + pedrasTxt(state.pedras) + '.') + '</p>' +
+      '<p class="produto-diff">' + esc('Melhora peças na seção Peças da ficha. Você tem ' + pedrasTxt(state.pedras) + '.') + '</p>' +
       '<div class="produto-preco">' + lojaBotaoHtml('comprar-pedra', String(n), n * GE.stonePrice) + '</div>' +
     '</article>';
   }
@@ -31343,7 +31381,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         return GD.GEAR[k].shop && GD.GEAR[k].slot === Q.tab;
       }).map(function (k) { return produtoHtml(GD.GEAR[k]); }).join('');
     }
-    var nota = Q.tab === 'pedras' ? 'Pedras Negras melhoram peças (+1 a +10) na aba Peças da montaria.'
+    var nota = Q.tab === 'pedras' ? 'Pedras Negras melhoram peças (+1 a +10) na seção Peças da ficha.'
       : 'A diferença compara com a peça que ' + activeMount().name + ' (ativa) usa neste slot. Comprar não equipa.';
     return msg + '<section class="caixa" aria-label="Equipamento">' + abas + '<p class="nota">' + esc(nota) + '</p>' +
         '<div class="loja-grade">' + produtos + '</div></section>';
@@ -34200,7 +34238,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var gC = gravaGasto(sC, antesC);
         if (gC === 'outra-aba') break;
         if (gC === 'falhou') { ui.loja.msg = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.loja.msg = 'Comprou ' + pd.name + '. Equipe na aba Peças da montaria.';
+        ui.loja.msg = 'Comprou ' + pd.name + '. Equipe na seção Peças da ficha.';
         rerenderKeepScroll(); break;
       }
       case 'comprar-pedra': {

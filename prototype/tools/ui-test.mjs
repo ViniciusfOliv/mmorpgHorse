@@ -15059,7 +15059,7 @@ try {
         nome: caixa(nome), nomeTxt: nome ? nome.textContent.trim() : null, nomeIcone: nome ? nome.querySelectorAll('svg.icone-status, img.icone').length : 0,
         nomeBotao: !!nome && nome.tagName === 'BUTTON' && nome.getAttribute('type') === 'button' && nome.classList.contains('ajuda') && nome.classList.contains('ajuda--nome') && nome.getAttribute('data-ajuda') === l.getAttribute('data-status'),
         ajudas: Array.from(l.querySelectorAll('[data-ajuda]')).map((b) => b.getAttribute('data-ajuda')),
-        nota: caixa(l.querySelector('.nota-genetica')), valor: caixa(l.querySelector('.valor')), custo: caixa(custo), custoVisto: visto,
+        nomeFim: nome ? Math.max(...[nome, ...nome.querySelectorAll('*:not(.sr)')].map((x) => x.getBoundingClientRect().right)) : null, nota: caixa(l.querySelector('.nota-genetica')), valor: caixa(l.querySelector('.valor')), custo: caixa(custo), custoVisto: visto,
         custoSr: custo && custo.querySelector('.sr') ? custo.querySelector('.sr').textContent : null,
         mais: Array.from(l.querySelectorAll('.build-mais')).map(caixa), barra: caixa(l.querySelector('.build-barra')) }
     }))
@@ -15082,6 +15082,7 @@ try {
         if (!l.barra || !l.nota || l.barra.y < l.nota.b || Math.abs(l.barra.h - 6) > 0.5 || Math.abs(l.barra.r - l.nota.r) > 1 || l.barra.w < 0.7 * (l.nota.r - l.nome.x) || l.valor.x < l.barra.r) problems.push(`${q}: a barra não é a fina de 6 px embaixo do nome e da nota, antes do valor ${JSON.stringify(l.barra)}`)
         const vistoOk = sorte ? l.custoVisto === 'fixa' && l.custoSr === 'de nascimento' : /^(próximo ponto custa|no teto de)\s\d+$/.test(l.custoSr || '') && l.custoVisto === (/^no teto/.test(l.custoSr) ? 'teto' : /\s1$/.test(l.custoSr) ? '' : '·' + l.custoSr.match(/\d+$/)[0])
         if (!vistoOk) problems.push(`${q}: custo à vista "${l.custoVisto}" e para o leitor de tela "${l.custoSr}"`)
+        if (!l.nota || !l.valor || !(l.nomeFim <= l.nota.x + 0.5) || !(l.nota.r <= l.valor.x + 0.5)) problems.push(`${q}: o nome (até ${l.nomeFim}), a nota ${JSON.stringify(l.nota)} e o valor ${JSON.stringify(l.valor)} se invadem`)
         if (l.sw > l.cw + 1) problems.push(`${q}: o conteúdo sai da linha (scrollWidth ${l.sw} > ${l.cw})`)
       }
       await checkOverflow(p, `${label} ${tag}`)
@@ -15291,6 +15292,19 @@ try {
         problems.push(`${label}-status-toques: ${e.message}`)
       } finally {
         await pr.context().close()
+      }
+    }
+    {
+      // a tela mais estreita: os nomes por extenso não invadem a nota nem o valor
+      const pe = await newPage(browser, { width: 320, height: 568 }, label + '-status-320', comSave(SAVE_3A))
+      try {
+        await vaiEstabulo(pe); await fichaDe(pe, 'm1'); await pe.waitForSelector('#t-montaria', { state: 'attached' })
+        await confereLinhas(pe, '320 SAVE_3A')
+        if (process.env.SHOTS_DIR) await pe.screenshot({ path: join(SHOTS, 'nivel-pontos-320.png') })
+      } catch (e) {
+        problems.push(`${label}-status-320: ${e.message}`)
+      } finally {
+        await pe.context().close()
       }
     }
     {
@@ -17353,6 +17367,9 @@ try {
       confereMenu(e, 'aberta pelo nome'); confereFoco(e, 't-montaria', 'aberta pelo nome')
       if (JSON.stringify(e.ladrilhos) !== JSON.stringify(LADRILHOS) || e.nLadrilhos !== LADRILHOS.length) problems.push(`${label}: ladrilhos ${JSON.stringify(e.ladrilhos)} (${e.nLadrilhos} na tela; esperado ${JSON.stringify(LADRILHOS)})`)
       if (JSON.stringify(e.voltar) !== '["‹ Estábulo"]') problems.push(`${label}: o voltar diz ${JSON.stringify(e.voltar)} (esperado "‹ Estábulo")`)
+      // a seta dele à vista é a em pixel das setas de trocar de cavalo (decorativa); o "‹" fica só para o leitor de tela
+      const sv = await pg.evaluate(() => { const v = document.querySelector('#tela .ficha-voltar'), s = v.querySelector('svg'), o = document.querySelector('#tela .ficha-seta--e svg'), r = s && s.getBoundingClientRect(), so = o && o.getBoundingClientRect(), g = [...v.querySelectorAll('.sr')].map((x) => x.textContent.trim()).join(); return { svg: !!s && !!o && s.innerHTML === o.innerHTML, oculta: !!s && s.getAttribute('aria-hidden') === 'true', virada: !!s && getComputedStyle(s).transform.startsWith('matrix(-1'), tam: r && so && [r.width, r.height, so.width, so.height], sr: g } })
+      if (!sv.svg || !sv.oculta || !sv.virada || !sv.tam || !(sv.tam[0] > 0) || sv.tam[0] !== sv.tam[2] || sv.tam[1] !== sv.tam[3] || sv.sr !== '‹') problems.push(`${label}: a seta do voltar ${JSON.stringify(sv)} (esperado a mesma em pixel das setas de trocar de cavalo, para a esquerda, com aria-hidden, e o "‹" só para o leitor de tela)`)
       if (await fechar.count()) problems.push(`${label}: o menu mostra o Fechar sem seção aberta`)
       await checkOverflow(pg, label + ' menu')
       // o rótulo inteiro numa linha só, dentro do ladrilho, com 44 × 44 ou mais, também a 320 px
@@ -17483,9 +17500,10 @@ try {
     const aquecido = (pg) => pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
     const ladrilho = (pg, id) => pg.locator(`#tela [data-acao="montaria-aba"][data-id="${id}"]`).click()
     const fecha = (pg) => pg.locator('#tela [data-acao="montaria-fechar"]').click()
-    // [janela, altura fechada, altura aberta]: no celular, o maior de 300, 250 e 190 cuja altura em CSS cabe em alt − 324;
-    // 360 × 640 @2 (1,5 px de CSS por pixel de arte: cabem 316 px) fica em 190, e o degrau de 250 aparece a 360 × 700
-    for (const [width, height, dpr, H, A] of [[360, 780, 2, 300, 150], [390, 844, 2, 300, 150], [360, 700, 2, 250, 150], [360, 640, 2, 190, 150], [320, 568, 2, 190, 150], [768, 1024, 2, 300, 150], [1024, 768, 1, 190, 150], [1280, 800, 1, 360, 360]]) {
+    // [janela, altura fechada, altura aberta]: no celular, o maior de 300, 250 e 190 cuja altura em CSS cabe em alt − 324 (com
+    // 1 px de CSS por pixel de arte, a 320, os ladrilhos são menores: alt − 288, e cabe o de 250); 360 × 640 @2 (1,5 px de CSS
+    // por pixel de arte: cabem 316 px) fica em 190, e o degrau de 250 aparece a 360 × 700
+    for (const [width, height, dpr, H, A] of [[360, 780, 2, 300, 150], [390, 844, 2, 300, 150], [360, 700, 2, 250, 150], [360, 640, 2, 190, 150], [320, 568, 2, 250, 150], [768, 1024, 2, 300, 150], [1024, 768, 1, 190, 150], [1280, 800, 1, 360, 360]]) {
       const t = `${width}x${height}@${dpr}`, coluna = width < 1180   // uma coluna: a gaveta toma o lugar da placa, e o selo diz o nome e o Poder
       const pg = await newPage(browser, { width, height }, `${label} ${t}`, { deviceScaleFactor: dpr, ...comSave(SAVE_3A) })
       try {
@@ -17639,10 +17657,13 @@ try {
             m.palette = cores; f.troca(m)   // o mesmo cavalo: um toque aceito não seria esquecido
             const semQuadros = quadro()
             b.click(); const aceito = quadro()
-            return { agenda: naAgenda === pe, semQuadros: semQuadros === pe, vale: aceito !== pe }
+            // a agenda começou dentro dos 4 s do toque: no fim dele (3,9 s, a cabeça já subindo), vale a cabeça baixa da agenda
+            const fim = () => { f.draw(T + 3.9); return cv.toDataURL() }, soToque = fim()
+            P.pose = () => ({ u: 1, m: 0 }); const osDois = fim(); f.troca(window.__galope.state.mounts[1]); f.troca(m); const soAgenda = fim()
+            return { agenda: naAgenda === pe, semQuadros: semQuadros === pe, vale: aceito !== pe, passa: osDois === soAgenda && soToque !== soAgenda }
           } finally { delete performance.now; P.pose = agenda; m.palette = cores }
         })
-        if (!ag.agenda || !ag.semQuadros || !ag.vale) problems.push(`${label} ${t}: o toque recusado ${JSON.stringify(ag)} (esperado não fazer nada com o cavalo já pastando pela agenda nem sem os quadros prontos, e valer com ele em pé)`)
+        if (!ag.agenda || !ag.semQuadros || !ag.vale || !ag.passa) problems.push(`${label} ${t}: o toque recusado ${JSON.stringify(ag)} (esperado não fazer nada com o cavalo já pastando pela agenda nem sem os quadros prontos, valer com ele em pé e, com a agenda começada antes do fim do toque, a cabeça continuar embaixo)`)
         // a seção aberta e a seta: o botão no lugar e com o nome novos
         await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click(); await confereBotao(pg, `${t} seção aberta`)
         await pg.locator('#tela [data-acao="ficha-cavalo"][data-id="1"]').click(); await confereBotao(pg, `${t} seção aberta, outro cavalo`)
@@ -17818,10 +17839,10 @@ try {
       const pg = await newPage(browser, { width, height }, label, comSave(comN(2)))
       const ve = () => pg.evaluate(() => {
         const g = window.__galope, M = g.ui.montaria, a = document.activeElement, cv = document.querySelector('#tela canvas[data-ficha-cena]'), p = document.querySelector('#tela .ficha-palco'), r = p && p.getBoundingClientRect(), h = document.getElementById('t-montaria')
-        const outros = [...document.querySelectorAll('#tela .ficha-voltar, #tela .ficha-selo')].map((x) => x.getBoundingClientRect())
-        return { tela: g.ui.screen, uid: M && M.uid, aba: M && M.aba, pelo: M && M.peloMenu, entrada: M && M.entrada, titulo: h && h.textContent.replace(/\s+/g, ' ').trim(), cena: cv && cv.getAttribute('data-uid'), mesma: cv === window.__cena, assadas: window.Pasto.assadas(),
+        const outros = [...document.querySelectorAll('#tela .ficha-voltar, #tela .ficha-selo')].map((x) => x.getBoundingClientRect()), vo = document.querySelector('#tela .ficha-voltar'), placa = document.querySelector('#tela .ficha-placa'), menu = document.querySelector('#tela .ficha-menu')
+        return { placa: placa && Math.round(placa.getBoundingClientRect().height * 10) / 10, menu: menu && Math.round(menu.getBoundingClientRect().top * 10) / 10, ativa: placa && !!placa.querySelector('.badge-ativa'), tela: g.ui.screen, uid: M && M.uid, aba: M && M.aba, pelo: M && M.peloMenu, entrada: M && M.entrada, titulo: h && h.textContent.replace(/\s+/g, ' ').trim(), cena: cv && cv.getAttribute('data-uid'), mesma: cv === window.__cena, assadas: window.Pasto.assadas(),
           secao: (document.querySelector('#tela [data-ficha-secao]') || { getAttribute: () => null }).getAttribute('data-ficha-secao'), foco: a && (a.id || [a.getAttribute('data-acao'), a.getAttribute('data-id')].join(':')), poder: (document.querySelector('#tela .ficha-placa .montaria-linha-poder b, #tela .ficha-selo b') || {}).textContent,
-          setas: [...document.querySelectorAll('#tela [data-acao="ficha-cavalo"]')].map((b) => { const c = b.getBoundingClientRect(); return { id: b.getAttribute('data-id'), nome: b.getAttribute('aria-label'), w: c.width, h: c.height, esq: c.left - r.left, dir: r.right - c.right, meio: Math.abs((c.top + c.bottom) / 2 - (r.top + r.bottom) / 2), palco: p.contains(b), cobre: outros.some((o) => o.left < c.right && c.left < o.right && o.top < c.bottom && c.top < o.bottom) } }) }
+          setas: [...document.querySelectorAll('#tela [data-acao="ficha-cavalo"]')].map((b) => { const c = b.getBoundingClientRect(); return { id: b.getAttribute('data-id'), nome: b.getAttribute('aria-label'), w: c.width, h: c.height, esq: c.left - r.left, dir: r.right - c.right, vao: c.top - vo.getBoundingClientRect().bottom, sobra: r.bottom - c.bottom, desce: c.top - r.top - Math.max(r.height / 2 - 22, 62), palco: p.contains(b), cobre: outros.some((o) => o.left < c.right && c.left < o.right && o.top < c.bottom && c.top < o.bottom) } }) }
       })
       const seta = (d) => pg.locator(`#tela [data-acao="ficha-cavalo"][data-id="${d}"]`).click()
       const confere = async (e, onde, i, aba, foco) => {
@@ -17833,7 +17854,7 @@ try {
       }
       const confereSetas = (e, onde, ant, prox) => {
         if (JSON.stringify(e.setas.map((s) => [s.id, s.nome])) !== JSON.stringify([['-1', 'Cavalo anterior: ' + ant], ['1', 'Próximo cavalo: ' + prox]])) problems.push(`${label} ${onde}: as setas ${JSON.stringify(e.setas)} (esperado ${ant} e ${prox})`)
-        for (const s of e.setas) if (s.w !== 44 || s.h !== 44 || !s.palco || s.meio > 1.5 || s.cobre || (s.id === '-1' ? s.esq : s.dir) < 0 || (s.id === '-1' ? s.esq : s.dir) > 12) problems.push(`${label} ${onde}: a seta ${JSON.stringify(s)} (esperado 44 × 44 na borda da cena, a meia altura, sem cobrir o voltar nem o selo)`)
+        for (const s of e.setas) if (s.w !== 44 || s.h !== 44 || !s.palco || Math.abs(s.desce) > 1.5 || !(s.vao >= 12) || !(s.sobra >= 0) || s.cobre || (s.id === '-1' ? s.esq : s.dir) < 0 || (s.id === '-1' ? s.esq : s.dir) > 12) problems.push(`${label} ${onde}: a seta ${JSON.stringify(s)} (esperado 44 × 44 inteira na borda da cena, a meia altura ou, na cena baixa, 12 px abaixo do voltar, sem cobrir o voltar nem o selo)`)
       }
       try {
         await vaiEstabulo(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
@@ -17843,8 +17864,11 @@ try {
         let e = await ve()
         const a0 = e.assadas
         await confere(e, 'menu', 0, null); confereSetas(e, 'menu', n2, n2)
+        const m0 = e
         if (process.env.SHOTS_DIR) await pg.screenshot({ path: join(SHOTS, `ficha-troca-${width}-menu.png`) })
         await seta(1); e = await ve(); await confere(e, 'seta da direita', 1, null, 'ficha-cavalo:1'); confereSetas(e, 'seta da direita', n1, n1)
+        // a placa com "Ativa" e com "Tornar ativa" tem a mesma altura: os ladrilhos não pulam
+        if (!m0.ativa || e.ativa || !m0.placa || m0.placa !== e.placa || !m0.menu || m0.menu !== e.menu) problems.push(`${label}: a placa ${JSON.stringify([m0.ativa, m0.placa, e.ativa, e.placa])} e o topo dos ladrilhos ${m0.menu} → ${e.menu} ao trocar de cavalo (esperado da ativa para a outra, sem mudar)`)
         await seta(1); await confere(await ve(), 'seta da direita duas vezes', 0, null, 'ficha-cavalo:1')
         await seta(-1); await confere(await ve(), 'seta da esquerda', 1, null, 'ficha-cavalo:-1')
         await seta(-1)
@@ -17856,6 +17880,11 @@ try {
           await seta(-1); await confere(await ve(), `seta de volta em ${id}`, 0, id, 'ficha-cavalo:-1')
         }
         if (process.env.SHOTS_DIR) await pg.screenshot({ path: join(SHOTS, `ficha-troca-${width}-mais.png`) })
+        // o passo por toque (×5) continua no cavalo seguinte
+        await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click(); await pontoPasso(pg, 5); await seta(1)
+        const mais = await pg.evaluate(() => [window.__galope.ui.montaria.uid, ...document.querySelectorAll('#tela [data-acao="ponto-mais"]')].map((b) => (b.textContent === undefined ? b : b.textContent.trim())))
+        if (mais.join() !== 'm2,+5,+5,+5,+5,+5,+5') problems.push(`${label}: com ×5 escolhido, a seta levou a ${JSON.stringify(mais)} (esperado a m2 com seis "+5")`)
+        await pontoPasso(pg, 1); await seta(-1); await pg.locator('#tela [data-acao="montaria-aba"][data-id="mais"]').click()
         if ((await ve()).assadas !== a0) problems.push(`${label}: ${(await ve()).assadas - a0} cena(s) assada(s) ao trocar de cavalo (esperado nenhuma)`)
         // o que ficou pela metade não passa para o outro cavalo
         await pg.locator('#tela [data-acao="renomear"]').click(); await seta(1)
@@ -17895,6 +17924,10 @@ try {
         const uids = []
         for (const d of [1, 1, 1, -1, -1]) { await pg.locator(`#tela [data-acao="ficha-cavalo"][data-id="${d}"]`).click(); uids.push(await pg.evaluate(() => window.__galope.ui.montaria.uid)) }
         if (uids.join() !== 'm2,m3,m1,m3,m2') problems.push(`${label}: a ordem ${uids.join()} (esperado m2,m3,m1,m3,m2)`)
+        // os outros saíram do save com a ficha aberta: o toque na seta redesenha, sem as setas que não levam a nada
+        const so = await pg.evaluate(() => { const s = window.__galope.state, todos = s.mounts; s.mounts = todos.filter((m) => m.uid === 'm2'); window.__todos = todos; document.querySelector('#tela [data-acao="ficha-cavalo"][data-id="1"]').click(); return { uid: window.__galope.ui.montaria && window.__galope.ui.montaria.uid, setas: document.querySelectorAll('#tela [data-acao="ficha-cavalo"]').length } })
+        if (so.uid !== 'm2' || so.setas) problems.push(`${label}: a seta sem vizinho ${JSON.stringify(so)} (esperado a mesma ficha, redesenhada sem as setas)`)
+        await pg.evaluate(() => { window.__galope.state.mounts = window.__todos })
         await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
         await pg.evaluate(() => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-acao', 'montaria'); b.setAttribute('data-id', 'm2'); document.getElementById('tela').appendChild(b); b.click(); b.remove() })
         await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click()
@@ -17947,6 +17980,7 @@ try {
         lateral(e, `${t} menu`)
         if (!e.placa || !e.menu || e.menu.y < e.placa.b || e.menu.b > e.abas.y) problems.push(`${label} ${t} menu: a placa ${JSON.stringify(e.placa)} e os ladrilhos ${JSON.stringify(e.menu)} (esperado os ladrilhos embaixo da placa e acima da barra de abas, ${e.abas.y})`)
         if (e.sh > e.alt) problems.push(`${label} ${t} menu: a página rola (${e.sh} > ${e.alt})`)
+        if (width === 320 && !(e.abas.y - e.menu.b >= 24 && e.abas.y - e.menu.b <= 90)) problems.push(`${label} ${t} menu: ${e.abas.y - e.menu.b} px entre os ladrilhos e a barra de abas (esperado de 24 a 90)`)
         // limite 12, com as duas setas (dois ou mais cavalos) e o botão de toque no cavalo. A conta é só dentro da
         // .ficha-tela: a casca do app (cabeçalho e barra de abas) não entra
         if (e.controles > 12) problems.push(`${label} ${t} menu: ${e.controles} controles à vista na ficha (esperado 12 ou menos)`)
@@ -18009,6 +18043,67 @@ try {
         await pg.context().close()
       }
     }
+    // modo DEV: a faixa de cima e o botão DEV saem da altura da cena; no menu, os ladrilhos ficam inteiros acima do botão e da
+    // barra de abas, sem a página rolar
+    for (const [width, height] of [[360, 780], [320, 568], [1024, 768], [1280, 800]]) {
+      const t = `DEV ${width}x${height}`
+      const pg = await newPage(browser, { width, height }, `${label} ${t}`, { pagina: 'jogo-dev.html',
+        init: { content: `try { if (!sessionStorage.getItem('ja')) { sessionStorage.setItem('ja', '1'); localStorage.setItem('galope-elemental:dev', ${JSON.stringify(JSON.stringify(SAVE_LAY))}) } } catch (e) {}` } })
+      try {
+        await abreMenu(pg, 'm1')
+        const e = await mede(pg), dev = await pg.evaluate(() => { const f = document.querySelector('.dev-faixa'), b = document.querySelector('.dev-botao'); return f && b && { faixa: f.getBoundingClientRect().height, y: b.getBoundingClientRect().top } })
+        lateral(e, `${t} menu`)
+        const fim = width < 900 && dev ? Math.min(dev.y, e.abas.y) : dev && dev.y
+        if (!dev || !dev.faixa || !e.menu || !e.placa || e.menu.y < e.placa.b || e.menu.b > fim || e.palco.b > (dev ? e.alt : 0) || e.sh > e.alt || e.y) problems.push(`${label} ${t} menu: o DEV ${JSON.stringify(dev)}, a cena até ${e.palco && e.palco.b}, a placa ${JSON.stringify(e.placa)}, os ladrilhos ${JSON.stringify(e.menu)} e a página com ${e.sh} em ${e.alt} (esperado os ladrilhos inteiros acima de ${fim}, sem rolar)`)
+        await foto(pg, `dev-${width}x${height}-menu`)
+      } catch (e) {
+        problems.push(`${label} ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // com a seção aberta, o selo "Nome · Poder" não cruza a caixa do cavalo: com o nome de sempre e com o mais comprido, também
+    // na densidade 3. A 360 e 390 na densidade 2 o cavalo fica no lugar de sempre (o do Pasto.lugares)
+    for (const [width, height, dpr, muda] of [[320, 568, 2, true], [360, 780, 2, false], [390, 844, 2, false], [360, 780, 3, true], [390, 844, 3, null], [768, 1024, 2, null], [1024, 768, 1, true]]) for (const nome of ['Brasa', 'Abcdefghijklmnop']) {
+      const t = `${width}x${height}@${dpr} ${nome}`
+      const pg = await newPage(browser, { width, height }, `${label} selo ${t}`, { deviceScaleFactor: dpr, ...comSave(Object.assign({}, SAVE_LAY, { mounts: SAVE_LAY.mounts.map((m, i) => (i ? m : Object.assign({}, m, { name: nome }))) })) })
+      try {
+        await abreMenu(pg, 'm1'); await ladrilho(pg, 'status'); await gavetaPousa(pg)
+        const e = await pg.evaluate(() => {
+          const cv = document.querySelector('#tela canvas[data-ficha-cena]'), d = JSON.parse(cv.getAttribute('data-pasto')), c = cv.getBoundingClientRect(), css = c.width / d.W, a = cv.__ficha.L.lugares[0].caixa, cx = (x) => { const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom } }
+          const s = document.querySelector('#tela .ficha-selo'), n = s && s.querySelector('.ficha-selo-nome')
+          return { cavalo: { x: c.left + a.x * css, y: c.top + a.y * css, r: c.left + (a.x + a.w) * css, b: c.top + (a.y + a.h) * css }, cena: cx(cv), lugar: d.lugares[0].cx, base: window.Pasto.lugares({ W: d.W, H: d.H, k: d.k, n: 1 }).lugares[0].cx,
+            selo: s && cx(s), txt: s && s.textContent, inteiro: !!n && n.scrollWidth <= n.clientWidth, poder: s && s.querySelector('b') && s.querySelector('b').getBoundingClientRect().right, voltar: cx(document.querySelector('#tela .ficha-voltar')), setas: [...document.querySelectorAll('#tela .ficha-seta')].map(cx), vw: document.documentElement.clientWidth }
+        })
+        const cruza = (a, b) => a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b
+        if (!e.selo || !e.txt.startsWith(nome + ' · Poder ') || cruza(e.selo, e.cavalo) || cruza(e.selo, e.voltar) || e.setas.length !== 2 || e.setas.some((s) => cruza(s, e.selo)) || e.selo.r > e.vw || e.selo.y < e.cena.y || e.poder == null || e.poder > e.selo.r) problems.push(`${label} ${t}: o selo da cena ${JSON.stringify(e)} (esperado inteiro na cena, fora do cavalo, do voltar e das setas, com o Poder inteiro)`)
+        if (nome === 'Brasa' && !e.inteiro) problems.push(`${label} ${t}: o nome curto cortado no selo`)
+        if (e.cavalo.x < e.cena.x || e.cavalo.r > e.cena.r) problems.push(`${label} ${t}: a caixa do cavalo ${JSON.stringify(e.cavalo)} sai da cena ${JSON.stringify(e.cena)}`)
+        if (muda !== null && (e.lugar !== e.base) !== muda) problems.push(`${label} ${t}: o cavalo em ${e.lugar} (o lugar de sempre: ${e.base}; esperado ${muda ? 'mais à esquerda' : 'o mesmo'})`)
+        await foto(pg, `selo-${width}x${height}@${dpr}-${nome}`)
+      } catch (e) {
+        problems.push(`${label} selo ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // o bloco "Itens de treino e redistribuir": "Torrões usados: N de 10" numa linha só
+    for (const [width, height] of [[360, 780], [320, 568], [1024, 768], [1280, 800]]) {
+      const t = `${width}x${height}`
+      const pg = await newPage(browser, { width, height }, `${label} itens ${t}`, comSave(SAVE_LAY))
+      try {
+        await vaiEstabulo(pg); await pg.evaluate(() => Object.assign(window.__galope.state.mochila, { torrao: 2, estrela: 1 }))
+        await fichaDe(pg, 'm1', { menu: true }); await ladrilho(pg, 'status'); await gavetaPousa(pg); await abreRecolhe(pg)
+        const e = await pg.evaluate(() => { const s = [...document.querySelectorAll('#tela .item-usos .item-uso-info > span')].find((x) => /^Torrões usados: \d+ de 10$/.test(x.textContent)); if (!s) return null; const r = document.createRange(); r.selectNodeContents(s); const b = s.getBoundingClientRect(), p = document.querySelector('#tela .ficha-recolhe').getBoundingClientRect(); return { h: b.height, linha: parseFloat(getComputedStyle(s).lineHeight), linhas: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, fim: Math.max(...[...r.getClientRects()].map((c) => c.right)), painel: p.right } })
+        if (!e || e.linhas !== 1 || !(e.h <= e.linha + 1) || !(e.fim <= e.painel - 9.5)) problems.push(`${label} ${t}: "Torrões usados" ${JSON.stringify(e)} (esperado numa linha só, dentro do recuo de 10 px do bloco)`)
+        await pg.evaluate(() => document.querySelector('#tela .ficha-recolhe').scrollIntoView({ block: 'start' }))
+        await foto(pg, `itens-${t}`)
+      } catch (e) {
+        problems.push(`${label} itens ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
     for (const [width, height] of [[360, 780], [360, 640], [320, 568]]) {
       const t = `${width}x${height}`
       // o nome mais comprido (16 letras, sem espaço) na placa e no selo da cena; páreo aberto: o "Tornar ativa" da placa
@@ -18035,7 +18130,7 @@ try {
         lateral(e, `${t} nome comprido, Pontos`)
         // o selo inteiro na tela, sem cobrir o "‹ Estábulo"; o nome encurta e o Poder fica inteiro dentro dele
         const sl = await pg.evaluate(() => { const b = document.querySelector('#tela .ficha-selo b'), v = document.querySelector('#tela [data-acao="montaria-voltar"]'); return { poder: b && b.getBoundingClientRect().right, voltar: v.getBoundingClientRect().right } })
-        if (!e.selo || e.selo.r > e.vw || e.selo.x < sl.voltar || !(sl.poder <= e.selo.r)) problems.push(`${label} ${t} nome comprido: o selo da cena ${JSON.stringify([e.selo, sl])} (esperado dentro da tela, ao lado do voltar e com o Poder inteiro)`)
+        if (!e.selo || e.selo.r > e.vw || e.selo.x < sl.voltar || sl.poder == null || !(sl.poder <= e.selo.r)) problems.push(`${label} ${t} nome comprido: o selo da cena ${JSON.stringify([e.selo, sl])} (esperado dentro da tela, ao lado do voltar e com o Poder inteiro)`)
         await foto(pg, `${t}-nome-selo`)
       } catch (e) {
         problems.push(`${label} ${t} nome: ${e.message}`)

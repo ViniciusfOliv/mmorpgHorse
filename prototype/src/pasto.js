@@ -35,6 +35,7 @@
  *                            (a)–(j)). Guardado por W|H|k|n.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
+ *   Pasto.maisBaixa(a, b)    das duas poses (ou null), a de cabeça mais baixa (u maior); com uma só, ela; empate: a
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
@@ -251,6 +252,8 @@
     var u = dt < 0.14 || dt >= 3.86 ? 0.35 : dt < 0.28 || dt >= 3.72 ? 0.7 : 1;
     return { u: u, m: u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0 };
   }
+  // o toque e a agenda ao mesmo tempo: vale a cabeça mais baixa, para ela não subir e descer na passagem de um para a outra
+  function maisBaixa(a, b) { return a && b ? (b.u > a.u ? b : a) : a || b || null; }
   // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
   function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
   function distribui(uids, frente) {
@@ -912,6 +915,7 @@
     lugares: lugares,
     pose: pose,
     poseToque: poseToque,
+    maisBaixa: maisBaixa,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,

@@ -639,7 +639,7 @@
     //   pela seed da sala). Não se usa pela mochila: é gasto, com Ouro, ao subir o rank de uma skill (SKILL_RANKS.custo).
     pergaminho: {
       id: 'pergaminho', name: 'Pergaminho de técnica', plural: 'Pergaminhos de técnica', cap: 99, podio: [0.5, 0.3, 0.15],
-      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na aba Skills.',
+      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na seção Skills da ficha.',
       origem: 'Cai no pódio das corridas valendo e vem nos ginásios; não está à venda.'
     }
   };

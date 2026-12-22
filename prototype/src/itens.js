@@ -93,7 +93,7 @@
     semCandidata: 'Não há skill nova que este cavalo possa aprender.',
     vagasCheias: 'As vagas de skill deste cavalo estão cheias.',
     semCavalo: 'Escolha um cavalo para usar este item.',
-    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na aba Skills do cavalo.',
+    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na seção Skills da ficha do cavalo.',
     outro: 'Este item não se usa por aqui.'
   };
   // ctx = { tem: quantos o jogador tem, ativaComSala: o cavalo é o ativo e há sala aberta }
