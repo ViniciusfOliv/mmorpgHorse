@@ -7153,11 +7153,11 @@
       '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="ficha-sair-sim" aria-describedby="ficha-sair-txt">Descartar</button>' +
       '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ficha-sair-nao" aria-describedby="ficha-sair-txt">Manter rascunho</button></div></div>';
   }
-  // Seção Pontos: o topo (quantos sobram), o seletor "por toque" e uma linha por status. Na linha: o nome com o ícone (é o
+  // Seção Pontos: o topo (quantos sobram), o seletor "por toque" com o "Distribuir sugerido" e uma linha por status. Na linha: o nome com o ícone (é o
   // próprio botão de ajuda), a nota de genética, a barra embaixo dos dois, o valor (com o rascunho; embaixo dele, o "+N" do
   // rascunho e o custo do próximo ponto, "·2", só quando passa de 1; o leitor de tela ouve a frase sempre) e um "+" com o
   // passo escolhido. A Sorte não tem botão: "fixa". Com rascunho, Desfazer e Confirmar ficam na barra (.barra-acao) do rodapé
-  // da gaveta, com o Poder de antes e de depois, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela
+  // da gaveta, com o Poder de antes e de depois, os pontos que sobram, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela
   // não existe. Devolve { corpo, pe }: a lista e a barra (vazia sem rascunho).
   function montariaStatusHtml(m) {
     var M = ui.montaria;
@@ -7215,12 +7215,12 @@
     var topo = '<div class="build-topo"><p class="pontos-livres">Pontos: <b>' + esc('sobram ' + livres + ' de ' + info.free) + '</b>' + ajudaBtn('custo', 'o custo dos pontos') + '</p>' +
       '<span class="nota">Genética' + ajudaBtn('genetica', 'a nota de genética') + '</span>' +
       (info.free ? '' : '<span class="nota">Cada nível ganho dá pontos para distribuir.</span>') + '</div>';
-    // "Distribuir sugerido" no fim da lista (com algum ponto cabendo ou com rascunho)
+    // o seletor "por toque" e, à direita dele, o "Distribuir sugerido" (com algum ponto cabendo ou com rascunho)
     var acoes = '';
     if (compra) {
       var sug = rascunhoSoma(rascunhoSugerido(m, r)) > soma;
-      acoes = '<div class="acoes build-acoes"><button type="button" class="btn btn--pequeno' + (soma ? '' : ' btn--ouro') + '" data-acao="pontos-sugerir"' +
-        indisponivel(M.sair ? SAIR_MOTIVO : sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Distribuir sugerido</button></div>';
+      acoes = '<div class="build-acoes">' + pontosPassoHtml(M.passo) + '<button type="button" class="btn btn--pequeno' + (soma ? '' : ' btn--ouro') + '" data-acao="pontos-sugerir" aria-label="Distribuir sugerido"' +
+        indisponivel(M.sair ? SAIR_MOTIVO : sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Sugerido</button></div>';
     }
     // a barra (só com rascunho): o pedido de confirmação e o motivo do Confirmar travado, o Poder e os dois botões
     var barra = '';
@@ -7229,11 +7229,12 @@
       barra = '<div class="barra-acao barra-acao--pontos">' +
         (M.confirmaPontos ? '<p class="aviso" role="status">' + esc(depois + ' Toque em Confirmar de novo para gravar.') + '</p>' : '') +
         (motivoConf ? '<p class="aviso" role="status">' + esc(motivoConf) + '</p>' : '') +
-        '<div class="barra-pontos"><p class="barra-poder">Poder <b>' + RS.powerRating(m) + '</b> → <b class="barra-poder-novo">' + RS.powerRating(h) + '</b></p>' +
+        '<div class="barra-pontos"><div class="barra-resumo"><p class="barra-poder">Poder <b>' + RS.powerRating(m) + '</b> → <b class="barra-poder-novo">' + RS.powerRating(h) + '</b></p>' +
+            '<p class="barra-sobra">' + (livres === 1 ? 'sobra 1' : 'sobram ' + livres) + '</p></div>' +
           '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="pontos-desfazer">Desfazer</button>' +
           '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="pontos-confirmar"' + indisponivel(motivoConf) + '>Confirmar</button></div></div></div>';
     }
-    return { corpo: avisos + topo + (compra ? pontosPassoHtml(M.passo) : '') + '<ul class="build">' + linhas + '</ul>' + acoes + pontosRecolheHtml(m), pe: barra };
+    return { corpo: avisos + topo + acoes + '<ul class="build">' + linhas + '</ul>' + pontosRecolheHtml(m), pe: barra };
   }
 
   // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado.

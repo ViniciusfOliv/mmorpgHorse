@@ -667,6 +667,9 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-passo { display: flex; align-items: center; gap: 4px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .build-passo > span { margin-right: 4px; white-space: nowrap; }
 .build-passo > .btn { min-width: 44px; min-height: 44px; margin-block: 0; padding: 0 6px; font-family: var(--fonte-display); }
+/* a linha do seletor, com o "Distribuir sugerido" à direita: sempre uma só, também a 320 px */
+.build-acoes { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.build-acoes > .btn { flex: none; min-height: 44px; margin-block: 0; padding: 0 8px; white-space: nowrap; }
 /* uma linha por status, com um filete pontilhado entre elas: o nome (o botão de ajuda, na altura toda) e a nota em cima da
    barra; o valor e o "+" ao lado, na altura das duas. As colunas de largura fixa alinham as notas, os valores e os botões de
    uma linha para a outra (também na Sorte, sem botão), e nada anda quando o "+N" do rascunho aparece */
@@ -736,8 +739,9 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 /* recém-armada (o 1º toque no Confirmar): os botões não pegam toque, e o toque cai na bandeja (BARRA_GUARDA_MS) */
 .barra-acao--armando .barra-botoes { pointer-events: none; }
 .barra-pontos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 4px; }
-.barra-poder { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
+.barra-poder, .barra-sobra { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
 .barra-poder b { color: var(--texto); }
+.barra-sobra { color: var(--ganho); }   /* a cor do "sobram N" do topo */
 .barra-poder .barra-poder-novo { color: var(--ganho); }
 .barra-botoes { display: flex; gap: 4px; margin-left: auto; }
 .barra-botoes .btn { margin: 2px; padding-left: 8px; padding-right: 8px; }   /* "Poder A → B", Desfazer e Confirmar numa linha a 360 px com a Galmuri */
