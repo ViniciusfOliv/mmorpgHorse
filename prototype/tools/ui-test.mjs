@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -123,6 +123,10 @@ if (!(SAVE_V >= 6)) throw new Error('ui-test: não achei SAVE_VERSION (>= 6) no 
 // SHOTS_T6: pasta (fora do repositório) para as capturas de conferência das telas da build; sem ela, não captura
 const SHOTS_T6 = process.env.SHOTS_T6 || null
 const capT6 = (pg, nome, full = false) => (SHOTS_T6 ? pg.screenshot({ path: join(SHOTS_T6, nome), fullPage: full }).catch(() => {}) : null)
+// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência do bloco haras-piquete; sem ela, não captura
+const HARAS_SHOTS = process.env.HARAS_SHOTS || null
+if (HARAS_SHOTS && resolve(HARAS_SHOTS).startsWith(resolve(join(ROOT, 'screens')))) throw new Error('ui-test: HARAS_SHOTS não pode ser prototype/screens/')
+const capHaras = async (pg, nome) => { if (!HARAS_SHOTS) return; await mkdir(HARAS_SHOTS, { recursive: true }); await pg.screenshot({ path: join(HARAS_SHOTS, nome + '.png') }).catch(() => {}) }
 // ENTRADA_SHOTS: pasta (fora do repositório) para as capturas de conferência da Entrada P1 (plano 2026-12-20, Tarefa 12);
 // sem ela, os blocos entrada-* não capturam
 const ENTRADA_SHOTS = process.env.ENTRADA_SHOTS || null
@@ -16596,10 +16600,10 @@ try {
           o.fundo3 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 3 }), k, bloco)
           out.casos.push(o)
         }
-        // 4. cache: no máximo 2 guardados; os mesmos argumentos devolvem o mesmo objeto
+        // 4. cache: no máximo 3 guardados (o do Haras entrou em 2026-12-21); os mesmos argumentos devolvem o mesmo objeto
         const A = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false })
         out.mesmo = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false }) === A
-        Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false })
+        Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false }); Pasto.assa({ W: 340, H: 280, g: 1, cheio: false })
         out.guardados = Pasto.guardados()
         // G3: o mural das insígnias na parede do celeiro: outra chave de cache e outros pixels (só no celeiro)
         const M0 = Pasto.assa({ W, H, g: 2, cheio: false, mural: [false, false, false] })
@@ -16648,7 +16652,7 @@ try {
           if (o.fundo3 !== null) problems.push(`${tag} 6: com 3 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
         }
         if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
-        if (!(r.guardados <= 2)) problems.push(`${label} 4: ${r.guardados} cenas no cache (teto 2)`)
+        if (r.guardados !== 3) problems.push(`${label} 4: ${r.guardados} cenas no cache (esperado o teto, 3)`)
         if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
         if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
         if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)
@@ -16774,6 +16778,139 @@ try {
       problems.push(`${label}: ${err.message}`)
     } finally {
       await pg.context().close()
+    }
+  }
+
+  // ---------------- Haras, o piquete do casal (plano 2026-12-21-haras-refino, Tarefa 2) ----------------
+  // O palco: o pasto do Estábulo com os dois pais de frente um para o outro (data-haras), o vulto no lugar de quem falta, as
+  // plaquinhas, o Voltar com o nome de onde se veio, a cena viva (parada com movimento reduzido) e o aquecimento.
+  if (quer('haras-piquete')) {
+    const label = 'haras-piquete'
+    const dadosHaras = (p) => p.evaluate(() => {
+      const cv = document.querySelector('#tela canvas[data-haras-cena]'), palco = document.querySelector('#tela .haras-palco')
+      const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const v = document.querySelector('#tela .haras-voltar'), q = document.querySelector('#tela .haras-interroga')
+      return { d: cv && JSON.parse(cv.getAttribute('data-haras')), css: cv && cv.getBoundingClientRect().width / JSON.parse(cv.getAttribute('data-haras')).W, cena: cv && r(cv), palco: palco && r(palco),
+        antiga: !!document.querySelector('[data-cena-aba="haras"]'), interroga: q && !q.hidden ? r(q) : null, voltar: v && { txt: v.textContent.trim(), ...r(v) },
+        placas: [...document.querySelectorAll('#tela .haras-placa')].map((b) => ({ lado: b.getAttribute('data-lado'), txt: [...b.children].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' '), rot: b.getAttribute('aria-label'), sw: b.scrollWidth, cw: b.clientWidth, ...r(b) })),
+        toques: [...document.querySelectorAll('#tela .haras-toque')].map((b) => ({ lado: b.getAttribute('data-lado'), tab: b.tabIndex, oculto: b.getAttribute('aria-hidden'), ...r(b) })) }
+    })
+    // a região dos cavalos abaixo do céu (as nuvens não contam); o canvas inteiro com tudo = true
+    const pixels = (p, tudo) => p.evaluate((todo) => {
+      const cv = document.querySelector('#tela canvas[data-haras-cena]'), D = JSON.parse(cv.getAttribute('data-haras')), y = todo ? 0 : Math.round(D.H * 0.45) * D.k
+      const d = cv.getContext('2d').getImageData(0, y, cv.width, cv.height - y).data
+      let h = 0
+      for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0
+      return h
+    }, !!tudo)
+    const escolhePar = async (p) => {
+      const b = p.locator('#tela [data-acao="haras-partner"][data-kind="rent"]').first(), id = await b.getAttribute('data-id')
+      await b.click()
+      await p.waitForFunction((i) => window.__galope.ui.haras.partner && window.__galope.ui.haras.partner.id === i, id)
+      return id
+    }
+    const confereCasal = (t, e) => {
+      const D = e.d
+      // a plaquinha fica embaixo do cavalo, sem cobrir as patas (a prévia)
+      for (const b of e.placas) if (b.t < e.cena.t + D.lugares[0].base * e.css - 0.5) problems.push(`${t}: a plaquinha ${b.lado} começa em ${b.t}, por cima dos cascos (${e.cena.t + D.lugares[0].base * e.css})`)
+      if (D.lugares.length !== 2) { problems.push(`${t}: ${D.lugares.length} lugares na cena (esperado 2)`); return }
+      D.lugares.forEach((l, i) => {
+        if (l.caixa.x < 0 || l.caixa.x + l.caixa.w > D.W || l.caixa.y < 0) problems.push(`${t}: o cavalo ${i} sai da cena (${JSON.stringify(l.caixa)} em ${D.W}x${D.H})`)
+        if (!!l.espelha !== !!i) problems.push(`${t}: o cavalo ${i} com espelha ${l.espelha} (os dois se olham)`)
+        const b = e.toques[i], x = e.cena.l + l.caixa.x * e.css, y = e.cena.t + l.caixa.y * e.css
+        if (b && (Math.abs(b.l - x) > 1 || Math.abs(b.t - y) > 1 || Math.abs(b.w - l.caixa.w * e.css) > 1 || b.w < 44 || b.h < 44 || b.tab !== -1 || b.oculto !== 'true')) problems.push(`${t}: o botão sobre o cavalo ${i} ${JSON.stringify(b)} (esperado em ${x}, ${y}, fora do Tab e do leitor de tela)`)
+      })
+      for (const b of e.placas) if (b.sw > b.cw || b.l < e.palco.l || b.r > e.palco.r || b.b > e.palco.b || b.t < e.palco.t || b.h < 43.99 || !b.rot) problems.push(`${t}: a plaquinha ${JSON.stringify(b)} estoura, sai do palco (${JSON.stringify(e.palco)}), tem menos de 44 px ou está sem nome`)
+    }
+    for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }]) {
+      const t = `${label} ${vp.width}x${vp.height}`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: 2, vivo: true, ...comSave(Object.assign({}, SAVE_3A, { stableSlots: 5 })) })   // com vaga para o potro
+      try {
+        await vaiRancho(pg)
+        await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+        // 1. do Rancho: a cena nova, a ativa na esquerda, o vulto e o "?" na direita; o aquecimento já tinha assado o pasto
+        const a0 = await pg.evaluate(() => window.Pasto.assadas())
+        await abreHaras(pg)
+        let e = await dadosHaras(pg)
+        if (!e.d || e.antiga) { problems.push(`${t}: sem a cena do casal (${!!e.d}) ou com a cena antiga (${e.antiga})`); continue }
+        const a1 = await pg.evaluate(() => window.Pasto.assadas())
+        if (a1 !== a0) problems.push(`${t}: a 1ª ida ao Haras assou ${a1 - a0} pasto(s) dentro da troca`)
+        const ativa = await pg.evaluate(() => { const g = window.__galope, m = g.state.mounts.find((x) => x.uid === g.state.activeId); return { uid: m.uid, sexo: m.sex, nome: m.name, nv: m.level } })
+        if (e.d.uids[0] !== ativa.uid || e.d.uids[1] !== null || e.d.vulto !== true) problems.push(`${t}: sem parceiro, a cena com ${JSON.stringify([e.d.uids, e.d.vulto])} (esperado ${ativa.uid}, null e o vulto)`)
+        if (e.d.H !== 164) problems.push(`${t}: a cena com ${e.d.H} pixels de arte de altura (esperado 164)`)
+        confereCasal(t, e)
+        if (e.toques.map((b) => b.lado).join() !== 'meu,par' || e.placas.map((b) => b.lado).join() !== 'meu,par') problems.push(`${t}: botões ${e.toques.map((b) => b.lado)} e plaquinhas ${e.placas.map((b) => b.lado)} (esperado meu,par)`)
+        const falta = ativa.sexo === 'f' ? 'parceiro' : 'parceira'
+        if (e.placas[1] && e.placas[1].txt !== `＋ Escolher ${falta} toque aqui`) problems.push(`${t}: a plaquinha vazia diz "${e.placas[1].txt}"`)
+        if (e.placas[0] && !(e.placas[0].txt.includes(ativa.nome) && e.placas[0].txt.includes(`Nv ${ativa.nv} · cruzas`))) problems.push(`${t}: a plaquinha do meu diz "${e.placas[0].txt}"`)
+        const cxD = e.d.lugares[1].caixa, iq = e.interroga
+        if (!iq || iq.l < e.cena.l + cxD.x * e.css || iq.r > e.cena.l + (cxD.x + cxD.w) * e.css) problems.push(`${t}: o "?" ${JSON.stringify(iq)} fora do vulto`)
+        if (!e.voltar || e.voltar.txt !== '‹ Rancho' || e.voltar.w < 44 || e.voltar.h < 44) problems.push(`${t}: o Voltar do Rancho ${JSON.stringify(e.voltar)}`)
+        await capHaras(pg, `${vp.width}-vulto`)
+        // 2. a cena viva: a região dos cavalos muda de um quadro para outro 400 ms depois (até 5 pares: o idle pode estar parado)
+        let mudou = false, antes = await pixels(pg)
+        for (let i = 0; i < 5 && !mudou; i++) { await sleep(400); const agora = await pixels(pg); mudou = agora !== antes; antes = agora }
+        if (!mudou) problems.push(`${t}: os cavalos não se mexem`)
+        // 3. escolhido o parceiro: ele no lugar do vulto
+        const par = await escolhePar(pg)
+        e = await dadosHaras(pg)
+        if (e.d.uids[0] !== ativa.uid || e.d.uids[1] !== par || e.d.vulto !== false || e.interroga) problems.push(`${t}: com ${par} escolhido, a cena com ${JSON.stringify([e.d.uids, e.d.vulto])} e o "?" ${!!e.interroga}`)
+        if (e.placas[1] && !/Nv \d+ · aluguel/.test(e.placas[1].txt)) problems.push(`${t}: a plaquinha do aluguel diz "${e.placas[1].txt}"`)
+        confereCasal(t + ' com par', e)
+        await pg.evaluate(() => window.scrollTo(0, 0))
+        await capHaras(pg, `${vp.width}-casal`)
+        // 4. o potro: sozinho no pasto, sem vulto nem plaquinhas
+        await pg.locator('#tela [data-acao="cruzar"]').click(); await pg.waitForSelector('#t-nasceu')
+        const potro = await pg.evaluate(() => window.__galope.ui.haras.result)
+        e = await dadosHaras(pg)
+        if (e.d.uids[0] !== potro || e.d.uids[1] !== null || e.d.vulto || e.placas.length || e.toques.length) problems.push(`${t}: no nascimento, a cena com ${JSON.stringify([e.d.uids, e.d.vulto, e.placas.length, e.toques.length])} (esperado só o ${potro})`)
+        // 5. pelo Cruzar do Estábulo: "‹ Estábulo"
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
+        await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
+        e = await dadosHaras(pg)
+        if (!e.voltar || e.voltar.txt !== '‹ Estábulo') problems.push(`${t}: o Voltar do Estábulo diz "${e.voltar && e.voltar.txt}"`)
+        // 6. semAnel: nenhuma cópia do anel; sem a opção, o anel do pasto continua
+        const anel = await pg.evaluate(() => {
+          const P = window.Pasto.assa({ W: 240, H: 164, g: 1 }), L = window.Pasto.par({ W: 240, H: 164, k: 3 })
+          return [true, false].map((semAnel) => {
+            const c = document.createElement('canvas'); c.width = 720; c.height = 492
+            const x = c.getContext('2d'), f = x.drawImage.bind(x); let n = 0
+            x.drawImage = (...a) => { if (a[0] === P.anel) n++; return f(...a) }
+            window.Pasto.cena(x, P, 1, { k: 3, L, semAnel, cavalos () {} })
+            return n
+          })
+        })
+        if (anel[0] !== 0 || !(anel[1] > 0)) problems.push(`${t}: o anel desenhado ${anel[0]} vez(es) com semAnel e ${anel[1]} sem (esperado 0 e mais de 0)`)
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
+    }
+    // 7. movimento reduzido: dois quadros iguais
+    {
+      const t = `${label} reduzido`
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, vivo: true, reducedMotion: 'reduce', ...comSave(SAVE_3A) })
+      try {
+        await abreHaras(pg); await escolhePar(pg)
+        await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+        const a = await pixels(pg, true); await sleep(400)
+        if ((await pixels(pg, true)) !== a) problems.push(`${t}: a cena mudou em 400 ms`)
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
+    }
+    // 8. Review Focus 2 e 4: um cavalo só; nenhum com cruzas (o pasto vazio); o nome de 20 letras na tela baixa; e o PC
+    const comMontarias = (f) => Object.assign({}, SAVE_3A, { mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m)).filter(f) })
+    const longo = comMontarias(() => true); longo.mounts[0].name = 'Tempestade Trovejant'
+    for (const [nome, vp, save, uids] of [['1 cavalo', { width: 360, height: 780 }, comMontarias((m) => m.uid === 'm1'), ['m1', null]],
+      ['sem cruzas', { width: 360, height: 780 }, comMontarias((m) => { m.breedLeft = 0; return true }), [null, null]],
+      ['nome de 20 letras', { width: 360, height: 640 }, longo, ['m1', null]], ['PC', { width: 1280, height: 800 }, SAVE_3A, ['m1', null]]]) {
+      const t = `${label} ${nome}`
+      const pg = await newPage(browser, vp, t, { deviceScaleFactor: 2, vivo: true, ...comSave(save) })
+      try {
+        await abreHaras(pg)
+        const e = await dadosHaras(pg)
+        if (JSON.stringify(e.d.uids) !== JSON.stringify(uids) || e.d.vulto !== !!uids[0]) problems.push(`${t}: a cena com ${JSON.stringify([e.d.uids, e.d.vulto])} (esperado ${JSON.stringify(uids)})`)
+        if (e.placas.length !== (uids[0] ? 2 : 0)) problems.push(`${t}: ${e.placas.length} plaquinhas`)
+        if (e.d.H !== (vp.height >= 700 ? 164 : 132)) problems.push(`${t}: a cena com ${e.d.H} pixels de arte de altura`)
+        confereCasal(t, e)
+        await capHaras(pg, nome.replace(/ /g, '-'))
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
     }
   }
 

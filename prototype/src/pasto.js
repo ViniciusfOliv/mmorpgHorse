@@ -295,7 +295,7 @@
    *                            mural das insígnias na parede — a medalha de cada insígnia ganha —, as árvores, a cerca
    *                            baixa, o pasto e a estaca da plaquinha), anel (o anel dourado na grama, sob o da frente) e
    *                            luz (W × H). Com o pasto cheio (n > 5) o pasto começa mais alto (o céu encurta). Cache por
-   *                            W|H|g|cheio|mural|região pronta, no máximo 2 guardados, como o Baia.assa.
+   *                            W|H|g|cheio|mural|região pronta, no máximo 3 guardados (o do Estábulo, o do Haras e um de folga).
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
    *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
@@ -304,7 +304,8 @@
    *   Pasto.pasta(cv, porte, u, m)  o quadro do molde com a cabeça baixa (ver Gestos)
    *                            -> { cv, x, y } (x, y: o canto em pixels do aparelho) ou null sem cavalo no fundo
    *   Pasto.cena(ctx, P, t, o) um quadro inteiro em ctx (pixels do aparelho). o = { k, parado, L, fundo (o assaFundo),
-   *                            cavalos(ctx2, t), marcas: [{ x, y, tipo: 'ativa' | 'pontos' }], entra }. Ordem (só
+   *                            cavalos(ctx2, t), marcas: [{ x, y, tipo: 'ativa' | 'pontos' }], entra, semAnel (sem o
+   *                            anel do da frente: o casal do Haras) }. Ordem (só
    *                            source-over no ctx): céu, nuvens e pássaros (sem eles com parado), P.fundo, o.fundo, a
    *                            luz, o anel sob o da frente (deslizado de entra pixels de arte), os cavalos do meio e da
    *                            frente — o.cavalos pinta numa camada recortada na união das caixas deles (em coordenadas
@@ -635,7 +636,7 @@
     P.ceu = comum(P.ceu); P.nuvens = comum(P.nuvens); P.fundo = comum(P.fundo); P.anel = comum(P.anel);
     if (comRegiao) CENAS = CENAS.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
     CENAS.push({ chave: chave, P: P });
-    while (CENAS.length > 2) CENAS.shift();
+    while (CENAS.length > 3) CENAS.shift();
     return P;
   }
 
@@ -824,7 +825,7 @@
     if (parado) t = 0;
     var cvs = ctx.canvas, cw = cvs.width, ch = cvs.height, ult = cvs.__pastoUlt, F = o.fundo || null, B = camadasDe(P, F, k);
     var U = o.cavalos && L ? uniao(L, k, function (l) { return l.plano !== 'fundo'; }, 6) : null;
-    var anel = rectAnel(P, L, k, o.entra);
+    var anel = o.semAnel ? null : rectAnel(P, L, k, o.entra);
     var mrs = (o.marcas || []).map(function (m) { return { x: Math.round(m.x) * k, y: Math.round(m.y) * k, w: 9 * k, h: 10 * k }; });
     var nw = P.nuvens.width / g, nh = P.nuvens.height / g;
     var ceuR = { x: 0, y: G.nuvY * k, w: W * k, h: Math.ceil(Math.max(nh, 34)) * k };

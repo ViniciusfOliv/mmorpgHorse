@@ -1140,6 +1140,8 @@
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
     var ranchos = root.querySelectorAll('canvas[data-rancho]');
     for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
+    var casais = root.querySelectorAll('canvas[data-haras-cena]');
+    for (var wh = 0; wh < casais.length; wh++) drawHaras(casais[wh]);
     var barras = root.querySelectorAll('canvas[data-barra]');
     for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
@@ -2498,7 +2500,7 @@
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
-    if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
+    if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto && ui.screen !== 'haras') window.Pasto.solta(); }   // as camadas do aparelho saem com a tela (o Haras usa as mesmas)
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
@@ -4466,10 +4468,10 @@
   var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
   // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
+  function pastoLargura(palco, css) { return Math.max(240, Math.min(580, Math.floor(larguraMiolo(palco) / css + 1e-6) || 240)); }
   function pastoMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
-    var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
+    return { W: pastoLargura(cv.parentElement, css), H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
   }
   // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
   // página já montada (só o desenho da cena pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: pastoUlt):
@@ -4704,8 +4706,13 @@
   }
   // um cavalo do pasto: o clone, as opções visuais (fora da frente, sem o efeito da raridade) e a cor do chão sob os cascos
   function pastoCavalo(P, l, uid, i) {
-    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null);
-    if (i > 0) delete vis.raridade;
+    var c = pastoCavaloDe(P, l, mountByUid(uid));
+    if (i > 0) delete c.vis.raridade;
+    return c;
+  }
+  // o mesmo a partir do próprio cavalo (o Haras: a montaria ou o modelo de aluguel, que não está em state.mounts)
+  function pastoCavaloDe(P, l, m) {
+    var h = clone(m), vis = opcoesVisuais(h, null);
     vis.vista = 'pasto';   // a sombra centrada sob o corpo (Sprites, SOMBRA.ryPasto)
     var g = P.g, chao = SP.corDoChaoEm(P.fundo, (l.cx - 16) * g, (l.cx + 16) * g, (l.base + 1) * g, (l.base + 3) * g) || C.palha2;
     return { h: h, vis: vis, chao: chao };
@@ -4783,7 +4790,7 @@
     if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.haras; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4825,15 +4832,19 @@
     if (pastoUlt.n === state.mounts.length && pastoUlt.mural === pastoMural()) return;
     aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
+    aqueceFila.push(harasPasso);   // o mural é o mesmo no pasto do Haras (se nada dele mudou, já está guardado)
   }
-  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
-  // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
+  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); a que está fora dela (o pasto do
+  // Estábulo, o do Haras), um passo do aquecimento assa com a região (o aquecimento já pronto ganha esse passo de volta)
   function pastoRegiaoChegou() {
     var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; });
-    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    naTela.forEach(function (it) { it.refaz(); });
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
-    aqueceFila.push(pastoPasso);
-    if (aqueceFila.length === 1) aqueceAgenda(20);
+    var vazia = !aqueceFila.length;   // com passos na fila, ela já está andando
+    // na tela do Estábulo ou do Haras, falta o pasto do outro
+    if (!naTela.length || naTela[0].haras) aqueceFila.push(pastoPasso);
+    if (!naTela.length || !naTela[0].haras) aqueceFila.push(harasPasso);
+    if (vazia) aqueceAgenda(20);
   }
   // o deslize do cavalo que chega na frente: 6 pixels de arte do lado de onde ele veio, em 4 passos de 40 ms
   var PASTO_ENTRA = 6, PASTO_ENTRA_MS = 160;
@@ -4942,6 +4953,121 @@
     M.n = state.mounts.length; M.mural = pastoMural();
     vivo(item, cv);
     telaItems.push(item);
+  }
+  // ---- O palco do casal no Haras (docs/superpowers/plans, refino do Haras 2026-12-21): o pasto do Estábulo (Pasto.assa, com o
+  // mesmo cache) e os dois pais de frente um para o outro (Pasto.par), vivos; quem falta é um vulto parado. Sem o anel
+  // (semAnel: nenhum dos dois está em foco)
+  var harasUlt = null;   // as medidas da última cena desenhada: o aquecimento assa nelas (harasPasso)
+  var HARAS_H = [132, 164], HARAS_JANELA = 700;   // a altura em pixels de arte: na janela baixa e com HARAS_JANELA px de CSS ou mais
+  function harasAltura() { return (window.innerHeight || 0) >= HARAS_JANELA ? HARAS_H[1] : HARAS_H[0]; }
+  function harasMedidas(cv) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r));
+    return { W: pastoLargura(cv.parentElement, k / r), H: harasAltura(), g: window.Pasto.grade(k), k: k };
+  }
+  // Os lugares do casal nas medidas M. A plaquinha fica sob cada cavalo (a prévia), não por cima das patas: o Pasto.par
+  // recebe a cena sem a faixa delas, com os cascos (que ele põe HARAS_CASCO acima do fim) logo acima delas: HARAS_FAIXA, o
+  // recuo e as margens em px de CSS e as duas linhas de texto em pixels de arte (game.css, .haras-placa); na cena
+  // baixa a faixa encolhe até o cavalo do tamanho do meio caber em pé
+  var HARAS_FAIXA = [28, 22], HARAS_CASCO = 9;
+  function harasLugares(M) {
+    var base = Math.max(-window.Pasto.CAIXA.topo, M.H - Math.ceil(HARAS_FAIXA[0] * dpr() / M.k + HARAS_FAIXA[1]));
+    return window.Pasto.par({ W: M.W, H: base + HARAS_CASCO, k: M.k });
+  }
+  // o vulto de h: a forma dele parado, olhando para a direita, na tinta do contorno a 45% (em trama), com z pixels do
+  // aparelho por pixel do molde (a Pasto.CAIXA inteira, com os cascos na borda de baixo). Guardado por modelo e tamanho
+  var harasVultoMem = new Map(), HARAS_VULTOS = 6;
+  // a trama do vulto: 7 de cada 16 pixels do molde na tinta opaca (Bayer 4 × 4), sem alfa parcial (guia de integração, Regra 2a)
+  function harasTrama(z) {
+    var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = cv.height = 4 * z;
+    c.fillStyle = C.sombra;
+    B.forEach(function (v, i) { if (v < 7) c.fillRect((i % 4) * z, (i >> 2) * z, z, z); });
+    return cv;
+  }
+  function harasVulto(h, vis, z) {
+    var ch = [h.uid || h.id, vis.porte, z, !!SP.moldsReady].join('|'), v = harasVultoMem.get(ch);
+    if (v) return v;
+    v = document.createElement('canvas');
+    var q = window.Pasto.CAIXA, c = v.getContext('2d');
+    v.width = (q.dir - q.esq) * z; v.height = -q.topo * z;
+    c.imageSmoothingEnabled = false;
+    var o = opcoesParado(z, h, vis, -q.esq, -q.topo, 0.5, null, null, false);
+    o.shadow = false; o.raridade = null; o.reduzido = true;
+    SP.drawHorse(c, (-q.esq - 20) * z, (-q.topo - 36) * z, o);
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = c.createPattern(harasTrama(z), 'repeat');
+    c.fillRect(0, 0, v.width, v.height);
+    harasVultoMem.set(ch, v);
+    while (harasVultoMem.size > HARAS_VULTOS) harasVultoMem.delete(harasVultoMem.keys().next().value);
+    return v;
+  }
+  // os botões sobre os cavalos (a caixa de cada um) e o "?" no corpo do vulto, em px de CSS a partir do canto do palco
+  function harasPoe(cv, L, css) {
+    var palco = cv.parentElement, ox = cv.offsetLeft, oy = cv.offsetTop, bs = palco.querySelectorAll('.haras-toque'), q = palco.querySelector('.haras-interroga');
+    for (var i = 0; i < bs.length; i++) {
+      var a = L.lugares[i].caixa, st = bs[i].style;
+      st.left = (ox + a.x * css) + 'px'; st.top = (oy + a.y * css) + 'px'; st.width = (a.w * css) + 'px'; st.height = (a.h * css) + 'px';
+    }
+    if (q) { var v = L.lugares[1].caixa; q.style.left = (ox + (v.x + v.w / 2) * css) + 'px'; q.style.top = (oy + (v.y + v.h / 2) * css) + 'px'; }
+  }
+  function drawHaras(cv) {
+    var M = harasMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
+    var L = harasLugares(M), Q = harasCena(), quem = [Q.meu, Q.par], P = null, cav = [], vulto = null;
+    harasUlt = M;
+    cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
+    function assa() {
+      var novo = window.Pasto.assa(pastoOpcoes(M, quem.length));
+      if (novo === P) return false;
+      P = novo;
+      cav = quem.map(function (h, i) { return h && pastoCavaloDe(P, L.lugares[i], h); });   // a cor do chão sob os cascos vem do pasto
+      return true;
+    }
+    function cavalos(c2, t) {
+      L.ordem.forEach(function (i) {
+        var l = L.lugares[i];
+        if (cav[i]) pastoDesenha(c2, k, l, cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
+        else if (i === 1 && vulto) {   // olhando para a esquerda
+          c2.save(); c2.translate(l.cx * k, l.base * k); c2.scale(-1, 1);
+          c2.drawImage(vulto, window.Pasto.CAIXA.esq * l.z, window.Pasto.CAIXA.topo * l.z); c2.restore();
+        }
+      });
+    }
+    var op = { k: k, parado: false, L: L, semAnel: true, cavalos: cavalos };
+    var item = {
+      drawn: false, haras: true,
+      refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },   // as imagens do Cerrado chegaram
+      draw: function (t) {
+        if (item.drawn && reduced()) return;
+        if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;   // 2 quadros por segundo enquanto aquece
+        item.tq = t;
+        item.drawn = true; item.t = t;
+        op.parado = reduced();
+        var t0 = window.performance.now();
+        window.Pasto.cena(ctx, P, t, op);
+        if (!op.parado && t !== 0) ambConta('haras', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
+      }
+    };
+    if (Q.vulto) vulto = harasVulto(Q.vulto, opcoesVisuais(Q.vulto, null), L.z);
+    assa();
+    harasPoe(cv, L, k / dpr());
+    /*@teste:inicio*/
+    cv.setAttribute('data-haras', JSON.stringify({ W: M.W, H: M.H, k: k, uids: quem.map(function (h) { return h ? h.uid || h.id : null; }), vulto: !!vulto,
+      lugares: L.lugares.map(function (l) { return { cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa }; }) }));
+    /*@teste:fim*/
+    item.draw(0);
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  // o passo do aquecimento, depois do pastoPasso: assa o pasto do Haras nas medidas da última cena (na 1ª vez, na largura e
+  // na grade da do Estábulo) e o vulto do cavalo que a tela abre escolhido, para a troca de tela não os fazer no toque
+  function harasPasso() {
+    if (!state || !window.Pasto || ui.screen === 'haras') return true;
+    if (pastoRegiaoFalta()) return false;
+    var M = harasUlt || (pastoUlt && { W: pastoUlt.W, H: harasAltura(), g: pastoUlt.g, k: pastoUlt.k });
+    if (!M) return true;
+    window.Pasto.assa(pastoOpcoes(M, 2));
+    var m = mountByUid(defaultMine('cruzar')), v = m && (rentalList(m)[0] || m);
+    if (v && SP.moldsReady) harasVulto(v, opcoesVisuais(v, null), harasLugares(M).z);
+    return true;
   }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
@@ -5303,6 +5429,7 @@
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    passos.push(harasPasso);
     passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
@@ -6477,13 +6604,52 @@
       '</div></section>';
   }
 
+  // Quem está no palco: { meu, par, vulto }. Sem parceiro escolhido, vulto é o cavalo que empresta a forma ao lugar vazio (o
+  // 1º candidato de aluguel ou, sem nenhum, o próprio); no nascimento, só o potro
+  function harasCena() {
+    var foal = ui.haras && ui.haras.result ? mountByUid(ui.haras.result) : null;
+    if (foal) return { meu: foal, par: null, vulto: null, nasceu: true };
+    var P = harasPair();
+    return { meu: P.mine, par: P.partner, vulto: P.mine && !P.partner ? rentalList(P.mine)[0] || P.mine : null, nasceu: false };
+  }
+  // a 2ª linha da plaquinha; as cruzas em quadradinhos: cheios os que restam, vazados os que já foram
+  function harasPlacaSub(h, aluguel) {
+    var nv = 'Nv ' + esc(h.level) + ' · ';
+    if (ui.haras.mode === 'troca') return nv + 'sai na troca';
+    if (aluguel) return nv + 'aluguel ' + ouroHtml(BRD.rentalPrice(h));
+    var pts = '';
+    for (var i = 0; i < Math.max(h.breedLeft, GD.BREED_LEFT[h.sex]); i++) pts += '<i' + (i < h.breedLeft ? '' : ' class="gasto"') + '></i>';
+    return nv + 'cruzas <span class="haras-cruzas" aria-hidden="true">' + pts + '</span>';
+  }
+  function harasPlacaHtml(lado, h, falta) {
+    var ini = '<button type="button" class="haras-placa haras-placa--' + lado + (h ? '' : ' haras-placa--vazia') + '" data-lado="' + lado + '" aria-label="';
+    if (!h) return ini + 'Escolher ' + falta + '"><span class="haras-placa-nome">＋ Escolher ' + falta + '</span><small>toque aqui</small></button>';
+    var aluguel = !h.uid, troca = ui.haras.mode === 'troca';
+    var rot = (lado === 'meu' ? 'Trocar o seu cavalo: ' : h.sex === 'f' ? 'Trocar a parceira: ' : 'Trocar o parceiro: ') + h.name + ', ' + sexoNomeTxt(h.sex) + ', nível ' + h.level +
+      (troca ? ', sai na troca' : aluguel ? ', aluguel de ' + fmt(BRD.rentalPrice(h)) + ' de Ouro' : ', cruzas restantes: ' + h.breedLeft);
+    var nome = '<b>' + esc(h.name) + '</b>' + sexoIconeHtml(h.sex), ic = '<span aria-hidden="true">⇄</span>';
+    return ini + esc(rot) + '"><span class="haras-placa-nome">' + (lado === 'meu' ? nome + ic : ic + nome) + '</span><small>' + harasPlacaSub(h, aluguel) + '</small></button>';
+  }
+  // O palco do casal (Haras, proposta A): o pasto do Estábulo com os dois pais de frente um para o outro (drawHaras). O h1
+  // fica só para o leitor de tela; o Voltar diz para onde volta (ui.harasDe). Sobre cada cavalo, um botão transparente com o
+  // mesmo destino da plaquinha dele, só para o toque (o teclado e o leitor de tela usam a plaquinha); posto pelo harasPoe
+  function harasPalcoHtml() {
+    var c = harasCena(), html = '';
+    if (c.meu && !c.nasceu) {
+      html = ['meu', 'par'].map(function (l) { return '<button type="button" class="haras-toque" data-lado="' + l + '" tabindex="-1" aria-hidden="true"></button>'; }).join('') +
+        (c.vulto ? '<span class="haras-interroga" aria-hidden="true">?</span>' : '') +
+        harasPlacaHtml('meu', c.meu) + harasPlacaHtml('par', c.par, c.meu.sex === 'f' ? 'parceiro' : 'parceira');
+    }
+    return '<div class="haras-palco"><h1 class="titulo titulo--tela sr" id="t-haras" tabindex="-1" data-foco>Haras</h1>' +
+      '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' +
+      '<canvas class="haras-cena" data-haras-cena aria-hidden="true"></canvas>' + html + '</div>';
+  }
+
   function renderHaras() {
     var H = harasNormalize();
-    // subtela: o Voltar no alto, no padrão da ficha (montaria-voltar)
-    var head = '<button type="button" class="btn btn--pequeno" data-acao="haras-voltar">Voltar</button>' +
-      cenaAbaHtml('haras', '<h1 class="titulo titulo--tela" id="t-haras" tabindex="-1" data-foco>Haras</h1>') + noticeHtml();
+    var head = harasPalcoHtml() + noticeHtml();
     var foal = H.result ? mountByUid(H.result) : null;
-    if (foal) return '<section class="tela" aria-labelledby="t-haras">' + head + harasResultHtml(foal) + '</section>';
+    if (foal) return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head + harasResultHtml(foal) + '</section>';
 
     var troca = H.mode === 'troca';
     var P = harasPair();
@@ -6535,7 +6701,7 @@
     } else {
       acao = '<button type="button" class="btn btn--ouro btn--grande" data-acao="cruzar"' + (probs.length ? ' disabled' : '') + '>Cruzar</button>';
     }
-    return '<section class="tela" aria-labelledby="t-haras">' + head +
+    return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head +
       '<section class="caixa" aria-label="Modo">' + modo + '</section>' +
       mineBox + partnerBox + calc + avisos +
       '<div class="barra-acao">' + acao + '</div>' +
@@ -11414,8 +11580,8 @@
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
     // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
-    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
-    // a altura da janela (pastoAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, do Rancho
+    // ou do Haras, que têm a altura da janela (pastoAltura, harasAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
     // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
@@ -11423,7 +11589,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho], canvas[data-haras-cena]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;
