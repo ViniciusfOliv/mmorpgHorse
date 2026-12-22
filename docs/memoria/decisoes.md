@@ -1736,3 +1736,6 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - 2026-12-22 · A gaveta nasce nos dois ramos (Haras e ficha do cavalo) com a mesma assinatura; a ficha entra primeiro
   na `main` e o Haras une as duas depois — combinado pela coordenação para não travar nenhuma das duas frentes; o
   risco é o git aceitar as duas funções sem conflito (`docs/memoria/sistemas/haras.md`).
+- 2026-12-22 · No nascimento, o potro sai uma escala inteira abaixo da dos pais, e os pais na maior que cabe sem ninguém
+  cobrir ninguém nem ficar sob a faixa ou o Voltar — escolha do Vinicius: o potro (Nv 1) saía maior que os pais, e não há
+  arte de potro; o anel dourado encolhe com ele (`Pasto.trio`).

@@ -16932,8 +16932,15 @@ try {
             x.drawImage = (...a) => { if (a[0] === P.anel) n++; return f(...a) }
             window.Pasto.cena(x, P, 1, { k: 3, L, semAnel, cavalos () {} })
             return n
-          })
+          }).concat((() => {   // no nascimento, o anel do tamanho do potro (L.anel), e nunca o do pasto
+            const T = window.Pasto.trio({ W: 240, H: 164, k: 3, topo: 30, topoPais: 35 }), c = document.createElement('canvas'); c.width = 720; c.height = 492
+            const x = c.getContext('2d'), f = x.drawImage.bind(x); let doPasto = 0, doPotro = 0
+            x.drawImage = (...a) => { if (a[0] === P.anel) doPasto++; else if (a.length === 5 && a[3] === Math.ceil(2 * T.anel[0] + 6) * 3 && a[4] === Math.ceil(2 * T.anel[1] + 6) * 3) doPotro++; return f(...a) }
+            window.Pasto.cena(x, P, 1, { k: 3, L: T, cavalos () {} })
+            return [doPasto, doPotro]
+          })())
         })
+        if (anel[2] !== 0 || !(anel[3] > 0)) problems.push(`${t}: no nascimento, o anel do pasto desenhado ${anel[2]} vez(es) e o do potro ${anel[3]} (esperado 0 e mais de 0)`)
         if (anel[0] !== 0 || !(anel[1] > 0)) problems.push(`${t}: o anel desenhado ${anel[0]} vez(es) com semAnel e ${anel[1]} sem (esperado 0 e mais de 0)`)
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
     }
@@ -17555,6 +17562,7 @@ try {
       const px = (c) => ({ l: e.cena.l + c.x * e.css, t: e.cena.t + c.y * e.css, r: e.cena.l + (c.x + c.w) * e.css, b: e.cena.t + (c.y + c.h) * e.css })
       q('a cena devia ter o potro e os pais', e.d.uids.join() === [e.nasc.uid, ...pais].join(), e.d.uids)
       q('o anel sob o potro', e.d.anel === true, e.d)
+      q('o potro não é menor que os pais, ou os pais saem de tamanhos diferentes', e.d.lugares[0].z < e.d.lugares[1].z && e.d.lugares[1].z === e.d.lugares[2].z, e.d.lugares.map((l) => l.z))
       e.d.lugares.forEach((l, i) => {
         const c = px(l.caixa)
         q('o cavalo ' + i + ' sai da cena', l.caixa.x >= -0.01 && l.caixa.y >= 0 && l.caixa.x + l.caixa.w <= e.d.W + 0.01 && l.base <= e.d.H - 9, l)
@@ -17664,17 +17672,23 @@ try {
       const v = await le(pg)
       q('volta ao piquete', !v.nasc && v.casal.includes('.haras-placa') && !v.cartao, v.casal)
     })
-    // 6. a tela baixa e o PC; o nome de 16 letras (renomeado na ficha) não estoura
-    for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) await abre(vp.width + 'x' + vp.height, async (pg, q) => {
+    // 6. a tela baixa e o PC; o nome de 16 letras (renomeado na ficha) não estoura. Do casal para o nascimento, os pais descem no
+    // máximo uma escala; só em 390 × 844 a 3× descem duas (6 para 4): em 5 não há lugar em que o potro não cubra a cabeça deles
+    // e o Voltar não fique por cima (a busca do pasto-test confere)
+    for (const [width, height, escala, desce = 1] of [[360, 640], [360, 780], [360, 780, 3], [320, 568], [390, 844], [390, 844, 3, 2], [1280, 800], [1280, 800, 2]]) { const vp = { width, height }, nome = `${width}x${height}${escala ? '@' + escala : ''}`; await abre(nome, async (pg, q) => {
       await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const casal = (await le(pg)).d.lugares[0].z
       await clicaELe(pg, '#tela [data-acao="cruzar"]'); await revelado(pg)
       confere(q, await le(pg), ['m1', 'w-faisca'], oddsCruzar, vp.height < 700 || vp.width > 900)   // no PC o cartão fica na outra coluna: bloco haras-pc
-      await capHaras(pg, `nasce-${vp.width}x${vp.height}`)
+      const zs = (await le(pg)).d.lugares.map((l) => l.z)
+      notes[`${label} ${nome} escalas`] = `casal ${casal}, potro e pais ${zs.join(' ')}`
+      q(`os pais encolheram mais de ${desce} no nascimento (casal em ${casal})`, zs[1] >= casal - desce, zs)
+      await capHaras(pg, `nasce-${nome}`)
       await pg.evaluate(() => { const g = window.__galope; g.state.mounts.find((m) => m.uid === g.ui.haras.nasc.uid).name = 'Relâmpago Magnum'; g.go('haras') })
       const e = await le(pg)
       q('o nome comprido', e.nasc && !cruza(e.faixa, e.voltar) && e.faixa.l >= e.palco.l && e.faixa.r <= e.palco.r && e.larg <= 0 && e.bts.every((b) => !b.corta) && !e.fichas.some((x) => x.fora), [e.faixa, e.larg, e.bts])
-      await capHaras(pg, `nasce-nome-${vp.width}x${vp.height}`)
-    }, vp)
+      await capHaras(pg, `nasce-nome-${nome}`)
+    }, vp, escala ? { deviceScaleFactor: escala } : {}) }
   }
 
   // ---------------- o Haras no PC, em duas colunas, e nas telas baixas (plano 2026-12-21-haras-refino, Tarefa 7) ----------------

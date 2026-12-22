@@ -1,4 +1,4 @@
-// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, par, distribui, troca, escalas). Sem navegador.
+// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, par, trio, distribui, troca, escalas). Sem navegador.
 //   node prototype/tools/pasto-test.mjs
 // Spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §5.7, §6 e §9: em cada caso de pasto-casos.mjs os
 // lugares cumprem as regras (a)–(j) (cavalos inteiros, nenhuma cabeça coberta), são determinísticos, e a troca muda só
@@ -99,21 +99,52 @@ for (const [W, H, k] of PAR) {
   if (!igual(L, Pasto.par({ W, H, k }))) falha('duas chamadas deram lugares diferentes')
 }
 
-// trio: o nascimento no Haras. Ninguém cobre ninguém, os três inteiros na cena e abaixo do que o palco tem em cima (com
-// k = 1 a cena tem 320 de largura ou mais), o potro só menor que o meio quando o do meio não passa por baixo da faixa, os pais sobre o pasto, menores e virados para o potro
-// os últimos casos são os celulares de 320 px a 2× (k 2 com densidade 2) e de 360 px a 3×, na janela baixa e na alta; o 320 × 132 fica
-// como o pior caso
-for (const [W, H, k, dens] of PAR.filter(([w, , q]) => q > 1 || w >= 270).concat([[320, 132, 2, 2], [320, 198, 2, 2], [270, 149, 4, 3], [270, 185, 4, 3], [320, 246, 2, 2]])) {
-  const dpr = dens || (k >= 3 ? k * 2 / 3 : 1), topo = Math.ceil(44 * dpr / k), topoPais = Math.ceil(52 * dpr / k)
-  const nome = `trio ${W}x${H} k${k}${dens ? ' densidade ' + dens : ''}`, L = Pasto.trio({ W, H, k, topo, topoPais }), [f, a, b] = L.lugares, E = Pasto.escalas(k)
+// trio: o nascimento no Haras. O potro uma escala inteira abaixo da dos pais, e os pais na maior escala que cabe. A régua é
+// uma busca por força bruta (todo z, toda distância e toda base): as caixas na cena, nenhuma cabeça coberta, os pais sem se
+// cobrir e sobre o pasto, e nada debaixo da faixa (topo) nem do Voltar (topoPais). Onde ela não acha nada com os pais em 2
+// ou mais, vale a conta de reserva (o potro na frente, os pais no tamanho do fundo)
+const cruzam = (a, b) => a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.h - 1e-9 && b.y < a.y + a.h - 1e-9
+const trioCabe = (W, H, k, topo, topoPais, zP) => {
+  const cx = Math.round(W / 2), q = (c, x, b, z, e) => Pasto.caixaQ(c, x, b, z / k, e), base = H - 9
+  const f = q(Pasto.CAIXA, cx, base, zP - 1, false), fh = q(Pasto.CABECA, cx, base, zP - 1, false), chao = Pasto.placas(W, H, 3).vaga.y + 20
+  if (f.x < 0 || f.x + f.w > W || f.y < topo) return false
+  for (let bP = Math.max(chao, Math.ceil(topoPais + 88 * zP / k - 1e-9)); bP <= base; bP++) for (let d = 1; d <= W / 2; d++) {
+    const a = q(Pasto.CAIXA, cx - d, bP, zP, false), b = q(Pasto.CAIXA, cx + d, bP, zP, false)
+    if (a.x < 0 || b.x + b.w > W || cruzam(a, b)) continue
+    if (cruzam(f, q(Pasto.CABECA, cx - d, bP, zP, false)) || cruzam(f, q(Pasto.CABECA, cx + d, bP, zP, true)) || cruzam(fh, a) || cruzam(fh, b)) continue
+    return true
+  }
+  return false
+}
+// [W, H, k, densidade do aparelho]. Sem a densidade, a do aparelho em que a grade dá esse k (k = 1,5 × densidade). Com
+// k = 1, só de 270 de largura para cima (é a conta de reserva, que não cabe em 240)
+const TRIO = [...PAR.filter(([w, , q]) => q > 1 || w >= 270), ...[240, 270, 320, 580].flatMap((W) => [5, 6].map((k) => [W, 185, k])), [320, 310, 6], [320, 132, 2, 2], [270, 149, 4, 3], [270, 185, 4, 3], [320, 246, 2, 2]]
+// as cenas do jogo (o data-haras do nascimento) e a escala travada [pais, potro], para os pais não encolherem em silêncio
+const TRIO_TELAS = { '360x780@2': [240, 164, 3, 2, 3, 2], '360x780@3': [270, 185, 4, 3, 4, 3], '390x844@3': [292, 185, 4, 3, 4, 3], '320x568@2': [320, 198, 2, 2, 2, 1], '1280x800@1': [320, 310, 2, 1, 3, 2], '1280x800@2': [320, 310, 4, 2, 6, 5] }
+for (const [W, H, k, dens, zP, zF, tela] of TRIO.concat(Object.entries(TRIO_TELAS).map(([t, v]) => [...v, t]))) {
+  const dpr = dens || k / 1.5, topo = Math.ceil(44 * dpr / k), topoPais = Math.ceil(52 * dpr / k)
+  const nome = `trio ${tela || ''} ${W}x${H} k${k}`, L = Pasto.trio({ W, H, k, topo, topoPais }), [f, a, b] = L.lugares, E = Pasto.escalas(k)
   const falha = (m) => falhas.push(`${nome}: ${m}`)
+  let cabe = 0
+  for (let z = E.frente; z >= 2 && !cabe; z--) if (trioCabe(W, H, k, topo, topoPais, z)) cabe = z
   if (L.lugares.length !== 3 || !igual(L.ordem, [1, 2, 0]) || L.z !== f.z) falha(`${L.lugares.length} lugares, ordem ${JSON.stringify(L.ordem)}, z ${L.z}`)
-  for (const l of L.lugares) if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9 || l.caixa.y < -1e-9 || l.base > H - 9 || !Number.isInteger(l.cx) || !Number.isInteger(l.base)) falha(`caixa fora da cena: ${JSON.stringify(l)}`)
-  if (a.caixa.x + a.caixa.w > f.caixa.x + 1e-9 || f.caixa.x + f.caixa.w > b.caixa.x + 1e-9) falha(`caixas encostadas: ${JSON.stringify([a.caixa, f.caixa, b.caixa])}`)
-  if (f.plano !== 'frente' || a.plano !== 'meio' || b.plano !== 'meio' || f.espelha || a.espelha || !b.espelha) falha('plano ou lado errado')
-  if (!Number.isInteger(f.z) || f.z < Math.max(1, E.meio - 1) || f.z > E.frente || (f.z < E.meio && H - 9 - 88 * E.meio / k >= topo) || a.z !== E.fundo[0] || b.z !== a.z || a.base !== b.base || a.base >= f.base) falha(`z ${f.z}/${a.z}, bases ${f.base}/${a.base}`)
-  if (k > 1 && (f.caixa.y < topo || a.caixa.y < topoPais - 1e-9)) falha(`topo ${f.caixa.y}/${a.caixa.y} (esperado ${topo}/${topoPais})`)
+  if (f.plano !== 'frente' || a.plano !== 'meio' || b.plano !== 'meio' || f.espelha || a.espelha || !b.espelha || L.lugares.some((l) => l.pasta !== false)) falha('plano, lado ou pasta errado')
+  if (a.z !== b.z || a.base !== b.base || f.base < a.base) falha(`pais ${a.z}/${b.z}, bases ${f.base}/${a.base}/${b.base}`)
   if (a.base < Pasto.placas(W, H, 3).vaga.y + 20) falha(`os pais acima da cerca (${a.base})`)
+  // o anel segue o potro: do tamanho do anel do Estábulo com o da frente em 1,5, e na mesma proporção para baixo
+  const s = Math.min(1.5, f.z / k)
+  if (!igual(L.anel, [Math.round(58 * s / 1.5), Math.max(2, Math.round(8 * s / 1.5))])) falha(`anel ${JSON.stringify(L.anel)} com o potro em ${f.z}/${k}`)
+  if (!igual(L, Pasto.trio({ W, H, k, topo, topoPais }))) falha('duas chamadas deram lugares diferentes')
+  for (const l of L.lugares) {
+    if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9 || l.caixa.y < -1e-9 || l.base > H - 9 || !Number.isInteger(l.cx) || !Number.isInteger(l.base)) falha(`caixa fora da cena: ${JSON.stringify(l)}`)
+    if (!igual(l.caixa, Pasto.caixaQ(Pasto.CAIXA, l.cx, l.base, l.z / k, false)) || !igual(l.cabeca, Pasto.caixaQ(Pasto.CABECA, l.cx, l.base, l.z / k, l.espelha))) falha('caixa ou cabeça não é a do molde')
+  }
+  if (cruzam(a.caixa, b.caixa)) falha('os pais se cobrem')
+  for (const p of [a, b]) if (cruzam(f.caixa, p.cabeca) || cruzam(p.caixa, f.cabeca)) falha(`cabeça coberta: ${JSON.stringify([f, p])}`)
+  if (!cabe) { if (tela || a.z !== E.fundo[0]) falha(`nada cabe com os pais em 2 ou mais (pais ${a.z})`); continue }
+  if (a.z !== cabe || f.z !== a.z - 1) falha(`pais ${a.z} e potro ${f.z} (esperado ${cabe} e ${cabe - 1})`)
+  if (f.caixa.y < topo - 1e-9 || a.caixa.y < topoPais - 1e-9) falha(`topo ${f.caixa.y}/${a.caixa.y} (esperado ${topo}/${topoPais})`)
+  if (tela && (a.z !== zP || f.z !== zF)) falha(`pais ${a.z} e potro ${f.z} (travado ${zP} e ${zF})`)
 }
 
 // distribui: o mostrado no lugar 0, os outros na ordem de state.mounts

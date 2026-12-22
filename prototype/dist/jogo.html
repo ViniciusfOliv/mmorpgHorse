@@ -21400,9 +21400,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            inteiro, de escalas(k).frente até
  *                            escalas(k).meio, em que as caixas cabem na cena com as cabeças a 4 pixels de arte ou mais; se
  *                            nem o do meio couber, fica o do meio e as cabeças não se tocam (as caixas saem da cena).
- *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0] }: o nascimento
- *                            no Haras, com o potro no plano 'frente' (z é o dele) e os pais no 'meio', virados para ele.
- *                            topo e topoPais: até onde vão, em pixels de arte, a faixa sobre o potro e o Voltar sobre os pais.
+ *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0], anel }: o
+ *                            nascimento no Haras, com o potro no plano 'frente' (z é o dele) e os pais no 'meio', virados
+ *                            para ele. Os pais têm a maior escala, de escalas(k).frente até 2, em que as caixas ficam na
+ *                            cena sem se cobrir; o potro, uma a menos. Se nem 2 couber, os pais ficam em
+ *                            escalas(k).fundo[0] e o potro no maior que couber na frente. topo e topoPais: até onde vão, em
+ *                            pixels de arte, a faixa sobre o potro e o Voltar sobre os pais. anel: [rx, ry] do anel do
+ *                            tamanho do potro.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
@@ -21479,6 +21483,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function cresce(r, d) { return { x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d }; }
   // folga sob os cascos do da frente (a sombra e o anel), pixels de arte
   var PE = 9;
+  // o anel dourado sob o da frente (rx, ry), pixels de arte
+  var ANEL = [58, 8];
   // as peças de um lugar candidato: o corpo, a cabeça (com 2 de folga), a cabeça baixa e a marca
   function pecas(l, s) {
     return { c: caixaQ(CORPO, l.cx, l.base, s, l.e), h: cresce(caixaQ(CABECA, l.cx, l.base, s, l.e), 2), g: caixaQ(PASTA, l.cx, l.base, s, l.e), m: caixaMarca(l.cx, l.base, s, l.e),
@@ -21614,21 +21620,34 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
     return { z: z, lugares: lista, ordem: [0, 1] };
   }
-  // o nascimento no Haras: o potro na frente, no meio da cena, e os pais atrás, um de cada lado, virados para ele. O
-  // Pasto.lugares com n = 3 não serve aqui: nas cenas de 240 pixels de arte de largura (360 px de CSS) um dos pais não acha
-  // lugar e fica escondido atrás do potro. Os pais têm o tamanho maior do fundo; o potro, o maior z inteiro, da frente ao
-  // meio, em que nenhuma caixa cobre outra e o topo dele fica em o.topo ou abaixo; se nem o do meio passa por baixo de
-  // o.topo (320 × 568), um tamanho a menos. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
+  // o nascimento no Haras: o potro na frente, no meio da cena, e os pais um de cada lado, virados para ele. Não há arte de
+  // potro: o tamanho vem da escala, uma inteira abaixo da dos pais, que ficam na maior, da frente para baixo, em que ninguém
+  // cobre ninguém. A cabeça vai até a borda da frente da CAIXA e até o topo dela, e os pais são simétricos: cabeça livre
+  // quer dizer caixas separadas, ou lado a lado (d >= lados, com os pais quase na base do potro) ou os pais atrás, com os
+  // cascos no topo da caixa do potro. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
   function trio(o) {
-    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.fundo[0], zF = E.frente;
-    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
-    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + zP) / k > Math.floor(lado - CAIXA.dir * zP / k) || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
-    var d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
-    var baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.frente, zF, d, baseP;
+    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE, chao = placas(W, H, 3).vaga.y + PLACA_H + 6;
+    function cabe() {
+      var sP = zP / k, sF = zF / k, dmax = Math.floor(lado - CAIXA.dir * sP + 1e-9), lados = Math.ceil(CAIXA.dir * (sP + sF) - 1e-9);
+      var topoF = base + CAIXA.topo * sF, baseMin = Math.max(chao, Math.ceil((o.topoPais || 0) - CAIXA.topo * sP - 1e-9));
+      d = Math.min(dmax, lados + 6);
+      baseP = lados <= dmax ? Math.max(baseMin, base - 6) : Math.floor(topoF + 1e-9);
+      return d >= CAIXA.dir * sP && topoF >= (o.topo || 0) && baseP >= baseMin && baseP <= base;
+    }
+    for (; zP >= 2; zP--) { zF = zP - 1; if (cabe()) break; }
+    if (zP < 2) {   // a cena pequena demais (ou k = 1): o potro na frente, do tamanho que couber, e os pais no do fundo
+      zP = E.fundo[0]; zF = E.frente;
+      while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + zP) / k > Math.floor(lado - CAIXA.dir * zP / k) || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
+      d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
+      baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
+    }
     function lugar(plano, cx, b, z, esp) {
       return { plano: plano, cx: cx, base: b, z: z, espelha: esp, caixa: caixaDe(cx, b, z / k), cabeca: cabecaDe(cx, b, z / k, esp), pasta: false };
     }
-    return { z: zF, lugares: [lugar('frente', meio, base, zF, false), lugar('meio', meio - d, baseP, zP, false), lugar('meio', meio + d, baseP, zP, true)], ordem: [1, 2, 0] };
+    var r = Math.min(1, zF / k / 1.5);   // o anel do Estábulo é o do cavalo em 1,5
+    return { z: zF, lugares: [lugar('frente', meio, base, zF, false), lugar('meio', meio - d, baseP, zP, false), lugar('meio', meio + d, baseP, zP, true)], ordem: [1, 2, 0],
+      anel: [Math.round(ANEL[0] * r), Math.max(2, Math.round(ANEL[1] * r))] };
   }
   // a agenda dos gestos, sem sorteio: um hash inteiro (Math.imul) do lugar e do ciclo, de 0 a 1
   function hi(a, b) {
@@ -21974,7 +21993,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var mt = Math.round(H * (cheio ? 0.28 : 0.34)), cercaY = mt + Math.round(H * 0.035);
     return {
       horY: Math.max(0, mt - 74), mt: mt, cercaY: cercaY, nuvY: Math.max(0, Math.round(mt * 0.12)), hc: mt + 12,
-      anel: [58, 8], sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
+      anel: ANEL, sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
       celeiro: [Math.round(W * 0.7), mt + 4, Math.max(0.8, Math.min(1.2, H / 300))],
       arvores: [[Math.round(W * 0.05), mt + 2, 30, 3], [Math.round(W * 0.95), mt + 1, 26, 9]],
       plaquinha: [Math.round(W - Math.max(26, W * 0.1)), H - 6],
@@ -22190,9 +22209,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     BG = { P: P, F: F, k: k, ceu: ceu, resto: resto };
     return BG;
   }
+  // o anel de L: o do pasto, ou um do tamanho de L.anel (o do potro no Haras), guardado no próprio P
+  function anelDoLugar(P, L) {
+    var a = L && L.anel;
+    if (!a || a[0] === P.geo.anel[0]) return P.anel;
+    var ch = a.join('|'), M = P.aneis || (P.aneis = {});
+    return M[ch] || (M[ch] = comum(anelDe(a[0], a[1], P.g)));
+  }
   function rectAnel(P, L, k, entra) {
     if (!L || !L.lugares[0]) return null;
-    var f = L.lugares[0], aw = P.anel.width / P.g, ah = P.anel.height / P.g;
+    var f = L.lugares[0], im = anelDoLugar(P, L), aw = im.width / P.g, ah = im.height / P.g;
     return { x: Math.round(f.cx + (entra || 0) - aw / 2) * k, y: Math.round(f.base - ah / 2) * k, w: Math.round(aw * k), h: Math.round(ah * k) };
   }
   // r cortado no canvas (cw × ch), em pixels inteiros; null se ficar vazio
@@ -22207,7 +22233,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (parado) t = 0;
     var cvs = ctx.canvas, cw = cvs.width, ch = cvs.height, ult = cvs.__pastoUlt, F = o.fundo || null, B = camadasDe(P, F, k);
     var U = o.cavalos && L ? uniao(L, k, function (l) { return l.plano !== 'fundo'; }, 6) : null;
-    var anel = o.semAnel ? null : rectAnel(P, L, k, o.entra);
+    var anel = o.semAnel ? null : rectAnel(P, L, k, o.entra), anelImg = anel && anelDoLugar(P, L);
     var mrs = (o.marcas || []).map(function (m) { return { x: Math.round(m.x) * k, y: Math.round(m.y) * k, w: 9 * k, h: 10 * k }; });
     var nw = P.nuvens.width / g, nh = P.nuvens.height / g;
     var ceuR = { x: 0, y: G.nuvY * k, w: W * k, h: Math.ceil(Math.max(nh, 34)) * k };
@@ -22247,7 +22273,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       ctx.drawImage(B.resto, bx0, by0, bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0);
       ctx.restore();
     } else ctx.drawImage(B.resto, 0, 0);
-    if (anel) ctx.drawImage(P.anel, anel.x, anel.y, anel.w, anel.h);
+    if (anel) ctx.drawImage(anelImg, anel.x, anel.y, anel.w, anel.h);
     // 4. os cavalos do meio e da frente direto no quadro, no vão U (a ordem da decisão T3-D do E1: uma tela auxiliar
     // desenhada e copiada no mesmo quadro força a rasterização dela dentro da chamada, ~3 ms com o cavalo da frente em 1,5×).
     // O vão é limpo, os cavalos entram recortados nele, a luz por cima só deles (source-atop, LUZ_CAVALO) e, atrás deles
@@ -22262,7 +22288,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO;
       ctx.drawImage(P.luz, Uc.x / k, Uc.y / k, Uc.w / k, Uc.h / k, Uc.x, Uc.y, Uc.w, Uc.h);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-over';
-      if (anel) ctx.drawImage(P.anel, anel.x, anel.y, anel.w, anel.h);
+      if (anel) ctx.drawImage(anelImg, anel.x, anel.y, anel.w, anel.h);
       ctx.drawImage(B.resto, Uc.x, Uc.y, Uc.w, Uc.h, Uc.x, Uc.y, Uc.w, Uc.h);
       vida();
       var hU = Math.min(Uc.h, hcK - Uc.y);
