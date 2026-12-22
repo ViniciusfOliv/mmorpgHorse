@@ -22,9 +22,9 @@
   function soEstrelas(g) { var o = ''; for (var i = 0; i < g; i++) o += ic('ui-estrela', 16); return o; }
   function pil(r) { return '<span class="pilula ' + r + '">' + RAR[r] + '</span>'; }
   function elem(e) { return ic('el-' + e, 16) + ' ' + EL[e]; }
-  function cav(id, s, cls) {
+  function cav(id, s, cls, extra) {
     var n = H.cavalos[id].n;
-    return '<span class="cav ' + (cls || '') + '" data-id="' + id + '" data-s="' + s + '" style="width:' + FW * s + 'px;height:' + FH * s + 'px;background-image:url(assets/cavalos/' + id + '.png);background-size:' + n * FW * s + 'px ' + FH * s + 'px"></span>';
+    return '<span class="cav ' + (cls || '') + '" data-cav="' + id + '" data-s="' + s + '"' + (extra || '') + ' style="width:' + FW * s + 'px;height:' + FH * s + 'px;background-image:url(assets/cavalos/' + id + '.png);background-size:' + n * FW * s + 'px ' + FH * s + 'px"></span>';
   }
   function pontos(tem, max) { var o = ''; for (var i = 0; i < max; i++) o += '<i' + (i < tem ? '' : ' class="gasto"') + '></i>'; return '<span class="pontos" role="img" aria-label="' + tem + ' de ' + max + ' cruzas">' + o + '</span>'; }
   function barraRar(d, marca) {
@@ -217,7 +217,7 @@
       if (tipo === 'det' && !P) tipo = 'parc';
       if (tipo === 'meu') { tit = 'Qual cavalo seu?'; corpo = '<div class="rol" data-rk="meu">' + meus().map(function (c) { return linhaMeu(c); }).join('') + '</div>'; }
       else if (tipo === 'det') { tit = 'Detalhes do potro previsto'; corpo = detalhes(P); }
-      else { tit = e ? 'Escolha ' + w.a + ' ' + w.s + ' de ' + e.nome : 'Parceiros'; corpo = segOrigem() + '<div class="rol" data-rk="parc">' + listaParc(comPrev) + '</div>'; }
+      else { tit = e ? 'Escolha ' + w.a + ' ' + w.s + ' de ' + e.nome : 'Parceiros'; corpo = '<div class="filtro">' + segOrigem() + (comPrev ? '<button type="button" class="btn-p ord" data-a="ord">Ordem: ' + (S.ord === 'preco' ? 'preço' : 'chance') + ' ⇅</button>' : '') + '</div><div class="rol" data-rk="parc">' + listaParc(comPrev) + '</div>'; }
       return (pc ? '' : '<div class="fundo-gav" data-a="fecha"></div>') + '<div class="gaveta" role="dialog" aria-label="' + esc(tit) + '"><div class="gaveta-cab"><h3>' + esc(tit) + '</h3>' +
         (pc && tipo !== 'parc' ? '<button type="button" class="btn-p" data-a="gav" data-id="parc">‹ ' + w.pl + '</button>' : '') +
         '<button type="button" class="btn-x" data-a="fecha" aria-label="Fechar">✕</button></div>' + corpo + '</div>';
@@ -257,7 +257,7 @@
         return casca(pc ? '<div class="col-e">' + e1 + acaoNasc() + '</div><div class="col-d">' + cx + '</div>' : e1 + cx + acaoNasc(), 'pa nasc' + (S.revelado ? ' pulou' : ''));
       }
       var P = par();
-      var palco = '<div class="palco">' + voltar() + segModo() + cav(S.meu || 'm1', s, 'cav-e') + (P ? cav(P.p.id, s, 'cav-d esp') : cav(vulto(), s, 'cav-d esp sil')) +
+      var palco = '<div class="palco">' + voltar() + segModo() + cav(S.meu || 'm1', s, 'cav-e', ' data-a="gav" data-id="meu"') + (P ? cav(P.p.id, s, 'cav-d esp', ' data-a="gav" data-id="parc"') : cav(vulto(), s, 'cav-d esp sil', ' data-a="gav" data-id="parc"')) +
         placaMeu('placa-e') + placaParc('placa-d') + (S.modo === 'troca' ? '<div class="fita">Na Troca os dois pais saem do estábulo</div>' : '') + '</div>';
       var resto = passosFaixa() + '<div class="cx-a">' + previstoCard(P) + '</div>' + acaoBarra();
       if (pc) return casca('<div class="col-e">' + palco + resto + '</div><div class="col-d">' + gaveta(S.gav || 'parc', true) + '</div>', 'pa');
@@ -410,7 +410,7 @@
   var tique = 0;
   function pinta() {
     document.querySelectorAll('.cav').forEach(function (e) {
-      var id = e.getAttribute('data-id'), s = Number(e.getAttribute('data-s')), c = H.cavalos[id]; if (!c) return;
+      var id = e.getAttribute('data-cav'), s = Number(e.getAttribute('data-s')), c = H.cavalos[id]; if (!c) return;
       var fase = 0; for (var i = 0; i < id.length; i++) fase += id.charCodeAt(i) * 7;
       var q = PARADO || e.classList.contains('sil') ? c.seq[0] : c.seq[(tique + fase) % c.seq.length];
       e.style.backgroundPositionX = -(q * FW * s) + 'px';

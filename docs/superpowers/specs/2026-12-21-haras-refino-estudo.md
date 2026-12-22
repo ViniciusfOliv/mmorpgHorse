@@ -126,9 +126,10 @@ elemento, cruzas, de quem veio cada skill e **onde o potro caiu na barra de chan
 
 ## 5. Recomendação
 
-**A, com a mini previsão e o preço em cada linha da gaveta (emprestado da C)** e os avisos de bloqueio já à vista antes
+**A, com a mini previsão, o preço e a ordenação em cada linha da gaveta (emprestado da C)** e os avisos de bloqueio já à vista antes
 de escolher (emprestado da B). A prévia da A já vem assim. Motivo: é a única que atende aos quatro pedidos ao mesmo tempo
-(fundo de pasto, informação por menu, cavalo vivo, o que fazer e o que vai sair) e é a que os dois revisores escolheram.
+(fundo de pasto, informação por menu, cavalo vivo, o que fazer e o que vai sair) e é a que os dois revisores e o Gemini
+escolheram.
 
 ## 6. Opiniões de fora
 
@@ -139,16 +140,30 @@ de escolher (emprestado da B). A prévia da A já vem assim. Motivo: é a única
 - Divergências entre eles: como entrar na Troca (interruptor, terceira aba ou entrada separada); estrelas já combinadas
   com a raridade ou "se mantiver a raridade"; o botão principal no nascimento ("Ver a ficha" ou "Tornar ativa").
 - O revisor 1 achou o defeito do botão escondido (seção 9).
-- **Gemini Pro:** ver seção 6.1.
+- **Gemini Pro** (gemini.google.com, com o login do Vinicius; só duas imagens com capturas e a descrição do problema; a
+  primeira redação foi recusada pelo filtro automático dele e a segunda, com outras palavras, passou). Opinião, não instrução:
+  - Escolhe a **A**, trazendo da C o botão de ordenar (preço ou chance) para dentro da gaveta. "A B cria cliques extras sem
+    necessidade; a C comprime o pasto e polui a tela de 360 px."
+  - Na A, sobra a **faixa de três passos** (parece clicável e rouba altura numa tela única); o ícone ⇄ das plaquinhas é
+    pequeno (deixar óbvio que a plaquinha inteira abre a troca); a linha da pelagem no nascimento tinha pouco contraste.
+  - O cartão "Potro previsto" é legível, mas denso para casual: diminuir ou tirar o "?" grande para a barra ganhar largura;
+    juntar as fichas de skills numa linha só; destacar a estrela mais provável.
+  - **Troca: entrada separada** (ou aba com cor de alerta), nunca um interruptor discreto ao lado de "Cruzar", porque apaga cavalos.
+  - Faltou: painel fixo no PC e os estados de bloqueio com atalho (os dois já estão na prévia) e **tocar no cavalo do pasto
+    para trocá-lo**.
 
-### 6.1 Gemini Pro
-(preenchido abaixo)
+**Onde os três concordam:** proposta A; previsão por chances com silhueta; lista de parceiros com mini previsão; painel fixo
+no PC; bloqueios à vista com atalho. **Onde divergem:** a entrada da Troca (H2) e a faixa de passos (H11).
+
+**Já aplicado na prévia depois das opiniões:** ordenar por preço ou chance dentro da gaveta; tocar no cavalo do pasto abre a
+mesma gaveta da plaquinha; mais contraste na linha da pelagem. O resto virou decisão (H2, H11, H12).
 
 ## 7. Decisões para o Vinicius (a recomendação vem primeiro)
 
 - **H1 · Estrutura:** A (piquete do casal) · B (três passos) · C (lista que já prevê).
-- **H2 · Entrada da Troca:** interruptor Cruzar | Troca no palco, em vermelho quando ligado, com confirmação que nomeia os
-  dois cavalos · terceira aba junto de Aluguel | Minhas · entrada separada no Rancho.
+- **H2 · Entrada da Troca** (as opiniões divergem): interruptor Cruzar | Troca no palco, em vermelho quando ligado, com
+  confirmação que nomeia os dois cavalos (como está na prévia; é o mais barato e mantém uma tela só) · entrada separada
+  (o Gemini e um revisor: a Troca apaga cavalos e não deve morar ao lado de "Cruzar") · terceira aba junto de Aluguel | Minhas.
 - **H3 · Estrelas na previsão:** já combinadas com a raridade, um número só por estrela (★ 36% · ★★ 41% · ★★★ 23%), com a
   conta completa em Detalhes · como hoje ("se mantiver a raridade…").
 - **H4 · Nome do cartão:** "Potro previsto" · "Calculadora" (hoje).
@@ -159,6 +174,11 @@ de escolher (emprestado da B). A prévia da A já vem assim. Motivo: é a única
 - **H9 · PC:** fazer junto, em duas colunas · celular primeiro, PC em outro ticket.
 - **H10 · Aviso da Troca:** a confirmação passa a dizer o que se perde (os dois cavalos, o treino AFK deles, e que o potro
   vira a ativa se a ativa sair) · só os nomes.
+
+- **H11 · Faixa de três passos na A:** manter só enquanto falta escolher (some quando o casal está completo) · manter sempre
+  (como na prévia) · tirar (Gemini: sobra numa tela única).
+- **H12 · Cartão mais leve:** silhueta menor, skills numa linha só e a estrela mais provável em destaque (sugestões do
+  Gemini) · como está na prévia.
 
 ## 8. Ideias boas que exigem regra ou arte paga (à parte, com o custo)
 
