@@ -1,0 +1,106 @@
+{
+ "atual-1-sem-parceiro-cel": {
+  "alturaPagina": 1741,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 2.23
+ },
+ "atual-2-par-escolhido-cel": {
+  "alturaPagina": 2578,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 3.31
+ },
+ "atual-2-par-escolhido-cel-1a-tela": {
+  "alturaPagina": 2578,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 3.31
+ },
+ "atual-3-nasceu-cel": {
+  "alturaPagina": 1014,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 1.3
+ },
+ "atual-4-estabulo-cheio-cel": {
+  "alturaPagina": 2677,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 3.43
+ },
+ "atual-5-troca-cel": {
+  "alturaPagina": 2551,
+  "alturaJanela": 780,
+  "largura": 360,
+  "telas": 3.27
+ },
+ "estabulo": [
+  {
+   "uid": "m1",
+   "name": "Brasa",
+   "sex": "m",
+   "rarity": "comum",
+   "grau": 2,
+   "element": "fogo",
+   "level": 12,
+   "breedLeft": 0
+  },
+  {
+   "uid": "m2",
+   "name": "Furacão",
+   "sex": "f",
+   "rarity": "comum",
+   "grau": 2,
+   "element": "agua",
+   "level": 1,
+   "breedLeft": 1
+  },
+  {
+   "uid": "m3",
+   "name": "Quimera",
+   "sex": "f",
+   "rarity": "comum",
+   "grau": 3,
+   "element": "fogo",
+   "level": 1,
+   "breedLeft": 1
+  }
+ ],
+ "atual-1-sem-parceiro-pc": {
+  "alturaPagina": 1981,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 2.48
+ },
+ "atual-2-par-escolhido-pc": {
+  "alturaPagina": 2895,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 3.62
+ },
+ "atual-2-par-escolhido-pc-1a-tela": {
+  "alturaPagina": 2895,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 3.62
+ },
+ "atual-3-nasceu-pc": {
+  "alturaPagina": 1046,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 1.31
+ },
+ "atual-4-estabulo-cheio-pc": {
+  "alturaPagina": 2987,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 3.73
+ },
+ "atual-5-troca-pc": {
+  "alturaPagina": 2822,
+  "alturaJanela": 800,
+  "largura": 1280,
+  "telas": 3.53
+ }
+}

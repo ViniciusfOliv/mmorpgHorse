@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: refino do Haras</title>
+<meta name="claude:search" content="Prévia navegável de três propostas para a tela de cruzamento de cavalos (Haras) de um jogo em pixel art, ao lado da tela de hoje. Dá para escolher os pais, ver o potro previsto com as chances, abrir os detalhes e simular o nascimento, no celular e no PC. Maquete de interface, mockup, protótipo de tela.">
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="previa.css">
+</head>
+<body>
+<main class="pagina">
+  <header class="cabeca">
+    <h1>Prévia: refino do Haras</h1>
+    <p>É um <b>desenho de tela</b>, não o jogo: nada aqui grava nem muda regra. Os cavalos, o pasto e os ícones saíram do jogo, e <b>as chances são as de verdade</b> (as mesmas contas do cruzamento). O potro que "nasce" é um exemplo fixo de cada casal e só aparece depois de pagar, como no jogo.</p>
+    <p>Toque nos aparelhos: escolha a parceira, abra os detalhes, cruze, veja o nascimento. Compare as três propostas com a tela de hoje.</p>
+  </header>
+
+  <section class="controles" aria-label="O que mostrar">
+    <div class="grupo" role="group" aria-label="Proposta"><span>Proposta</span><div>
+      <button type="button" data-ch="prop" data-v="hoje">Hoje</button>
+      <button type="button" data-ch="prop" data-v="a">A · Piquete do casal</button>
+      <button type="button" data-ch="prop" data-v="b">B · Três passos</button>
+      <button type="button" data-ch="prop" data-v="c">C · Lista que já prevê</button>
+      <button type="button" data-ch="prop" data-v="lado">Todas lado a lado</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Aparelho"><span>Aparelho</span><div>
+      <button type="button" data-ch="ap" data-v="cel">Celular (360 × 780)</button>
+      <button type="button" data-ch="ap" data-v="pc">PC (1280 × 800)</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Situação"><span>Situação do jogador</span><div>
+      <button type="button" data-ch="sit" data-v="normal">Normal</button>
+      <button type="button" data-ch="sit" data-v="cheio">Estábulo cheio</button>
+      <button type="button" data-ch="sit" data-v="pobre">Pouco Ouro</button>
+      <button type="button" data-ch="sit" data-v="pareo">Páreo aberto</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Cartão do potro"><span>Cartão do potro previsto</span><div>
+      <button type="button" data-ch="cartao" data-v="madeira">Placa de madeira (como o Estábulo)</button>
+      <button type="button" data-ch="cartao" data-v="papel">Papel de registro</button>
+    </div></div>
+  </section>
+
+  <div class="palanque" id="palanque"></div>
+  <div id="nota"></div>
+</main>
+<script src="assets/dados.js"></script>
+<script src="previa.js"></script>
+</body>
+</html>

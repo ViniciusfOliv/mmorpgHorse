@@ -53,6 +53,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
+- Refino do Haras: escolher entre as propostas A, B e C e responder H1 a H10 (estudo em
+  `docs/superpowers/specs/2026-12-21-haras-refino-estudo.md`, ramo `claude/haras-refino-cb67f8`, sem push; nada no jogo ainda).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
@@ -83,5 +85,6 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Medidor do aparelho (T17): https://claude.ai/artifact/7qYeqdvLaTLatJonw1CJLW
 - Wiki: https://claude.ai/artifact/Bp47f9qE3tSswu1A9zdF2y (não é republicado desde 2026-11-24)
 - Roadmap visual: https://claude.ai/artifact/AaDK5oJ8D4fS1oWJiuujdf
+- Prévia do refino do Haras (desenho de tela, não é o jogo): https://claude.ai/artifact/TsR8S4e2KV9YKBJdHy4iTc
 - Antigos, fora de uso: o jogo `MKTKQUYmzBNun92abFzygn` e o DEV `LiMr2cM7FRgFZqJ6dFHPhU`.
 - No computador: `prototype/dist/preview.html`. O servidor de teste está em `docs/guia-ferramentas.md`.
