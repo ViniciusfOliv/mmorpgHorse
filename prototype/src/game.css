@@ -729,8 +729,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-rodape { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
 /* a barra dos pontos (3b §6): só com rascunho, no rodapé da gaveta (.gaveta-pe), fora da rolagem. O pedido de confirmação,
    o motivo do Confirmar travado e o .motivo do toque entram nela */
-.barra-acao--pontos { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
-.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo { margin: 0; }
+.barra-acao--pontos, .barra-acao--sair { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
+.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo, .barra-acao--sair > .aviso { margin: 0; }
 /* recém-aparecida: os botões não pegam toque (BARRA_GUARDA_MS, game.js) */
 .barra-acao--chegando { pointer-events: none; }
 /* recém-armada (o 1º toque no Confirmar): os botões não pegam toque, e o toque cai na bandeja (BARRA_GUARDA_MS) */
@@ -2187,10 +2187,16 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
 .ficha-painel { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .ficha-voltar { appearance: none; border: 0; position: absolute; z-index: 2; left: 6px; top: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px 6px; cursor: pointer;
   color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* trocar de cavalo: uma seta em cada borda da cena, a meia altura */
+.ficha-seta { appearance: none; border: 0; position: absolute; z-index: 2; top: calc(50% - 22px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--texto); }
+.ficha-seta--e { left: 6px; }
+.ficha-seta--d { right: 6px; }
+.ficha-seta svg { width: 16px; height: 16px; fill: currentColor; }
+.ficha-seta--e svg { transform: scaleX(-1); }
 /* a madeira da placa, nos botões da ficha */
-.ficha-voltar, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
+.ficha-voltar, .ficha-seta, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
   box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
-.ficha-voltar:active { transform: translateY(2px); }
+.ficha-voltar:active, .ficha-seta:active { transform: translateY(2px); }
 /* "Nome · Poder" sobre o céu, ao lado do voltar */
 .ficha-selo { position: absolute; right: 6px; top: 8px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
   font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
@@ -2350,7 +2356,8 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .gaveta { border: 2px solid CanvasText; }
   .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
   .gaveta-pe { border-top: 2px solid CanvasText; }
-  .gaveta-x, .ficha-aba, .ficha-voltar { border: 2px solid ButtonText; background-image: none; }
+  .gaveta-x, .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
+  .ficha-seta svg { fill: ButtonText; }
   .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
   /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
   .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }

@@ -1416,8 +1416,8 @@
     guardPushed = false;
     if (ui.screen === 'corrida') corridaAtual().voltar();
     else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
-    // a ficha com uma seção aberta pelo menu: fecha a seção e fica na ficha, com o guarda do histórico reposto
-    else if (ui.screen === 'montaria' && state && ui.montaria && ui.montaria.aba && ui.montaria.peloMenu) { fichaFechaSecao(); syncHistory(ui.screen); }
+    // a ficha: fecha a seção aberta pelo menu, sai ou, com rascunho, pergunta; se ficou na ficha, o guarda do histórico é reposto
+    else if (ui.screen === 'montaria' && state && ui.montaria) { fichaSaida('aparelho', null, true); syncHistory(ui.screen); }
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
   });
 
@@ -2496,13 +2496,15 @@
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
+    if (saveBloqueado) ui.screen = 'bloqueio';
+    // o cavalo da ficha sumiu (liberado, save de outra aba): volta à aba de origem. Antes das conferências abaixo, que olham a tela
+    if (ui.screen === 'montaria' && !(ui.montaria && mountByUid(ui.montaria.uid))) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); }
     if (ui.screen !== 'estabulo') pastoConfere();
     fichaConfere();
     if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
-    if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
       case 'bloqueio': html = renderBloqueio(); break;
       case 'rancho': html = renderRancho(); break;
@@ -5057,12 +5059,23 @@
   function fichaCascaHtml(attrs, cls, cena, painel) {
     return '<section class="tela tela--larga ficha-tela' + cls + '"' + attrs + '><div class="ficha-palco">' + cena + '</div><div class="ficha-painel">' + painel + '</div></section>';
   }
-  // o que vai no palco: a cena e, por cima, o voltar e, com uma seção aberta na coluna única (a placa dá lugar à gaveta), o
-  // selo "Nome · Poder"
+  // o que vai no palco: a cena e, por cima, o voltar, as setas de trocar de cavalo e, com uma seção aberta na coluna única (a
+  // placa dá lugar à gaveta), o selo "Nome · Poder"
   function fichaCenaHtml(m) {
     return '<canvas class="ficha-cena" data-ficha-cena aria-hidden="true"></canvas>' +
       '<button type="button" class="ficha-voltar" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
+      fichaSetaHtml(-1) + fichaSetaHtml(1) +
       (ui.montaria.aba && !fichaColuna() ? '<span class="ficha-selo"><span class="ficha-selo-nome">' + esc(m.name) + '</span><span> · Poder <b>' + RS.powerRating(clone(m)) + '</b></span></span>' : '');
+  }
+  // o cavalo anterior (d = -1) ou o próximo (1) ao da ficha, na ordem do estábulo e dando a volta; null com um só
+  function fichaVizinho(d) {
+    var n = state.mounts.length, i = state.mounts.indexOf(mountByUid(ui.montaria.uid));
+    return n > 1 ? state.mounts[(i + d + n) % n] : null;
+  }
+  function fichaSetaHtml(d) {
+    var v = fichaVizinho(d);
+    return v ? '<button type="button" class="ficha-seta ficha-seta--' + (d < 0 ? 'e' : 'd') + '" data-acao="ficha-cavalo" data-id="' + d + '" aria-label="' +
+      esc((d < 0 ? 'Cavalo anterior: ' : 'Próximo cavalo: ') + v.name) + '">' + pixelSvg(SETA_ROWS) + '</button>' : '';
   }
   // Desenha a cena da ficha em cv. cv.__ficha: troca(m) (o cavalo ou a altura da cena mudou), refaz() (o cenário mudou), draw(t)
   // e L (os lugares). O render() passa o canvas de uma tela da ficha para a seguinte: aqui ele só troca o que mudou
@@ -7072,6 +7085,15 @@
       '<div class="ficha-recolhe-corpo" id="ficha-recolhe-corpo"' + (M.recolhe ? '' : ' hidden') + '>' + dentro +
       '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + RS.TUNING.statMax + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status. A Sorte vem do nascimento e não recebe pontos.') + '</p></div></div>';
   }
+  // a pergunta antes de uma saída que perderia o rascunho (fichaSaida): no rodapé, no lugar da linha do Confirmar. Enquanto ela
+  // está aberta, o rascunho não muda (os "+" e o "Distribuir sugerido" ficam indisponíveis, com o SAIR_MOTIVO)
+  var SAIR_MOTIVO = 'Escolha Descartar ou Continuar antes de mudar os pontos.';
+  function fichaSairHtml() {
+    var n = rascunhoSoma(ui.montaria.rascunho);
+    return '<div class="barra-acao barra-acao--sair"><p class="aviso" id="ficha-sair-txt" role="status">' + esc(n === 1 ? 'Descartar o ponto do rascunho?' : 'Descartar os ' + n + ' pontos do rascunho?') + '</p>' +
+      '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="ficha-sair-sim" aria-describedby="ficha-sair-txt">Descartar</button>' +
+      '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ficha-sair-nao" aria-describedby="ficha-sair-txt">Continuar</button></div></div>';
+  }
   // Seção Pontos: o topo (quantos sobram), o seletor "por toque" e uma linha por status. Na linha: o nome com o ícone (é o
   // próprio botão de ajuda), a nota de genética, a barra embaixo dos dois, o valor (com o rascunho; embaixo dele, o "+N" do
   // rascunho e o custo do próximo ponto, "·2", só quando passa de 1; o leitor de tela ouve a frase sempre) e um "+" com o
@@ -7082,6 +7104,7 @@
     var M = ui.montaria;
     if (M.rascunho && (!rascunhoSoma(M.rascunho) || !rascunhoOk(m, M.rascunho))) { M.rascunho = null; M.confirmaPontos = false; }
     var r = M.rascunho, soma = rascunhoSoma(r);
+    if (!soma) M.sair = null;   // sem rascunho não há o que perguntar
     var info = RS.allocInfo(m), comR = allocComRascunho(m, r), livres = info.free - custoAlloc(comR);
     var cap = RS.TUNING.statMax, nb = RS.TUNING.noBuy || [];
     var h = clone(m);
@@ -7105,7 +7128,7 @@
         custo = '<span class="build-custo">' + (visto ? '<span aria-hidden="true">' + visto + '</span>' : '') +
           '<span class="sr">' + esc(noTeto ? 'no teto de\u00a0' + cap : 'próximo ponto custa\u00a0' + pc) + '</span></span>';
         if (compra) {
-          var bi = botaoMaisInfo(m, r, k, M.passo, livres);
+          var bi = M.sair ? { ok: false, titulo: SAIR_MOTIVO } : botaoMaisInfo(m, r, k, M.passo, livres);
           botao = '<button type="button" class="btn btn--pequeno build-mais" data-acao="ponto-mais" data-id="' + k + '" data-n="' + M.passo + '"' +
             ' aria-label="' + esc(bi.titulo) + '"' + (bi.ok ? ' title="' + esc(bi.titulo) + '"' : indisponivel(bi.titulo)) + '>+' + M.passo + '</button>';
         }
@@ -7138,7 +7161,7 @@
     if (compra) {
       var sug = rascunhoSoma(rascunhoSugerido(m, r)) > soma;
       acoes = '<div class="acoes build-acoes"><button type="button" class="btn btn--pequeno' + (soma ? '' : ' btn--ouro') + '" data-acao="pontos-sugerir"' +
-        indisponivel(sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Distribuir sugerido</button></div>';
+        indisponivel(M.sair ? SAIR_MOTIVO : sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Distribuir sugerido</button></div>';
     }
     // a barra (só com rascunho): o pedido de confirmação e o motivo do Confirmar travado, o Poder e os dois botões
     var barra = '';
@@ -7159,22 +7182,26 @@
   function goMontaria(uid, aba, recolhe) {
     if (!state || !mountByUid(uid)) return;
     if (aba !== null && !montariaAbaValida(aba)) aba = 'status';   // a seção Peças some com o equipamento suspenso
-    ui.montaria = { uid: uid, aba: aba,
+    ui.montaria = fichaEstado(uid, aba, recolhe);
+    go('montaria');
+  }
+  function fichaEstado(uid, aba, recolhe) {
+    return { uid: uid, aba: aba,
       entrada: aba,      // a seção em que a ficha abriu (null: no menu): diz que atalho recebe o foco ao voltar
       sobe: aba !== null,   // a gaveta acabou de abrir: o próximo desenho a faz subir
       peloMenu: false,   // a seção aberta veio do menu: o voltar do aparelho a fecha, em vez de sair da ficha
       passo: 1,          // quantos pontos o "+" soma por toque (BUILD_PASSOS)
-      recolhe: !!recolhe, sair: null,
+      recolhe: !!recolhe,
+      sair: null,        // { acao, id }: a saída que espera a resposta de "Descartar os pontos do rascunho?" (fichaSaida)
       renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
       rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
       confirmaRedist: false };                                   // 1º toque do "Redistribuir pontos"
-    go('montaria');
   }
   // o que ficou pela metade numa seção não passa para outra nem para o menu: o rascunho dos pontos, as confirmações
   // (redistribuir, liberar, subir rank), o campo de renomear e o uso de item
   function fichaLimpaSecao() {
     var M = ui.montaria;
-    M.rascunho = null; M.confirmaPontos = false; M.pontosMsg = null; M.confirmaRedist = false;
+    M.rascunho = null; M.confirmaPontos = false; M.pontosMsg = null; M.confirmaRedist = false; M.sair = null;
     M.renomear = null; ui.confirmLiberar = null;
     ui.item = null; ui.itemMsg = null;
     M.rank = null;
@@ -7187,20 +7214,44 @@
     M.aba = null; M.peloMenu = false;
     rerenderKeepScroll(); focusAction('montaria-aba', aba);
   }
+  // abre uma seção: do menu, a gaveta sobe; de uma seção para outra, vale como a primeira abriu
+  function fichaAbreSecao(id) {
+    var M = ui.montaria;
+    if (!M.aba) M.peloMenu = M.sobe = true;
+    M.aba = id;
+    fichaLimpaSecao();
+    rerenderKeepScroll(); focusAction('montaria-aba', id);
+  }
+  // o cavalo anterior ou o próximo, na mesma seção; o resto do estado começa zerado, como no goMontaria, menos o de onde a
+  // ficha e a seção foram abertas
+  function fichaTrocaCavalo(d) {
+    var v = fichaVizinho(d), M = ui.montaria;
+    if (!v) return;
+    fichaLimpaSecao();
+    ui.montaria = fichaEstado(v.uid, M.aba, false);
+    ui.montaria.entrada = M.entrada; ui.montaria.peloMenu = M.peloMenu; ui.montaria.sobe = false;
+    rerenderKeepScroll(); focusAction('ficha-cavalo', d);
+  }
+  // As saídas que perderiam o rascunho passam todas por aqui: outra seção, o ✕ (e o Esc), o voltar da tela, as setas e o
+  // voltar do aparelho ('aparelho'). Com rascunho, a saída fica guardada em M.sair e o rodapé pergunta (fichaSairHtml), com o
+  // foco em Continuar. semBotao (Esc, voltar do aparelho): com a pergunta já aberta, a saída guardada continua a mesma
+  function fichaSaida(acao, id, semBotao) {
+    var M = ui.montaria;
+    if (!rascunhoSoma(M.rascunho)) { fichaSai(acao, id); return; }
+    if (!M.sair || !semBotao) M.sair = { acao: acao, id: id };
+    M.confirmaPontos = false;
+    rerenderKeepScroll(); focusAction('ficha-sair-nao');
+  }
+  function fichaSai(acao, id) {
+    var M = ui.montaria;
+    if (acao === 'montaria-aba') fichaAbreSecao(id);
+    else if (acao === 'ficha-cavalo') fichaTrocaCavalo(Number(id));
+    else if (acao === 'montaria-fechar' || (acao === 'aparelho' && M.aba && M.peloMenu)) fichaFechaSecao();
+    else voltaDaSubtela();
+  }
   // o voltar da ficha diz para onde vai: a aba de origem (a mesma da voltaDaSubtela)
   function fichaVoltarRotulo() {
     return '‹ ' + ABAS.filter(function (a) { return a.id === ui.tab; })[0].rotulo;
-  }
-
-  // renderer de uma aba pelo id (sem passar por render(), para não entrar em recursão)
-  function renderTab(tab) {
-    switch (tab) {
-      case 'rancho': return renderRancho();
-      case 'correr': return renderCorrer();
-      case 'expedicao': return renderExpedicao();
-      case 'loja': return renderLoja();
-      default: return renderEstabulo();
-    }
   }
 
   // ---- Seções Dados e Mais (3b §5; separadas no plano 2026-12-21): os dados do cavalo e as ações ----
@@ -7326,9 +7377,7 @@
   // dos status). Com uma seção aberta: a gaveta em [data-ficha-secao]; na coluna única ela toma o lugar da placa e dos
   // ladrilhos, com a tira no cabeçalho e o h1 só para o leitor de tela; no PC eles continuam em cima dela.
   function renderMontaria() {
-    var m = ui.montaria ? mountByUid(ui.montaria.uid) : null;
-    if (!m) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); return renderTab(ui.tab); } // montaria sumiu (liberada, outra aba): volta à aba
-    var M = ui.montaria, pc = fichaColuna(), corpo = '', pe = '', painel;
+    var M = ui.montaria, m = mountByUid(M.uid), pc = fichaColuna(), corpo = '', pe = '', painel;
     if (M.aba === 'skills') corpo = montariaSkillsHtml(m);
     else if (M.aba === 'equip') corpo = montariaEquipHtml(m);
     else if (M.aba === 'ficha') corpo = montariaDadosHtml(m);
@@ -7338,6 +7387,7 @@
     if (ui.item && ui.item.origem === 'ficha' && ui.item.mountUid === m.uid) { corpo = itemPassoHtml(); pe = ''; }
     else if (M.aba === 'skills' && M.rank && m.skills.indexOf(M.rank.skillId) >= 0) corpo = rankPassoHtml(m);   // a confirmação do "Subir rank"
     else if (ui.itemMsg && ui.itemMsg.origem === 'ficha' && ui.itemMsg.uid === m.uid) corpo = '<p class="aviso" role="status">' + esc(ui.itemMsg.txt) + '</p>' + corpo;
+    if (M.sair) pe = fichaSairHtml();   // também com o passo de um item no lugar da seção
 
     painel = M.aba && !pc
       ? '<h1 class="titulo sr" id="t-montaria" tabindex="-1" data-foco>' + fichaNomeHtml(m) + (m.uid === state.activeId ? ' Ativa' : '') + '</h1>'
@@ -10653,12 +10703,27 @@
         rerenderKeepScroll(); break;
       case 'montaria-aba':
         if (!ui.montaria || !montariaAbaValida(id)) break;
-        if (!ui.montaria.aba) ui.montaria.peloMenu = ui.montaria.sobe = true;   // do menu; de uma seção para outra, vale como a primeira abriu
-        ui.montaria.aba = id;
-        fichaLimpaSecao();
-        rerenderKeepScroll(); break;
+        if (id === ui.montaria.aba && rascunhoSoma(ui.montaria.rascunho)) break;   // a seção já aberta: o rascunho fica
+        fichaSaida(acaoClicada, id); break;
+      case 'ficha-cavalo':            // as setas da cena: o cavalo anterior (-1) ou o próximo (1)
+        if (!ui.montaria || (id !== '-1' && id !== '1')) break;
+        fichaSaida(acaoClicada, id); break;
       case 'montaria-fechar':         // a seção aberta fecha: volta o menu da ficha
-        fichaFechaSecao(); break;
+      case 'montaria-voltar':
+        if (ui.montaria) fichaSaida(acaoClicada, null);
+        break;
+      case 'ficha-sair-sim': {        // "Descartar": a saída guardada, como se não houvesse rascunho
+        var sF = ui.montaria && ui.montaria.sair;
+        if (!sF) break;
+        ui.montaria.rascunho = null; ui.montaria.sair = null;
+        fichaSai(sF.acao, sF.id); break;
+      }
+      case 'ficha-sair-nao': {        // "Continuar": o foco volta ao botão que pediu a saída (no voltar do aparelho, o ✕)
+        var nF = ui.montaria && ui.montaria.sair;
+        if (!nF) break;
+        ui.montaria.sair = null;
+        rerenderKeepScroll(); focusAction(nF.acao === 'aparelho' ? 'montaria-fechar' : nF.acao, nF.id); break;
+      }
       case 'ponto-passo': {           // "por toque": ×1, ×5 ou ×10 (data-n); só a tela muda
         var np = Number(b.getAttribute('data-n'));
         if (!ui.montaria || ui.montaria.aba !== 'status' || BUILD_PASSOS.indexOf(np) < 0) break;
@@ -10676,7 +10741,7 @@
       case 'ponto-mais': {
         // +1, +5 ou +10 (data-n): soma exatamente N ao rascunho, ou nada
         var pm = ui.montaria ? mountByUid(ui.montaria.uid) : null, pn = Number(b.getAttribute('data-n'));
-        if (!pm || ui.montaria.aba !== 'status' || STAT_KEYS.indexOf(id) < 0 || BUILD_PASSOS.indexOf(pn) < 0) break;   // só na aba Status
+        if (!pm || ui.montaria.aba !== 'status' || STAT_KEYS.indexOf(id) < 0 || BUILD_PASSOS.indexOf(pn) < 0 || ui.montaria.sair) break;   // só na aba Status
         var pr2 = rascunhoMaisN(ui.montaria.rascunho, id, pn);
         if (!rascunhoOk(pm, pr2) || !travaPontos(pm, allocComRascunho(pm, pr2)).ok) break;   // nunca confia no botão
         ui.montaria.rascunho = pr2; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null; ui.montaria.confirmaRedist = false;
@@ -10686,7 +10751,7 @@
       case 'pontos-sugerir': {
         // "Distribuir sugerido": a build dos bots a partir dos pontos gravados + o rascunho; ainda pede o Confirmar
         var MS = ui.montaria, sm = MS ? mountByUid(MS.uid) : null;
-        if (!sm || MS.aba !== 'status') break;   // só na aba Status
+        if (!sm || MS.aba !== 'status' || MS.sair) break;   // só na aba Status
         var rs0 = MS.rascunho && rascunhoOk(sm, MS.rascunho) ? MS.rascunho : null;
         var rs1 = rascunhoSugerido(sm, rs0);
         if (rascunhoSoma(rs1) <= rascunhoSoma(rs0) || !rascunhoOk(sm, rs1)) break;   // nada a somar (nunca confia no botão)
@@ -10695,12 +10760,12 @@
         break;
       }
       case 'pontos-desfazer':
-        if (!ui.montaria) break;
+        if (!ui.montaria || ui.montaria.sair) break;
         ui.montaria.rascunho = null; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null; ui.montaria.confirmaRedist = false;
         rerenderKeepScroll(); focusAction('ponto-mais', 'vel'); break;
       case 'pontos-confirmar': {
         var MQ = ui.montaria, cq = MQ ? mountByUid(MQ.uid) : null;
-        if (!cq || MQ.aba !== 'status' || !rascunhoSoma(MQ.rascunho)) break;   // só na aba Status
+        if (!cq || MQ.aba !== 'status' || MQ.sair || !rascunhoSoma(MQ.rascunho)) break;   // só na aba Status
         MQ.confirmaRedist = false;
         // nunca confia no botão: com páreo aberto, um rascunho acima do Poder da sala não arma nem grava (RF3)
         if (!rascunhoOk(cq, MQ.rascunho) || !travaPontos(cq, allocComRascunho(cq, MQ.rascunho)).ok) { MQ.confirmaPontos = false; rerenderKeepScroll(); break; }
@@ -10851,7 +10916,6 @@
           naTela(telaEl.querySelector('canvas[data-mapa]'))) { comecaViagem('sai', gV.id, 'ginasio', voltaDaSubtela, null); break; }
         voltaDaSubtela(); break;
       }
-      case 'montaria-voltar':
       case 'perfil-voltar':
       case 'haras-voltar':
         voltaDaSubtela(); break;
@@ -11498,14 +11562,14 @@
     else if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); renomearCancela(); }
   });
 
-  // Esc na ficha fecha a seção aberta, como o ✕ (o ⓘ, o balão da skill e o campo de renomear abertos fecham antes, sozinhos)
+  // Esc na ficha fecha a seção aberta, como o ✕, e com rascunho pergunta como ele (o ⓘ, o balão da skill e o campo de renomear abertos fecham antes, sozinhos)
   document.addEventListener('keydown', function (e) {
     if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented || saveBloqueado) return;
     if (ui.screen !== 'montaria' || !ui.montaria || !ui.montaria.aba) return;
     /*@dev:inicio*/
     if (devEl && devEl.contains(e.target)) return;   // o Esc na gaveta do modo DEV fecha só ela
     /*@dev:fim*/
-    e.preventDefault(); fichaFechaSecao();
+    e.preventDefault(); fichaSaida('montaria-fechar', null, true);
   });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
