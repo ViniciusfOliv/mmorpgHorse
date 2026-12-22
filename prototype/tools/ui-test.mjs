@@ -483,7 +483,8 @@ const gavetaPousa = async (pg) => {
 }
 // seção Pontos (Tarefa 4 do plano da ficha): o passo "por toque" (×1, ×5, ×10) e um "+" por status. pontoPasso escolhe o passo
 // se ele ainda não está escolhido; pontoMais escolhe e toca no "+" do status k; maisDoPasso escolhe e devolve o "+" de k, para
-// ler; maisTodos lê os "+" nos três passos (6 × 3) e volta ao ×1; abreRecolhe abre o bloco "Itens de treino e redistribuir"
+// ler; maisTodos lê os "+" nos três passos (6 × 3) e volta ao ×1; abreRecolhe abre o bloco dos itens de treino e do
+// Redistribuir (ele só existe com algum dos dois)
 const pontoPasso = async (pg, n) => {
   const b = pg.locator(`#tela [data-acao="ponto-passo"][data-n="${n}"]`)
   if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click()
@@ -4553,7 +4554,7 @@ try {
         // ---- pela ficha: os pontos para distribuir sobem 1 e o cavalo mostra quantos torrões já usou ----
         await h.ficha('m1')
         if ((await h.pontos()) !== h.pontosEsperado(m1)) problems.push(`${label}: a ficha diz "${await h.pontos()}" (esperado "${h.pontosEsperado(m1)}", com o torrão)`)
-        if (!/Torrões usados: 1 de 10/.test(await h.texto())) problems.push(`${label}: a ficha não mostra "Torrões usados: 1 de 10"`)
+        if (!/Torrões: 1 de 10/.test(await h.texto())) problems.push(`${label}: a ficha não mostra "Torrões: 1 de 10"`)
         const rotuloLinha = await pg.evaluate(() => window.__galope.state.mounts[0].uid)
         if (rotuloLinha !== 'm1') problems.push(`${label}: a ordem do estábulo mudou`)
         const rotR = ((await pg.locator('#tela [data-acao="ficha-recolhe"]').textContent()) || '').trim()
@@ -4566,16 +4567,16 @@ try {
         m1 = await h.mount('m1')
         if (m1.torroes !== 2 || (await h.estado()).mochila.torrao !== G.BAG_MAX - 2) problems.push(`${label}: Torrão pela ficha: torroes ${m1.torroes}`)
         if ((await h.pontos()) !== h.pontosEsperado(m1) || S.freePoints(m1) !== S.freePoints(m1a) + 2) problems.push(`${label}: depois do 2º torrão a ficha diz "${await h.pontos()}" (esperado "${h.pontosEsperado(m1)}")`)
-        if (!/Torrões usados: 2 de 10/.test(await h.texto()) || !/Brasa ganhou 1 ponto para distribuir/.test(await h.texto())) problems.push(`${label}: a ficha sem "Torrões usados: 2 de 10" ou sem o aviso do resultado`)
+        if (!/Torrões: 2 de 10/.test(await h.texto()) || !/Brasa ganhou 1 ponto para distribuir/.test(await h.texto())) problems.push(`${label}: a ficha sem "Torrões: 2 de 10" ou sem o aviso do resultado`)
         const rot = (await pg.locator('#tela').evaluate(() => window.__galope.ui.screen + ':' + window.__galope.ui.montaria.aba)) || ''
         if (rot !== 'montaria:status') problems.push(`${label}: depois do Torrão da ficha a tela ficou em ${rot}`)
         // ---- o 11º torrão (Faísca já tem 10): apagado com o motivo, na ficha; nada é gasto ----
         await h.ficha('m3')
         await h.apagado(h.usarFicha('torrao'), /10/, 'o 11º torrão, pela ficha')
-        // Faísca (10 torrões e ★3) não pode usar nenhum dos dois: o bloco fica sem o "(N)"
+        // Faísca (10 torrões, ★3 e sem pontos comprados) não pode usar nenhum dos dois: só "Itens de treino", sem o "(N)"
         const rotF = ((await pg.locator('#tela [data-acao="ficha-recolhe"]').textContent()) || '').trim()
-        if (rotF !== 'Itens de treino e redistribuir') problems.push(`${label}: o bloco de Faísca diz "${rotF}" (nenhum item utilizável: sem o "(N)")`)
-        if (!/Torrões usados: 10 de 10/.test(await h.texto())) problems.push(`${label}: Faísca sem "Torrões usados: 10 de 10"`)
+        if (rotF !== 'Itens de treino') problems.push(`${label}: o bloco de Faísca diz "${rotF}" (nenhum item utilizável: sem o "(N)")`)
+        if (!/Torrões: 10 de 10/.test(await h.texto())) problems.push(`${label}: Faísca sem "Torrões: 10 de 10"`)
         // ---- Estrela: Maré ★2 vira ★3 e os pontos sobem pelo fator das estrelas; em ★3, recusado ----
         const m2a = await h.mount('m2')
         await h.ficha('m2')
@@ -10619,16 +10620,10 @@ try {
       const custos = () => bd.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#tela [data-status]')).filter((l) => l.getAttribute('data-status') !== 'sorte').map((l) => {
         const c = l.querySelector('.build-custo'), v = c.querySelector('[aria-hidden="true"]'); return [l.getAttribute('data-status'), [v ? v.textContent : '', c.querySelector('.sr').textContent.replace(/\s+/g, ' ')]] })))
       for (const [k, c] of Object.entries(await custos())) if (c[0] !== '' || c[1] !== 'próximo ponto custa 1') problems.push(`build: o custo de ${k} antes de comprar ${JSON.stringify(c)} (esperado nada à vista e "próximo ponto custa 1")`)
-      // o bloco recolhido: fechado ao abrir a ficha; a nota da genética e do custo mora nele
+      // sem pontos comprados nem itens de treino, o bloco recolhido não existe: a nota da genética e do custo fica à vista
       const bloco = () => bd.evaluate(() => { const b = document.querySelector('#tela [data-acao="ficha-recolhe"]'), c = b && document.getElementById(b.getAttribute('aria-controls')); return b && { txt: b.textContent.trim(), aberto: b.getAttribute('aria-expanded'), corpo: !!c, vista: !!c && c.getClientRects().length > 0, nota: !!c && /Nota de genética/.test(c.textContent), foco: document.activeElement === b } })
-      const b0 = await bloco()
-      if (!b0 || b0.txt !== 'Itens de treino e redistribuir' || b0.aberto !== 'false' || !b0.corpo || b0.vista || !b0.nota) problems.push('build: o bloco recolhido ' + JSON.stringify(b0) + ' (esperado fechado, sem "(N)", com a nota dentro)')
-      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
-      const b1 = await bloco()
-      if (!b1 || b1.aberto !== 'true' || !b1.vista || !b1.foco) problems.push('build: o bloco depois do toque ' + JSON.stringify(b1) + ' (esperado aberto, com o foco no botão)')
-      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
-      if (((await bloco()) || {}).vista !== false) problems.push('build: o 2º toque não fechou o bloco')
-      await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '[data-status]', '.build-passo', '.ficha-recolhe'], 'build-360')
+      if (await bloco() || !(await bd.locator('#tela .build-rodape').isVisible())) problems.push('build: sem pontos comprados nem itens, o bloco ' + JSON.stringify(await bloco()) + ' (esperado nenhum, com a nota à vista)')
+      await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '[data-status]', '.build-acoes', '.build-rodape'], 'build-360')
       // capturas oficiais: aba Status com os pontos e aba Skills com a vaga de tipo
       {
         await sleep(300)
@@ -10695,6 +10690,14 @@ try {
       // com pontos gravados, o Redistribuir existe, mas só fica à vista com o bloco aberto
       const redist = bd.locator('#tela [data-acao="redistribuir"]')
       if ((await redist.count()) !== 1 || await redist.isVisible()) problems.push('build: com o bloco fechado, o Redistribuir está à vista (ou não existe)')
+      // o bloco: fechado, com a nota dentro e o título do que há nele; o toque abre, com o foco no botão, e o 2º fecha
+      const b0 = await bloco()
+      if (!b0 || b0.txt !== 'Redistribuir pontos' || b0.aberto !== 'false' || !b0.corpo || b0.vista || !b0.nota) problems.push('build: o bloco recolhido ' + JSON.stringify(b0) + ' (esperado "Redistribuir pontos", fechado, com a nota dentro)')
+      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
+      const b1 = await bloco()
+      if (!b1 || b1.aberto !== 'true' || !b1.vista || !b1.foco) problems.push('build: o bloco depois do toque ' + JSON.stringify(b1) + ' (esperado aberto, com o foco no botão)')
+      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
+      if (((await bloco()) || {}).vista !== false) problems.push('build: o 2º toque não fechou o bloco')
       await abreRecolhe(bd)
       if (!(await redist.isVisible())) problems.push('build: com o bloco aberto, o Redistribuir não está à vista')
       // fechar o bloco desarma o 1º toque do Redistribuir (senão ele reabriria sozinho)
@@ -14531,9 +14534,10 @@ try {
           return m && l ? { r: m.getBoundingClientRect().width / l.getBoundingClientRect().width, linha: l.getAttribute('data-status'), botao: x && x.getAttribute('data-id') } : null }, sel)
         if (!lg || !(lg.r >= 0.9) || lg.linha !== lg.botao) problems.push(`${label}: ${nome}: a .motivo ${JSON.stringify(lg)} (esperado dentro da linha do status do botão, com >= 0,9 da largura)`)
       }
-      // Tornar ativa e Liberar (seção Mais, Ruling 2): a .motivo vem logo depois do contêiner .montaria-acoes do botão
+      // Tornar ativa e Liberar (seção Mais, Ruling 2): a frase (a .motivo do toque ou, no Liberar, a que já está na tela) vem logo
+      // depois do contêiner .montaria-acoes do botão
       if (/"(ativar|liberar)"/.test(sel)) {
-        const lugar = await pg.evaluate((s) => { const m = document.querySelector('#tela .motivo'), b = document.querySelector(s), a = m && m.previousElementSibling
+        const lugar = await pg.evaluate((s) => { const m = document.querySelector('#tela .motivo, #tela .motivo-alvo'), b = document.querySelector(s), a = m && m.previousElementSibling
           return m && a ? { acoes: a.classList.contains('montaria-acoes'), doBotao: !!(b && a.contains(b)), naMais: !!a.closest('.montaria-mais') } : null }, sel)
         if (!lugar || !lugar.acoes || !lugar.doBotao || !lugar.naMais) problems.push(`${label}: ${nome}: a .motivo não ficou logo depois das ações da seção Mais (${JSON.stringify(lugar)})`)
       }
@@ -14594,7 +14598,7 @@ try {
         const t1 = await tudo()
         if (t1.disco !== t0.disco || t1.mem !== t0.mem || t1.rasc !== t0.rasc || t1.conf !== t0.conf) problems.push(`${label}: "Tornar ativa" forçado na ficha da ativa mudou o estado`)
       }
-      await confere('Liberar a ativa', '.montaria-mais [data-acao="liberar"]', /^A montaria ativa não pode ser liberada\.$/)
+      await confere('Liberar a ativa', '.montaria-mais [data-acao="liberar"]', /^A montaria ativa não pode ser liberada\.$/, { alvo: true })
       await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
       const s1 = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       if (S.allocInfo(s1.mounts[0]).left !== 4) problems.push(`${label}: a Brasa de teste tem ${S.allocInfo(s1.mounts[0]).left} pontos livres (esperado 4)`)
@@ -14661,7 +14665,7 @@ try {
       if (await pg.locator('#tela .montarias, #tela .montaria-linha').count()) problems.push(`${label}: a lista de montarias continua no Estábulo (páreo aberto)`)
       await abreFicha('m1', 'mais')
       await confere('Tornar ativa na ficha (páreo aberto)', '.montaria-mais [data-acao="ativar"]', /^Páreo aberto: troque de cavalo na sala de largada \(só até o Poder da sala\)\.$/)
-      await confere('Liberar com páreo aberto', '.montaria-mais [data-acao="liberar"]', /^Páreo aberto: corra a sala antes de liberar uma montaria\.$/)
+      await confere('Liberar com páreo aberto', '.montaria-mais [data-acao="liberar"]', /^Páreo aberto: corra a sala antes de liberar uma montaria\.$/, { alvo: true })
       await abreFicha('m2')
       await pontoPasso(pg, 5)
       const maisTrava = await pg.evaluate(() => { const x = Array.from(document.querySelectorAll('[data-acao="ponto-mais"][aria-disabled="true"]')).find((e) => /Páreo aberto: passaria do Poder/.test(e.getAttribute('data-motivo') || '')); return x ? [x.getAttribute('data-id'), x.getAttribute('data-n')] : null })
@@ -15116,7 +15120,7 @@ try {
     // entre o cabeçalho e a barra, e a barra acima da barra de abas do app (comRedist false: a montaria sem pontos gastos,
     // sem o bloco Redistribuir; aí o último é o rodapé)
     const confereFim = async (p, tag, estreita, comRedist = true) => {
-      await abreRecolhe(p)   // o Redistribuir e a nota moram no bloco recolhido
+      if (comRedist) await abreRecolhe(p)   // o Redistribuir e a nota moram no bloco recolhido; sem ele, a nota fica solta
       await p.evaluate(() => { const c = document.querySelector('#tela .gaveta-corpo'); c.scrollTop = c.scrollHeight })
       await esperaBarra(p)
       const f = await p.evaluate(() => {
@@ -15947,13 +15951,13 @@ try {
         r = await rascunho()
         const espS = sugerido(m1, somaR(m1.alloc, { vel: 10 }))
         if (!igual(r, espS) || r.vel < 10) problems.push(`${label}: sugerido depois de +10 em Velocidade ${JSON.stringify(r)} (esperado ${JSON.stringify(espS)})`)
-        // com rascunho e pontos gravados: lista, ações e "Redistribuir pontos" embaixo, separado dos botões de compra
+        // com rascunho e pontos gravados: as ações (passo e sugerido), a lista e "Redistribuir pontos" embaixo, separado dos botões de compra
         const ordemDe = () => pg.evaluate(() => {
           const sec = document.querySelector('[data-ficha-secao="status"]'), todos = Array.from(sec.querySelectorAll('*'))
           return ['.build', '.build-acoes', '.redistribuir'].map((q) => todos.indexOf(sec.querySelector(q)))
         })
         const ordem0 = await ordemDe()
-        if (!(ordem0[0] >= 0 && ordem0[0] < ordem0[1] && ordem0[1] < ordem0[2])) problems.push(`${label}: ordem lista / ações / Redistribuir ${JSON.stringify(ordem0)}`)
+        if (!(ordem0[1] >= 0 && ordem0[1] < ordem0[0] && ordem0[0] < ordem0[2])) problems.push(`${label}: ordem ações / lista / Redistribuir ${JSON.stringify(ordem0)}`)
         // Confirmar em dois toques: o 1º só avisa (redistribuição grátis), o 2º grava
         await pg.locator('[data-acao="pontos-confirmar"]').click()
         if (!(await avisos(pg)).includes('Para mudar depois, use Redistribuir (a primeira deste cavalo é grátis).')) problems.push(`${label}: o 1º Confirmar não disse "Para mudar depois, use Redistribuir (a primeira deste cavalo é grátis).": ` + await avisos(pg))
@@ -17716,8 +17720,8 @@ try {
   }
 
   // o rascunho protegido (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 5): com pontos no rascunho, as seis saídas da
-  // seção (outra seção, ✕, Esc, "‹ Estábulo", a seta e o voltar do aparelho) perguntam antes; "Continuar" fica com tudo como
-  // estava, "Descartar" faz a saída pedida; sem rascunho, nenhuma pergunta
+  // seção (outra seção, ✕, Esc, "‹ Estábulo", a seta e o voltar do aparelho) perguntam antes; "Manter rascunho" fica com tudo
+  // como estava, "Descartar" faz a saída pedida; sem rascunho, nenhuma pergunta
   if (quer('ficha-rascunho')) {
     for (const [width, height] of [[360, 780], [1280, 800]]) {
       const label = `ficha-rascunho ${width}x${height}`
@@ -17750,8 +17754,8 @@ try {
       const confereFica = (e, onde, vel) => { if (e.tela !== 'montaria' || e.uid !== 'm1' || e.aba !== 'status' || e.secao !== 'status' || e.vel !== vel) problems.push(`${label} ${onde}: ${JSON.stringify(e)} (esperado a seção Pontos da m1 com ${vel} pontos no rascunho)`) }
       const conferePergunta = (e, onde, vel, txt) => {
         confereFica(e, onde, vel)
-        if (e.pergunta !== txt || JSON.stringify(e.botoes) !== '["Descartar","Continuar"]') problems.push(`${label} ${onde}: a pergunta "${e.pergunta}" com ${JSON.stringify(e.botoes)} (esperado "${txt}", Descartar e Continuar)`)
-        if (e.foco !== 'ficha-sair-nao:') problems.push(`${label} ${onde}: com a pergunta, o foco em ${e.foco} (esperado Continuar)`)
+        if (e.pergunta !== txt || JSON.stringify(e.botoes) !== '["Descartar","Manter rascunho"]') problems.push(`${label} ${onde}: a pergunta "${e.pergunta}" com ${JSON.stringify(e.botoes)} (esperado "${txt}", Descartar e Manter rascunho)`)
+        if (e.foco !== 'ficha-sair-nao:') problems.push(`${label} ${onde}: com a pergunta, o foco em ${e.foco} (esperado Manter rascunho)`)
         if (e.linha || e.mais.length !== 7 || e.mais.some((x) => !x)) problems.push(`${label} ${onde}: com a pergunta aberta dá para mexer nos pontos (${e.linha} da linha do Confirmar; indisponíveis ${JSON.stringify(e.mais)})`)
         if (e.alvos.length !== 2 || e.alvos.some((a) => a.w < 44 || a.h < 44 || !a.dentro)) problems.push(`${label} ${onde}: os botões da pergunta ${JSON.stringify(e.alvos)} (esperado 44 × 44 ou mais, na tela)`)
       }
@@ -17771,8 +17775,8 @@ try {
           if (nome === 'Skills' && process.env.SHOTS_DIR) await pg.screenshot({ path: join(SHOTS, `ficha-rascunho-${width}.png`) })
           await toca('ficha-sair-nao')
           let e = await ve()
-          confereFica(e, `${nome}, Continuar`, 2)
-          if (e.pergunta || e.sair || e.linha !== 3 || e.foco !== volta) problems.push(`${label} ${nome}, Continuar: ${JSON.stringify(e)} (esperado sem pergunta, com a linha do Confirmar e o foco em ${volta})`)
+          confereFica(e, `${nome}, Manter rascunho`, 2)
+          if (e.pergunta || e.sair || e.linha !== 3 || e.foco !== volta) problems.push(`${label} ${nome}, Manter rascunho: ${JSON.stringify(e)} (esperado sem pergunta, com a linha do Confirmar e o foco em ${volta})`)
           await sai()
           conferePergunta(await ve(), `${nome} de novo`, 2, DOIS)
           await toca('ficha-sair-sim')
@@ -18087,19 +18091,119 @@ try {
         await pg.context().close()
       }
     }
-    // o bloco "Itens de treino e redistribuir": "Torrões usados: N de 10" numa linha só
-    for (const [width, height] of [[360, 780], [320, 568], [1024, 768], [1280, 800]]) {
-      const t = `${width}x${height}`
-      const pg = await newPage(browser, { width, height }, `${label} itens ${t}`, comSave(SAVE_LAY))
+    // o bloco dos itens de treino: "Torrões: N de 10" e as outras linhas de informação numa linha só, com a mesma letra (12 px ou mais; a 320 px a do app é de 10)
+    for (const [width, height, dpr] of [[360, 780], [360, 780, 3], [320, 568], [1024, 768], [1280, 800]].map((x) => [x[0], x[1], x[2] || 2])) {
+      const t = `${width}x${height}@${dpr}`
+      const pg = await newPage(browser, { width, height }, `${label} itens ${t}`, { deviceScaleFactor: dpr, ...comSave(SAVE_LAY) })
       try {
         await vaiEstabulo(pg); await pg.evaluate(() => Object.assign(window.__galope.state.mochila, { torrao: 2, estrela: 1 }))
         await fichaDe(pg, 'm1', { menu: true }); await ladrilho(pg, 'status'); await gavetaPousa(pg); await abreRecolhe(pg)
-        const e = await pg.evaluate(() => { const s = [...document.querySelectorAll('#tela .item-usos .item-uso-info > span')].find((x) => /^Torrões usados: \d+ de 10$/.test(x.textContent)); if (!s) return null; const r = document.createRange(); r.selectNodeContents(s); const b = s.getBoundingClientRect(), p = document.querySelector('#tela .ficha-recolhe').getBoundingClientRect(); return { h: b.height, linha: parseFloat(getComputedStyle(s).lineHeight), linhas: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, fim: Math.max(...[...r.getClientRects()].map((c) => c.right)), painel: p.right } })
-        if (!e || e.linhas !== 1 || !(e.h <= e.linha + 1) || !(e.fim <= e.painel - 9.5)) problems.push(`${label} ${t}: "Torrões usados" ${JSON.stringify(e)} (esperado numa linha só, dentro do recuo de 10 px do bloco)`)
+        const es = await pg.evaluate(() => [...document.querySelectorAll('#tela .item-usos .item-uso-info > span')].map((s) => { const r = document.createRange(); r.selectNodeContents(s); const b = s.getBoundingClientRect(), p = document.querySelector('#tela .ficha-recolhe').getBoundingClientRect(); return { txt: s.textContent, letra: parseFloat(getComputedStyle(s).fontSize), rodape: parseFloat(getComputedStyle(document.querySelector('#tela .build-rodape')).fontSize), h: b.height, linha: parseFloat(getComputedStyle(s).lineHeight), linhas: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, fim: Math.max(...[...r.getClientRects()].map((c) => c.right)), painel: p.right } }))
+        if (es.map((e) => e.txt).join('|') !== 'Na mochila: 2|Torrões: 0 de 10|Na mochila: 1') problems.push(`${label} ${t}: as linhas dos itens "${es.map((e) => e.txt).join('|')}"`)
+        for (const e of es) if (e.linhas !== 1 || !(e.h <= e.linha + 1) || !(e.fim <= e.painel - 9.5) || e.letra !== e.rodape || (width >= 360 && e.letra < 12)) problems.push(`${label} ${t}: "${e.txt}" ${JSON.stringify(e)} (esperado numa linha só, dentro do recuo de 10 px do bloco, com a letra da nota do bloco e, de 360 px de largura para cima, 12 px ou mais)`)
         await pg.evaluate(() => document.querySelector('#tela .ficha-recolhe').scrollIntoView({ block: 'start' }))
         await foto(pg, `itens-${t}`)
       } catch (e) {
         problems.push(`${label} itens ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // os ajustes da revisão visual (2026-12-22). Pontos: "Sugerido" na linha do "por toque", à vista sem rolar; com rascunho, o
+    // "sobram N" também no rodapé, igual ao do topo; o bloco recolhido só com o que usar, e o título diz o quê; de 900 a 1179 px,
+    // o miolo da gaveta com até 560 px, no meio
+    for (const [width, height] of [[320, 568], [360, 780], [1024, 768], [1280, 800]]) {
+      const t = `ajustes ${width}x${height}`
+      const pg = await newPage(browser, { width, height }, `${label} ${t}`, comSave(SAVE_LAY))
+      try {
+        await abreMenu(pg, 'm1'); await ladrilho(pg, 'status'); await gavetaPousa(pg)
+        const e = await pg.evaluate(() => {
+          const cx = (x) => { const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }, um = (s) => { const x = document.querySelectorAll('#tela ' + s); return x.length === 1 ? cx(x[0]) : null }
+          const c = document.querySelector('#tela .gaveta-corpo'), s = document.querySelector('#tela [data-acao="pontos-sugerir"]'), r = document.querySelector('#tela .build-passo > span')
+          return { sug: um('[data-acao="pontos-sugerir"]'), txt: s && s.textContent, nome: s && s.getAttribute('aria-label'), passos: [...document.querySelectorAll('#tela [data-acao="ponto-passo"]')].map(cx), rotulo: r && { ...cx(r), alt: parseFloat(getComputedStyle(r).lineHeight) || 24 },
+            corpo: { ...cx(c), top: c.scrollTop, x0: c.getBoundingClientRect().left + c.clientLeft, cw: c.clientWidth }, linhas: [...document.querySelectorAll('#tela .build-linha')].map(cx) }
+        })
+        if (!e.sug || e.txt !== 'Sugerido' || e.nome !== 'Distribuir sugerido' || e.sug.h < 44 || e.passos.length !== 3 || !e.rotulo || e.rotulo.w < 20 || e.rotulo.h > e.rotulo.alt * 1.5) problems.push(`${label} ${t}: a linha do "por toque" ${JSON.stringify(e)} (esperado "Sugerido", 44 px ou mais, com o rótulo numa linha)`)
+        else if (e.passos.some((p) => p.w < 44 || p.h < 44 || p.y !== e.passos[0].y || p.r > e.sug.x || Math.abs((p.y + p.h / 2) - (e.sug.y + e.sug.h / 2)) > 2) || e.corpo.top !== 0 || e.sug.y < e.corpo.y || e.sug.b > e.corpo.b || e.sug.r > e.corpo.r) problems.push(`${label} ${t}: "Sugerido" ${JSON.stringify(e.sug)} e os passos ${JSON.stringify(e.passos)} (esperado na mesma linha, sem sobrepor, à vista sem rolar em ${JSON.stringify(e.corpo)})`)
+        const meio = e.corpo.x0 + e.corpo.cw / 2, larga = width >= 900 && width < 1180
+        if (e.linhas.length !== 7 || e.linhas.some((l) => Math.abs((l.x + l.r) / 2 - meio) > 2 || (larga ? l.w > 560 || l.w < 500 : Math.abs(l.w - (e.corpo.cw - 24)) > 1))) problems.push(`${label} ${t}: as linhas de Pontos ${JSON.stringify(e.linhas[0])} no corpo ${JSON.stringify(e.corpo)} (esperado ${larga ? 'até 560 px, no meio' : 'a largura toda, menos os recuos'})`)
+
+        // o rodapé, com a lista no fim: "sobram N" à vista e igual ao do topo depois de cada "+"
+        for (let i = 1; i <= 3; i++) {
+          await pontoMais(pg, 'vel', 1); await esperaBarra(pg)
+          const p = await pg.evaluate(() => {
+            const c = document.querySelector('#tela .gaveta-corpo'); c.scrollTop = c.scrollHeight
+            const s = document.querySelector('#tela .gaveta-pe .barra-sobra'), b = s && s.getBoundingClientRect(), pe = document.querySelector('#tela .gaveta-pe').getBoundingClientRect(), em = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+            return { fim: c.scrollTop > 0, txt: s && s.textContent, topo: document.querySelector('#tela .pontos-livres b').textContent, visto: em === s, sobra: b && { x: b.left, r: b.right }, pe: { x: pe.left, r: pe.right }, bs: [...document.querySelectorAll('#tela .gaveta-pe .barra-botoes .btn')].map((x) => { const q = x.getBoundingClientRect(); return { x: q.left, r: q.right, y: q.top, w: q.width, h: q.height } }), resumo: document.querySelector('#tela .gaveta-pe .barra-poder').getBoundingClientRect().top }
+          })
+          const n = (/^sobram (\d+) de \d+$/.exec(p.topo) || [])[1]
+          if (!p.fim || !n || p.txt !== `sobram ${n}` || !p.visto) problems.push(`${label} ${t}: no ${i}º "+", o rodapé diz "${p.txt}" e o topo "${p.topo}" ${JSON.stringify(p)} (esperado o mesmo número, à vista com a lista no fim)`)
+          if (p.bs.length !== 2 || p.bs[0].y !== p.bs[1].y || p.bs.some((b) => b.w < 44 || b.h < 44 || b.r > p.pe.r || b.x < p.sobra.r) || p.resumo < p.bs[0].y - 4) problems.push(`${label} ${t}: os botões do rodapé ${JSON.stringify(p)} (esperado 44 px ou mais, na linha do Poder)`)
+          if (larga && (p.sobra.x < p.pe.x + (p.pe.r - p.pe.x - 560) / 2 - 1 || p.bs[1].r > p.pe.r - (p.pe.r - p.pe.x - 560) / 2 + 1)) problems.push(`${label} ${t}: o miolo do rodapé ${JSON.stringify(p)} (esperado até 560 px, no meio)`)
+        }
+        await foto(pg, `ajustes-${width}x${height}-rodape`)
+        await pg.locator('#tela [data-acao="montaria-fechar"]').click(); await descarta(pg)
+
+        // o bloco recolhido: sem itens nem pontos comprados, não existe (a nota fica no fim da lista, à vista)
+        const bloco = async (itens, alloc) => {
+          await pg.evaluate(([it, al]) => { const s = window.__galope.state; Object.assign(s.mochila, { torrao: it, estrela: 0 }); for (const k of Object.keys(s.mounts[0].alloc)) s.mounts[0].alloc[k] = k === 'vel' ? al : 0 }, [itens, alloc])
+          await ladrilho(pg, 'status'); await gavetaPousa(pg)
+          const r = await pg.evaluate(() => { const b = document.querySelectorAll('#tela [data-acao="ficha-recolhe"]'), n = document.querySelectorAll('#tela .build-rodape'); return { n: b.length, txt: b[0] ? b[0].textContent.trim() : '', nota: n.length === 1 && /^Nota de genética .*A barra vai até 150\. .*não recebe pontos\.$/.test(n[0].textContent) && n[0].getClientRects().length > 0 } })
+          await pg.locator('#tela [data-acao="montaria-fechar"]').click()
+          return JSON.stringify([r.n, r.txt, r.nota])
+        }
+        for (const [itens, alloc, esp] of [[0, 0, [0, '', true]], [2, 0, [1, 'Itens de treino (1)', false]], [0, 1, [1, 'Redistribuir pontos', false]], [2, 1, [1, 'Itens de treino e redistribuir (1)', false]]]) {
+          const r = await bloco(itens, alloc)
+          if (r !== JSON.stringify(esp)) problems.push(`${label} ${t}: com ${itens} torrões e ${alloc} ponto comprado, o bloco ${r} (esperado ${JSON.stringify(esp)}: quantos, o título, a nota à vista)`)
+        }
+      } catch (e) {
+        problems.push(`${label} ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // Peças abre pelos slots; a explicação, no bloco "Como funciona", fechado ao abrir a seção e ao trocar de cavalo. O que as
+    // peças somam e o conjunto ficam à vista. Mais: o motivo do Liberar indisponível escrito embaixo dos botões
+    for (const [width, height] of [[360, 780], [1280, 800]]) {
+      const t = `ajustes ${width}x${height}`
+      const pg = await newPage(browser, { width, height }, `${label} peças ${t}`, comSave(SAVE_LAY))
+      const TEXTOS = ['só AFK As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.', 'Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).']
+      const como = () => pg.evaluate(() => {
+        const b = document.querySelector('#tela [data-acao="ficha-recolhe"]'), c = b && document.getElementById(b.getAttribute('aria-controls')), corpo = document.querySelector('#tela .gaveta-corpo').getBoundingClientRect(), vis = (s) => { const x = document.querySelector('#tela ' + s); return !!x && x.getClientRects().length > 0 && !x.closest('.ficha-recolhe') }
+        const slots = [...document.querySelectorAll('#tela .slot-botao')].map((x) => x.getBoundingClientRect())
+        return { txt: b && b.textContent.trim(), aberto: b && b.getAttribute('aria-expanded'), h: b && b.getBoundingClientRect().height, foco: document.activeElement === b, vista: !!c && c.getClientRects().length > 0, frases: c ? [...c.querySelectorAll('p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()) : [],
+          topo: slots.length ? slots[0].top - corpo.top : null, inteiros: slots.filter((s) => s.top >= corpo.top && s.bottom <= corpo.bottom).length, depois: !!b && slots.length > 0 && b.getBoundingClientRect().top > slots[slots.length - 1].bottom, total: vis('.equip-total'), conjunto: vis('.set-linha') }
+      })
+      try {
+        await abreMenu(pg, 'm1')
+        if (GEAR_ON) {
+          await ladrilho(pg, 'equip'); await gavetaPousa(pg)
+          const fechado = async (onde) => { const e = await como(); if (e.txt !== 'Como funciona' || e.aberto !== 'false' || e.vista || !(e.h >= 44) || !e.depois || !e.total || !e.conjunto || e.topo === null || e.topo < 0 || e.topo > 24 || e.inteiros < 3) problems.push(`${label} ${t}: Peças ${onde} ${JSON.stringify(e)} (esperado o 1º slot a 24 px ou menos do topo, 3 inteiros, e "Como funciona" fechado depois deles)`) }
+          await fechado('ao abrir')
+          await pg.locator('#tela [data-acao="ficha-recolhe"]').click()
+          let e = await como()
+          if (e.aberto !== 'true' || !e.vista || !e.foco || JSON.stringify(e.frases) !== JSON.stringify(TEXTOS)) problems.push(`${label} ${t}: "Como funciona" aberto ${JSON.stringify(e)} (esperado o texto inteiro: ${JSON.stringify(TEXTOS)})`)
+          await foto(pg, `ajustes-${width}x${height}-como`)
+          await pg.locator('#tela [data-acao="ficha-recolhe"]').click()
+          e = await como()
+          if (e.aberto !== 'false' || e.vista) problems.push(`${label} ${t}: o 2º toque não fechou "Como funciona" ${JSON.stringify(e)}`)
+          await pg.locator('#tela [data-acao="ficha-recolhe"]').click()
+          await ladrilho(pg, 'mais'); await ladrilho(pg, 'equip'); await gavetaPousa(pg); await fechado('depois de passar por outra seção')
+          await pg.locator('#tela [data-acao="ficha-recolhe"]').click()
+          await pg.locator('#tela [data-acao="ficha-cavalo"][data-id="1"]').click()
+          await pg.evaluate(() => { document.querySelector('#tela .gaveta-corpo').scrollTop = 0 })   // a rolagem fica ao trocar de cavalo, como em toda seção
+          await fechado('depois de trocar de cavalo')
+          await pg.locator('#tela [data-acao="ficha-cavalo"][data-id="-1"]').click()
+          await ladrilho(pg, 'mais')
+        } else await ladrilho(pg, 'mais')
+        const lib = () => pg.evaluate(() => { const b = document.querySelector('#tela [data-acao="liberar"]'), id = b.getAttribute('aria-describedby'), m = id && document.getElementById(id), r = m && m.getBoundingClientRect(); return { off: b.getAttribute('aria-disabled') === 'true', id, motivo: m ? m.textContent : null, abaixo: !!r && r.height > 0 && r.top >= b.getBoundingClientRect().bottom, igual: !!m && m.textContent === b.getAttribute('data-motivo') } })
+        let l = await lib()
+        if (!l.off || l.motivo !== 'A montaria ativa não pode ser liberada.' || !l.abaixo || !l.igual) problems.push(`${label} ${t}: o Liberar da ativa ${JSON.stringify(l)} (esperado indisponível, com o motivo escrito embaixo)`)
+        await pg.locator('#tela [data-acao="ficha-cavalo"][data-id="1"]').click()
+        l = await lib()
+        if (l.off || l.id || l.motivo) problems.push(`${label} ${t}: o Liberar disponível ${JSON.stringify(l)} (esperado sem motivo)`)
+      } catch (e) {
+        problems.push(`${label} peças ${t}: ${e.message}`)
       } finally {
         await pg.context().close()
       }
