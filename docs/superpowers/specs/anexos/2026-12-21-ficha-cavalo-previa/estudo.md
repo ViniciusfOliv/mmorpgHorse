@@ -1,7 +1,7 @@
 # Ficha do cavalo: estudo, propostas e prévia (2026-12-21)
 
-Estudo do refino da ficha do cavalo, pela skill `/revisao-visual` (passos 1 a 6). **Nada foi implementado no jogo**: para
-na escolha do Vinicius. Prévia navegável (artefato privado): https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM
+Estudo do refino da ficha do cavalo, pela skill `/revisao-visual` (passos 1 a 6). **Nada foi implementado no jogo.**
+**F1 decidida em 2026-12-21: proposta A, pasto com gaveta** (Vinicius: "Seguir com a A"). F2 a F12 ainda sem resposta. Prévia navegável (artefato privado): https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM
 (os mesmos arquivos estão nesta pasta: abra `index.html`).
 
 ## O pedido
@@ -59,7 +59,7 @@ B é o plano de segurança; C pode vir depois, com a mesma gaveta.
 - Referências de outros jogos, com URL: `referencias.md`.
 
 ## Decisões pedidas ao Vinicius (recomendação primeiro)
-- **F1** Estrutura: A (pasto com gaveta). Ou B, ou C.
+- **F1** Estrutura: A (pasto com gaveta). Ou B, ou C. **Decidida: A.**
 - **F2** Entrada: pelo nome abre o menu; pelos atalhos "Pontos"/"Equipar" abre na seção. Ou sempre no menu, ou sempre em Pontos.
 - **F3** Pontos: seletor ×1/×5/×10 e um "+" por status. Ou os três botões por linha.
 - **F4** Cenário: o pasto de dia do Estábulo. Ou cenário próprio (arte paga).

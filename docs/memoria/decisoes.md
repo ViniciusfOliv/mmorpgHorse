@@ -1712,3 +1712,9 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   - V6 · o piso só no ícone na linha da pista — o nome fica para o leitor de tela e no ⓘ.
   - V7 · salas de 6 a 8 corredores com ~113 palavras aceitas — a meta de 105 vale para a sala de estreia; cada corredor
     é informação.
+- 2026-12-21 · Ficha do cavalo, F1: **proposta A, "pasto com gaveta"** (Vinicius: "Seguir com a A") — o cavalo no pasto de
+  dia do Estábulo, uma placa só com a identidade e cinco ladrilhos (Pontos, Skills, Peças, Dados, Mais); cada ladrilho abre
+  uma gaveta e, no PC, a seção fica no painel da direita. Motivo: atende ao pedido dele (fundo de corrida de cavalos,
+  informação em menus, cavalo com o movimento do pasto), a 1ª tela cabe sem rolagem (780 px contra 1.533) e é a escolha de
+  dois dos três pareceres de fora. B (painel fixo) e C (ficha dentro do Estábulo) ficam descartadas por ora. F2 a F12
+  ainda sem resposta; estudo e prévia em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`.
