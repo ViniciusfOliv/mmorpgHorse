@@ -48,9 +48,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    - "Primeiros passos" (a lista de passos do novato);
    - já existiam na `main`: a coluna "Prêmio" cortada na chegada a 360 px e o logo cortado no cabeçalho com Ouro de 4
      dígitos na densidade 2.
-3. Ficha do cavalo (refino): o Vinicius escolheu a **proposta A, pasto com gaveta** (F1, 2026-12-21; `decisoes.md`). Nada no
-   jogo ainda. Faltam as respostas de F2 a F12 e, depois, o plano (para ele aprovar), a implementação (Opus) e a revisão
-   (Fable). Estudo em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`; prévia em
+3. Ficha do cavalo (refino): o Vinicius escolheu a **proposta A, pasto com gaveta**, e aprovou F2 a F12 na recomendação
+   (2026-12-21; `decisoes.md`). Nada no jogo ainda. Falta ele aprovar o plano de implementação; depois, implementação
+   (Opus) e revisão (Fable). Estudo em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`; prévia em
    https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM (ramo `claude/ficha-cavalo-cff779`, sem push). O Haras está em estudo em
    paralelo, com a mesma linguagem.
 4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
@@ -58,7 +58,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Ficha do cavalo: responder F2 a F12 (a F1 já saiu: proposta A; prévia no item 3 dos próximos passos).
+- Ficha do cavalo: aprovar o plano de implementação (F1 a F12 já decididas; item 3 dos próximos passos).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

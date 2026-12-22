@@ -1,7 +1,7 @@
 # Ficha do cavalo: estudo, propostas e prévia (2026-12-21)
 
 Estudo do refino da ficha do cavalo, pela skill `/revisao-visual` (passos 1 a 6). **Nada foi implementado no jogo.**
-**F1 decidida em 2026-12-21: proposta A, pasto com gaveta** (Vinicius: "Seguir com a A"). F2 a F12 ainda sem resposta. Prévia navegável (artefato privado): https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM
+**F1 decidida em 2026-12-21: proposta A, pasto com gaveta** (Vinicius: "Seguir com a A"). **F2 a F12 aprovadas na recomendação** no mesmo dia (Vinicius: "Aceito todas"). Prévia navegável (artefato privado): https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM
 (os mesmos arquivos estão nesta pasta: abra `index.html`).
 
 ## O pedido
@@ -58,7 +58,7 @@ B é o plano de segurança; C pode vir depois, com a mesma gaveta.
   resumo). Citou Umamusume, AFK Arena e Pokémon Scarlet/Violet, sem link.
 - Referências de outros jogos, com URL: `referencias.md`.
 
-## Decisões pedidas ao Vinicius (recomendação primeiro)
+## Decisões (recomendação primeiro; todas aprovadas na recomendação em 2026-12-21)
 - **F1** Estrutura: A (pasto com gaveta). Ou B, ou C. **Decidida: A.**
 - **F2** Entrada: pelo nome abre o menu; pelos atalhos "Pontos"/"Equipar" abre na seção. Ou sempre no menu, ou sempre em Pontos.
 - **F3** Pontos: seletor ×1/×5/×10 e um "+" por status. Ou os três botões por linha.

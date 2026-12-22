@@ -1718,3 +1718,20 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   informação em menus, cavalo com o movimento do pasto), a 1ª tela cabe sem rolagem (780 px contra 1.533) e é a escolha de
   dois dos três pareceres de fora. B (painel fixo) e C (ficha dentro do Estábulo) ficam descartadas por ora. F2 a F12
   ainda sem resposta; estudo e prévia em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`.
+- 2026-12-21 · Ficha do cavalo, **F2 a F12 aprovadas na recomendação** (Vinicius: "Aceito todas"). Detalhe e motivo de cada
+  uma em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`:
+  - F2 · pelo nome do cavalo a ficha abre no menu; pelos atalhos "Pontos" e "Equipar" do Estábulo abre na seção — tira o
+    toque a mais sem sujar a 1ª tela.
+  - F3 · Pontos com seletor ×1/×5/×10 e um "+" por status — 18 botões viram 9; Desfazer e Confirmar em dois toques ficam.
+  - F4 · o cenário é o pasto de dia do Estábulo — já existe; nada de arte paga.
+  - F5 · "Tornar ativa" na placa quando o cavalo não é o ativo; "Renomear" e "Liberar" em Mais — ação frequente à vista, a
+    sem volta guardada.
+  - F6 · a seção de aparência e linhagem se chama "Dados" — "Ficha" repetia o nome da tela.
+  - F7 · setas para trocar de cavalo dentro da ficha, já nesta etapa.
+  - F8 · com rascunho de pontos, sair da seção pergunta antes de descartar — hoje descarta em silêncio.
+  - F9 · tocar no cavalo faz ele pastar, com a animação que já existe.
+  - F10 · "‹ Estábulo" no canto de cima à esquerda é o formato único de voltar das telas filhas; o rótulo diz de onde a
+    pessoa veio (linguagem comum com o Haras, v2).
+  - F11 · no celular, a gaveta aberta mostra as cinco seções em ícones ao lado do ✕ — troca de assunto sem fechar
+    (sugestão do Gemini).
+  - F12 · o custo do próximo ponto aparece ao lado do "+" quando passa de 1 — só interface; a regra do custo não muda.
