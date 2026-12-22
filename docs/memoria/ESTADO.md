@@ -60,7 +60,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Sim para o merge e o envio de cada ramo pronto.
 - Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
   `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão
-  visual aplicadas e a `main` trazida para o ramo (2026-12-22). Falta só o sim do Vinicius para o push, o PR e o merge. O
+  visual aplicadas e a `main` trazida para o ramo (2026-12-22). O Vinicius aprovou o push e o PR (a coordenação envia); o merge espera o CI verde e outro sim dele. O
   artefato DEV tem o build deste ramo, não o da `main`. `check.sh` depois do merge: 120 blocos verdes; os 4 de tempo por
   quadro (`ambiente`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) só passaram repetidos sozinhos, com a
   máquina menos ocupada.
