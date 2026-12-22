@@ -25,7 +25,8 @@ RNG). O potro continua saindo de `harasFoal`, pela RNG da seed, depois de pagar 
   Aparência, com as frases da calculadora antiga; o contêiner mantém a classe `calc`).
 - **Nascimento** (`ui.haras.nasc`, preenchido por `harasNasce` só depois de o `gravaGasto` dar certo): o potro entre os
   pais, uma escala inteira menor que eles (`Pasto.trio`; na Troca os pais são clones), vulto até 0,7 s, clarão, cor, e
-  o cartão aos 1,5 s, no toque (`haras-pular`) ou na hora com movimento reduzido. `harasNascHtml`: a faixa "Nasceu X!", "Onde caiu nas chances" com
+  o cartão aos 1,5 s, no toque (`haras-pular`) ou na hora com movimento reduzido. `harasNascHtml`: a faixa
+  "Nasceu X!", "Onde caiu nas chances" com
   a marca na raridade que saiu, de onde veio cada skill, e os botões "Ver a ficha", "Tornar ativa", "Cruzar de novo".
 - **PC** (`harasFixa()`, largura ≥ 1180): grade `minmax(0, 1fr) 440px`; à direita o painel fixo, sempre aberto (lista
   de parceiros por padrão; "‹ Parceiros" volta de Meu cavalo e de Detalhes), sem fundo escuro nem Tab preso. De 900 a
@@ -72,11 +73,14 @@ pasto contra a baia do prédio "Haras" no Rancho. Decisões que esperam o Vinici
   logo depois de abrir caiu fora da linha (não investigado).
 - Cartão: a linha de fichas passa 2 a 4 px da área útil em 360 px com "Água ou Grama"; a ficha "Corcel" não explica o
   que é; a 360 px a linha do total em Chances quebra entre as estrelas e o número.
-- Nascimento: no PC sobra madeira vazia abaixo do cartão; em 390×844 a 3× os pais descem duas escalas
-  em relação ao casal (6 para 4); com a grade em 1 (360 px a 1×) vale a reserva e o potro sai do tamanho dos pais.
+- Nascimento: no PC sobra madeira vazia abaixo do cartão; em 390×844 a 3× os pais descem duas escalas em relação ao
+  casal (6 para 4: em 5 não há base que livre o Voltar e a cabeça); com a grade em 1 (360 px a 1×) vale a reserva e o
+  potro sai do tamanho dos pais; em PC logo abaixo de 1280 px a 1× (1265×800) os pais ficam 51 px de arte acima do
+  potro, mais ao fundo que em 1280 (nada coberto; nenhum teste trava essa faixa).
 - Código: `HARAS_H`, `HARAS_FAIXA`, `HARAS_TOPO`, `HARAS_PLACA` e outras repetem medidas do CSS; `HARAS_CASCO` copia
   o `PE` privado do `pasto.js`; `harasRevela` refaz no DOM o que `renderHaras` produz com `revelado`.
-- Testes: o `pasto-test` do `par` não confere a simetria; o bloco
+- Testes: o `TRONCO` do `pasto.js` foi medido à mão e o `pasto-test` o copia (falta conferir contra o sprite, como
+  `CAIXA` e `CABECA`); o `pasto-test` do `par` não confere a simetria; o bloco
   `ambiente` mede o custo do Haras sem parceiro; "potro liberado" tira o potro do estado à mão; faltam casos de coluna
   única baixa e de 320×568 com aviso; o alto contraste só tem teste dos botões ligados.
 - Arte: `prototype/arte/animacao-amostra.html` e `prototype/spike/engine.html` ficaram fora de sincronia com a saída
