@@ -481,6 +481,30 @@ const gavetaPousa = async (pg) => {
   await pg.waitForSelector('#tela [data-ficha-secao]')
   await pg.waitForFunction(() => { const g = document.querySelector('#tela [data-ficha-secao]'); return !!g && !g.getAnimations().length }, null, { timeout: 3000 })
 }
+// seção Pontos (Tarefa 4 do plano da ficha): o passo "por toque" (×1, ×5, ×10) e um "+" por status. pontoPasso escolhe o passo
+// se ele ainda não está escolhido; pontoMais escolhe e toca no "+" do status k; maisDoPasso escolhe e devolve o "+" de k, para
+// ler; maisTodos lê os "+" nos três passos (6 × 3) e volta ao ×1; abreRecolhe abre o bloco "Itens de treino e redistribuir"
+const pontoPasso = async (pg, n) => {
+  const b = pg.locator(`#tela [data-acao="ponto-passo"][data-n="${n}"]`)
+  if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click()
+}
+const maisDoPasso = async (pg, k, n = 1) => { await pontoPasso(pg, n); return pg.locator(`#tela [data-acao="ponto-mais"][data-id="${k}"][data-n="${n}"]`) }
+const pontoMais = async (pg, k, n = 1) => (await maisDoPasso(pg, k, n)).click()
+const maisTodos = async (pg) => {
+  const todos = []
+  for (const n of [1, 5, 10]) {
+    await pontoPasso(pg, n)
+    todos.push(...await pg.evaluate(() => Array.from(document.querySelectorAll('#tela [data-acao="ponto-mais"]')).map((b) => ({
+      k: b.getAttribute('data-id'), n: Number(b.getAttribute('data-n')), txt: b.textContent.trim(), title: b.getAttribute('title'), aria: b.getAttribute('aria-label'), off: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled }))))
+  }
+  await pontoPasso(pg, 1)
+  if (todos.some((b) => b.nativo)) problems.push('ponto-mais com disabled nativo (devia ser só aria-disabled): ' + JSON.stringify(todos.filter((b) => b.nativo)))
+  return todos
+}
+const abreRecolhe = async (pg) => {
+  const b = pg.locator('#tela [data-acao="ficha-recolhe"]')
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click()
+}
 // a 1ª tela do Estábulo em pasto (spec 2026-12-15 §2: "nada atrás da barra de abas"): o fim do botão verde na página (o
 // topo da 1ª tela é 0) e o topo da barra de abas, fixa; e a altura da página, que tem por baixo o espaço da barra (a
 // 360 × 780 @2 dá 833 com o verde em 708 e a barra em 717, medido em 2026-12-16)
@@ -4425,6 +4449,7 @@ try {
         await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
         if (aba !== 'status') await pg.locator(`[data-acao="montaria-aba"][data-id="${aba}"]`).click()
+        else await abreRecolhe(pg)   // os itens de treino moram no bloco recolhido dos Pontos
       }
       h.usarFicha = (id) => pg.locator(`#tela [data-acao="item-usar"][data-id="${id}"][data-mount]:not([data-skill])`)
       h.trocar = (sk) => pg.locator(`#tela [data-acao="item-usar"][data-id="cupom"][data-skill="${sk}"]`)
@@ -4529,6 +4554,8 @@ try {
         if (!/Torrões usados: 1 de 10/.test(await h.texto())) problems.push(`${label}: a ficha não mostra "Torrões usados: 1 de 10"`)
         const rotuloLinha = await pg.evaluate(() => window.__galope.state.mounts[0].uid)
         if (rotuloLinha !== 'm1') problems.push(`${label}: a ordem do estábulo mudou`)
+        const rotR = ((await pg.locator('#tela [data-acao="ficha-recolhe"]').textContent()) || '').trim()
+        if (rotR !== 'Itens de treino e redistribuir (2)') problems.push(`${label}: o bloco diz "${rotR}" com Torrão e Estrela para usar (esperado "(2)")`)
         await h.usarFicha('torrao').click()
         if (!/"origem":"ficha"/.test(await h.uiItem()) || !/"passo":"confirma"/.test(await h.uiItem())) problems.push(`${label}: o Torrão da ficha não foi direto à confirmação ${await h.uiItem()}`)
         await h.cancela('Torrão da ficha, na confirmação', 'montaria:status')
@@ -4543,6 +4570,9 @@ try {
         // ---- o 11º torrão (Faísca já tem 10): apagado com o motivo, na ficha; nada é gasto ----
         await h.ficha('m3')
         await h.apagado(h.usarFicha('torrao'), /10/, 'o 11º torrão, pela ficha')
+        // Faísca (10 torrões e ★3) não pode usar nenhum dos dois: o bloco fica sem o "(N)"
+        const rotF = ((await pg.locator('#tela [data-acao="ficha-recolhe"]').textContent()) || '').trim()
+        if (rotF !== 'Itens de treino e redistribuir') problems.push(`${label}: o bloco de Faísca diz "${rotF}" (nenhum item utilizável: sem o "(N)")`)
         if (!/Torrões usados: 10 de 10/.test(await h.texto())) problems.push(`${label}: Faísca sem "Torrões usados: 10 de 10"`)
         // ---- Estrela: Maré ★2 vira ★3 e os pontos sobem pelo fator das estrelas; em ★3, recusado ----
         const m2a = await h.mount('m2')
@@ -4639,6 +4669,7 @@ try {
         await h.cavalo('m2').click()
         await pg.waitForSelector('#t-montaria')
         const foco = await pg.evaluate(() => { const u = window.__galope.ui, e = document.activeElement; return u.screen + ':' + u.montaria.uid + ':' + u.montaria.aba + ':' + (e && e.getAttribute('data-acao')) })
+        if ((await pg.locator('#tela [data-acao="ficha-recolhe"]').getAttribute('aria-expanded')) !== 'true') problems.push(`${label}: a Rédea pela mochila não abriu o bloco do Redistribuir`)
         if (foco !== 'montaria:m2:status:redistribuir') problems.push(`${label}: a Rédea pela mochila foi a ${foco} (esperado a aba Status de Maré com o foco no Redistribuir)`)
         await pg.locator('#tela [data-acao="redistribuir"]').click()
         await pg.locator('#tela [data-acao="redistribuir"]').click()
@@ -5428,7 +5459,7 @@ try {
         // gasta todos os pontos, 1 de cada vez, em 6 status
         const ks = ['vel', 'acel', 'man', 'forca', 'est', 'garra']
         for (let i = 0; i < livres; i++) {
-          await pg.locator(`#tela [data-acao="ponto-mais"][data-id="${ks[i % ks.length]}"][data-n="1"]`).click()
+          await pontoMais(pg, ks[i % ks.length])
           if (i === 0) await esperaBarra(pg)
         }
         await pg.locator('#tela [data-acao="pontos-confirmar"]').click()
@@ -10541,8 +10572,8 @@ try {
     const st = () => bd.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
     const disco = () => bd.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE_REAL)
     const rascunho = () => bd.evaluate(() => { const r = window.__galope.ui.rascunho; return r ? JSON.parse(JSON.stringify(r)) : null })
-    // +N de um status (bloco 1b: +1, +5 e +10)
-    const mais = (k, n = 1) => bd.locator(`[data-acao="ponto-mais"][data-id="${k}"][data-n="${n}"]`)
+    const mais = (k, n) => maisDoPasso(bd, k, n)   // o "+" de um status, com o passo n escolhido
+    const passoTela = () => bd.evaluate(() => Array.from(document.querySelectorAll('#tela [data-acao="ponto-passo"][aria-pressed="true"]')).map((b) => b.getAttribute('data-n')).join())
     const topoTxt = async () => ((await bd.locator('.build-topo').textContent().catch(() => '')) || '').replace(/\s+/g, ' ')
     const quebrar = () => bd.evaluate(() => { if (!window.__setOrig) window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
     const consertar = () => bd.evaluate(() => { Storage.prototype.setItem = window.__setOrig })
@@ -10562,7 +10593,7 @@ try {
       const s0 = await st(), d0 = await disco(), m0 = s0.mounts[0], livres0 = S.freePoints(m0)
       if (livres0 !== 28) problems.push('build: a Brasa nível 12 de teste tem ' + livres0 + ' pontos (esperado 28)')
       if (!(await topoTxt()).includes(`Pontos: sobram ${livres0} de ${livres0}`)) problems.push(`build: topo da aba Status sem "Pontos: sobram ${livres0} de ${livres0}": ` + await topoTxt())
-      // uma linha por status com nota de genética e barra; +1, +5 e +10 nos seis de corrida; a Sorte sem botões
+      // uma linha por status com nota de genética e barra; um "+" nos seis de corrida, no passo escolhido (×1 ao abrir); a Sorte sem botões
       const linhas = await bd.evaluate(() => Array.from(document.querySelectorAll('[data-status]')).map((l) => ({
         k: l.getAttribute('data-status'), nota: (l.querySelector('.nota-genetica') || {}).textContent, barra: !!l.querySelector('.barra'),
         mais: Array.from(l.querySelectorAll('[data-acao="ponto-mais"]')).map((b) => b.getAttribute('data-n')).join(',')
@@ -10570,9 +10601,32 @@ try {
       if (linhas.length !== 7) problems.push('build: ' + linhas.length + ' linhas de status (esperado 7)')
       for (const l of linhas) {
         if (l.nota !== nota(m0.potential[l.k])) problems.push(`build: nota de genética de ${l.k} = ${l.nota} (genética ${m0.potential[l.k]}: ${nota(m0.potential[l.k])})`)
-        if (!l.barra || l.mais !== (l.k === 'sorte' ? '' : '1,5,10')) problems.push('build: linha sem barra ou com os botões errados ' + JSON.stringify(l))
+        if (!l.barra || l.mais !== (l.k === 'sorte' ? '' : '1')) problems.push('build: linha sem barra ou com os botões errados ' + JSON.stringify(l))
       }
-      await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '[data-status]'], 'build-360')
+      // o seletor "Pontos por toque": ×1, ×5 e ×10, com o escolhido em aria-pressed; 9 controles de compra (eram 18)
+      const sel0 = await bd.evaluate(() => { const g = document.querySelector('#tela .build-passo'); return g && { papel: g.getAttribute('role'), nome: g.getAttribute('aria-label'), txt: g.textContent.replace(/\s+/g, ' ').trim(),
+        bs: Array.from(g.querySelectorAll('[data-acao="ponto-passo"]')).map((b) => [b.textContent.trim(), b.getAttribute('data-n'), b.getAttribute('aria-pressed')].join()), mais: document.querySelectorAll('#tela [data-acao="ponto-mais"]').length } })
+      if (!sel0 || sel0.papel !== 'group' || sel0.nome !== 'Pontos por toque' || !sel0.txt.startsWith('por toque') || sel0.bs.join('|') !== '×1,1,true|×5,5,false|×10,10,false' || sel0.mais !== 6) problems.push('build: o seletor de passo ' + JSON.stringify(sel0) + ' (esperado "por toque" com ×1 escolhido, ×5 e ×10, e 6 botões "+")')
+      // trocar o passo só muda a tela: os seis "+" passam a somar N, o foco fica no passo tocado e nada vai ao rascunho nem ao save
+      await pontoPasso(bd, 5)
+      const sel5 = await bd.evaluate(() => ({ mais: Array.from(document.querySelectorAll('#tela [data-acao="ponto-mais"]')).map((b) => b.textContent.trim() + ':' + b.getAttribute('data-n')).join(), foco: document.activeElement.getAttribute('data-acao') + ':' + document.activeElement.getAttribute('data-n') }))
+      if (sel5.mais !== Array(6).fill('+5:5').join() || sel5.foco !== 'ponto-passo:5' || (await passoTela()) !== '5') problems.push('build: com ×5 escolhido ' + JSON.stringify(sel5))
+      if (await rascunho() || JSON.stringify(await disco()) !== JSON.stringify(d0) || JSON.stringify(await st()) !== JSON.stringify(s0)) problems.push('build: trocar o passo mexeu no rascunho ou no save')
+      await pontoPasso(bd, 1)
+      // sem nenhum status acima de 10 pontos comprados, o custo "·N" não aparece em linha nenhuma; o leitor de tela ouve em todas
+      const custos = () => bd.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#tela [data-status]')).filter((l) => l.getAttribute('data-status') !== 'sorte').map((l) => {
+        const c = l.querySelector('.build-custo'), v = c.querySelector('[aria-hidden="true"]'); return [l.getAttribute('data-status'), [v ? v.textContent : '', c.querySelector('.sr').textContent.replace(/\s+/g, ' ')]] })))
+      for (const [k, c] of Object.entries(await custos())) if (c[0] !== '' || c[1] !== 'próximo ponto custa 1') problems.push(`build: o custo de ${k} antes de comprar ${JSON.stringify(c)} (esperado nada à vista e "próximo ponto custa 1")`)
+      // o bloco recolhido: fechado ao abrir a ficha; a nota da genética e do custo mora nele
+      const bloco = () => bd.evaluate(() => { const b = document.querySelector('#tela [data-acao="ficha-recolhe"]'), c = b && document.getElementById(b.getAttribute('aria-controls')); return b && { txt: b.textContent.trim(), aberto: b.getAttribute('aria-expanded'), corpo: !!c, vista: !!c && c.getClientRects().length > 0, nota: !!c && /Nota de genética/.test(c.textContent), foco: document.activeElement === b } })
+      const b0 = await bloco()
+      if (!b0 || b0.txt !== 'Itens de treino e redistribuir' || b0.aberto !== 'false' || !b0.corpo || b0.vista || !b0.nota) problems.push('build: o bloco recolhido ' + JSON.stringify(b0) + ' (esperado fechado, sem "(N)", com a nota dentro)')
+      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
+      const b1 = await bloco()
+      if (!b1 || b1.aberto !== 'true' || !b1.vista || !b1.foco) problems.push('build: o bloco depois do toque ' + JSON.stringify(b1) + ' (esperado aberto, com o foco no botão)')
+      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
+      if (((await bloco()) || {}).vista !== false) problems.push('build: o 2º toque não fechou o bloco')
+      await confereLegivel(bd, ['.pontos-livres', '.nota-genetica', '[data-status]', '.build-passo', '.ficha-recolhe'], 'build-360')
       // capturas oficiais: aba Status com os pontos e aba Skills com a vaga de tipo
       {
         await sleep(300)
@@ -10586,12 +10640,14 @@ try {
       const poder0 = await poderNaCabeca(bd)
       // custo por faixa (no lugar do limite de 34% por status): +10 em Velocidade custa 10; o +10 seguinte custaria 20 e
       // não cabe nos 18 que sobram (desabilitado, "Faltam pontos"); o +5 custa 10 e cabe
-      await mais('vel', 10).click()
-      if (!(await indisp(mais('vel', 10))) || !/custa 20 pontos\. Faltam pontos: sobram 18\./.test((await mais('vel', 10).getAttribute('title')) || '')) problems.push('build: o 2º +10 em Velocidade (custa 20, sobram 18) não está desabilitado com o motivo: ' + await mais('vel', 10).getAttribute('title'))
-      if (await mais('vel', 5).isDisabled()) problems.push('build: +5 em Velocidade (custa 10, sobram 18) desabilitado')
-      await mais('vel', 5).click()
+      await pontoMais(bd, 'vel', 10)
+      if (!(await indisp(await mais('vel', 10))) || !/custa 20 pontos\. Faltam pontos: sobram 18\./.test((await (await mais('vel', 10)).getAttribute('title')) || '')) problems.push('build: o 2º +10 em Velocidade (custa 20, sobram 18) não está desabilitado com o motivo: ' + await (await mais('vel', 10)).getAttribute('title'))
+      if (await (await mais('vel', 5)).isDisabled()) problems.push('build: +5 em Velocidade (custa 10, sobram 18) desabilitado')
+      await pontoMais(bd, 'vel', 5)
       let r = await rascunho()
       if (!r || r.vel !== 15) problems.push('build: rascunho depois de +10 e +5 ' + JSON.stringify(r))
+      if ((await passoTela()) !== '5') problems.push(`build: depois de somar, o passo é "${await passoTela()}" (esperado o ×5 escolhido)`)
+      for (const [k, c] of Object.entries(await custos())) if (c[0] !== (k === 'vel' ? '·2' : '')) problems.push(`build: com 15 em Velocidade, o custo à vista de ${k} é "${c[0]}" (esperado "·2" só na Velocidade)`)
       if (JSON.stringify((await st()).mounts[0].alloc) !== JSON.stringify(m0.alloc) || JSON.stringify(await disco()) !== JSON.stringify(d0)) problems.push('build: o rascunho chegou ao save antes de confirmar')
       if ((await poderNaCabeca(bd)) !== poder0) problems.push('build: o Poder da cabeça mudou com o rascunho')
       await capT6(bd, 'build-360-rascunho.png', true)
@@ -10601,9 +10657,11 @@ try {
       await bd.locator('[data-acao="pontos-desfazer"]').click()
       r = await rascunho()
       if (r && G.STAT_KEYS.some((k) => r[k])) problems.push('build: Desfazer não limpou o rascunho ' + JSON.stringify(r))
-      if ((await mais('vel', 10).isDisabled())) problems.push('build: o +10 de Velocidade não voltou depois de Desfazer')
+      const fD = await bd.evaluate(() => { const a = document.activeElement; return [a.getAttribute('data-acao'), a.getAttribute('data-id'), a.getAttribute('data-n')].join(':') })
+      if ((await passoTela()) !== '5' || fD !== 'ponto-mais:vel:5') problems.push(`build: depois de Desfazer, o passo "${await passoTela()}" e o foco em ${fD} (esperado o ×5 e o "+" de Velocidade)`)
+      if ((await (await mais('vel', 10)).isDisabled())) problems.push('build: o +10 de Velocidade não voltou depois de Desfazer')
       // Confirmar: o primeiro toque só avisa (como mudar depois); com a gravação falhando, nada muda
-      await mais('vel').click(); await mais('vel').click(); await mais('acel').click()
+      await pontoMais(bd, 'vel'); await pontoMais(bd, 'vel'); await pontoMais(bd, 'acel')
       await bd.locator('[data-acao="pontos-confirmar"]').click()
       const aviso = ((await bd.locator('#tela').textContent()) || '')
       await capT6(bd, 'build-360-confirma.png', true)
@@ -10632,6 +10690,15 @@ try {
       const poder1 = await poderNaCabeca(bd)
       if (!(poder1 > poder0) || poder1 !== S.powerRating(s.mounts[0])) problems.push(`build: Poder depois de confirmar ${poder0} -> ${poder1}`)
       if (await rascunho()) problems.push('build: o rascunho ficou depois de gravar')
+      // com pontos gravados, o Redistribuir existe, mas só fica à vista com o bloco aberto
+      const redist = bd.locator('#tela [data-acao="redistribuir"]')
+      if ((await redist.count()) !== 1 || await redist.isVisible()) problems.push('build: com o bloco fechado, o Redistribuir está à vista (ou não existe)')
+      await abreRecolhe(bd)
+      if (!(await redist.isVisible())) problems.push('build: com o bloco aberto, o Redistribuir não está à vista')
+      // fechar o bloco desarma o 1º toque do Redistribuir (senão ele reabriria sozinho)
+      await redist.click()
+      await bd.locator('#tela [data-acao="ficha-recolhe"]').click()
+      if ((await bd.evaluate(() => window.__galope.ui.montaria.confirmaRedist)) || await redist.isVisible()) problems.push('build: fechar o bloco deixou o Redistribuir armado ou à vista')
       // clique forjado fora da aba Status (na aba Skills; a Equipamento está suspensa): +N, sugerido e Confirmar não fazem nada
       await bd.locator('[data-acao="montaria-aba"][data-id="skills"]').click()
       const forja = (acao, idf, n) => bd.evaluate(([a, i, nn]) => {
@@ -10651,16 +10718,25 @@ try {
       for (const nf of ['3', '100', '']) await forja('ponto-mais', 'man', nf)
       if (await rascunho()) problems.push('build: +N forjado com N fora de 1/5/10 entrou no rascunho ' + JSON.stringify(await rascunho()))
       // sair da tela descarta o rascunho
-      await mais('man').click()
+      await pontoMais(bd, 'man')
       await bd.locator('[data-acao="montaria-voltar"]').click()
       await vaiEstabulo(bd)
       await abreMontaria('m1')
       if (await rascunho()) problems.push('build: o rascunho voltou depois de sair da tela')
+      if ((await passoTela()) !== '1') problems.push(`build: a ficha reabriu com o passo "${await passoTela()}" (esperado ×1)`)
       if ((await st()).mounts[0].alloc.man !== 0) problems.push('build: sair da tela gravou o rascunho')
+      // com 3 pontos livres e o passo ×10: os seis "+" indisponíveis, com "Faltam pontos" no title
+      await montaSave(bd, (raw) => { raw.mounts[0].alloc = { vel: 10, acel: 10, man: 5, forca: 0, est: 0, garra: 0, sorte: 0 } })
+      await abreMontaria('m1')
+      if (S.allocInfo((await st()).mounts[0]).left !== 3) problems.push('build: a Brasa de teste não tem 3 pontos livres: ' + S.allocInfo((await st()).mounts[0]).left)
+      await pontoPasso(bd, 10)
+      const p10 = await bd.evaluate(() => Array.from(document.querySelectorAll('#tela [data-acao="ponto-mais"]')).map((b) => [b.textContent.trim(), b.getAttribute('aria-disabled'), b.getAttribute('title')]))
+      if (p10.length !== 6 || p10.some((b) => b[0] !== '+10' || b[1] !== 'true' || !/Faltam pontos: sobram 3\.$/.test(b[2] || ''))) problems.push('build: 3 pontos livres com ×10: ' + JSON.stringify(p10) + ' (esperado os seis "+10" indisponíveis com "Faltam pontos: sobram 3.")')
+      await montaSave(bd, (raw) => { raw.mounts[0].alloc = { vel: 2, acel: 1, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 } })
       // sem o teto da raridade (bloco 1b): m2, Comum de genética 31 com 6 pontos em Velocidade (62, que era o teto 80 de
       // 74,6), passa de 80 em Aceleração (56 + 30) e o custo sobe a cada 10 pontos (1, 2, 3 e o 31º a 4)
       await abreMontaria('m2')
-      for (let i = 0; i < 3; i++) await mais('acel', 10).click()
+      for (let i = 0; i < 3; i++) await pontoMais(bd, 'acel', 10)
       if ((await rascunho() || {}).acel !== 30) problems.push('build: m2 sem o teto da raridade não aceitou +30 em Aceleração ' + JSON.stringify(await rascunho()))
       const valorAcel = ((await bd.locator('[data-status="acel"] .valor').textContent()) || ''), custoAcel = ((await bd.locator('[data-status="acel"] .build-custo').textContent()) || '')
       if (!/^86\D/.test(valorAcel) || !/próximo ponto custa\s4$/.test(custoAcel)) problems.push(`build: m2 com +30 em Aceleração: "${valorAcel}", "${custoAcel}" (esperado 86 e o próximo ponto a 4)`)
@@ -10674,8 +10750,8 @@ try {
       // cada +N habilitado tem de caber no Poder da sala; o +1 de Velocidade, não (todo ponto sobe o Poder arredondado)
       const confereSala = async (onde) => {
         const mAb = (await st()).mounts[0]
-        const bs = await bd.evaluate(() => Array.from(document.querySelectorAll('[data-acao="ponto-mais"]')).map((b) => ({ k: b.getAttribute('data-id'), n: Number(b.getAttribute('data-n')), off: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled, title: b.getAttribute('title') })))
-      if (bs.some((b) => b.nativo)) problems.push('ponto-mais com disabled nativo (devia ser só aria-disabled): ' + JSON.stringify(bs.filter((b) => b.nativo)))
+        const bs = await maisTodos(bd)
+        if (bs.length !== 18) problems.push(`build: ${onde}: ${bs.length} botões "+" nos três passos (esperado 6 × 3)`)
         for (const b of bs) {
           const h2 = JSON.parse(JSON.stringify(mAb)); h2.alloc[b.k] += b.n
           if (!b.off && S.powerRating(h2) > pr) problems.push(`build: ${onde}: o +${b.n} de ${b.k} habilitado passaria do Poder ${pr}`)
@@ -10683,9 +10759,22 @@ try {
         }
       }
       await confereSala('sala aberta')
-      if (!(await indisp(mais('vel')))) problems.push('build: com a sala aberta, o +1 de Velocidade da ativa está habilitado')
-      await bd.evaluate(() => { const b = document.querySelector('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]'); if (b) { b.disabled = false; b.removeAttribute('aria-disabled'); b.click() } })   // botão forçado: a regra vale no clique
+      if (!(await indisp(await mais('vel')))) problems.push('build: com a sala aberta, o +1 de Velocidade da ativa está habilitado')
+      await (await mais('vel')).evaluate((b) => { b.disabled = false; b.removeAttribute('aria-disabled'); b.click() })   // botão forçado: a regra vale no clique
       if (await rascunho()) problems.push('build: com a sala aberta, o clique forçado entrou no rascunho')
+      // Review Focus 5, com o passo ×5: os seis "+" indisponíveis com o motivo do páreo (o toque o mostra na linha) e, com o
+      // sugerido no rascunho, o Confirmar travado mostra o motivo no rodapé
+      await pontoPasso(bd, 5)
+      const p5 = await bd.evaluate(() => Array.from(document.querySelectorAll('#tela [data-acao="ponto-mais"]')).map((b) => [b.getAttribute('data-n'), b.getAttribute('aria-disabled'), b.getAttribute('data-motivo')]))
+      if (p5.length !== 6 || p5.some((b) => b[0] !== '5' || b[1] !== 'true' || !/Páreo aberto: passaria do Poder \d+ que a sala viu\.$/.test(b[2] || ''))) problems.push('build: páreo aberto com ×5: ' + JSON.stringify(p5) + ' (esperado os seis indisponíveis com o motivo do páreo)')
+      await (await mais('man', 5)).click({ force: true })
+      const m5 = await bd.locator('#tela .build-linha[data-status="man"] .motivo').textContent({ timeout: 1000 }).catch(() => '')
+      if (!/Páreo aberto: passaria do Poder/.test(m5) || await rascunho()) problems.push(`build: páreo aberto com ×5: o toque no "+5" de Manobra mostrou "${m5}"`)
+      await bd.locator('[data-acao="pontos-sugerir"]').click()
+      const c5 = await bd.evaluate(() => { const pe = document.querySelector('#tela .gaveta-pe'), c = pe && pe.querySelector('[data-acao="pontos-confirmar"]'); return c && { off: c.getAttribute('aria-disabled'), motivo: c.getAttribute('data-motivo'), avisos: Array.from(pe.querySelectorAll('.aviso')).filter((a) => a.getClientRects().length).map((a) => a.textContent) } })
+      if (!c5 || c5.off !== 'true' || !/^Páreo aberto: com este rascunho/.test(c5.motivo || '') || !c5.avisos.includes(c5.motivo) || (await passoTela()) !== '5') problems.push('build: páreo aberto com ×5: o Confirmar do sugerido ' + JSON.stringify(c5) + ' (esperado travado, com o motivo no rodapé, e o passo ainda ×5)')
+      await esperaBarra(bd)
+      await bd.locator('[data-acao="pontos-desfazer"]').click()
       // o Poder da sala sai do retrato dos pontos (R16). Sem equipamento, não há como baixar o Poder da ativa com a sala
       // aberta; o teste monta um retrato com +5 em Velocidade (no lugar das ferraduras do bloco 1): aí cabem até 5 pontos
       // em Velocidade, e o +10 continua barrado
@@ -10695,14 +10784,15 @@ try {
       if (pr !== S.powerRating(hRet)) problems.push(`build: o Poder da sala ${pr} não é o do retrato com +5 em Velocidade (${S.powerRating(hRet)})`)
       await abreMontaria('m1')
       await confereSala('retrato com +5')
-      if (await mais('vel', 5).isDisabled()) problems.push('build: com o retrato de +5, o +5 de Velocidade está desabilitado')
-      if (!(await indisp(mais('vel', 10)))) problems.push('build: com o retrato de +5, o +10 de Velocidade está habilitado')
-      await mais('vel', 5).click()
+      if (await (await mais('vel', 5)).isDisabled()) problems.push('build: com o retrato de +5, o +5 de Velocidade está desabilitado')
+      if (!(await indisp(await mais('vel', 10)))) problems.push('build: com o retrato de +5, o +10 de Velocidade está habilitado')
+      await pontoMais(bd, 'vel', 5)
       await bd.locator('[data-acao="pontos-confirmar"]').click()
       await bd.locator('[data-acao="pontos-confirmar"]').click()
       s = await st()
       if (S.powerRating(s.mounts[0]) > pr) problems.push('build: pontos com a sala aberta passaram do Poder da sala')
       if (s.mounts[0].alloc.vel !== 7) problems.push('build: pontos com a sala aberta não gravaram ' + JSON.stringify(s.mounts[0].alloc))
+      if ((await passoTela()) !== '5') problems.push(`build: depois de Confirmar, o passo é "${await passoTela()}" (esperado o ×5 escolhido)`)
       // recarregar (duas vezes) não muda a sala: o Poder dela sai do retrato dos pontos de quando abriu (R16)
       const salaFina = () => bd.evaluate(() => {
         const L = window.__galope.ui.lobby
@@ -10722,8 +10812,8 @@ try {
       await bd.getByRole('button', { name: VOLTAR_OU_SAIR }).click()
       // outra montaria (não é a ativa): livre com a sala aberta
       await abreMontaria('m2')
-      if ((await mais('acel').count()) !== 1 || (await mais('acel').isDisabled())) problems.push('build: com a sala aberta, a montaria que não é a ativa não aceita ponto')
-      await mais('acel').click()
+      if ((await (await mais('acel')).count()) !== 1 || (await (await mais('acel')).isDisabled())) problems.push('build: com a sala aberta, a montaria que não é a ativa não aceita ponto')
+      await pontoMais(bd, 'acel')
       await bd.locator('[data-acao="pontos-confirmar"]').click()
       await bd.locator('[data-acao="pontos-confirmar"]').click()
       s = await st()
@@ -10889,8 +10979,8 @@ try {
       if ((await seloLadrilho()) !== '+13') problems.push(`selo-teto: o ladrilho Pontos da m2 com o selo ${JSON.stringify(await seloLadrilho())} (esperado "+13")`)
       await sq.locator('#tela .ficha-menu [data-acao="montaria-aba"][data-id="status"]').click()
       await gavetaPousa(sq)
-      const b10 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="10"]'), b1 = sq.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]')
-      if ((await b1.isDisabled()) || !(await indisp(b10)) || (await b10.getAttribute('title')) !== tituloMais(ms[1].alloc, 'vel', 10) + '. Faltam pontos: sobram 13.') problems.push(`selo-teto: m2 com +1 ${await indisp(b1) ? 'desabilitado' : 'habilitado'} e +10 "${await b10.getAttribute('title')}"`)
+      const bsV = (await maisTodos(sq)).filter((b) => b.k === 'vel')
+      if (bsV.map((b) => b.n + ':' + b.off).join() !== '1:false,5:false,10:true' || bsV[2].title !== tituloMais(ms[1].alloc, 'vel', 10) + '. Faltam pontos: sobram 13.') problems.push('selo-teto: os "+" de Velocidade da m2 ' + JSON.stringify(bsV) + ' (esperado +1 e +5 livres e o +10 sem pontos)')
       // a Brasa nível 12 (28 pontos, todos a 1) continua com o selo de todos os pontos
       await montaSave(sq, (raw) => { raw.mounts[0].level = 12 })
       const m1 = (await sq.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0]))))
@@ -10915,7 +11005,7 @@ try {
       const txt = ((await b1.locator('.build-topo').first().textContent()) || '').replace(/\s+/g, ' ')
       if (!txt.includes('Pontos: sobram 0 de 0') || !txt.includes('Cada nível ganho dá pontos para distribuir.')) problems.push('build-nivel1: topo sem "Pontos: sobram 0 de 0" e a explicação: ' + txt)
       // sem nenhum ponto, os +1, +5 e +10 não aparecem (decisão de 2026-11-13, spec §11)
-      if ((await b1.locator('[data-acao="ponto-mais"]').count()) !== 0) problems.push('build-nivel1: nível 1 oferece +N')
+      if ((await b1.locator('[data-acao="ponto-mais"], [data-acao="ponto-passo"]').count()) !== 0) problems.push('build-nivel1: nível 1 oferece +N ou o seletor de passo')
       if ((await b1.locator('[data-acao="pontos-confirmar"]').count()) !== 0) problems.push('build-nivel1: nível 1 oferece "Confirmar"')
       if ((await b1.locator('[data-acao="pontos-sugerir"]').count()) !== 0) problems.push('build-nivel1: nível 1 oferece "Distribuir sugerido"')
       if ((await b1.locator('[data-acao="redistribuir"]').count()) !== 0) problems.push('build-nivel1: nível 1 oferece "Redistribuir pontos"')
@@ -10926,9 +11016,8 @@ try {
       await fichaDe(b1, 'm1')
       await b1.waitForSelector('#t-montaria')
       const m1 = await b1.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts[0])))
-      const bs = await b1.evaluate(() => Array.from(document.querySelectorAll('[data-acao="ponto-mais"]')).map((b) => ({ k: b.getAttribute('data-id'), n: Number(b.getAttribute('data-n')), off: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled, title: b.getAttribute('title') })))
-      if (bs.some((b) => b.nativo)) problems.push('ponto-mais com disabled nativo (devia ser só aria-disabled): ' + JSON.stringify(bs.filter((b) => b.nativo)))
-      if (S.freePoints(m1) !== 2 || bs.length !== 18 || bs.some((b) => b.k === 'sorte')) problems.push(`build-nivel1: nível 2 com ${bs.length} botões +N (esperado 18, nenhum na Sorte; ${S.freePoints(m1)} pontos)`)
+      const bs = await maisTodos(b1)
+      if (S.freePoints(m1) !== 2 || bs.length !== 18 || bs.some((b) => b.k === 'sorte')) problems.push(`build-nivel1: nível 2 com ${bs.length} botões +N nos três passos (esperado 6 × 3, nenhum na Sorte; ${S.freePoints(m1)} pontos)`)
       for (const b of bs) {
         const esp = tituloMais(m1.alloc, b.k, b.n) + (b.n === 1 ? '' : '. Faltam pontos: sobram 2.')
         if (b.off !== (b.n !== 1) || b.title !== esp) problems.push(`build-nivel1: nível 2, botão ${JSON.stringify(b)} (esperado "${esp}", ${b.n === 1 ? 'habilitado' : 'desabilitado'})`)
@@ -11537,7 +11626,7 @@ try {
       if (!(a.from >= 0 && b.from >= 0)) problems.push(`[${label}] a Garra sem ponto de início (${a.from}, ${b.from})`)
       // +5 pontos na Garra (aba Status, Confirmar): a Garra começa antes e a tela acompanha
       await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
-      await pg.locator('[data-acao="ponto-mais"][data-id="garra"][data-n="5"]').click()
+      await pontoMais(pg, 'garra', 5)
       await pg.locator('[data-acao="pontos-confirmar"]').click()   // 1º toque: o aviso de como mudar depois
       await pg.waitForSelector('text=Toque em Confirmar de novo para gravar.')
       await pg.locator('[data-acao="pontos-confirmar"]').click()   // 2º toque: grava
@@ -13278,6 +13367,7 @@ try {
       // têm o ⓘ na seção Dados)
       for (const k of G.STAT_KEYS) await confereAjuda(pg, '.build', k, NOMES[k], 'ajuda-status', k === 'vel')
       for (const k of ['genetica', 'custo']) await confereAjuda(pg, '.build-topo', k, OUTROS[k], 'ajuda-status')
+      await abreRecolhe(pg)
       await confereAjuda(pg, '.redistribuir', 'redea', OUTROS.redea, 'ajuda-status')
       await pg.locator('[data-acao="montaria-fechar"]').click()
       await confereAjuda(pg, '.ficha-placa', 'poder', OUTROS.poder, 'ajuda-placa')
@@ -13380,7 +13470,8 @@ try {
   const ALTURA_GALMURI = { correr: 886 }
   // a ficha com a gaveta (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 3): a página não rola mais; o que se mede é o
   // conteúdo do corpo da gaveta (SAVE_3A, 360x780), com a mesma folga de 4%
-  const ALTURA_GAVETA = { status: 682, skills: 428 }
+  // 2026-12-22 (Tarefa 4): um "+" por status e o bloco dos itens recolhido: a seção Pontos foi de 682 a 594
+  const ALTURA_GAVETA = { status: 594, skills: 428 }
   const LIM_STATUS = Math.round(1.04 * ALTURA_GAVETA.status), LIM_SKILLS = Math.round(1.04 * ALTURA_GAVETA.skills)
   const alturaGaveta = (p) => p.evaluate(() => document.querySelector('#tela .gaveta-corpo').scrollHeight)
 
@@ -13395,6 +13486,8 @@ try {
         await vaiEstabulo(p)
         await fichaDe(p, 'm1')
         await p.waitForSelector('#t-montaria')
+        const fechada = await alturaGaveta(p)   // com o bloco dos itens recolhido (como a seção abre)
+        await abreRecolhe(p)
         const alt = await alturaGaveta(p)
         const usos = await p.locator('#tela .item-usos [data-acao="item-usar"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id') + ':' + Math.round(b.getBoundingClientRect().height)))
         await checkOverflow(p, `${label} ${vp.width} ${JSON.stringify(mochila)}`)
@@ -13403,7 +13496,7 @@ try {
           const c = document.querySelector('#tela .gaveta-corpo'), ls = [...c.querySelectorAll('.build-linha')]
           return ls.length !== 7 ? ['só ' + ls.length + ' linhas'] : ls.filter((l) => { l.scrollIntoView({ block: 'nearest' }); const b = l.getBoundingClientRect(), k = c.getBoundingClientRect(); return b.top < k.top - 0.5 || b.bottom > k.bottom + 0.5 }).map((l) => l.getAttribute('data-status'))
         })
-        return { alt, usos, fora }
+        return { fechada, alt, usos, fora }
       } finally {
         await p.context().close()
       }
@@ -13414,8 +13507,9 @@ try {
       const soSkills = await medeStatus({ ...vazia, cupom: 3, manual: 3 }, { width: 360, height: 780 })
       const com = await medeStatus({ ...vazia, torrao: 3, estrela: 1 }, { width: 360, height: 780 })
       await medeStatus({ ...vazia, torrao: 3, estrela: 1 }, { width: 1280, height: 800 })
-      notes[label] = { sem: sem.alt, soSkills: soSkills.alt, com: com.alt, usos: com.usos }
-      if (sem.alt > LIM_STATUS || sem.usos.length) problems.push(`${label}: sem itens, a aba Status tem ${sem.alt}px (teto ${LIM_STATUS}) e ${sem.usos.length} botões de item`)
+      notes[label] = { fechada: sem.fechada, sem: sem.alt, soSkills: soSkills.alt, com: com.alt, usos: com.usos }
+      if (com.fechada !== sem.fechada) problems.push(`${label}: com o bloco recolhido, a seção Pontos mudou com os itens: ${com.fechada}px (sem itens ${sem.fechada}px)`)
+      if (sem.fechada > LIM_STATUS || sem.usos.length) problems.push(`${label}: sem itens, a aba Status tem ${sem.fechada}px (teto ${LIM_STATUS}) e ${sem.usos.length} botões de item`)
       if (soSkills.alt !== sem.alt || soSkills.usos.length) problems.push(`${label}: só com Cupom e Manual (que são da aba Skills), a aba Status mudou: ${soSkills.alt}px (sem itens ${sem.alt}px), botões ${soSkills.usos.join(',')}`)
       if (com.usos.map((u) => u.split(':')[0]).join() !== 'torrao,estrela' || com.usos.some((u) => Number(u.split(':')[1]) < 44)) problems.push(`${label}: com Torrão e Estrela, os botões de item ${com.usos.join(',')} (esperado torrao,estrela com 44 px ou mais)`)
       // 2026-11-21 (Galmuri, etapa 1a): o texto dos dois cartões de item quebra mais linhas que com a Jersey (120 → 170)
@@ -14502,10 +14596,16 @@ try {
       await pg.locator('[data-acao="montaria-aba"][data-id="status"]').click()
       const s1 = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       if (S.allocInfo(s1.mounts[0]).left !== 4) problems.push(`${label}: a Brasa de teste tem ${S.allocInfo(s1.mounts[0]).left} pontos livres (esperado 4)`)
-      if (await pg.locator('[data-acao="ponto-mais"][data-id="est"][data-n="1"]').isDisabled()) problems.push(`${label}: o +1 de Resistência está indisponível com 4 pontos livres`)
+      if (await (await maisDoPasso(pg, 'est', 1)).isDisabled()) problems.push(`${label}: o +1 de Resistência está indisponível com 4 pontos livres`)
+      await pontoPasso(pg, 5)
       await confere('+5 quando só o +1 cabe', '[data-acao="ponto-mais"][data-id="est"][data-n="5"]', /Faltam pontos: sobram 4\./)
+      // (com um "+" por linha, uma linha travada e outra livre no mesmo passo pedem status de custos diferentes: Velocidade e
+      // Garra com 10 comprados e 8 livres: com ×5, nelas custa 10 e não cabe; nas outras custa 5 e cabe)
+      await montaSave(pg, (raw) => { raw.mounts[0].alloc = { vel: 10, acel: 0, man: 0, forca: 0, est: 0, garra: 10, sorte: 0 } })
+      await abreFicha('m1')
+      await pontoPasso(pg, 5)
       // 3c §9.2: a .motivo que some no toque seguinte não tira da frente do dedo o botão tocado. Com a .motivo de um +N aberta numa
-      // linha de cima, o toque no +1 de uma linha de baixo: o botão fica no lugar (± 1 px) e o ponto entra uma vez. Sem .motivo
+      // linha de cima, o toque no "+" de uma linha de baixo: o botão fica no lugar (± 1 px) e o ponto entra uma vez. Sem .motivo
       // aberta, ou com ela abaixo do botão tocado, nada é compensado (o botão também fica no lugar)
       {
         const maisSel = (k, n) => `[data-acao="ponto-mais"][data-id="${k}"][data-n="${n}"]`
@@ -14526,10 +14626,13 @@ try {
           if ((r[k] || 0) !== esperado || somaR(r) !== esperado) problems.push(`${label}: ${tag}: rascunho ${JSON.stringify(r)} (esperado ${k}: ${esperado} e nada mais)`)
           if ((await motivos()).length) problems.push(`${label}: ${tag}: a .motivo continua na tela`)
         }
-        await toca('+1 da Garra com a .motivo da Velocidade aberta', maisSel('vel', 5), maisSel('garra', 1), 'garra', 1)
-        await toca('+1 da Garra de novo, sem .motivo', null, maisSel('garra', 1), 'garra', 2)
+        await toca('+5 da Estamina com a .motivo da Velocidade aberta', maisSel('vel', 5), maisSel('est', 5), 'est', 5)
+        await esperaBarra(pg)
         await pg.locator('[data-acao="pontos-desfazer"]').click()
-        await toca('+1 da Aceleração com a .motivo da Garra (abaixo) aberta', maisSel('garra', 5), maisSel('acel', 1), 'acel', 1, false)
+        await toca('+5 da Estamina de novo, sem .motivo', null, maisSel('est', 5), 'est', 5)
+        await esperaBarra(pg)
+        await pg.locator('[data-acao="pontos-desfazer"]').click()
+        await toca('+5 da Aceleração com a .motivo da Garra (abaixo) aberta', maisSel('garra', 5), maisSel('acel', 5), 'acel', 5, false)
         await esperaBarra(pg)
         await pg.locator('[data-acao="pontos-desfazer"]').click()
       }
@@ -14558,9 +14661,11 @@ try {
       await confere('Tornar ativa na ficha (páreo aberto)', '.montaria-mais [data-acao="ativar"]', /^Páreo aberto: troque de cavalo na sala de largada \(só até o Poder da sala\)\.$/)
       await confere('Liberar com páreo aberto', '.montaria-mais [data-acao="liberar"]', /^Páreo aberto: corra a sala antes de liberar uma montaria\.$/)
       await abreFicha('m2')
+      await pontoPasso(pg, 5)
       const maisTrava = await pg.evaluate(() => { const x = Array.from(document.querySelectorAll('[data-acao="ponto-mais"][aria-disabled="true"]')).find((e) => /Páreo aberto: passaria do Poder/.test(e.getAttribute('data-motivo') || '')); return x ? [x.getAttribute('data-id'), x.getAttribute('data-n')] : null })
       if (!maisTrava) problems.push(`${label}: a Teto ativa com páreo aberto não tem +N travado pelo Poder da sala`)
       else await confere('+N da ativa com páreo aberto', `[data-acao="ponto-mais"][data-id="${maisTrava[0]}"][data-n="${maisTrava[1]}"]`, /^\+\d+ em .+: custa \d+ pontos?\. Páreo aberto: passaria do Poder \d+ que a sala viu\.$/)
+      await abreRecolhe(pg)
       await confere('Redistribuir com páreo aberto', '[data-acao="redistribuir"]', /^Páreo aberto: a montaria ativa só redistribui depois de correr\.$/, { alvo: true })
       await pg.locator('[data-acao="pontos-sugerir"]').click()
       await confere('Confirmar acima do Poder da sala', '[data-acao="pontos-confirmar"]', /^Páreo aberto: com este rascunho o Poder iria a \d+, e a sala viu \d+\./, { alvo: true, barra: true })
@@ -14870,7 +14975,7 @@ try {
         for (const outra of ['ficha', 'skills']) {
           await pf.locator('[data-acao="montaria-aba"][data-id="status"]').click()
           const antes = await pf.evaluate((k) => ({ disco: localStorage.getItem(k), alloc: JSON.stringify(window.__galope.state.mounts[0].alloc) }), SAVE_REAL)
-          await pf.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+          await pontoMais(pf, 'vel', 1)
           if ((await pf.evaluate(() => JSON.stringify(window.__galope.ui.montaria.rascunho))) === 'null') problems.push(`${label}: RF5: o +1 não pôs nada no rascunho`)
           await pf.locator(`[data-acao="montaria-aba"][data-id="${outra}"]`).click()
           await pf.locator('[data-acao="montaria-aba"][data-id="status"]').click()
@@ -14940,9 +15045,10 @@ try {
     }
 
     // ---- Aba Status (3b §6): uma linha por status, a ajuda no nome, o topo numa linha e a barra presa com o rascunho ----
-    // cada .build-linha: o nome (o próprio botão de ajuda), a nota, o valor e o custo e os três +N na faixa de 44 px dos
-    // botões (a Sorte, sem botões: a do nome), com os centros alinhados, e a barra fina (6 px) embaixo; alvos de 44 px; um
-    // só [data-ajuda] na linha (o do nome); o custo curto à vista ("·N" ou "teto") e a frase inteira para o leitor de tela
+    // cada .build-linha: o nome (o próprio botão de ajuda), a nota, a barra fina (6 px) embaixo dos dois, o valor, o
+    // custo e um "+", tudo na faixa de 44 px do botão (a Sorte, sem botão: a do nome): a linha não quebra em duas; alvos de
+    // 44 px; um só [data-ajuda] na linha (o do nome); o custo curto à vista ("·N" só acima de 1, ou "teto") e a frase inteira
+    // para o leitor de tela
     const statusDe = (p) => p.evaluate(() => Array.from(document.querySelectorAll('#tela .build-linha')).map((l) => {
       const caixa = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, b: b.bottom, r: b.right } }
       const nome = l.querySelector('.build-nome'), custo = l.querySelector('.build-custo')
@@ -14960,20 +15066,19 @@ try {
       if (ls.length !== 7) problems.push(`${label} ${tag}: ${ls.length} linhas de status (esperado 7)`)
       for (const l of ls) {
         const sorte = l.k === 'sorte', st = G.STATS[l.k], q = `${label} ${tag}: linha ${l.k}`
-        if (!l.nomeBotao || l.nomeTxt !== st.short || l.nomeIcone !== 1) problems.push(`${q}: o nome não é o botão de ajuda com o ícone e a sigla ${JSON.stringify({ botao: l.nomeBotao, txt: l.nomeTxt, icone: l.nomeIcone })}`)
+        if (!l.nomeBotao || l.nomeTxt !== st.name || l.nomeIcone !== 1) problems.push(`${q}: o nome não é o botão de ajuda com o ícone e o nome ${JSON.stringify({ botao: l.nomeBotao, txt: l.nomeTxt, icone: l.nomeIcone })}`)
         if (JSON.stringify(l.ajudas) !== JSON.stringify([l.k])) problems.push(`${q}: [data-ajuda] na linha ${JSON.stringify(l.ajudas)} (esperado só o do nome, ${l.k})`)
-        if (l.mais.length !== (sorte ? 0 : 3)) problems.push(`${q}: ${l.mais.length} botões +N (esperado ${sorte ? 0 : 3})`)
+        if (l.mais.length !== (sorte ? 0 : 1)) problems.push(`${q}: ${l.mais.length} botões "+" (esperado ${sorte ? 0 : 1})`)
         for (const a of [l.nome].concat(l.mais)) if (!a || a.w < 43.5 || a.h < 43.5) problems.push(`${q}: alvo de ${a ? Math.round(a.w) + 'x' + Math.round(a.h) : 'nenhum'} px (mínimo 44x44)`)
         if (!l.nome || (!sorte && !l.mais.length)) continue
-        // a faixa da linha: a dos três botões, todos na mesma altura (a Sorte: a do nome)
-        if (l.mais.some((m) => Math.abs(m.y - l.mais[0].y) > 4)) problems.push(`${q}: os +N em alturas diferentes ${JSON.stringify(l.mais.map((m) => Math.round(m.y)))}`)
-        const faixa = sorte ? { y: l.nome.y, b: l.nome.b } : { y: Math.min(...l.mais.map((m) => m.y)), b: Math.max(...l.mais.map((m) => m.b)) }, meio = (faixa.y + faixa.b) / 2
-        for (const [n, c] of [['nome', l.nome], ['nota', l.nota], ['valor', l.valor], ['custo', l.custo]]) {
+        // a faixa da linha: a do botão (a Sorte: a do nome)
+        const faixa = sorte ? { y: l.nome.y, b: l.nome.b } : { y: l.mais[0].y, b: l.mais[0].b }, meio = (faixa.y + faixa.b) / 2
+        for (const [n, c] of [['nome', l.nome], ['nota', l.nota], ['valor', l.valor], ['custo', l.custo], ['barra', l.barra]]) {
           if (!c || c.y < faixa.y - 4 || c.b > faixa.b + 4) problems.push(`${q}: ${n} fora da linha dos botões (${c ? Math.round(c.y) + '..' + Math.round(c.b) : 'ausente'}; faixa ${Math.round(faixa.y)}..${Math.round(faixa.b)})`)
         }
-        for (const [n, c] of [['nome', l.nome], ['nota', l.nota]]) if (c && Math.abs((c.y + c.b) / 2 - meio) > 4) problems.push(`${q}: ${n} fora do meio da linha (${Math.round((c.y + c.b) / 2)}; meio ${Math.round(meio)})`)
-        if (!l.barra || l.barra.y < faixa.b - 0.5 || Math.abs(l.barra.h - 6) > 0.5 || l.barra.w < 0.9 * l.linha.w) problems.push(`${q}: a barra não é a fina de 6 px embaixo da linha, na largura dela ${JSON.stringify(l.barra)}`)
-        const vistoOk = sorte ? l.custoVisto === 'de nascimento' && l.custoSr === null : /^·\d+$|^teto$/.test(l.custoVisto || '') && /^(próximo ponto custa|no teto de) \d+$/.test(l.custoSr || '')
+        for (const [n, c] of [['nome', l.nome]]) if (c && Math.abs((c.y + c.b) / 2 - meio) > 4) problems.push(`${q}: ${n} fora do meio da linha (${Math.round((c.y + c.b) / 2)}; meio ${Math.round(meio)})`)
+        if (!l.barra || !l.nota || l.barra.y < l.nota.b || Math.abs(l.barra.h - 6) > 0.5 || Math.abs(l.barra.r - l.nota.r) > 1 || l.barra.w < 0.7 * (l.nota.r - l.nome.x) || l.valor.x < l.barra.r) problems.push(`${q}: a barra não é a fina de 6 px embaixo do nome e da nota, antes do valor ${JSON.stringify(l.barra)}`)
+        const vistoOk = sorte ? l.custoVisto === 'fixa' && l.custoSr === 'de nascimento' : /^(próximo ponto custa|no teto de)\s\d+$/.test(l.custoSr || '') && l.custoVisto === (/^no teto/.test(l.custoSr) ? 'teto' : /\s1$/.test(l.custoSr) ? '' : '·' + l.custoSr.match(/\d+$/)[0])
         if (!vistoOk) problems.push(`${q}: custo à vista "${l.custoVisto}" e para o leitor de tela "${l.custoSr}"`)
         if (l.sw > l.cw + 1) problems.push(`${q}: o conteúdo sai da linha (scrollWidth ${l.sw} > ${l.cw})`)
       }
@@ -15008,6 +15113,7 @@ try {
     // entre o cabeçalho e a barra, e a barra acima da barra de abas do app (comRedist false: a montaria sem pontos gastos,
     // sem o bloco Redistribuir; aí o último é o rodapé)
     const confereFim = async (p, tag, estreita, comRedist = true) => {
+      await abreRecolhe(p)   // o Redistribuir e a nota moram no bloco recolhido
       await p.evaluate(() => { const c = document.querySelector('#tela .gaveta-corpo'); c.scrollTop = c.scrollHeight })
       await esperaBarra(p)
       const f = await p.evaluate(() => {
@@ -15054,7 +15160,7 @@ try {
         if (tp.meios.some((y) => Math.abs(y - tp.meios[0]) > 4)) problems.push(`${label}: o topo da aba Status em mais de uma linha a 360 px (${JSON.stringify(tp.meios.map(Math.round))})`)
         if (/Poder/.test(tp.txt)) problems.push(`${label}: o topo da aba Status com o Poder: "${tp.txt}"`)
         // com rascunho (+1 em Velocidade): a barra presa acima da barra de abas, com Desfazer, Confirmar e o Poder
-        await ps.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+        await pontoMais(ps, 'vel', 1)
         const h1 = { ...m1, alloc: { ...m1.alloc, vel: m1.alloc.vel + 1 } }
         const poderTxt = `Poder ${S.powerRating(m1)} → ${S.powerRating(h1)}`
         await confereBarra(ps, '360 com rascunho', true, poderTxt)
@@ -15092,6 +15198,7 @@ try {
         const livres = await pr.evaluate(() => { const m = window.__galope.state.mounts[0]; return window.RaceSim.allocInfo(m).left })
         if (livres !== 28) problems.push(`${label}: a Brasa nível 12 de teste tem ${livres} pontos livres (esperado 28)`)
         // RF1: dois toques seguidos no +10 de Velocidade (no meio da tela): só o 1º entra; o 2º mostra o motivo na linha dele
+        await pontoPasso(pr, 10)
         const c10 = await centro('[data-acao="ponto-mais"][data-id="vel"][data-n="10"]')
         await pr.mouse.click(c10.x, c10.y)
         await pr.mouse.click(c10.x, c10.y)
@@ -15111,6 +15218,7 @@ try {
         const praBaixo = (sel) => pr.evaluate((s) => { const c = document.querySelector('#tela .gaveta-corpo'), b = document.querySelector(s).getBoundingClientRect(); c.scrollBy(0, b.top + b.height / 2 - (c.getBoundingClientRect().bottom - 30)) }, sel)
         for (const n of [1, 10]) {
           const sel = `[data-acao="ponto-mais"][data-id="garra"][data-n="${n}"]`
+          await pontoPasso(pr, n)
           await praBaixo(sel)
           const pt = await centro(sel)
           await pr.mouse.click(pt.x, pt.y)
@@ -15127,7 +15235,7 @@ try {
           if ((await rascunhoDe(pr)).r) problems.push(`${label}: Desfazer não limpou o rascunho do +${n} da Garra`)
         }
         // o teclado não espera: logo depois do +N, Enter no Desfazer já desfaz
-        await pr.locator('[data-acao="ponto-mais"][data-id="man"][data-n="1"]').focus()
+        await (await maisDoPasso(pr, 'man', 1)).focus()
         await pr.keyboard.press('Enter')
         await pr.locator('[data-acao="pontos-desfazer"]').focus()
         await pr.keyboard.press('Enter')
@@ -15136,7 +15244,7 @@ try {
         // (que entra em cima dos botões); nada é gravado sem ele ser lido. Passada a espera, um toque grava
         const gravado = () => pr.evaluate((k) => JSON.stringify([window.__galope.state.mounts[0].alloc, JSON.parse(localStorage.getItem(k)).mounts[0].alloc]), SAVE_REAL)
         for (const onde of ['fim', 'começo']) {
-          await pr.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+          await pontoMais(pr, 'vel', 1)
           await esperaBarra(pr)
           await pr.evaluate((fim) => { const c = document.querySelector('#tela .gaveta-corpo'); c.scrollTop = fim ? c.scrollHeight : 0 }, onde === 'fim')
           const g0 = await gravado(), pc = await centro('#tela [data-acao="pontos-confirmar"]')
@@ -15167,15 +15275,15 @@ try {
         await pr.keyboard.press('Enter')
         await focoLivre('Enter no +1 da Garra embaixo', 'ponto-mais:garra:1')
         if (((await rascunhoDe(pr)).r || {}).garra !== 1) problems.push(`${label}: I2: o Enter no +1 da Garra não pôs o ponto no rascunho`)
-        // (b) com o pedido de confirmação aberto (barra mais alta), Shift+Tab até o +5 da Garra, que estava atrás dela
+        // (b) com o pedido de confirmação aberto (barra mais alta), Shift+Tab do nome da Sorte até o "+" da Garra, que estava atrás dela
         await pr.locator('[data-acao="pontos-confirmar"]').click()
         await esperaBarra(pr)
         if (!(await rascunhoDe(pr)).conf) problems.push(`${label}: I2: o 1º Confirmar não armou o pedido`)
-        const atras = await pr.evaluate(() => { const c = document.querySelector('#tela .gaveta-corpo'), b = document.querySelector('[data-acao="ponto-mais"][data-id="garra"][data-n="5"]'); c.scrollBy(0, b.getBoundingClientRect().top - (c.getBoundingClientRect().bottom + 30)); return b.getBoundingClientRect().top >= c.getBoundingClientRect().bottom })
-        if (!atras) problems.push(`${label}: I2: o +5 da Garra não ficou abaixo do corpo da gaveta para o teste`)
-        await pr.evaluate(() => document.querySelector('[data-acao="ponto-mais"][data-id="garra"][data-n="10"]').focus({ preventScroll: true }))
+        const atras = await pr.evaluate(() => { const c = document.querySelector('#tela .gaveta-corpo'), b = document.querySelector('[data-acao="ponto-mais"][data-id="garra"]'); c.scrollBy(0, b.getBoundingClientRect().top - (c.getBoundingClientRect().bottom + 30)); return b.getBoundingClientRect().top >= c.getBoundingClientRect().bottom })
+        if (!atras) problems.push(`${label}: I2: o "+" da Garra não ficou abaixo do corpo da gaveta para o teste`)
+        await pr.evaluate(() => document.querySelector('.build-linha[data-status="sorte"] .ajuda--nome').focus({ preventScroll: true }))
         await pr.keyboard.press('Shift+Tab')
-        await focoLivre('Shift+Tab com o pedido de confirmação aberto', 'ponto-mais:garra:5')
+        await focoLivre('Shift+Tab com o pedido de confirmação aberto', 'ponto-mais:garra:1')
         await pr.locator('[data-acao="pontos-desfazer"]').click()
       } catch (e) {
         problems.push(`${label}-status-toques: ${e.message}`)
@@ -15192,7 +15300,7 @@ try {
         await pk.waitForSelector('#t-montaria')
         await confereLinhas(pk, '1280 SAVE_3A')
         if (await pk.locator('#tela .barra-acao').count()) problems.push(`${label} 1280: sem rascunho, a barra presa está na tela`)
-        await pk.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+        await pontoMais(pk, 'vel', 1)
         await confereBarra(pk, '1280 com rascunho', false, null)
         await confereFim(pk, '1280 fim', false)
       } catch (e) {
@@ -15210,7 +15318,7 @@ try {
         await vaiEstabulo(pv)
         await fichaDe(pv, 'm1')
         await pv.waitForSelector('#t-montaria')
-        await pv.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+        await pontoMais(pv, 'vel', 1)
         await esperaBarra(pv)
         const dv = await pv.evaluate(() => {
           const cx = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, b: b.bottom, r: b.right } }
@@ -15236,7 +15344,7 @@ try {
         await fichaDe(pl, 'm1')
         await pl.waitForSelector('#t-montaria')
         await confereLinhas(pl, 'longo 360')
-        await pl.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+        await pontoMais(pl, 'vel', 1)
         await confereBarra(pl, 'longo 360 com rascunho', true, null)
         await confereFim(pl, 'longo 360 fim', true, false)
         await checkOverflow(pl, `${label} longo 360 fim`)
@@ -15580,6 +15688,7 @@ try {
         await vaiEstabulo(pg)
         await fichaDe(pg, uid)
         await pg.waitForSelector('#t-montaria')
+        await abreRecolhe(pg)   // o Redistribuir mora no bloco recolhido
       }
       // dois toques com a gravação quebrada: nada muda e o aviso de falha aparece; depois, os dois toques de verdade
       const falhaEGrava = async (uid, quando) => {
@@ -15698,7 +15807,6 @@ try {
       const label = 'crescimento-status'
       const pg = await newPage(browser, { width: 360, height: 780 }, label)
       const rascunho = () => pg.evaluate(() => { const r = window.__galope.ui.rascunho; return r ? JSON.parse(JSON.stringify(r)) : null })
-      const mais = (k, n) => pg.locator(`[data-acao="ponto-mais"][data-id="${k}"][data-n="${n}"]`)
       const limpo = (t) => (t || '').replace(/\s+/g, ' ').trim()
       // 3b §6: o custo à vista é curto ("·2", "teto"); o leitor de tela ouve a frase inteira (.sr). custoLinha é o texto lido
       // (sem o que está aria-hidden), custoVisto o que aparece (sem o .sr)
@@ -15710,13 +15818,12 @@ try {
       const somaR = (a, r) => Object.fromEntries(G.STAT_KEYS.map((k) => [k, a[k] + (r ? r[k] || 0 : 0)]))
       const livresDe = (m, a) => S.freePoints(m) - custo(a)
       const sugerido = (m, de) => { const b = S.botAlloc(m, de); return Object.fromEntries(G.STAT_KEYS.map((k) => [k, b[k] - m.alloc[k]])) }
-      const botoes = async () => { const r = await pg.evaluate(() => Array.from(document.querySelectorAll('[data-acao="ponto-mais"]')).map((b) => ({
-        k: b.getAttribute('data-id'), n: Number(b.getAttribute('data-n')), txt: b.textContent.trim(), title: b.getAttribute('title'), aria: b.getAttribute('aria-label'), off: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled }))); if (r.some((b) => b.nativo)) problems.push('ponto-mais com disabled nativo: ' + JSON.stringify(r.filter((b) => b.nativo))); return r }
-      // os 18 botões a partir dos pontos a (gravados + rascunho) com `livres` sobrando, longe do teto e sem páreo:
+      const botoes = () => maisTodos(pg)   // os seis "+" em cada um dos três passos
+      // os 6 "+" nos 3 passos (18 leituras) a partir dos pontos a (gravados + rascunho) com `livres` sobrando, longe do teto e sem páreo:
       // desabilitado só quando o custo de N passa do que sobra, com "Faltam pontos" no title
       const confereBotoes = async (a, livres, onde) => {
         const bs = await botoes()
-        if (bs.length !== 18 || bs.some((b) => b.k === 'sorte')) problems.push(`${label}: ${onde}: ${bs.length} botões +N (esperado 18, nenhum na Sorte)`)
+        if (bs.length !== 18 || bs.some((b) => b.k === 'sorte')) problems.push(`${label}: ${onde}: ${bs.length} botões +N nos três passos (esperado 6 × 3, nenhum na Sorte)`)
         for (const b of bs) {
           const c = S.costOf(a[b.k] + b.n) - S.costOf(a[b.k]), off = c > livres
           const esp = tituloMais(a, b.k, b.n) + (off ? `. Faltam pontos: ${livres === 1 ? 'sobra 1.' : `sobram ${livres}.`}` : '')
@@ -15762,7 +15869,7 @@ try {
         for (const k of G.STAT_KEYS) {
           const c = await custoLinha(k), esp = k === 'sorte' ? 'de nascimento' : 'próximo ponto custa ' + S.pointCost(m1.alloc[k])
           if (c !== esp) problems.push(`${label}: linha de ${k} diz "${c}" (esperado "${esp}")`)
-          const v = await custoVisto(k), espV = k === 'sorte' ? 'de nascimento' : '·' + S.pointCost(m1.alloc[k])
+          const v = await custoVisto(k), cV = S.pointCost(m1.alloc[k]), espV = k === 'sorte' ? 'fixa' : cV > 1 ? '·' + cV : ''   // o custo 1 não aparece; o leitor de tela o ouve
           if (v !== espV) problems.push(`${label}: linha de ${k} mostra "${v}" (esperado "${espV}")`)
         }
         await confereBotoes(m1.alloc, info.left, 'sem rascunho')
@@ -15787,7 +15894,7 @@ try {
         const s0 = await estado(pg), d0 = await disco(pg), poder0 = await poderNaCabeca(pg)
         const esp = { ...ZERO }
         for (const [k, n] of [['vel', 10], ['garra', 5], ['man', 1], ['est', 10], ['est', 10]]) {
-          await mais(k, n).click()
+          await pontoMais(pg, k, n)
           esp[k] += n
           if (!igual(await rascunho(), esp)) problems.push(`${label}: +${n} em ${k}: rascunho ${JSON.stringify(await rascunho())} (esperado ${JSON.stringify(esp)})`)
         }
@@ -15799,6 +15906,7 @@ try {
         // com 20 sobrando, +10 em Estamina custa 30 (desabilitado, "Faltam pontos") e +5 custa 15 (habilitado)
         if (livres !== 20 || S.costOf(comR.est + 10) - S.costOf(comR.est) !== 30) problems.push(`${label}: conta do teste mudou (sobram ${livres})`)
         await confereBotoes(comR, livres, 'com rascunho')
+        await pontoPasso(pg, 10)
         await pg.evaluate(() => { const b = document.querySelector('[data-acao="ponto-mais"][data-id="est"][data-n="10"]'); b.disabled = false; b.removeAttribute('aria-disabled'); b.click() })   // clique forçado
         if (!igual(await rascunho(), esp)) problems.push(`${label}: o +10 forçado sem pontos mudou o rascunho ` + JSON.stringify(await rascunho()))
         if (!igual((await estado(pg)).mounts, s0.mounts) || !igual(await disco(pg), d0)) problems.push(`${label}: o rascunho chegou ao save antes de confirmar`)
@@ -15818,7 +15926,7 @@ try {
         if (!tp.includes(`sobram ${livresDe(m1, comS)} de ${info.free}`) || /Poder/.test(tp) || !(await barraTxt()).includes(`Poder ${S.powerRating(m1)} → ${S.powerRating({ ...m1, alloc: comS })}`)) problems.push(`${label}: depois do sugerido, topo "${tp}" e barra presa "${await barraTxt()}"`)
         if (!igual((await estado(pg)).mounts, s0.mounts) || !igual(await disco(pg), d0)) problems.push(`${label}: "Distribuir sugerido" gravou sem Confirmar`)
         await pg.locator('[data-acao="pontos-desfazer"]').click()
-        await mais('vel', 10).click()
+        await pontoMais(pg, 'vel', 10)
         await pg.locator('[data-acao="pontos-sugerir"]').click()
         r = await rascunho()
         const espS = sugerido(m1, somaR(m1.alloc, { vel: 10 }))
@@ -15849,7 +15957,7 @@ try {
 
         // m2 já usou a redistribuição grátis: o aviso do Confirmar fala da Rédea nova
         await abre('m2')
-        await mais('est', 1).click()
+        await pontoMais(pg, 'est', 1)
         await pg.locator('[data-acao="pontos-confirmar"]').click()
         if (!(await avisos(pg)).includes('Para mudar depois, use Redistribuir (gasta uma Rédea nova).')) problems.push(`${label}: sem a grátis, o 1º Confirmar não disse "(gasta uma Rédea nova)": ` + await avisos(pg))
         await pg.locator('[data-acao="pontos-desfazer"]').click()
@@ -17273,7 +17381,7 @@ try {
       }
       // fechar limpa o que estava pela metade na seção, como trocar de seção
       await ladrilho('status').click()
-      await pg.locator('[data-acao="ponto-mais"][data-id="vel"][data-n="1"]').click()
+      await pontoMais(pg, 'vel', 1)
       if (!(await pg.evaluate(() => window.__galope.ui.montaria.rascunho))) problems.push(`${label}: o +1 não pôs nada no rascunho`)
       await fechar.click()
       if (await pg.evaluate(() => window.__galope.ui.montaria.rascunho)) problems.push(`${label}: fechar a seção Pontos deixou o rascunho`)
@@ -17470,7 +17578,7 @@ try {
         abas: cx(abas), topo: document.querySelector('.app-topo').getBoundingClientRect().bottom, caixas: document.querySelectorAll('#tela .ficha-tela .caixa').length, fundos: document.querySelectorAll('.gaveta-fundo').length,
         // o mesmo critério do capturar-hoje.mjs, só com a ficha (sem o cabeçalho e a barra de abas do app)
         controles: [...document.querySelectorAll('#tela .ficha-tela button, #tela .ficha-tela a[href], #tela .ficha-tela input, #tela .ficha-tela select, #tela .ficha-tela [role="button"]')].filter(visivel).length,
-        alvos: [...document.querySelectorAll('#tela [data-acao="montaria-voltar"], #tela [data-acao="montaria-fechar"], #tela .ficha-tira button, #tela .ficha-menu button, #tela [data-acao="ponto-mais"]')].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute('data-acao'), b.getAttribute('data-id'), Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10] }),
+        alvos: [...document.querySelectorAll('#tela [data-acao="montaria-voltar"], #tela [data-acao="montaria-fechar"], #tela .ficha-tira button, #tela .ficha-menu button, #tela [data-acao="ponto-mais"], #tela [data-acao="ponto-passo"], #tela [data-acao="ficha-recolhe"]')].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute('data-acao'), b.getAttribute('data-id'), Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10] }),
         tira: [...document.querySelectorAll('#tela .ficha-tira [data-acao="montaria-aba"]')].map((b) => [b.getAttribute('data-id'), b.getAttribute('aria-pressed'), b.innerText.trim()]),
         titulo: (q('.gaveta h2') || {}).textContent || null, dona: q('.gaveta') && q('.gaveta').getAttribute('data-gaveta'), pes: document.querySelectorAll('#tela .gaveta-pe').length,
         barras: document.querySelectorAll('#tela .ficha-painel .estb-barras > li').length, foco: foco && [foco.getAttribute('data-acao'), foco.getAttribute('data-id')].join(':') }
@@ -17503,6 +17611,7 @@ try {
           if (e.corpo.h < 200 || !/auto|scroll/.test(e.rola.over) || e.rola.sw > e.rola.cw) problems.push(`${label} ${onde}: o corpo da gaveta ${JSON.stringify([e.corpo, e.rola])} (esperado 200 px ou mais, rolando por dentro e sem rolagem lateral)`)
           if (id === 'status' && e.rola.sh <= e.rola.ch) problems.push(`${label} ${onde}: a lista dos pontos não rola por dentro (${JSON.stringify(e.rola)})`)
           if (JSON.stringify(e.tira) !== JSON.stringify(SECOES.map(([i, r]) => [i, String(i === id), i === id ? r : '']))) problems.push(`${label} ${onde}: a tira ${JSON.stringify(e.tira)} (esperado os ícones, com o nome só na ativa)`)
+          if (id === 'status' && ['ponto-passo', 'ponto-mais', 'ficha-recolhe'].map((x) => e.alvos.filter((a) => a[0] === x).length).join() !== '3,6,1') problems.push(`${label} ${onde}: os controles dos Pontos ${JSON.stringify(e.alvos)} (esperado 3 passos, 6 "+" e o bloco)`)
           for (const a of e.alvos) if (a[2] < 44 || a[3] < 44) problems.push(`${label} ${onde}: alvo ${JSON.stringify(a)} (mínimo 44 × 44)`)
           if (e.fundos || e.pes || e.placa || e.menu) problems.push(`${label} ${onde}: fundo ${e.fundos}, rodapé ${e.pes}, placa ${!!e.placa}, ladrilhos ${!!e.menu} (esperado nenhum)`)
           await foto(pg, `${t}-${id}`)
@@ -17513,7 +17622,7 @@ try {
         // com rascunho, o rodapé preso aparece fora da rolagem; a lista fica onde estava e a gaveta não cresce
         await ladrilho(pg, 'status'); await gavetaPousa(pg)
         await pg.evaluate(() => { document.querySelector('.gaveta-corpo').scrollTop = 40 })
-        await pg.locator('[data-acao="ponto-mais"][data-id="man"][data-n="1"]').click()
+        await pontoMais(pg, 'man', 1)
         const p = await pg.evaluate(() => { const g = document.querySelector('.gaveta').getBoundingClientRect(), pe = document.querySelector('.gaveta-pe'), c = document.querySelector('.gaveta-corpo'), b = pe && pe.getBoundingClientRect(); return { fora: !!pe && !c.contains(pe) && !!pe.querySelector('.barra-acao'), fim: b && Math.abs(b.bottom - g.bottom), topo: b && b.top - c.getBoundingClientRect().bottom, y: c.scrollTop, abas: document.querySelector('.app-abas').getBoundingClientRect().top, b: b && b.bottom, sh: document.documentElement.scrollHeight - innerHeight } })
         if (!p.fora || p.fim > 1 || p.topo < -0.5 || p.b > p.abas || p.y !== 40 || p.sh > 0) problems.push(`${label} ${t}: o rodapé do rascunho ${JSON.stringify(p)} (esperado preso no fim da gaveta, fora do corpo, com a rolagem em 40)`)
         await foto(pg, `${t}-status-rascunho`)
@@ -20985,6 +21094,7 @@ try {
       await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await fichaDe(it, 'm1')
       await it.waitForSelector('#t-montaria')
+      await abreRecolhe(it)
       const usos = await it.locator('#tela .item-usos [data-acao="item-usar"]').evaluateAll((bs) => bs.map((b) => b.textContent.trim()))
       if (usos.join('|') !== 'Usar Torrão de açúcar|Usar Estrela de treino') problems.push(`itens-capturas: a aba Status mostra os usos ${usos.join('|')}`)
       await it.locator('#tela .item-usos').evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(300)

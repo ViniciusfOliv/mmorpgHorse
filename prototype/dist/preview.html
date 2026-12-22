@@ -714,57 +714,70 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-topo > span.nota { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
 .build-topo .pontos-livres { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }   /* Galmuri9: o topo cabe numa linha a 360 px */
 .build-topo .pontos-livres b { color: var(--ganho); }
-/* a grade das colunas é da lista e as linhas a herdam (subgrid): a coluna do nome fica do tamanho do nome mais largo,
-   igual em todas as linhas (com a Nunito a largura da sigla varia; numa coluna fixa o ⓘ ficava embaixo da nota) */
-.build {
-  list-style: none; margin: 0; padding: 0; display: grid; row-gap: 6px; column-gap: 4px;
-  grid-template-columns: max-content 24px minmax(0, 1fr) 144px;
-}
-/* linha de um status (3b §6): numa linha de 44 px o nome (o botão de ajuda), a nota, o valor com o custo do próximo ponto
-   embaixo dele e +1, +5, +10; a barra fina embaixo de tudo. Colunas iguais em todas as linhas: os botões e as barras ficam alinhados
-   de uma linha para a outra (também na Sorte, sem botões) e não andam quando o "+N" do rascunho aparece */
+/* o seletor "por toque" (×1, ×5, ×10): três botões de 44 px; o escolhido em ouro (.btn--ouro) */
+.build-passo { display: flex; align-items: center; gap: 4px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
+.build-passo > span { margin-right: 4px; white-space: nowrap; }
+.build-passo > .btn { min-width: 44px; min-height: 44px; margin-block: 0; padding: 0 6px; font-family: var(--fonte-display); }
+/* uma linha por status, com um filete pontilhado entre elas: o nome (o botão de ajuda, na altura toda) e a nota em cima da
+   barra; o valor e o "+" ao lado, na altura das duas. As colunas de largura fixa alinham as notas, os valores e os botões de
+   uma linha para a outra (também na Sorte, sem botão), e nada anda quando o "+N" do rascunho aparece */
+.build { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .build-linha {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-areas: "nome nota valor acao" "barra barra barra barra";
-  align-items: center; row-gap: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 24px 56px 52px; grid-template-rows: 28px 8px; align-content: center;
+  align-items: center; gap: 4px 6px; padding: 5px 0 7px;
 }
-/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, sigla e a peça ⓘ (o ::before) depois dela, num alvo de 44 px */
+.build-linha + .build-linha { background: linear-gradient(90deg, var(--painel) 4px, transparent 0) 0 0 / 8px 2px repeat-x; }
+/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, nome e a peça ⓘ (o ::before) depois dele, num alvo de 44 px; o
+   texto fica em cima, na altura da nota, e a barra passa embaixo dele */
 .ajuda.ajuda--nome {
-  grid-area: nome; width: 100%; height: 44px; margin: 0; padding: 0 2px; gap: 4px; justify-content: flex-start;
-  color: var(--texto-2); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
+  grid-area: 1 / 1 / 3 / 2; position: relative; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0 0 12px calc(var(--px) * 16 + 6px); gap: 4px; justify-content: flex-start;
+  color: var(--texto); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
 }
+.ajuda--nome > :is(svg, img) { position: absolute; left: 0; top: 0; bottom: 0; margin: auto 0; }   /* o ícone no meio da linha toda */
 .ajuda--nome::before { order: 1; }
-.ajuda--nome:hover { color: var(--texto); }
-.build-sigla { letter-spacing: 0.04em; }
-.build-barra { grid-area: barra; }
-/* barra fina (6 px): os 30 segmentos sem o sulco de 2 px (o contorno --sombra fica por fora), com o brilho e a sombra
-   de 2 px nos acesos */
-.barra--seg.build-barra { height: 6px; padding: 0; background: var(--sombra); box-shadow: 0 0 0 2px var(--sombra); }
+.build-barra { grid-area: 2 / 1 / 3 / 3; margin-left: calc(var(--px) * 16 + 6px); pointer-events: none; }   /* 16 × --px do ícone e a folga: a barra começa com o nome */
+/* barra fina (6 px), contínua: os 30 segmentos encostados, sem o sulco de 2 px (o contorno --sombra fica por fora) */
+.barra--seg.build-barra { height: 6px; padding: 0; gap: 0; background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.barra--seg.build-barra > i:not([class]) { background: transparent; }
 /* o valor (Galmuri11 Bold) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2"), à direita */
-.build-valor { grid-area: valor; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
-.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.build-valor { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .build-linha .valor--rascunho { color: var(--ganho); }
-.build-sub { display: flex; justify-content: flex-end; gap: 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.build-sub { display: flex; justify-content: flex-end; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; white-space: nowrap; }
 .build-linha .delta { font-family: var(--fonte-9); font-size: var(--t-s); font-weight: 700; margin: 0; }
-.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-3); white-space: nowrap; }
-/* a Sorte: "de nascimento" no lugar dos botões */
-.build-linha--fixa > .build-custo { grid-area: acao; text-align: right; }
-/* 3 botões de 44 px com a margem de 2 px do .btn (o contorno): 144 px, a última coluna */
-.build-acao { grid-area: acao; display: flex; justify-content: flex-end; gap: 0; }
-.build-mais { width: 44px; min-width: 44px; min-height: 44px; margin-block: 0; padding: 0; }   /* texto do .btn--pequeno ("+10" na display passaria dos 44px) */
+.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; color: var(--texto-3); white-space: nowrap; }
+.delta + .build-custo > [aria-hidden] { margin-left: 6px; }
+.build-linha--fixa > .build-custo { grid-area: 1 / 4 / 3 / 5; text-align: center; }   /* a Sorte: "fixa" no lugar do botão */
+/* o "+" do status, verde (o verde do Estábulo), com o passo escolhido: 48 × 44 e a margem de 2 px do contorno */
+.build-mais.btn { grid-area: 1 / 4 / 3 / 5; width: 48px; min-width: 48px; min-height: 44px; margin-block: 0; padding: 0 0 2px; font-family: var(--fonte-display);
+  background: var(--ganho); color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro), inset 0 -4px 0 0 var(--r-magico); }
+.build-mais.btn:hover:not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.build-mais.btn:active:not([aria-disabled="true"]) { box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro); }
+.build-mais.btn[aria-disabled="true"] { opacity: 1; background: var(--painel); color: var(--texto-3); box-shadow: 0 0 0 2px var(--sombra); }
 .nota-genetica {
-  grid-area: nota; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; padding: 4px; text-align: center; min-width: 2ch;
+  grid-area: 1 / 2 / 2 / 3; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; padding: 4px 0; text-align: center;
   color: var(--tinta); background: var(--r-comum);
 }
 .nota-genetica--b { background: var(--r-magico); }
 .nota-genetica--a { background: var(--r-raro); }
 .nota-genetica--s { background: var(--ouro); }
-/* "Redistribuir pontos" (bloco 1b §9): embaixo, separado dos botões de compra por um filete */
-.redistribuir { padding-top: 10px; border-top: 2px solid var(--linha); display: flex; flex-direction: column; gap: 8px; }
+/* o bloco recolhido "Itens de treino e redistribuir": o botão de 44 px com a seta e, aberto, os itens, o Redistribuir e a
+   nota da genética e do custo */
+.ficha-recolhe { background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-recolhe-botao { appearance: none; border: 0; margin: 0; width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-align: left; cursor: pointer; }
+.ficha-recolhe-botao::after { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 7px 5px 0; border-color: var(--ouro) transparent transparent; }
+.ficha-recolhe-botao[aria-expanded="true"]::after { border-width: 0 5px 7px; border-color: transparent transparent var(--ouro); }
+.ficha-recolhe-n { color: var(--texto-3); }
+.ficha-recolhe-corpo { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
+/* "Redistribuir pontos" (bloco 1b §9) */
+.redistribuir { display: flex; flex-direction: column; gap: 8px; }
 .redistribuir .nota { margin: 0; }
 /* o botão e o ⓘ da Rédea na mesma linha (na grade das .acoes, o ⓘ caía numa linha só dele) */
 .redistribuir .acoes { display: flex; align-items: center; gap: 8px; }
 .redistribuir .acoes > .btn { flex: 1 1 auto; }
-.build-rodape { font-family: var(--fonte-9); font-size: var(--t-s); }
+.build-rodape { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
 /* a barra dos pontos (3b §6): só com rascunho, no rodapé da gaveta (.gaveta-pe), fora da rolagem. O pedido de confirmação,
    o motivo do Confirmar travado e o .motivo do toque entram nela */
 .barra-acao--pontos { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
@@ -2390,6 +2403,12 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .gaveta-pe { border-top: 2px solid CanvasText; }
   .gaveta-x, .ficha-aba, .ficha-voltar { border: 2px solid ButtonText; background-image: none; }
   .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
+  /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
+  .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }
+  .build-mais.btn[aria-disabled="true"] { color: GrayText; }
+  .ficha-recolhe { border: 2px solid ButtonText; }
+  .ficha-recolhe-botao::after { forced-color-adjust: none; border-top-color: ButtonText; }
+  .ficha-recolhe-botao[aria-expanded="true"]::after { border-top-color: transparent; border-bottom-color: ButtonText; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
   .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
   .pasto-barra-cv { forced-color-adjust: none; }
@@ -30398,7 +30417,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function montariaAbaValida(id) { return MONTARIA_ABAS.some(function (a) { return a.id === id; }); }
 
   // ---- Aba Status: comprar pontos (spec v3 §10 e spec 1b §11) ----
-  // Cada status tem os botões +1, +5 e +10 (a Sorte não: é de nascimento) e "Distribuir sugerido" põe no rascunho a
+  // Cada status tem um "+" que soma o passo escolhido, ×1, ×5 ou ×10 (a Sorte não: é fixa) e "Distribuir sugerido" põe no rascunho a
   // build dos bots. O rascunho (ui.montaria.rascunho: pontos a somar por status, ou null) fica só na memória da tela:
   // sair da tela, trocar de seção ou fechá-la o descarta. Somado ao que já foi comprado, ele nunca passa do que
   // RaceSim.validAlloc aceita (custo por faixa dentro dos pontos, teto de 150 e Sorte sem pontos). "Confirmar" pede
@@ -30481,8 +30500,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return pode.custo === 'gratis' ? 'Grátis: a primeira deste cavalo'
       : 'Usa 1 Rédea nova; você tem ' + state.redeas;
   }
-  // bloco do botão (só quando o cavalo tem pontos comprados), embaixo e separado dos botões de compra. itens: os botões de
-  // Torrão e Estrela (itensStatusHtml), que entram no mesmo bloco, acima do Redistribuir; sem pontos comprados, ficam sozinhos
+  // o botão (só quando o cavalo tem pontos comprados), dentro do bloco recolhido da seção Pontos. itens: os botões de Torrão
+  // e Estrela (itensStatusHtml), que ficam acima do Redistribuir; sem pontos comprados, ficam sozinhos
   function redistribuirHtml(m, itens) {
     if (!temPontos(m)) return itens || '';
     var M = ui.montaria, pode = podeRedistribuir(m);
@@ -30496,7 +30515,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function notaGenetica(g) { return g >= 24 ? 'S' : g >= 16 ? 'A' : g >= 8 ? 'B' : 'C'; }
   function pontosTxt(n) { return n + (n === 1 ? ' ponto' : ' pontos'); }
-  // os botões de compra de cada status (spec 1b §11): cada um soma exatamente N pontos ao rascunho
+  // o passo "por toque" da seção Pontos (spec 1b §11): o "+" de cada status soma exatamente N pontos ao rascunho
   var BUILD_PASSOS = [1, 5, 10];
   function rascunhoMaisN(r, k, n) {
     var out = {};
@@ -30528,12 +30547,29 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     STAT_KEYS.forEach(function (k) { out[k] = b[k] - gravado[k]; });
     return out;
   }
-  // Aba Status (3b §6): uma linha por status. Na linha: o nome (ícone e sigla; é o próprio botão de ajuda), a nota de
-  // genética, o valor (com o rascunho) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2", com a frase
-  // inteira para o leitor de tela); à direita, +1, +5 e +10; embaixo de tudo, a barra fina em segmentos. A Sorte não
-  // tem botões: "de nascimento". Com rascunho, Desfazer e Confirmar ficam na barra (.barra-acao) do rodapé da gaveta, com o
-  // Poder de antes e de depois, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela não existe.
-  // Devolve { corpo, pe }: a lista e a barra (vazia sem rascunho).
+  // o seletor "por toque" (×1, ×5, ×10): só muda a tela (ui.montaria.passo), nunca o rascunho nem o save
+  function pontosPassoHtml(passo) {
+    return '<div class="build-passo" role="group" aria-label="Pontos por toque"><span aria-hidden="true">por toque</span>' + BUILD_PASSOS.map(function (n) {
+      return '<button type="button" class="btn btn--pequeno' + (n === passo ? ' btn--ouro' : '') + '" data-acao="ponto-passo" data-n="' + n + '" aria-pressed="' + (n === passo) + '">×' + n + '</button>';
+    }).join('') + '</div>';
+  }
+  // O bloco "Itens de treino e redistribuir (N)" (N: os itens de treino que este cavalo pode usar agora). Fechado ao abrir a
+  // ficha; abre pelo botão, com o 1º toque do Redistribuir dado, com o uso de um item da ficha aberto (a volta dele cai no
+  // bloco aberto) ou quando a ficha abre pela Rédea nova (goMontaria)
+  function pontosRecolheHtml(m) {
+    var M = ui.montaria, itens = itensStatusHtml(m), dentro = redistribuirHtml(m, itens.html);
+    if (M.confirmaRedist || (ui.item && ui.item.origem === 'ficha')) M.recolhe = true;
+    return '<div class="ficha-recolhe"><button type="button" class="ficha-recolhe-botao" data-acao="ficha-recolhe" aria-expanded="' + !!M.recolhe + '" aria-controls="ficha-recolhe-corpo"><span>Itens de treino e redistribuir' +
+      (itens.n ? ' <span class="ficha-recolhe-n">(' + itens.n + ')</span>' : '') + '</span></button>' +
+      '<div class="ficha-recolhe-corpo" id="ficha-recolhe-corpo"' + (M.recolhe ? '' : ' hidden') + '>' + dentro +
+      '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + RS.TUNING.statMax + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status. A Sorte vem do nascimento e não recebe pontos.') + '</p></div></div>';
+  }
+  // Seção Pontos: o topo (quantos sobram), o seletor "por toque" e uma linha por status. Na linha: o nome com o ícone (é o
+  // próprio botão de ajuda), a nota de genética, a barra embaixo dos dois, o valor (com o rascunho; embaixo dele, o "+N" do
+  // rascunho e o custo do próximo ponto, "·2", só quando passa de 1; o leitor de tela ouve a frase sempre) e um "+" com o
+  // passo escolhido. A Sorte não tem botão: "fixa". Com rascunho, Desfazer e Confirmar ficam na barra (.barra-acao) do rodapé
+  // da gaveta, com o Poder de antes e de depois, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela
+  // não existe. Devolve { corpo, pe }: a lista e a barra (vazia sem rascunho).
   function montariaStatusHtml(m) {
     var M = ui.montaria;
     if (M.rascunho && (!rascunhoSoma(M.rascunho) || !rascunhoOk(m, M.rascunho))) { M.rascunho = null; M.confirmaPontos = false; }
@@ -30544,34 +30580,34 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     h.alloc = comR;
     var stats = RS.computeStats(h), antes = RS.computeStats(m);
     var P = state.pending, trava = P && m.uid === state.activeId;
-    // sem rascunho e sem nenhum ponto que caiba (nível 1, ou o que sobra não paga ponto nenhum), os +N e o "Distribuir
-    // sugerido" não aparecem; com algum ponto cabendo, os que não cabem ficam desabilitados com o motivo (spec 1b §11)
+    // sem rascunho e sem nenhum ponto que caiba (nível 1, ou o que sobra não paga ponto nenhum), o seletor, os "+" e o
+    // "Distribuir sugerido" não aparecem; com algum ponto cabendo, os que não cabem ficam desabilitados com o motivo (spec 1b §11)
     var compra = !!soma || algumPontoCabe(info);
     var linhas = STAT_KEYS.map(function (k) {
       var st = GD.STATS[k], g = m.potential[k], nota = notaGenetica(g);
       var v = stats[k], rk = r ? r[k] : 0, d = v - antes[k];
       var delta = d > 0 ? '<span class="delta mais" aria-hidden="true">+' + d + '</span>' : '';
-      var fixo = nb.indexOf(k) >= 0, custo, botoes = '';
-      if (fixo) {
-        custo = '<span class="build-custo">de nascimento</span>';   // a Sorte não recebe pontos (TUNING.noBuy): sem custo nem botões
+      var fixo = nb.indexOf(k) >= 0, custo, botao = '';
+      if (fixo) {   // a Sorte não recebe pontos (TUNING.noBuy): sem custo nem botão
+        custo = '<span class="build-custo" title="A Sorte vem do nascimento e não recebe pontos."><span aria-hidden="true">fixa</span><span class="sr">de nascimento</span></span>';
       } else {
-        // à vista, curto ("·2", ou "teto" no teto); o leitor de tela ouve a frase inteira, com espaço sem quebra antes do número
-        var noTeto = comR[k] >= RS.maxBuy(m, k), pc = RS.pointCost(comR[k]);
-        custo = '<span class="build-custo"><span aria-hidden="true">' + (noTeto ? 'teto' : '\u00b7' + pc) + '</span>' +
+        // à vista, curto ("·2", nada quando o ponto custa 1, ou "teto" no teto); o leitor de tela ouve a frase inteira, com
+        // espaço sem quebra antes do número
+        var noTeto = comR[k] >= RS.maxBuy(m, k), pc = RS.pointCost(comR[k]), visto = noTeto ? 'teto' : pc > 1 ? '\u00b7' + pc : '';
+        custo = '<span class="build-custo">' + (visto ? '<span aria-hidden="true">' + visto + '</span>' : '') +
           '<span class="sr">' + esc(noTeto ? 'no teto de\u00a0' + cap : 'próximo ponto custa\u00a0' + pc) + '</span></span>';
-        if (compra) botoes = BUILD_PASSOS.map(function (n) {
-          var bi = botaoMaisInfo(m, r, k, n, livres);
-          return '<button type="button" class="btn btn--pequeno build-mais" data-acao="ponto-mais" data-id="' + k + '" data-n="' + n + '"' +
-            ' aria-label="' + esc(bi.titulo) + '"' + (bi.ok ? ' title="' + esc(bi.titulo) + '"' : indisponivel(bi.titulo)) + '>+' + n + '</button>';
-        }).join('');
+        if (compra) {
+          var bi = botaoMaisInfo(m, r, k, M.passo, livres);
+          botao = '<button type="button" class="btn btn--pequeno build-mais" data-acao="ponto-mais" data-id="' + k + '" data-n="' + M.passo + '"' +
+            ' aria-label="' + esc(bi.titulo) + '"' + (bi.ok ? ' title="' + esc(bi.titulo) + '"' : indisponivel(bi.titulo)) + '>+' + M.passo + '</button>';
+        }
       }
       return '<li class="build-linha' + (fixo ? ' build-linha--fixa' : '') + '" data-status="' + k + '">' +
-        ajudaBtn(k, st.name, statIcon(k) + '<span class="build-sigla">' + esc(st.short) + '</span>', 'build-nome') +
+        ajudaBtn(k, st.name, statIcon(k) + '<span class="build-nome-txt">' + esc(st.name) + '</span>', 'build-nome') +
         '<span class="nota-genetica nota-genetica--' + nota.toLowerCase() + '" title="' + esc('Genética ' + g + ' de 31') + '" aria-label="' + esc('Genética ' + nota + ' (' + g + ' de 31)') + '">' + nota + '</span>' +
         '<span class="build-valor"><span class="valor' + (rk ? ' valor--rascunho' : '') + '">' + v + (rk ? '<span class="sr"> (+' + rk + ' no rascunho)</span>' : '') + '</span>' +
           (fixo ? '' : '<span class="build-sub">' + delta + custo + '</span>') + '</span>' +
-        (fixo ? custo : '') +
-        (botoes ? '<span class="build-acao" role="group" aria-label="' + esc('Comprar pontos em ' + st.name) + '">' + botoes + '</span>' : '') +
+        (fixo ? custo : botao) +
         '<div class="barra barra--seg build-barra" role="img" aria-label="' + esc(st.name + ' ' + v + ' de ' + cap) + '">' + barHtml(v, antes[k]) + '</div></li>';
     }).join('');
     // com páreo aberto, um rascunho acima do Poder da sala bloqueia o Confirmar (RF3); o motivo vai junto das ações
@@ -30593,7 +30629,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var acoes = '';
     if (compra) {
       var sug = rascunhoSoma(rascunhoSugerido(m, r)) > soma;
-      acoes = '<div class="acoes build-acoes"><button type="button" class="btn btn--pequeno" data-acao="pontos-sugerir"' +
+      acoes = '<div class="acoes build-acoes"><button type="button" class="btn btn--pequeno' + (soma ? '' : ' btn--ouro') + '" data-acao="pontos-sugerir"' +
         indisponivel(sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Distribuir sugerido</button></div>';
     }
     // a barra (só com rascunho): o pedido de confirmação e o motivo do Confirmar travado, o Poder e os dois botões
@@ -30607,20 +30643,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="pontos-desfazer">Desfazer</button>' +
           '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="pontos-confirmar"' + indisponivel(motivoConf) + '>Confirmar</button></div></div></div>';
     }
-    return { corpo: avisos + topo +
-      '<ul class="build">' + linhas + '</ul>' + acoes + redistribuirHtml(m, itensStatusHtml(m)) +
-      '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + cap + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status.') + '</p>', pe: barra };
+    return { corpo: avisos + topo + (compra ? pontosPassoHtml(M.passo) : '') + '<ul class="build">' + linhas + '</ul>' + acoes + pontosRecolheHtml(m), pe: barra };
   }
 
-  // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado
-  function goMontaria(uid, aba) {
+  // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado.
+  // recolhe: true abre a seção Pontos com o bloco "Itens de treino e redistribuir" já aberto (a Rédea nova)
+  function goMontaria(uid, aba, recolhe) {
     if (!state || !mountByUid(uid)) return;
     if (aba !== null && !montariaAbaValida(aba)) aba = 'status';   // a seção Peças some com o equipamento suspenso
     ui.montaria = { uid: uid, aba: aba,
       entrada: aba,      // a seção em que a ficha abriu (null: no menu): diz que atalho recebe o foco ao voltar
       sobe: aba !== null,   // a gaveta acabou de abrir: o próximo desenho a faz subir
       peloMenu: false,   // a seção aberta veio do menu: o voltar do aparelho a fecha, em vez de sair da ficha
-      passo: 1, recolhe: false, sair: null,
+      passo: 1,          // quantos pontos o "+" soma por toque (BUILD_PASSOS)
+      recolhe: !!recolhe, sair: null,
       renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
       rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
       confirmaRedist: false };                                   // 1º toque do "Redistribuir pontos"
@@ -30942,12 +30978,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       indisponivel(mot) + '>' + esc('Usar ' + GD.ITEMS[id].name) + '</button><span class="item-uso-info">' +
       infos.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</span>' + (mot ? '<p class="nota">' + esc(mot) + '</p>' : '') + '</div>';
   }
-  // aba Status: Torrão e Estrela, só quando a mochila tem o item (sem eles, a aba fica como era)
+  // seção Pontos: Torrão e Estrela, só quando a mochila tem o item. Devolve { html, n }: n conta os que este cavalo pode usar
   function itensStatusHtml(m) {
-    var usos = [];
+    var usos = [], n = ['torrao', 'estrela'].filter(function (id) { return itemQtd(id) > 0 && !motivoUso(id, m); }).length;
     if (itemQtd('torrao') > 0) usos.push(itemUsoHtml('torrao', m, [naMochilaTxt('torrao'), torroesTxt(m)]));
     if (itemQtd('estrela') > 0) usos.push(itemUsoHtml('estrela', m, [naMochilaTxt('estrela')]));
-    return usos.length ? '<div class="item-usos">' + usos.join('') + '</div>' : '';
+    return { html: usos.length ? '<div class="item-usos">' + usos.join('') + '</div>' : '', n: n };
   }
   // ---- Rank das skills de vaga (spec 2026-11-19): sobe com Ouro + Pergaminhos de técnica, sem sorteio e sem volta.
   // o contexto do Itens.podeSubirRank: o Ouro fora do reservado para a entrada da sala aberta, o saldo todo, os
@@ -33977,8 +34013,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (!FC || FC.passo !== 'cavalo' || ui.screen !== 'loja') break;
         var motCv = motivoUso(FC.id, mountByUid(id));
         if (motCv) { recusaItem(seletorDe(b), motCv); break; }
-        if (FC.id === 'redea') {   // a Rédea nova: a aba Status do cavalo, com o foco no Redistribuir (o custo é o de sempre)
-          goMontaria(id, 'status');
+        if (FC.id === 'redea') {   // a Rédea nova: a seção Pontos do cavalo, com o bloco aberto e o foco no Redistribuir (o custo é o de sempre)
+          goMontaria(id, 'status', true);
           var bRd = telaEl.querySelector('[data-acao="redistribuir"]');
           if (bRd) { try { bRd.focus({ preventScroll: true }); } catch (e1) { bRd.focus(); } if (bRd.scrollIntoView) bRd.scrollIntoView({ block: 'center' }); }
           break;
@@ -34115,6 +34151,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         rerenderKeepScroll(); break;
       case 'montaria-fechar':         // a seção aberta fecha: volta o menu da ficha
         fichaFechaSecao(); break;
+      case 'ponto-passo': {           // "por toque": ×1, ×5 ou ×10 (data-n); só a tela muda
+        var np = Number(b.getAttribute('data-n'));
+        if (!ui.montaria || ui.montaria.aba !== 'status' || BUILD_PASSOS.indexOf(np) < 0) break;
+        ui.montaria.passo = np;
+        rerenderKeepScroll(); break;
+      }
+      case 'ficha-recolhe': {         // o bloco "Itens de treino e redistribuir": fechar desarma o 1º toque do Redistribuir
+        if (!ui.montaria || ui.montaria.aba !== 'status') break;
+        ui.montaria.recolhe = !ui.montaria.recolhe; ui.montaria.confirmaRedist = false;
+        rerenderKeepScroll();
+        var blR = telaEl.querySelector('.ficha-recolhe');   // aberto no pé da gaveta: o corpo rola o mínimo para ele aparecer
+        if (ui.montaria.recolhe && blR && blR.scrollIntoView) blR.scrollIntoView({ block: 'nearest' });
+        break;
+      }
       case 'ponto-mais': {
         // +1, +5 ou +10 (data-n): soma exatamente N ao rascunho, ou nada
         var pm = ui.montaria ? mountByUid(ui.montaria.uid) : null, pn = Number(b.getAttribute('data-n'));
@@ -34139,7 +34189,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'pontos-desfazer':
         if (!ui.montaria) break;
         ui.montaria.rascunho = null; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null; ui.montaria.confirmaRedist = false;
-        rerenderKeepScroll(); focusAction('ponto-mais', 'vel', 1); break;
+        rerenderKeepScroll(); focusAction('ponto-mais', 'vel'); break;
       case 'pontos-confirmar': {
         var MQ = ui.montaria, cq = MQ ? mountByUid(MQ.uid) : null;
         if (!cq || MQ.aba !== 'status' || !rascunhoSoma(MQ.rascunho)) break;   // só na aba Status
@@ -34199,7 +34249,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (gR === 'falhou') { MR.rascunho = rqR; MR.confirmaRedist = true; }
         MR.pontosMsg = gR === 'falhou' ? FALHA_SALVAR : 'Pontos devolvidos: distribua de novo.';
         rerenderKeepScroll();
-        if (!telaEl.contains(document.activeElement)) focusAction('ponto-mais', 'vel', 1);   // o botão sumiu (sem pontos)
+        if (!telaEl.contains(document.activeElement)) focusAction('ponto-mais', 'vel');   // o botão sumiu (sem pontos)
         break;
       }
       // ---- Ginásios (aba Expedição): abrir a trilha, abrir o detalhe da etapa próxima, voltar ----
@@ -34950,7 +35000,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     e.preventDefault(); fichaFechaSecao();
   });
 
-  // n (opcional): data-n, para os botões que repetem a ação e o id (os +1, +5 e +10 da aba Status)
+  // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
   function focusAction(acao, id, n) {
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
     // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível

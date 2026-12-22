@@ -663,57 +663,70 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-topo > span.nota { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
 .build-topo .pontos-livres { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }   /* Galmuri9: o topo cabe numa linha a 360 px */
 .build-topo .pontos-livres b { color: var(--ganho); }
-/* a grade das colunas é da lista e as linhas a herdam (subgrid): a coluna do nome fica do tamanho do nome mais largo,
-   igual em todas as linhas (com a Nunito a largura da sigla varia; numa coluna fixa o ⓘ ficava embaixo da nota) */
-.build {
-  list-style: none; margin: 0; padding: 0; display: grid; row-gap: 6px; column-gap: 4px;
-  grid-template-columns: max-content 24px minmax(0, 1fr) 144px;
-}
-/* linha de um status (3b §6): numa linha de 44 px o nome (o botão de ajuda), a nota, o valor com o custo do próximo ponto
-   embaixo dele e +1, +5, +10; a barra fina embaixo de tudo. Colunas iguais em todas as linhas: os botões e as barras ficam alinhados
-   de uma linha para a outra (também na Sorte, sem botões) e não andam quando o "+N" do rascunho aparece */
+/* o seletor "por toque" (×1, ×5, ×10): três botões de 44 px; o escolhido em ouro (.btn--ouro) */
+.build-passo { display: flex; align-items: center; gap: 4px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
+.build-passo > span { margin-right: 4px; white-space: nowrap; }
+.build-passo > .btn { min-width: 44px; min-height: 44px; margin-block: 0; padding: 0 6px; font-family: var(--fonte-display); }
+/* uma linha por status, com um filete pontilhado entre elas: o nome (o botão de ajuda, na altura toda) e a nota em cima da
+   barra; o valor e o "+" ao lado, na altura das duas. As colunas de largura fixa alinham as notas, os valores e os botões de
+   uma linha para a outra (também na Sorte, sem botão), e nada anda quando o "+N" do rascunho aparece */
+.build { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .build-linha {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-areas: "nome nota valor acao" "barra barra barra barra";
-  align-items: center; row-gap: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 24px 56px 52px; grid-template-rows: 28px 8px; align-content: center;
+  align-items: center; gap: 4px 6px; padding: 5px 0 7px;
 }
-/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, sigla e a peça ⓘ (o ::before) depois dela, num alvo de 44 px */
+.build-linha + .build-linha { background: linear-gradient(90deg, var(--painel) 4px, transparent 0) 0 0 / 8px 2px repeat-x; }
+/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, nome e a peça ⓘ (o ::before) depois dele, num alvo de 44 px; o
+   texto fica em cima, na altura da nota, e a barra passa embaixo dele */
 .ajuda.ajuda--nome {
-  grid-area: nome; width: 100%; height: 44px; margin: 0; padding: 0 2px; gap: 4px; justify-content: flex-start;
-  color: var(--texto-2); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
+  grid-area: 1 / 1 / 3 / 2; position: relative; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0 0 12px calc(var(--px) * 16 + 6px); gap: 4px; justify-content: flex-start;
+  color: var(--texto); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
 }
+.ajuda--nome > :is(svg, img) { position: absolute; left: 0; top: 0; bottom: 0; margin: auto 0; }   /* o ícone no meio da linha toda */
 .ajuda--nome::before { order: 1; }
-.ajuda--nome:hover { color: var(--texto); }
-.build-sigla { letter-spacing: 0.04em; }
-.build-barra { grid-area: barra; }
-/* barra fina (6 px): os 30 segmentos sem o sulco de 2 px (o contorno --sombra fica por fora), com o brilho e a sombra
-   de 2 px nos acesos */
-.barra--seg.build-barra { height: 6px; padding: 0; background: var(--sombra); box-shadow: 0 0 0 2px var(--sombra); }
+.build-barra { grid-area: 2 / 1 / 3 / 3; margin-left: calc(var(--px) * 16 + 6px); pointer-events: none; }   /* 16 × --px do ícone e a folga: a barra começa com o nome */
+/* barra fina (6 px), contínua: os 30 segmentos encostados, sem o sulco de 2 px (o contorno --sombra fica por fora) */
+.barra--seg.build-barra { height: 6px; padding: 0; gap: 0; background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.barra--seg.build-barra > i:not([class]) { background: transparent; }
 /* o valor (Galmuri11 Bold) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2"), à direita */
-.build-valor { grid-area: valor; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
-.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.build-valor { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .build-linha .valor--rascunho { color: var(--ganho); }
-.build-sub { display: flex; justify-content: flex-end; gap: 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.build-sub { display: flex; justify-content: flex-end; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; white-space: nowrap; }
 .build-linha .delta { font-family: var(--fonte-9); font-size: var(--t-s); font-weight: 700; margin: 0; }
-.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-3); white-space: nowrap; }
-/* a Sorte: "de nascimento" no lugar dos botões */
-.build-linha--fixa > .build-custo { grid-area: acao; text-align: right; }
-/* 3 botões de 44 px com a margem de 2 px do .btn (o contorno): 144 px, a última coluna */
-.build-acao { grid-area: acao; display: flex; justify-content: flex-end; gap: 0; }
-.build-mais { width: 44px; min-width: 44px; min-height: 44px; margin-block: 0; padding: 0; }   /* texto do .btn--pequeno ("+10" na display passaria dos 44px) */
+.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; color: var(--texto-3); white-space: nowrap; }
+.delta + .build-custo > [aria-hidden] { margin-left: 6px; }
+.build-linha--fixa > .build-custo { grid-area: 1 / 4 / 3 / 5; text-align: center; }   /* a Sorte: "fixa" no lugar do botão */
+/* o "+" do status, verde (o verde do Estábulo), com o passo escolhido: 48 × 44 e a margem de 2 px do contorno */
+.build-mais.btn { grid-area: 1 / 4 / 3 / 5; width: 48px; min-width: 48px; min-height: 44px; margin-block: 0; padding: 0 0 2px; font-family: var(--fonte-display);
+  background: var(--ganho); color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro), inset 0 -4px 0 0 var(--r-magico); }
+.build-mais.btn:hover:not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.build-mais.btn:active:not([aria-disabled="true"]) { box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro); }
+.build-mais.btn[aria-disabled="true"] { opacity: 1; background: var(--painel); color: var(--texto-3); box-shadow: 0 0 0 2px var(--sombra); }
 .nota-genetica {
-  grid-area: nota; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; padding: 4px; text-align: center; min-width: 2ch;
+  grid-area: 1 / 2 / 2 / 3; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; padding: 4px 0; text-align: center;
   color: var(--tinta); background: var(--r-comum);
 }
 .nota-genetica--b { background: var(--r-magico); }
 .nota-genetica--a { background: var(--r-raro); }
 .nota-genetica--s { background: var(--ouro); }
-/* "Redistribuir pontos" (bloco 1b §9): embaixo, separado dos botões de compra por um filete */
-.redistribuir { padding-top: 10px; border-top: 2px solid var(--linha); display: flex; flex-direction: column; gap: 8px; }
+/* o bloco recolhido "Itens de treino e redistribuir": o botão de 44 px com a seta e, aberto, os itens, o Redistribuir e a
+   nota da genética e do custo */
+.ficha-recolhe { background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-recolhe-botao { appearance: none; border: 0; margin: 0; width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-align: left; cursor: pointer; }
+.ficha-recolhe-botao::after { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 7px 5px 0; border-color: var(--ouro) transparent transparent; }
+.ficha-recolhe-botao[aria-expanded="true"]::after { border-width: 0 5px 7px; border-color: transparent transparent var(--ouro); }
+.ficha-recolhe-n { color: var(--texto-3); }
+.ficha-recolhe-corpo { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
+/* "Redistribuir pontos" (bloco 1b §9) */
+.redistribuir { display: flex; flex-direction: column; gap: 8px; }
 .redistribuir .nota { margin: 0; }
 /* o botão e o ⓘ da Rédea na mesma linha (na grade das .acoes, o ⓘ caía numa linha só dele) */
 .redistribuir .acoes { display: flex; align-items: center; gap: 8px; }
 .redistribuir .acoes > .btn { flex: 1 1 auto; }
-.build-rodape { font-family: var(--fonte-9); font-size: var(--t-s); }
+.build-rodape { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
 /* a barra dos pontos (3b §6): só com rascunho, no rodapé da gaveta (.gaveta-pe), fora da rolagem. O pedido de confirmação,
    o motivo do Confirmar travado e o .motivo do toque entram nela */
 .barra-acao--pontos { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
@@ -2339,6 +2352,12 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .gaveta-pe { border-top: 2px solid CanvasText; }
   .gaveta-x, .ficha-aba, .ficha-voltar { border: 2px solid ButtonText; background-image: none; }
   .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
+  /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
+  .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }
+  .build-mais.btn[aria-disabled="true"] { color: GrayText; }
+  .ficha-recolhe { border: 2px solid ButtonText; }
+  .ficha-recolhe-botao::after { forced-color-adjust: none; border-top-color: ButtonText; }
+  .ficha-recolhe-botao[aria-expanded="true"]::after { border-top-color: transparent; border-bottom-color: ButtonText; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
   .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
   .pasto-barra-cv { forced-color-adjust: none; }
