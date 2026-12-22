@@ -1738,3 +1738,20 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - 2026-12-21 · Ficha do cavalo: plano de implementação aprovado (`docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`),
   execução por subagentes (Opus implementa, Fable revisa). A gaveta é a peça comum com o Haras (`gavetaHtml`), no modo
   embutido — para não nascerem duas gavetas no jogo.
+- 2026-12-22 · Ficha do cavalo, decisões da execução do plano (tomadas pelo Claude; o Vinicius pode rever):
+  - "‹ Estábulo" numa ficha aberta por atalho devolve o foco ao atalho (`ui.montaria.entrada`), não ao nome.
+  - A meta "até 12 controles" conta só dentro da ficha (`.ficha-tela`); com a casca do app ela não fechava com a prévia.
+  - A meta "os 7 status numa tela" caiu: Pontos rola dentro da gaveta.
+  - Liga fica só em Dados. A 360 × 640 a cena fechada é a de 190 px.
+  - Sair pela barra de abas do app ou pelo Perfil descarta o rascunho sem perguntar (navegação do app).
+  - Toque no cavalo: um 2º toque durante o pastar é ignorado; sem os moldes o botão some; enquanto os quadros são
+    montados o botão existe e não responde; no PC o pastar continua ao abrir ou fechar a seção.
+  - Altura da cena: a reserva de placa + ladrilhos acompanha a largura (a 320 × 568 a cena é a de 250 px); no PC a
+    conta é `alt − 80`.
+  - Consertos visuais de defeito claro (faixa vazia a 320, seta colada no voltar, cavalo sob o selo, "‹" em pixel,
+    placa que crescia no PC) entraram sem perguntar um a um.
+- 2026-12-22 · Ficha do cavalo, revisão visual (Tarefa 7): o Vinicius aceitou as dez recomendações. Peças abre pelos
+  slots, com "Como funciona" recolhido; a pergunta de descartar diz "Manter rascunho"; "Torrões: N de 10" com a letra
+  de antes; "Sugerido" na linha do "por toque"; "sobram N" também no rodapé; uma coluna de 900 a 1179 px, com o miolo
+  da gaveta até 560 px; o ⓘ de cada status fica; o bloco recolhido de Pontos só aparece com o que usar; a sobra em
+  celular alto fica; o motivo do "Liberar" indisponível aparece embaixo do botão.
