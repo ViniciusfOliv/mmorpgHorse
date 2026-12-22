@@ -91,7 +91,9 @@ elemento, cruzas, de quem veio cada skill e **onde o potro caiu na barra de chan
 - **Vai para menu:** lista de parceiros (gaveta), troca do seu cavalo (gaveta), Detalhes em três abas (Chances, Herança,
   Aparência: genética, pelagem, porte, marcas, sorte, nível dos pais).
 - **A favor:** responde aos quatro pedidos de uma vez; os pais viram o centro da tela; menos texto à vista.
-- **Contra:** a gaveta é uma peça nova no jogo (a ficha do cavalo propõe a mesma); em tela mais baixa que 700 px o cartão aperta.
+- **Contra:** a gaveta é uma peça nova no jogo; em tela mais baixa que 700 px o cartão aperta. Atualização de 2026-12-21: na
+  ficha do cavalo o Vinicius escolheu "pasto com gaveta" (nota `linguagem-comum-ficha-haras.md`, da sessão da ficha), então a
+  gaveta vai existir de qualquer jeito e o Haras pode usar a mesma peça.
 - **Custo:** médio (uma tela, uma gaveta, o momento do nascimento). **Risco:** foco e teclado na gaveta; caber em telas baixas.
 
 ### B · Três passos
