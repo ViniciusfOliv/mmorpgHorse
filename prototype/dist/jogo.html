@@ -27355,10 +27355,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     telaItems.push(item);
   }
   // o botão de tocar no cavalo, sobre a caixa dele (px de CSS a partir do canto do palco), com 44 × 44 no mínimo; escondido se
-  // o cavalo não pode pastar ali (movimento reduzido ou sem o lugar da cabeça baixa)
+  // o cavalo não pode pastar ali (movimento reduzido, sem o lugar da cabeça baixa ou sem os moldes)
   function fichaPoeToque(cv, l, css) {
     var b = cv.parentElement.querySelector('.ficha-toque'), a = l.caixa, w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), st = b.style;
-    b.hidden = reduced() || !l.pasta;
+    b.hidden = reduced() || !l.pasta || !SP.moldsReady;
     st.left = (cv.offsetLeft + (a.x + a.w / 2) * css - w / 2) + 'px'; st.top = (cv.offsetTop + (a.y + a.h / 2) * css - h / 2) + 'px';
     st.width = w + 'px'; st.height = h + 'px';
   }
@@ -27393,6 +27393,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // monta) ou se já está pastando, pelo toque ou pela agenda
       toque: function () {
         var l = item.L.lugares[0], t = relogioQuadro(window.performance.now());
+        // sem os quadros prontos (frações de segundo, enquanto o aquecimento os monta) o toque é recusado em silêncio
         if (reduced() || !l.pasta || !SP.moldsReady || pastoPoseSem(cav[0])) return;
         if (poseTocado(t) || window.Pasto.pose(0, l.plano, t, l.pasta)) return;
         tocado = t;
