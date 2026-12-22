@@ -30294,6 +30294,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return { els: els, cands: cands, corceis: (BRD.isCorcel(P.f) ? 1 : 0) + (BRD.isCorcel(P.m) ? 1 : 0) };
   }
 
+  // as estrelas do potro contando subir e descer de raridade: [★, ★★, ★★★] em % inteiros. A mesma conta no cartão e em Detalhes
+  function harasEstrelasPct(g) { return pctRound([g[1] * 100, g[2] * 100, g[3] * 100]); }
   // O cartão "Potro previsto": as chances do casal, antes de pagar. Só mostra (Breed.odds e Breed.grauTotal, sem RNG); o
   // resto está na gaveta de Detalhes
   function harasPrevistoHtml(P) {
@@ -30304,7 +30306,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           : 'As chances do potro aparecem aqui quando houver um casal.') + '</p></div>';
     } else {
       var rars = harasRaridades(BRD.odds(P.f, P.m)), g = BRD.grauTotal(P.f, P.m), H = harasHeranca(P), n = H.cands.length;
-      var est = [g[1], g[2], g[3]], gp = pctRound(est.map(function (p) { return p * 100; })), top = est.indexOf(Math.max.apply(null, est));
+      var est = [g[1], g[2], g[3]], gp = harasEstrelasPct(g), top = est.indexOf(Math.max.apply(null, est));
       miolo = '<h3 class="haras-prev-rot">Raridade do potro</h3>' + harasBarraHtml(rars, 'haras-barra') +
         '<div class="haras-legenda">' + rars.map(function (r) {
           return '<span><i class="haras-rar--' + esc(r.id) + '" aria-hidden="true"></i>' + esc(GD.RARITIES[r.id].name + ' ' + r.txt) + '</span>';
@@ -30339,12 +30341,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     };
     var bars = harasRaridades(o).map(function (r) { return linha(r.id, r.p, GD.RARITIES[r.id].name + ' ' + r.txt); }).join('') +
       linha('mitico', 0, GD.RARITIES.mitico.name + ' 0% (Mítico não nasce de cruzamento)');
-    var gp = pctRound([o.grau[1] * 100, o.grau[2] * 100, o.grau[3] * 100]);
     // estrelas do potro com o mesmo selo das fichas (HTML pronto: o texto passa por esc)
-    var grau = esc('Estrelas (multiplicam os pontos livres do treino). Se mantiver a raridade: ') +
-      estrelasHtml(1) + ' ' + gp[0] + '% · ' + estrelasHtml(2) + ' ' + gp[1] + '% · ' + estrelasHtml(3) + ' ' + gp[2] +
-      '%; ' + esc('se subir, nasce com ') + estrelasHtml(1) + esc('; se descer, com ') + estrelasHtml(3);
+    var tres = function (g) {
+      return harasEstrelasPct(g).map(function (p, i) { return estrelasHtml(i + 1) + ' ' + p + '%'; }).join(' · ');
+    };
+    var total = esc('No total, contando subir e descer de raridade: ') + tres(BRD.grauTotal(P.f, P.m));
+    var grau = esc('Estrelas (multiplicam os pontos livres do treino). Se mantiver a raridade: ') + tres(o.grau) + '; ' + esc('se subir, nasce com ') + estrelasHtml(1) + esc('; se descer, com ') + estrelasHtml(3);
     return '<div class="calc-barras">' + bars + '</div>' +
+      '<p>' + total + '</p>' +
       '<p>' + grau + '</p>' +
       '<p>' + esc('Nível efetivo: ' + Math.round(o.L * 100) + '% do máximo') + '</p>' +
       '<p class="calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>';

@@ -17037,6 +17037,15 @@ try {
           quer1(`a aba ${aba} fala de pelagem fora das linhas dos pais, rola de lado ou perdeu o foco`, !/pelagem/i.test(g.resto) && g.rola <= 0 && g.foco === aba, g)
           await capHaras(pg, 'detalhes-' + aba)
         }
+        // a linha do total em Chances: os mesmos números das fichas do cartão (que não são os do caso "Se mantiver a raridade")
+        await harasDetalhes(pg, 'chances')
+        const total = await pg.evaluate(() => {
+          const ps = [...document.querySelectorAll('#tela .haras-det p')], i = ps.findIndex((x) => x.textContent.startsWith('No total, contando subir e descer de raridade: ')), p = ps[i]
+          return p && { antes: /Se mantiver a raridade/.test(ps[i + 1].textContent), nums: p.textContent.match(/\d+%/g), icones: [...p.querySelectorAll('.estrelas')].map((e) => parseInt(e.getAttribute('aria-label'), 10)), cartao: [...document.querySelectorAll('#tela .haras-prev-estrelas > .haras-ficha')].map((f) => f.textContent.match(/\d+%/)[0]) }
+        })
+        quer1('o total das estrelas em Chances', total && total.antes && total.nums.length === 3 && JSON.stringify(total.nums) === JSON.stringify(total.cartao) && total.icones.join() === '1,2,3', total)
+        quer1('o par devia ter o total diferente do condicional', total && JSON.stringify(total.nums) !== JSON.stringify(ge.map((n) => n + '%')), [total, ge])
+        await capHaras(pg, 'detalhes-chances-total')
         await pg.keyboard.press('Escape')
         quer1('fechada, o foco volta ao botão Detalhes', (await pg.evaluate(() => document.activeElement.getAttribute('data-id'))) === 'haras-detalhes', null)
         const chances = await harasDetalhes(pg, 'chances')
