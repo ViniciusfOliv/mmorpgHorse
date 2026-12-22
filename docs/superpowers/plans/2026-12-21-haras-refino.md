@@ -122,16 +122,21 @@ Os textos das abas de Detalhes são os do `calcHtml` de hoje, redistribuídos (T
 **Interfaces:**
 - Produces: `Pasto.par({ W, H, k }) -> { z, lugares: [esq, dir], ordem: [0, 1] }`. Cada lugar tem os mesmos campos
   dos de `Pasto.lugares` (`plano: 'frente'`, `cx`, `base`, `z`, `espelha`, `caixa`, `cabeca`, `pasta`). `esq.espelha
-  === false` (olha para a direita), `dir.espelha === true`. `z = escalas(k).frente` nos dois. `base` = a do lugar da
-  frente de `Pasto.lugares({ W, H, k, n: 1 })`. `cx = round(W / 2) ∓ d`, com `d = clamp(round(W * 0.23), 52, 78)`.
-  Determinística, sem estado.
+  === false` (olha para a direita), `dir.espelha === true`. O mesmo `z` nos dois: **o maior inteiro, de
+  `escalas(k).frente` para baixo até `escalas(k).meio`, em que o casal cabe** (na escala da frente dois cavalos não
+  cabem num celular de 360 px: a `CAIXA` tem 90 px de molde). Com `s = z / k`: `dmin = ceil(CABECA.dir * s + 2)` (as
+  cabeças a 4 px de arte ou mais), `dmax = floor(W / 2 - CAIXA.dir * s)` (as caixas dentro da cena); o `z` cabe se
+  `dmin <= dmax`; se nem o do meio couber, fica o do meio com `d = dmin`. `d = clamp(round(W * 0.23), dmin, dmax)`;
+  `cx = round(W / 2) ∓ d`. `base` = a do lugar da frente de `Pasto.lugares({ W, H, k, n: 1 })`. Determinística, sem estado.
 - Produces: `Breed.grauTotal(f, m) -> { 1: p, 2: p, 3: p }` (somam 1). Para cada raridade com chance em
   `rarityOdds(f, m)`: acima da base (`min(order(f), order(m))`) soma em 1; abaixo, em 3; igual, reparte por
   `grauOdds(f, m)`. Não chama RNG, não muda `odds` nem `foal`.
 
-- [ ] **Step 1: Testes que falham.** Em `pasto-test.mjs`, caso "par": para `W` em 240, 300, 360, 480, 580 e `k` em 1, 2, 3
+- [ ] **Step 1: Testes que falham.** Em `pasto-test.mjs`, caso "par": para `W` em 240, 270, 300, 360, 480, 580 e `k` em 1, 2, 3, 4
   (com `H = 164`): as duas `caixa` cabem em `0..W`; as duas `cabeca` não se tocam (folga ≥ 4 px de arte); mesma `base` e
-  mesmo `z`; `espelha` false/true; duas chamadas iguais devolvem JSON igual. Em `sim-test.js`, caso "grauTotal": soma 1
+  mesmo `z`, com `escalas(k).meio <= z <= escalas(k).frente` e `z` máximo (com `z + 1` até a frente, o casal não
+  caberia); `espelha` false/true; duas chamadas iguais devolvem JSON igual. Valores fixos: `W = 580, k = 2` dá
+  `z = 3` (a escala da frente); `W = 240, k = 3` dá `z = 3`; `W = 270, k = 4` dá `z = 5`. Em `sim-test.js`, caso "grauTotal": soma 1
   (±1e-9); para um par em que `rarityOdds` só tem a raridade da base, `grauTotal` é igual a `grauOdds`; para os pares
   que o teste de `B.odds` já usa (linha ~1031), 20 000 `B.foal` com seeds seguidas dão a frequência de cada estrela a
   menos de 1,5 p.p. do `grauTotal`.
