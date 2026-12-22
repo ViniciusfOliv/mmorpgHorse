@@ -764,8 +764,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .nota-genetica--b { background: var(--r-magico); }
 .nota-genetica--a { background: var(--r-raro); }
 .nota-genetica--s { background: var(--ouro); }
-/* o bloco recolhido "Itens de treino e redistribuir": o botão de 44 px com a seta e, aberto, os itens, o Redistribuir e a
-   nota da genética e do custo */
+/* o bloco recolhido: o botão de 44 px com a seta e, aberto, o corpo (Pontos: os itens de treino, o Redistribuir e a nota da
+   genética e do custo; Peças: "Como funciona") */
 .ficha-recolhe { background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
 .ficha-recolhe-botao { appearance: none; border: 0; margin: 0; width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   background: transparent; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-align: left; cursor: pointer; }
@@ -30491,12 +30491,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '<span class="slot-peca">' + esc(cur ? pieceLabel(cur) : 'vazio') + '</span></button>' + lista + '</div>';
     }).join('');
 
-    return avisos +
+    // os slots primeiro; o que as peças somam agora e o conjunto (estado) ficam à vista; a explicação, no bloco recolhido
+    return avisos + '<div class="slot-linhas">' + linhas + '</div>' +
+      '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' + setLineHtml(gear) +
+      recolheHtml('ficha-como-corpo', 'Como funciona', ui.montaria.como,
       '<p class="nota equip-so-afk"><span class="selo-afk">só AFK</span> As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
-      '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' +
-        setLineHtml(gear) +
-      '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>' +
-      '<div class="slot-linhas">' + linhas + '</div>';
+      '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>');
   }
 
   // ===========================================================================
@@ -30646,16 +30646,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return '<button type="button" class="btn btn--pequeno' + (n === passo ? ' btn--ouro' : '') + '" data-acao="ponto-passo" data-n="' + n + '" aria-pressed="' + (n === passo) + '">×' + n + '</button>';
     }).join('') + '</div>';
   }
-  // O bloco "Itens de treino e redistribuir (N)" (N: os itens de treino que este cavalo pode usar agora). Fechado ao abrir a
+  // um bloco recolhido da ficha (Pontos: itens e redistribuir; Peças: "Como funciona"): o botão (ação ficha-recolhe) e o corpo
+  function recolheHtml(id, rotuloHtml, aberto, corpoHtml) {
+    return '<div class="ficha-recolhe"><button type="button" class="ficha-recolhe-botao" data-acao="ficha-recolhe" aria-expanded="' + !!aberto + '" aria-controls="' + id + '"><span>' + rotuloHtml + '</span></button>' +
+      '<div class="ficha-recolhe-corpo" id="' + id + '"' + (aberto ? '' : ' hidden') + '>' + corpoHtml + '</div></div>';
+  }
+  // O bloco dos itens de treino e do Redistribuir: só existe com algum dos dois, e o título diz qual ("Itens de treino (N)",
+  // "Redistribuir pontos" ou os dois; N: os itens de treino que este cavalo pode usar agora). A nota da genética e do custo
+  // fica dentro dele; sem o bloco, solta no fim da lista (é a única que diz até onde a barra vai). Fechado ao abrir a
   // ficha; abre pelo botão, com o 1º toque do Redistribuir dado, com o uso de um item da ficha aberto (a volta dele cai no
   // bloco aberto) ou quando a ficha abre pela Rédea nova (goMontaria)
   function pontosRecolheHtml(m) {
     var M = ui.montaria, itens = itensStatusHtml(m), dentro = redistribuirHtml(m, itens.html);
     if (M.confirmaRedist || (ui.item && ui.item.origem === 'ficha')) M.recolhe = true;
-    return '<div class="ficha-recolhe"><button type="button" class="ficha-recolhe-botao" data-acao="ficha-recolhe" aria-expanded="' + !!M.recolhe + '" aria-controls="ficha-recolhe-corpo"><span>Itens de treino e redistribuir' +
-      (itens.n ? ' <span class="ficha-recolhe-n">(' + itens.n + ')</span>' : '') + '</span></button>' +
-      '<div class="ficha-recolhe-corpo" id="ficha-recolhe-corpo"' + (M.recolhe ? '' : ' hidden') + '>' + dentro +
-      '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + RS.TUNING.statMax + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status. A Sorte vem do nascimento e não recebe pontos.') + '</p></div></div>';
+    var nota = '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + RS.TUNING.statMax + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status. A Sorte vem do nascimento e não recebe pontos.') + '</p>';
+    if (!dentro) return nota;
+    var rotulo = !itens.html ? 'Redistribuir pontos' : temPontos(m) ? 'Itens de treino e redistribuir' : 'Itens de treino';
+    return recolheHtml('ficha-recolhe-corpo', rotulo + (itens.n ? ' <span class="ficha-recolhe-n">(' + itens.n + ')</span>' : ''), M.recolhe, dentro + nota);
   }
   // a pergunta antes de uma saída que perderia o rascunho (fichaSaida): no rodapé, no lugar da linha do Confirmar. Enquanto ela
   // está aberta, o rascunho não muda (os "+" e o "Distribuir sugerido" ficam indisponíveis, com o SAIR_MOTIVO)
@@ -30750,7 +30757,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado.
-  // recolhe: true abre a seção Pontos com o bloco "Itens de treino e redistribuir" já aberto (a Rédea nova)
+  // recolhe: true abre a seção Pontos com o bloco dos itens e do Redistribuir já aberto (a Rédea nova)
   function goMontaria(uid, aba, recolhe) {
     if (!state || !mountByUid(uid)) return;
     if (aba !== null && !montariaAbaValida(aba)) aba = 'status';   // a seção Peças some com o equipamento suspenso
@@ -30764,6 +30771,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       peloMenu: false,   // a seção aberta veio do menu: o voltar do aparelho a fecha, em vez de sair da ficha
       passo: 1,          // quantos pontos o "+" soma por toque (BUILD_PASSOS)
       recolhe: !!recolhe,
+      como: false,       // Peças: o bloco "Como funciona" aberto
       sair: null,        // { acao, id }: a saída que espera a resposta de "Descartar os pontos do rascunho?" (fichaSaida)
       renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
       rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
@@ -30774,7 +30782,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function fichaLimpaSecao() {
     var M = ui.montaria;
     M.rascunho = null; M.confirmaPontos = false; M.pontosMsg = null; M.confirmaRedist = false; M.sair = null;
-    M.renomear = null; ui.confirmLiberar = null;
+    M.renomear = null; ui.confirmLiberar = null; M.como = false;
     ui.item = null; ui.itemMsg = null;
     M.rank = null;
   }
@@ -34307,12 +34315,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.montaria.passo = np;
         rerenderKeepScroll(); break;
       }
-      case 'ficha-recolhe': {         // o bloco "Itens de treino e redistribuir": fechar desarma o 1º toque do Redistribuir
-        if (!ui.montaria || ui.montaria.aba !== 'status') break;
-        ui.montaria.recolhe = !ui.montaria.recolhe; ui.montaria.confirmaRedist = false;
+      case 'ficha-recolhe': {         // Pontos: os itens e o Redistribuir (fechar desarma o 1º toque dele); Peças: "Como funciona"
+        var MB = ui.montaria, naPecas = !!MB && MB.aba === 'equip';
+        if (!MB || (!naPecas && MB.aba !== 'status')) break;
+        if (naPecas) MB.como = !MB.como;
+        else { MB.recolhe = !MB.recolhe; MB.confirmaRedist = false; }
         rerenderKeepScroll();
         var blR = telaEl.querySelector('.ficha-recolhe');   // aberto no pé da gaveta: o corpo rola o mínimo para ele aparecer
-        if (ui.montaria.recolhe && blR && blR.scrollIntoView) blR.scrollIntoView({ block: 'nearest' });
+        if ((naPecas ? MB.como : MB.recolhe) && blR && blR.scrollIntoView) blR.scrollIntoView({ block: 'nearest' });
         break;
       }
       case 'ponto-mais': {
