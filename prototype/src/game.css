@@ -1478,19 +1478,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-tela--pc > :is(.gaveta, .haras-nasc) { align-self: start; }
 .haras-tela--pc > .gaveta.gaveta--fixa:not(.gaveta--embutida) { position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); height: var(--haras-alt); }
 .haras-tela--pc > .haras-nasc { min-height: var(--haras-alt); margin: 0; box-shadow: -3px 0 0 0 var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
-@media (forced-colors: active) {
-  .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
-  .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
-  .haras-acao { background: Canvas; border-top: 2px solid CanvasText; }
-  .haras-interroga, .haras-nasceu { border: 2px solid CanvasText; }
-  .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i, .haras-marca { forced-color-adjust: none; }
-  .haras-ficha { border: 1px solid CanvasText; }
-  .haras-ficha--top { border-width: 3px; }
-  .haras-det-btn, .haras-det-abas > button { border: 2px solid ButtonText; }
-  .haras-det-abas > button[aria-pressed="true"] { border-color: Highlight; }
-  .haras-linha, .haras-seg > button, .haras-ord { border: 2px solid ButtonText; }
-  .haras-linha[aria-pressed="true"], .haras-seg > button[aria-pressed="true"] { border-color: Highlight; }
-}
 .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 /* as linhas das gavetas (medidas da prévia, .linha e .minibar): 64 px, o busto do retrato, o nome e as etiquetas, o fim */
 .haras-filtro { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; background: var(--madeira); }
@@ -1567,6 +1554,20 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .calc-barra--magico > i { background: var(--r-magico); }
 .calc-barra--raro > i { background: var(--r-raro); }
 .calc-barra--lendario > i { background: var(--r-lendario); }
+/* alto contraste: depois das regras de base do Haras (as dos botões têm border: 0 com a mesma especificidade) */
+@media (forced-colors: active) {
+  .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
+  .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
+  .haras-acao { background: Canvas; border-top: 2px solid CanvasText; }
+  .haras-interroga, .haras-nasceu { border: 2px solid CanvasText; }
+  .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i, .haras-marca { forced-color-adjust: none; }
+  .haras-ficha { border: 1px solid CanvasText; padding: 2px 5px; }   /* a borda sai da folga: as três de estrelas seguem numa linha a 360 px */
+  .haras-ficha--top { border-width: 3px; padding: 0 3px; }
+  .haras-det-btn, .haras-det-abas > button { border: 2px solid ButtonText; }
+  .haras-det-abas > button[aria-pressed="true"] { border-color: Highlight; }
+  .haras-linha, .haras-seg > button, .haras-ord { border: 2px solid ButtonText; }
+  .haras-linha[aria-pressed="true"], .haras-seg > button[aria-pressed="true"] { border-color: Highlight; }
+}
 
 /* ---------- sala de largada ---------- */
 .perfil { margin: 0 auto; }

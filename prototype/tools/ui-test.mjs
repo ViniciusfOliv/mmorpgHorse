@@ -17263,6 +17263,34 @@ try {
         await capHaras(p, 'detalhes-chances-total-1280')
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
     }
+    // 14. alto contraste: o lado ligado dos três grupos de botões tem borda, e diferente da do desligado; e, com a confirmação da
+    // Troca aberta, as três fichas de estrelas ficam numa linha, inteiras acima da barra
+    {
+      const t = label + ' alto contraste', p = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, vivo: true, forcedColors: 'active', ...comSave(SAVE_G) })
+      const grupo = async (nome, sel, ligado) => {
+        const g = await p.evaluate((s) => [...document.querySelectorAll('#tela ' + s + ' > button')].map((b) => { const c = getComputedStyle(b); return { txt: b.textContent, on: b.getAttribute('aria-pressed') === 'true', estilo: c.borderTopStyle, larg: parseFloat(c.borderTopWidth), borda: [c.borderTopStyle, c.borderTopWidth, c.borderTopColor].join(' ') } }), sel)
+        const on = g.filter((b) => b.on), off = g.filter((b) => !b.on)
+        espera(t, nome, on.length === 1 && on[0].txt === ligado && on[0].estilo !== 'none' && on[0].larg > 0 && off.length > 0 && off.every((b) => b.borda !== on[0].borda), g)
+      }
+      try {
+        await abreHaras(p); await abre(p, 'haras-parceiro')
+        await grupo('Aluguel | Minhas', '.gaveta .haras-seg', 'Aluguel')
+        await capHaras(p, 'contraste-parceiro')
+        await p.keyboard.press('Escape'); await harasEscolhe(p, { kind: 'rent', id: 'w-faisca' }); await harasDetalhes(p, 'chances')
+        await grupo('Chances | Herança | Aparência', '.haras-det-abas', 'Chances')
+        await parou(p); await capHaras(p, 'contraste-detalhes')
+        await p.keyboard.press('Escape'); await p.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click()
+        await grupo('Cruzar | Troca', '.haras-modo', 'Troca')
+        await harasEscolhe(p, { kind: 'own', id: 'm2' }); await capHaras(p, 'contraste-troca')
+        await p.locator('#tela [data-acao="troca"]').click(); await p.waitForSelector('#tela .haras-acao > .confirma')
+        const f = await p.evaluate(() => {
+          const c = document.querySelector('#tela .haras-prev-miolo').getBoundingClientRect(), B = document.querySelector('#tela .haras-acao').getBoundingClientRect()
+          return { cartao: [c.left, c.right], barra: B.top, larg: document.documentElement.scrollWidth - document.documentElement.clientWidth, fichas: [...document.querySelectorAll('#tela .haras-prev-estrelas > .haras-ficha')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom, e.scrollWidth - e.clientWidth] }) }
+        })
+        espera(t, 'uma ficha de estrelas atrás da barra ou fora do cartão', f.fichas.length === 3 && f.larg <= 0 && f.fichas.every((r) => r[0] >= f.cartao[0] && r[1] <= f.cartao[1] && r[2] <= f.barra && Math.abs(r[2] - f.fichas[0][2]) <= 0.5 && r[3] <= 0), f)
+        await capHaras(p, 'contraste-confirma')
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
+    }
   }
 
   // ---------------- a barra de ação, os avisos e a Troca do Haras (plano 2026-12-21-haras-refino, Tarefa 5) ----------------
