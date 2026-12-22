@@ -58,10 +58,11 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`): Tarefas 1 a 6 e a onda de consertos
-  feitas no ramo `claude/ficha-cavalo-cff779` (sem push; `check.sh` OK em 2026-12-22). Parada na Tarefa 7: o Vinicius joga no
-  artefato DEV, que desde 2026-12-22 tem o build deste ramo (não o da `main`), e responde às decisões visuais. Falta a
-  Tarefa 8 (capturas oficiais, GDD, `docs/memoria/sistemas/ficha.md`, sim para push e merge).
+- Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
+  `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão
+  visual aplicadas (2026-12-22). Falta só o sim do Vinicius para o push, o PR e o merge. O artefato DEV tem o build deste
+  ramo, não o da `main`. O `check.sh` passa menos os blocos `fluidez` e `largada-engasgo`, que nesta máquina falham desde
+  o reinício de 2026-12-22 (o trace do Chromium vem sem tempo de CPU em algumas tarefas; falha igual na base).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
