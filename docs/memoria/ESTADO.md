@@ -60,9 +60,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Sim para o merge e o envio de cada ramo pronto.
 - Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
   `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão
-  visual aplicadas (2026-12-22). Falta só o sim do Vinicius para o push, o PR e o merge. O artefato DEV tem o build deste
-  ramo, não o da `main`. O `check.sh` passa menos os blocos `fluidez` e `largada-engasgo`, que nesta máquina falham desde
-  o reinício de 2026-12-22 (o trace do Chromium vem sem tempo de CPU em algumas tarefas; falha igual na base).
+  visual aplicadas e a `main` trazida para o ramo (2026-12-22). Falta só o sim do Vinicius para o push, o PR e o merge. O
+  artefato DEV tem o build deste ramo, não o da `main`. `check.sh` depois do merge: 120 blocos verdes; os 4 de tempo por
+  quadro (`ambiente`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) só passaram repetidos sozinhos, com a
+  máquina menos ocupada.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
