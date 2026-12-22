@@ -2298,6 +2298,10 @@ html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
 @media (min-width: 900px) {
   html.app-na-ficha .app { --ficha-baixo: 8px; }
 }
+/* coluna única larga: o miolo da gaveta (o corpo e o rodapé) com até 560 px, no meio; o cabeçalho fica na largura toda */
+@media (min-width: 900px) and (max-width: 1179.98px) {
+  .ficha-secao .gaveta-corpo, .ficha-secao .gaveta-pe { padding-inline: max(12px, calc((100% - 560px) / 2)); }
+}
 @media (min-width: 1180px) {
   .ficha-tela { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 16px; align-items: start; }
   /* o painel tem a altura da janela, sem o recuo do topo da página (24 px abaixo do cabeçalho) */
