@@ -5346,6 +5346,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return { L: levelFactor(f, m), sorte: sorteFactor(f, m), rarity: rarityOdds(f, m), grau: grauOdds(f, m), rarityUpGrau: 1, rarityDownGrau: 3 };
   }
 
+  // As estrelas do potro já combinadas com a raridade (a conta do rollGrau, sem rng): { 1: p, 2: p, 3: p }, soma 1.
+  // Raridade acima da base (a menor ordem dos pais) ⇒ ★1; abaixo ⇒ ★3; igual ⇒ reparte pelo grauOdds.
+  function grauTotal(f, m) {
+    var r = rarityOdds(f, m), g = grauOdds(f, m), base = Math.min(order(f), order(m)), out = { 1: 0, 2: 0, 3: 0 };
+    for (var i = 0; i < RARITY_IDS.length; i++) {
+      var p = r[RARITY_IDS[i]];
+      if (i > base) out[1] += p;
+      else if (i < base) out[3] += p;
+      else for (var e = 1; e <= 3; e++) out[e] += p * g[e];
+    }
+    return out;
+  }
+
   // 1 chamada de rng()
   function rollRarity(rng, f, m) {
     var cols = rarityCols(f, m), base = Math.min(order(f), order(m));
@@ -5620,6 +5633,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     rarityOdds: rarityOdds,
     grauOdds: grauOdds,
     odds: odds,
+    grauTotal: grauTotal,
     rollRarity: rollRarity,
     rollGrau: rollGrau,
     rentalPrice: rentalPrice,

@@ -1032,6 +1032,24 @@ test('corcel garante herança; odds() bate com a frequência', function () {
   for (s = 0; s < 20000; s++) n[B.foal({ f: f, m: m, seedBase: 31, breedCounter: s, nextUid: 1 }).rarity]++;
   ['magico', 'raro', 'lendario'].forEach(function (r) { near(n[r] / 200, o.rarity[r] * 100, 2, r); });
 });
+test('grauTotal: as estrelas já combinadas com a raridade (soma 1; só a base = grauOdds; bate com 20 mil potros)', function () {
+  // raridade presa na base (sem Sorte nos pais): sobra só a repartição do grauOdds
+  var T = B.TUNING.rarity, antes = T.same;
+  T.same = { lv1: [0, 100, 0, 0], lv30: [0, 100, 0, 0] };
+  try { assert.deepStrictEqual(B.grauTotal(mk2({ sex: 'f', level: 12 }), mk2({ level: 7 })), B.grauOdds(mk2({ sex: 'f', level: 12 }), mk2({ level: 7 }))); } finally { T.same = antes; }
+  var linha = ['arranque', 'sprint', 'drift'];
+  [
+    ['corcel', mk2({ sex: 'f', skills: linha }), mk2({ skills: linha, element: 'fogo' })],
+    ['Comum × Lendário com Sorte', comSorte({ sex: 'f', rarity: 'comum', level: 5, grau: 1 }, 31), comSorte({ rarity: 'lendario', level: 20, grau: 3 }, 10)],
+    ['Lendário × Lendário', mk2({ sex: 'f', rarity: 'lendario' }), mk2({ rarity: 'lendario' })],
+    ['Mítico × Mítico (sempre desce)', mk2({ sex: 'f', rarity: 'mitico' }), mk2({ rarity: 'mitico' })]
+  ].forEach(function (par) {
+    var t = B.grauTotal(par[1], par[2]), n = { 1: 0, 2: 0, 3: 0 };
+    near(t[1] + t[2] + t[3], 1, 1e-9, par[0] + ': soma');
+    for (var s = 0; s < 20000; s++) n[B.foal({ f: par[1], m: par[2], seedBase: s, breedCounter: 0, nextUid: 1 }).grau]++;
+    [1, 2, 3].forEach(function (g) { near(n[g] / 200, t[g] * 100, 1.5, par[0] + ': ' + g + ' estrela(s) %'); });
+  });
+});
 test('potro v3: genética 50% herdada, senão uniforme de 0 a 31, sem piso por estrela', function () {
   // pais com genética 0 e ★★★: sem piso, P(0) = 0,5 + 0,5/32 e a média dos sorteados é 15,5
   var z = { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 }, zeros = 0, soma = 0, n = 0, N = 5000;
