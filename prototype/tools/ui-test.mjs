@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'ficha-menu', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'estabulo-acoes', 'ficha-menu', 'ficha-cena', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -67,11 +67,6 @@ const SO = (process.env.UI_SO || '').split(',').map((x) => x.trim()).filter(Bool
 // juntos. Aqui fica 1.
 const REGUA_FATOR = Math.max(1, Number(process.env.UI_REGUA_FATOR) || 1)
 const REGUA_QUADRO = 1.2 * REGUA_FATOR
-// retratos na grade, em pixels de arte (RETRATO_ARTE no game.js): a altura do grande (ficha; o pequeno da linha do Estábulo
-// saiu com o pasto, 2026-12-16).
-// Lote 96 (e88e70ff, spec docs/superpowers/specs/2026-12-04-cavalos-96-design.md §3: os quadros de retrato leem o molde
-// 128×96): o cavalo parado tem ~86 px de altura, e a baia passou de 64 × 56 e 96 de altura para 96 × 92 e 104
-const RETRATO_GRANDE_ALT = 104
 const SO_FORA = SO.filter((n) => !BLOCOS.includes(n))
 if (SO_FORA.length) throw new Error(`ui-test: UI_SO com bloco que não existe: ${SO_FORA.join(', ')} (a lista: node tools/ui-test.mjs --blocos)`)
 // prototype/dist/ servido por http://127.0.0.1:<porta livre> (node:http, sem dependências; fecha no fim): em
@@ -14738,15 +14733,11 @@ try {
       }
     }
 
-    // ---- Ficha (3b §5): cabeça com o retrato grande na baia e as abas Status | Skills | Ficha ----
-    // PORTRAIT_SCALE_GRANDE: a maior escala inteira que cabe na coluna a 360 px e deixa a linha de abas inteira acima da
-    // barra de abas do app ao abrir a ficha (se as duas brigarem, as abas vencem e a escala desce um passo). O canvas tem
-    // 48·k x 36·k pixels, k = round(escala · dpr), e 48·k/dpr x 36·k/dpr px de CSS (setupCanvas: nada encolhido pelo CSS)
-    const ESCALA_GRANDE = 6
+    // ---- Ficha (3b §5): cabeça com o cavalo no pasto (a cena em si, no bloco ficha-cena) e as seções ----
     const cabecaDe = (p) => p.evaluate(() => {
       const cab = document.querySelector('#tela .montaria-cabeca')
       if (!cab) return null
-      const h1 = document.getElementById('t-montaria'), cv = cab.querySelector('canvas.retrato')
+      const h1 = document.getElementById('t-montaria'), cv = cab.querySelector('canvas[data-ficha-cena]')
       const semRetrato = cab.cloneNode(true)
       semRetrato.querySelectorAll('.retrato-moldura').forEach((x) => x.remove())
       const r = cv ? cv.getBoundingClientRect() : null
@@ -14764,26 +14755,32 @@ try {
         acoes: cab.querySelectorAll('[data-acao="ativar"], [data-acao="renomear"], [data-acao="liberar"], .montaria-acoes').length,
         selo: (cab.querySelector('.retrato-moldura .selo-nivel') || {}).textContent || null,
         mais: (cab.querySelector('.retrato-moldura .pontos-livres--selo') || {}).textContent || null,
-        cv: cv ? { grande: cv.classList.contains('retrato--grande'), w: cv.width, h: cv.height, cw: r.width, ch: r.height } : null,
-        cab: cab.getBoundingClientRect().width, dpr: window.devicePixelRatio, scrollY: window.scrollY,
+        cv: cv ? { arte: cv.getAttribute('data-arte'), w: cv.width, h: cv.height, cw: r.width, ch: r.height } : null,
+        cab: cab.getBoundingClientRect().width, vw: document.documentElement.clientWidth, dpr: window.devicePixelRatio,
         abasFundo: sub ? sub.getBoundingClientRect().bottom : null, appAbasTopo: abas ? abas.getBoundingClientRect().top : null,
         subabas: Array.from(document.querySelectorAll('#tela .subabas [data-acao="montaria-aba"]')).map((b) => [b.getAttribute('data-id'), b.textContent.trim(), b.getAttribute('aria-pressed')]),
         aba: window.__galope.ui.montaria && window.__galope.ui.montaria.aba
       }
     })
     // abre a ficha pela linha do Estábulo e confere a cabeça (estreita: o celular, com a barra de abas do app embaixo e a
-    // coluna de 360 px, onde o retrato ocupa a largura)
+    // coluna de 360 px, onde a cena ocupa a largura da tela)
     const confereCabeca = async (p, tag, uid, estreita) => {
       await p.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await vaiEstabulo(p)
-      await fichaDe(p, uid)
+      await fichaDe(p, uid, { menu: true })
       await p.waitForSelector('#t-montaria')
+      const abriu = await p.evaluate(() => window.scrollY)
+      // o toque no ladrilho rola a página até ele (com a cena alta, os ladrilhos ficam abaixo da 1ª tela até a casca nova da
+      // Tarefa 3): a cabeça é medida do topo
+      await p.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click()
+      await p.waitForSelector('#tela [data-ficha-secao="status"]')
+      await p.evaluate(() => window.scrollTo(0, 0))
       const s = await p.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const m = s.mounts.find((x) => x.uid === uid), ativa = uid === s.activeId, num = uid.replace(/\D+/g, '')
       const c = await cabecaDe(p)
       if (!c) { problems.push(`${label} ${tag}: a ficha sem a .montaria-cabeca`); return null }
       // a seção Pontos (pelo ladrilho), com os ladrilhos na ordem e a linha deles inteira acima da barra de abas do app, sem rolar
-      if (c.scrollY !== 0) problems.push(`${label} ${tag}: a ficha abriu com scrollY ${c.scrollY}`)
+      if (abriu !== 0) problems.push(`${label} ${tag}: a ficha abriu com scrollY ${abriu}`)
       // (no computador a barra de abas do app é a coluna da esquerda: não cobre a linha de abas)
       if (estreita && !(c.abasFundo <= c.appAbasTopo)) problems.push(`${label} ${tag}: o fundo da linha de abas (${c.abasFundo}) passa do topo da barra de abas do app (${c.appAbasTopo})`)
       const esp = [['status', 'Pontos', 'true'], ['skills', 'Skills', 'false']].concat(GEAR_ON ? [['equip', 'Peças', 'false']] : [], [['ficha', 'Dados', 'false'], ['mais', 'Mais', 'false']])   // a sub-aba Peças (equipamento só de PVE) voltou
@@ -14798,16 +14795,16 @@ try {
       if (c.poder !== S.powerRating(m)) problems.push(`${label} ${tag}: Poder ${c.poder} na cabeça (esperado ${S.powerRating(m)})`)
       for (const t of [G.RARITIES[m.rarity].name, G.ELEMENTS[m.element].name, 'XP']) if (!c.txt.includes(t)) problems.push(`${label} ${tag}: a cabeça sem "${t}": ${c.txt}`)
       if (/Macho|Fêmea|Porte:|Marcas:|[Cc]ruza|Corcel|Skills:|Pais:/.test(c.txt) || c.acoes) problems.push(`${label} ${tag}: a cabeça com dados ou ações das seções Dados e Mais (${c.acoes} ações): ${c.txt}`)
-      // retrato grande com os selos nos cantos: "Nv N" e o "+N" dos pontos que cabem
+      // a cena com os selos nos cantos: "Nv N" e o "+N" dos pontos que cabem
       const pts = podeComprar(m)
-      if (c.selo !== 'Nv ' + m.level || c.mais !== (pts ? '+' + pts + (pts === 1 ? ' ponto' : ' pontos') + ' para distribuir' : null)) problems.push(`${label} ${tag}: selos do retrato ${JSON.stringify([c.selo, c.mais])} (esperado Nv ${m.level} e ${pts ? '+' + pts + ' (com o texto para o leitor de tela " pontos para distribuir")' : 'sem +N'})`)
-      // na grade (etapa 1b): RETRATO_GRANDE_ALT pixels de arte de altura (104 desde o lote 96, e88e70ff; eram 96) e a largura da
-      // coluna em pixels de arte inteiros, k inteiro, sem o CSS ampliar nem encolher
-      const k = c.cv ? Math.round(c.cv.h / RETRATO_GRANDE_ALT) : 0
-      if (!c.cv || !c.cv.grande || k < 1 || c.cv.h !== RETRATO_GRANDE_ALT * k || c.cv.w % k || Math.abs(c.cv.cw - c.cv.w / c.dpr) > 0.5 || Math.abs(c.cv.ch - c.cv.h / c.dpr) > 0.5) {
-        problems.push(`${label} ${tag}: retrato grande ${JSON.stringify(c.cv)} (esperado ${RETRATO_GRANDE_ALT} pixels de arte de altura × k inteiro, dpr ${c.dpr}, sem ampliar nem encolher pelo CSS)`)
-      } else if (estreita && (c.cv.cw + 12) / c.cab < 0.9) problems.push(`${label} ${tag}: o retrato com a moldura (${(c.cv.cw + 12).toFixed(1)} px) não ocupa a largura da coluna (${c.cab} px)`)
-      notes[`${label} ${tag}`] = { abasFundo: c.abasFundo, appAbasTopo: c.appAbasTopo, retrato: c.cv, cabeca: c.cab }
+      if (c.selo !== 'Nv ' + m.level || c.mais !== (pts ? '+' + pts + (pts === 1 ? ' ponto' : ' pontos') + ' para distribuir' : null)) problems.push(`${label} ${tag}: selos da cena ${JSON.stringify([c.selo, c.mais])} (esperado Nv ${m.level} e ${pts ? '+' + pts + ' (com o texto para o leitor de tela " pontos para distribuir")' : 'sem +N'})`)
+      // na grade: o canvas do tamanho da arte × k inteiro, sem o CSS ampliar nem encolher; no celular, com a seção aberta, 150
+      // de altura e a largura da tela
+      const [aw, ah, k] = ((c.cv && c.cv.arte) || '').split(/x| z/).map(Number)
+      if (!(k >= 1) || c.cv.w !== aw * k || c.cv.h !== ah * k || Math.abs(c.cv.cw - c.cv.w / c.dpr) > 0.5 || Math.abs(c.cv.ch - c.cv.h / c.dpr) > 0.5) {
+        problems.push(`${label} ${tag}: a cena da ficha ${JSON.stringify(c.cv)} (esperado a arte × k inteiro, dpr ${c.dpr}, sem ampliar nem encolher pelo CSS)`)
+      } else if (estreita && (ah !== 150 || c.cv.cw / c.vw < 0.98)) problems.push(`${label} ${tag}: a cena com ${ah} de altura e ${c.cv.cw.toFixed(1)} px de largura (esperado 150, na largura da tela, ${c.vw} px)`)
+      notes[`${label} ${tag}`] = { abasFundo: c.abasFundo, appAbasTopo: c.appAbasTopo, cena: c.cv, cabeca: c.cab }
       return m
     }
     // as seções Dados (os dados, sem ações) e Mais (Tornar ativa só nas outras, Renomear e Liberar, no contêiner .montaria-acoes)
@@ -16617,7 +16614,7 @@ try {
           o.fundo3 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 3 }), k, bloco)
           out.casos.push(o)
         }
-        // 4. cache: no máximo 2 guardados; os mesmos argumentos devolvem o mesmo objeto
+        // 4. cache: no máximo 4 guardados (o Estábulo, a ficha fechada e aberta e uma de folga); os mesmos argumentos devolvem o mesmo objeto
         const A = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false })
         out.mesmo = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false }) === A
         Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false })
@@ -16669,7 +16666,7 @@ try {
           if (o.fundo3 !== null) problems.push(`${tag} 6: com 3 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
         }
         if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
-        if (!(r.guardados <= 2)) problems.push(`${label} 4: ${r.guardados} cenas no cache (teto 2)`)
+        if (!(r.guardados <= 4)) problems.push(`${label} 4: ${r.guardados} cenas no cache (teto 4)`)
         if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
         if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
         if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)
@@ -17364,6 +17361,114 @@ try {
       problems.push(`${label}: ${e.message}`)
     } finally {
       await pg.context().close()
+    }
+  }
+
+  // a cena da ficha (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 2): o cavalo da ficha sozinho no pasto, com a altura
+  // em degraus (fichaAlturas), inteiro na cena, e as duas alturas assadas no aquecimento
+  if (quer('ficha-cena')) {
+    const label = 'ficha-cena'
+    const cenaDe = (pg) => pg.evaluate(() => {
+      const cs = document.querySelectorAll('#tela canvas[data-ficha-cena]'), cv = cs[0]
+      if (!cv) return null
+      const r = cv.getBoundingClientRect(), p = cv.parentElement.getBoundingClientRect(), v = document.querySelector('#tela [data-acao="montaria-voltar"]'), b = v && v.getBoundingClientRect()
+      const s = cv.parentElement.querySelector('.ficha-selo'), rs = s && s.getBoundingClientRect(), dado = JSON.parse(cv.getAttribute('data-pasto') || 'null')
+      return { n: cs.length, arte: cv.getAttribute('data-arte'), uid: cv.getAttribute('data-uid'), p: dado, cw: r.width, ch: r.height, w: cv.width, h: cv.height, dpr: window.devicePixelRatio,
+        palco: { l: p.left, r: p.right, t: p.top, h: p.height }, esq: r.left, dir: r.right, vw: document.documentElement.clientWidth, assadas: window.Pasto.assadas(), ficha: window.__galope.ui.montaria && window.__galope.ui.montaria.uid,
+        voltar: b && { w: b.width, h: b.height, x: b.left - p.left, y: b.top - p.top, dentro: cv.parentElement.contains(v) },
+        selo: rs && rs.width ? { txt: s.textContent, dentro: rs.left >= p.left && rs.right <= p.right && rs.top >= p.top && rs.bottom <= p.bottom, sobreVoltar: !!b && rs.left < b.right && rs.top < b.bottom } : null }
+    })
+    // a cena: uma só, do cavalo da ficha, na altura H, com o cavalo inteiro dentro dela e sem esticar
+    const confere = (c, onde, uid, H) => {
+      if (!c || !c.p) { problems.push(`${label} ${onde}: a ficha sem o canvas[data-ficha-cena] desenhado ${JSON.stringify(c)}`); return }
+      const { W, k } = c.p, css = k / c.dpr, q = c.p.lugares[0].caixa
+      if (c.n !== 1 || JSON.stringify(c.p.uids) !== JSON.stringify([uid]) || c.p.lugares.length !== 1 || c.uid !== uid || c.ficha !== uid) problems.push(`${label} ${onde}: ${c.n} cena(s) com ${JSON.stringify(c.p.uids)} em ${c.p.lugares.length} lugar(es), data-uid ${c.uid} (esperado só ${uid})`)
+      if (c.p.H !== H) problems.push(`${label} ${onde}: a cena com ${c.p.H} de altura (esperado ${H})`)
+      if (c.arte !== `${W}x${c.p.H} z${k}`) problems.push(`${label} ${onde}: data-arte ${c.arte} e data-pasto ${W}x${c.p.H} z${k}`)
+      if (c.w !== W * k || c.h !== c.p.H * k || Math.abs(c.cw - W * css) > 0.1 || Math.abs(c.ch - c.p.H * css) > 0.1) problems.push(`${label} ${onde}: o canvas ${c.w}x${c.h} em ${c.cw}x${c.ch} px de CSS (esperado ${W * css}x${c.p.H * css}, sem esticar)`)
+      if (!(q.x >= 0 && q.y >= 0 && q.x + q.w <= W && q.y + q.h <= c.p.H)) problems.push(`${label} ${onde}: a caixa do cavalo ${JSON.stringify(q)} sai da cena ${W}x${c.p.H}`)
+      if (c.esq < c.palco.l - 0.5 || c.dir > c.palco.r + 0.5 || c.esq < -0.5 || c.dir > c.vw + 0.5 || Math.abs(c.palco.h - c.ch) > 0.5) problems.push(`${label} ${onde}: o canvas (${c.esq} a ${c.dir}, ${c.ch} de altura) não cabe no palco ${JSON.stringify(c.palco)}`)
+      if (!c.voltar || !c.voltar.dentro || c.voltar.w < 44 || c.voltar.h < 44 || c.voltar.x < 0 || c.voltar.x > 12 || c.voltar.y < 0 || c.voltar.y > 12) problems.push(`${label} ${onde}: o voltar ${JSON.stringify(c.voltar)} (esperado no canto de cima à esquerda do palco, com 44 px ou mais)`)
+    }
+    const aquecido = (pg) => pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
+    const ladrilho = (pg, id) => pg.locator(`#tela [data-acao="montaria-aba"][data-id="${id}"]`).click()
+    const fecha = (pg) => pg.locator('#tela [data-acao="montaria-fechar"]').click()
+    // [janela, altura fechada, altura aberta]: no celular, o maior de 300, 250 e 190 cuja altura em CSS cabe em alt − 324;
+    // 360 × 640 @2 (1,5 px de CSS por pixel de arte: cabem 316 px) fica em 190, e o degrau de 250 aparece a 360 × 700
+    for (const [width, height, dpr, H, A] of [[360, 780, 2, 300, 150], [390, 844, 2, 300, 150], [360, 700, 2, 250, 150], [360, 640, 2, 190, 150], [320, 568, 2, 190, 150], [1280, 800, 1, 340, 340]]) {
+      const t = `${width}x${height}@${dpr}`, cel = width < 900
+      const pg = await newPage(browser, { width, height }, `${label} ${t}`, { deviceScaleFactor: dpr, ...comSave(SAVE_3A) })
+      try {
+        await vaiEstabulo(pg); await aquecido(pg)
+        const a0 = await pg.evaluate(() => window.Pasto.assadas())
+        await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria')
+        let c = await cenaDe(pg)
+        confere(c, `${t} menu`, 'm1', H)
+        if (!c) continue
+        if (c.selo) problems.push(`${label} ${t}: o selo "${c.selo.txt}" no menu (só com uma seção aberta)`)
+        await checkOverflow(pg, `${label} ${t} menu`)
+        // abrir e fechar a seção: a cena muda de altura no mesmo canvas, sem assar
+        await pg.evaluate(() => { window.__cenaAntes = document.querySelector('#tela canvas[data-ficha-cena]') })
+        await ladrilho(pg, 'status')
+        c = await cenaDe(pg)
+        confere(c, `${t} seção aberta`, 'm1', A)
+        const esp = await pg.evaluate(() => { const m = window.__galope.state.mounts[0]; return `${m.name} · Poder ${window.RaceSim.powerRating(m)}` })
+        if (cel ? !c.selo || c.selo.txt !== esp || !c.selo.dentro || c.selo.sobreVoltar : c.selo) problems.push(`${label} ${t}: o selo da cena com a seção aberta ${JSON.stringify(c.selo)} (esperado ${cel ? `"${esp}", dentro do palco e fora do voltar` : 'nenhum no PC'})`)
+        await checkOverflow(pg, `${label} ${t} seção aberta`)
+        await fecha(pg)
+        confere(await cenaDe(pg), `${t} fechada de novo`, 'm1', H)
+        if (!(await pg.evaluate(() => window.__cenaAntes === document.querySelector('#tela canvas[data-ficha-cena]')))) problems.push(`${label} ${t}: abrir e fechar a seção trocou o canvas da cena (esperado o mesmo)`)
+        // outro cavalo, e de volta ao Estábulo e à ficha: nenhuma cena nova assada desde o aquecimento
+        await pg.locator('#tela [data-acao="montaria-voltar"]').click(); await vaiEstabulo(pg)
+        await fichaDe(pg, 'm2', { menu: true }); await pg.waitForSelector('#t-montaria')
+        c = await cenaDe(pg)
+        confere(c, `${t} m2`, 'm2', H)
+        if (c.assadas !== a0) problems.push(`${label} ${t}: ${c.assadas - a0} cena(s) assada(s) ao abrir a ficha, a seção, o Estábulo e a ficha de novo (esperado nenhuma: o aquecimento já assou)`)
+        // os quadros do pastar do cavalo da ficha ficam prontos no aquecimento
+        await aquecido(pg)
+        const q = await pg.evaluate(() => window.__galope.pastoPosesProntas())
+        if (c.p.lugares[0].pasta && !(q.m2 >= 4)) problems.push(`${label} ${t}: os quadros do pastar da m2 ${JSON.stringify(q)} (esperado 4)`)
+      } catch (e) {
+        problems.push(`${label} ${t}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    {
+      // girar o aparelho com a ficha aberta: a cena é refeita no tamanho novo
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} girar`, comSave(SAVE_3A))
+      try {
+        await vaiEstabulo(pg); await aquecido(pg)
+        await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria')
+        const a = await cenaDe(pg)
+        for (const [width, height, H] of [[780, 360, 190], [360, 780, 300]]) {
+          await pg.setViewportSize({ width, height }); await sleep(400)
+          const c = await cenaDe(pg)
+          confere(c, `girada para ${width}x${height}`, 'm1', H)
+          await checkOverflow(pg, `${label} girada para ${width}x${height}`)
+          if (width === 780 ? c.arte === a.arte : c.arte !== a.arte) problems.push(`${label}: girada para ${width}x${height}, data-arte ${c.arte} (antes de girar, ${a.arte})`)
+        }
+      } catch (e) {
+        problems.push(`${label} girar: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
+    }
+    // com movimento reduzido, parada: dois quadros com 1 s de diferença iguais pixel a pixel; sem ele, viva
+    for (const reducedMotion of ['reduce', 'no-preference']) {
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} ${reducedMotion}`, { ...comSave(SAVE_3A), reducedMotion })
+      try {
+        await vaiEstabulo(pg); await aquecido(pg)
+        await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria')
+        await aquecido(pg); await sleep(300)
+        const foto = () => pg.evaluate(() => { const c = document.querySelector('#tela canvas[data-ficha-cena]'); return c && c.toDataURL() })
+        const f1 = await foto(); await sleep(1000); const f2 = await foto()
+        if (!f1 || (f1 === f2) !== (reducedMotion === 'reduce')) problems.push(`${label}: com prefers-reduced-motion ${reducedMotion}, dois quadros com 1 s de diferença ${!f1 ? 'sem cena' : f1 === f2 ? 'iguais' : 'diferentes'}`)
+      } catch (e) {
+        problems.push(`${label} ${reducedMotion}: ${e.message}`)
+      } finally {
+        await pg.context().close()
+      }
     }
   }
 
@@ -21334,9 +21439,10 @@ try {
     // ms de CPU (× REGUA_FATOR): 2× a mediana livre (correr 18, expedicao 20, viagem 11, preparo 30, voltar 12, time 21,
     // desafio 39, resumo 8, trilha 10, volta-mapa 8, haras 39, loja 21, mochila 22, estabulo 29, ficha 21, ficha-voltar 28,
     // perfil 16, perfil-voltar 26, expedicao2 15), ou o teto antigo ÷ 4 quando é maior (viagem, resumo, trilha, volta-mapa).
-    // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo
+    // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo.
+    // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
+      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
     try {
       const m = await medirFluidez(browser, BASE + 'jogo-dev.html', 3, false, process.env.UI_FLUIDEZ_INIT || undefined, 1)
       notes.fluidez = { freio: m.freio, carga: m.carga, aquecido: m.aquecido, ...Object.fromEntries(Object.entries(m.trocas).map(([k, v]) => [k, { cpu: v.cpu, parede: v.quadro }])) }

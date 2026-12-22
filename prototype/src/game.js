@@ -108,9 +108,6 @@
   var BOT_SILKS = SP.SILKS.filter(function (c) { return c.toLowerCase() !== PLAYER_SILKS; });
   var PORTRAIT_SCALE = 3;        // escala dos retratos (portraitHtml sem opts.tamanho)
   var PORTRAIT_SCALE_PEQUENO = 2; // retrato pequeno: a linha do Estábulo (3b §4)
-  // retrato grande: a cabeça da ficha (3b §5). A maior escala inteira que cabe na coluna a 360 px (288 px + a moldura no
-  // palco de 324); a 360x780 a linha de abas da ficha ainda fica inteira acima da barra de abas do app (folga de 97 px)
-  var PORTRAIT_SCALE_GRANDE = 6;
   var CANVAS_MAX_PX = 1500000;   // teto (pixels) do canvas da corrida antes de desenhar numa escala menor
   // Grade da pista ("Grade 2", decisão do Vinicius em 2026-12-06, depois de testar no DEV): a pista (cavalos, cenário e
   // efeitos do mundo) é desenhada GRADE_PISTA degraus mais fina que a grade da interface, sempre inteira e nunca abaixo
@@ -948,16 +945,16 @@
   // distribuir enquanto algum cabe: pontosQueCabem);
   // opts.jockey: montado (seda opts.silks, a sua por padrão; jóquei opts.joquei, o seu por padrão). Marcas e raridade
   // do cavalo sempre (opcoesVisuais).
-  // opts.tamanho: 'pequeno' (linha do Estábulo) ou 'grande' (ficha) desenha na PORTRAIT_SCALE_PEQUENO ou _GRANDE, no
-  // lugar da PORTRAIT_SCALE. O canvas sai do tamanho da escala: nunca é encolhido pelo CSS (fica nítido).
+  // opts.tamanho: 'pequeno' (linha do Estábulo) desenha na PORTRAIT_SCALE_PEQUENO, no lugar da PORTRAIT_SCALE. O canvas
+  // sai do tamanho da escala: nunca é encolhido pelo CSS (fica nítido).
   function escalaRetrato(tamanho) {
-    return tamanho === 'pequeno' ? PORTRAIT_SCALE_PEQUENO : tamanho === 'grande' ? PORTRAIT_SCALE_GRANDE : PORTRAIT_SCALE;
+    return tamanho === 'pequeno' ? PORTRAIT_SCALE_PEQUENO : PORTRAIT_SCALE;
   }
   // Na grade de pixel (etapa 1b da direção de arte, guia §2 e §7): o retrato tem um tamanho em pixels de arte e sai na
-  // escala da grade (gradeS); o cavalo aparece 1:1 (1 pixel do molde = 1 pixel de arte) em todos os tamanhos — o grande
-  // mostra mais baia, não um cavalo maior. Lote 96 (2026-12-06): o cavalo parado tem ~86 px de altura e ~85 de largura (era
-  // ~52 até as orelhas): a baia tem pelo menos 92 de altura (eram 56, 72 e 96).
-  var RETRATO_ARTE = { normal: [112, 96], pequeno: [96, 92], grande: [160, 104] };
+  // escala da grade (gradeS); o cavalo aparece 1:1 (1 pixel do molde = 1 pixel de arte) em todos os tamanhos.
+  // Lote 96 (2026-12-06): o cavalo parado tem ~86 px de altura e ~85 de largura (era ~52 até as orelhas): a baia tem pelo
+  // menos 92 de altura (eram 56 e 72).
+  var RETRATO_ARTE = { normal: [112, 96], pequeno: [96, 92] };
   function setupCanvasGrade(cv, artW, artH) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r));
     cv.width = artW * k; cv.height = artH * k;
@@ -984,14 +981,18 @@
     opts = opts || {};
     var id = portraitQueue.length;
     portraitQueue.push({ horse: horse, opts: opts });
-    var tam = opts.tamanho === 'pequeno' || opts.tamanho === 'grande' ? opts.tamanho : '';
+    var tam = opts.tamanho === 'pequeno' ? opts.tamanho : '';
     var cv = '<canvas class="retrato' + (tam ? ' retrato--' + tam : '') + '" data-retrato="' + id + '" role="img" aria-label="' +
       esc('Retrato de ' + horse.name) + '"></canvas>';
     if (!opts.selo) return cv;
-    var pts = opts.pontos > 0 ? '<span class="pontos-livres pontos-livres--selo" title="' +
-      esc((opts.pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + opts.pontos + ' pontos') + ' para distribuir na seção Pontos') + '">+' + esc(opts.pontos) +
-      (opts.tamanho === 'grande' ? '<span class="sr">' + esc(opts.pontos === 1 ? ' ponto para distribuir' : ' pontos para distribuir') + '</span>' : '') + '</span>' : '';
-    return '<span class="retrato-moldura">' + cv + '<span class="selo-nivel">Nv ' + esc(horse.level) + '</span>' + pts + '</span>';
+    return '<span class="retrato-moldura">' + cv + retratoSelosHtml(horse, opts.pontos, false) + '</span>';
+  }
+  // os selos sobre o retrato (ou sobre a cena da ficha): "Nv N" e, com pontos > 0, o "+N" (grande: com o texto para o leitor de tela)
+  function retratoSelosHtml(horse, pontos, grande) {
+    var pts = pontos > 0 ? '<span class="pontos-livres pontos-livres--selo" title="' +
+      esc((pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + pontos + ' pontos') + ' para distribuir na seção Pontos') + '">+' + esc(pontos) +
+      (grande ? '<span class="sr">' + esc(pontos === 1 ? ' ponto para distribuir' : ' pontos para distribuir') + '</span>' : '') + '</span>' : '';
+    return '<span class="selo-nivel">Nv ' + esc(horse.level) + '</span>' + pts;
   }
 
   // Opções da parte 2a (spec 2026-11-12-cavalos-marcas) para o Sprites.drawHorse de qualquer cavalo (montaria,
@@ -1099,12 +1100,7 @@
         var entry = portraitQueue[Number(cv.getAttribute('data-retrato'))];
         if (!entry) return;
         var o = entry.opts, horse = entry.horse;
-        var dim = RETRATO_ARTE[o.tamanho === 'pequeno' || o.tamanho === 'grande' ? o.tamanho : 'normal'], RW = dim[0], RH = dim[1];
-        if (o.tamanho === 'grande') {   // a ficha: de borda a borda da coluna (menos a moldura de 6 px de cada lado), em pixels de arte inteiros
-          var kG = gradeS || Math.max(1, Math.round(1.5 * dpr())), caixa = cv.parentNode && cv.parentNode.parentNode;
-          var largG = caixa && caixa.clientWidth ? caixa.clientWidth - 12 : RW * kG / dpr();
-          RW = clamp(Math.floor(largG * dpr() / kG), 112, 256);
-        }
+        var dim = RETRATO_ARTE[o.tamanho === 'pequeno' ? 'pequeno' : 'normal'], RW = dim[0], RH = dim[1];
         var s = setupCanvasGrade(cv, RW, RH);
         var seed = (horse.name.charCodeAt(0) || 0) + (horse.name.length * 3);
         var phase = (seed % 10) * 0.37;
@@ -1138,6 +1134,8 @@
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
+    var fichas = root.querySelectorAll('canvas[data-ficha-cena]');
+    for (var wc = 0; wc < fichas.length; wc++) drawFichaCena(fichas[wc]);
     var ranchos = root.querySelectorAll('canvas[data-rancho]');
     for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var barras = root.querySelectorAll('canvas[data-barra]');
@@ -2501,7 +2499,9 @@
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
-    if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
+    if (ui.screen !== 'estabulo') pastoConfere();
+    fichaConfere();
+    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
@@ -2536,7 +2536,12 @@
     syncMotionClass();
     // folga no fim da tela para o conteúdo rolar acima do botão DEV fixo
     if (DEV_MODE && ui.screen !== 'corrida') html += '<div class="dev-espaco" aria-hidden="true"></div>';
+    // a ficha redesenhada (abrir ou fechar uma seção, um ponto a mais): o canvas da cena passa para a tela nova, e o
+    // drawFichaCena só troca o que mudou (a altura, o cavalo) em vez de começar a cena de novo
+    var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     telaEl.innerHTML = ordFix(html);
+    var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
+    if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
     if (ui.screen === 'corrida') {
@@ -4469,10 +4474,10 @@
   var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
   // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
+  function pastoLargura(palco, css) { return Math.max(240, Math.min(580, Math.floor(larguraMiolo(palco) / css + 1e-6) || 240)); }
   function pastoMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
-    var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
+    return { W: pastoLargura(cv.parentElement, css), H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
   }
   // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
   // página já montada (só o desenho da cena pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: pastoUlt):
@@ -4744,23 +4749,29 @@
   function pastoPoses() {
     if (!pastoUlt || !state || !SP.moldsReady || reduced()) return true;
     var A = pastoNaCena();   // a tabela de agora (depois das trocas), não a do save
-    var L = window.Pasto.lugares({ W: pastoUlt.W, H: pastoUlt.H, k: pastoUlt.k, n: A.length }), cv = document.createElement('canvas'), c2 = cv.getContext('2d');
-    cv.width = cv.height = 8;
+    var L = window.Pasto.lugares({ W: pastoUlt.W, H: pastoUlt.H, k: pastoUlt.k, n: A.length });
     for (var i = 0; i < L.lugares.length; i++) {
-      var l = L.lugares[i];
-      if (l.plano === 'fundo' || !l.pasta) continue;
-      var h = clone(mountByUid(A[i])), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
-      delete vis.raridade;
-      var m = pastoPosesMem.get(pastoPoseChave(cav, vis.porte));
-      for (var j = 0; j < PASTO_POSES.length; j++) {
-        if (m && m[pastoPoseId(PASTO_POSES[j])]) continue;
-        vis.reduzido = true;
-        pastoDesenha(c2, pastoUlt.k, l, cav, 0.5, vis, 0, PASTO_POSES[j], true);
-        if (aqueceFila) aqueceFila.splice(1, 0, pastoPoses);
-        return true;
-      }
+      if (!pastoPoseFalta(pastoUlt.k, L.lugares[i], A[i])) continue;
+      if (aqueceFila) aqueceFila.splice(1, 0, pastoPoses);
+      return true;
     }
     return true;
+  }
+  // monta um quadro do pastar que ainda falta ao cavalo uid no lugar l; false se não falta nenhum (ou se ele não pasta ali)
+  function pastoPoseFalta(k, l, uid) {
+    if (l.plano === 'fundo' || !l.pasta) return false;
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
+    delete vis.raridade;
+    var m = pastoPosesMem.get(pastoPoseChave(cav, vis.porte));
+    for (var j = 0; j < PASTO_POSES.length; j++) {
+      if (m && m[pastoPoseId(PASTO_POSES[j])]) continue;
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 8;
+      vis.reduzido = true;
+      pastoDesenha(cv.getContext('2d'), k, l, cav, 0.5, vis, 0, PASTO_POSES[j], true);
+      return true;
+    }
+    return false;
   }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
@@ -4786,7 +4797,7 @@
     if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.ficha; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4829,15 +4840,50 @@
     aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
   }
-  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
-  // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
+  // o Cerrado chegou: a cena na tela (o Estábulo ou a ficha) é refeita agora (fora de qualquer troca de tela); as que estão
+  // fora dela são assadas com a região num passo do aquecimento (o aquecimento já pronto ganha esse passo de volta)
   function pastoRegiaoChegou() {
     var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; });
-    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    naTela.forEach(function (it) { it.refaz(); });
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
-    aqueceFila.push(pastoPasso);
-    if (aqueceFila.length === 1) aqueceAgenda(20);
+    var parada = !aqueceFila.length;
+    if (!naTela.some(function (it) { return !it.ficha; })) aqueceFila.push(pastoPasso);
+    if (aqueceFila.indexOf(fichaPasso) < 0) aqueceFila.push(fichaPasso);
+    if (parada) aqueceAgenda(20);
   }
+  // ---- o que o quadro do Estábulo (drawVitrine) e o da ficha (drawFichaCena) têm em comum ----
+  // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), em c2, nas coordenadas da cena inteira (com movimento
+  // reduzido, todos em pé e parados); dx: o deslize do da frente
+  function pastoCavalos(c2, k, L, cav, t, dx) {
+    var parado = reduced(), pode = !parado && SP.moldsReady;
+    for (var q = 0; q < L.ordem.length; q++) {
+      var i = L.ordem[q], l = L.lugares[i];
+      if (l.plano === 'fundo') continue;
+      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
+    }
+  }
+  // o quadro do instante t pode ser pulado? (com movimento reduzido, já desenhado; enquanto o jogo aquece — os passos dividem
+  // a linha principal com o laço —, 2 quadros por segundo; o deslize da entrada (entrando) e o quadro da troca de tela, t = 0,
+  // passam sempre). Se não, o item anota que este foi o último desenhado
+  function pastoPula(item, t, entrando) {
+    if (item.drawn && reduced()) return true;
+    if (item.drawn && !entrando && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return true;
+    item.tq = t; item.drawn = true; item.t = t;
+    return false;
+  }
+  // o quadro, com o custo dele em ambMs[conta] (o do instante 0, a troca de tela, não é do laço)
+  function pastoPinta(ctx, P, t, op, conta) {
+    op.parado = reduced();
+    var t0 = window.performance.now();
+    window.Pasto.cena(ctx, P, t, op);
+    if (!op.parado && t !== 0) ambConta(conta, t0);
+  }
+  /*@teste:inicio*/
+  function pastoAnota(cv, M, A, P, L, marcas) {
+    cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: M.k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, yh: L.yh, folga: L.folga, duro: L.duro, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa, cabeca: l.cabeca, pasta: l.pasta }; }), marcas: marcas }));
+    cv.setAttribute('data-uid', A[0]);
+  }
+  /*@teste:fim*/
   // o deslize do cavalo que chega na frente: 6 pixels de arte do lado de onde ele veio, em 4 passos de 40 ms
   var PASTO_ENTRA = 6, PASTO_ENTRA_MS = 160;
   function drawVitrine(cv) {
@@ -4883,21 +4929,13 @@
       });
       op.L = L; op.fundo = F; op.marcas = marcas;
       /*@teste:inicio*/
-      cv.setAttribute('data-pasto', JSON.stringify({ W: M.W, H: M.H, k: k, uids: A, mural: P.mural, z: L.z, cheio: L.cheio, yh: L.yh, folga: L.folga, duro: L.duro, ordem: L.ordem, lugares: L.lugares.map(function (l) { return { plano: l.plano, cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa, cabeca: l.cabeca, pasta: l.pasta }; }), marcas: marcas }));
-      cv.setAttribute('data-uid', A[0]);
+      pastoAnota(cv, M, A, P, L, marcas);
       cv.setAttribute('data-marcas', JSON.stringify(dados));
       /*@teste:fim*/
     }
     // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), no ctx dado, nas coordenadas da cena inteira
     // (no máximo 1 da frente e 2 do meio; com movimento reduzido, todos em pé e parados)
-    function cavalos(c2, t) {
-      var tt = reduced() ? 0.5 : t, dx = entraAgora(), pode = !reduced() && SP.moldsReady;
-      for (var q = 0; q < L.ordem.length; q++) {
-        var i = L.ordem[q], l = L.lugares[i];
-        if (l.plano === 'fundo') continue;
-        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
-      }
-    }
+    function cavalos(c2, t) { pastoCavalos(c2, k, L, cav, t, entraAgora()); }
     var op = { k: k, parado: false, L: null, fundo: null, marcas: [], entra: 0, cavalos: cavalos };
     var item = {
       drawn: false,
@@ -4915,17 +4953,9 @@
       // o pasto pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, monta e desenha
       refaz: function () { if (assa()) { monta(); item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
-        if (item.drawn && reduced()) return;
-        // enquanto o jogo aquece (os passos dividem a linha principal com o laço), 2 quadros por segundo; o deslize da
-        // entrada e o quadro da troca de tela (t = 0) passam sempre
-        if (item.drawn && !entraDir && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
-        item.tq = t;
-        item.drawn = true; item.t = t;
-        op.parado = reduced();
+        if (pastoPula(item, t, !!entraDir)) return;
         op.entra = entraAgora();
-        var t0 = window.performance.now();
-        window.Pasto.cena(ctx, P, t, op);
-        if (!op.parado && t !== 0) ambConta('estabulo', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
+        pastoPinta(ctx, P, t, op, 'estabulo');
       }
     };
     /*@teste:inicio*/
@@ -4945,6 +4975,118 @@
     M.n = state.mounts.length; M.mural = pastoMural();
     vivo(item, cv);
     telaItems.push(item);
+  }
+  // ---- A cena da ficha do cavalo (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 2): o mesmo pasto do Estábulo, só com
+  // o cavalo da ficha, sem plaquinha, sem botões de cavalo e sem marcas. A altura vem em degraus (fichaAlturas), que não
+  // dependem do que está na página: o aquecimento (fichaPasso) assa a cena fechada (o menu) e a aberta (uma seção) antes.
+  // As alturas em pixels de arte, com css px de CSS por pixel de arte. Celular: aberta, 150; fechada, o maior degrau que cabe
+  // na 1ª tela com o cabeçalho (50 px), a barra de abas (62), a placa e os ladrilhos (212). De 900 px para cima, uma só: a
+  // janela sem o cabeçalho e as margens (120), nos limites do Estábulo no PC
+  var FICHA_ABERTA = 150, FICHA_DEGRAUS = [300, 250, 190];
+  function fichaAlturas(larg, alt, css) {
+    if (larg >= 900) { var h = clamp(Math.floor((alt - 120) / css), PASTO_H_PC[0], PASTO_H_PC[1]); return { fechada: h, aberta: h }; }
+    var cabe = FICHA_DEGRAUS.filter(function (d) { return d * css <= alt - 50 - 62 - 212; });
+    return { fechada: cabe.length ? cabe[0] : FICHA_DEGRAUS[FICHA_DEGRAUS.length - 1], aberta: FICHA_ABERTA };
+  }
+  // fichaUlt: as medidas da ficha para uma janela (tela) e o que o aquecimento já fez com elas (feito)
+  var fichaUlt = null;
+  function fichaTela() { return [window.innerWidth, window.innerHeight, dpr(), gradeS].join('|'); }
+  // as medidas da cena no palco dado (a largura dele, como no Estábulo)
+  function fichaMedidas(palco) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r, H = fichaAlturas(window.innerWidth || 0, window.innerHeight || 0, css);
+    return { W: pastoLargura(palco, css), g: window.Pasto.grade(k), k: k, fechada: H.fechada, aberta: H.aberta };
+  }
+  // com a ficha fora da tela, a largura sai de um palco vazio, escondido e sem altura, posto e tirado no mesmo passo
+  function fichaMedidasFora() {
+    var c = telaEl.querySelector('.app-conteudo');
+    if (!c || !window.Pasto) return null;
+    var d = document.createElement('div');
+    d.style.cssText = 'height:0;overflow:hidden;visibility:hidden';
+    d.innerHTML = '<section class="tela" aria-hidden="true"><div class="caixa montaria-cabeca"><div class="retrato-moldura ficha-palco"></div></div></section>';
+    c.appendChild(d);
+    try { return fichaMedidas(d.querySelector('.ficha-palco')); } finally { c.removeChild(d); }
+  }
+  // o cavalo que o aquecimento prepara: o da ficha aberta ou o ativo
+  function fichaUid() { return ui.screen === 'montaria' && ui.montaria && mountByUid(ui.montaria.uid) ? ui.montaria.uid : state.activeId; }
+  function fichaChave() { return [fichaTela(), pastoMural(), fichaUid(), !!SP.moldsReady].join('|'); }
+  // o passo do aquecimento: assa as duas cenas da ficha e monta os quadros do pastar do cavalo dela, uma coisa por vez
+  // (enquanto falta alguma, volta para a fila logo atrás). Espera as imagens do Cerrado, como o pastoPasso
+  function fichaPasso() {
+    if (!state || !window.Pasto) return true;
+    if (pastoRegiaoFalta()) return false;
+    if (!fichaUlt || fichaUlt.tela !== fichaTela()) {
+      var F = fichaMedidasFora();
+      if (!F) return true;
+      fichaUlt = { tela: fichaTela(), M: F, feito: null };
+    }
+    var M = fichaUlt.M, uid = fichaUid(), n = window.Pasto.assadas(), L = null;
+    [M.fechada, M.aberta].some(function (H) {
+      window.Pasto.assa(pastoOpcoes({ W: M.W, H: H, g: M.g }, 1));
+      L = window.Pasto.lugares({ W: M.W, H: H, k: M.k, n: 1 });
+      return window.Pasto.assadas() !== n;
+    });
+    if (window.Pasto.assadas() !== n || (uid && SP.moldsReady && !reduced() && pastoPoseFalta(M.k, L.lugares[0], uid))) {
+      if (aqueceFila) aqueceFila.splice(1, 0, fichaPasso);
+      return true;
+    }
+    fichaUlt.feito = fichaChave();
+    return true;
+  }
+  // a janela, o mural, a ativa ou o cavalo da ficha mudou: o aquecimento (já pronto ou não) ganha o passo da ficha de volta
+  function fichaConfere() {
+    if (!fichaUlt || !state || !aqueceFila || aqueceFila.indexOf(fichaPasso) >= 0 || fichaUlt.feito === fichaChave()) return;
+    aqueceFila.push(fichaPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // o palco: a cena e, por cima, o voltar, os selos do nível e do "+N" e, no celular com uma seção aberta, o selo "Nome ·
+  // Poder" (a cabeça com os dois rola para fora). O selo repete a cabeça: escondido do leitor de tela
+  function fichaCenaHtml(m) {
+    var pts = pontosQueCabem(m);
+    return '<div class="retrato-moldura ficha-palco">' +
+      '<canvas class="ficha-cena" data-ficha-cena aria-hidden="true"></canvas>' +
+      '<button type="button" class="btn btn--pequeno ficha-voltar" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
+      (ui.montaria.aba ? '<span class="ficha-selo" aria-hidden="true">' + esc(m.name) + ' · Poder <b>' + RS.powerRating(clone(m)) + '</b></span>' : '') +
+      retratoSelosHtml(m, pts, true) + '</div>';
+  }
+  // Desenha a cena da ficha em cv. cv.__ficha: troca(m) (o cavalo ou a altura da cena mudou), refaz() (o cenário mudou), draw(t)
+  // e L (os lugares). O render() passa o canvas de uma tela da ficha para a seguinte: aqui ele só troca o que mudou
+  function drawFichaCena(cv) {
+    var m = mountByUid(ui.montaria.uid), item = cv.__ficha;
+    if (!item) item = cv.__ficha = fichaItem(cv);
+    item.troca(m);
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  function fichaItem(cv) {
+    var M = null, ctx = null, P = null, cav = null, uid = null, op = { k: 1, parado: false, L: null, fundo: null, marcas: [], entra: 0 };
+    op.cavalos = function (c2, t) { pastoCavalos(c2, M.k, item.L, cav, t, 0); };
+    // o tamanho da cena (a janela, a seção aberta ou fechada); no mesmo tamanho, o canvas e os lugares ficam
+    function mede() {
+      var F = fichaMedidas(cv.parentElement), H = ui.montaria.aba ? F.aberta : F.fechada;
+      if (!fichaUlt || fichaUlt.tela !== fichaTela() || fichaUlt.M.W !== F.W) fichaUlt = { tela: fichaTela(), M: F, feito: null };
+      if (M && M.W === F.W && M.H === H && M.k === F.k) return;
+      M = { W: F.W, H: H, g: F.g, k: F.k };
+      ctx = setupCanvasGrade(cv, M.W, M.H).ctx;
+      op.k = M.k;
+      item.L = op.L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: 1 });
+      cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + M.k);
+    }
+    function monta() {
+      P = window.Pasto.assa(pastoOpcoes(M, 1));
+      cav = [pastoCavalo(P, item.L.lugares[0], uid, 0)];
+      /*@teste:inicio*/
+      pastoAnota(cv, M, [uid], P, item.L, []);
+      /*@teste:fim*/
+      item.drawn = false;
+      item.draw(item.t || 0);
+    }
+    var item = {
+      ficha: true, drawn: false, L: null,
+      troca: function (m) { uid = m.uid; mede(); monta(); },
+      refaz: function () { if (mountByUid(uid) && window.Pasto.assa(pastoOpcoes(M, 1)) !== P) monta(); },
+      draw: function (t) { if (!pastoPula(item, t, false)) pastoPinta(ctx, P, t, op, 'ficha'); }
+    };
+    return item;
   }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
@@ -5306,6 +5448,7 @@
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    passos.push(fichaPasso);   // as duas alturas da cena da ficha e o pastar do cavalo dela
     passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
@@ -7100,8 +7243,7 @@
     return '<section class="caixa montaria-mais" aria-label="Mais">' + acoes + '</section>';
   }
 
-  // Ficha da montaria (3b §5). Cabeça: o retrato grande na baia, de borda a borda do painel (escala PORTRAIT_SCALE_GRANDE,
-  // a maior inteira que cabe na coluna a 360 px com a linha de abas ainda inteira acima da barra de abas do app), com os
+  // Ficha da montaria (3b §5). Cabeça: o cavalo no pasto (fichaCenaHtml, drawFichaCena), com o voltar e os
   // selos do nível e do +N nos cantos; o nome na placa (h1, com o #N e o selo "Ativa"); raridade, estrelas e tipo; Poder
   // e liga; o XP. Abaixo, o menu de ladrilhos (.ficha-menu) e, com uma seção aberta, o conteúdo dela em [data-ficha-secao].
   function renderMontaria() {
@@ -7112,7 +7254,7 @@
     var rating = RS.powerRating(clone(m));
 
     var cabeca = '<article class="caixa montaria-cabeca" aria-label="Montaria">' +
-      '<div class="retrato-palco">' + portraitHtml(m, { tamanho: 'grande', selo: true, pontos: pontosQueCabem(m) }) + '</div>' +
+      fichaCenaHtml(m) +
       '<div class="cavalo-info">' +
         '<h1 class="titulo titulo--tela" id="t-montaria" tabindex="-1" data-foco><span class="montaria-nome">' + esc(m.name) + sexoIconeHtml(m.sex) + ' <small>#' + esc(uidNum(m.uid)) + '</small></span>' +
           (isActive ? ' <span class="badge-ativa">Ativa</span>' : '') + '</h1>' +   // o espaço: o leitor de tela lê "Brasa #1 Ativa"
@@ -7153,9 +7295,9 @@
     else if (ui.itemMsg && ui.itemMsg.origem === 'ficha' && ui.itemMsg.uid === m.uid) corpo = '<p class="aviso" role="status">' + esc(ui.itemMsg.txt) + '</p>' + corpo;
 
     return '<section class="tela" aria-labelledby="t-montaria">' +
-      '<div class="ficha-topo"><button type="button" class="btn btn--pequeno" data-acao="montaria-voltar">' + esc(fichaVoltarRotulo()) + '</button>' +
-        (M.aba ? '<button type="button" class="btn btn--pequeno" data-acao="montaria-fechar">Fechar</button>' : '') + '</div>' +
-      cabeca + menu + (M.aba ? '<div class="ficha-secao" data-ficha-secao="' + esc(M.aba) + '">' + corpo + '</div>' : '') +
+      cabeca + menu +
+      (M.aba ? '<div class="ficha-topo"><button type="button" class="btn btn--pequeno" data-acao="montaria-fechar">Fechar</button></div>' +
+        '<div class="ficha-secao" data-ficha-secao="' + esc(M.aba) + '">' + corpo + '</div>' : '') +
     '</section>';
   }
 
@@ -11462,8 +11604,8 @@
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
     // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
-    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
-    // a altura da janela (pastoAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo ou da ficha, que tem
+    // a altura da janela (pastoAltura, fichaAlturas). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
     // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
@@ -11471,7 +11613,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

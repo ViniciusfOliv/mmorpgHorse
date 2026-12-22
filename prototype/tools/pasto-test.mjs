@@ -1,4 +1,4 @@
-// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, distribui, troca, escalas). Sem navegador.
+// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, distribui, troca, escalas) e do cache das cenas assadas. Sem navegador.
 //   node prototype/tools/pasto-test.mjs
 // Spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §5.7, §6 e §9: em cada caso de pasto-casos.mjs os
 // lugares cumprem as regras (a)–(j) (cavalos inteiros, nenhuma cabeça coberta), são determinísticos, e a troca muda só
@@ -79,6 +79,27 @@ for (let n = 1; n <= 8; n++) {
   if (!igual(Pasto.troca(a, 'nao-existe'), a)) falhas.push(`troca n${n}: uid de fora mudou a tabela`)
   if (!igual(a, copia)) falhas.push(`troca n${n}: mudou a tabela de entrada`)
 }
+
+// o cache das cenas assadas (Pasto.assa): quatro guardadas (o Estábulo, a ficha fechada, a ficha aberta e uma de folga). O
+// Node não tem canvas: um de mentira, que aceita todo desenho e devolve pixels vazios (aqui só o cache interessa)
+function semTela() {
+  const ctx = new Proxy({}, {
+    get: (o, n) => (n in o ? o[n] : n === 'getImageData' || n === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } } :
+      /^create.*Gradient$/.test(String(n)) ? () => ({ addColorStop () {} }) : () => {}),
+    set: (o, n, v) => { o[n] = v; return true }
+  })
+  return { width: 0, height: 0, getContext: () => ctx }
+}
+globalThis.document = { createElement: semTela }
+const MEDIDAS = [[240, 190], [240, 250], [270, 300], [270, 150], [260, 340]], assa = ([W, H]) => Pasto.assa({ W, H, g: 1, cheio: false })
+for (const m of MEDIDAS) assa(m)
+if (Pasto.guardados() !== 4) falhas.push(`cache: ${Pasto.guardados()} cenas guardadas depois de assar ${MEDIDAS.length} medidas (esperado 4)`)
+const assadas = Pasto.assadas()
+if (assadas !== MEDIDAS.length) falhas.push(`cache: ${assadas} assadas contadas para ${MEDIDAS.length} medidas`)
+assa(MEDIDAS[1])
+if (Pasto.assadas() !== assadas) falhas.push('cache: a 2ª medida, ainda guardada, foi assada de novo')
+assa(MEDIDAS[0])
+if (Pasto.assadas() !== assadas + 1) falhas.push('cache: a 1ª medida, a mais antiga, devia ter saído do cache')
 
 for (const p of pendentes) console.log('PENDENTE ' + p)
 for (const f of falhas) console.log('FALHA ' + f)

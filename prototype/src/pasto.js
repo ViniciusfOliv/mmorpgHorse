@@ -273,7 +273,7 @@
    *                            mural das insígnias na parede — a medalha de cada insígnia ganha —, as árvores, a cerca
    *                            baixa, o pasto e a estaca da plaquinha), anel (o anel dourado na grama, sob o da frente) e
    *                            luz (W × H). Com o pasto cheio (n > 5) o pasto começa mais alto (o céu encurta). Cache por
-   *                            W|H|g|cheio|mural|região pronta, no máximo 2 guardados, como o Baia.assa.
+   *                            W|H|g|cheio|mural|região pronta, no máximo CENAS_MAX guardados.
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
    *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
@@ -562,6 +562,8 @@
   }
 
   /* ---------- assar ---------- */
+  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta e uma de folga
+  var CENAS_MAX = 4;
   var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
@@ -613,7 +615,7 @@
     P.ceu = comum(P.ceu); P.nuvens = comum(P.nuvens); P.fundo = comum(P.fundo); P.anel = comum(P.anel);
     if (comRegiao) CENAS = CENAS.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
     CENAS.push({ chave: chave, P: P });
-    while (CENAS.length > 2) CENAS.shift();
+    while (CENAS.length > CENAS_MAX) CENAS.shift();
     return P;
   }
 
