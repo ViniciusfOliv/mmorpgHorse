@@ -53,8 +53,17 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Refino do Haras (proposta A escolhida em 2026-12-21): aprovar o plano `docs/superpowers/plans/2026-12-21-haras-refino.md`
-  e dizer se muda alguma de H2 a H13 (o plano usa a recomendada). Ramo `claude/haras-refino-cb67f8`, sem push; nada no jogo ainda.
+- Refino do Haras (proposta A), pronto no ramo `claude/haras-refino-cb67f8`, sem push (plano aprovado em 2026-12-21;
+  Tarefas 1 a 9, revisão final do Fable e uma onda de correções; sistema em `docs/memoria/sistemas/haras.md`). Falta ele:
+  - o sim para o push e o PR; a ficha do cavalo entra antes na `main`, e depois o Haras traz a `main` e une as duas gavetas;
+  - escolher o tamanho do potro no nascimento: como está (potro maior que os pais) ou pais grandes e potro uma escala
+    abaixo (testado pelo revisor em seis tamanhos; não está no código);
+  - dizer se reescreve o texto de Detalhes › Chances (ficou com as frases da calculadora antiga);
+  - testar num Android o "voltar" duas vezes seguidas com a gaveta aberta.
+  Achados menores que ficaram de fora (rolagens curtas, modo DEV, testes a mais): lista em `sistemas/haras.md`.
+- Testes instáveis, fora do Haras (`check.sh` de 2026-12-22, duas rodadas, 123 de 124 blocos em cada; os dois passam
+  sozinhos): `entrada-metas` (M11 espera um resultado sem prêmio em 8 corridas de novato) e `fluxo` (espera de 60 s
+  pela corrida, estourada com a máquina carregada).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

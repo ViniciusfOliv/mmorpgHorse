@@ -1716,3 +1716,23 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   detalhes em gaveta) — escolha do Vinicius entre A, B e C; é a única que atende aos quatro pedidos dele e a que os dois
   revisores e o Gemini Pro indicaram. A gaveta é a mesma peça da ficha do cavalo. Estudo:
   `docs/superpowers/specs/2026-12-21-haras-refino-estudo.md`; plano: `docs/superpowers/plans/2026-12-21-haras-refino.md`.
+- 2026-12-22 · Refino do Haras implementado (ramo `claude/haras-refino-cb67f8`): as decisões H2 a H13 ficaram como o
+  plano assumiu, pela recomendação do estudo; o Vinicius aprovou o plano em 2026-12-21 sem trocar nenhuma. H2: Troca
+  num interruptor "Cruzar | Troca" no palco, vermelho quando ligado, com fita e confirmação. H3: estrelas já combinadas
+  com a raridade no cartão (`Breed.grauTotal`); a aba Chances mostra o total e o caso "se mantiver a raridade". H4:
+  "Potro previsto". H5: placa de madeira. H6: nascimento com revelação de ~1,5 s, pulável. H7: botão principal "Ver a
+  ficha". H8: estábulo cheio avisa com "Abrir vaga" e "Usar a Troca" (não vende vaga ali). H9: PC junto, em duas
+  colunas. H10: a confirmação da Troca diz o que se perde. H11: a faixa de três passos só enquanto falta escolher.
+  H12: cartão sem silhueta com o casal completo. H13: tocar no cavalo abre a troca dele. Sistema em
+  `docs/memoria/sistemas/haras.md`.
+- 2026-12-22 · Haras, decisões tomadas na execução (o plano não cobria): o casal usa a mesma escala inteira, da frente
+  até o meio, porque a da frente não cabe dois cavalos em 360 px (ficam 17 a 25% menores que na prévia); no palco largo
+  a distância do casal tem teto de 72 px de arte por lado; no nascimento a conta é `Pasto.trio` (os três lugares padrão
+  escondiam um dos pais); em janela baixa o palco tem ~198 px de CSS, porque "nada cobre os cavalos" vale mais que a
+  altura fixa; no celular a barra de ação encosta no fundo; no nascimento em tela baixa a página pode rolar (o cartão
+  do potro tem tamanho variável); no PC, três avisos empilhados podem rolar; avisos na tela com os textos novos e
+  `harasProblems` com as frases antigas como guarda das ações que gastam; sem cavalo que possa cruzar, o cartão diz "As
+  chances do potro aparecem aqui quando houver um casal."
+- 2026-12-22 · A gaveta nasce nos dois ramos (Haras e ficha do cavalo) com a mesma assinatura; a ficha entra primeiro
+  na `main` e o Haras une as duas depois — combinado pela coordenação para não travar nenhuma das duas frentes; o
+  risco é o git aceitar as duas funções sem conflito (`docs/memoria/sistemas/haras.md`).
