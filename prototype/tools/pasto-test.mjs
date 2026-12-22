@@ -95,6 +95,21 @@ for (const [W, H, k] of PAR) {
   if (!igual(L, Pasto.par({ W, H, k }))) falha('duas chamadas deram lugares diferentes')
 }
 
+// trio: o nascimento no Haras. Ninguém cobre ninguém, os três inteiros na cena e abaixo do que o palco tem em cima (com
+// k = 1 a cena tem 320 de largura ou mais), os pais sobre o pasto, menores e virados para o potro
+for (const [W, H, k] of PAR.filter(([w, , q]) => q > 1 || w >= 270)) {
+  const dpr = k >= 3 ? k * 2 / 3 : 1, topo = Math.ceil(44 * dpr / k), topoPais = Math.ceil(52 * dpr / k)
+  const nome = `trio ${W}x${H} k${k}`, L = Pasto.trio({ W, H, k, topo, topoPais }), [f, a, b] = L.lugares, E = Pasto.escalas(k)
+  const falha = (m) => falhas.push(`${nome}: ${m}`)
+  if (L.lugares.length !== 3 || !igual(L.ordem, [1, 2, 0]) || L.z !== f.z) falha(`${L.lugares.length} lugares, ordem ${JSON.stringify(L.ordem)}, z ${L.z}`)
+  for (const l of L.lugares) if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9 || l.caixa.y < -1e-9 || l.base > H - 9 || !Number.isInteger(l.cx) || !Number.isInteger(l.base)) falha(`caixa fora da cena: ${JSON.stringify(l)}`)
+  if (a.caixa.x + a.caixa.w > f.caixa.x + 1e-9 || f.caixa.x + f.caixa.w > b.caixa.x + 1e-9) falha(`caixas encostadas: ${JSON.stringify([a.caixa, f.caixa, b.caixa])}`)
+  if (f.plano !== 'frente' || a.plano !== 'meio' || b.plano !== 'meio' || f.espelha || a.espelha || !b.espelha) falha('plano ou lado errado')
+  if (!Number.isInteger(f.z) || f.z < E.meio || f.z > E.frente || a.z !== E.fundo[0] || b.z !== a.z || a.base !== b.base || a.base >= f.base) falha(`z ${f.z}/${a.z}, bases ${f.base}/${a.base}`)
+  if (k > 1 && (f.caixa.y < topo || a.caixa.y < topoPais - 1e-9)) falha(`topo ${f.caixa.y}/${a.caixa.y} (esperado ${topo}/${topoPais})`)
+  if (a.base < Pasto.placas(W, H, 3).vaga.y + 20) falha(`os pais acima da cerca (${a.base})`)
+}
+
 // distribui: o mostrado no lugar 0, os outros na ordem de state.mounts
 if (!igual(Pasto.distribui(['m1', 'm2', 'm3'], 'm2'), ['m2', 'm1', 'm3'])) falhas.push(`distribui(['m1','m2','m3'], 'm2') = ${JSON.stringify(Pasto.distribui(['m1', 'm2', 'm3'], 'm2'))}`)
 const U = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']

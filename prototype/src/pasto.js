@@ -38,6 +38,9 @@
  *                            olha para a direita; o da direita é o espelhado. z: o maior inteiro, de escalas(k).frente até
  *                            escalas(k).meio, em que as caixas cabem na cena com as cabeças a 4 pixels de arte ou mais; se
  *                            nem o do meio couber, fica o do meio e as cabeças não se tocam (as caixas saem da cena).
+ *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0] }: o nascimento
+ *                            no Haras, com o potro no plano 'frente' (z é o dele) e os pais no 'meio', virados para ele.
+ *                            topo e topoPais: até onde vão, em pixels de arte, a faixa sobre o potro e o Voltar sobre os pais.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
@@ -247,6 +250,22 @@
     });
     lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
     return { z: z, lugares: lista, ordem: [0, 1] };
+  }
+  // o nascimento no Haras: o potro na frente, no meio da cena, e os pais atrás, um de cada lado, virados para ele. O
+  // Pasto.lugares com n = 3 não serve aqui: nas cenas de 240 pixels de arte de largura (360 px de CSS) um dos pais não acha
+  // lugar e fica escondido atrás do potro. Os pais têm o tamanho maior do fundo; o potro, o maior z inteiro, da frente ao
+  // meio, em que nenhuma caixa cobre outra e o topo dele fica em o.topo ou abaixo. o.topo e o.topoPais: o que os botões
+  // do palco ocupam em cima (pixels de arte)
+  function trio(o) {
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.fundo[0], zF = E.frente;
+    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
+    while (zF > E.meio && (CAIXA.dir * (zF + 2 * zP) > lado * k || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
+    var d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
+    var baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
+    function lugar(plano, cx, b, z, esp) {
+      return { plano: plano, cx: cx, base: b, z: z, espelha: esp, caixa: caixaDe(cx, b, z / k), cabeca: cabecaDe(cx, b, z / k, esp), pasta: false };
+    }
+    return { z: zF, lugares: [lugar('frente', meio, base, zF, false), lugar('meio', meio - d, baseP, zP, false), lugar('meio', meio + d, baseP, zP, true)], ordem: [1, 2, 0] };
   }
   // a agenda dos gestos, sem sorteio: um hash inteiro (Math.imul) do lugar e do ciclo, de 0 a 1
   function hi(a, b) {
@@ -923,6 +942,7 @@
     caixaQ: caixaQ,
     lugares: lugares,
     par: par,
+    trio: trio,
     pose: pose,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },

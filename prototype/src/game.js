@@ -803,6 +803,7 @@
     // a gaveta aberta (peça comum: ver gavetaHtml): { id, de: { acao, id } }, de = o botão que a abriu (o foco volta a ele), ou null
     gaveta: null,
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
+    montariaSobre: null,    // o mesmo para a ficha ("Ver a ficha" do potro que nasceu)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
     // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
     // ativa). Só interface: nunca entra no save; navegar não grava nada
@@ -1488,11 +1489,13 @@
     // voltar de uma sub-tela (Perfil, Montaria) para a mesma aba de origem preserva o estado da Loja
     var voltaMesmaAba = kindOf(ui.screen) === 'sub' && screen === ui.tab;
     // o Haras é subtela (aberto pelo prédio do Rancho ou pelo Cruzar do Estábulo; ui.harasDe diz de onde): o estado dele
-    // é novo a cada entrada e continua enquanto o Perfil, aberto de dentro dele, está por cima (ui.perfilSobre)
-    var voltaAoHaras = screen === 'haras' && ui.screen === 'perfil' && ui.perfilSobre === 'haras';
+    // é novo a cada entrada e continua enquanto o Perfil ou a ficha do potro, abertos de dentro dele, estão por cima
+    // (ui.perfilSobre, ui.montariaSobre)
+    var voltaAoHaras = screen === 'haras' && ((ui.screen === 'perfil' && ui.perfilSobre === 'haras') || (ui.screen === 'montaria' && ui.montariaSobre === 'haras'));
     if (screen === 'haras' && ui.screen !== 'haras' && !voltaAoHaras) ui.haras = newHaras();
     if (screen === 'perfil' && ui.screen !== 'perfil') ui.perfilSobre = ui.screen === 'haras' ? 'haras' : null;
-    if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras')) ui.harasDe = null;
+    if (screen === 'montaria' && ui.screen !== 'montaria') ui.montariaSobre = ui.screen === 'haras' ? 'haras' : null;
+    if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras') && !(screen === 'montaria' && ui.montariaSobre === 'haras')) ui.harasDe = null;
     if (screen !== 'montaria') ui.montaria = null;   // sair da Montaria descarta o "Desfazer venda" e a confirmação
     // a trilha (e o detalhe da etapa) só vive na subtela do ginásio; os duelos de um desafio pago (ui.gym.ver) passam na
     // tela de desafio, na tela de corrida e no cartão entre eles, e saem ao ir a qualquer outra tela
@@ -1524,6 +1527,8 @@
     if (ui.screen === 'perfil' && ui.perfilVer) { ui.perfilVer = null; ui.licencaAberta = false; go('perfil'); focoNaLinha('perfil-creditos', 'creditos'); return; }
     // o Perfil aberto de dentro do Haras volta ao Haras, como estava
     if (ui.screen === 'perfil' && ui.perfilSobre === 'haras' && ui.haras) { go('haras'); return; }
+    // a ficha do potro aberta do nascimento volta a ele, com o foco no "Ver a ficha" (sem o potro, liberado na ficha, ao piquete)
+    if (ui.screen === 'montaria' && ui.montariaSobre === 'haras' && ui.haras) { go('haras'); focusAction('haras-ficha', null); return; }
     // o Haras volta para onde foi aberto: o Rancho (foco no prédio dele) ou o Estábulo (foco no Cruzar)
     if (ui.screen === 'haras') {
       var deH = ui.harasDe || ui.tab;
@@ -5029,6 +5034,13 @@
     var base = Math.max(-window.Pasto.CAIXA.topo, M.H - Math.ceil(HARAS_FAIXA[0] * dpr() / M.k + HARAS_FAIXA[1]));
     return window.Pasto.par({ W: M.W, H: base + HARAS_CASCO, k: M.k });
   }
+  // no nascimento não há plaquinhas: os três usam a cena até embaixo e ficam abaixo do que está em cima (HARAS_TOPO, px de
+  // CSS: o fim da faixa "Nasceu X!", sobre o potro, e o do Voltar, sobre um dos pais)
+  var HARAS_TOPO = [44, 52];
+  function harasLugaresNasc(M) {
+    var r = dpr() / M.k;
+    return window.Pasto.trio({ W: M.W, H: M.H, k: M.k, topo: Math.ceil(HARAS_TOPO[0] * r), topoPais: Math.ceil(HARAS_TOPO[1] * r) });
+  }
   // o vulto de h: a forma dele parado, olhando para a direita, na tinta do contorno a 45% (em trama), com z pixels do
   // aparelho por pixel do molde (a Pasto.CAIXA inteira, com os cascos na borda de baixo). Guardado por modelo e tamanho
   var harasVultoMem = new Map(), HARAS_VULTOS = 6;
@@ -5056,18 +5068,25 @@
     while (harasVultoMem.size > HARAS_VULTOS) harasVultoMem.delete(harasVultoMem.keys().next().value);
     return v;
   }
-  // os botões sobre os cavalos (a caixa de cada um) e o "?" no corpo do vulto, em px de CSS a partir do canto do palco
+  // os botões sobre os cavalos (a caixa de cada um), o "?" no corpo do vulto e o clarão do nascimento no meio do potro, em
+  // px de CSS a partir do canto do palco
   function harasPoe(cv, L, css) {
-    var palco = cv.parentElement, ox = cv.offsetLeft, oy = cv.offsetTop, bs = palco.querySelectorAll('.haras-toque'), q = palco.querySelector('.haras-interroga');
+    var palco = cv.parentElement, ox = cv.offsetLeft, oy = cv.offsetTop, bs = palco.querySelectorAll('.haras-toque'), q = palco.querySelector('.haras-interroga'), br = palco.querySelector('.haras-brilho');
     for (var i = 0; i < bs.length; i++) {
       var a = L.lugares[i].caixa, st = bs[i].style;
       st.left = (ox + a.x * css) + 'px'; st.top = (oy + a.y * css) + 'px'; st.width = (a.w * css) + 'px'; st.height = (a.h * css) + 'px';
     }
     if (q) { var v = L.lugares[1].caixa; q.style.left = (ox + (v.x + v.w / 2) * css) + 'px'; q.style.top = (oy + (v.y + v.h / 2) * css) + 'px'; }
+    if (br) {
+      var p = L.lugares[0].caixa, lado = p.w * css;
+      br.style.left = (ox + (p.x + p.w / 2) * css - lado / 2) + 'px'; br.style.top = (oy + (p.y + p.h / 2) * css - lado / 2) + 'px';
+      br.style.width = br.style.height = lado + 'px';
+    }
   }
   function drawHaras(cv) {
     var M = harasMedidas(cv), s = setupCanvasGrade(cv, M.W, M.H), k = s.k, ctx = s.ctx;
-    var L = harasLugares(M), Q = harasCena(), quem = [Q.meu, Q.par], P = null, cav = [], vulto = null;
+    var Q = harasCena(), N = Q.nasc, L = N ? harasLugaresNasc(M) : harasLugares(M), quem = N ? [Q.meu].concat(N.pais) : [Q.meu, Q.par];
+    var P = null, cav = [], vulto = null, iVulto = N ? 0 : 1, comVulto = false;   // no nascimento, o vulto é o potro antes do clarão
     harasUlt = M;
     cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + k);
     function assa() {
@@ -5075,23 +5094,30 @@
       if (novo === P) return false;
       P = novo;
       cav = quem.map(function (h, i) { return h && pastoCavaloDe(P, L.lugares[i], h); });   // a cor do chão sob os cascos vem do pasto
+      if (N) { delete cav[1].vis.raridade; delete cav[2].vis.raridade; }   // o efeito da raridade é só do potro
       return true;
     }
     function cavalos(c2, t) {
       L.ordem.forEach(function (i) {
         var l = L.lugares[i];
-        if (cav[i]) pastoDesenha(c2, k, l, cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
-        else if (i === 1 && vulto) {   // olhando para a esquerda
-          c2.save(); c2.translate(l.cx * k, l.base * k); c2.scale(-1, 1);
+        if (i === iVulto && comVulto) {
+          c2.save(); c2.translate(l.cx * k, l.base * k); if (l.espelha) c2.scale(-1, 1);
           c2.drawImage(vulto, window.Pasto.CAIXA.esq * l.z, window.Pasto.CAIXA.topo * l.z); c2.restore();
-        }
+        } else if (cav[i]) pastoDesenha(c2, k, l, cav[i], reduced() ? 0.5 : t + i * 7.3, cav[i].vis, 0, null, false);
       });
     }
-    var op = { k: k, parado: false, L: L, semAnel: true, cavalos: cavalos };
+    function marca() {
+      /*@teste:inicio*/
+      cv.setAttribute('data-haras', JSON.stringify({ W: M.W, H: M.H, k: k, uids: quem.map(function (h) { return h ? h.uid || h.id : null; }), vulto: comVulto, anel: !op.semAnel,
+        lugares: L.lugares.map(function (l) { return { cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa }; }) }));
+      /*@teste:fim*/
+    }
+    var op = { k: k, parado: false, L: L, semAnel: !N, cavalos: cavalos };   // o anel, só sob o potro que nasceu
     var item = {
       drawn: false, haras: true,
       refaz: function () { if (assa()) { item.drawn = false; item.draw(item.t || 0); } },   // as imagens do Cerrado chegaram
       draw: function (t) {
+        if (comVulto && N && !harasNascVulto(N)) { comVulto = false; item.drawn = false; marca(); }   // a cor chegou: este quadro sai já
         if (item.drawn && reduced()) return;
         if (item.drawn && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;   // 2 quadros por segundo enquanto aquece
         item.tq = t;
@@ -5102,13 +5128,10 @@
         if (!op.parado && t !== 0) ambConta('haras', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
       }
     };
-    if (Q.vulto) vulto = harasVulto(Q.vulto, opcoesVisuais(Q.vulto, null), L.z);
+    if (Q.vulto) { vulto = harasVulto(Q.vulto, opcoesVisuais(Q.vulto, null), L.z); comVulto = true; }
     assa();
     harasPoe(cv, L, k / dpr());
-    /*@teste:inicio*/
-    cv.setAttribute('data-haras', JSON.stringify({ W: M.W, H: M.H, k: k, uids: quem.map(function (h) { return h ? h.uid || h.id : null; }), vulto: !!vulto,
-      lugares: L.lugares.map(function (l) { return { cx: l.cx, base: l.base, z: l.z, espelha: l.espelha, caixa: l.caixa }; }) }));
-    /*@teste:fim*/
+    marca();
     item.draw(0);
     vivo(item, cv);
     telaItems.push(item);
@@ -6504,7 +6527,7 @@
     return null;
   }
   function newHaras() {
-    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', ord: 'preco', detAba: 'chances', result: null, confirmTroca: false };
+    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', ord: 'preco', detAba: 'chances', result: null, nasc: null, confirmTroca: false };
   }
   function rentalById(id) { return GD.WILD_HORSES.filter(function (h) { return h.id === id; })[0] || null; }
   function rentalList(mine) {
@@ -6519,7 +6542,7 @@
     var mine = H.mine ? mountByUid(H.mine) : null;
     if (!mine || (H.mode === 'cruzar' && mine.breedLeft < 1)) H.mine = defaultMine(H.mode);
     if (H.mode === 'troca') H.tab = 'minhas';
-    if (H.result && !mountByUid(H.result)) H.result = null;
+    if (H.result && !mountByUid(H.result)) { H.result = null; H.nasc = null; }
     var P = harasPartner(H.mine ? mountByUid(H.mine) : null);
     if (!P) { H.partner = null; H.confirmTroca = false; }
     return H;
@@ -6764,6 +6787,79 @@
       pai(P.f) + pai(P.m) + '<p>' + esc(porteTxt) + '</p>';
   }
 
+  // ---- O nascimento: o potro já está pago, sorteado e gravado; daqui em diante só se mostra ----
+  // ui.haras.nasc = { uid (o do potro), pais (clones: na Troca os dois já saíram do estábulo), troca, odds (as chances que o
+  // casal tinha), t0, revelado }. A revelação, em ms desde t0: o vulto, o clarão, a cor (debaixo do clarão) e o fim, quando
+  // o cartão e os botões aparecem
+  var HARAS_NASC = { clarao: 700, cor: 830, fim: 1500 }, harasNascTimer = 0;
+  function harasNascVulto(N) { return !N.revelado && window.performance.now() - N.t0 < HARAS_NASC.cor; }
+  // P: o casal que acabou de cruzar. Chamada só depois de o gravaGasto dar certo
+  function harasNasce(P, potro, troca) {
+    var N = ui.haras.nasc = { uid: potro.uid, pais: [clone(P.mine), clone(P.partner)], troca: troca, odds: BRD.odds(P.f, P.m), t0: window.performance.now(), revelado: reduced() };
+    ui.haras.result = potro.uid; ui.haras.partner = null; ui.gaveta = null;
+    rerenderKeepScroll();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }   // o palco à vista
+    N.t0 = window.performance.now();   // conta com a cena já desenhada: num aparelho lento o vulto não some antes de aparecer
+    window.clearTimeout(harasNascTimer);
+    if (N.revelado) harasNascFoco();
+    else harasNascTimer = window.setTimeout(function () { if (ui.haras && ui.haras.nasc === N) harasRevela(); }, HARAS_NASC.fim);
+  }
+  // o fim da revelação (sozinha ou com um toque no palco): a mesma tela que o renderHaras faz com revelado
+  function harasRevela() {
+    var N = ui.haras && ui.haras.nasc;
+    if (!N || N.revelado) return;
+    N.revelado = true;
+    window.clearTimeout(harasNascTimer);
+    var tela = ui.screen === 'haras' && telaEl.querySelector('.haras-tela--nascendo');
+    if (!tela) return;
+    tela.classList.remove('haras-tela--nascendo');
+    tela.querySelector('.haras-palco').removeAttribute('data-acao');
+    var br = tela.querySelector('.haras-brilho');
+    if (br) br.parentNode.removeChild(br);
+    telaItems.forEach(function (it) { if (it.haras) it.draw(it.t || 0); });
+    harasNascFoco();
+  }
+  // o botão que gastou saiu da tela: o foco solto vai para o "Nasceu X!" (o leitor de tela o diz)
+  function harasNascFoco() {
+    var a = document.activeElement, h = document.getElementById('t-nasceu');
+    if (h && (!a || a === document.body)) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+  }
+  // de onde veio cada skill do potro, comparando com as dos pais
+  function harasSkillOrigem(id, N) {
+    var de = N.pais.filter(function (p) { return (p.skills || []).indexOf(id) >= 0; });
+    return !de.length ? 'nova' : de.length > 1 ? 'dos dois pais' : de[0].sex === 'f' ? 'da mãe' : 'do pai';
+  }
+  // o cartão do potro e a barra com os três botões (a faixa "Nasceu X!" fica no palco)
+  function harasNascHtml(N) {
+    var foal = mountByUid(N.uid), ativa = foal.uid === state.activeId, rars = harasRaridades(N.odds), antes = 0, saiu = null, x = 0;
+    rars.forEach(function (r) { if (r.id === foal.rarity) { saiu = r; x = antes + r.p / 2; } antes += r.p; });
+    var ficha = function (txt) { return '<span class="haras-ficha">' + txt + '</span>'; };
+    var skills = [ficha(esc(RS.typeSkill(foal).name) + ' · do elemento')].concat(foal.skills.map(function (id) {
+      return ficha(esc(GD.SKILLS[id] ? GD.SKILLS[id].name : id) + ' · ' + harasSkillOrigem(id, N));
+    }));
+    var nomes = N.pais.map(function (p) { return '<b>' + esc(p.name) + '</b>'; });
+    var pais = N.troca ? nomes.join(' e ') + ' deixaram o estábulo.' : 'Pais: ' + N.pais.map(function (p, i) {
+      var n = p.breedLeft;
+      return nomes[i] + ' (' + (!p.uid ? 'aluguel' : n > 0 ? (n === 1 ? 'resta 1 cruza' : 'restam ' + n + ' cruzas') : 'sem cruzas agora') + ')';
+    }).join(' e ') + '.';
+    return '<section class="estb-cartao haras-previsto haras-nasc" aria-labelledby="t-potro"><div class="haras-prev-cab"><h2 id="t-potro"><span>' + esc(foal.name) + '</span>' + sexoIconeHtml(foal.sex) + '</h2>' +
+        rarityHtml(foal.rarity) + estrelasHtml(foal.grau) + '</div><div class="haras-prev-miolo">' +
+        '<h3 class="haras-prev-rot">Onde caiu nas chances</h3><div class="haras-marcada">' + harasBarraHtml(rars, 'haras-barra') +
+          (saiu ? '<i class="haras-marca" aria-hidden="true" style="left:' + (x * 100).toFixed(1) + '%"></i>' : '') + '</div>' +
+        '<div class="haras-legenda haras-nasc-chance"><span><i class="haras-rar--' + esc(foal.rarity) + '" aria-hidden="true"></i>' + esc(GD.RARITIES[foal.rarity].name + (saiu ? ' · tinha ' + saiu.txt + ' de chance' : '')) + '</span></div>' +
+        '<div class="haras-prev-extra">' + ficha(iconHtml(foal.element) + esc(elementOf(foal.element).name)) + ficha('Nv ' + esc(foal.level)) +
+          ficha('cruzas ' + harasCruzasHtml(foal, 'role="img" aria-label="' + foal.breedLeft + ' de ' + harasCruzasMax(foal) + '"')) +
+          ficha('Porte ' + esc(GD.PORTES.nomes[BRD.porteDe(foal.porte, foal.templateId, foal.uid)])) + '</div>' +
+        '<h3 class="haras-prev-rot">Skills</h3><div class="haras-prev-extra">' + skills.join('') + '</div>' +
+        '<p class="haras-nasc-txt">' + esc(pelagemNome(foal) + ' · ' + marcasTexto(foal).toLowerCase()) + '</p><p class="haras-nasc-txt">' + pais + '</p>' +
+      '</div></section>' +
+      '<div class="barra-acao haras-acao haras-acao--nasc">' +
+        '<button type="button" class="btn btn--grande estb-verde" data-acao="haras-ficha">Ver a ficha de ' + esc(foal.name) + '</button>' +
+        '<button type="button" class="btn" data-acao="haras-ativar"' + (ativa || state.pending ? ' disabled' : '') + '>' + (ativa ? 'É a ativa ✓' : 'Tornar ativa') + '</button>' +
+        '<button type="button" class="btn" data-acao="haras-denovo">Cruzar de novo</button></div>';
+  }
+
+  // o resultado de antes do refino: o Haras não o usa mais (sai na limpeza do refino, Tarefa 8)
   function harasResultHtml(foal) {
     var isActive = foal.uid === state.activeId;
     return '<section class="caixa" aria-labelledby="t-nasceu"><h2 class="titulo" id="t-nasceu">' + esc('Nasceu ' + foal.name + '!') + '</h2>' +
@@ -6774,13 +6870,14 @@
       '</div></section>';
   }
 
-  // Quem está no palco: { meu, par, vulto }. Sem parceiro escolhido, vulto é o cavalo que empresta a forma ao lugar vazio (o
-  // 1º candidato de aluguel ou, sem nenhum, o próprio); no nascimento, só o potro
+  // Quem está no palco: { meu, par, vulto, nasc }. Sem parceiro escolhido, vulto é o cavalo que empresta a forma ao lugar
+  // vazio (o 1º candidato de aluguel ou, sem nenhum, o próprio); no nascimento, meu é o potro (e o vulto, até a cor
+  // chegar) e os pais estão no nasc
   function harasCena() {
-    var foal = ui.haras && ui.haras.result ? mountByUid(ui.haras.result) : null;
-    if (foal) return { meu: foal, par: null, vulto: null, nasceu: true };
+    var N = ui.haras && ui.haras.nasc, foal = N ? mountByUid(N.uid) : null;
+    if (foal) return { meu: foal, par: null, vulto: harasNascVulto(N) ? foal : null, nasc: N };
     var P = harasPair();
-    return { meu: P.mine, par: P.partner, vulto: P.mine && !P.partner ? rentalList(P.mine)[0] || P.mine : null, nasceu: false };
+    return { meu: P.mine, par: P.partner, vulto: P.mine && !P.partner ? rentalList(P.mine)[0] || P.mine : null, nasc: null };
   }
   // a 2ª linha da plaquinha
   function harasPlacaSub(h, aluguel) {
@@ -6862,24 +6959,27 @@
   // fica só para o leitor de tela; o Voltar diz para onde volta (ui.harasDe). Sobre cada cavalo, um botão transparente com o
   // mesmo destino da plaquinha dele, só para o toque (o teclado e o leitor de tela usam a plaquinha); posto pelo harasPoe
   function harasPalcoHtml() {
-    var c = harasCena(), html = '';
-    if (c.meu && !c.nasceu) {
+    var c = harasCena(), N = c.nasc, html = '';
+    if (N) {
+      // o toque no palco pula a revelação; o clarão retoma de onde estava se a tela for desenhada de novo no meio dela
+      html = (N.revelado ? '' : '<span class="haras-brilho" aria-hidden="true" style="animation-delay:' + Math.round(HARAS_NASC.clarao - (window.performance.now() - N.t0)) + 'ms"></span>') +
+        '<h2 class="haras-nasceu" id="t-nasceu" tabindex="-1">Nasceu ' + esc(c.meu.name) + '!</h2>';
+    } else if (c.meu) {
       // as plaquinhas antes: é nelas (o 1º botão com a ação e o id) que o foco volta quando a gaveta fecha
       html = harasPlacaHtml('meu', c.meu) + harasPlacaHtml('par', c.par, c.meu.sex === 'f' ? 'parceiro' : 'parceira') +
         ['meu', 'par'].map(function (l) { return '<button type="button" class="haras-toque" data-lado="' + l + '" data-acao="gaveta-abrir" data-id="' + HARAS_GAVETA[l] + '" tabindex="-1" aria-hidden="true"></button>'; }).join('') +
         (c.vulto ? '<span class="haras-interroga" aria-hidden="true">?</span>' : '');
     }
-    return '<div class="haras-palco"><h1 class="titulo titulo--tela sr" id="t-haras" tabindex="-1" data-foco>Haras</h1>' +
-      '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' + (c.nasceu ? '' : harasModoHtml()) +
+    return '<div class="haras-palco"' + (N && !N.revelado ? ' data-acao="haras-pular"' : '') + '><h1 class="titulo titulo--tela sr" id="t-haras" tabindex="-1" data-foco>Haras</h1>' +
+      '<button type="button" class="haras-voltar" data-acao="haras-voltar">‹ ' + ((ui.harasDe || ui.tab) === 'estabulo' ? 'Estábulo' : 'Rancho') + '</button>' + (N ? '' : harasModoHtml()) +
       '<canvas class="haras-cena" data-haras-cena aria-hidden="true"></canvas>' +
-      (!c.nasceu && ui.haras.mode === 'troca' ? '<p class="haras-fita">Na Troca os dois pais saem do estábulo</p>' : '') + html + '</div>';
+      (!N && ui.haras.mode === 'troca' ? '<p class="haras-fita">Na Troca os dois pais saem do estábulo</p>' : '') + html + '</div>';
   }
 
   function renderHaras() {
-    var H = harasNormalize();
-    var foal = H.result ? mountByUid(H.result) : null;
-    var ini = '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + harasPalcoHtml();
-    if (foal) return ini + noticeHtml() + harasResultHtml(foal) + '</section>';
+    var N = harasNormalize().nasc;
+    var ini = '<section class="tela tela--larga haras-tela' + (N ? ' haras-tela--nasc' : '') + (N && !N.revelado ? ' haras-tela--nascendo' : '') + '" aria-labelledby="t-haras">' + harasPalcoHtml();
+    if (N) return ini + noticeHtml() + harasNascHtml(N) + '</section>';
     var P = harasPair();
     return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + harasAcaoHtml(P) + harasGavetaHtml(P) + '</section>';
   }
@@ -10491,6 +10591,8 @@
     if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
     // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
+    // nem o de um toque duplo no Cruzar aciona os botões do nascimento, que com movimento reduzido abrem no lugar dele
+    if (e.detail >= 2 && ui.screen === 'haras' && ui.haras && ui.haras.nasc && horaDoToque(e) - ui.haras.nasc.t0 < GAVETA_GUARDA_MS) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -11466,8 +11568,7 @@
         var gCz = gravaGasto(sC, antesCz);
         if (gCz === 'outra-aba') break;
         if (gCz === 'falhou') { ui.notice = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.haras.result = potro.uid; ui.haras.partner = null;
-        rerenderKeepScroll(); break;
+        harasNasce(PC, potro, false); break;
       }
       case 'troca': {
         if (!ui.haras || ui.haras.mode !== 'troca') break;
@@ -11497,15 +11598,18 @@
         var gT = gravaGasto(sT, antesT);
         if (gT === 'outra-aba') break;
         if (gT === 'falhou') { ui.notice = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.haras.result = potroT.uid; ui.haras.partner = null;
-        rerenderKeepScroll(); break;
+        harasNasce(PX, potroT, true); break;
       }
       case 'haras-ativar':
         if (!ui.haras || state.pending || !mountByUid(ui.haras.result)) break;
         state.activeId = ui.haras.result; persist(); rerenderKeepScroll(); break;
+      case 'haras-pular': harasRevela(); break;
+      case 'haras-ficha':             // a ficha do potro que nasceu; o Voltar dela volta ao nascimento (ui.montariaSobre)
+        if (ui.haras && ui.haras.nasc) goMontaria(ui.haras.nasc.uid, 'status');
+        break;
       case 'haras-denovo':
-        if (ui.haras) { ui.haras.result = null; ui.haras.partner = null; }
-        rerenderKeepScroll(); break;
+        if (ui.haras) { ui.haras.result = null; ui.haras.nasc = null; ui.haras.partner = null; }
+        rerenderKeepScroll(); focusAction('gaveta-abrir', 'haras-parceiro'); break;
       // T7: o código do progresso (ver progressoHtml)
       case 'codigo-mostrar':
         if (!state) break;

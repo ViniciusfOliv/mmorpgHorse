@@ -1441,6 +1441,31 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-acao > .confirma b { font-family: var(--fonte-display); }
 .haras-acao > .confirma > .btn { flex: 1; }
 .haras-det-btn { scroll-margin-bottom: 200px; }   /* o foco do teclado para acima da barra presa */
+/* o nascimento: a faixa "Nasceu X!" ao lado do Voltar, o clarão sobre o potro, a marca na barra de chances e os três botões.
+   Enquanto o potro é revelado, a faixa, o cartão e os botões guardam o lugar, fora da vista e do foco */
+.haras-tela--nasc { gap: 4px; }   /* o cartão e os três botões cabem em 360 × 780 */
+.haras-nasc .haras-prev-miolo { gap: 4px; }
+.haras-tela--nascendo :is(.haras-nasceu, .haras-nasc, .haras-acao) { visibility: hidden; }
+.haras-tela--nascendo .haras-palco { cursor: pointer; touch-action: manipulation; }
+.haras-nasceu { position: absolute; z-index: 5; left: 116px; right: 8px; top: 6px; width: fit-content; max-width: calc(100% - 124px); margin: 0 auto; padding: 4px 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--ouro); color: var(--tinta); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.2;
+  box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--ouro-escuro), 0 6px 0 0 var(--sombra); }
+.haras-brilho { position: absolute; z-index: 3; opacity: 0; pointer-events: none; background: #fbff86; animation: haras-clarao .2s step-end; }
+.haras-brilho::before { content: ""; position: absolute; inset: 14%; background: #ffffff; }
+/* a bola em degraus de pixel (grade de 12) */
+.haras-brilho, .haras-brilho::before { clip-path: polygon(33.3% 0%, 66.7% 0%, 66.7% 8.3%, 83.3% 8.3%, 83.3% 16.7%, 91.7% 16.7%, 91.7% 33.3%, 100% 33.3%, 100% 66.7%, 91.7% 66.7%, 91.7% 83.3%, 83.3% 83.3%, 83.3% 91.7%, 66.7% 91.7%, 66.7% 100%, 33.3% 100%, 33.3% 91.7%, 16.7% 91.7%, 16.7% 83.3%, 8.3% 83.3%, 8.3% 66.7%, 0% 66.7%, 0% 33.3%, 8.3% 33.3%, 8.3% 16.7%, 16.7% 16.7%, 16.7% 8.3%, 33.3% 8.3%); }
+@keyframes haras-clarao { 0% { opacity: 1; transform: scale(.4); } 33% { opacity: 1; transform: scale(.8); } 66% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.15); } }
+.haras-nasc > .haras-prev-cab > h2 { display: flex; align-items: center; gap: 4px; }
+.haras-nasc > .haras-prev-cab > h2 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.haras-nasc .haras-prev-extra { flex-wrap: wrap; }
+.haras-marcada { position: relative; }
+.haras-marca { position: absolute; top: 100%; margin: 3px 0 0 -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--ouro); }
+.haras-nasc-chance { margin-top: 6px; font-family: var(--fonte-display); }
+.haras-nasc-txt { margin: 0; color: var(--texto-2); }
+.haras-nasc-txt > b { color: var(--texto); font-weight: inherit; }
+.haras-acao--nasc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+.barra-acao.haras-acao--nasc > .btn--grande { grid-column: 1 / -1; min-height: 48px; padding-block: 4px; white-space: normal; line-height: 1.15; }   /* o nome comprido quebra a linha */
+.barra-acao.haras-acao--nasc > .btn:not(.btn--grande) { min-height: 48px; font-size: var(--t-s); }
 @media (min-width: 900px) { .haras-acao { bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); } }
 .haras-tela > :not(.haras-palco):not(.gaveta):not(.gaveta-fundo) { width: 100%; max-width: 520px; align-self: center; }
 /* celular: o palco vai de uma borda à outra da tela e encosta no cabeçalho, como o do Estábulo */
@@ -1452,8 +1477,8 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
   .haras-voltar, .haras-placa { border: 2px solid ButtonText; }
   .haras-fita, .haras-acao > .aviso, .haras-acao > .confirma { border: 2px solid CanvasText; }
   .haras-acao { background: Canvas; border-top: 2px solid CanvasText; }
-  .haras-interroga { border: 2px solid CanvasText; }
-  .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i { forced-color-adjust: none; }
+  .haras-interroga, .haras-nasceu { border: 2px solid CanvasText; }
+  .haras-cruzas > i, .haras-mini-barra, .haras-barra, .haras-legenda i, .haras-marca { forced-color-adjust: none; }
   .haras-ficha { border: 1px solid CanvasText; }
   .haras-ficha--top { border-width: 3px; }
   .haras-det-btn, .haras-det-abas > button { border: 2px solid ButtonText; }

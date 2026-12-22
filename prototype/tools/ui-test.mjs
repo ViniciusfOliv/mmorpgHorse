@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'haras-nasce', 'estabulo-acoes', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -123,7 +123,7 @@ if (!(SAVE_V >= 6)) throw new Error('ui-test: não achei SAVE_VERSION (>= 6) no 
 // SHOTS_T6: pasta (fora do repositório) para as capturas de conferência das telas da build; sem ela, não captura
 const SHOTS_T6 = process.env.SHOTS_T6 || null
 const capT6 = (pg, nome, full = false) => (SHOTS_T6 ? pg.screenshot({ path: join(SHOTS_T6, nome), fullPage: full }).catch(() => {}) : null)
-// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete, haras-gaveta e haras-acao; sem ela, não captura
+// HARAS_SHOTS: pasta (fora do repositório) para as capturas de conferência dos blocos haras-piquete, haras-gaveta, haras-acao e haras-nasce; sem ela, não captura
 const HARAS_SHOTS = process.env.HARAS_SHOTS || null
 if (HARAS_SHOTS && resolve(HARAS_SHOTS).startsWith(resolve(join(ROOT, 'screens')))) throw new Error('ui-test: HARAS_SHOTS não pode ser prototype/screens/')
 const capHaras = async (pg, nome) => { if (!HARAS_SHOTS) return; await mkdir(HARAS_SHOTS, { recursive: true }); await pg.screenshot({ path: join(HARAS_SHOTS, nome + '.png') }).catch(() => {}) }
@@ -16893,11 +16893,11 @@ try {
         confereCasal(t + ' com par', e)
         await pg.evaluate(() => window.scrollTo(0, 0))
         await capHaras(pg, `${vp.width}-casal`)
-        // 4. o potro: sozinho no pasto, sem vulto nem plaquinhas
+        // 4. o potro no pasto com os pais, sem plaquinhas (o resto do nascimento: bloco haras-nasce)
         await pg.locator('#tela [data-acao="cruzar"]').click(); await pg.waitForSelector('#t-nasceu')
         const potro = await pg.evaluate(() => window.__galope.ui.haras.result)
         e = await dadosHaras(pg)
-        if (e.d.uids[0] !== potro || e.d.uids[1] !== null || e.d.vulto || e.placas.length || e.toques.length) problems.push(`${t}: no nascimento, a cena com ${JSON.stringify([e.d.uids, e.d.vulto, e.placas.length, e.toques.length])} (esperado só o ${potro})`)
+        if (e.d.uids.join() !== [potro, ativa.uid, par].join() || e.d.vulto || e.placas.length || e.toques.length) problems.push(`${t}: no nascimento, a cena com ${JSON.stringify([e.d.uids, e.d.vulto, e.placas.length, e.toques.length])} (esperado ${potro} e os pais)`)
         // 5. pelo Cruzar do Estábulo: "‹ Estábulo"
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await pg.locator('#tela [data-acao="estb-cruzar"]').click(); await pg.waitForSelector('#t-haras')
@@ -17406,6 +17406,165 @@ try {
         confere(t + ' confirmação', await le(pg)); await capHaras(pg, 'acao-confirma-' + vp.width + 'x' + vp.height)
       }, vp)
     }
+  }
+
+  // ---------------- o nascimento no Haras (plano 2026-12-21-haras-refino, Tarefa 6) ----------------
+  // O potro pago e gravado antes da animação; a revelação (vulto, clarão, cor), que um toque no palco pula; o cartão com a
+  // chance; os três botões. Review Focus 5: dois toques no Cruzar e o toque durante a revelação
+  if (quer('haras-nasce')) {
+    const label = 'haras-nasce', FAISCA = G.WILD_HORSES.find((h) => h.id === 'w-faisca'), PRECO = B.rentalPrice(FAISCA)
+    const save = () => Object.assign({}, SAVE_3A, { stableSlots: 5, mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m)) })
+    const abre = async (nome, f, vp = { width: 360, height: 780 }, extra = {}) => {
+      const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...extra, ...comSave(save()) })
+      const q = (oque, ok, v) => { if (!ok) problems.push(t + ': ' + oque + ': ' + JSON.stringify(v)) }
+      try { await vaiRancho(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR }); await abreHaras(pg); await f(pg, q, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+    }
+    const foto = () => {
+      const $ = (s) => document.querySelector('#tela ' + s), T = (e) => e && e.textContent.replace(/\s+/g, ' ').trim(), g = window.__galope, s = g.state
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
+      const ve = (e) => !!e && getComputedStyle(e).visibility === 'visible' && e.getClientRects().length > 0
+      const cv = $('canvas[data-haras-cena]'), H = g.ui.haras, disco = JSON.parse(localStorage.getItem('galope-elemental:v1'))
+      const m = $('.haras-marca'), seg = m && [...document.querySelectorAll('#tela .haras-nasc .haras-barra > i')].find((i) => { const b = i.getBoundingClientRect(), x = m.getBoundingClientRect(), c = (x.left + x.right) / 2; return c >= b.left - 0.5 && c <= b.right + 0.5 })
+      return { n: s.mounts.length, uids: s.mounts.map((x) => x.uid), ouro: s.gold, ativa: s.activeId, foal: H && H.nasc && s.mounts.find((x) => x.uid === H.nasc.uid), nasc: H && H.nasc, estado: JSON.stringify(s),
+        disco: { ouro: disco.gold, uids: disco.mounts.map((x) => x.uid) }, tela: g.ui.screen, gaveta: g.ui.gaveta,
+        d: cv && JSON.parse(cv.getAttribute('data-haras')), css: cv && r(cv).w / JSON.parse(cv.getAttribute('data-haras')).W, cena: r(cv), palco: r($('.haras-palco')), voltar: r($('.haras-voltar')), abas: r(document.querySelector('.app-abas')),
+        faixa: $('.haras-nasceu') && { txt: T($('.haras-nasceu')), ve: ve($('.haras-nasceu')), ...r($('.haras-nasceu')) }, cartao: $('.haras-nasc') && { txt: T($('.haras-nasc')), ve: ve($('.haras-nasc')), ...r($('.haras-nasc')) },
+        chance: T($('.haras-nasc-chance')), marcada: seg ? seg.className : null, fichas: [...document.querySelectorAll('#tela .haras-nasc .haras-ficha')].map((x) => ({ txt: T(x), fora: r(x).r > r($('.haras-nasc')).r })),
+        bts: [...document.querySelectorAll('#tela .haras-acao button')].map((b) => ({ acao: b.getAttribute('data-acao'), txt: T(b), dis: b.disabled, ve: ve(b), corta: b.scrollWidth > b.clientWidth, ...r(b) })),
+        brilho: !!$('.haras-brilho'), casal: ['.haras-modo', '.haras-passos', '.haras-placa', '.haras-toque', '.haras-fita', '.gaveta', '[data-acao="cruzar"]', '[data-acao="troca"]', '#t-previsto'].filter((x) => $(x)),
+        larg: document.documentElement.scrollWidth - document.documentElement.clientWidth, y: window.scrollY, foco: document.activeElement && (document.activeElement.id || document.activeElement.getAttribute('data-acao')) }
+    }
+    const le = (pg) => pg.evaluate(foto)
+    // clica e lê na mesma tarefa: nada da animação passou ainda
+    const clicaELe = (pg, sel, vezes = 1) => pg.evaluate(([s, n, f]) => { const b = document.querySelector(s); for (let i = 0; i < n; i++) (document.querySelector(s) || b).click(); return (0, eval)('(' + f + ')')() }, [sel, vezes, foto.toString()])
+    const revelado = (pg, ms = 2000 * REGUA_FATOR) => pg.waitForFunction(() => { const c = document.querySelector('#tela .haras-nasc'); return !!c && getComputedStyle(c).visibility === 'visible' }, null, { timeout: ms })
+    const cruza = (a, b) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5
+    const chanceDe = (odds, rar) => { const ids = B.RARITY_IDS, n = inteiros100(ids.map((id) => odds.rarity[id] || 0)), i = ids.indexOf(rar); return n[i] ? n[i] + '%' : '<1%' }
+    // o que vale em todo nascimento: a cena com os três inteiros e à vista, nada do casal, e (revelado) o cartão certo
+    const confere = (q, e, pais, odds, baixa) => {
+      const px = (c) => ({ l: e.cena.l + c.x * e.css, t: e.cena.t + c.y * e.css, r: e.cena.l + (c.x + c.w) * e.css, b: e.cena.t + (c.y + c.h) * e.css })
+      q('a cena devia ter o potro e os pais', e.d.uids.join() === [e.nasc.uid, ...pais].join(), e.d.uids)
+      q('o anel sob o potro', e.d.anel === true, e.d)
+      e.d.lugares.forEach((l, i) => {
+        const c = px(l.caixa)
+        q('o cavalo ' + i + ' sai da cena', l.caixa.x >= -0.01 && l.caixa.y >= 0 && l.caixa.x + l.caixa.w <= e.d.W + 0.01 && l.base <= e.d.H - 9, l)
+        q('a faixa ou o Voltar em cima do cavalo ' + i, !cruza(e.faixa, c) && !cruza(e.voltar, c), [c, e.faixa, e.voltar])
+      })
+      q('sobrou algo do casal', !e.casal.length && !e.gaveta, e.casal)
+      q('a faixa', e.faixa.txt === 'Nasceu ' + e.foal.name + '!' && !cruza(e.faixa, e.voltar) && e.faixa.r <= e.palco.r, e.faixa)
+      q('rolagem lateral', e.larg <= 0, e.larg)
+      q('a raridade marcada (esperado ' + e.foal.rarity + ')', e.marcada === 'haras-rar--' + e.foal.rarity, e.marcada)
+      q('a chance', e.chance === G.RARITIES[e.foal.rarity].name + ' · tinha ' + chanceDe(odds, e.foal.rarity) + ' de chance', e.chance)
+      const de = e.nasc.pais, org = (id) => { const x = de.filter((p) => p.skills.includes(id)); return !x.length ? 'nova' : x.length > 1 ? 'dos dois pais' : x[0].sex === 'f' ? 'da mãe' : 'do pai' }
+      const quer_ = [G.ELEMENTS[e.foal.element].name, 'Nv 1', 'cruzas', 'Porte ' + G.PORTES.nomes[e.foal.porte], G.TYPE_SKILLS[e.foal.element].name + ' · do elemento', ...e.foal.skills.map((id) => G.SKILLS[id].name + ' · ' + org(id))]
+      q('as fichas (esperado ' + quer_.join(', ') + ')', e.fichas.map((x) => x.txt).join('|') === quer_.join('|') && !e.fichas.some((x) => x.fora), e.fichas)
+      q('os botões', e.bts.map((b) => b.acao).join() === 'haras-ficha,haras-ativar,haras-denovo' && e.bts.every((b) => b.ve && b.h >= 47.99 && !b.corta && (e.abas.t < 100 || b.b <= e.abas.t + 0.5)) && e.bts[0].txt === 'Ver a ficha de ' + e.foal.name, e.bts)
+      if (!baixa) q('o cartão atrás da barra de ação', e.cartao.b <= e.bts[0].t && e.y === 0, [e.cartao, e.bts[0], e.y])
+    }
+    const oddsCruzar = B.odds(...(SAVE_3A.mounts[0].sex === 'f' ? [SAVE_3A.mounts[0], FAISCA] : [FAISCA, SAVE_3A.mounts[0]]))
+
+    // 1. cruzar: pago e gravado antes da animação; o cartão em até 2 s; a ficha e o Voltar dela; tornar ativa; de novo
+    await abre('cruzar', async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const a = await le(pg), e0 = await clicaELe(pg, '#tela [data-acao="cruzar"]')
+      q('pago e no estábulo logo no clique', e0.n === a.n + 1 && e0.ouro === a.ouro - PRECO, [e0.n, e0.ouro])
+      q('o save já tem o potro', e0.disco.uids.includes(e0.nasc.uid) && e0.disco.ouro === e0.ouro, e0.disco)
+      q('o cartão antes da hora', e0.nasc.revelado === false && !e0.cartao.ve && !e0.faixa.ve && !e0.bts.some((b) => b.ve) && e0.d.vulto === true, [e0.nasc.revelado, e0.cartao.ve, e0.d.vulto])
+      await capHaras(pg, 'nasce-vulto')
+      await pg.waitForFunction(() => JSON.parse(document.querySelector('#tela canvas[data-haras-cena]').getAttribute('data-haras')).vulto === false, null, { timeout: 2000 * REGUA_FATOR })
+      q('a cor vem antes do cartão', !(await le(pg)).cartao.ve, null)
+      await revelado(pg)
+      const e = await le(pg)
+      q('a revelação mudou o jogo', e.estado === e0.estado && e.nasc.revelado && !e.d.vulto, null)
+      confere(q, e, ['m1', 'w-faisca'], oddsCruzar)
+      q('os pais', e.cartao.txt.endsWith('Pais: Brasa (resta 1 cruza) e Faísca (aluguel).'), e.cartao.txt)
+      q('o foco', e.foco === 't-nasceu', e.foco)
+      await capHaras(pg, 'nasce-cruzar')
+      await pg.locator('#tela [data-acao="haras-ficha"]').click(); await pg.waitForSelector('[data-acao="montaria-voltar"]')
+      q('a ficha', (await pg.evaluate(() => window.__galope.ui.montaria.uid)) === e.nasc.uid, null)
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-haras')
+      let v = await le(pg)
+      q('o Voltar da ficha', v.nasc && v.nasc.uid === e.nasc.uid && v.cartao.ve && v.foco === 'haras-ficha' && v.n === e.n && v.ouro === e.ouro, [v.nasc, v.foco])
+      q('o Voltar do Haras ainda diz de onde veio', (await pg.locator('#tela .haras-voltar').textContent()) === '‹ Rancho', null)
+      await pg.locator('#tela [data-acao="haras-ativar"]').click(); v = await le(pg)
+      q('tornar ativa', v.ativa === e.nasc.uid && v.bts[1].dis && v.bts[1].txt === 'É a ativa ✓', [v.ativa, v.bts[1]])
+      await pg.locator('#tela [data-acao="haras-denovo"]').click(); v = await le(pg)
+      q('cruzar de novo', !v.nasc && !v.cartao && v.casal.includes('.haras-placa') && v.casal.includes('#t-previsto') && v.d.uids[1] === null && v.d.vulto && !v.d.anel && v.n === e.n, [v.casal, v.d])
+    })
+    // 2. Review Focus 5: dois cliques seguidos, e o toque duplo de verdade; o toque no palco só pula a animação
+    await abre('dois cliques', async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const a = await le(pg), e = await clicaELe(pg, '#tela [data-acao="cruzar"]', 2)
+      q('um potro e um débito', e.n === a.n + 1 && e.ouro === a.ouro - PRECO, [e.n, e.ouro])
+      await pg.locator('#tela .haras-cena').click({ position: { x: 180, y: 180 } })
+      const v = await le(pg)
+      q('o toque no palco revela e mais nada', v.nasc.revelado && v.cartao.ve && !v.d.vulto && e.brilho && !v.brilho && v.estado === e.estado && v.tela === 'haras', [v.nasc.revelado, v.cartao.ve, v.d.vulto, v.tela])
+      await pg.locator('#tela .haras-cena').click({ position: { x: 180, y: 180 } })
+      await sleep(1600)
+      v.foco = null; const w = await le(pg)   // o 2º toque só tira o foco do "Nasceu X!"
+      q('depois de revelado, nada mais muda', JSON.stringify(w) === JSON.stringify(v), Object.keys(v).filter((c) => JSON.stringify(v[c]) !== JSON.stringify(w[c])).map((c) => [c, v[c], w[c]]))
+    })
+    for (const motion of ['no-preference', 'reduce']) await abre('toque duplo ' + motion, async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const a = await le(pg), b = await pg.locator('#tela [data-acao="cruzar"]').boundingBox()
+      await pg.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2)
+      const e = await le(pg)
+      q('um potro, um débito e a tela do nascimento', e.n === a.n + 1 && e.ouro === a.ouro - PRECO && e.tela === 'haras' && !!e.nasc && e.ativa === a.ativa, [e.n, e.ouro, e.tela, !!e.nasc])
+    }, undefined, { reducedMotion: motion })
+    // 3. movimento reduzido: tudo à vista já no clique
+    await abre('reduzido', async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const e = await clicaELe(pg, '#tela [data-acao="cruzar"]')
+      q('o cartão no 1º quadro', e.nasc.revelado && e.cartao.ve && e.faixa.ve && !e.d.vulto && e.foco === 't-nasceu', [e.nasc.revelado, e.cartao.ve, e.d.vulto, e.foco])
+      confere(q, e, ['m1', 'w-faisca'], oddsCruzar)
+    }, undefined, { reducedMotion: 'reduce' })
+    // 4. a Troca: os pais saem do estábulo, mas continuam no palco (os clones)
+    await abre('troca', async (pg, q) => {
+      await pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click(); await harasEscolhe(pg, { mine: 'm1', kind: 'own', id: 'm2' })
+      await pg.locator('#tela [data-acao="troca"]').click()
+      const a = await le(pg), e0 = await clicaELe(pg, '#tela [data-acao="troca-sim"]')
+      q('a troca no clique', e0.uids.join() === 'm3,' + e0.nasc.uid && e0.ouro === a.ouro - 50 && e0.ativa === e0.nasc.uid && e0.disco.uids.join() === e0.uids.join(), [e0.uids, e0.ouro, e0.ativa])
+      await revelado(pg)
+      const e = await le(pg), dois = [SAVE_3A.mounts[0], SAVE_3A.mounts[1]].sort((x) => (x.sex === 'f' ? -1 : 1))
+      confere(q, e, ['m1', 'm2'], B.odds(...dois))
+      q('os pais saíram', e.cartao.txt.endsWith(SAVE_3A.mounts[0].name + ' e ' + SAVE_3A.mounts[1].name + ' deixaram o estábulo.'), e.cartao.txt)
+      q('já é a ativa', e.bts[1].dis && e.bts[1].txt === 'É a ativa ✓', e.bts[1])
+      await capHaras(pg, 'nasce-troca')
+      await pg.locator('#tela [data-acao="haras-denovo"]').click()
+      const v = await le(pg)
+      q('cruzar de novo depois da Troca', !v.nasc && v.casal.includes('.haras-placa') && !v.casal.includes('.haras-nasc') && v.tela === 'haras', v.casal)
+    })
+    // 5. sair no meio da revelação não perde nada; a ficha liberada não deixa o Haras com um potro que não existe
+    await abre('sair no meio', async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      const e = await clicaELe(pg, '#tela [data-acao="cruzar"]')
+      await pg.locator('#tela .haras-voltar').click(); await pg.waitForSelector('#t-rancho'); await sleep(1600)
+      const v = await le(pg)
+      q('o potro ficou', v.tela === 'rancho' && v.uids.join() === e.uids.join() && v.ouro === e.ouro, [v.tela, v.uids, v.ouro])
+      await pg.reload(); await pg.waitForFunction(() => window.__galope && window.__galope.state)
+      const d = await pg.evaluate(() => [window.__galope.state.gold, window.__galope.state.mounts.map((m) => m.uid).join()])
+      q('nem ao recarregar', d[0] === e.ouro && d[1] === e.uids.join(), d)
+    })
+    await abre('potro liberado na ficha', async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      await clicaELe(pg, '#tela [data-acao="cruzar"]'); await revelado(pg)
+      await pg.locator('#tela [data-acao="haras-ficha"]').click(); await pg.waitForSelector('[data-acao="montaria-voltar"]')
+      await pg.evaluate(() => { const g = window.__galope; g.state.mounts = g.state.mounts.filter((m) => m.uid !== g.ui.montaria.uid) })
+      await pg.locator('[data-acao="montaria-voltar"]').click(); await pg.waitForSelector('#t-haras')
+      const v = await le(pg)
+      q('volta ao piquete', !v.nasc && v.casal.includes('.haras-placa') && !v.cartao, v.casal)
+    })
+    // 6. a tela baixa e o PC; o nome de 16 letras (renomeado na ficha) não estoura
+    for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) await abre(vp.width + 'x' + vp.height, async (pg, q) => {
+      await harasEscolhe(pg, { mine: 'm1', kind: 'rent', id: 'w-faisca' })
+      await clicaELe(pg, '#tela [data-acao="cruzar"]'); await revelado(pg)
+      confere(q, await le(pg), ['m1', 'w-faisca'], oddsCruzar, vp.height < 700 || vp.width > 900)   // no PC, as duas colunas são da Tarefa 7
+      await capHaras(pg, `nasce-${vp.width}x${vp.height}`)
+      await pg.evaluate(() => { const g = window.__galope; g.state.mounts.find((m) => m.uid === g.ui.haras.nasc.uid).name = 'Relâmpago Magnum'; g.go('haras') })
+      const e = await le(pg)
+      q('o nome comprido', e.nasc && !cruza(e.faixa, e.voltar) && e.faixa.l >= e.palco.l && e.faixa.r <= e.palco.r && e.larg <= 0 && e.bts.every((b) => !b.corta) && !e.fichas.some((x) => x.fora), [e.faixa, e.larg, e.bts])
+      await capHaras(pg, `nasce-nome-${vp.width}x${vp.height}`)
+    }, vp)
   }
 
   if (quer('estabulo-acoes')) {
