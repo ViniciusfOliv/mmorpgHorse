@@ -72,6 +72,15 @@ B é o plano de segurança; C pode vir depois, com a mesma gaveta.
 - **F11** No celular, a gaveta aberta mostra as cinco seções em ícones ao lado do ✕. Ou só título e ✕.
 - **F12** Custo do próximo ponto ao lado do "+" quando passar de 1. Ou só a nota no bloco recolhido.
 
+### O que veio do Haras e toca a ficha (2026-12-21, linguagem comum v2)
+- F9: na prévia do Haras, tocar no cavalo troca o cavalo do par; na ficha, ele pasta. Proposta de regra única: o toque faz a
+  ação mais natural da cena (onde há escolha de cavalo, escolhe; onde só há um, ele reage).
+- F10: o rótulo do voltar diz de onde a pessoa veio ("‹ Estábulo", "‹ Rancho"), no mesmo lugar e formato.
+- Dados: "cruzas" em pontinhos (2 de 2, 1 de 2) com o número no texto alternativo; pai e mãe que estão no estábulo usam a
+  mesma linha de cavalo das listas do Haras (64 px, com o busto vivo).
+- Botões: ação principal que gasta é verde com o preço dentro; ouro fica para "Subir rank" e "Confirmar" dos pontos.
+- Prévia do Haras: https://claude.ai/artifact/TsR8S4e2KV9YKBJdHy4iTc (ramo `claude/haras-refino-cb67f8`).
+
 ## À parte (exigiria arte paga; nenhuma regra, preço, número ou campo do save muda em nenhuma proposta)
 - Cenário próprio para a ficha (piquete ou baia clara de dia): uma imagem de fundo nova no PixelLab, recorte em camadas e
   revisão visual.
