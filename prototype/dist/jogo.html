@@ -24821,7 +24821,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' };
     var fecha = ' data-acao="' + esc(f.acao) + '"' + (f.id != null ? ' data-id="' + esc(f.id) + '"' : '');
     return (o.fixa ? '' : '<div class="gaveta-fundo"' + fecha + '></div>') +
-      '<div class="gaveta' + (o.fixa ? ' gaveta--fixa' : '') + '" role="' + (o.fixa ? 'region' : 'dialog') + '" aria-labelledby="gaveta-t" data-gaveta="' + esc(id) + '">' +
+      '<div class="gaveta' + (o.fixa ? ' gaveta--fixa' : '') + '" role="' + (o.fixa ? 'region"' : 'dialog" aria-modal="true"') + ' aria-labelledby="gaveta-t" data-gaveta="' + esc(id) + '">' +
         '<div class="gaveta-cab">' + (o.fixa && o.voltar ? '<button type="button" class="gaveta-volta"' + fecha + '>' + esc(o.voltar) + '</button>' : '') + '<h2 id="gaveta-t" tabindex="-1">' + esc(titulo) + '</h2>' +
           (o.fixa ? '' : '<button type="button" class="gaveta-x"' + fecha + ' aria-label="Fechar">✕</button>') + '</div>' +
         '<div class="gaveta-corpo">' + corpoHtml + '</div></div>';
@@ -24837,8 +24837,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var g = telaEl.querySelector('.gaveta');
     if (g && !tinha && !g.classList.contains('gaveta--fixa')) g.classList.add('gaveta--sobe');   // só ao abrir: os redesenhos com ela aberta não repetem a subida
     gavetaFoco();
+    gavetaAbriu = performance.now();
   }
-  var GAVETA_GUARDA_MS = 400, gavetaFechou = -Infinity;   // quando a última fechou (a guarda do toque duplo, no clique da tela)
+  var GAVETA_GUARDA_MS = 400, gavetaAbriu = -Infinity, gavetaFechou = -Infinity;   // quando a última abriu e fechou (a guarda do toque duplo, no clique da tela)
   function gavetaFecha() {
     var de = ui.gaveta && ui.gaveta.de;
     ui.gaveta = null;
@@ -32873,6 +32874,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     // o 2º toque de um toque duplo que fechou a gaveta não cai no que estava atrás dela (o Cruzar, que gasta Ouro)
     if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
+    // nem o de um toque duplo que a abriu a fecha (no fundo) ou escolhe uma linha dela
+    if (e.detail >= 2 && horaDoToque(e) - gavetaAbriu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.gaveta, .gaveta-fundo')) return;
     // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
     // nem o de um toque duplo no Cruzar aciona os botões do nascimento, que com movimento reduzido abrem no lugar dele

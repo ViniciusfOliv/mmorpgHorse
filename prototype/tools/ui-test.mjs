@@ -17075,7 +17075,7 @@ try {
     const le = (p) => p.evaluate(() => {
       const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height } }
       const g = document.querySelector('#tela .gaveta'), x = document.querySelector('#tela .gaveta-x'), a = document.activeElement, U = window.__galope.ui
-      return { id: g && g.getAttribute('data-gaveta'), titulo: g && g.querySelector('h2').textContent, papel: g && g.getAttribute('role'), rot: g && g.getAttribute('aria-labelledby'), cx: g && r(g), x: x && r(x), fundo: document.querySelectorAll('.gaveta-fundo').length,
+      return { id: g && g.getAttribute('data-gaveta'), titulo: g && g.querySelector('h2').textContent, papel: g && g.getAttribute('role'), modal: g && g.getAttribute('aria-modal'), rot: g && g.getAttribute('aria-labelledby'), cx: g && r(g), x: x && r(x), fundo: document.querySelectorAll('.gaveta-fundo').length,
         // o que está por cima no meio da barra de abas: a folha ou o fundo dela
         porCima: g && !!document.elementFromPoint(innerWidth / 2, innerHeight - 20).closest('.gaveta, .gaveta-fundo'), larg: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ui: U.gaveta, tela: U.screen, par: U.haras && U.haras.partner, mine: U.haras && U.haras.mine, foco: a && { id: a.id, acao: a.getAttribute('data-acao'), did: a.getAttribute('data-id'), cls: a.className },
@@ -17112,7 +17112,7 @@ try {
       // 1. a plaquinha vazia abre a lista de parceiros: medidas, foco, papel
       await abre(pg, 'haras-parceiro')
       let e = await le(pg)
-      espera(label, 'título', e.titulo === (quer_.sexo === 'f' ? 'Escolha o parceiro de ' : 'Escolha a parceira de ') + quer_.nome && e.papel === 'dialog' && e.rot === 'gaveta-t', [e.titulo, e.papel, e.rot])
+      espera(label, 'título', e.titulo === (quer_.sexo === 'f' ? 'Escolha o parceiro de ' : 'Escolha a parceira de ') + quer_.nome && e.papel === 'dialog' && e.modal === 'true' && e.rot === 'gaveta-t', [e.titulo, e.papel, e.modal, e.rot])
       espera(label, 'o foco devia ir para o h2', e.foco && e.foco.id === 'gaveta-t', e.foco)
       espera(label, 'a folha passa de 60% da janela ou não encosta embaixo', e.cx.h <= 780 * 0.6 + 0.5 && Math.abs(e.cx.b - 780) < 0.5 && e.cx.l === 0 && e.cx.r === 360, e.cx)
       espera(label, 'a folha fica atrás da barra de abas', e.porCima, e.porCima)
@@ -17228,6 +17228,39 @@ try {
         await p.keyboard.press('Escape'); await abre(p, 'haras-meu')
         confereLinhas(t + ' meu', await le(p))
         await capHaras(p, 'gaveta-meu-' + nome.replace(/ /g, '-'))
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
+    }
+    // 12. o toque duplo na plaquinha vazia: o 2º toque cai no fundo ou numa linha da folha que acabou de abrir e não vale; um
+    // toque simples logo depois vale
+    {
+      const t = label + ' toque duplo', p = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, vivo: true, ...comSave(SAVE_G) })
+      try {
+        await abreHaras(p)
+        await p.locator('#tela .haras-placa--par').dblclick({ force: true })
+        let x = await le(p)
+        espera(t, 'a gaveta devia ficar aberta, sem parceiro escolhido', x.id === 'haras-parceiro' && x.fundo === 1 && x.par === null, [x.id, x.fundo, x.par])
+        if (x.id) await p.locator('#tela .gaveta-fundo').click({ position: { x: 180, y: 60 } })
+        fechada(t + ' e um clique no fundo', await le(p), 'haras-parceiro')
+        // o 2º toque numa linha (nas telas em que a folha cobre a plaquinha)
+        const abreE = (detail) => p.evaluate((d) => {
+          document.querySelector('#tela .haras-placa--par').click()
+          document.querySelector('#tela [data-acao="haras-partner"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: d }))
+        }, detail)
+        await abreE(2); x = await le(p)
+        espera(t, 'o 2º toque numa linha escolheu o parceiro', x.id === 'haras-parceiro' && x.par === null, [x.id, x.par])
+        await p.keyboard.press('Escape'); await abreE(1); x = await le(p)
+        espera(t, 'o toque simples logo depois de abrir devia escolher', !x.id && x.par && x.par.kind === 'rent', [x.id, x.par])
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
+    }
+    // 13. o painel fixo do PC não é uma janela por cima da tela: sem aria-modal
+    {
+      const t = label + ' painel fixo', p = await newPage(browser, { width: 1280, height: 800 }, t, { deviceScaleFactor: 1, vivo: true, ...comSave(SAVE_G) })
+      try {
+        await abreHaras(p)
+        const x = await le(p)
+        espera(t, 'papel e aria-modal', x.id === 'haras-parceiro' && x.papel === 'region' && x.modal === null, [x.id, x.papel, x.modal])
+        await harasEscolhe(p, { kind: 'rent', id: 'w-faisca' }); await harasDetalhes(p, 'chances')
+        await capHaras(p, 'detalhes-chances-total-1280')
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
     }
   }
