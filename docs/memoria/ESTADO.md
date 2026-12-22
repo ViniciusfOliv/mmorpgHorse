@@ -58,7 +58,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Ficha do cavalo: plano aprovado em 2026-12-21, em execução (`docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`); a Tarefa 7 é a parada para a revisão visual.
+- Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`): Tarefas 1 a 6 e a onda de consertos
+  feitas no ramo `claude/ficha-cavalo-cff779` (sem push; `check.sh` OK em 2026-12-22). Parada na Tarefa 7: o Vinicius joga no
+  artefato DEV, que desde 2026-12-22 tem o build deste ramo (não o da `main`), e responde às decisões visuais. Falta a
+  Tarefa 8 (capturas oficiais, GDD, `docs/memoria/sistemas/ficha.md`, sim para push e merge).
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;
