@@ -7146,12 +7146,12 @@
   }
   // a pergunta antes de uma saída que perderia o rascunho (fichaSaida): no rodapé, no lugar da linha do Confirmar. Enquanto ela
   // está aberta, o rascunho não muda (os "+" e o "Distribuir sugerido" ficam indisponíveis, com o SAIR_MOTIVO)
-  var SAIR_MOTIVO = 'Escolha Descartar ou Continuar antes de mudar os pontos.';
+  var SAIR_MOTIVO = 'Escolha Descartar ou Manter rascunho antes de mudar os pontos.';
   function fichaSairHtml() {
     var n = rascunhoSoma(ui.montaria.rascunho);
     return '<div class="barra-acao barra-acao--sair"><p class="aviso" id="ficha-sair-txt" role="status">' + esc(n === 1 ? 'Descartar o ponto do rascunho?' : 'Descartar os ' + n + ' pontos do rascunho?') + '</p>' +
       '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="ficha-sair-sim" aria-describedby="ficha-sair-txt">Descartar</button>' +
-      '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ficha-sair-nao" aria-describedby="ficha-sair-txt">Continuar</button></div></div>';
+      '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ficha-sair-nao" aria-describedby="ficha-sair-txt">Manter rascunho</button></div></div>';
   }
   // Seção Pontos: o topo (quantos sobram), o seletor "por toque" e uma linha por status. Na linha: o nome com o ícone (é o
   // próprio botão de ajuda), a nota de genética, a barra embaixo dos dois, o valor (com o rascunho; embaixo dele, o "+N" do
@@ -7294,7 +7294,7 @@
   }
   // As saídas que perderiam o rascunho passam todas por aqui: outra seção, o ✕ (e o Esc), o voltar da tela, as setas e o
   // voltar do aparelho ('aparelho'). Com rascunho, a saída fica guardada em M.sair e o rodapé pergunta (fichaSairHtml), com o
-  // foco em Continuar. semBotao (Esc, voltar do aparelho): com a pergunta já aberta, a saída guardada continua a mesma
+  // foco em Manter rascunho. semBotao (Esc, voltar do aparelho): com a pergunta já aberta, a saída guardada continua a mesma
   function fichaSaida(acao, id, semBotao) {
     var M = ui.montaria;
     if (!rascunhoSoma(M.rascunho)) { fichaSai(acao, id); return; }
@@ -7586,7 +7586,7 @@
     return mot;
   }
   function skillNome(id) { return hasOwn(GD.SKILLS, id) ? GD.SKILLS[id].name : String(id); }
-  function torroesTxt(m) { return 'Torrões usados: ' + RS.torroesOf(m) + ' de ' + GD.ITEMS.torrao.cap; }
+  function torroesTxt(m, rotulo) { return (rotulo || 'Torrões usados') + ': ' + RS.torroesOf(m) + ' de ' + GD.ITEMS.torrao.cap; }
   function naMochilaTxt(id) { return 'Na mochila: ' + fmt(itemQtd(id)); }
   // um botão de uso na ficha ("Usar Torrão de açúcar"), ao lado das linhas de informação (o que o jogador tem, ...) e,
   // quando não pode, com o motivo escrito embaixo
@@ -7599,7 +7599,7 @@
   // seção Pontos: Torrão e Estrela, só quando a mochila tem o item. Devolve { html, n }: n conta os que este cavalo pode usar
   function itensStatusHtml(m) {
     var usos = [], n = ['torrao', 'estrela'].filter(function (id) { return itemQtd(id) > 0 && !motivoUso(id, m); }).length;
-    if (itemQtd('torrao') > 0) usos.push(itemUsoHtml('torrao', m, [naMochilaTxt('torrao'), torroesTxt(m)]));
+    if (itemQtd('torrao') > 0) usos.push(itemUsoHtml('torrao', m, [naMochilaTxt('torrao'), torroesTxt(m, 'Torrões')]));
     if (itemQtd('estrela') > 0) usos.push(itemUsoHtml('estrela', m, [naMochilaTxt('estrela')]));
     return { html: usos.length ? '<div class="item-usos">' + usos.join('') + '</div>' : '', n: n };
   }
@@ -10783,7 +10783,7 @@
         ui.montaria.rascunho = null; ui.montaria.sair = null;
         fichaSai(sF.acao, sF.id); break;
       }
-      case 'ficha-sair-nao': {        // "Continuar": o foco volta ao botão que pediu a saída (no voltar do aparelho, o ✕)
+      case 'ficha-sair-nao': {        // "Manter rascunho": o foco volta ao botão que pediu a saída (no voltar do aparelho, o ✕)
         var nF = ui.montaria && ui.montaria.sair;
         if (!nF) break;
         ui.montaria.sair = null;
