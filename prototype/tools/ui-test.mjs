@@ -17568,7 +17568,7 @@ try {
     }
     // com movimento reduzido, parada: dois quadros com 1 s de diferença iguais pixel a pixel; sem ele, viva
     for (const reducedMotion of ['reduce', 'no-preference']) {
-      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} ${reducedMotion}`, { ...comSave(SAVE_3A), reducedMotion })
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} ${reducedMotion}`, { ...comSave(SAVE_3A), reducedMotion, vivo: true })
       try {
         await vaiEstabulo(pg); await aquecido(pg)
         await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria')
@@ -17640,7 +17640,7 @@ try {
     }, !!forca)
     const aquecido = (pg) => pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR })
     for (const [width, height] of [[360, 780], [320, 568], [1280, 800]]) {
-      const t = `${width}x${height}`, pg = await newPage(browser, { width, height }, `${label} ${t}`, comSave(SAVE_3A))
+      const t = `${width}x${height}`, pg = await newPage(browser, { width, height }, `${label} ${t}`, { ...comSave(SAVE_3A), vivo: true })
       try {
         await vaiEstabulo(pg); await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#tela canvas[data-ficha-cena]')
         await aquecido(pg)
@@ -17691,7 +17691,7 @@ try {
     }
     {
       // com movimento reduzido: o botão fica escondido e, mesmo forçado, nenhum quadro muda
-      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} reduzido`, { ...comSave(SAVE_3A), reducedMotion: 'reduce' })
+      const pg = await newPage(browser, { width: 360, height: 780 }, `${label} reduzido`, { ...comSave(SAVE_3A), reducedMotion: 'reduce', vivo: true })
       try {
         await vaiEstabulo(pg); await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#tela canvas[data-ficha-cena]')
         await aquecido(pg)
