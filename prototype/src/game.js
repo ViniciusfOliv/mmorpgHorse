@@ -5020,9 +5020,10 @@
   // mesmo cache) e os dois pais de frente um para o outro (Pasto.par), vivos; quem falta é um vulto parado. Sem o anel
   // (semAnel: nenhum dos dois está em foco)
   var harasUlt = null;   // as medidas da última cena do casal: o aquecimento assa nelas quando não há página para medir (harasPasso)
-  // A altura no celular: com HARAS_JANELA px de CSS ou mais, HARAS_H pixels de arte; na janela baixa, HARAS_BAIXA px de CSS
-  // (132 de arte em 360x640), porque o Voltar, o interruptor e as plaquinhas têm tamanho de CSS e não encolhem com a arte
-  var HARAS_H = 164, HARAS_BAIXA = 198, HARAS_JANELA = 700;
+  // A altura em coluna única, [pixels de arte, px de CSS] no mínimo: na janela baixa e com HARAS_JANELA px de CSS ou mais (os
+  // dois dão o mesmo em 360 px a 2x). O de CSS, porque o Voltar, o interruptor e as plaquinhas não encolhem com a arte
+  // (densidade alta); o de arte, porque os cavalos precisam dele em pé acima das plaquinhas (arte a 2 px de CSS)
+  var HARAS_H = [[132, 198], [164, 246]], HARAS_JANELA = 700;
   // O PC em duas colunas (ESTB_COLUNA px ou mais): à esquerda o palco, o cartão e a barra; à direita o painel, de
   // HARAS_PAINEL px. O palco fica com o que sobra da coluna (CSS) e o canvas, preso embaixo dele, tem uma altura que só
   // depende da janela: a faixa de passos ou um aviso corta um pouco do céu, sem assar outro pasto. HARAS_RESTO: o que a coluna
@@ -5033,7 +5034,8 @@
   function harasAltura(css, nasc) {
     var janela = window.innerHeight || 0;
     if (harasFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
-    return janela >= HARAS_JANELA ? HARAS_H : Math.round(HARAS_BAIXA / css);
+    var h = HARAS_H[janela >= HARAS_JANELA ? 1 : 0];
+    return Math.max(h[0], Math.round(h[1] / css));
   }
   function harasGrade() { return gradeS || Math.max(1, Math.round(1.5 * dpr())); }
   function harasMedidas(cv, nasc) {
@@ -7028,8 +7030,10 @@
     var ini = '<section class="tela tela--larga haras-tela' + (pc ? ' haras-tela--pc' : '') + (N ? ' haras-tela--nasc' : '') + (N && !N.revelado ? ' haras-tela--nascendo' : '') + '" aria-labelledby="t-haras">' + (pc ? '<div class="haras-coluna">' : '') + harasPalcoHtml(), fimCol = pc ? '</div>' : '';
     // no nascimento do PC, o cartão vai para a coluna da direita
     if (N) return ini + noticeHtml() + (pc ? harasNascAcaoHtml(N) + fimCol + harasNascHtml(N) : harasNascHtml(N) + harasNascAcaoHtml(N)) + '</section>';
-    var P = harasPair();
-    return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + harasAcaoHtml(P) + fimCol + harasGavetaHtml(P) + '</section>';
+    var P = harasPair(), acao = harasAcaoHtml(P);
+    // no PC, a barra alta (um aviso ou a confirmação da Troca) toma a altura do cartão (game.css, .haras-tela--cheia)
+    if (pc && /class="(aviso|confirma)"/.test(acao)) ini = ini.replace('haras-tela--pc', 'haras-tela--pc haras-tela--cheia');
+    return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + acao + fimCol + harasGavetaHtml(P) + '</section>';
   }
 
   // gera o potro já com o Ouro debitado; nunca chamada sem validar antes

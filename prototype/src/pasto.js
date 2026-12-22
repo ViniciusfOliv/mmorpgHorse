@@ -261,7 +261,7 @@
   function trio(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.fundo[0], zF = E.frente;
     var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
-    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + 2 * zP) > lado * k || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
+    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + zP) / k > Math.floor(lado - CAIXA.dir * zP / k) || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
     var d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
     var baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
     function lugar(plano, cx, b, z, esp) {

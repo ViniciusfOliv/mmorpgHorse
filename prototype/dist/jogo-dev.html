@@ -1412,12 +1412,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-seg.haras-modo { position: absolute; z-index: 4; right: 6px; top: 6px; padding: 0; box-shadow: 0 0 0 2px var(--sombra); }
 .haras-modo > button { min-width: 44px; }
 .haras-seg.haras-modo--perigo > button[aria-pressed="true"] { background: #ae2334; color: var(--texto); }
-/* na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito, não a cobre */
-@media (max-height: 699.98px) {
-  .haras-seg.haras-modo { top: 2px; }
+/* no celular e na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito e
+   encostado no alto, com os mesmos 44 px, não a cobre */
+@media (max-width: 899.98px), (max-height: 699.98px) {
+  .haras-seg.haras-modo, .haras-voltar { top: 2px; }
   .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); }
-  /* o Voltar, com os mesmos 44 px, mais estreito e encostado no alto: a garupa do cavalo da esquerda começa logo abaixo dele */
-  .haras-voltar { top: 2px; padding: 0 6px 0 4px; font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+}
+@media (max-height: 699.98px) {
+  /* o Voltar, com os mesmos 44 px, mais estreito: a garupa do cavalo da esquerda começa logo abaixo dele */
+  .haras-voltar { padding: 0 6px 0 4px; font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
   /* o casal, o cartão e a barra na mesma tela: o elemento e as skills ficam em Detalhes */
   .haras-tela { gap: 8px; }
   .haras-previsto:not(.haras-nasc) .haras-prev-extra { display: none; }
@@ -1505,7 +1508,8 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
    rola por dentro, ou o cartão do potro */
 .haras-tela--pc { --haras-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --haras-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
   display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0; min-height: var(--haras-alt);
-  margin: calc(-24px - var(--sat)) max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); background: var(--madeira-2); }
+  margin: 0 max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); background: var(--madeira-2); }
+.app-conteudo > .haras-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }   /* com o aviso de armazenamento antes dela, não sobe */
 .haras-coluna { display: flex; flex-direction: column; min-width: 0; }
 /* a cena presa embaixo: o que não cabe é o céu, cortado em cima */
 .haras-tela--pc .haras-palco { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -1516,6 +1520,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 /* o cartão vazio guarda a altura do cheio: escolher o par não muda o tamanho do palco */
 @media (min-height: 700px) { .haras-tela--pc .haras-coluna > .haras-previsto { min-height: calc(var(--px) * 124); } }
 .haras-tela--pc .haras-coluna .haras-prev-miolo { flex: 1; align-content: center; }
+/* com um aviso ou a confirmação da Troca na barra, o cartão devolve a altura guardada e as fichas (estão em Detalhes): a
+   página não rola em 1280 × 800 */
+@media (max-height: 899.98px) {
+  .haras-tela--cheia .haras-coluna > .haras-previsto { min-height: 0; }
+  .haras-tela--cheia .haras-prev-extra { display: none; }
+  .haras-tela--cheia .haras-coluna .haras-prev-miolo { gap: 4px; padding: 6px 8px; }
+  .haras-tela--cheia .haras-acao { padding-block: 6px; gap: 6px; }
+  .haras-tela--cheia .haras-acao > .confirma { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }   /* a letra dos avisos */
+}
 .haras-tela--pc .haras-coluna > .aviso { margin: 8px; }
 .haras-tela--pc .haras-acao { margin-top: auto; }
 .haras-tela--pc > :is(.gaveta, .haras-nasc) { align-self: start; }
@@ -22066,7 +22079,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function trio(o) {
     var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), zP = E.fundo[0], zF = E.frente;
     var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
-    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + 2 * zP) > lado * k || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
+    while (zF > Math.max(1, E.meio - 1) && (CAIXA.dir * (zF + zP) / k > Math.floor(lado - CAIXA.dir * zP / k) || base + CAIXA.topo * zF / k < (o.topo || 0))) zF--;
     var d = Math.floor(Math.min(lado - CAIXA.dir * zP / k, CAIXA.dir * (zF + zP) / k + 12));
     var baseP = Math.min(base - 10, Math.max(Math.round(H * 0.61), Math.ceil((o.topoPais || 0) - CAIXA.topo * zP / k)));
     function lugar(plano, cx, b, z, esp) {
@@ -28723,9 +28736,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // mesmo cache) e os dois pais de frente um para o outro (Pasto.par), vivos; quem falta é um vulto parado. Sem o anel
   // (semAnel: nenhum dos dois está em foco)
   var harasUlt = null;   // as medidas da última cena do casal: o aquecimento assa nelas quando não há página para medir (harasPasso)
-  // A altura no celular: com HARAS_JANELA px de CSS ou mais, HARAS_H pixels de arte; na janela baixa, HARAS_BAIXA px de CSS
-  // (132 de arte em 360x640), porque o Voltar, o interruptor e as plaquinhas têm tamanho de CSS e não encolhem com a arte
-  var HARAS_H = 164, HARAS_BAIXA = 198, HARAS_JANELA = 700;
+  // A altura em coluna única, [pixels de arte, px de CSS] no mínimo: na janela baixa e com HARAS_JANELA px de CSS ou mais (os
+  // dois dão o mesmo em 360 px a 2x). O de CSS, porque o Voltar, o interruptor e as plaquinhas não encolhem com a arte
+  // (densidade alta); o de arte, porque os cavalos precisam dele em pé acima das plaquinhas (arte a 2 px de CSS)
+  var HARAS_H = [[132, 198], [164, 246]], HARAS_JANELA = 700;
   // O PC em duas colunas (ESTB_COLUNA px ou mais): à esquerda o palco, o cartão e a barra; à direita o painel, de
   // HARAS_PAINEL px. O palco fica com o que sobra da coluna (CSS) e o canvas, preso embaixo dele, tem uma altura que só
   // depende da janela: a faixa de passos ou um aviso corta um pouco do céu, sem assar outro pasto. HARAS_RESTO: o que a coluna
@@ -28736,7 +28750,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function harasAltura(css, nasc) {
     var janela = window.innerHeight || 0;
     if (harasFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
-    return janela >= HARAS_JANELA ? HARAS_H : Math.round(HARAS_BAIXA / css);
+    var h = HARAS_H[janela >= HARAS_JANELA ? 1 : 0];
+    return Math.max(h[0], Math.round(h[1] / css));
   }
   function harasGrade() { return gradeS || Math.max(1, Math.round(1.5 * dpr())); }
   function harasMedidas(cv, nasc) {
@@ -30731,8 +30746,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var ini = '<section class="tela tela--larga haras-tela' + (pc ? ' haras-tela--pc' : '') + (N ? ' haras-tela--nasc' : '') + (N && !N.revelado ? ' haras-tela--nascendo' : '') + '" aria-labelledby="t-haras">' + (pc ? '<div class="haras-coluna">' : '') + harasPalcoHtml(), fimCol = pc ? '</div>' : '';
     // no nascimento do PC, o cartão vai para a coluna da direita
     if (N) return ini + noticeHtml() + (pc ? harasNascAcaoHtml(N) + fimCol + harasNascHtml(N) : harasNascHtml(N) + harasNascAcaoHtml(N)) + '</section>';
-    var P = harasPair();
-    return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + harasAcaoHtml(P) + fimCol + harasGavetaHtml(P) + '</section>';
+    var P = harasPair(), acao = harasAcaoHtml(P);
+    // no PC, a barra alta (um aviso ou a confirmação da Troca) toma a altura do cartão (game.css, .haras-tela--cheia)
+    if (pc && /class="(aviso|confirma)"/.test(acao)) ini = ini.replace('haras-tela--pc', 'haras-tela--pc haras-tela--cheia');
+    return ini + harasPassosHtml(P) + noticeHtml() + harasPrevistoHtml(P) + acao + fimCol + harasGavetaHtml(P) + '</section>';
   }
 
   // gera o potro já com o Ouro debitado; nunca chamada sem validar antes

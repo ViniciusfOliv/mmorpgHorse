@@ -17574,10 +17574,11 @@ try {
   if (quer('haras-pc')) {
     const label = 'haras-pc', LONGO = 'Tempestade Trovejant'
     const save = (o) => Object.assign({}, SAVE_3A, { stableSlots: 5, mounts: SAVE_3A.mounts.map((m) => Object.assign({}, m)) }, o)
-    const abre = async (nome, vp, f, sv = save(), extra = {}) => {
-      const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...extra, ...comSave(sv) })
+    const SEM_ARM = { init: { content: `Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('bloqueado', 'SecurityError') } })` } }
+    const abre = async (nome, vp, f, sv = save(), { semArmazenamento, ...ext } = {}) => {
+      const t = label + ' ' + nome, pg = await newPage(browser, vp, t, { deviceScaleFactor: vp.width > 900 ? 1 : 2, vivo: true, ...ext, ...(semArmazenamento ? SEM_ARM : comSave(sv)) })
       const q = (oque, ok, v) => { if (!ok) problems.push(t + ': ' + oque + ': ' + JSON.stringify(v)) }
-      try { await vaiRancho(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR }); await f(pg, q, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
+      try { if (semArmazenamento) { await pg.waitForSelector('.inicial'); await escolheInicial(pg, 'Brasa') } await vaiRancho(pg); await pg.waitForFunction(() => window.__galope.aquecido() === true, null, { timeout: 30000 * REGUA_FATOR }); await f(pg, q, t) } catch (err) { problems.push(t + ': ' + err.message) } finally { await pg.context().close() }
     }
     const le = (pg) => pg.evaluate(() => {
       const $ = (s) => document.querySelector('#tela ' + s), D = document.documentElement
@@ -17586,7 +17587,7 @@ try {
       return { palco: r($('.haras-palco')), cena: r(cv), d, css: r(cv).w / d.W, previsto: r($('.haras-previsto:not(.haras-nasc)')), barra: r($('.haras-acao')), botao: r($('.haras-acao .btn--grande')), fundo: innerWidth >= 900 ? innerHeight : abas.t,
         gaveta: r(g), id: g && g.getAttribute('data-gaveta'), titulo: g && g.querySelector('h2').textContent, x: !!$('.gaveta-x'), volta: $('.gaveta-volta') && [$('.gaveta-volta').textContent, r($('.gaveta-volta')).h], escuro: document.querySelectorAll('.gaveta-fundo').length, corpo: g && [g.querySelector('.gaveta-corpo').scrollHeight, g.querySelector('.gaveta-corpo').clientHeight],
         linhas: document.querySelectorAll('#tela .gaveta .haras-linha').length, on: [...document.querySelectorAll('#tela .gaveta .haras-linha[aria-pressed="true"]')].map((b) => b.getAttribute('data-id')), extra: !!$('.haras-prev-extra') && $('.haras-prev-extra').getClientRects().length > 0,
-        voltar: r($('.haras-voltar')), modo: r($('.haras-modo')), placas: [...document.querySelectorAll('#tela .haras-placa')].map((b) => ({ ...r(b), sw: b.scrollWidth, cw: b.clientWidth, filhos: [...b.children].map(r) })),
+        voltar: r($('.haras-voltar')), modo: r($('.haras-modo')), modos: [...document.querySelectorAll('#tela .haras-modo > button')].map(r), placas: [...document.querySelectorAll('#tela .haras-placa')].map((b) => ({ ...r(b), sw: b.scrollWidth, cw: b.clientWidth, filhos: [...b.children].map(r) })),
         avisos: [...document.querySelectorAll('#tela .haras-acao > .aviso')].map((x) => ({ txt: x.querySelector('span').textContent, ...r(x) })),
         nasc: r($('.haras-nasc')), partes: ['.haras-nasc h2', '.haras-nasc .raridade', '.haras-nasc .estrelas', '.haras-nasc-chance'].map((s) => r($(s))), faixa: r($('.haras-nasceu')), bts: [...document.querySelectorAll('#tela .haras-acao button')].map((b) => ({ corta: b.scrollWidth > b.clientWidth, ...r(b) })),
         alto: D.scrollHeight - innerHeight, larg: D.scrollWidth - D.clientWidth, y: scrollY, ui: window.__galope.ui.gaveta, tela: window.__galope.ui.screen, foco: a && [a.id, a.getAttribute('data-acao'), a.getAttribute('data-id')], assadas: window.Pasto.assadas() }
@@ -17606,6 +17607,9 @@ try {
       const y0 = Math.max(0, Math.round((m.top - c.top) * k)), x0 = Math.max(0, Math.round((m.left - c.left - 2) * k))
       return [...cv.getContext('2d').getImageData(x0, y0, Math.round((m.width + 4) * k), Math.round((m.bottom + 2 - c.top) * k) - y0).data]
     }, sel)
+
+    // as plaquinhas ficam abaixo dos cascos
+    const cascos = (q, oque, e) => q(oque + ': uma plaquinha por cima dos cascos', e.placas.length === 2 && e.placas.every((b) => b.t >= e.cena.t + e.d.lugares[0].base * e.css - 0.5), [e.placas.map((b) => b.t), e.cena.t + e.d.lugares[0].base * e.css])
 
     // 1. 1280 × 800: a lista à direita sem clicar em nada; escolher não fecha; Detalhes e a volta; nada assa nos toques
     await abre('1280x800', { width: 1280, height: 800 }, async (pg, q) => {
@@ -17686,9 +17690,62 @@ try {
       q('o casal separado demais', e.d.lugares[1].cx - e.d.lugares[0].cx <= 144, e.d.lugares.map((l) => l.cx))
       await pg.evaluate(() => scrollTo(0, 0)); await capHaras(pg, 'pc-1000-casal')
     })
+    // a coluna única em janela baixa, com a arte a 2 px de CSS: as plaquinhas abaixo dos cascos
+    for (const [w, h, escala] of [[1024, 600, 1], [1024, 600, 2], [1100, 650, 1], [800, 600, 1]]) await abre(`${w}x${h}@${escala} coluna única`, { width: w, height: h }, async (pg, q) => {
+      await pg.evaluate((n) => window.__galope.state.mounts.forEach((m) => { m.name = n }), LONGO)
+      await abreHaras(pg); await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+      await pg.evaluate(() => scrollTo(0, 0)); const e = await le(pg)
+      cascos(q, 'casal', e); inteiros(q, 'casal', e)
+      await capHaras(pg, `baixa-${w}x${h}@${escala}-casal`)
+    }, save(), { deviceScaleFactor: escala })
+    // o PC com a barra alta: a confirmação da Troca (no texto mais comprido), um e dois avisos sem rolagem; com três, a rolagem é
+    // aceita, com os avisos e o botão sempre à vista e o cartão inteiro no fim dela
+    const pareo = async (pg) => {
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      await pg.getByRole('button', { name: 'Procurar corrida' }).click(); await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+    }
+    await abre('1280x800 confirmação da Troca', { width: 1280, height: 800 }, async (pg, q) => {
+      await pg.evaluate((n) => { const s = window.__galope.state; s.mounts.forEach((m) => { m.name = n }) }, LONGO)
+      await abreHaras(pg); await pg.locator('#tela [data-acao="haras-mode"][data-id="troca"]').click(); await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+      await pg.evaluate(() => { window.__galope.state.afk.vagas[0].uid = 'm1' })   // o pai em treino: mais uma frase
+      await pg.locator('#tela [data-acao="troca"]').click(); await pg.waitForSelector('#tela .haras-acao > .confirma')
+      const e = await le(pg), txt = await pg.locator('#tela .haras-acao > .confirma > p').innerText()
+      q('o texto mais comprido', /treino AFK/.test(txt) && /montaria ativa/.test(txt), txt)
+      q('a página rola', e.alto <= 0 && e.larg <= 0, [e.alto, e.larg])
+      q('o cartão atrás da barra ou do palco', e.previsto.b <= e.barra.t + 0.5 && e.previsto.t >= e.palco.b - 0.5, [e.palco, e.previsto, e.barra])
+      q('os botões da confirmação', e.bts.length === 2 && e.bts.every((b) => !b.corta && b.h >= 43.99 && b.b <= e.fundo), e.bts)
+      inteiros(q, 'confirmação', e); cascos(q, 'confirmação', e)
+      await capHaras(pg, 'pc-1280-confirma')
+    })
+    for (const [w, h, escala, n] of [[1280, 800, 1, 1], [1280, 800, 1, 2], [1280, 800, 1, 3], [1366, 768, 1, 1], [1366, 768, 1.25, 1]]) await abre(`${w}x${h}@${escala} avisos ${n}`, { width: w, height: h }, async (pg, q) => {
+      if (n > 2) await pareo(pg)
+      if (n > 1) await pg.evaluate(() => { window.__galope.state.gold = 60 })
+      await abreHaras(pg)
+      for (const nome of ['sem par', 'com par']) {
+        if (nome === 'com par') await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+        const quer = nome === 'com par' ? n : Math.max(1, n - 1)   // sem par não há preço: falta o aviso do Ouro
+        for (const y of n > 2 ? [0, 9999] : [0]) {
+          await pg.evaluate((v) => scrollTo(0, v), y); const e = await le(pg), onde = `${nome} (rolagem ${y})`
+          q(onde + ': os avisos', e.avisos.length === quer, e.avisos.map((a) => a.txt))
+          q(onde + ': um aviso ou o botão fora da vista', e.avisos.every((a) => a.t >= 48 && a.b <= e.botao.t) && e.botao.b <= e.fundo && e.larg <= 0, [e.avisos, e.botao, e.fundo])
+          if (n < 3) cheia(q, onde, e)
+          if (y) q(onde + ': o cartão atrás da barra ou do palco', e.previsto.b <= e.barra.t + 0.5 && e.previsto.t >= e.palco.b - 0.5, [e.palco, e.previsto, e.barra])
+          inteiros(q, onde, e); cascos(q, onde, e)
+          await capHaras(pg, `pc-${w}x${h}@${escala}-avisos-${n}-${nome.replace(' ', '-')}${y ? '-fim' : ''}`)
+        }
+      }
+    }, save({ stableSlots: 3 }), { deviceScaleFactor: escala })
+    // sem o armazenamento do navegador, o aviso vem antes da tela: o palco não sobe por cima dele
+    for (const [w, h] of [[1280, 800], [360, 780]]) await abre(`${w}x${h} sem armazenamento`, { width: w, height: h }, async (pg, q) => {
+      await pg.evaluate(() => window.__galope.go('haras')); await pg.waitForSelector('#t-haras')
+      const e = await le(pg), a = await pg.evaluate(() => { const x = document.querySelector('.app-conteudo > .aviso-armazenamento'); return x && x.getBoundingClientRect().bottom })
+      q('o palco por cima do aviso', a != null && e.palco.t >= a, [a, e.palco])
+      await capHaras(pg, `sem-armazenamento-${w}x${h}`)
+    }, save(), { semArmazenamento: true })
     // 4. celular: a barra no fundo, com pouco e com muito conteúdo; o casal sem rolagem também em 360 × 640, com nomes de 20
     // letras; nada do palco por cima dos cavalos
-    for (const [w, h, escala] of [[360, 780, 2], [360, 640, 2], [360, 640, 3], [320, 568, 2]]) await abre(`${w}x${h}@${escala}`, { width: w, height: h }, async (pg, q) => {
+    for (const [w, h, escala] of [[360, 780, 2], [360, 780, 3], [360, 740, 3], [430, 932, 3], [320, 700, 2], [360, 640, 2], [360, 640, 3], [320, 568, 2]]) await abre(`${w}x${h}@${escala}`, { width: w, height: h }, async (pg, q) => {
       await pg.evaluate((n) => window.__galope.state.mounts.forEach((m) => { m.name = n }), LONGO)
       await abreHaras(pg); let e = await le(pg)
       cheia(q, 'sem par', e)
@@ -17699,20 +17756,21 @@ try {
       q('a plaquinha estoura', e.placas.length === 2 && e.placas.every((b) => b.sw <= b.cw && b.l >= 0 && b.r <= w && b.filhos.every((f) => f.l >= b.l - 0.5 && f.r <= b.r + 0.5)), e.placas)
       q('o Voltar com menos de 44 px', e.voltar.w >= 43.99 && e.voltar.h >= 43.99, e.voltar)
       if (h < 700) q('o palco com cerca de 198 px de CSS', Math.abs(e.palco.h - 198) < 2, e.palco)
-      if (escala === 2) await capHaras(pg, `baixa-${w}x${h}-casal`)
+      await capHaras(pg, `baixa-${w}x${h}${escala === 2 ? '' : '@' + escala}-casal`)
     }, save(), { deviceScaleFactor: escala })
-    for (const [w, h, escala] of [[360, 640, 2], [360, 640, 3], [320, 568, 2]]) await abre(`${w}x${h}@${escala} botões e cavalos`, { width: w, height: h }, async (pg, q) => {
+    for (const [w, h, escala] of [[360, 640, 2], [360, 640, 3], [320, 568, 2], [360, 740, 3], [360, 780, 2], [360, 780, 3], [430, 932, 3], [393, 851, 2.75], [390, 844, 3], [412, 915, 2.625], [320, 700, 2]]) await abre(`${w}x${h}@${escala} botões e cavalos`, { width: w, height: h }, async (pg, q) => {
       await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
       const e = await le(pg)
       cheia(q, 'com o aluguel', e); inteiros(q, 'com o aluguel', e)
-      q('uma plaquinha por cima dos cascos', e.placas.every((b) => b.t >= e.cena.t + e.d.lugares[0].base * e.css - 0.5), [e.placas.map((b) => b.t), e.cena.t + e.d.lugares[0].base * e.css])
+      cascos(q, 'com o aluguel', e)
+      q('o interruptor com menos de 44 px', e.modos.length === 2 && e.modos.every((b) => b.w >= 43.99 && b.h >= 43.99), e.modos)
       const portes = await pg.evaluate(() => window.GameData.PORTES.valores), cheios = {}
       for (const s of ['.haras-voltar', '.haras-modo']) cheios[s] = []
       for (const p of portes) {
         await pg.evaluate((n) => { const g = window.__galope; g.state.mounts[0].porte = n; g.go('haras') }, p)
         for (const s of Object.keys(cheios)) cheios[s].push(await sob(pg, s))
       }
-      if (escala === 2) await capHaras(pg, `baixa-${w}x${h}-porte`)
+      await capHaras(pg, `baixa-${w}x${h}${escala === 2 ? '' : '@' + escala}-porte`)
       await pg.evaluate(() => { const g = window.__galope; g.state.mounts.forEach((m) => { m.breedLeft = 0 }); g.go('haras') })
       for (const s of Object.keys(cheios)) {
         const vazio = await sob(pg, s)
@@ -17726,9 +17784,7 @@ try {
     }, save(), { reducedMotion: 'reduce', deviceScaleFactor: escala })
     // 5. três avisos de uma vez em 360 × 640: páreo aberto, estábulo cheio e falta de Ouro
     await abre('360x640 avisos', { width: 360, height: 640 }, async (pg, q) => {
-      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
-      await pg.getByRole('button', { name: 'Procurar corrida' }).click(); await pg.waitForSelector('#t-largada')
-      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+      await pareo(pg)
       await pg.evaluate(() => { window.__galope.state.gold = 60 })
       await abreHaras(pg); await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
       for (const y of [0, 9999]) {

@@ -1412,12 +1412,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .haras-seg.haras-modo { position: absolute; z-index: 4; right: 6px; top: 6px; padding: 0; box-shadow: 0 0 0 2px var(--sombra); }
 .haras-modo > button { min-width: 44px; }
 .haras-seg.haras-modo--perigo > button[aria-pressed="true"] { background: #ae2334; color: var(--texto); }
-/* na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito, não a cobre */
-@media (max-height: 699.98px) {
-  .haras-seg.haras-modo { top: 2px; }
+/* no celular e na janela baixa (HARAS_JANELA no game.js) a cabeça do cavalo da direita fica na altura dele: mais estreito e
+   encostado no alto, com os mesmos 44 px, não a cobre */
+@media (max-width: 899.98px), (max-height: 699.98px) {
+  .haras-seg.haras-modo, .haras-voltar { top: 2px; }
   .haras-seg.haras-modo > button { padding: 0 6px; font-family: var(--fonte-7); font-size: var(--t-7); }
-  /* o Voltar, com os mesmos 44 px, mais estreito e encostado no alto: a garupa do cavalo da esquerda começa logo abaixo dele */
-  .haras-voltar { top: 2px; padding: 0 6px 0 4px; font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+}
+@media (max-height: 699.98px) {
+  /* o Voltar, com os mesmos 44 px, mais estreito: a garupa do cavalo da esquerda começa logo abaixo dele */
+  .haras-voltar { padding: 0 6px 0 4px; font-size: var(--t-7); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
   /* o casal, o cartão e a barra na mesma tela: o elemento e as skills ficam em Detalhes */
   .haras-tela { gap: 8px; }
   .haras-previsto:not(.haras-nasc) .haras-prev-extra { display: none; }
@@ -1505,7 +1508,8 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
    rola por dentro, ou o cartão do potro */
 .haras-tela--pc { --haras-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --haras-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
   display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0; min-height: var(--haras-alt);
-  margin: calc(-24px - var(--sat)) max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); background: var(--madeira-2); }
+  margin: 0 max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); background: var(--madeira-2); }
+.app-conteudo > .haras-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }   /* com o aviso de armazenamento antes dela, não sobe */
 .haras-coluna { display: flex; flex-direction: column; min-width: 0; }
 /* a cena presa embaixo: o que não cabe é o céu, cortado em cima */
 .haras-tela--pc .haras-palco { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -1516,6 +1520,15 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 /* o cartão vazio guarda a altura do cheio: escolher o par não muda o tamanho do palco */
 @media (min-height: 700px) { .haras-tela--pc .haras-coluna > .haras-previsto { min-height: calc(var(--px) * 124); } }
 .haras-tela--pc .haras-coluna .haras-prev-miolo { flex: 1; align-content: center; }
+/* com um aviso ou a confirmação da Troca na barra, o cartão devolve a altura guardada e as fichas (estão em Detalhes): a
+   página não rola em 1280 × 800 */
+@media (max-height: 899.98px) {
+  .haras-tela--cheia .haras-coluna > .haras-previsto { min-height: 0; }
+  .haras-tela--cheia .haras-prev-extra { display: none; }
+  .haras-tela--cheia .haras-coluna .haras-prev-miolo { gap: 4px; padding: 6px 8px; }
+  .haras-tela--cheia .haras-acao { padding-block: 6px; gap: 6px; }
+  .haras-tela--cheia .haras-acao > .confirma { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }   /* a letra dos avisos */
+}
 .haras-tela--pc .haras-coluna > .aviso { margin: 8px; }
 .haras-tela--pc .haras-acao { margin-top: auto; }
 .haras-tela--pc > :is(.gaveta, .haras-nasc) { align-self: start; }

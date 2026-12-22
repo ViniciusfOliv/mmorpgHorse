@@ -67,7 +67,7 @@ for (const k of Object.keys(ESC)) if (!igual(Pasto.escalas(Number(k)), ESC[k])) 
 // 132), as cabeças a 4 pixels de arte ou mais e o maior z inteiro, da frente ao meio, em que os dois cabem
 const PAR_FIXOS = { '580 k2': 3, '240 k3': 3, '270 k4': 5 }
 const PAR = [240, 241, 270, 275, 300, 301, 360, 480, 580].flatMap((W) => [1, 2, 3, 4].map((k) => [W, 164, k]))
-  .concat([240, 270, 360, 580].flatMap((W) => [2, 4].map((k) => [W, 132, k])), [[320, 198, 2], [270, 149, 4]])
+  .concat([240, 270, 360, 580].flatMap((W) => [2, 4].map((k) => [W, 132, k])), [[320, 198, 2], [270, 149, 4], [270, 185, 4], [320, 246, 2]])
 for (const [W, H, k] of PAR) {
   const nome = `par ${W}x${H} k${k}`, L = Pasto.par({ W, H, k }), [a, b] = L.lugares, E = Pasto.escalas(k)
   const falha = (m) => falhas.push(`${nome}: ${m}`)
@@ -101,9 +101,9 @@ for (const [W, H, k] of PAR) {
 
 // trio: o nascimento no Haras. Ninguém cobre ninguém, os três inteiros na cena e abaixo do que o palco tem em cima (com
 // k = 1 a cena tem 320 de largura ou mais), o potro só menor que o meio quando o do meio não passa por baixo da faixa, os pais sobre o pasto, menores e virados para o potro
-// os últimos casos são as janelas baixas (198 px de CSS): 320 × 568 a 2× (k 2 com densidade 2) e 360 × 640 a 3×; o 320 × 132 fica
+// os últimos casos são os celulares de 320 px a 2× (k 2 com densidade 2) e de 360 px a 3×, na janela baixa e na alta; o 320 × 132 fica
 // como o pior caso
-for (const [W, H, k, dens] of PAR.filter(([w, , q]) => q > 1 || w >= 270).concat([[320, 132, 2, 2], [320, 198, 2, 2], [270, 149, 4, 3]])) {
+for (const [W, H, k, dens] of PAR.filter(([w, , q]) => q > 1 || w >= 270).concat([[320, 132, 2, 2], [320, 198, 2, 2], [270, 149, 4, 3], [270, 185, 4, 3], [320, 246, 2, 2]])) {
   const dpr = dens || (k >= 3 ? k * 2 / 3 : 1), topo = Math.ceil(44 * dpr / k), topoPais = Math.ceil(52 * dpr / k)
   const nome = `trio ${W}x${H} k${k}${dens ? ' densidade ' + dens : ''}`, L = Pasto.trio({ W, H, k, topo, topoPais }), [f, a, b] = L.lugares, E = Pasto.escalas(k)
   const falha = (m) => falhas.push(`${nome}: ${m}`)
