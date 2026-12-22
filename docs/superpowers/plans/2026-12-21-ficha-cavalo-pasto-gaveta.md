@@ -19,6 +19,11 @@ uma gaveta com um assunto só. No PC, cena à esquerda e painel à direita. Nenh
   calculados sem ler a página, para o aquecimento poder assar antes.
 - `ui.montaria.aba` passa a aceitar `null` (o menu, nenhuma seção aberta) e o id novo `'mais'`. Os ids de hoje ficam
   (`status`, `skills`, `equip`, `ficha`); só os rótulos mudam.
+- **Uma gaveta só no jogo.** A gaveta da ficha é a peça genérica combinada com a sessão do Haras (`gavetaHtml`, classes
+  `.gaveta*`; contrato em `haras-gaveta-contrato.md` e `ficha-gaveta-pedidos.md`, na pasta de notas da coordenação), no
+  modo embutido: sem fundo escuro, sem prender o Tab, dentro do fluxo da página. Quem abre e fecha é o estado da ficha
+  (`ui.montaria.aba`), não o `ui.gaveta` do modo que sobe por cima da tela. Quem chegar primeiro à `main` cria a peça; a
+  outra sessão traz a `main` e usa a mesma.
 - A ordem segue a das outras telas: Tarefas 1 a 6 fazem o protótipo, sem capturas oficiais; a Tarefa 7 é uma **parada**
   para a revisão visual do Fable; a Tarefa 8 fecha (capturas oficiais de propósito, GDD, memória, `check.sh`).
 
@@ -70,6 +75,8 @@ medidas: `capturas/hoje-*` e `medidas-hoje.json`. Onde a prévia e este plano di
 
 - A linha de cavalo de 64 px com busto vivo para pai e mãe (linguagem comum com o Haras): entra quando o componente do
   Haras existir na `main`; até lá, o `paiHtml` de hoje.
+- O modo da gaveta que sobe por cima da tela (`ui.gaveta`, `gavetaAbre`, `gavetaFecha`, fundo, Tab preso): é do plano do
+  Haras (Tarefa 3 de lá).
 - A regra única do toque no cavalo (escolhe no Haras, reage na ficha) e a H5 do Haras seguem com o Vinicius.
 - Cenário próprio e reação nova ao toque: pediriam arte paga (lista "À parte" do estudo).
 
@@ -170,11 +177,20 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 ### Tarefa 3: Placa, ladrilhos e gaveta (celular e PC)
 
 **Files:**
-- Modify: `prototype/src/game.js` (`renderMontaria`), `prototype/src/game.css` (bloco novo "Ficha do cavalo: pasto com gaveta"; as regras `.montaria-cabeca` e `.retrato-palco` da ficha saem se nada mais as usar)
+- Modify: `prototype/src/game.js` (`renderMontaria`, `gavetaHtml`), `prototype/src/game.css` (bloco "Gaveta", da peça comum, e bloco novo "Ficha do cavalo: pasto com gaveta"; as regras `.montaria-cabeca` e `.retrato-palco` da ficha saem se nada mais as usar)
 - Test: `prototype/tools/ui-test.mjs` (bloco novo `ficha-layout`; blocos `celular`, `areasegura`, `acabamento`, `texto` ajustados)
 
 **Interfaces:**
-- Consumes: Tarefas 1 e 2.
+- Consumes: Tarefas 1 e 2; a peça `gavetaHtml` se ela já estiver na `main` (trazer a `main` antes de começar a tarefa).
+- Produces (a peça comum, criada aqui só se ainda não existir; se existir, entram só os `opts` que faltarem):
+  - `gavetaHtml(id, titulo, corpoHtml, opts)`: pura (não lê `ui.gaveta`); devolve `section.gaveta[data-gaveta="<id>"]` com
+    `.gaveta-cab` (o `h2` do título e o `button.gaveta-x`, 44 px), `.gaveta-corpo` (rola por dentro) e, se houver,
+    `.gaveta-pe`. `opts`:
+    - `embutida: true` — sem `.gaveta-fundo`, sem prender o Tab, sem posição fixa (classe `.gaveta--embutida`): a tela dá a altura;
+    - `tira: html` — no lugar do título à vista (o `h2` fica só para o leitor de tela), a linha de seções dentro do `.gaveta-cab`, antes do ✕;
+    - `pe: html` — o rodapé preso `.gaveta-pe`, fora da rolagem do corpo;
+    - `fechar: { acao, id }` — a ação do ✕ (padrão: `gaveta-fechar`); a ficha passa `montaria-fechar`, por causa do rascunho;
+    - `fixa` — do Haras (painel da direita no PC, sem ✕); a ficha não usa.
 - Produces (HTML de `renderMontaria`):
   - `section.tela.tela--larga.ficha-tela` (com `.ficha-tela--aberta` quando há seção), `aria-labelledby="t-montaria"`;
   - `.ficha-palco` (a cena) e `.ficha-painel` (o resto);
@@ -182,10 +198,10 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
     `ativar` com o motivo embaixo), estrelas, nível e barra de XP, tipo, raridade e "Poder N" com o ⓘ do Poder;
   - o menu: `div.estb-acoes.ficha-menu` com cinco `button.estb-acao[data-acao="montaria-aba"]` (ícone, rótulo, uma linha
     de estado: "N livres" ou "em dia", "X de Y", "X de 5", "linhagem", "ações"; o selo "+N" em Pontos com `pontosQueCabem(m) > 0`);
-  - a gaveta: `section.ficha-gaveta[data-ficha-secao="<id>"]` com o topo (no celular, `.ficha-tira`: os cinco
-    `montaria-aba` em ícones de 44 px, o nome só na ativa, e o ✕ `montaria-fechar`; de 1180 px para cima, o título da
-    seção e o ✕, com os ladrilhos ainda à vista acima), o corpo rolável `.ficha-gaveta-corpo` e o rodapé (`.barra-acao`,
-    só em Pontos com rascunho);
+  - a gaveta: `div.ficha-secao[data-ficha-secao="<id>"]` com `gavetaHtml(id, rótulo, corpo, { embutida: true, tira, pe, fechar: { acao: 'montaria-fechar' } })`.
+    No celular e até 1179 px, `tira` é a `.ficha-tira`: os cinco `montaria-aba` em ícones de 44 px, com o nome só na
+    ativa; de 1180 px para cima não há `tira` (o título da seção e o ✕, com os ladrilhos ainda à vista acima). `pe` é a
+    `.barra-acao` dos pontos, só em Pontos com rascunho. O Esc fecha a seção pela mesma ação do ✕;
   - de 1180 px para cima (`ESTB_COLUNA`, como o Estábulo): duas colunas, cena à esquerda e painel de 440 px à direita; sem
     seção aberta, o painel mostra o resumo dos seis status (a lista `.estb-barras` do cartão do Estábulo). De 900 a 1179 px:
     uma coluna, como no celular.
@@ -194,13 +210,13 @@ Condições que a spec deixa implícitas e que mais podem pegar o jogador; cada 
 - [ ] **Passo 1: bloco `ficha-layout` (falhando).** Asserções:
   - 360 × 780, 390 × 844, 360 × 640 e 320 × 568, no menu: sem rolagem horizontal; o fim do `.ficha-menu` acima do topo da
     barra de abas; no máximo 12 controles na tela (contados como em `medidas-hoje.json`); nenhum `.caixa` azul na ficha;
-  - com cada seção aberta: voltar, setas, ✕, ícones da tira e "+" com 44 px ou mais; o corpo da gaveta com 200 px ou mais e rolando por dentro; nada atrás da barra de abas;
+  - com cada seção aberta: voltar, setas, ✕, ícones da tira e "+" com 44 px ou mais; o `.gaveta-corpo` com 200 px ou mais e rolando por dentro; nada atrás da barra de abas; nenhum `.gaveta-fundo` na ficha; o Esc fecha a seção e devolve o foco ao ladrilho dela (com rascunho, mostra a pergunta da Tarefa 5);
   - 1280 × 800: `.ficha-palco` à esquerda e `.ficha-painel` com 440 px (±4) à direita; a página não rola; sem seção, `.estb-barras` com seis linhas;
   - nome de 16 letras ("Abcdefghijklmnop"): a placa e o selo da cena não passam da largura da tela;
   - páreo aberto na ativa de outro cavalo: o `ativar` da placa fica `aria-disabled` e o motivo aparece logo abaixo dele;
   - Skills, Peças, Dados e Mais abertas a 360 px: sem rolagem horizontal.
 - [ ] **Passo 2: rodar** `UI_SO=ficha-layout node prototype/tools/ui-test.mjs` — esperado: falha.
-- [ ] **Passo 3: implementar** a casca nova e o CSS, portando da prévia (`tela.css`: `.pv-palco`, `.pv-placa`, `.pv-menu`, `.pv-abas`/`.pv-aba`, `.pv-tira`, `.pv-gaveta*`, `.pv-chip`, `.pv-voltar`, `.pv-seta`, `.pv-resumo`), com os tokens do jogo e sem cor nova.
+- [ ] **Passo 3: implementar** a casca nova e o CSS, portando da prévia (`tela.css`: `.pv-palco`, `.pv-placa`, `.pv-menu`, `.pv-abas`/`.pv-aba`, `.pv-tira`, `.pv-chip`, `.pv-voltar`, `.pv-seta`, `.pv-resumo`), com os tokens do jogo e sem cor nova. O visual da gaveta (`.pv-gaveta*` na prévia) vai para as classes `.gaveta*` da peça comum, não para classes da ficha.
 - [ ] **Passo 4: rodar** `UI_SO=ficha-layout,ficha-menu,ficha-cena,celular,areasegura,acabamento,texto node prototype/tools/ui-test.mjs` — ajustar nos blocos antigos só os seletores da casca que saiu (`.montaria-cabeca`, `.subabas`) e as medidas que eram da baia; esperado: verde.
 - [ ] **Passo 5: commit** — "troca a casca da ficha pela placa, pelos ladrilhos e pela gaveta".
 
