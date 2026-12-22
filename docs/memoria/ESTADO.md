@@ -53,8 +53,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Refino do Haras: escolher entre as propostas A, B e C e responder H1 a H13 (estudo em
-  `docs/superpowers/specs/2026-12-21-haras-refino-estudo.md`, ramo `claude/haras-refino-cb67f8`, sem push; nada no jogo ainda).
+- Refino do Haras (proposta A escolhida em 2026-12-21): aprovar o plano `docs/superpowers/plans/2026-12-21-haras-refino.md`
+  e dizer se muda alguma de H2 a H13 (o plano usa a recomendada). Ramo `claude/haras-refino-cb67f8`, sem push; nada no jogo ainda.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

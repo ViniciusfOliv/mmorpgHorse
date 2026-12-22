@@ -1712,3 +1712,7 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   - V6 · o piso só no ícone na linha da pista — o nome fica para o leitor de tela e no ⓘ.
   - V7 · salas de 6 a 8 corredores com ~113 palavras aceitas — a meta de 105 vale para a sala de estreia; cada corredor
     é informação.
+- 2026-12-21 · Refino do Haras: proposta A, "Piquete do casal" (os dois pais no pasto, potro previsto embaixo, listas e
+  detalhes em gaveta) — escolha do Vinicius entre A, B e C; é a única que atende aos quatro pedidos dele e a que os dois
+  revisores e o Gemini Pro indicaram. A gaveta é a mesma peça da ficha do cavalo. Estudo:
+  `docs/superpowers/specs/2026-12-21-haras-refino-estudo.md`; plano: `docs/superpowers/plans/2026-12-21-haras-refino.md`.

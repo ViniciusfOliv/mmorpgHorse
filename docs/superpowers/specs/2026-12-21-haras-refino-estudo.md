@@ -1,6 +1,7 @@
 # Refino do Haras: estudo, propostas e prévia (2026-12-21)
 
-Estado: **esperando a escolha do Vinicius**. Nada foi implementado no jogo; nenhuma regra, preço, número ou campo do save
+Estado: **o Vinicius escolheu a proposta A (H1) em 2026-12-21**; H2 a H13 seguem a recomendação até ele dizer outra coisa.
+Plano de implementação: `docs/superpowers/plans/2026-12-21-haras-refino.md` (esperando a aprovação dele). Nada foi implementado no jogo; nenhuma regra, preço, número ou campo do save
 muda em nenhuma das propostas. Segue a skill `/revisao-visual`, passos 1 a 6.
 
 - Prévia navegável (artefato privado): https://claude.ai/artifact/TsR8S4e2KV9YKBJdHy4iTc
