@@ -125,8 +125,8 @@ Os textos das abas de Detalhes são os do `calcHtml` de hoje, redistribuídos (T
   === false` (olha para a direita), `dir.espelha === true`. O mesmo `z` nos dois: **o maior inteiro, de
   `escalas(k).frente` para baixo até `escalas(k).meio`, em que o casal cabe** (na escala da frente dois cavalos não
   cabem num celular de 360 px: a `CAIXA` tem 90 px de molde). Com `s = z / k`: `dmin = ceil(CABECA.dir * s + 2)` (as
-  cabeças a 4 px de arte ou mais), `dmax = floor(W / 2 - CAIXA.dir * s)` (as caixas dentro da cena); o `z` cabe se
-  `dmin <= dmax`; se nem o do meio couber, fica o do meio com `d = dmin`. `d = clamp(round(W * 0.23), dmin, dmax)`;
+  cabeças a 4 px de arte ou mais), `dmax = floor(min(round(W / 2), W - round(W / 2)) - CAIXA.dir * s)` (as caixas dentro da cena, também com `W`
+  ímpar); o `z` cabe se `dmin <= dmax` **e** `base + CAIXA.topo * s >= 0` (o cavalo inteiro abaixo do topo da cena); se nem o do meio couber, fica o do meio com `d = dmin`. `d = clamp(round(W * 0.23), dmin, dmax)`;
   `cx = round(W / 2) ∓ d`. `base` = a do lugar da frente de `Pasto.lugares({ W, H, k, n: 1 })`. Determinística, sem estado.
 - Produces: `Breed.grauTotal(f, m) -> { 1: p, 2: p, 3: p }` (somam 1). Para cada raridade com chance em
   `rarityOdds(f, m)`: acima da base (`min(order(f), order(m))`) soma em 1; abaixo, em 3; igual, reparte por
