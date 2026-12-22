@@ -21278,6 +21278,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            para a frente (base crescente), o da frente por último. Busca determinística (sem sorteio):
  *                            ver busca(); folga 1 a 3 e duro dizem quanto ela precisou afrouxar (pasto-casos.mjs, regras
  *                            (a)–(j)). Guardado por W|H|k|n.
+ *   Pasto.par({ W, H, k })   -> { z, lugares: [esq, dir], ordem: [0, 1] }: dois cavalos frente a frente (o piquete do
+ *                            Haras), com os campos dos lugares acima (plano 'frente', a base do da frente). O da esquerda
+ *                            olha para a direita; o da direita é o espelhado. z: o maior inteiro, de escalas(k).frente até
+ *                            escalas(k).meio, em que as caixas cabem na cena com as cabeças a 4 pixels de arte ou mais; se
+ *                            nem o do meio couber, fica o do meio e as cabeças não se tocam (as caixas saem da cena).
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
@@ -21471,6 +21476,22 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return clona(L);
   }
   function clona(L) { return JSON.parse(JSON.stringify(L)); }
+  // o casal frente a frente: o maior z inteiro, da frente ao meio, em que as caixas ficam na cena (d <= dmax) e as cabeças
+  // a 4 pixels de arte ou mais (d >= dmin); d: a distância de cada um ao centro
+  function par(o) {
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), z = E.frente, s, dmin, dmax;
+    for (;; z--) {
+      s = z / k; dmin = Math.ceil(CABECA.dir * s + 2); dmax = Math.floor(W / 2 - CAIXA.dir * s);
+      if (dmin <= dmax || z <= E.meio) break;
+    }
+    var d = Math.max(dmin, Math.min(dmax, Math.round(W * 0.23))), meio = Math.round(W / 2), base = H - PE;
+    var lista = [false, true].map(function (esp) {
+      var cx = meio + (esp ? d : -d);
+      return { plano: 'frente', cx: cx, base: base, z: z, espelha: esp, caixa: caixaDe(cx, base, s), cabeca: cabecaDe(cx, base, s, esp) };
+    });
+    lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
+    return { z: z, lugares: lista, ordem: [0, 1] };
+  }
   // a agenda dos gestos, sem sorteio: um hash inteiro (Math.imul) do lugar e do ciclo, de 0 a 1
   function hi(a, b) {
     var n = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263);
@@ -22144,6 +22165,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     marcaDe: marcaDe,
     caixaQ: caixaQ,
     lugares: lugares,
+    par: par,
     pose: pose,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },

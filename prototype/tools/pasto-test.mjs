@@ -1,4 +1,4 @@
-// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, distribui, troca, escalas). Sem navegador.
+// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, par, distribui, troca, escalas). Sem navegador.
 //   node prototype/tools/pasto-test.mjs
 // Spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §5.7, §6 e §9: em cada caso de pasto-casos.mjs os
 // lugares cumprem as regras (a)–(j) (cavalos inteiros, nenhuma cabeça coberta), são determinísticos, e a troca muda só
@@ -62,6 +62,35 @@ for (const [nome, [W, H, k]] of Object.entries(TAMANHOS_TRAVA)) for (let n = 1; 
 // (revisão P1 e P2: a frente 1,5k para baixo, o meio k, o fundo k − 1 e k − 2)
 const ESC = { 6: { frente: 9, meio: 6, fundo: [5, 4] }, 4: { frente: 6, meio: 4, fundo: [3, 2] }, 3: { frente: 4, meio: 3, fundo: [2, 1] }, 2: { frente: 3, meio: 2, fundo: [1, 1] }, 1: { frente: 2, meio: 1, fundo: [1, 1] } }
 for (const k of Object.keys(ESC)) if (!igual(Pasto.escalas(Number(k)), ESC[k])) falhas.push(`escalas(${k}) = ${JSON.stringify(Pasto.escalas(Number(k)))} (esperado ${JSON.stringify(ESC[k])})`)
+
+// par: o casal frente a frente (o piquete do Haras). As caixas na cena, as cabeças a 4 pixels de arte ou mais e o maior
+// z inteiro, da frente ao meio, em que os dois cabem
+const PAR_FIXOS = { '580 k2': 3, '240 k3': 3, '270 k4': 5 }
+for (const W of [240, 270, 300, 360, 480, 580]) for (const k of [1, 2, 3, 4]) {
+  const H = 164, nome = `par ${W} k${k}`, L = Pasto.par({ W, H, k }), [a, b] = L.lugares, E = Pasto.escalas(k)
+  const falha = (m) => falhas.push(`${nome}: ${m}`)
+  if (L.lugares.length !== 2 || !igual(L.ordem, [0, 1])) falha(`${L.lugares.length} lugares, ordem ${JSON.stringify(L.ordem)}`)
+  for (const l of L.lugares) {
+    if (l.caixa.x < -1e-9 || l.caixa.x + l.caixa.w > W + 1e-9) falha(`caixa fora de 0..${W}: ${JSON.stringify(l.caixa)}`)
+    if (!igual(l.caixa, Pasto.caixaQ(Pasto.CAIXA, l.cx, l.base, l.z / k, false)) || !igual(l.cabeca, Pasto.caixaQ(Pasto.CABECA, l.cx, l.base, l.z / k, l.espelha))) falha('caixa ou cabeça não é a do molde')
+    if (l.plano !== 'frente' || typeof l.pasta !== 'boolean' || !Number.isInteger(l.cx)) falha(`plano ${l.plano}, pasta ${l.pasta}, cx ${l.cx}`)
+    if (l.z !== L.z) falha(`z ${l.z} (esperado ${L.z})`)
+  }
+  const folga = b.cabeca.x - (a.cabeca.x + a.cabeca.w)
+  if (folga < 4 - 1e-9) falha(`cabeças com folga ${folga}`)
+  const base = Pasto.lugares({ W, H, k, n: 1 }).lugares[0].base
+  if (a.base !== base || b.base !== base) falha(`bases ${a.base} e ${b.base} (esperado ${base})`)
+  if (a.espelha !== false || b.espelha !== true) falha(`espelha ${a.espelha} e ${b.espelha}`)
+  if (!Number.isInteger(L.z) || L.z < E.meio || L.z > E.frente) falha(`z ${L.z} fora de ${E.meio}..${E.frente}`)
+  // z máximo: com um z maior, nenhuma distância d põe os dois na cena sem as cabeças se tocarem
+  for (let z = L.z + 1; z <= E.frente; z++) for (let d = 0; d <= W / 2; d++) {
+    const cx = Math.round(W / 2), q = (c, x, e) => Pasto.caixaQ(c, x, base, z / k, e), ha = q(Pasto.CABECA, cx - d, false)
+    if (q(Pasto.CAIXA, cx - d, false).x >= 0 && q(Pasto.CABECA, cx + d, true).x - ha.x - ha.w >= 4) { falha(`z ${L.z}, mas o casal cabe em ${z} (d ${d})`); break }
+  }
+  const fixo = PAR_FIXOS[`${W} k${k}`]
+  if (fixo && L.z !== fixo) falha(`z ${L.z} (esperado ${fixo})`)
+  if (!igual(L, Pasto.par({ W, H, k }))) falha('duas chamadas deram lugares diferentes')
+}
 
 // distribui: o mostrado no lugar 0, os outros na ordem de state.mounts
 if (!igual(Pasto.distribui(['m1', 'm2', 'm3'], 'm2'), ['m2', 'm1', 'm3'])) falhas.push(`distribui(['m1','m2','m3'], 'm2') = ${JSON.stringify(Pasto.distribui(['m1', 'm2', 'm3'], 'm2'))}`)
