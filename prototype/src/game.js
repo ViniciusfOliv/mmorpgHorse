@@ -6504,7 +6504,7 @@
     return null;
   }
   function newHaras() {
-    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', ord: 'preco', result: null, confirmTroca: false };
+    return { mine: defaultMine('cruzar'), tab: 'aluguel', partner: null, mode: 'cruzar', ord: 'preco', detAba: 'chances', result: null, confirmTroca: false };
   }
   function rentalById(id) { return GD.WILD_HORSES.filter(function (h) { return h.id === id; })[0] || null; }
   function rentalList(mine) {
@@ -6588,13 +6588,23 @@
     BRD.RARITY_IDS.forEach(function (id) { var p = odds.rarity[id] || 0; if (p >= 0.01) out = { id: id, p: p }; });
     return out;
   }
+  // As chances de raridade do potro para a tela, só as que existem (o Mítico não entra): [{ id, p, txt }], com txt inteiro e
+  // somando 100 ("<1" quando arredonda para 0). A mesma conta na lista de parceiros, no cartão e em Detalhes
+  function harasRaridades(odds) {
+    var ids = BRD.RARITY_IDS, n = pctRound(ids.map(function (id) { return (odds.rarity[id] || 0) * 100; }));
+    return ids.map(function (id, i) { var p = odds.rarity[id] || 0; return { id: id, p: p, txt: (p > 0 && !n[i] ? '<1' : n[i]) + '%' }; })
+      .filter(function (r) { return r.p > 0; });
+  }
+  // a barra segmentada das chances (o texto ao lado diz o mesmo)
+  function harasBarraHtml(rars, classe) {
+    return '<span class="' + classe + '" aria-hidden="true">' + rars.map(function (r) {
+      return '<i class="haras-rar--' + esc(r.id) + '" style="width:' + (r.p * 100).toFixed(1) + '%"></i>';
+    }).join('') + '</span>';
+  }
   // a mini previsão de um parceiro: a barra das chances de raridade e, embaixo, a mais alta delas
   function harasMiniHtml(odds) {
-    var m = harasMelhor(odds);
-    return '<span class="haras-mini"><span class="haras-mini-barra" aria-hidden="true">' + BRD.RARITY_IDS.map(function (id) {
-      var p = odds.rarity[id] || 0;
-      return p > 0 ? '<i class="haras-mini--' + esc(id) + '" style="width:' + (p * 100).toFixed(1) + '%"></i>' : '';
-    }).join('') + '</span><span>' + esc(GD.RARITIES[m.id].name + ' ' + Math.round(m.p * 100) + '%') + '</span></span>';
+    var m = harasMelhor(odds), rars = harasRaridades(odds), r = rars.filter(function (x) { return x.id === m.id; })[0];
+    return '<span class="haras-mini">' + harasBarraHtml(rars, 'haras-mini-barra') + '<span>' + esc(GD.RARITIES[r.id].name + ' ' + r.txt) + '</span></span>';
   }
   // uma linha da lista. o: { acao, kind, id, on, fim (HTML da direita), motivo (indisponível: a linha apagada) }
   function harasLinhaHtml(h, o) {
@@ -6633,7 +6643,7 @@
       }).join('') + '</div>'
         : '<p class="haras-lista-vazia">' + (aluguel ? 'Nenhum reprodutor de aluguel.' : 'Nenhum cavalo seu de sexo oposto ' + (troca ? 'no estábulo.' : 'com cruzas restantes.')) + '</p>');
   }
-  // outra aba ou outra ordem: a lista nova começa do alto
+  // outra aba ou outra ordem: o conteúdo novo da gaveta começa do alto
   function harasListaNova() {
     rerenderKeepScroll();
     var c = telaEl.querySelector('.gaveta-corpo');
@@ -6644,6 +6654,7 @@
     var id = ui.gaveta && ui.gaveta.id;
     if (id === 'haras-meu') return gavetaHtml(id, 'Qual cavalo seu?', harasMeuHtml());
     if (id === 'haras-parceiro' && P.mine) return gavetaHtml(id, 'Escolha ' + (P.mine.sex === 'f' ? 'o parceiro' : 'a parceira') + ' de ' + P.mine.name, harasParceiroHtml(P.mine));
+    if (id === 'haras-detalhes' && P.f && P.m) return gavetaHtml(id, 'Detalhes do potro previsto', harasDetalhesHtml(P));
     return '';
   }
 
@@ -6654,38 +6665,76 @@
       GD.ECONOMY.breeding.sortePP + ' p.p. com a genética de Sorte 31 nos dois). Já está nas chances.';
   }
 
-  function calcHtml(P) {
+  // o que o potro pode herdar do casal: { els (elementos possíveis), cands (ids das skills), corceis (pais Corcel) }
+  function harasHeranca(P) {
+    var els = P.f.element === P.m.element ? [P.f.element] : [P.f.element, P.m.element], cands = [];
+    els.forEach(function (e) {
+      BRD.skillCandidates(P.f, P.m, e).forEach(function (id) { if (cands.indexOf(id) < 0) cands.push(id); });
+    });
+    return { els: els, cands: cands, corceis: (BRD.isCorcel(P.f) ? 1 : 0) + (BRD.isCorcel(P.m) ? 1 : 0) };
+  }
+
+  // O cartão "Potro previsto": as chances do casal, antes de pagar. Só mostra (Breed.odds e Breed.grauTotal, sem RNG); o
+  // resto está na gaveta de Detalhes
+  function harasPrevistoHtml(P) {
+    var cheio = !!(P.f && P.m), miolo;
+    if (!cheio) {
+      miolo = '<div class="haras-prev-vazio"><span class="haras-vulto-q" aria-hidden="true">?</span><p>Escolha ' + (P.mine && P.mine.sex === 'f' ? 'o parceiro' : 'a parceira') +
+        ': as chances de raridade, estrelas, elemento e skills do potro aparecem aqui, antes de pagar.</p></div>';
+    } else {
+      var rars = harasRaridades(BRD.odds(P.f, P.m)), g = BRD.grauTotal(P.f, P.m), H = harasHeranca(P), n = H.cands.length;
+      var est = [g[1], g[2], g[3]], gp = pctRound(est.map(function (p) { return p * 100; })), top = est.indexOf(Math.max.apply(null, est));
+      miolo = '<h3 class="haras-prev-rot">Raridade do potro</h3>' + harasBarraHtml(rars, 'haras-barra') +
+        '<div class="haras-legenda">' + rars.map(function (r) {
+          return '<span><i class="haras-rar--' + esc(r.id) + '" aria-hidden="true"></i>' + esc(GD.RARITIES[r.id].name + ' ' + r.txt) + '</span>';
+        }).join('') + '</div>' +
+        '<h3 class="haras-prev-rot">Estrelas</h3><div class="haras-prev-estrelas">' + gp.map(function (p, i) {
+          var ic = '';
+          for (var k = 0; k <= i; k++) ic += iconeHtml('ui-estrela', '★', 16);
+          return '<span class="haras-ficha' + (i === top ? ' haras-ficha--top' : '') + '"><span class="estrelas" role="img" aria-label="' + (i + 1) + ' de 3 estrelas">' + ic + '</span>' + p + '%</span>';
+        }).join('') + '</div>' +
+        '<div class="haras-prev-extra"><span class="haras-ficha">' + esc(H.els.map(function (e) { return elementOf(e).name; }).join(' ou ')) + '</span>' +
+          '<span class="haras-ficha">' + (n ? 'pode herdar ' + n + (n === 1 ? ' skill' : ' skills') : 'sem skill para herdar') + '</span>' +
+          (H.corceis ? '<span class="haras-ficha">' + corcelHtml() + '</span>' : '') + '</div>';
+    }
+    return '<section class="estb-cartao haras-previsto" aria-labelledby="t-previsto"><div class="haras-prev-cab"><h2 id="t-previsto">Potro previsto</h2>' +
+      (cheio ? '<button type="button" class="haras-det-btn" data-acao="gaveta-abrir" data-id="haras-detalhes">Detalhes ›</button>' : '') + '</div>' +
+      '<div class="haras-prev-miolo">' + miolo + '</div></section>';
+  }
+
+  // ---- a gaveta "Detalhes do potro previsto" (haras-detalhes): a conta por extenso, em três abas ----
+  var HARAS_DET = [['chances', 'Chances', harasDetChancesHtml], ['heranca', 'Herança', harasDetHerancaHtml], ['aparencia', 'Aparência', harasDetAparenciaHtml]];
+  function harasDetalhesHtml(P) {
+    var atual = HARAS_DET.filter(function (a) { return a[0] === ui.haras.detAba; })[0] || HARAS_DET[0];
+    return '<div class="calc"><div class="haras-det-abas" role="group" aria-label="Detalhes">' + HARAS_DET.map(function (a) {
+      return '<button type="button" data-acao="haras-det-aba" data-id="' + a[0] + '" aria-pressed="' + (a === atual) + '">' + a[1] + '</button>';
+    }).join('') + '</div><div class="haras-det">' + atual[2](P) + '</div></div>';
+  }
+  function harasDetChancesHtml(P) {
     var o = BRD.odds(P.f, P.m);
-    var bars = BRD.RARITY_IDS.map(function (id) {
-      var p = o.rarity[id] || 0, pct = Math.round(p * 100);
-      if (p <= 0 && id !== 'mitico') return '';
-      var label = GD.RARITIES[id].name + ' ' + (p > 0 && pct === 0 ? '<1' : pct) + '%' + (p <= 0 ? ' (Mítico não nasce de cruzamento)' : '');
+    var linha = function (id, p, label) {
       return '<div class="calc-linha"><span>' + esc(label) + '</span>' +
         '<span class="calc-barra calc-barra--' + esc(id) + '"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span></div>';
-    }).join('');
+    };
+    var bars = harasRaridades(o).map(function (r) { return linha(r.id, r.p, GD.RARITIES[r.id].name + ' ' + r.txt); }).join('') +
+      linha('mitico', 0, GD.RARITIES.mitico.name + ' 0% (Mítico não nasce de cruzamento)');
     var gp = pctRound([o.grau[1] * 100, o.grau[2] * 100, o.grau[3] * 100]);
     // estrelas do potro com o mesmo selo das fichas (HTML pronto: o texto passa por esc)
     var grau = esc('Estrelas (multiplicam os pontos livres do treino). Se mantiver a raridade: ') +
       estrelasHtml(1) + ' ' + gp[0] + '% · ' + estrelasHtml(2) + ' ' + gp[1] + '% · ' + estrelasHtml(3) + ' ' + gp[2] +
       '%; ' + esc('se subir, nasce com ') + estrelasHtml(1) + esc('; se descer, com ') + estrelasHtml(3);
-    var genTxt = 'Genética: metade herdada. Cada status tem ' + Math.round(BRD.TUNING.potInherit * 100) +
-      '% de chance de vir de um dos pais (meio a meio entre os dois); senão, nasce sorteada de 0 a 31.';
+    return '<div class="calc-barras">' + bars + '</div>' +
+      '<p>' + grau + '</p>' +
+      '<p>' + esc('Nível efetivo: ' + Math.round(o.L * 100) + '% do máximo') + '</p>' +
+      '<p class="calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>';
+  }
+  function harasDetHerancaHtml(P) {
+    var H = harasHeranca(P), cands = H.cands, nc = H.corceis;
     var elName = function (e) { return elementOf(e).name; };
-    var els = P.f.element === P.m.element ? [P.f.element] : [P.f.element, P.m.element];
-    var elTxt = 'Elemento: ' + (els.length === 1 ? elName(els[0]) : elName(els[0]) + ' ou ' + elName(els[1]) + ' (50/50)');
-    // porte do potro (parte 2b): o de um dos pais (na ordem de GameData.PORTES.valores) ou, com a mutação, qualquer um
-    var pf = BRD.porteDe(P.f.porte, P.f.templateId, P.f.uid || P.f.id), pm = BRD.porteDe(P.m.porte, P.m.templateId, P.m.uid || P.m.id);
-    var porteTxt = 'Porte do potro: ' + GD.PORTES.valores.filter(function (p) { return p === pf || p === pm; })
-      .map(function (p) { return GD.PORTES.nomes[p]; }).join(' ou ') +
-      ' (' + Math.round(GD.PORTES.mutacao * 100) + '% de chance de mutação)';
-    var cands = [];
-    els.forEach(function (e) {
-      BRD.skillCandidates(P.f, P.m, e).forEach(function (id) { if (cands.indexOf(id) < 0) cands.push(id); });
-    });
+    var elTxt = 'Elemento: ' + (H.els.length === 1 ? elName(H.els[0]) : elName(H.els[0]) + ' ou ' + elName(H.els[1]) + ' (50/50)');
     var skTxt = 'Pode herdar: ' + (cands.length
       ? cands.map(function (id) { return GD.SKILLS[id] ? GD.SKILLS[id].name : id; }).join(', ')
       : 'nenhuma skill dos pais');
-    var nc = (BRD.isCorcel(P.f) ? 1 : 0) + (BRD.isCorcel(P.m) ? 1 : 0);
     // garantia real = min(g, candidatas), e o corte nas vagas da raridade do potro ainda vale
     var nMax = Math.min(2, cands.length), nTxt;
     if (nc === 1 && nMax === 2) nTxt = '1 skill (50% de chance de 2)';
@@ -6693,21 +6742,19 @@
     var corcel = !nc ? '' : '<p class="corcel">' + corcelHtml() + esc(cands.length
       ? ': herança garantida de até ' + nTxt + ' dos pais (limitado às vagas da raridade do potro)'
       : ', mas nenhuma skill herdável') + '</p>';
-    var custoNome = ui.haras.mode === 'troca' ? 'Troca' : (P.kind === 'rent' ? 'Aluguel' : 'Registro');
-    return '<section class="caixa calc" aria-labelledby="t-calc"><h2 class="titulo" id="t-calc">Calculadora</h2>' +
-      '<p class="nota">' + esc(P.f.name) + ' (' + sexoHtml('f') + ') × ' + esc(P.m.name) + ' (' + sexoHtml('m') + ')</p>' +
-      '<p class="nota marcas-linha">' + esc(P.f.name + ' · ' + pelagemTexto(P.f) + ' · ' + porteTexto(P.f) + ' · ' + marcasTexto(P.f)) + '</p>' +
-      '<p class="nota marcas-linha">' + esc(P.m.name + ' · ' + pelagemTexto(P.m) + ' · ' + porteTexto(P.m) + ' · ' + marcasTexto(P.m)) + '</p>' +
-      '<div class="calc-barras">' + bars + '</div>' +
-      '<p class="nota calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>' +
-      '<p>' + grau + '</p>' +
-      '<p>' + esc(genTxt) + '</p>' +
-      '<p>' + esc(elTxt) + '</p>' +
-      '<p>' + esc(porteTxt) + '</p>' +
-      '<p>' + esc(skTxt) + '</p>' + corcel +
-      '<p>' + esc('Nível efetivo: ' + Math.round(o.L * 100) + '% do máximo') + '</p>' +
-      '<p class="calc-custo">' + esc(custoNome) + ': ' + ouroHtml(P.price) + '</p>' +
-    '</section>';
+    var genTxt = 'Genética: metade herdada. Cada status tem ' + Math.round(BRD.TUNING.potInherit * 100) +
+      '% de chance de vir de um dos pais (meio a meio entre os dois); senão, nasce sorteada de 0 a 31.';
+    return '<p>' + esc(elTxt) + '</p><p>' + esc(skTxt) + '</p>' + corcel + '<p>' + esc(genTxt) + '</p>';
+  }
+  function harasDetAparenciaHtml(P) {
+    var pai = function (h) { return '<p class="marcas-linha">' + esc(h.name + ' · ' + pelagemTexto(h) + ' · ' + porteTexto(h) + ' · ' + marcasTexto(h)) + '</p>'; };
+    // porte do potro (parte 2b): o de um dos pais (na ordem de GameData.PORTES.valores) ou, com a mutação, qualquer um
+    var pf = BRD.porteDe(P.f.porte, P.f.templateId, P.f.uid || P.f.id), pm = BRD.porteDe(P.m.porte, P.m.templateId, P.m.uid || P.m.id);
+    var porteTxt = 'Porte do potro: ' + GD.PORTES.valores.filter(function (p) { return p === pf || p === pm; })
+      .map(function (p) { return GD.PORTES.nomes[p]; }).join(' ou ') +
+      ' (' + Math.round(GD.PORTES.mutacao * 100) + '% de chance de mutação)';
+    return '<p>' + esc(P.f.name) + ' (' + sexoHtml('f') + ') × ' + esc(P.m.name) + ' (' + sexoHtml('m') + ')</p>' +
+      pai(P.f) + pai(P.m) + '<p>' + esc(porteTxt) + '</p>';
   }
 
   function harasResultHtml(foal) {
@@ -6778,7 +6825,6 @@
         ? esc('Troca: duas montarias suas, de sexos opostos e com qualquer número de cruzas, viram um potro (' + BR.exchange + ' de Ouro). Os dois pais deixam o estábulo.')
         : esc('Cruzar com um reprodutor de aluguel ou com outra montaria sua (registro de ' + BR.ownRegistration + ' de Ouro). O potro ocupa uma vaga.')) + '</p>';
 
-    var calc = P.f && P.m ? calcHtml(P) : '';
     var avisos = probs.map(function (t) { return '<p class="aviso">' + esc(t) + '</p>'; }).join('');
     var acao;
     if (troca && H.confirmTroca && !probs.length) {
@@ -6791,9 +6837,9 @@
     } else {
       acao = '<button type="button" class="btn btn--ouro btn--grande" data-acao="cruzar"' + (probs.length ? ' disabled' : '') + '>Cruzar</button>';
     }
-    return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head +
+    return '<section class="tela tela--larga haras-tela" aria-labelledby="t-haras">' + head + harasPrevistoHtml(P) +
       '<section class="caixa" aria-label="Modo">' + modo + '</section>' +
-      calc + avisos +
+      avisos +
       '<div class="barra-acao">' + acao + '</div>' + harasGavetaHtml(P) +
     '</section>';
   }
@@ -11344,6 +11390,9 @@
       case 'haras-ord':
         if (!ui.haras) break;
         ui.haras.ord = ui.haras.ord === 'chance' ? 'preco' : 'chance'; harasListaNova(); break;
+      case 'haras-det-aba':
+        if (!ui.haras || !HARAS_DET.some(function (a) { return a[0] === id; })) break;
+        ui.haras.detAba = id; harasListaNova(); break;
       case 'haras-mode':
         if (!ui.haras || (id !== 'cruzar' && id !== 'troca') || id === ui.haras.mode) break;
         ui.haras.mode = id; ui.haras.partner = null; ui.haras.confirmTroca = false;

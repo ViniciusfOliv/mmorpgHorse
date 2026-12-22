@@ -444,6 +444,22 @@ const harasEscolhe = async (pg, { mine, kind, id }) => {
   await pg.waitForFunction((i) => window.__galope.ui.haras.partner && window.__galope.ui.haras.partner.id === i, qual)
   return qual
 }
+// Abre a gaveta "Detalhes do potro previsto" na aba pedida ('chances' | 'heranca' | 'aparencia') e devolve o texto dela
+const harasDetalhes = async (pg, aba) => {
+  if (!(await pg.locator('#tela [data-gaveta="haras-detalhes"]').count())) await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="haras-detalhes"]').click()
+  const b = pg.locator(`#tela [data-acao="haras-det-aba"][data-id="${aba}"]`)
+  await b.click()
+  if ((await b.getAttribute('aria-pressed')) !== 'true') throw new Error(`harasDetalhes: a aba ${aba} não ficou marcada`)
+  return (await pg.locator('#tela [data-gaveta="haras-detalhes"] .calc').innerText()).replace(/\s+/g, ' ').trim()
+}
+// inteiros somando 100 (maiores restos), escrito à parte do pctRound do jogo
+const inteiros100 = (ps) => {
+  const out = ps.map((x) => Math.floor(x * 100 + 1e-9)), falta = 100 - out.reduce((a, b) => a + b, 0)
+  ps.map((x, i) => [x * 100 - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, falta).forEach(([, i]) => { out[i]++ })
+  return out
+}
+// o texto de cada raridade ("Comum 38%"); "<1%" quando a chance existe e arredonda para 0
+const rarTxt = (rar) => { const n = inteiros100(B.RARITY_IDS.map((id) => rar[id] || 0)); return Object.fromEntries(B.RARITY_IDS.map((id, i) => [id, `${G.RARITIES[id].name} ${rar[id] > 0 && !n[i] ? '<1' : n[i]}%`])) }
 // O jogo abre no Rancho desde o Rancho A4 (Tarefa 4): o bloco que precisa do Estábulo toca na aba dele quando está no
 // Rancho, e não faz nada quando já está no Estábulo. A tabela de chegadas (onde cada caminho cai) é conferida sem este
 // ajudante, linha a linha, no bloco rancho-chegadas
@@ -16942,6 +16958,81 @@ try {
         }
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
     }
+    // 9. o "Potro previsto" (Tarefa 4): o cartão vazio, o cartão com m1 × w-faisca (com uma raridade abaixo de 1%) e com um
+    // par de elementos diferentes, Corcel e 4 skills, e as três abas de Detalhes; os números conferidos com o breed.js no Node
+    {
+      const t = `${label} previsto`
+      const pg = await newPage(browser, { width: 360, height: 780 }, t, { deviceScaleFactor: 2, vivo: true, ...comSave(SAVE_3A) })
+      const cartao = () => pg.evaluate(() => {
+        const c = document.querySelector('#tela .haras-previsto'), T = (e) => e.innerText.replace(/\s+/g, ' ').trim(), D = document.documentElement
+        if (!c) return null
+        const R = (e) => e.getBoundingClientRect(), r = R(c), b = c.querySelector('[data-acao="gaveta-abrir"]'), el = [...c.querySelectorAll('.haras-prev-extra > *')]
+        return { txt: T(c), h2: T(c.querySelector('h2')), rot: c.getAttribute('aria-labelledby'), madeira: c.classList.contains('estb-cartao'), q: !!c.querySelector('.haras-vulto-q'), det: b && [T(b), b.getAttribute('data-id'), R(b).height],
+          barras: c.querySelectorAll('.haras-barra').length, larg: [...c.querySelectorAll('.haras-barra > i')].map((i) => parseFloat(i.style.width)), leg: [...c.querySelectorAll('.haras-legenda > span')].map(T),
+          est: [...c.querySelectorAll('.haras-prev-estrelas > .haras-ficha')].map((f) => ({ n: f.querySelectorAll('.estrelas > *').length, txt: T(f), top: f.classList.contains('haras-ficha--top') })), tops: c.querySelectorAll('.haras-ficha--top').length,
+          extra: el.map(T), linhas: new Set(el.map((e) => Math.round(R(e).top))).size, fora: [...c.querySelectorAll('*')].filter((e) => R(e).width && (R(e).right > r.right + 0.5 || R(e).left < r.left - 0.5)).map((e) => e.className), rola: D.scrollWidth - D.clientWidth }
+      })
+      const quer1 = (oque, ok, v) => { if (!ok) problems.push(`${t}: ${oque}: ${JSON.stringify(v)}`) }
+      const confereCheio = async (nome, f, m, nSkills, corcel) => {
+        const c = await cartao(), rar = B.odds(f, m).rarity, gt = B.grauTotal(f, m), T = rarTxt(rar), ids = B.RARITY_IDS.filter((id) => rar[id] > 0)
+        const est = inteiros100([gt[1], gt[2], gt[3]]), els = [...new Set([f.element, m.element])].map((e) => G.ELEMENTS[e].name)
+        quer1(`${nome}: a legenda (esperado ${ids.map((id) => T[id])})`, JSON.stringify(c.leg) === JSON.stringify(ids.map((id) => T[id])), c.leg)
+        quer1(`${nome}: a legenda não soma 100`, c.leg.reduce((a, x) => a + (/<1%/.test(x) ? 0 : Number(/(\d+)%/.exec(x)[1])), 0) === 100, c.leg)
+        quer1(`${nome}: a barra`, c.barras === 1 && c.larg.length === ids.length && c.larg.every((w, i) => Math.abs(w - rar[ids[i]] * 100) < 0.06), [c.barras, c.larg])
+        quer1(`${nome}: as estrelas (esperado ${est})`, JSON.stringify(c.est.map((e) => [e.n, e.txt])) === JSON.stringify(est.map((n, i) => [i + 1, n + '%'])), c.est)
+        quer1(`${nome}: a ficha em destaque`, c.tops === 1 && c.est.findIndex((e) => e.top) === [gt[1], gt[2], gt[3]].indexOf(Math.max(gt[1], gt[2], gt[3])), [c.tops, c.est])
+        const extra = [els.join(' ou '), nSkills ? `pode herdar ${nSkills} ${nSkills === 1 ? 'skill' : 'skills'}` : 'sem skill para herdar'].concat(corcel ? ['Corcel'] : [])
+        quer1(`${nome}: elemento, skills e Corcel numa linha (esperado ${extra})`, JSON.stringify(c.extra) === JSON.stringify(extra) && c.linhas === 1, [c.extra, c.linhas])
+        quer1(`${nome}: "Mítico", pelagem ou "?" no cartão`, !/m[ií]tico|pelagem|\?/i.test(c.txt) && !c.q, c.txt)
+        quer1(`${nome}: o cartão estoura`, !c.fora.length && c.rola <= 0, [c.fora, c.rola])
+        quer1(`${nome}: o botão Detalhes`, c.det && c.det[0] === 'Detalhes ›' && c.det[1] === 'haras-detalhes' && c.det[2] >= 43.99, c.det)
+      }
+      const skillsDe = (f, m) => new Set([f.element, m.element].flatMap((e) => B.skillCandidates(f, m, e))).size
+      try {
+        await abreHaras(pg)
+        const eu = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.mounts.find((m) => m.uid === 'm1'))))
+        let c = await cartao()
+        const w = eu.sex === 'f' ? 'o parceiro' : 'a parceira'
+        quer1('sem parceiro', c && c.madeira && c.h2 === 'Potro previsto' && c.rot === 't-previsto' && c.q && !c.det && !c.barras && !c.txt.includes('%') &&
+          c.txt.includes(`Escolha ${w}: as chances de raridade, estrelas, elemento e skills do potro aparecem aqui, antes de pagar.`), c)
+        quer1('a Calculadora continua na tela', !(await pg.locator('#t-calc, #tela .calc').count()), null)
+        await capHaras(pg, 'previsto-vazio')
+        const par = (h) => (eu.sex === 'f' ? [eu, h] : [h, eu]), fa = G.WILD_HORSES.find((h) => h.id === 'w-faisca'), [f, m] = par(fa)
+        await harasEscolhe(pg, { kind: 'rent', id: 'w-faisca' })
+        await confereCheio('w-faisca', f, m, skillsDe(f, m), B.isCorcel(f) || B.isCorcel(m))
+        await capHaras(pg, 'previsto-cheio')
+        // Detalhes: abre em Chances; cada aba com as frases da antiga Calculadora
+        await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="haras-detalhes"]').click()
+        quer1('a gaveta de Detalhes', JSON.stringify(await pg.evaluate(() => [document.getElementById('gaveta-t').textContent, [...document.querySelectorAll('[data-acao="haras-det-aba"]')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getBoundingClientRect().height >= 43.99])])) ===
+          JSON.stringify(['Detalhes do potro previsto', [['Chances', 'true', true], ['Herança', 'false', true], ['Aparência', 'false', true]]]), await pg.locator('#tela .gaveta').innerText())
+        await pg.waitForFunction(() => !document.querySelector('#tela .gaveta').getAnimations().length)
+        const o = B.odds(f, m), T = rarTxt(o.rarity), ge = inteiros100([o.grau[1], o.grau[2], o.grau[3]]), abas = {}
+        for (const [aba, frases] of [['chances', [...B.RARITY_IDS.filter((id) => o.rarity[id] > 0).map((id) => T[id]), 'Mítico 0% (Mítico não nasce de cruzamento)', 'Estrelas (multiplicam os pontos livres do treino). Se mantiver a raridade:', ...ge.map((n) => n + '%'), 'se subir, nasce com', 'se descer, com',
+          `Nível efetivo: ${Math.round(o.L * 100)}% do máximo`, 'Sorte dos pais (genética):', 'Já está nas chances.']],
+          ['heranca', ['Elemento: ' + G.ELEMENTS[f.element].name, 'Pode herdar: ', 'Genética: metade herdada. Cada status tem ']], ['aparencia', [`${f.name} ( Fêmea) × ${m.name} ( Macho)`, 'Porte do potro: ', '% de chance de mutação)']]]) {
+          abas[aba] = await harasDetalhes(pg, aba)
+          for (const x of frases) quer1(`a aba ${aba} sem "${x}"`, abas[aba].includes(x), abas[aba])
+          const g = await pg.evaluate(() => { const k = document.querySelector('.gaveta-corpo'), l = [...k.querySelectorAll('.marcas-linha')].map((e) => e.textContent); return { linhas: l, resto: [...k.querySelectorAll('p:not(.marcas-linha), .calc-linha')].map((e) => e.textContent).join(' '), rola: k.scrollWidth - k.clientWidth, foco: document.activeElement.getAttribute('data-id') } })
+          quer1(`a aba ${aba}: linhas dos pais`, g.linhas.length === (aba === 'aparencia' ? 2 : 0) && (aba !== 'aparencia' || (g.linhas[0].startsWith(f.name + ' · ') && g.linhas[1].startsWith(m.name + ' · '))), g.linhas)
+          quer1(`a aba ${aba} fala de pelagem fora das linhas dos pais, rola de lado ou perdeu o foco`, !/pelagem/i.test(g.resto) && g.rola <= 0 && g.foco === aba, g)
+          await capHaras(pg, 'detalhes-' + aba)
+        }
+        await pg.keyboard.press('Escape')
+        quer1('fechada, o foco volta ao botão Detalhes', (await pg.evaluate(() => document.activeElement.getAttribute('data-id'))) === 'haras-detalhes', null)
+        const chances = await harasDetalhes(pg, 'chances')
+        quer1('com w-faisca, o Raro devia ser "<1%" no cartão e em Detalhes', T.raro === 'Raro <1%' && chances.includes('Raro <1%'), [T, chances])
+        await pg.keyboard.press('Escape')
+        // o pior caso da linha de fichas: um par próprio de outro elemento, Corcel (comum com o Arranque) e com 4 skills no total
+        const m2 = await pg.evaluate(() => { const m = window.__galope.state.mounts.find((x) => x.uid === 'm2'); Object.assign(m, { element: 'agua', rarity: 'comum', skills: ['arranque', 'segundo-ar', 'pe-na-chuva'] }); return JSON.parse(JSON.stringify(m)) })
+        await harasEscolhe(pg, { kind: 'own', id: 'm2' })
+        const [f2, mm2] = par(m2)
+        quer1('o pior caso montado', B.isCorcel(m2) && skillsDe(f2, mm2) === 4, [B.isCorcel(m2), skillsDe(f2, mm2)])
+        await confereCheio('pior caso', f2, mm2, 4, true)
+        await capHaras(pg, 'previsto-cheio-corcel')
+        const her = await harasDetalhes(pg, 'heranca')
+        quer1('a herança do pior caso', / ou [^ ]+ \(50\/50\)/.test(her) && her.includes('Corcel: herança garantida de até 1 skill (50% de chance de 2) dos pais (limitado às vagas da raridade do potro)'), her)
+      } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
+    }
   }
 
   // ---------------- a gaveta e as duas listas do Haras (plano 2026-12-21-haras-refino, Tarefa 3) ----------------
@@ -16983,7 +17074,7 @@ try {
       // o que a tela deve listar, pelas regras do jogo
       const quer_ = await pg.evaluate(() => {
         const g = window.__galope.state, B = window.Breed, eu = g.mounts.find((m) => m.uid === g.activeId), ids = B.RARITY_IDS
-        const alta = (h) => { const o = B.odds(eu.sex === 'f' ? eu : h, eu.sex === 'f' ? h : eu).rarity, id = ids.filter((r) => o[r] >= 0.01).pop(); return { id: h.id || h.uid, r: ids.indexOf(id), p: o[id], nome: window.GameData.RARITIES[id].name } }
+        const alta = (h) => { const o = B.odds(eu.sex === 'f' ? eu : h, eu.sex === 'f' ? h : eu).rarity, id = ids.filter((r) => o[r] >= 0.01).pop(); return { id: h.id || h.uid, r: ids.indexOf(id), p: o[id], rar: o, melhor: id } }
         const alug = window.GameData.WILD_HORSES.filter((h) => h.sex !== eu.sex && h.rarity !== 'mitico' && B.rentalPrice(h) != null)
         return { nome: eu.name, sexo: eu.sex, preco: alug.map((h) => ({ ...alta(h), preco: B.rentalPrice(h) })).sort((a, b) => a.preco - b.preco), ouro: g.gold,
           chance: alug.map(alta).sort((a, b) => (b.r - a.r) || (b.p - a.p)), minhas: g.mounts.filter((m) => m.uid !== eu.uid && m.sex !== eu.sex && m.breedLeft >= 1).map((m) => m.uid), todas: g.mounts.map((m) => [m.uid, m.breedLeft]) }
@@ -17002,7 +17093,7 @@ try {
       confereLinhas(label + ' aluguel', e)
       for (const l of e.linhas) {
         const q = quer_.preco.find((x) => x.id === l.id)
-        espera(label, `a linha ${l.id} (esperado ${q && q.nome} ${q && Math.round(q.p * 100)}%)`, q && l.acao === 'haras-partner' && l.kind === 'rent' && l.on === 'false' && l.mini === `${q.nome} ${Math.round(q.p * 100)}%` && l.caro === q.preco > quer_.ouro, l)
+        espera(label, `a linha ${l.id} (esperado ${q && rarTxt(q.rar)[q.melhor]})`, q && l.acao === 'haras-partner' && l.kind === 'rent' && l.on === 'false' && l.mini === rarTxt(q.rar)[q.melhor] && l.caro === q.preco > quer_.ouro, l)
       }
       await capHaras(pg, 'gaveta-parceiro')
       // 3. a ordem alterna: por chance, e de volta
