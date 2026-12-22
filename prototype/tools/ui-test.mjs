@@ -17216,7 +17216,7 @@ try {
         b: b && { acao: b.getAttribute('data-acao'), dis: b.disabled, cls: b.className, txt: [...b.childNodes].map((n) => n.nodeType === 3 ? n.nodeValue : n.classList.contains('ouro') ? n.querySelector('span:not(.sr)').textContent : n.textContent).join('').replace(/\s+/g, ' ').trim(), moeda: !!b.querySelector('.ouro .icone, .ouro svg'), sw: b.scrollWidth, cw: b.clientWidth, ...r(b) },
         motivo: T($('.haras-acao > .motivo')), avisos: [...document.querySelectorAll('#tela .haras-acao > .aviso')].map((a) => ({ txt: T(a.querySelector('span')), bts: [...a.querySelectorAll('button')].map((x) => [T(x), x.getAttribute('data-acao'), x.getBoundingClientRect().height >= 44]) })),
         conf: $('.haras-acao > .confirma') && { txt: T($('.confirma > p')), fortes: [...document.querySelectorAll('#tela .confirma b')].map(T), bts: [...document.querySelectorAll('#tela .confirma button')].map((x) => [T(x), x.getAttribute('data-acao'), x.classList.contains('btn--perigo'), x.getBoundingClientRect().height >= 44]) },
-        modoOn: [...document.querySelectorAll('#tela .haras-modo > button')].map((x) => [T(x), x.getAttribute('data-id'), x.getAttribute('aria-pressed'), x.getBoundingClientRect().height >= 44]), perigo: !!$('.haras-modo--perigo'),
+        modoOn: [...document.querySelectorAll('#tela .haras-modo > button')].map((x) => [T(x), x.getAttribute('data-id'), x.getAttribute('aria-pressed'), x.getBoundingClientRect().width, x.getBoundingClientRect().height]), perigo: !!$('.haras-modo--perigo'),
         passos: $('.haras-passos') && { txt: [...document.querySelectorAll('#tela .haras-passos b')].map((x) => x.lastChild.textContent.trim()).join(' · '), oculto: $('.haras-passos').getAttribute('aria-hidden'), bts: document.querySelectorAll('#tela .haras-passos button').length },
         antiga: !!$('section[aria-label="Modo"]') || document.querySelectorAll('#tela .barra-acao').length !== 1, previsto: T($('.haras-previsto')), larg: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ouro: g.state.gold, n: g.state.mounts.length, tela: g.ui.screen, foco: document.activeElement && [document.activeElement.getAttribute('data-acao'), document.activeElement.getAttribute('data-id')] }
@@ -17230,7 +17230,7 @@ try {
       const alvo = e.b || e.barra
       q('o botão não fica inteiro acima das abas', alvo && alvo.b <= (e.abas.t > 100 ? e.abas.t : innerH) + 0.5 && alvo.t >= 0, [alvo, e.abas])
       if (e.b) { q('o botão com menos de 48 px ou com o texto cortado', e.b.h >= 47.99 && e.b.sw <= e.b.cw, e.b); q('botão apagado sem motivo visível', !e.b.dis || !!e.motivo || e.avisos.length > 0, e) }
-      q('atalho com menos de 44 px', e.avisos.every((a) => a.bts.every((b) => b[2])) && e.modoOn.length === 2 && e.modoOn.every((b) => b[3]), [e.avisos, e.modoOn])
+      q('atalho com menos de 44 px', e.avisos.every((a) => a.bts.every((b) => b[2])) && e.modoOn.length === 2 && e.modoOn.every((b) => b[3] >= 43.99 && b[4] >= 43.99), [e.avisos, e.modoOn])
       q('o interruptor fora do canto ou por cima do Voltar', e.modo && e.modo.r <= e.palco.r && e.modo.t >= e.palco.t && !cruza(e.modo, e.voltar), [e.modo, e.voltar])
       if (e.fita) q('a fita sai do palco ou cobre algo', e.fita.l >= e.palco.l && e.fita.r <= e.palco.r && ![e.voltar, e.modo, e.cena, ...e.placas].some((x) => cruza(e.fita, x)), [e.fita, e.cena, e.placas])
       return q
