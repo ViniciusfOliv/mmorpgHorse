@@ -192,10 +192,16 @@ Os textos das abas de Detalhes são os do `calcHtml` de hoje, redistribuídos (T
 **Interfaces:**
 - Produces (genérico, sem "haras" no nome: a ficha do cavalo usa a mesma peça):
   - `ui.gaveta = null | { id: string, de: { acao: string, id: string|null } }` (`de`: o botão que abriu, para devolver o foco).
-  - `gavetaHtml(id, titulo, corpoHtml, opts) -> string`. `opts.fixa` (PC, Tarefa 7): sem fundo e sem ✕. Estrutura:
+  - `gavetaHtml(id, titulo, corpoHtml, opts) -> string`, **pura**: não lê `ui.gaveta` nem outro estado; desenha o que
+    recebe (quem decide se há gaveta é a tela que a chama). `opts.fixa` (PC, Tarefa 7): sem fundo e sem ✕.
+    `opts.fechar = { acao, id }`: a ação do ✕ e do fundo; padrão `{ acao: 'gaveta-fechar' }`. Estrutura:
     `<div class="gaveta-fundo" data-acao="gaveta-fechar"></div><div class="gaveta" role="dialog" aria-labelledby="gaveta-t"
     data-gaveta="id"><div class="gaveta-cab"><h2 id="gaveta-t" tabindex="-1">…</h2><button class="gaveta-x"
     data-acao="gaveta-fechar" aria-label="Fechar">✕</button></div><div class="gaveta-corpo">…</div></div>`.
+  - Nomes reservados para a ficha do cavalo, que **este plano não implementa** (nota `ficha-gaveta-pedidos.md`):
+    `opts.embutida` (`.gaveta--embutida`: no fluxo, sem fundo, sem Tab preso), `opts.tira` (html no `.gaveta-cab`, antes
+    do ✕), `opts.pe` (rodapé preso `.gaveta-pe`). O Haras não usa esses nomes para outra coisa, e o CSS da gaveta de
+    folha fica sob `.gaveta:not(.gaveta--embutida)` para o modo embutido entrar depois sem desfazer regra.
   - `gavetaAbre(id, de)`, `gavetaFecha()` (redesenha e devolve o foco a `de` com `focusAction`).
   - Ações: `gaveta-abrir` (`data-id` = id da gaveta; `de` sai do próprio botão) e `gaveta-fechar`.
   - Fecha com: ✕ (44 px), toque no fundo, Esc, "voltar" do navegador (a gaveta aberta consome o `popstate` e a tela
@@ -437,5 +443,8 @@ Os textos das abas de Detalhes são os do `calcHtml` de hoje, redistribuídos (T
 - Potro com sprite de potro, interior do haras, "de quem veio cada status", compra de vaga dentro do Haras (§8 do
   estudo: pedem arte paga, campo novo no save ou revisão de regra).
 - O celeiro vermelho do pasto contra a baia de madeira do prédio "Haras" no Rancho (§9 do estudo).
-- A ficha do cavalo usar a gaveta: é o ticket da sessão da ficha. Quem chegar primeiro à `main` leva a peça; a outra
-  sessão traz a `main` e usa a mesma (`gavetaHtml`, `ui.gaveta`).
+- A ficha do cavalo usar a gaveta: é o ticket da sessão da ficha, que usa a mesma `gavetaHtml` em modo embutido (sem
+  `ui.gaveta`). Combinado entre as duas sessões (notas `haras-gaveta-contrato.md` e `ficha-gaveta-pedidos.md`): se o
+  Haras chegar primeiro à `main`, a ficha traz a `main` e acrescenta os `opts` dela; se a ficha chegar primeiro, a
+  Tarefa 3 daqui parte da `gavetaHtml` que já existir e acrescenta `ui.gaveta`, `gavetaAbre`, `gavetaFecha`, o fundo, o
+  Tab preso e `opts.fixa`, sem mudar a assinatura.
