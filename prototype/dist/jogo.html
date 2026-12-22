@@ -29641,7 +29641,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '</ul></div>';
   }
   function montariaMaisHtml(m) {
-    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId;
+    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId, motL = motivoLiberar(m);
     // renomear: campo na própria tela (window.prompt não abre num iframe sem allow-modals, como o do artefato)
     var R = M.renomear;
     var acoes = R
@@ -29651,15 +29651,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           (R.erro ? '<p class="aviso" role="status">' + esc(R.erro) + '</p>' : '') +
           '<div class="montaria-acoes"><button type="button" class="btn btn--pequeno btn--ouro" data-acao="renomear-ok" data-id="' + uid + '">Salvar</button>' +
           '<button type="button" class="btn btn--pequeno" data-acao="renomear-nao" data-id="' + uid + '">Cancelar</button></div></div>'
-      : ui.confirmLiberar === m.uid && !motivoLiberar(m)
+      : ui.confirmLiberar === m.uid && !motL
       ? '<div class="confirma" role="group" aria-label="Confirmar liberação"><span>Liberar ' + esc(m.name) + '? Ela deixa o estábulo para sempre, sem Ouro de volta.</span>' +
         '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="liberar-sim" data-id="' + uid + '">Sim, liberar</button>' +
         '<button type="button" class="btn btn--pequeno" data-acao="liberar-nao" data-id="' + uid + '">Cancelar</button></div>'
       : '<div class="montaria-acoes">' +
         (isActive ? '' : '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ativar" data-id="' + uid + '"' + indisponivel(motivoAtivar(P)) + '>Tornar ativa</button>') +
         '<button type="button" class="btn btn--pequeno" data-acao="renomear" data-id="' + uid + '">Renomear</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="liberar" data-id="' + uid + '"' + indisponivel(motivoLiberar(m)) + '>Liberar</button>' +
-        '</div>';
+        '<button type="button" class="btn btn--pequeno" data-acao="liberar" data-id="' + uid + '"' + indisponivel(motL) + (motL ? ' aria-describedby="liberar-motivo"' : '') + '>Liberar</button>' +
+        '</div>' + (motL ? '<p class="nota" id="liberar-motivo">' + esc(motL) + '</p>' : '');   // o porquê já à vista: o toque só o destaca (fraseNaTela)
     return '<div class="montaria-mais">' + acoes + '</div>';
   }
   function montariaSkillsHtml(m) {
