@@ -22,7 +22,8 @@ RNG). O potro continua saindo de `harasFoal`, pela RNG da seed, depois de pagar 
   sendo a guarda das ações `cruzar`, `troca` e `troca-sim`. Botão apagado sempre tem motivo visível.
 - **Gavetas** (ver abaixo): `haras-meu`, `haras-parceiro` (abas Aluguel | Minhas, ordem por preço ou chance, linhas
   `.haras-linha` com `data-acao="haras-mine"`/`"haras-partner"`) e `haras-detalhes` (abas Chances | Herança |
-  Aparência, com as frases da calculadora antiga; o contêiner mantém a classe `calc`).
+  Aparência; Chances tem três títulos, "Raridade", "Estrelas" e "O que move as chances", com frases simples; o
+  contêiner mantém a classe `calc`).
 - **Nascimento** (`ui.haras.nasc`, preenchido por `harasNasce` só depois de o `gravaGasto` dar certo): o potro entre os
   pais, uma escala inteira menor que eles (`Pasto.trio`; na Troca os pais são clones), vulto até 0,7 s, clarão, cor, e
   o cartão aos 1,5 s, no toque (`haras-pular`) ou na hora com movimento reduzido. `harasNascHtml`: a faixa

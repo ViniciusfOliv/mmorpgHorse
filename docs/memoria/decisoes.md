@@ -1786,3 +1786,8 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   de antes; "Sugerido" na linha do "por toque"; "sobram N" também no rodapé; uma coluna de 900 a 1179 px, com o miolo
   da gaveta até 560 px; o ⓘ de cada status fica; o bloco recolhido de Pontos só aparece com o que usar; a sobra em
   celular alto fica; o motivo do "Liberar" indisponível aparece embaixo do botão.
+- 2026-12-22 · Haras: os textos de Detalhes › Chances passam para as frases simples da prévia (títulos "Raridade", "Estrelas"
+  e "O que move as chances"; "Nível dos pais" no lugar de "Nível efetivo"; "ponto" no lugar de "p.p.") — escolha do
+  Vinicius ("Sim, troque"); só texto, nenhuma conta muda. O que a prévia não cobria e ficou: o total das estrelas
+  contando subir e descer de raridade, a Sorte 31 de genética nos dois pais e a frase para pais de raridades diferentes
+  ("Se o potro nascer Comum, a menor raridade dos pais").

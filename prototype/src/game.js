@@ -6918,11 +6918,11 @@
     return pedida || harasUmaGavetaHtml(padrao, P, { fixa: true });
   }
 
-  // D8: a Sorte do par (genética) já está nas chances; a linha diz quanto ela move, em pontos percentuais
-  function harasSorteTxt(s) {
-    var pp = Math.round(GD.ECONOMY.breeding.sortePP * s * 10) / 10;
-    return 'Sorte dos pais (genética): ' + (pp > 0 ? 'até +' + statNum2(pp) + ' p.p.' : 'sem efeito') + ' para subir de raridade e de estrela (máximo +' +
-      GD.ECONOMY.breeding.sortePP + ' p.p. com a genética de Sorte 31 nos dois). Já está nas chances.';
+  // D8: a Sorte do par (genética) já está nas chances; a linha diz quantos pontos ela move
+  function harasSorteHtml(s) {
+    var teto = GD.ECONOMY.breeding.sortePP, pp = Math.round(teto * s * 10) / 10;
+    return '<b>' + esc('Sorte dos pais: ' + (pp > 0 ? '+' + statNum2(pp) + (pp >= 2 ? ' pontos' : ' ponto') : 'sem efeito')) + '</b>' +
+      esc(' para subir de raridade e de estrela (o máximo é +' + teto + ', com Sorte 31 de genética nos dois pais). Já está nos números.');
   }
 
   // o que o potro pode herdar do casal: { els (elementos possíveis), cands (ids das skills), corceis (pais Corcel) }
@@ -6974,24 +6974,28 @@
     }).join('') + '</div><div class="haras-det">' + atual[2](P) + '</div></div>';
   }
   function harasDetChancesHtml(P) {
-    var o = BRD.odds(P.f, P.m);
-    var linha = function (id, p, label) {
-      return '<div class="calc-linha"><span>' + esc(label) + '</span>' +
-        '<span class="calc-barra calc-barra--' + esc(id) + '"><i style="width:' + (p * 100).toFixed(1) + '%"></i></span></div>';
-    };
-    var bars = harasRaridades(o).map(function (r) { return linha(r.id, r.p, GD.RARITIES[r.id].name + ' ' + r.txt); }).join('') +
-      linha('mitico', 0, GD.RARITIES.mitico.name + ' 0% (Mítico não nasce de cruzamento)');
+    var o = BRD.odds(P.f, P.m), E = GD.ECONOMY.breeding, rf = GD.RARITIES[P.f.rarity], rm = GD.RARITIES[P.m.rarity];
+    var bars = harasRaridades(o).map(function (r) {
+      return '<div class="calc-linha"><span>' + esc(GD.RARITIES[r.id].name + ' ' + r.txt) + '</span>' +
+        '<span class="calc-barra calc-barra--' + esc(r.id) + '"><i style="width:' + (r.p * 100).toFixed(1) + '%"></i></span></div>';
+    }).join('');
     // estrelas do potro com o mesmo selo das fichas (HTML pronto: o texto passa por esc)
     var tres = function (g) {
       return harasEstrelasPct(g).map(function (p, i) { return estrelasHtml(i + 1) + ' ' + p + '%'; }).join(' · ');
     };
     var total = esc('No total, contando subir e descer de raridade: ') + tres(BRD.grauTotal(P.f, P.m));
-    var grau = esc('Estrelas (multiplicam os pontos livres do treino). Se mantiver a raridade: ') + tres(o.grau) + '; ' + esc('se subir, nasce com ') + estrelasHtml(1) + esc('; se descer, com ') + estrelasHtml(3);
-    return '<div class="calc-barras">' + bars + '</div>' +
-      '<p>' + total + '</p>' +
+    // a base da conta é a menor raridade dos dois (breed.js): com pais de raridades diferentes, a frase diz qual é
+    var base = P.f.rarity === P.m.rarity ? 'Se a raridade ficar igual à dos pais: '
+      : 'Se o potro nascer ' + (rf.order < rm.order ? rf : rm).name + ', a menor raridade dos pais: ';
+    var grau = esc(base) + tres(o.grau) + esc('. Se o potro subir de raridade, nasce com ') + estrelasHtml(o.rarityUpGrau) +
+      esc('; se descer, com ') + estrelasHtml(o.rarityDownGrau) + esc('. As estrelas multiplicam os pontos livres do treino.');
+    return '<h4>Raridade</h4><div class="calc-barras">' + bars + '</div>' +
+      '<p>Mítico não nasce de cruzamento (só por despertar).</p>' +
+      '<h4>Estrelas</h4><p>' + total + '</p>' +
       '<p>' + grau + '</p>' +
-      '<p>' + esc('Nível efetivo: ' + Math.round(o.L * 100) + '% do máximo') + '</p>' +
-      '<p class="calc-sorte">' + esc(harasSorteTxt(o.sorte)) + '</p>';
+      '<h4>O que move as chances</h4><p><b>' + esc('Nível dos pais: ' + Math.round(o.L * 100) + '% do máximo.') + '</b>' +
+        esc(' Chega a 100% com os dois no nível ' + E.levelSaturation + '; a égua pesa mais (' + Math.round(E.mareWeight * 100) + '%).') + '</p>' +
+      '<p class="calc-sorte">' + harasSorteHtml(o.sorte) + '</p>';
   }
   function harasDetHerancaHtml(P) {
     var H = harasHeranca(P), cands = H.cands, nc = H.corceis;
