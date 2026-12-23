@@ -58,9 +58,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Refino do Haras (proposta A), pronto no ramo `claude/haras-refino-cb67f8`, sem push, já com a `main` (a ficha do cavalo) e
-  uma gaveta só para as duas telas; sistema e achados menores em `docs/memoria/sistemas/haras.md`. Falta ele: o sim para o
-  push e o PR; dizer se reescreve o texto de Detalhes › Chances; testar num Android o "voltar" duas vezes com a gaveta aberta.
+- Refino do Haras (proposta A): PR https://github.com/ViniciusfOliv/mmorpgHorse/pull/2, ramo `claude/haras-refino-cb67f8`, já
+  com a `main` (a ficha do cavalo) e uma gaveta só para as duas telas; sistema e achados menores em
+  `docs/memoria/sistemas/haras.md`. Falta ele: o sim para o merge; testar num Android o "voltar" duas vezes com a gaveta aberta.
 - Testes instáveis no `check.sh` daqui (passam sozinhos): `entrada-metas` (M11), `fluxo` (espera de 60 s) e a chuva do `fx-test`.
 - Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
   `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão

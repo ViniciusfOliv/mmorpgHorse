@@ -72,7 +72,14 @@ pasto contra a baia do prédio "Haras" no Rancho. Decisões que esperam o Vinici
 - Modo DEV: a barra sobe 64 px e cobre a base do cartão; o botão DEV fica por cima da lista da gaveta. Só no DEV.
 - Gaveta: a página rola por trás da folha com a roda do mouse; em tela raiz o "voltar" sairia do jogo (nenhuma tela
   raiz usa a folha hoje); falta um caso da gaveta no bloco `producao` (`jogo.html`); em 320×568 um clique automático
-  logo depois de abrir caiu fora da linha (não investigado).
+  logo depois de abrir caiu fora da linha (não investigado); num redesenho com o foco no ✕ da folha, o foco se perde
+  até o próximo Tab (`focusAction` acha primeiro o `.gaveta-fundo`); com foco de teclado numa linha fora da vista, o
+  redesenho rola a lista até ela (sem teste no Haras; conferir num Android que o toque não faz isso).
+- Chances: com pais de raridades diferentes, "subir" e "descer" não dizem em relação a quê; "se descer" aparece com pais
+  Comuns e "se subir" com Lendários, casos que não acontecem.
+- Fluidez: abrir o Haras custa ~5 ms de CPU a mais que o antigo (2026-12-22, medidas alternadas na mesma máquina: 38 e 39
+  contra 33 e 33; meta 30, teto do `ui-test` 78).
+- Memória: o cache do pasto guarda 5 cenas (`CENAS_MAX`); falta medir os MB com ele cheio em 360×780 a 3× e no PC.
 - Cartão: a linha de fichas passa 2 a 4 px da área útil em 360 px com "Água ou Grama"; a ficha "Corcel" não explica o
   que é.
 - Nascimento: no PC sobra madeira vazia abaixo do cartão; em 390×844 a 3× os pais descem duas escalas em relação ao
@@ -84,6 +91,6 @@ pasto contra a baia do prédio "Haras" no Rancho. Decisões que esperam o Vinici
 - Testes: o `TRONCO` do `pasto.js` foi medido à mão e o `pasto-test` o copia (falta conferir contra o sprite, como
   `CAIXA` e `CABECA`); o `pasto-test` do `par` não confere a simetria; o bloco
   `ambiente` mede o custo do Haras sem parceiro; "potro liberado" tira o potro do estado à mão; faltam casos de coluna
-  única baixa e de 320×568 com aviso; o alto contraste só tem teste dos botões ligados.
+  única baixa e de 320×568 com aviso; nenhum confere a animação de entrada da gaveta; o alto contraste só tem teste dos botões ligados.
 - Arte: `prototype/arte/animacao-amostra.html` e `prototype/spike/engine.html` ficaram fora de sincronia com a saída
   da cena `cavalos`; o painel do piloto (idle por código contra os quadros pagos) saiu da amostra, os PNG continuam.
