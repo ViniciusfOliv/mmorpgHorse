@@ -6979,18 +6979,19 @@
       return '<div class="calc-linha"><span>' + esc(GD.RARITIES[r.id].name + ' ' + r.txt) + '</span>' +
         '<span class="calc-barra calc-barra--' + esc(r.id) + '"><i style="width:' + (r.p * 100).toFixed(1) + '%"></i></span></div>';
     }).join('');
-    // estrelas do potro com o mesmo selo das fichas (HTML pronto: o texto passa por esc)
+    // estrelas do potro com o mesmo selo das fichas, cada um preso ao seu número ou à pontuação (HTML pronto: o texto passa por esc)
+    var par = function (n, txt) { return '<span class="calc-par">' + estrelasHtml(n) + esc(txt) + '</span>'; };
     var tres = function (g) {
-      return harasEstrelasPct(g).map(function (p, i) { return estrelasHtml(i + 1) + ' ' + p + '%'; }).join(' · ');
+      return harasEstrelasPct(g).map(function (p, i) { return par(i + 1, ' ' + p + '%'); }).join(' · ');
     };
     var total = esc('No total, contando subir e descer de raridade: ') + tres(BRD.grauTotal(P.f, P.m));
     // a base da conta é a menor raridade dos dois (breed.js): com pais de raridades diferentes, a frase diz qual é
     var base = P.f.rarity === P.m.rarity ? 'Se a raridade ficar igual à dos pais: '
       : 'Se o potro nascer ' + (rf.order < rm.order ? rf : rm).name + ', a menor raridade dos pais: ';
-    var grau = esc(base) + tres(o.grau) + esc('. Se o potro subir de raridade, nasce com ') + estrelasHtml(o.rarityUpGrau) +
-      esc('; se descer, com ') + estrelasHtml(o.rarityDownGrau) + esc('. As estrelas multiplicam os pontos livres do treino.');
+    var grau = esc(base) + tres(o.grau) + esc('. Se o potro subir de raridade, nasce com ') + par(o.rarityUpGrau, ';') +
+      esc(' se descer, com ') + par(o.rarityDownGrau, '.') + esc(' As estrelas multiplicam os pontos livres do treino.');
     return '<h4>Raridade</h4><div class="calc-barras">' + bars + '</div>' +
-      '<p>Mítico não nasce de cruzamento (só por despertar).</p>' +
+      '<p>Mítico não nasce de cruzamento.</p>' +
       '<h4>Estrelas</h4><p>' + total + '</p>' +
       '<p>' + grau + '</p>' +
       '<h4>O que move as chances</h4><p><b>' + esc('Nível dos pais: ' + Math.round(o.L * 100) + '% do máximo.') + '</b>' +

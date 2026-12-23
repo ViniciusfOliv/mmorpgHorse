@@ -489,7 +489,16 @@ const leChances = (pg) => pg.evaluate(() => {
   const D = document.querySelector('#tela .haras-det'), T = (e) => e.textContent.replace(/\s+/g, ' ').trim()
   const semIcone = (p) => { const c = p.cloneNode(true); c.querySelectorAll('.estrelas').forEach((e) => e.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }
   return { ordem: [...D.children].map((e) => (e.tagName === 'H4' ? T(e) : e.className || 'p')), barras: [...D.querySelectorAll('.calc-linha')].map(T), ps: [...D.querySelectorAll('p')].map(semIcone),
-    icones: [...D.querySelectorAll('p')].map((p) => [...p.querySelectorAll('.estrelas')].map((e) => parseInt(e.getAttribute('aria-label'), 10)).join()), fortes: [...D.querySelectorAll('p b')].map(T), txt: T(D) }
+    icones: [...D.querySelectorAll('p')].map((p) => [...p.querySelectorAll('.estrelas')].map((e) => parseInt(e.getAttribute('aria-label'), 10)).join()), fortes: [...D.querySelectorAll('p b')].map(T), txt: T(D),
+    // o que vem colado a cada selo (o número ou, em "nasce com", a pontuação): [texto, na mesma linha do selo?]
+    pares: [...D.querySelectorAll('p .estrelas')].flatMap((e) => {
+      const n = e.nextSibling, m = n && n.nodeType === 3 && /^\s*(\d+%|[.;])/.exec(n.data)
+      if (!m) return []
+      const r = document.createRange(), a = e.getBoundingClientRect(); r.setStart(n, m[0].length - m[1].length); r.setEnd(n, m[0].length)
+      const b = r.getBoundingClientRect(), meio = (b.top + b.bottom) / 2
+      return [[m[1], meio > a.top && meio < a.bottom && b.left >= a.right]]
+    }),
+    rola: [document.documentElement, D.closest('.gaveta-corpo')].map((e) => e.scrollWidth - e.clientWidth) }
 })
 // inteiros somando 100 (maiores restos), escrito à parte do pctRound do jogo
 const inteiros100 = (ps) => {
@@ -17199,15 +17208,16 @@ try {
           quer1(`${nome}: os títulos e a ordem de Chances`, JSON.stringify(c.ordem) === JSON.stringify(['Raridade', 'calc-barras', 'p', 'Estrelas', 'p', 'p', 'O que move as chances', 'p', 'calc-sorte']), c.ordem)
           quer1(`${nome}: as barras de Chances`, JSON.stringify(c.barras) === JSON.stringify(B.RARITY_IDS.filter((id) => rar[id] > 0).map((id) => Tr[id])), c.barras)
           const gt = B.grauTotal(f, m), total = 'No total, contando subir e descer de raridade: ' + inteiros100([gt[1], gt[2], gt[3]]).map((n) => n + '%').join(' · ')
-          const espero = ['Mítico não nasce de cruzamento (só por despertar).', total, est, nivel, sorte]
+          const espero = ['Mítico não nasce de cruzamento.', total, est, nivel, sorte]
           quer1(`${nome}: os parágrafos de Chances (esperado ${JSON.stringify(espero)})`, JSON.stringify(c.ps) === JSON.stringify(espero), c.ps)
           quer1(`${nome}: as estrelas dos parágrafos`, JSON.stringify(c.icones) === JSON.stringify(['', '1,2,3', '1,2,3,1,3', '', '']), c.icones)
+          quer1(`${nome}: selo de estrelas separado do seu número ou da pontuação, ou rolagem de lado`, c.pares.map((x) => x[0]).slice(6).join('') === ';.' && c.pares.length === 8 && c.pares.every((x) => x[1]) && c.rola.every((x) => x <= 0), [c.pares, c.rola])
           quer1(`${nome}: o destaque`, JSON.stringify(c.fortes) === JSON.stringify([nivel.split('. ')[0] + '.', sorte.split(' para subir')[0]]), c.fortes)
           quer1(`${nome}: Chances com palavra da calculadora antiga`, !/p\.p\.|Nível efetivo|\(genética\)|genética\)/.test(c.txt), c.txt)
           return c
         }
         const o = B.odds(f, m), T = rarTxt(o.rarity), ge = inteiros100([o.grau[1], o.grau[2], o.grau[3]]), abas = {}
-        for (const [aba, frases] of [['chances', [...B.RARITY_IDS.filter((id) => o.rarity[id] > 0).map((id) => T[id]), 'Mítico não nasce de cruzamento (só por despertar).', ...ge.map((n) => n + '%'), ...frasesChances(f, m).slice(1)]],
+        for (const [aba, frases] of [['chances', [...B.RARITY_IDS.filter((id) => o.rarity[id] > 0).map((id) => T[id]), 'Mítico não nasce de cruzamento.', ...ge.map((n) => n + '%'), ...frasesChances(f, m).slice(1)]],
           ['heranca', ['Elemento: ' + G.ELEMENTS[f.element].name, 'Pode herdar: ', 'Genética: metade herdada. Cada status tem ']], ['aparencia', [`${f.name} ( Fêmea) × ${m.name} ( Macho)`, 'Porte do potro: ', '% de chance de mutação)']]]) {
           abas[aba] = await harasDetalhes(pg, aba)
           for (const x of frases) quer1(`a aba ${aba} sem "${x}"`, abas[aba].includes(x), abas[aba])
@@ -21512,7 +21522,7 @@ try {
     if (!/125/.test(btCruzar)) problems.push('cruzamento: botão Cruzar sem o preço 125: ' + btCruzar)
     let calcTxt = ''
     for (const aba of ['heranca', 'aparencia', 'chances']) calcTxt += await harasDetalhes(cz, aba) + ' '   // as chances por último: a linha da Sorte, abaixo
-    if (!calcTxt.includes('Mítico não nasce de cruzamento (só por despertar).') || /Mítico 0%/.test(calcTxt)) problems.push('cruzamento: Detalhes sem a frase do Mítico, ou com a barra dele: ' + calcTxt)
+    if (!calcTxt.includes('Mítico não nasce de cruzamento.') || /Mítico 0%|despertar/i.test(calcTxt)) problems.push('cruzamento: Detalhes sem a frase do Mítico, com a barra dele ou falando em despertar (não existe no jogo): ' + calcTxt)
     // D8: a linha da Sorte dos pais, com o quanto ela move
     const czSorte = ((await cz.locator('.calc-sorte').textContent()) || '').trim()
     if (czSorte !== frasesChances(faisca, m1)[2]) problems.push('cruzamento: linha da Sorte dos pais "' + czSorte + '"')

@@ -74,7 +74,7 @@ pasto contra a baia do prédio "Haras" no Rancho. Decisões que esperam o Vinici
   raiz usa a folha hoje); falta um caso da gaveta no bloco `producao` (`jogo.html`); em 320×568 um clique automático
   logo depois de abrir caiu fora da linha (não investigado).
 - Cartão: a linha de fichas passa 2 a 4 px da área útil em 360 px com "Água ou Grama"; a ficha "Corcel" não explica o
-  que é; a 360 px a linha do total em Chances quebra entre as estrelas e o número.
+  que é.
 - Nascimento: no PC sobra madeira vazia abaixo do cartão; em 390×844 a 3× os pais descem duas escalas em relação ao
   casal (6 para 4: em 5 não há base que livre o Voltar e a cabeça); com a grade em 1 (360 px a 1×) vale a reserva e o
   potro sai do tamanho dos pais; em PC logo abaixo de 1280 px a 1× (1265×800) os pais ficam 51 px de arte acima do

@@ -1400,7 +1400,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .haras-passos > b.agora i { background: var(--ouro); color: var(--tinta); }
 .haras-passos > u { flex: 1; min-width: 6px; height: 2px; background: var(--sombra); text-decoration: none; }
 /* a barra de ação (medidas da prévia, .acao): uma tábua opaca presa acima da barra de abas do app e da área segura (no
-   computador a barra de abas é a coluna da esquerda: presa no fundo da janela), como a .barra-acao--pontos */
+   computador a barra de abas é a coluna da esquerda: presa no fundo da janela); quem a prende é a .barra-acao */
 .haras-acao { bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 10px; display: grid; gap: 8px;
   background: var(--madeira-2); box-shadow: inset 0 2px 0 0 rgb(46 34 47 / 0.5); }
 .barra-acao.haras-acao > .btn { min-height: 52px; margin: 2px 2px 4px; padding: 8px; width: auto; font-size: var(--t-m); white-space: nowrap; }
@@ -1567,6 +1567,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .calc h4 { margin: 0; font: 400 var(--t-s)/var(--lh-s) var(--fonte-display); color: var(--ouro); }
 .calc h4:not(:first-child) { margin-top: 6px; }
 .calc b { font-family: var(--fonte-display); }
+.calc-par { white-space: nowrap; }
 .calc-barras { display: flex; flex-direction: column; gap: 6px; }
 .calc-linha { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 8px; align-items: center; font-family: var(--fonte-9); font-size: var(--t-s); }
 .calc-barra { height: 10px; background: var(--painel-2); box-shadow: inset 0 0 0 1px var(--linha); }
