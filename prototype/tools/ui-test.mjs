@@ -17069,9 +17069,10 @@ try {
         if (!iq || iq.l < e.cena.l + cxD.x * e.css || iq.r > e.cena.l + (cxD.x + cxD.w) * e.css) problems.push(`${t}: o "?" ${JSON.stringify(iq)} fora do vulto`)
         if (!e.voltar || e.voltar.txt !== '‹ Rancho' || e.voltar.w < 44 || e.voltar.h < 44) problems.push(`${t}: o Voltar do Rancho ${JSON.stringify(e.voltar)}`)
         await capHaras(pg, `${vp.width}-vulto`)
-        // 2. a cena viva: a região dos cavalos muda de um quadro para outro 400 ms depois (até 5 pares: o idle pode estar parado)
+        // 2. a cena viva: a região dos cavalos muda de um quadro para outro 400 ms depois. Até 20 pares (8 s), parando no 1º que
+        // mudar: a região não pega a cabeça, e a respiração passa até 2,4 s por ciclo sem mudar nada (5 pares falhavam ~1% das vezes)
         let mudou = false, antes = await pixels(pg)
-        for (let i = 0; i < 5 && !mudou; i++) { await sleep(400); const agora = await pixels(pg); mudou = agora !== antes; antes = agora }
+        for (let i = 0; i < 20 && !mudou; i++) { await sleep(400); const agora = await pixels(pg); mudou = agora !== antes; antes = agora }
         if (!mudou) problems.push(`${t}: os cavalos não se mexem`)
         // 3. escolhido o parceiro: ele no lugar do vulto
         const par = await escolhePar(pg)
