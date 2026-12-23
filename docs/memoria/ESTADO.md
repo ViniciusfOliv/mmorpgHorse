@@ -58,19 +58,18 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
+- Refino do Haras (proposta A): PR https://github.com/ViniciusfOliv/mmorpgHorse/pull/2, ramo `claude/haras-refino-cb67f8`, já
+  com a `main` (a ficha do cavalo) e uma gaveta só para as duas telas; sistema e achados menores em
+  `docs/memoria/sistemas/haras.md`. Falta ele: o sim para o merge; testar num Android o "voltar" duas vezes com a gaveta aberta.
+- Testes instáveis no `check.sh` daqui (passam sozinhos): `entrada-metas` (M11), `fluxo` (espera de 60 s) e a chuva do `fx-test`.
 - Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
   `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão
   visual aplicadas e a `main` trazida para o ramo (2026-12-22). O Vinicius aprovou o push e o PR (a coordenação envia); o merge espera o CI verde e outro sim dele. O
   artefato DEV tem o build deste ramo, não o da `main`. `check.sh` depois do merge: 120 blocos verdes; os 4 de tempo por
   quadro (`ambiente`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) só passaram repetidos sozinhos, com a
   máquina menos ocupada.
-- Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
-  - a passada rápida demais;
-  - as pintas piscando;
-  - as variantes fracas do oveiro e do salpico;
-  - as auras;
-  - o enquadramento no PC;
-  - o `guia.md` duplicado.
+- Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos: a passada rápida demais; as pintas piscando; as
+  variantes fracas do oveiro e do salpico; as auras; o enquadramento no PC; o `guia.md` duplicado.
 - Teste manual do Estábulo (E1 e pasto; o pasto já foi testado nos artefatos). A lista "O que olhar" está no histórico, na entrada do E1.
 - Decisões que sobraram do E1 (as capturas oficiais foram regravadas no ramo `feat/rancho-a4`, Tarefa 14):
   - a arte definitiva (a cor do halo sai da lista: o lampião some com o pasto);
@@ -94,5 +93,6 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Medidor do aparelho (T17): https://claude.ai/artifact/7qYeqdvLaTLatJonw1CJLW
 - Wiki: https://claude.ai/artifact/Bp47f9qE3tSswu1A9zdF2y (não é republicado desde 2026-11-24)
 - Roadmap visual: https://claude.ai/artifact/AaDK5oJ8D4fS1oWJiuujdf
+- Prévia do refino do Haras (desenho de tela, não é o jogo): https://claude.ai/artifact/TsR8S4e2KV9YKBJdHy4iTc
 - Antigos, fora de uso: o jogo `MKTKQUYmzBNun92abFzygn` e o DEV `LiMr2cM7FRgFZqJ6dFHPhU`.
 - No computador: `prototype/dist/preview.html`. O servidor de teste está em `docs/guia-ferramentas.md`.

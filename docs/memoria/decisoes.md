@@ -1712,6 +1712,37 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   - V6 · o piso só no ícone na linha da pista — o nome fica para o leitor de tela e no ⓘ.
   - V7 · salas de 6 a 8 corredores com ~113 palavras aceitas — a meta de 105 vale para a sala de estreia; cada corredor
     é informação.
+- 2026-12-21 · Refino do Haras: proposta A, "Piquete do casal" (os dois pais no pasto, potro previsto embaixo, listas e
+  detalhes em gaveta) — escolha do Vinicius entre A, B e C; é a única que atende aos quatro pedidos dele e a que os dois
+  revisores e o Gemini Pro indicaram. A gaveta é a mesma peça da ficha do cavalo. Estudo:
+  `docs/superpowers/specs/2026-12-21-haras-refino-estudo.md`; plano: `docs/superpowers/plans/2026-12-21-haras-refino.md`.
+- 2026-12-22 · Refino do Haras implementado (ramo `claude/haras-refino-cb67f8`): as decisões H2 a H13 ficaram como o
+  plano assumiu, pela recomendação do estudo; o Vinicius aprovou o plano em 2026-12-21 sem trocar nenhuma. H2: Troca
+  num interruptor "Cruzar | Troca" no palco, vermelho quando ligado, com fita e confirmação. H3: estrelas já combinadas
+  com a raridade no cartão (`Breed.grauTotal`); a aba Chances mostra o total e o caso "se mantiver a raridade". H4:
+  "Potro previsto". H5: placa de madeira. H6: nascimento com revelação de ~1,5 s, pulável. H7: botão principal "Ver a
+  ficha". H8: estábulo cheio avisa com "Abrir vaga" e "Usar a Troca" (não vende vaga ali). H9: PC junto, em duas
+  colunas. H10: a confirmação da Troca diz o que se perde. H11: a faixa de três passos só enquanto falta escolher.
+  H12: cartão sem silhueta com o casal completo. H13: tocar no cavalo abre a troca dele. Sistema em
+  `docs/memoria/sistemas/haras.md`.
+- 2026-12-22 · Haras, decisões tomadas na execução (o plano não cobria): o casal usa a mesma escala inteira, da frente
+  até o meio, porque a da frente não cabe dois cavalos em 360 px (ficam 17 a 25% menores que na prévia); no palco largo
+  a distância do casal tem teto de 72 px de arte por lado; no nascimento a conta é `Pasto.trio` (os três lugares padrão
+  escondiam um dos pais); em janela baixa o palco tem ~198 px de CSS, porque "nada cobre os cavalos" vale mais que a
+  altura fixa; no celular a barra de ação encosta no fundo; no nascimento em tela baixa a página pode rolar (o cartão
+  do potro tem tamanho variável); no PC, três avisos empilhados podem rolar; avisos na tela com os textos novos e
+  `harasProblems` com as frases antigas como guarda das ações que gastam; sem cavalo que possa cruzar, o cartão diz "As
+  chances do potro aparecem aqui quando houver um casal."
+- 2026-12-22 · A gaveta nasce nos dois ramos (Haras e ficha do cavalo) com a mesma assinatura; a ficha entra primeiro
+  na `main` e o Haras une as duas depois — combinado pela coordenação para não travar nenhuma das duas frentes; o
+  risco é o git aceitar as duas funções sem conflito (`docs/memoria/sistemas/haras.md`).
+- 2026-12-22 · As duas gavetas viraram uma: a marcação, o id do título e o nome do ✕ ("Fechar <título>") são os da ficha; a
+  folha e o painel fixo do Haras são modos dela. O cache do pasto foi a cinco cenas — o Estábulo e a ficha usam três e o Haras mais uma
+  (no PC, duas), e com quatro não sobrava folga para a que muda de tamanho.
+- 2026-12-22 · No nascimento, o potro sai uma escala inteira abaixo da dos pais, e os pais na maior que cabe: o potro
+  entre eles, na frente das pernas quando falta largura, sem cobrir cabeça nem tronco e sem nada sob a faixa ou o Voltar —
+  escolha do Vinicius: o potro (Nv 1) saía maior que os pais, e não há arte de potro; o anel dourado encolhe com ele
+  (`Pasto.trio`).
 - 2026-12-21 · Ficha do cavalo, F1: **proposta A, "pasto com gaveta"** (Vinicius: "Seguir com a A") — o cavalo no pasto de
   dia do Estábulo, uma placa só com a identidade e cinco ladrilhos (Pontos, Skills, Peças, Dados, Mais); cada ladrilho abre
   uma gaveta e, no PC, a seção fica no painel da direita. Motivo: atende ao pedido dele (fundo de corrida de cavalos,
@@ -1755,3 +1786,11 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   de antes; "Sugerido" na linha do "por toque"; "sobram N" também no rodapé; uma coluna de 900 a 1179 px, com o miolo
   da gaveta até 560 px; o ⓘ de cada status fica; o bloco recolhido de Pontos só aparece com o que usar; a sobra em
   celular alto fica; o motivo do "Liberar" indisponível aparece embaixo do botão.
+- 2026-12-22 · Haras: os textos de Detalhes › Chances passam para as frases simples da prévia (títulos "Raridade", "Estrelas"
+  e "O que move as chances"; "Nível dos pais" no lugar de "Nível efetivo"; "ponto" no lugar de "p.p.") — escolha do
+  Vinicius ("Sim, troque"); só texto, nenhuma conta muda. O que a prévia não cobria e ficou: o total das estrelas
+  contando subir e descer de raridade, a Sorte 31 de genética nos dois pais e a frase para pais de raridades diferentes
+  ("Se o potro nascer Comum, a menor raridade dos pais"). O que a prévia tinha e saiu: "(só por despertar)" na frase do
+  Mítico, que fica "Mítico não nasce de cruzamento." — o despertar não existe no jogo (já tinha saído em `cd932840`).
+  O "até" da frase antiga da Sorte ficou ("até +1,7 ponto"), embora a prévia não o tivesse: com pais Lendários ou ★★★
+  não há para onde subir, e sem ele a frase prometeria o que não acontece.

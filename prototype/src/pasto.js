@@ -33,6 +33,18 @@
  *                            para a frente (base crescente), o da frente por último. Busca determinística (sem sorteio):
  *                            ver busca(); folga 1 a 3 e duro dizem quanto ela precisou afrouxar (pasto-casos.mjs, regras
  *                            (a)–(j)). Guardado por W|H|k|n.
+ *   Pasto.par({ W, H, k })   -> { z, lugares: [esq, dir], ordem: [0, 1] }: dois cavalos frente a frente (o piquete do
+ *                            Haras), com os campos dos lugares acima (plano 'frente', a base do da frente). O da esquerda
+ *                            olha para a direita; o da direita é o espelhado, cada um a até PAR_D do centro. z: o maior
+ *                            inteiro, de escalas(k).frente até
+ *                            escalas(k).meio, em que as caixas cabem na cena com as cabeças a 4 pixels de arte ou mais; se
+ *                            nem o do meio couber, fica o do meio e as cabeças não se tocam (as caixas saem da cena).
+ *   Pasto.trio({ W, H, k, topo, topoPais })  -> { z, lugares: [potro, pai esq, pai dir], ordem: [1, 2, 0], anel }: o
+ *                            nascimento no Haras, com o potro no plano 'frente' (z é o dele) e os pais no 'meio', virados
+ *                            para ele. Os pais têm a maior escala, de escalas(k).frente até 2, em que as caixas ficam na
+ *                            cena e o potro, uma escala abaixo, não cobre a cabeça nem o tronco deles (as pernas pode). Se
+ *                            nem 2 couber, os três ficam em 1. topo e topoPais: até onde vão, em pixels de arte, a faixa
+ *                            sobre o potro e o Voltar sobre os pais. anel: [rx, ry] do anel do tamanho do potro.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
  *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
  *   Pasto.maisBaixa(a, b)    das duas poses (ou null), a de cabeça mais baixa (u maior); com uma só, ela; empate: a
@@ -53,6 +65,9 @@
   // o corpo sem o pescoço e a cabeça (o que tapa a cabeça de quem está atrás) e o lugar da cabeça baixa de quem pasta
   var CORPO = Object.freeze({ esq: -45, dir: 24, topo: -58, fundo: 0 });
   var PASTA = Object.freeze({ esq: 20, dir: 54, topo: -50, fundo: 0 });
+  // o tronco dos pais no nascimento (o que o potro na frente deles não cobre; as pernas pode): até o peito e a barriga do
+  // porte Robusto, o mais fundo e o mais baixo dos três (no Padrão a barriga fica em −34)
+  var TRONCO = Object.freeze({ esq: -45, dir: 31, topo: -58, fundo: -25 });
   // o focinho e a cauda: um focinho nunca encosta na cauda de outro (o estudo de profundidade, 360 × 780 com 5 e 8)
   var FOCINHO = Object.freeze({ esq: 32, dir: 47, topo: -62, fundo: -40 }), CAUDA = Object.freeze({ esq: -47, dir: -28, topo: -60, fundo: -8 });
   // as escalas de cada plano (pixels do aparelho por pixel do molde, inteiros: todo cavalo cai em pixel inteiro de tela).
@@ -111,6 +126,8 @@
   function cresce(r, d) { return { x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d }; }
   // folga sob os cascos do da frente (a sombra e o anel), pixels de arte
   var PE = 9;
+  // o anel dourado sob o da frente (rx, ry), pixels de arte
+  var ANEL = [58, 8];
   // as peças de um lugar candidato: o corpo, a cabeça (com 2 de folga), a cabeça baixa e a marca
   function pecas(l, s) {
     return { c: caixaQ(CORPO, l.cx, l.base, s, l.e), h: cresce(caixaQ(CABECA, l.cx, l.base, s, l.e), 2), g: caixaQ(PASTA, l.cx, l.base, s, l.e), m: caixaMarca(l.cx, l.base, s, l.e),
@@ -228,6 +245,59 @@
     return clona(L);
   }
   function clona(L) { return JSON.parse(JSON.stringify(L)); }
+  // o casal frente a frente: o maior z inteiro, da frente ao meio, em que as caixas ficam na cena (d <= dmax e o topo em 0
+  // ou mais) e as cabeças a 4 pixels de arte ou mais (d >= dmin); d: a distância de cada um ao centro
+  var PAR_D = 72;   // na cena larga os dois não se afastam mais que isto do centro (pixels de arte)
+  function par(o) {
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), E = escalas(k), z = E.frente, s, dmin, dmax;
+    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE;
+    for (;; z--) {
+      s = z / k; dmin = Math.ceil(CABECA.dir * s + 2); dmax = Math.floor(lado - CAIXA.dir * s);
+      if ((dmin <= dmax && base + CAIXA.topo * s >= 0) || z <= E.meio) break;
+    }
+    var d = Math.max(dmin, Math.min(dmax, PAR_D, Math.round(W * 0.23)));
+    var lista = [false, true].map(function (esp) {
+      var cx = meio + (esp ? d : -d);
+      return { plano: 'frente', cx: cx, base: base, z: z, espelha: esp, caixa: caixaDe(cx, base, s), cabeca: cabecaDe(cx, base, s, esp) };
+    });
+    lista.forEach(function (l) { l.pasta = podePastar(l, lista, k, W); });
+    return { z: z, lugares: lista, ordem: [0, 1] };
+  }
+  // o nascimento no Haras: o potro na frente, no meio da cena, desenhado por último, e os pais um de cada lado, virados para
+  // ele. Não há arte de potro: o tamanho vem da escala, uma inteira abaixo da dos pais, que ficam na maior, da frente para
+  // baixo, que couber: lado a lado (d >= lados), com os cascos dos pais TRIO_PAIS acima dos do potro, ou, sem largura, com os
+  // pais na borda e o potro na frente das pernas deles; aí os pais sobem até a cabeça (e o tronco, se o potro chega nele)
+  // ficar acima do topo do potro. A cabeça dos pais fica abaixo da linha da cerca se couber assim nesta escala ou na de
+  // baixo. o.topo e o.topoPais: o que os botões do palco ocupam em cima (pixels de arte)
+  var TRIO_PAIS = 6;
+  function trio(o) {
+    var W = Math.round(o.W), H = Math.round(o.H), k = Math.max(1, Math.round(o.k)), zP, zF, d, baseP;
+    var meio = Math.round(W / 2), lado = Math.min(meio, W - meio), base = H - PE, chao = placas(W, H, 3).vaga.y + PLACA_H + 6;
+    var topoPais = o.topoPais || 0, cerca = Math.max(topoPais, linhas(H, false).cerca);
+    // põe os três com os pais em z e o topo deles em teto ou abaixo; false se não couberem
+    function cabe(z, teto) {
+      zP = z; zF = Math.max(1, z - 1);
+      var sP = zP / k, sF = zF / k, dmax = Math.floor(lado - CAIXA.dir * sP + 1e-9), lados = Math.ceil(CAIXA.dir * (sP + sF) - 1e-9);
+      var topoF = base + CAIXA.topo * sF, baseMin = Math.max(chao, Math.ceil(teto - CAIXA.topo * sP - 1e-9)), baseMax = base;
+      d = Math.min(dmax, lados + 6);
+      if (d < lados) baseMax = Math.floor(topoF - (d < TRONCO.dir * sP + CAIXA.dir * sF - 1e-9 ? TRONCO : CABECA).fundo * sP + 1e-9);
+      baseP = Math.min(baseMax, Math.max(baseMin, base - TRIO_PAIS));
+      return d >= CAIXA.dir * sP && topoF >= (o.topo || 0) && baseP >= baseMin;
+    }
+    for (var z = escalas(k).frente; z >= 2; z--) {
+      if (cabe(z, cerca)) break;
+      if (!cabe(z, topoPais)) continue;
+      if (z < 3 || !cabe(z - 1, cerca)) cabe(z, topoPais);   // nem uma abaixo livra a cerca: fica esta
+      break;
+    }
+    if (z < 2) cabe(1, topoPais);   // a reserva (k = 1 ou cena pequena demais): os três em 1, o potro do tamanho dos pais
+    function lugar(plano, cx, b, z, esp) {
+      return { plano: plano, cx: cx, base: b, z: z, espelha: esp, caixa: caixaDe(cx, b, z / k), cabeca: cabecaDe(cx, b, z / k, esp), pasta: false };
+    }
+    var r = Math.min(1, zF / k / 1.5);   // o anel do Estábulo é o do cavalo em 1,5
+    return { z: zF, lugares: [lugar('frente', meio, base, zF, false), lugar('meio', meio - d, baseP, zP, false), lugar('meio', meio + d, baseP, zP, true)], ordem: [1, 2, 0],
+      anel: [Math.round(ANEL[0] * r), Math.max(2, Math.round(ANEL[1] * r))] };
+  }
   // a agenda dos gestos, sem sorteio: um hash inteiro (Math.imul) do lugar e do ciclo, de 0 a 1
   function hi(a, b) {
     var n = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263);
@@ -293,7 +363,8 @@
    *   Pasto.pasta(cv, porte, u, m)  o quadro do molde com a cabeça baixa (ver Gestos)
    *                            -> { cv, x, y } (x, y: o canto em pixels do aparelho) ou null sem cavalo no fundo
    *   Pasto.cena(ctx, P, t, o) um quadro inteiro em ctx (pixels do aparelho). o = { k, parado, L, fundo (o assaFundo),
-   *                            cavalos(ctx2, t), marcas: [{ x, y, tipo: 'ativa' | 'pontos' }], entra }. Ordem (só
+   *                            cavalos(ctx2, t), marcas: [{ x, y, tipo: 'ativa' | 'pontos' }], entra, semAnel (sem o
+   *                            anel do da frente: o casal do Haras) }. Ordem (só
    *                            source-over no ctx): céu, nuvens e pássaros (sem eles com parado), P.fundo, o.fundo, a
    *                            luz, o anel sob o da frente (deslizado de entra pixels de arte), os cavalos do meio e da
    *                            frente — o.cavalos pinta numa camada recortada na união das caixas deles (em coordenadas
@@ -573,8 +644,9 @@
   }
 
   /* ---------- assar ---------- */
-  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta e uma de folga
-  var CENAS_MAX = 4;
+  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta, o Haras e uma de folga (no PC a ficha tem uma altura só e o
+  // Haras duas, a do casal e a do nascimento)
+  var CENAS_MAX = 5;
   var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
@@ -582,7 +654,7 @@
     var mt = Math.round(H * (cheio ? 0.28 : 0.34)), cercaY = mt + Math.round(H * 0.035);
     return {
       horY: Math.max(0, mt - 74), mt: mt, cercaY: cercaY, nuvY: Math.max(0, Math.round(mt * 0.12)), hc: mt + 12,
-      anel: [58, 8], sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
+      anel: ANEL, sol: [Math.round(0.16 * W), Math.round(0.22 * (mt + 12))],
       celeiro: [Math.round(W * 0.7), mt + 4, Math.max(0.8, Math.min(1.2, H / 300))],
       arvores: [[Math.round(W * 0.05), mt + 2, 30, 3], [Math.round(W * 0.95), mt + 1, 26, 9]],
       plaquinha: [Math.round(W - Math.max(26, W * 0.1)), H - 6],
@@ -799,9 +871,16 @@
     BG = { P: P, F: F, k: k, ceu: ceu, resto: resto };
     return BG;
   }
+  // o anel de L: o do pasto, ou um do tamanho de L.anel (o do potro no Haras), guardado no próprio P
+  function anelDoLugar(P, L) {
+    var a = L && L.anel;
+    if (!a || a[0] === P.geo.anel[0]) return P.anel;
+    var ch = a.join('|'), M = P.aneis || (P.aneis = {});
+    return M[ch] || (M[ch] = comum(anelDe(a[0], a[1], P.g)));
+  }
   function rectAnel(P, L, k, entra) {
     if (!L || !L.lugares[0]) return null;
-    var f = L.lugares[0], aw = P.anel.width / P.g, ah = P.anel.height / P.g;
+    var f = L.lugares[0], im = anelDoLugar(P, L), aw = im.width / P.g, ah = im.height / P.g;
     return { x: Math.round(f.cx + (entra || 0) - aw / 2) * k, y: Math.round(f.base - ah / 2) * k, w: Math.round(aw * k), h: Math.round(ah * k) };
   }
   // r cortado no canvas (cw × ch), em pixels inteiros; null se ficar vazio
@@ -816,7 +895,7 @@
     if (parado) t = 0;
     var cvs = ctx.canvas, cw = cvs.width, ch = cvs.height, ult = cvs.__pastoUlt, F = o.fundo || null, B = camadasDe(P, F, k);
     var U = o.cavalos && L ? uniao(L, k, function (l) { return l.plano !== 'fundo'; }, 6) : null;
-    var anel = rectAnel(P, L, k, o.entra);
+    var anel = o.semAnel ? null : rectAnel(P, L, k, o.entra), anelImg = anel && anelDoLugar(P, L);
     var mrs = (o.marcas || []).map(function (m) { return { x: Math.round(m.x) * k, y: Math.round(m.y) * k, w: 9 * k, h: 10 * k }; });
     var nw = P.nuvens.width / g, nh = P.nuvens.height / g;
     var ceuR = { x: 0, y: G.nuvY * k, w: W * k, h: Math.ceil(Math.max(nh, 34)) * k };
@@ -856,7 +935,7 @@
       ctx.drawImage(B.resto, bx0, by0, bx1 - bx0, by1 - by0, bx0, by0, bx1 - bx0, by1 - by0);
       ctx.restore();
     } else ctx.drawImage(B.resto, 0, 0);
-    if (anel) ctx.drawImage(P.anel, anel.x, anel.y, anel.w, anel.h);
+    if (anel) ctx.drawImage(anelImg, anel.x, anel.y, anel.w, anel.h);
     // 4. os cavalos do meio e da frente direto no quadro, no vão U (a ordem da decisão T3-D do E1: uma tela auxiliar
     // desenhada e copiada no mesmo quadro força a rasterização dela dentro da chamada, ~3 ms com o cavalo da frente em 1,5×).
     // O vão é limpo, os cavalos entram recortados nele, a luz por cima só deles (source-atop, LUZ_CAVALO) e, atrás deles
@@ -871,7 +950,7 @@
       ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = LUZ_CAVALO;
       ctx.drawImage(P.luz, Uc.x / k, Uc.y / k, Uc.w / k, Uc.h / k, Uc.x, Uc.y, Uc.w, Uc.h);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-over';
-      if (anel) ctx.drawImage(P.anel, anel.x, anel.y, anel.w, anel.h);
+      if (anel) ctx.drawImage(anelImg, anel.x, anel.y, anel.w, anel.h);
       ctx.drawImage(B.resto, Uc.x, Uc.y, Uc.w, Uc.h, Uc.x, Uc.y, Uc.w, Uc.h);
       vida();
       var hU = Math.min(Uc.h, hcK - Uc.y);
@@ -913,6 +992,8 @@
     marcaDe: marcaDe,
     caixaQ: caixaQ,
     lugares: lugares,
+    par: par,
+    trio: trio,
     pose: pose,
     poseToque: poseToque,
     maisBaixa: maisBaixa,

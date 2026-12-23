@@ -15,12 +15,12 @@
   // o motor e as cenas estão em prototype/src/ambiente.js (etapa 1); aqui fica só a interface da amostra
   var CENAS = E.CENAS, estado = E.estado, medidor = E.medidor, IMG = E.IMG, Camada = E.Camada, tela = E.tela;
   // ?pre=0: sem o pré-assado das peças (para comparar o custo e o desenho)
-  E.config({ pilotoCanvas: document.getElementById('piloto'), preassado: !/[?&]pre=0/.test(location.search) });
+  E.config({ preassado: !/[?&]pre=0/.test(location.search) });
   var MAIS = false;
 
   // ================================================================ interface
   // (a Fornalha saiu do motor em 2026-11-24: a cena do desafio nova é do mapa.js)
-  var ORDEM = ['litoral', 'planalto', 'expedicao', 'cavalos'];
+  var ORDEM = ['litoral', 'planalto', 'expedicao'];
   var el = function (id) { return document.getElementById(id); };
   var cvAntes = el('antes'), cvDepois = el('depois'), gA = cvAntes.getContext('2d'), gD = cvDepois.getContext('2d');
   var buf = null, cenaAtual = null, camadas = {}, linhas = {}, escala = 1;
@@ -41,7 +41,6 @@
     });
     [gA, gD].forEach(function (x) { x.imageSmoothingEnabled = false; });
     gA.drawImage(c.antes, 0, 0, c.W * escala, c.H * escala);
-    if (c.id === 'cavalos') tamanhoPiloto();
   }
   function montaMedidor(cena) {
     camadas = {}; linhas = {};
@@ -66,15 +65,13 @@
     litoral: 'Rajada forte a cada ~15 s que dobra coqueiros, capim, bandeirolas e biruta juntos; ondas grandes que descem até a mureta e quebram com respingo; "ola" na torcida; revoada de gaivotas em V e bando ao longe; folhas e areia em redemoinho; cavalos com gestos a cada 1–3,5 s.',
     planalto: 'Rotor mais rápido nas rajadas fortes, araucárias balançando mais, revoada.',
     fornalha: 'Jorro de lava a cada estouro (2,5–4,5 s), mais bombas e fumaça; bolhas que estouram no fosso; mais brasas.',
-    expedicao: 'Jorro de lava no vulcão, mais fumaça e bombas; espuma de corredeira no rio; placas girando mais; capim com rajadas fortes; revoada sobre o vale; folhas em redemoinho.',
-    cavalos: 'Gestos a cada 1–3,5 s e mais fortes, gestos que se juntam (cauda junto com outro), sacudir a cabeça; borboletas, folhas soltas e revoada.'
+    expedicao: 'Jorro de lava no vulcão, mais fumaça e bombas; espuma de corredeira no rio; placas girando mais; capim com rajadas fortes; revoada sobre o vale; folhas em redemoinho.'
   };
   // vegetação e água que mexem o tempo todo, não só nas rajadas (pedido do Vinicius, 2026-11-23)
   var CONTINUO = {
     litoral: 'Folhas dos coqueiros ondulando da coroa para as pontas, capim da praia numa onda que não para, espuma correndo na mureta e o mar com brilho e ondulação.',
     expedicao: 'Copas das matas e dos pinheiros balançando 1 px na faixa de cima, fora de fase; capim em onda contínua; linhas de espuma descendo o rio.',
     planalto: 'Araucárias balançando na copa e capim alto em onda contínua.',
-    cavalos: 'Pasto com faixas de brilho que correm (o vento no campo) e as copas das árvores balançando.',
     fornalha: 'Sem vegetação nem água: a lava do fosso e das encostas já corre o tempo todo.'
   };
   function montaNotas(cena) {
@@ -94,40 +91,10 @@
     if (cena.id === 'litoral' || cena.id === 'planalto') {
       ctl.appendChild(botao('Câmera em corrida', estado.camera, function (b) { estado.camera = !estado.camera; b.setAttribute('aria-pressed', estado.camera); }));
     }
-    if (cena.id === 'litoral' || cena.id === 'cavalos') {
+    if (cena.id === 'litoral') {
       ctl.appendChild(botao('Variações automáticas', estado.auto, function (b) { estado.auto = !estado.auto; b.setAttribute('aria-pressed', estado.auto); }));
     }
-    if (cena.id === 'cavalos') {
-      var sp = document.createElement('span'); sp.textContent = 'Disparar:'; ctl.appendChild(sp);
-      [['Piscar', 'piscar'], ['Cauda', 'cauda'], ['Orelha', 'orelha'], ['Cabeça', 'cabeca'], ['Sacudir', 'sacode']].forEach(function (p) {
-        ctl.appendChild(botao(p[0], null, function () { var t = agora(); cena.cavalos.forEach(function (h, i) { h.cv.dispara(p[1], t + i * 0.12); }); }));
-      });
-    }
     ctl.appendChild(botao('Lupa ×2', estado.lupa, function (b) { estado.lupa = !estado.lupa; b.setAttribute('aria-pressed', estado.lupa); ajustaCanvas(); }));
-  }
-  var ROTULO_PILOTO = { 'comer-8102': 'Comer', 'comer-8101': 'Comer (seed B)', 'cavar-8111': 'Cavar', 'cavar-8112': 'Cavar (seed B)', 'cauda-8121': 'Cauda', 'respira-8131': 'Respiração', 'cavarJ-8111': 'Cavar com jóquei', 'cavarJ-8113': 'Cavar com jóquei' };
-  var NOME_PORTE = { esguio: 'Esguio', padrao: 'Padrão', robusto: 'Robusto' }, NOME_CRINA = { lisa: 'lisa', chamas: 'chamas', ondas: 'ondas', folhas: 'folhas' };
-  function montaPiloto(c) {
-    var ctl = el('ctlPiloto'), pl = c.pl; ctl.innerHTML = '';
-    // seletor dos 12 moldes (o lote pago: comer e cavar em todos)
-    var rot = document.createElement('label'); rot.className = 'sel'; rot.textContent = 'Molde ';
-    var sel = document.createElement('select'); sel.id = 'moldePiloto';
-    Object.keys(A.pilotoIdx).sort().forEach(function (mol) { var o = document.createElement('option'); o.value = mol; var p = mol.split('-'); o.textContent = NOME_PORTE[p[0]] + ', crina ' + NOME_CRINA[p[1]]; if (mol === pl.molde) o.selected = true; sel.appendChild(o); });
-    sel.addEventListener('change', function () { pl.trocaMolde(sel.value); montaPiloto(c); });
-    rot.appendChild(sel); ctl.appendChild(rot);
-    var bs = [];
-    var seq = botao('Todas em sequência', pl.seq, function () { pl.seq = true; pl.fila = 0; pl.atual = pl.ordem[0]; pl.t0 = agora(); marca(seq); });
-    ctl.appendChild(seq); bs.push(seq);
-    pl.ordem.forEach(function (k) {
-      var b = botao(ROTULO_PILOTO[k] || k, false, function () { pl.seq = false; pl.atual = k; pl.t0 = agora(); marca(b); });
-      ctl.appendChild(b); bs.push(b);
-    });
-    function marca(b) { bs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
-    tamanhoPiloto();
-  }
-  function tamanhoPiloto() {
-    var cv = el('piloto'), dpr = window.devicePixelRatio || 1;
-    cv.width = 256 * escala; cv.height = 88 * escala; cv.style.width = (256 * escala / dpr) + 'px'; cv.style.height = (88 * escala / dpr) + 'px';
   }
   function trocaCena(id) {
     var c = CENAS[id]; c.id = id; estado.cena = id;
@@ -138,9 +105,6 @@
     montaNotas(c);
     Array.prototype.forEach.call(el('cenas').children, function (b) { b.setAttribute('aria-pressed', b.dataset.cena === id ? 'true' : 'false'); });
     montaMedidor(c); montaControles(c); ajustaCanvas();
-    var temPiloto = id === 'cavalos' && c.pl && c.pl.ordem.length;
-    el('painelPiloto').hidden = !temPiloto;
-    if (temPiloto) montaPiloto(c);
     try { localStorage.setItem('galope-animacao:cena', id); } catch (e) {}
   }
   var T0 = performance.now();
@@ -203,24 +167,6 @@
     var nomes = Object.keys(A.imagens), falta = nomes.length;
     nomes.forEach(function (n) {
       var im = new Image(); im.onload = function () { IMG[n] = im; if (--falta === 0) pronto(); }; im.src = A.imagens[n];
-    });
-    // piloto pago: quadros em cinza → mapa de papéis, como os moldes
-    A.pilotoIdx = {};   // molde → ação-seed → quadros (mapas de papéis)
-    Object.keys(A.piloto || {}).forEach(function (mol) {
-      A.pilotoIdx[mol] = {};
-      Object.keys(A.piloto[mol]).forEach(function (k) {
-        A.pilotoIdx[mol][k] = [];
-        A.piloto[mol][k].forEach(function (u, q) {
-          falta++;
-          var im = new Image(); im.onload = function () {
-            var c = tela(64, 64), cg = c.getContext('2d'); cg.drawImage(im, 0, 0);
-            var d = cg.getImageData(0, 0, 64, 64).data, idx = new Uint8Array(4096);
-            for (var i = 0; i < 4096; i++) idx[i] = d[i * 4 + 3] < 128 ? 0 : Math.round(d[i * 4] / 25);
-            A.pilotoIdx[mol][k][q] = idx; if (--falta === 0) pronto();
-          };
-          im.src = u;
-        });
-      });
     });
     // moldes: PNG em cinza → mapa de papéis (como o decodificaMolde do sprites.js)
     Object.keys(A.moldes).forEach(function (k) {

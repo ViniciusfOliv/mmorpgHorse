@@ -16,7 +16,7 @@ só em `ui.montaria`.
 - **Alturas da cena** (`fichaAlturas(larg, alt, css)`): celular fechada = o maior degrau de [300, 250, 190] (px de
   arte) que cabe em `alt − 50 − 62 − (66 + 72·css + 38)`; aberta = 150; PC = `clamp((alt − 80)/css, 286, 400)`. No
   DEV desconta a faixa e o botão DEV (82 px na coluna única, 80 no PC). O cenário é o do Estábulo sem a estaca
-  (`semEstaca`); o `Pasto` guarda até 4 cenas (`CENAS_MAX`).
+  (`semEstaca`); o `Pasto` guarda até 5 cenas (`CENAS_MAX`).
 - **Código** (`game.js`): `goMontaria(uid, aba, …)` cria `ui.montaria` (`aba` nula = menu); `fichaCascaHtml` é a
   fonte única da tela e do aquecimento; `fichaCenaHtml`, `drawFichaCena` (`cv.__ficha`: `troca`, `refaz`, `draw`,
   `toque`, `L`), `fichaLugares`, `fichaEstado`/`fichaLimpaSecao`, `fichaTrocaCavalo`. O desenho dos cavalos é comum
@@ -53,5 +53,4 @@ passam pela ficha: `build`, `celular`, `nivel-pontos`, `skills-aba`, `itens`, `a
 - Com `?quadro=N` o toque fica parado em `dt = 0` (só o modo de quadro fixo).
 - Cobertura de teste a completar: resize só de altura no PC; fronteiras exatas do `poseToque`; recusas de
   desfazer/confirmar/sugerir com a pergunta aberta; `medir-entrada.mjs` nunca foi executado depois da adaptação.
-- A `gavetaHtml` deste ramo e a do Haras diferem (id do título, `embutida` × `fixa`, `tira`/`pe` × `voltar`,
-  `rerenderKeepScroll`): a ficha entra primeiro na `main` e o Haras une as duas.
+- A `gavetaHtml` é uma só com a do Haras desde 2026-12-22 (os três modos em `docs/memoria/sistemas/haras.md`).
