@@ -482,7 +482,7 @@ const frasesChances = (f, m) => {
     (f.rarity === m.rarity ? 'Se a raridade ficar igual à dos pais: ' : `Se o potro nascer ${menor.name}, a menor raridade dos pais: `) + inteiros100([o.grau[1], o.grau[2], o.grau[3]]).map((n) => n + '%').join(' · ') +
       '. Se o potro subir de raridade, nasce com ; se descer, com . As estrelas multiplicam os pontos livres do treino.',
     `Nível dos pais: ${Math.round(o.L * 100)}% do máximo. Chega a 100% com os dois no nível ${E.levelSaturation}; a égua pesa mais (${Math.round(E.mareWeight * 100)}%).`,
-    `Sorte dos pais: ${pp > 0 ? `+${String(pp).replace('.', ',')} ${pp >= 2 ? 'pontos' : 'ponto'}` : 'sem efeito'} para subir de raridade e de estrela (o máximo é +${E.sortePP}, com Sorte 31 de genética nos dois pais). Já está nos números.`]
+    `Sorte dos pais: ${pp > 0 ? `até +${String(pp).replace('.', ',')} ${pp >= 2 ? 'pontos' : 'ponto'}` : 'sem efeito'} para subir de raridade e de estrela (o máximo é +${E.sortePP}, com Sorte 31 de genética nos dois pais). Já está nos números.`]
 }
 // A aba Chances aberta: os títulos, os parágrafos (sem os desenhos das estrelas), as estrelas de cada um e o que está em destaque
 const leChances = (pg) => pg.evaluate(() => {
@@ -17252,14 +17252,24 @@ try {
         await capHaras(pg, 'previsto-cheio-corcel')
         const her = await harasDetalhes(pg, 'heranca')
         quer1('a herança do pior caso', / ou [^ ]+ \(50\/50\)/.test(her) && her.includes('Corcel: herança garantida de até 1 skill (50% de chance de 2) dos pais (limitado às vagas da raridade do potro)'), her)
-        // Chances com pais de raridades diferentes (a base é a menor das duas) e com a Sorte nos dois extremos: 0 e 31 nos dois pais
-        for (const [nome, sorte, txt] of [['sem Sorte', 0, 'Sorte dos pais: sem efeito'], ['Sorte 31', 31, 'Sorte dos pais: +5 pontos']]) {
-          const [a, b] = await pg.evaluate((s) => ['m1', 'm2'].map((u) => { const h = window.__galope.state.mounts.find((x) => x.uid === u); h.potential.sorte = s; if (u === 'm2') h.rarity = 'raro'; return JSON.parse(JSON.stringify(h)) }), sorte)
+        // Chances com pais de raridades diferentes (a base é a menor das duas), com a Sorte nos dois extremos (0 e 31 nos dois pais),
+        // e no limite de cima: dois Lendários ★★★, em que nada sobe e a Sorte só pode dizer "até"
+        for (const [nome, sorte, r1, r2, grau, comeco, txt] of [
+          ['sem-sorte', 0, 'comum', 'raro', null, 'Se o potro nascer Comum, a menor raridade dos pais: ', 'Sorte dos pais: sem efeito'],
+          ['sorte-31', 31, 'comum', 'raro', null, 'Se o potro nascer Comum, a menor raridade dos pais: ', 'Sorte dos pais: até +5 pontos'],
+          ['limite', 31, 'lendario', 'lendario', 3, 'Se a raridade ficar igual à dos pais: ', 'Sorte dos pais: até +5 pontos']]) {
+          const casal = await pg.evaluate(([s, rs, g]) => ['m1', 'm2'].map((u, i) => {
+            const h = window.__galope.state.mounts.find((x) => x.uid === u)
+            h.potential.sorte = s; h.rarity = rs[i]; if (g) h.grau = g
+            return JSON.parse(JSON.stringify(h))
+          }), [sorte, [r1, r2], grau])
+          if (casal[0].sex !== 'f') casal.reverse()
           await harasFecha(pg); await harasEscolhe(pg, { kind: 'own', id: 'm2' })
-          const c = await confereChances(nome, ...(a.sex === 'f' ? [a, b] : [b, a]))
-          quer1(`${nome}: a frase da raridade menor`, a.rarity === 'comum' && c.ps[2].startsWith('Se o potro nascer Comum, a menor raridade dos pais: '), [a.rarity, b.rarity, c.ps[2]])
+          const c = await confereChances(nome, ...casal)
+          quer1(`${nome}: a frase das estrelas`, c.ps[2].startsWith(comeco), c.ps[2])
           quer1(`${nome}: a frase da Sorte`, c.fortes[1] === txt, c.fortes)
-          await capHaras(pg, 'detalhes-chances-' + (sorte ? 'sorte-31' : 'sem-sorte'))
+          if (nome === 'limite') { const gt = B.grauTotal(...casal); quer1('o casal do limite devia não ter como subir', gt[1] === 0 && gt[2] < gt[3], gt) }
+          await capHaras(pg, 'detalhes-chances-' + nome)
         }
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await pg.context().close() }
     }

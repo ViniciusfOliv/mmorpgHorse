@@ -1792,3 +1792,5 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   contando subir e descer de raridade, a Sorte 31 de genética nos dois pais e a frase para pais de raridades diferentes
   ("Se o potro nascer Comum, a menor raridade dos pais"). O que a prévia tinha e saiu: "(só por despertar)" na frase do
   Mítico, que fica "Mítico não nasce de cruzamento." — o despertar não existe no jogo (já tinha saído em `cd932840`).
+  O "até" da frase antiga da Sorte ficou ("até +1,7 ponto"), embora a prévia não o tivesse: com pais Lendários ou ★★★
+  não há para onde subir, e sem ele a frase prometeria o que não acontece.

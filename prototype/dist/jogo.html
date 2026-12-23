@@ -29407,10 +29407,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return pedida || harasUmaGavetaHtml(padrao, P, { fixa: true });
   }
 
-  // D8: a Sorte do par (genética) já está nas chances; a linha diz quantos pontos ela move
+  // D8: a Sorte do par (genética) já está nas chances; a linha diz até quantos pontos ela move (com pais
+  // Lendários ou ★★★ não há para onde subir)
   function harasSorteHtml(s) {
     var teto = GD.ECONOMY.breeding.sortePP, pp = Math.round(teto * s * 10) / 10;
-    return '<b>' + esc('Sorte dos pais: ' + (pp > 0 ? '+' + statNum2(pp) + (pp >= 2 ? ' pontos' : ' ponto') : 'sem efeito')) + '</b>' +
+    return '<b>' + esc('Sorte dos pais: ' + (pp > 0 ? 'até +' + statNum2(pp) + (pp >= 2 ? ' pontos' : ' ponto') : 'sem efeito')) + '</b>' +
       esc(' para subir de raridade e de estrela (o máximo é +' + teto + ', com Sorte 31 de genética nos dois pais). Já está nos números.');
   }
 
