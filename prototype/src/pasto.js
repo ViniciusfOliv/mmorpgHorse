@@ -46,6 +46,8 @@
  *                            nem 2 couber, os três ficam em 1. topo e topoPais: até onde vão, em pixels de arte, a faixa
  *                            sobre o potro e o Voltar sobre os pais. anel: [rx, ry] do anel do tamanho do potro.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
+ *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
+ *   Pasto.maisBaixa(a, b)    das duas poses (ou null), a de cabeça mais baixa (u maior); com uma só, ela; empate: a
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
@@ -314,6 +316,14 @@
     var a = s - ini, q = Math.min(a, ini + dur - s), u = q < 0.14 ? 0.35 : q < 0.28 ? 0.7 : 1;
     return { u: u, m: u === 1 && Math.floor(a * 2.2) % 4 === 1 ? 1 : 0 };
   }
+  // o pastar de quem foi tocado (a ficha do cavalo), dt segundos depois do toque: os degraus do pose em 4 s; depois, null
+  function poseToque(dt) {
+    if (!(dt >= 0 && dt < 4)) return null;
+    var u = dt < 0.14 || dt >= 3.86 ? 0.35 : dt < 0.28 || dt >= 3.72 ? 0.7 : 1;
+    return { u: u, m: u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0 };
+  }
+  // o toque e a agenda ao mesmo tempo: vale a cabeça mais baixa, para ela não subir e descer na passagem de um para a outra
+  function maisBaixa(a, b) { return a && b ? (b.u > a.u ? b : a) : a || b || null; }
   // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
   function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
   function distribui(uids, frente) {
@@ -335,7 +345,8 @@
    * grade normal. Os helpers de pixel vêm do baia.js do E1 (tinta.js da maquete).
    *   Pasto.LUZ_CAVALO, Pasto.LUZ_TINTAS, Pasto.VEU_FUNDO ([0,07, 0,17]: o véu de distância dos cavalos do fundo, para #c7dcd0, no tamanho maior e no menor)
    *   Pasto.grade(s)           2 quando a escala do aparelho s é par, senão 1
-   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3] }
+   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3],
+   *                            semEstaca? (true: sem a estaca da plaquinha, para a ficha do cavalo) }
    *                            -> P = { W, H, g, cheio, mural, ceu, nuvens, fundo, anel, luz, geo }
    *                            geo = { horY, cercaY, nuvY, hc, anel: [rx, ry], plaquinha: [x, y], correio: [x, y],
    *                            vaga: [x, y] } (pixels de arte). Camadas: céu (W × hc, grade de arte), nuvens (a faixa de
@@ -343,7 +354,7 @@
    *                            mural das insígnias na parede — a medalha de cada insígnia ganha —, as árvores, a cerca
    *                            baixa, o pasto e a estaca da plaquinha), anel (o anel dourado na grama, sob o da frente) e
    *                            luz (W × H). Com o pasto cheio (n > 5) o pasto começa mais alto (o céu encurta). Cache por
-   *                            W|H|g|cheio|mural|região pronta, no máximo 3 guardados (o do Estábulo, o do Haras e um de folga).
+   *                            W|H|g|cheio|mural|estaca|região pronta, no máximo CENAS_MAX guardados.
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
    *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
@@ -633,6 +644,9 @@
   }
 
   /* ---------- assar ---------- */
+  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta, o Haras e uma de folga (no PC a ficha tem uma altura só e o
+  // Haras duas, a do casal e a do nascimento)
+  var CENAS_MAX = 5;
   var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
@@ -652,7 +666,7 @@
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, cheio = !!o.cheio, i;
     var mural = [0, 1, 2].map(function (n) { return !!(o.mural && o.mural[n]); });
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
-    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
+    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), o.semEstaca ? 0 : 1, comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e = CENAS.splice(i, 1)[0]; CENAS.push(e); return e.P; }
     ASSADAS++;
     var G = geoDe(W, H, cheio);
@@ -677,14 +691,15 @@
     // a cerca baixa no fundo do pasto
     poe(c, spr(W + 16, 20, g, function (k) { cerca(k, 4, W + 12, 4, 10, 16, 5); }), -8, G.cercaY - 14);
     // a estaca da plaquinha do cavalo da frente
-    var pl = G.plaquinha; ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2);
+    var pl = G.plaquinha;
+    if (!o.semEstaca) { ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2); }
     P.fundo = pixeliza(fundo);
     P.anel = anelDe(G.anel[0], G.anel[1], g);
     P.luz = luzDe(W, H, fontesLuz(W, H, G.sol));
     P.ceu = comum(P.ceu); P.nuvens = comum(P.nuvens); P.fundo = comum(P.fundo); P.anel = comum(P.anel);
     if (comRegiao) CENAS = CENAS.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
     CENAS.push({ chave: chave, P: P });
-    while (CENAS.length > 3) CENAS.shift();
+    while (CENAS.length > CENAS_MAX) CENAS.shift();
     return P;
   }
 
@@ -980,6 +995,8 @@
     par: par,
     trio: trio,
     pose: pose,
+    poseToque: poseToque,
+    maisBaixa: maisBaixa,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,

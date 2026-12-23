@@ -351,7 +351,7 @@ confere(!a.md.includes('Ainda não existe item que sobe estrela'), 'seção Rari
 // a loja como o jogo a mostra (Tarefa 6): a ordem fixa, o "Restam N de M hoje" e os rótulos do botão; onde cada item se usa
 confere(a.md.includes('nesta ordem: Torrão de açúcar, Manual de doma, Cupom de troca de skill e Estrela de treino'), 'wiki sem a ordem fixa da loja')
 confere(a.md.includes('"Restam 1 de 2 hoje"') && ['Limite de hoje', 'Mochila cheia', 'Sem Ouro', 'Reservado'].every((r) => a.md.includes(`"${r}"`)), 'wiki sem o limite do dia ("Restam N de M hoje") ou sem os rótulos do botão de compra')
-confere(/\*\*Onde se usa:\*\*[^\n]*aba Status[^\n]*aba Skills/.test(a.md), 'wiki sem onde cada item se usa (Mochila e ficha)')
+confere(/\*\*Onde se usa:\*\*[^\n]*seção Pontos[^\n]*seção Skills/.test(a.md), 'wiki sem onde cada item se usa (Mochila e ficha)')
 confere(!/recursos que vão usá-los \(Rédeas/.test(a.md), 'wiki ainda diz que as Rédeas não existem no jogo (Ícones reservados)')
 
 // ginásios da Expedição (Tarefa 1 dos ginásios): a seção lê tudo de GameData.GYM e GYMS; os nomes dos ginásios, dos

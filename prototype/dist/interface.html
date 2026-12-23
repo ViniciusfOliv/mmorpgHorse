@@ -717,85 +717,88 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-topo > span.nota { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
 .build-topo .pontos-livres { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }   /* Galmuri9: o topo cabe numa linha a 360 px */
 .build-topo .pontos-livres b { color: var(--ganho); }
-/* a grade das colunas é da lista e as linhas a herdam (subgrid): a coluna do nome fica do tamanho do nome mais largo,
-   igual em todas as linhas (com a Nunito a largura da sigla varia; numa coluna fixa o ⓘ ficava embaixo da nota) */
-.build {
-  list-style: none; margin: 0; padding: 0; display: grid; row-gap: 6px; column-gap: 4px;
-  grid-template-columns: max-content 24px minmax(0, 1fr) 144px;
-}
-/* linha de um status (3b §6): numa linha de 44 px o nome (o botão de ajuda), a nota, o valor com o custo do próximo ponto
-   embaixo dele e +1, +5, +10; a barra fina embaixo de tudo. Colunas iguais em todas as linhas: os botões e as barras ficam alinhados
-   de uma linha para a outra (também na Sorte, sem botões) e não andam quando o "+N" do rascunho aparece */
+/* o seletor "por toque" (×1, ×5, ×10): três botões de 44 px; o escolhido em ouro (.btn--ouro) */
+.build-passo { display: flex; align-items: center; gap: 4px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
+.build-passo > span { margin-right: 4px; white-space: nowrap; }
+.build-passo > .btn { min-width: 44px; min-height: 44px; margin-block: 0; padding: 0 6px; font-family: var(--fonte-display); }
+/* a linha do seletor, com o "Distribuir sugerido" à direita: sempre uma só, também a 320 px */
+.build-acoes { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.build-acoes > .btn { flex: none; min-height: 44px; margin-block: 0; padding: 0 8px; white-space: nowrap; }
+/* uma linha por status, com um filete pontilhado entre elas: o nome (o botão de ajuda, na altura toda) e a nota em cima da
+   barra; o valor e o "+" ao lado, na altura das duas. As colunas de largura fixa alinham as notas, os valores e os botões de
+   uma linha para a outra (também na Sorte, sem botão), e nada anda quando o "+N" do rascunho aparece */
+.build { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .build-linha {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-areas: "nome nota valor acao" "barra barra barra barra";
-  align-items: center; row-gap: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 24px 56px 52px; grid-template-rows: 28px 8px; align-content: center;
+  align-items: center; gap: 4px 6px; padding: 5px 0 7px;
 }
-/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, sigla e a peça ⓘ (o ::before) depois dela, num alvo de 44 px */
+.build-linha + .build-linha { background: linear-gradient(90deg, var(--painel) 4px, transparent 0) 0 0 / 8px 2px repeat-x; }
+/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, nome e a peça ⓘ (o ::before) depois dele, num alvo de 44 px; o
+   texto fica em cima, na altura da nota, e a barra passa embaixo dele */
 .ajuda.ajuda--nome {
-  grid-area: nome; width: 100%; height: 44px; margin: 0; padding: 0 2px; gap: 4px; justify-content: flex-start;
-  color: var(--texto-2); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
+  grid-area: 1 / 1 / 3 / 2; position: relative; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0 0 12px calc(var(--px) * 16 + 6px); gap: 4px; justify-content: flex-start;
+  color: var(--texto); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
 }
+.ajuda--nome > :is(svg, img) { position: absolute; left: 0; top: 0; bottom: 0; margin: auto 0; }   /* o ícone no meio da linha toda */
 .ajuda--nome::before { order: 1; }
-.ajuda--nome:hover { color: var(--texto); }
-.build-sigla { letter-spacing: 0.04em; }
-.build-barra { grid-area: barra; }
-/* barra fina (6 px): os 30 segmentos sem o sulco de 2 px (o contorno --sombra fica por fora), com o brilho e a sombra
-   de 2 px nos acesos */
-.barra--seg.build-barra { height: 6px; padding: 0; background: var(--sombra); box-shadow: 0 0 0 2px var(--sombra); }
+.build-barra { grid-area: 2 / 1 / 3 / 3; margin-left: calc(var(--px) * 16 + 6px); pointer-events: none; }   /* 16 × --px do ícone e a folga: a barra começa com o nome */
+/* barra fina (6 px), contínua: os 30 segmentos encostados, sem o sulco de 2 px (o contorno --sombra fica por fora) */
+.barra--seg.build-barra { height: 6px; padding: 0; gap: 0; background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.barra--seg.build-barra > i:not([class]) { background: transparent; }
 /* o valor (Galmuri11 Bold) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2"), à direita */
-.build-valor { grid-area: valor; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
-.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.build-valor { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .build-linha .valor--rascunho { color: var(--ganho); }
-.build-sub { display: flex; justify-content: flex-end; gap: 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.build-sub { display: flex; justify-content: flex-end; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; white-space: nowrap; }
 .build-linha .delta { font-family: var(--fonte-9); font-size: var(--t-s); font-weight: 700; margin: 0; }
-.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-3); white-space: nowrap; }
-/* a Sorte: "de nascimento" no lugar dos botões */
-.build-linha--fixa > .build-custo { grid-area: acao; text-align: right; }
-/* 3 botões de 44 px com a margem de 2 px do .btn (o contorno): 144 px, a última coluna */
-.build-acao { grid-area: acao; display: flex; justify-content: flex-end; gap: 0; }
-.build-mais { width: 44px; min-width: 44px; min-height: 44px; margin-block: 0; padding: 0; }   /* texto do .btn--pequeno ("+10" na display passaria dos 44px) */
+.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; color: var(--texto-3); white-space: nowrap; }
+.delta + .build-custo > [aria-hidden] { margin-left: 6px; }
+.build-linha--fixa > .build-custo { grid-area: 1 / 4 / 3 / 5; text-align: center; }   /* a Sorte: "fixa" no lugar do botão */
+/* o "+" do status, verde (o verde do Estábulo), com o passo escolhido: 48 × 44 e a margem de 2 px do contorno */
+.build-mais.btn { grid-area: 1 / 4 / 3 / 5; width: 48px; min-width: 48px; min-height: 44px; margin-block: 0; padding: 0 0 2px; font-family: var(--fonte-display);
+  background: var(--ganho); color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro), inset 0 -4px 0 0 var(--r-magico); }
+.build-mais.btn:hover:not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.build-mais.btn:active:not([aria-disabled="true"]) { box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro); }
+.build-mais.btn[aria-disabled="true"] { opacity: 1; background: var(--painel); color: var(--texto-3); box-shadow: 0 0 0 2px var(--sombra); }
 .nota-genetica {
-  grid-area: nota; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; padding: 4px; text-align: center; min-width: 2ch;
+  grid-area: 1 / 2 / 2 / 3; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; padding: 4px 0; text-align: center;
   color: var(--tinta); background: var(--r-comum);
 }
 .nota-genetica--b { background: var(--r-magico); }
 .nota-genetica--a { background: var(--r-raro); }
 .nota-genetica--s { background: var(--ouro); }
-/* "Redistribuir pontos" (bloco 1b §9): embaixo, separado dos botões de compra por um filete */
-.redistribuir { padding-top: 10px; border-top: 2px solid var(--linha); display: flex; flex-direction: column; gap: 8px; }
+/* o bloco recolhido: o botão de 44 px com a seta e, aberto, o corpo (Pontos: os itens de treino, o Redistribuir e a nota da
+   genética e do custo; Peças: "Como funciona") */
+.ficha-recolhe { background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-recolhe-botao { appearance: none; border: 0; margin: 0; width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-align: left; cursor: pointer; }
+.ficha-recolhe-botao::after { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 7px 5px 0; border-color: var(--ouro) transparent transparent; }
+.ficha-recolhe-botao[aria-expanded="true"]::after { border-width: 0 5px 7px; border-color: transparent transparent var(--ouro); }
+.ficha-recolhe-n { color: var(--texto-3); }
+.ficha-recolhe-corpo { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
+/* "Redistribuir pontos" (bloco 1b §9) */
+.redistribuir { display: flex; flex-direction: column; gap: 8px; }
 .redistribuir .nota { margin: 0; }
 /* o botão e o ⓘ da Rédea na mesma linha (na grade das .acoes, o ⓘ caía numa linha só dele) */
 .redistribuir .acoes { display: flex; align-items: center; gap: 8px; }
 .redistribuir .acoes > .btn { flex: 1 1 auto; }
-.build-rodape { font-family: var(--fonte-9); font-size: var(--t-s); }
-/* a barra presa dos pontos (3b §6): só com rascunho, o último bloco da aba Status (rolando até o fim, ela fica no lugar
-   dela, embaixo do rodapé). Presa embaixo, acima da barra de abas do app e da área segura (no computador a barra de abas
-   é a coluna da esquerda: presa no fundo da janela), dentro da coluna do painel. É uma bandeja opaca: em cima, o contorno
-   --sombra e o friso --linha de 2 px (as peças da 3a), sem deixar a lista aparecer por baixo. O pedido de confirmação, o
-   motivo do Confirmar travado e o .motivo do toque entram nela */
-.barra-acao--pontos {
-  bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; padding: 14px 0 8px;
-  display: flex; flex-direction: column; gap: 8px;
-  background: linear-gradient(to bottom, var(--sombra) 0 2px, var(--linha) 2px 4px, var(--painel) 4px);
-}
-.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo { margin: 0; }
-/* recém-aparecida: deixa o toque passar para o +N de baixo (BARRA_GUARDA_MS, game.js) */
+.build-rodape { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
+/* a barra dos pontos (3b §6): só com rascunho, no rodapé da gaveta (.gaveta-pe), fora da rolagem. O pedido de confirmação,
+   o motivo do Confirmar travado e o .motivo do toque entram nela */
+.barra-acao--pontos, .barra-acao--sair { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
+.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo, .barra-acao--sair > .aviso { margin: 0; }
+/* recém-aparecida: os botões não pegam toque (BARRA_GUARDA_MS, game.js) */
 .barra-acao--chegando { pointer-events: none; }
 /* recém-armada (o 1º toque no Confirmar): os botões não pegam toque, e o toque cai na bandeja (BARRA_GUARDA_MS) */
 .barra-acao--armando .barra-botoes { pointer-events: none; }
 .barra-pontos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 4px; }
-.barra-poder { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
+.barra-poder, .barra-sobra { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
 .barra-poder b { color: var(--texto); }
+.barra-sobra { color: var(--ganho); }   /* a cor do "sobram N" do topo */
 .barra-poder .barra-poder-novo { color: var(--ganho); }
 .barra-botoes { display: flex; gap: 4px; margin-left: auto; }
 .barra-botoes .btn { margin: 2px; padding-left: 8px; padding-right: 8px; }   /* "Poder A → B", Desfazer e Confirmar numa linha a 360 px com a Galmuri */
-/* o foco por teclado para acima da barra presa: a altura medida dela (--barra-pontos-alt, game.js) mais o que fica
-   embaixo (a barra de abas do app e a área segura) e 8 px de folga */
-html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt) + 8px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 900px) {
-  .barra-acao--pontos { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-  html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(8px + var(--barra-pontos-alt, 80px)); }
-}
 
 /* skill de tipo: vaga própria, destacada na cor do tipo */
 .vaga-tipo { display: flex; flex-direction: column; gap: 3px; background: var(--painel-3); padding: 8px 10px; box-shadow: inset 4px 0 0 0 var(--ouro), inset 0 0 0 2px var(--linha); }
@@ -808,7 +811,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .vaga-tipo .vaga-tipo-forca { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-3); }
 .vaga-tipo .vaga-tipo-pontos { color: var(--texto); font-weight: 600; }   /* o efeito em pontos para este cavalo */
 .vaga-tipo .ord { vertical-align: 0.5em; }   /* o "º" de "1º terço": Galmuri7, o menor tamanho nativo */
-.caixa[aria-label="Skills"] .vaga-tipo { margin-bottom: 8px; }
 .inicial-fortes { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .inicial-fortes b { color: var(--texto); }
 
@@ -1156,7 +1158,7 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afk-best-item--oculto .item-icone, .afk-best-item--oculto .afk-best-peca { opacity: 0.35; }
 .afk-best-item--oculto .afk-best-nome { color: var(--texto-2); }
 /* equipamento de PVE: o selo "só AFK" no título, o total das peças equipadas e as linhas de farm de cada peça */
-.selo-afk { margin-left: 8px; padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--ouro); color: var(--tinta); white-space: nowrap; }
+.selo-afk { margin-right: 4px; padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--ouro); color: var(--tinta); white-space: nowrap; }
 .equip-total { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
 .peca-linhas { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .peca-linhas > li { padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--painel); color: var(--ganho); }
@@ -1282,26 +1284,10 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 }
 .montaria-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .montaria-acoes .btn { flex: 1 1 auto; }
-/* tela da Montaria (3b §5): cabeça (retrato grande, nome, raridade, Poder, XP) e sub-abas Status / Skills / Ficha */
-.tela > [data-acao="montaria-voltar"], .tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
-/* o retrato grande na baia, de borda a borda do painel como o palco da tela inicial: o canvas sai do tamanho da escala
-   (setupCanvas) e a moldura de madeira (6px) fica dentro do palco; os rebites do painel ficam por cima */
-.montaria-cabeca .retrato-palco {
-  display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0;
-  box-shadow: inset 0 -2px 0 0 var(--linha);
-}
-/* os selos do retrato grande: um passo maior (Galmuri11), na escala do cavalo, e os dois na linha de baixo (a palha):
-   o "+N" desce do canto de cima, onde cobriria a cabeça do cavalo, para o canto de baixo à direita */
-.retrato--grande ~ .selo-nivel, .retrato--grande ~ .pontos-livres--selo { font-family: var(--fonte-ui); font-size: var(--t-m); padding: 6px 8px 4px; }
-.retrato--grande ~ .pontos-livres--selo { top: auto; bottom: 0; }
-/* o nome na placa (h1), com o selo "Ativa" na ponta direita; um nome comprido quebra dentro da placa e leva o selo junto */
-.montaria-cabeca .titulo--tela { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.montaria-cabeca .montaria-nome { min-width: 0; overflow-wrap: anywhere; }
-.montaria-cabeca .titulo small { font-size: 1em; text-shadow: none; }
-.montaria-cabeca .titulo--tela .badge-ativa { margin-left: auto; text-shadow: none; }
+.tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
 .subabas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .subabas .opcao { min-height: 48px; min-width: 0; padding-left: 4px; padding-right: 4px; overflow-wrap: anywhere; }
-/* aba Ficha (3b §5): as ações em cima (o motivo do toque entra logo abaixo delas) e os dados em linhas de rótulo e valor,
+/* seção Dados (3b §5): linhas de rótulo e valor,
    separadas por um tracejado de 2px, como no programa de corrida */
 .ficha-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 1.25; }
 .ficha-dados > li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0; min-width: 0; }
@@ -1310,6 +1296,11 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .ficha-valor { color: var(--texto); min-width: 0; overflow-wrap: anywhere; }
 .ficha-valor .corcel { font-size: inherit; white-space: nowrap; }
 .ficha-fora { color: var(--texto-2); }
+.ficha-valor .liga, .ficha-valor .ajuda { vertical-align: middle; }
+/* cruzas restantes: um quadradinho por cruza, cheio enquanto resta */
+.ficha-cruzas { display: inline-flex; gap: 6px; }
+.ficha-cruzas i { width: 12px; height: 12px; background: var(--noite-2); box-shadow: inset 0 0 0 2px var(--texto-2); }
+.ficha-cruzas i.on { background: var(--ouro); box-shadow: inset 0 0 0 2px var(--ouro-escuro); }
 /* avisos (§4.14): a faixa de 4px à esquerda (ouro ou perda), contorno --sombra e bisel de 2px */
 .aviso, .motivo {
   background: var(--painel-2); padding: 10px 12px 10px 14px; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); margin: 0;
@@ -1846,7 +1837,7 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 @media (max-width: 600px) {
   .tela--resultado { gap: 10px; }
   .tela--resultado .podio-palco { margin-bottom: 0; }   /* não o padding: no modo Foto a legenda usa os 12 px de baixo */
-  .tela--resultado .resultado-caixa { padding-top: 10px; padding-bottom: 10px; }
+  .tela--resultado .resultado-caixa { gap: 6px; padding-top: 8px; padding-bottom: 8px; }   /* 2026-12-22: no Linux do CI o texto quebra uma linha a mais (+25 px, 772): 12 px a menos nos vãos */
   .tela--resultado .levelup--pontos { padding-top: 4px; padding-bottom: 4px; }
 }
 .como-foi p { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); overflow-wrap: anywhere; }
@@ -2096,6 +2087,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
   .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
   .item-linha--vazia { border-color: GrayText; }
+  .ficha-cruzas i { border: 2px solid CanvasText; }   /* o que resta: cheio (sem o fundo do tema, a borda e o Highlight dizem) */
+  .ficha-cruzas i.on { background: Highlight; }
   .diaria-dia { border: 2px solid CanvasText; }   /* os 7 dias da recompensa: o de hoje em Highlight (o cartão: .caixa) */
   .diaria-dia[aria-current] { border-color: Highlight; }
   .montaria-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }   /* o cavalo que não pode receber o item */
@@ -2129,8 +2122,6 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .caixa::before, .montaria--ativa::before, .opcao[aria-pressed="true"]::before, .saldo::before,
   .placa::before, .titulo--tela::before { display: none; }
   .placa, .titulo--tela { background-image: none; }
-  /* a barra presa dos pontos perde o degradê: fundo e filete do sistema, para a lista não aparecer por baixo dela */
-  .barra-acao--pontos { background: Canvas; border-top: 2px solid CanvasText; }
   .ajuda::before, .ajuda:hover::before, .ajuda[aria-expanded="true"]::before {
     background-image: none; content: "i"; box-sizing: border-box; border: 2px solid ButtonText;
     font: 400 var(--t-7)/var(--lh-7) var(--fonte-7); text-align: center;
@@ -2258,7 +2249,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-barras > li[data-stat="est"] .estb-barra > i, .estb-barras > li[data-stat="garra"] .estb-barra > i { background: var(--r-magico); box-shadow: inset 0 2px 0 0 var(--ganho); }
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
-.estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
+.estb-cartao > .motivo, .estb-cartao > .ajuda-txt { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) e o texto do ⓘ entram no fim do cartão */
 /* as ações do cavalo mostrado: 5 botões de madeira iguais numa linha (a face --madeira, a do cartão, com o bisel
    --madeira-luz em cima e --madeira-2 embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do
    guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
@@ -2361,6 +2352,105 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-tela > .vit { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
     padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
+}
+/* ---------- A gaveta (gavetaHtml): o painel de um assunto só, no escuro do painel da vaga, com a régua de madeira em cima
+   (o título ou a tira, e o ✕), o corpo que rola por dentro e o rodapé preso. Genérica: a --embutida fica no fluxo e a tela dá
+   a altura ---------- */
+.gaveta { display: flex; flex-direction: column; min-height: 0; background: var(--noite-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.gaveta--embutida { flex: 1 1 auto; }
+.gaveta-cab { position: relative; flex: none; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 4px 5px;
+  background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; box-shadow: inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
+.gaveta-cab--tira { background: var(--madeira-2); box-shadow: inset 0 -3px 0 0 var(--sombra); }
+.gaveta-titulo { flex: 1 1 auto; min-width: 0; padding-left: 8px; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.gaveta-x { appearance: none; border: 0; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; }
+.gaveta-x:active { transform: translateY(2px); }
+.gaveta-corpo { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
+  display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 14px; }
+.gaveta-corpo > * { flex: none; }   /* nada encolhe: o que não cabe rola */
+.gaveta-pe { flex: none; padding: 6px 8px 8px; background: var(--painel); box-shadow: inset 0 2px 0 0 var(--ouro); }
+.gaveta-corpo > .item-passo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }   /* o passo de um item sem a .caixa */
+
+/* ---------- A ficha do cavalo (plano docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md): a cena no palco e o
+   painel com o resto. Uma coluna abaixo de 1180 px (ESTB_COLUNA no game.js): a cena de borda a borda, encostada no
+   cabeçalho; com uma seção aberta, a tela tem a altura da janela e a gaveta ocupa o que sobra. De 1180 px para cima, a cena
+   à esquerda e o painel de 440 px à direita. --ficha-topo e --ficha-baixo: o que fica acima e abaixo da tela na janela ---------- */
+.ficha-tela { --ficha-topo: calc(48px + var(--sat)); position: relative; gap: 0; }
+/* a página termina junto da barra de abas (4 px do contorno dela e 2 da sombra da gaveta), sem as sobras da casca */
+html.app-na-ficha .app { --ficha-baixo: calc(var(--abas-alt) + 6px + env(safe-area-inset-bottom, 0px)); padding-bottom: 0; }
+html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
+.ficha-palco { position: relative; flex: none; overflow: hidden; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-cena { display: block; margin: 0 auto; }
+.ficha-painel { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.ficha-voltar { appearance: none; border: 0; position: absolute; z-index: 2; left: 6px; top: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px 6px 6px; display: flex; align-items: center; gap: 4px; cursor: pointer;
+  color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* trocar de cavalo: uma seta em cada borda da cena, a meia altura; na cena baixa, 12 px abaixo do voltar (6 + 44 + 12) */
+.ficha-seta { appearance: none; border: 0; position: absolute; z-index: 2; top: max(calc(50% - 22px), 62px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--texto); }
+.ficha-seta--e { left: 6px; }
+.ficha-seta--d { right: 6px; }
+.ficha-seta svg, .ficha-voltar svg { width: 16px; height: 16px; fill: currentColor; }
+.ficha-seta--e svg, .ficha-voltar svg { transform: scaleX(-1); }
+/* a madeira da placa, nos botões da ficha */
+.ficha-voltar, .ficha-seta, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
+.ficha-voltar:active, .ficha-seta:active { transform: translateY(2px); }
+/* o toque no cavalo (ele pasta): um botão transparente na caixa dele (fichaPoeToque), por baixo do voltar e das setas */
+.ficha-toque { appearance: none; border: 0; position: absolute; z-index: 1; min-width: 44px; min-height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.ficha-toque:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
+/* "Nome · Poder" sobre o céu, ao lado do voltar; ao lado do cavalo (fichaPoeSelo), o nome que não cabe na linha fica em cima do Poder */
+.ficha-selo { position: absolute; right: 6px; top: 6px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-selo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* o nome comprido encurta; o Poder fica inteiro */
+.ficha-selo--duas { flex-direction: column; text-align: right; }
+.ficha-selo--duas > .ficha-selo-ponto { display: none; }
+.ficha-selo b { font-family: var(--fonte-display); }
+/* a placa: o cartão do Estábulo com o nome no h1 (não abre nada) */
+.ficha-placa .estb-nome { cursor: default; }
+.ficha-placa .montaria-nome { min-width: 0; overflow-wrap: anywhere; }
+.ficha-placa .montaria-nome small { font-family: var(--fonte-9); }
+.ficha-placa .montaria-linha-poder .ajuda { margin-right: -14px; }
+.ficha-menu .estb-acao[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--ouro); }
+.ficha-pontinhos { fill: currentColor; }
+.ficha-resumo { padding-top: 8px; }
+.ficha-resumo > h2 { font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* a tira do cabeçalho da gaveta: os ícones das cinco seções, com o nome na aberta */
+.ficha-tira { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; }
+.ficha-aba { appearance: none; border: 0; flex: 0 0 44px; min-width: 0; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; white-space: nowrap; background: var(--madeira-2);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira); }
+.ficha-aba[aria-pressed="true"] { flex: 1 1 44px; text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.ficha-aba-icone { flex: none; display: flex; line-height: 0; }
+.ficha-aba-icone > * { width: calc(var(--px) * 16); height: calc(var(--px) * 16); margin: 0; image-rendering: pixelated; }
+/* a seção aberta: a gaveta sobe em 4 passos ao abrir (com movimento reduzido, a regra geral a deixa parada) */
+.ficha-secao { flex: 1 1 auto; min-height: 0; margin: 2px 2px 0; display: flex; flex-direction: column; }
+@keyframes ficha-sobe { from { transform: translateY(calc(var(--px) * 32)); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.ficha-secao--sobe { animation: ficha-sobe 160ms steps(4, end); }
+@media (max-width: 1179.98px) {
+  .app-conteudo > .ficha-tela:first-child { margin-top: calc(-24px - var(--sat)); }   /* encosta no cabeçalho, como a cena do Estábulo */
+  .ficha-tela { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); max-width: none; }
+  .ficha-painel { padding-inline: calc(var(--gl) - 10px) calc(var(--gr) - 10px); }
+  .ficha-tela--aberta .ficha-painel { padding-inline: 0; flex: 1 1 auto; min-height: 0; }
+  .ficha-tela--aberta { height: calc(100vh - var(--ficha-topo) - var(--ficha-baixo)); height: calc(100dvh - var(--ficha-topo) - var(--ficha-baixo)); }
+}
+/* deitado (pouca altura): a gaveta tem a altura dela e a página rola */
+@media (max-width: 1179.98px) and (max-height: 459.98px) {
+  .ficha-tela--aberta { height: auto; }
+  .ficha-tela--aberta .gaveta-corpo { flex: none; height: 200px; }
+}
+@media (min-width: 900px) {
+  html.app-na-ficha .app { --ficha-baixo: 8px; }
+}
+/* coluna única larga: o miolo da gaveta (o corpo e o rodapé) com até 560 px, no meio; o cabeçalho fica na largura toda */
+@media (min-width: 900px) and (max-width: 1179.98px) {
+  .ficha-secao .gaveta-corpo, .ficha-secao .gaveta-pe { padding-inline: max(12px, calc((100% - 560px) / 2)); }
+}
+@media (min-width: 1180px) {
+  .ficha-tela { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 16px; align-items: start; }
+  /* o painel tem a altura da janela, sem o recuo do topo da página (24 px abaixo do cabeçalho) */
+  .ficha-painel { height: calc(100vh - var(--ficha-topo) - 24px - var(--ficha-baixo)); height: calc(100dvh - var(--ficha-topo) - 24px - var(--ficha-baixo)); min-height: 480px; }
+  .ficha-painel > .estb-cartao:first-child { margin-top: 0; }
+  /* a altura do "Tornar ativa" (48 px e a margem dele) também com o selo "Ativa": o painel não pula ao trocar de cavalo */
+  .ficha-placa > .estb-cartao-linha:first-child { min-height: calc(48px + 2 * var(--px)); }
 }
 /* ---------- Rancho, a 1ª aba (plano docs/superpowers/plans/2026-12-20-rancho-a4.md) ----------
    A cena vai de uma borda à outra da tela (sai do recuo da página, como o painel do Estábulo no celular) e encosta no
@@ -2470,6 +2560,19 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 @media (forced-colors: active) {
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
+  /* a gaveta e o rodapé dela sem os fundos: filetes do sistema; o ladrilho e o ícone da seção aberta em Highlight */
+  .gaveta { border: 2px solid CanvasText; }
+  .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
+  .gaveta-pe { border-top: 2px solid CanvasText; }
+  .gaveta-x, .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
+  .ficha-seta svg, .ficha-voltar svg { fill: ButtonText; }
+  .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
+  /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
+  .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }
+  .build-mais.btn[aria-disabled="true"] { color: GrayText; }
+  .ficha-recolhe { border: 2px solid ButtonText; }
+  .ficha-recolhe-botao::after { forced-color-adjust: none; border-top-color: ButtonText; }
+  .ficha-recolhe-botao[aria-expanded="true"]::after { border-top-color: transparent; border-bottom-color: ButtonText; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
   .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
   .pasto-barra-cv { forced-color-adjust: none; }
@@ -2477,7 +2580,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .pasto-ficha[aria-current="true"] .pasto-ficha-q { box-shadow: inset 0 0 0 3px Highlight; }
   .pasto-ficha[aria-current="true"]::after { border-top-color: Highlight; }
   .pasto-ficha[data-ativa]::before { forced-color-adjust: none; background: Highlight; }
-  .pasto-cavalo:focus-visible { outline: 2px solid Highlight; }
+  .pasto-cavalo:focus-visible, .ficha-toque:focus-visible { outline: 2px solid Highlight; }
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-vaga::before { border: 2px solid ButtonText; }

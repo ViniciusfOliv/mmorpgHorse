@@ -47,7 +47,7 @@ comprados** pelo jogador, e só isso:
   | Raro | 49 e 65 | ×1,10 | 3 + a do tipo |
   | Lendário | 54 e 70 | ×1,15 | 4 + a do tipo |
   | Mítico | 60 e 76 | ×1,20 | 5 + a do tipo |
-- **Pontos por nível:** cada nível dá pontos, e o jogador distribui todos na aba Status e confirma.
+- **Pontos por nível:** cada nível dá pontos, e o jogador distribui todos na seção Pontos da ficha do cavalo e confirma.
   Nível 1 dá 0; a taxa é 2 por nível no nível 2 e sobe em linha reta até 6 no nível 50 (média 4). O total
   até o nível L é multiplicado pelo fator da raridade (tabela) e das **estrelas** (★ ×1 / ★★ ×1,09 /
   ★★★ ×1,22). Exemplos, Comum / Mítico: ★★ nível 11 = 25 / 31, nível 30 = 100 / 120, nível 50 = 213 / 256;
@@ -91,7 +91,7 @@ soma pontos de status.
 **Skill de tipo.** Todo cavalo tem a do seu tipo, em vaga própria, **sempre ativa** (sem sorteio) no
 terço da pista que é do tipo; o terço é proporcional à distância. Ela **multiplica os dois status do
 tipo** nesse terço (× (1 + m·P)); a força P cresce com nível e raridade, de forma diferente por tipo
-(Comum nível 1 vale 1 nos três). A aba Skills mostra o ganho em pontos para o cavalo. Ela nunca troca.
+(Comum nível 1 vale 1 nos três). A seção Skills da ficha mostra o ganho em pontos para o cavalo. Ela nunca troca.
 
 | Tipo | Skill | Terço | Status multiplicados |
 |---|---|---|---|
@@ -195,7 +195,7 @@ A base é a menor raridade entre os pais. **Estrelas do potro:** se a raridade s
 
 Cada montaria usa um **set de 5 peças**, de um **inventário compartilhado**. As peças vêm da **Loja** (Ouro), dos
 **drops do treino AFK** e da **Forja**; melhoram de +0 a +10 com **Pedras Negras**. Sem durabilidade e sem limite de
-vagas (por enquanto). Na Montaria, a sub-aba **Peças** traz o selo "só AFK", o total que as peças somam no treino e as
+vagas (por enquanto). Na ficha do cavalo, a seção **Peças** traz o selo "só AFK", o total que as peças somam no treino e as
 linhas de cada peça.
 
 **Principal de corrida (só no duelo do AFK), pelo slot:** Ferraduras: Velocidade · Sela: Estamina · Estribos: Manobra ·
@@ -302,7 +302,7 @@ jogadores · cosméticos por Gemas · desmanche · transferência de peças entr
     antes disso, ela não rende com o jogo fechado; "Coletar tudo" fica numa linha no topo quando o baú tem prêmio.
   - **Resultado:** o bloco "Como foi a corrida" diz só fatos gravados na simulação: os climas da corrida e a distância
     para o cavalo à frente (ou ao 2º, para quem venceu; ou ao último lugar com prêmio). Na subida de nível, "+N pontos
-    livres" com o botão "Distribuir", que abre a ficha na aba Status.
+    livres" com o botão "Distribuir", que abre a ficha na seção Pontos.
 - **Limite:** o cavalo escolhido não pode ter Poder acima do que a sala viu. Nada é re-sorteado.
 - **Ferradura de tração:** família nova, reduz a perda em terra e areia.
 
@@ -327,12 +327,12 @@ volta. Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), p
 | Acelerador de cruza · vaga extra de estábulo (2 por Gemas, além das 5 pelo Ouro; +1 do VIP) · redefinir cruzas · mudar aparência | — | não | sim |
 
 - **Mochila:** até 99 de cada item; a Rédea nova tem o teto dela, 999. Fica na aba **Loja**, parte Mochila, com o botão
-  Usar; Torrão e Estrela também se usam na ficha do cavalo (aba Status), Manual e Cupom na aba Skills.
+  Usar; Torrão e Estrela também se usam na ficha do cavalo (seção Pontos), Manual e Cupom na seção Skills.
 - **Loja de itens:** só Ouro, e nunca gasta o Ouro guardado para a entrada da sala aberta. Ordem fixa: Torrão, Manual,
   Cupom, Estrela. O limite do dia volta a zero quando o dia muda; o da Estrela conta 7 dias desde a última compra.
 - **Pergaminho de técnica:** só se ganha jogando. Cai no pódio de corrida **valendo** (nunca em treino), sorteado pela
   seed da sala na liquidação do prêmio, e vem no prêmio da 1ª vitória de algumas etapas dos ginásios (a revanche não dá).
-  Nunca na loja, nunca na diária, nunca por Gemas. É gasto, com Ouro, só ao subir rank, na aba Skills. Chances, quantidades
+  Nunca na loja, nunca na diária, nunca por Gemas. É gasto, com Ouro, só ao subir rank, na seção Skills da ficha. Chances, quantidades
   e custo de cada rank: wiki (Skills, "Rank das skills").
 - **Cupom e Manual** não se usam no cavalo ativo com a sala aberta, e o sorteio sai da seed do save (recarregar a
   página não muda o resultado). A skill de tipo nunca troca. A skill que entra fica no rank I; no Cupom, o rank da que
