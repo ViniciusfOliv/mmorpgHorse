@@ -1585,30 +1585,41 @@
     try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
   }
 
-  // ---- Gaveta (peça comum): a folha que sobe de baixo, por cima da tela e da barra de abas ----
-  // Uma por vez: ui.gaveta guarda qual está aberta e a tela a desenha com gavetaHtml. Fecha no ✕, no fundo, com Esc, com o
-  // voltar do aparelho (popstate), ao trocar de tela (go) e com o save de outra aba (adoptExternal).
-  // gavetaHtml é pura (não lê ui.gaveta nem outro estado). titulo é texto, corpoHtml é HTML pronto. opts.fixa (painel do PC):
-  // sem fundo e sem ✕; nele, opts.voltar é o texto do botão que faz a mesma ação de fechar (volta ao conteúdo padrão do
-  // painel). opts.fechar = { acao, id }: a ação do ✕ e do fundo (padrão: gaveta-fechar)
+  // ---- Gaveta (peça comum): o painel de um assunto só, com o cabeçalho, o corpo que rola por dentro e, se houver, o rodapé preso ----
+  // gavetaHtml é pura: desenha o que recebe e não lê ui.gaveta nem outro estado. titulo é texto, corpoHtml é HTML pronto. Três
+  // modos, pelas opts:
+  //   (nenhuma)  a folha que sobe de baixo, por cima da tela e da barra de abas: role dialog, com o fundo escuro. Uma por vez:
+  //              ui.gaveta guarda qual está aberta, e a tela a desenha. Fecha no ✕, no fundo, com Esc, com o voltar do aparelho
+  //              (popstate), ao trocar de tela (go) e com o save de outra aba (adoptExternal)
+  //   fixa       o painel do PC, sempre aberto: sem fundo e sem ✕
+  //   embutida   fica no fluxo da tela, que dá a altura e guarda o estado (não usa ui.gaveta): sem fundo e sem prender o Tab
+  // e, em qualquer modo:
+  //   fechar     { acao, id }: a ação do ✕, do fundo e do voltar (padrão: gaveta-fechar)
+  //   voltar     na fixa, o texto do botão que faz a ação de fechar (volta ao conteúdo padrão do painel)
+  //   tira       html no lugar do título à vista (o h2 fica só para o leitor de tela), antes do ✕
+  //   pe         html do rodapé, fora da rolagem
   function gavetaHtml(id, titulo, corpoHtml, opts) {
-    var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' };
+    var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' }, t = 'gaveta-t-' + esc(id), folha = !o.fixa && !o.embutida;
     var fecha = ' data-acao="' + esc(f.acao) + '"' + (f.id != null ? ' data-id="' + esc(f.id) + '"' : '');
-    return (o.fixa ? '' : '<div class="gaveta-fundo"' + fecha + '></div>') +
-      '<div class="gaveta' + (o.fixa ? ' gaveta--fixa' : '') + '" role="' + (o.fixa ? 'region"' : 'dialog" aria-modal="true"') + ' aria-labelledby="gaveta-t" data-gaveta="' + esc(id) + '">' +
-        '<div class="gaveta-cab">' + (o.fixa && o.voltar ? '<button type="button" class="gaveta-volta"' + fecha + '>' + esc(o.voltar) + '</button>' : '') + '<h2 id="gaveta-t" tabindex="-1">' + esc(titulo) + '</h2>' +
-          (o.fixa ? '' : '<button type="button" class="gaveta-x"' + fecha + ' aria-label="Fechar">✕</button>') + '</div>' +
-        '<div class="gaveta-corpo">' + corpoHtml + '</div></div>';
+    return (folha ? '<div class="gaveta-fundo"' + fecha + '></div>' : '') +
+      '<section class="gaveta' + (o.fixa ? ' gaveta--fixa' : o.embutida ? ' gaveta--embutida' : '') + '"' + (folha ? ' role="dialog" aria-modal="true"' : o.fixa ? ' role="region"' : '') + ' data-gaveta="' + esc(id) + '" aria-labelledby="' + t + '">' +
+      '<div class="gaveta-cab' + (o.tira ? ' gaveta-cab--tira' : '') + '">' + (o.fixa && o.voltar ? '<button type="button" class="gaveta-volta"' + fecha + '>' + esc(o.voltar) + '</button>' : '') +
+        '<h2 class="' + (o.tira ? 'titulo sr' : 'gaveta-titulo') + '" id="' + t + '"' + (o.embutida ? '' : ' tabindex="-1"') + '>' + esc(titulo) + '</h2>' + (o.tira || '') +
+        (o.fixa ? '' : '<button type="button" class="gaveta-x"' + fecha + ' aria-label="' + esc('Fechar ' + titulo) + '">✕</button>') + '</div>' +
+      '<div class="gaveta-corpo">' + corpoHtml + '</div>' + (o.pe ? '<div class="gaveta-pe">' + o.pe + '</div>' : '') + '</section>';
   }
+  // a gaveta de ui.gaveta na tela (a folha ou o painel fixo), nunca a embutida; e o título dela, que recebe o foco ao abrir
+  function gavetaEl() { return telaEl.querySelector('.gaveta:not(.gaveta--embutida)'); }
+  function gavetaTitulo() { var g = gavetaEl(); return g && g.querySelector('.gaveta-cab > h2'); }
   function gavetaFoco() {
-    var h = document.getElementById('gaveta-t');
+    var h = gavetaTitulo();
     if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
   }
   function gavetaAbre(id, de) {
     var tinha = !!ui.gaveta;
     ui.gaveta = { id: id, de: de };
     rerenderKeepScroll();
-    var g = telaEl.querySelector('.gaveta');
+    var g = gavetaEl();
     if (g && !tinha && !g.classList.contains('gaveta--fixa')) g.classList.add('gaveta--sobe');   // só ao abrir: os redesenhos com ela aberta não repetem a subida
     gavetaFoco();
     gavetaAbriu = performance.now();
@@ -1627,11 +1638,11 @@
     if (e.target !== document.body && !telaEl.contains(e.target)) return;   // o foco está fora da tela do jogo (o painel DEV)
     if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); gavetaFecha(); return; }
     if (e.key !== 'Tab') return;
-    var g = telaEl.querySelector('.gaveta'), a = document.activeElement;
+    var g = gavetaEl(), a = document.activeElement;
     var els = g.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]');
     if (!els.length) { e.preventDefault(); return; }
     var pri = els[0], ult = els[els.length - 1], fora = !g.contains(a), vai = null;
-    if (e.shiftKey ? fora || a === pri || a.id === 'gaveta-t' : fora || a === ult) vai = e.shiftKey ? ult : pri;
+    if (e.shiftKey ? fora || a === pri || a === gavetaTitulo() : fora || a === ult) vai = e.shiftKey ? ult : pri;
     if (vai) { e.preventDefault(); vai.focus(); }
   });
 
@@ -2537,20 +2548,6 @@
     if (r.bottom > c.bottom || r.top < c.top) el.scrollIntoView({ block: 'nearest' });
   }
 
-  // A gaveta: o painel de um assunto só, com o cabeçalho (o título e o ✕), o corpo que rola por dentro e, se houver, o rodapé
-  // preso. Pura: desenha o que recebe e não guarda nada; quem abre e fecha é a tela. opts:
-  //   embutida  true: fica no fluxo da tela, que dá a altura (sem fundo, sem posição fixa e sem prender o Tab)
-  //   tira      html no lugar do título à vista (o h2 fica só para o leitor de tela), antes do ✕
-  //   pe        html do rodapé, fora da rolagem
-  //   fechar    { acao, id }: a ação do ✕ (padrão: gaveta-fechar)
-  function gavetaFichaHtml(id, titulo, corpoHtml, opts) {
-    var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' }, t = 'gaveta-t-' + esc(id);
-    return '<section class="gaveta' + (o.embutida ? ' gaveta--embutida' : '') + '" data-gaveta="' + esc(id) + '" aria-labelledby="' + t + '">' +
-      '<div class="gaveta-cab' + (o.tira ? ' gaveta-cab--tira' : '') + '"><h2 class="' + (o.tira ? 'titulo sr' : 'gaveta-titulo') + '" id="' + t + '">' + esc(titulo) + '</h2>' + (o.tira || '') +
-        '<button type="button" class="gaveta-x" data-acao="' + esc(f.acao) + '"' + (f.id != null ? ' data-id="' + esc(f.id) + '"' : '') + ' aria-label="' + esc('Fechar ' + titulo) + '">✕</button></div>' +
-      '<div class="gaveta-corpo">' + corpoHtml + '</div>' + (o.pe ? '<div class="gaveta-pe">' + o.pe + '</div>' : '') + '</section>';
-  }
-
   function render() {
     ui.avisoNaTela = null;   // noticeHtml() o preenche se a tela desenhar um aviso
     ui.diaTela = hojeDia();  // o dia que esta tela mostra (diária, limites da loja): diaVirou compara com ele
@@ -2604,7 +2601,7 @@
     // drawFichaCena só troca o que mudou (a altura, o cavalo) em vez de começar a cena de novo
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     telaEl.innerHTML = ordFix(html);
-    if (ui.gaveta && !telaEl.querySelector('.gaveta')) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
+    if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
@@ -6901,8 +6898,8 @@
   // outra aba ou outra ordem: o conteúdo novo da gaveta começa do alto
   function harasListaNova() {
     rerenderKeepScroll();
-    var c = telaEl.querySelector('.gaveta-corpo');
-    if (c) c.scrollTop = 0;
+    var c = gavetaCorpo();
+    if (c) c.el.scrollTop = 0;
   }
   // a gaveta id do Haras, ou '' (sem gaveta, ou sem o que listar)
   function harasUmaGavetaHtml(id, P, opts) {
@@ -7912,7 +7909,7 @@
     if (M.aba) {
       var rotulo = MONTARIA_ABAS.filter(function (a) { return a.id === M.aba; })[0].rotulo;
       painel += '<div class="ficha-secao' + (M.sobe ? ' ficha-secao--sobe' : '') + '" data-ficha-secao="' + esc(M.aba) + '">' +
-        gavetaFichaHtml(M.aba, rotulo, corpo, { embutida: true, tira: pc ? '' : fichaTiraHtml(m), pe: pe, fechar: { acao: 'montaria-fechar' } }) + '</div>';
+        gavetaHtml(M.aba, rotulo, corpo, { embutida: true, tira: pc ? '' : fichaTiraHtml(m), pe: pe, fechar: { acao: 'montaria-fechar' } }) + '</div>';
     } else if (pc) painel += '<div class="estb-cartao ficha-resumo"><h2>Resumo</h2>' + estbBarrasHtml(m) + '</div>';
     M.sobe = false;   // só ao abrir: um ponto a mais redesenha a tela sem a gaveta subir de novo
     return fichaCascaHtml(' aria-labelledby="t-montaria"', M.aba ? ' ficha-tela--aberta' : '', fichaCenaHtml(m), painel);
@@ -12147,7 +12144,7 @@
     var id = active && active.getAttribute && active.getAttribute('data-id');
     var n = active && active.getAttribute && active.getAttribute('data-n');
     var naDiaria = !!(active && active.classList && active.classList.contains('diaria-linha'));   // o foco depois do resgate
-    var noTitulo = !!active && active.id === 'gaveta-t';   // o foco no título da gaveta volta para ele
+    var noTitulo = !!active && active === gavetaTitulo();   // o foco no título da gaveta volta para ele
     render();
     window.scrollTo(0, y);
     var gn = gavetaCorpo();

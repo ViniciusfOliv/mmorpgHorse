@@ -17173,7 +17173,7 @@ try {
         await capHaras(pg, 'previsto-cheio')
         // Detalhes: abre em Chances; cada aba com as frases da antiga Calculadora
         await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="haras-detalhes"]').click()
-        quer1('a gaveta de Detalhes', JSON.stringify(await pg.evaluate(() => [document.getElementById('gaveta-t').textContent, [...document.querySelectorAll('[data-acao="haras-det-aba"]')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getBoundingClientRect().height >= 43.99])])) ===
+        quer1('a gaveta de Detalhes', JSON.stringify(await pg.evaluate(() => [document.getElementById('gaveta-t-haras-detalhes').textContent, [...document.querySelectorAll('[data-acao="haras-det-aba"]')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.getBoundingClientRect().height >= 43.99])])) ===
           JSON.stringify(['Detalhes do potro previsto', [['Chances', 'true', true], ['Herança', 'false', true], ['Aparência', 'false', true]]]), await pg.locator('#tela .gaveta').innerText())
         await pg.waitForFunction(() => !document.querySelector('#tela .gaveta').getAnimations().length)
         const o = B.odds(f, m), T = rarTxt(o.rarity), ge = inteiros100([o.grau[1], o.grau[2], o.grau[3]]), abas = {}
@@ -17262,8 +17262,8 @@ try {
       // 1. a plaquinha vazia abre a lista de parceiros: medidas, foco, papel
       await abre(pg, 'haras-parceiro')
       let e = await le(pg)
-      espera(label, 'título', e.titulo === (quer_.sexo === 'f' ? 'Escolha o parceiro de ' : 'Escolha a parceira de ') + quer_.nome && e.papel === 'dialog' && e.modal === 'true' && e.rot === 'gaveta-t', [e.titulo, e.papel, e.modal, e.rot])
-      espera(label, 'o foco devia ir para o h2', e.foco && e.foco.id === 'gaveta-t', e.foco)
+      espera(label, 'título', e.titulo === (quer_.sexo === 'f' ? 'Escolha o parceiro de ' : 'Escolha a parceira de ') + quer_.nome && e.papel === 'dialog' && e.modal === 'true' && e.rot === 'gaveta-t-haras-parceiro', [e.titulo, e.papel, e.modal, e.rot])
+      espera(label, 'o foco devia ir para o h2', e.foco && e.foco.id === 'gaveta-t-haras-parceiro', e.foco)
       espera(label, 'a folha passa de 60% da janela ou não encosta embaixo', e.cx.h <= 780 * 0.6 + 0.5 && Math.abs(e.cx.b - 780) < 0.5 && e.cx.l === 0 && e.cx.r === 360, e.cx)
       espera(label, 'a folha fica atrás da barra de abas', e.porCima, e.porCima)
       espera(label, 'o ✕ menor que 44 px', e.x && e.x.w >= 44 && e.x.h >= 44, e.x)
@@ -17286,10 +17286,10 @@ try {
       await ord.click(); e = await le(pg)
       espera(label, 'a ordem não voltou ao preço', e.linhas[0].ouro.replace(/\D/g, '') === String(quer_.preco[0].preco), e.linhas[0])
       // um redesenho que não é do jogador (moldes, largura) não perde a rolagem da lista nem o foco do título
-      const rolou = await pg.evaluate(() => { const c = document.querySelector('.gaveta-corpo'); c.scrollTop = 999; document.getElementById('gaveta-t').focus(); return c.scrollTop })
+      const rolou = await pg.evaluate(() => { const c = document.querySelector('.gaveta-corpo'); c.scrollTop = 999; document.getElementById('gaveta-t-haras-parceiro').focus(); return c.scrollTop })
       await pg.setViewportSize({ width: 362, height: 780 }); await sleep(400)
       const passivo = await pg.evaluate(() => [document.querySelector('.gaveta-corpo').scrollTop, document.activeElement.id])
-      espera(label, 'o redesenho passivo perdeu a rolagem ou o foco', rolou > 0 && Math.abs(passivo[0] - rolou) <= 1 && passivo[1] === 'gaveta-t', [rolou, passivo])
+      espera(label, 'o redesenho passivo perdeu a rolagem ou o foco', rolou > 0 && Math.abs(passivo[0] - rolou) <= 1 && passivo[1] === 'gaveta-t-haras-parceiro', [rolou, passivo])
       await pg.setViewportSize({ width: 360, height: 780 }); await sleep(400)
       // 4. a aba Minhas: só os de sexo oposto com cruzas; a gaveta continua aberta
       await pg.locator('#tela .gaveta [data-acao="haras-tab"][data-id="minhas"]').click(); e = await le(pg)
@@ -17440,6 +17440,31 @@ try {
         espera(t, 'uma ficha de estrelas atrás da barra ou fora do cartão', f.fichas.length === 3 && f.larg <= 0 && f.fichas.every((r) => r[0] >= f.cartao[0] && r[1] <= f.cartao[1] && r[2] <= f.barra && Math.abs(r[2] - f.fichas[0][2]) <= 0.5 && r[3] <= 0), f)
         await capHaras(p, 'contraste-confirma')
       } catch (err) { problems.push(`${t}: ${err.message}`) } finally { await p.context().close() }
+    }
+    // 15. uma peça só: a folha e o painel fixo do Haras e a gaveta embutida da ficha têm a mesma raiz, as mesmas classes de base e o
+    // mesmo id do título; cada modo só acrescenta o que é dele
+    {
+      const t = label + ' peça única', n = PREVIEW_JS.split('function gavetaHtml(').length - 1
+      espera(t, 'uma gavetaHtml só no jogo', n === 1, n)
+      const molde = (p) => p.evaluate(() => {
+        const gs = [...document.querySelectorAll('#tela .gaveta')], g = gs[0]
+        if (!g) return null
+        const h = g.querySelector('.gaveta-cab > h2'), x = g.querySelector('.gaveta-cab > .gaveta-x'), id = g.getAttribute('data-gaveta')
+        return { base: [gs.length, g.tagName, g.classList[0], ...[...g.children].map((f) => f.tagName + '.' + f.classList[0])].join(' '), rotulo: h.id === 'gaveta-t-' + id && g.getAttribute('aria-labelledby') === h.id,
+          modo: [...g.classList].slice(1).join(' '), titulo: h.className, foco: h.getAttribute('tabindex'), x: x && x.getAttribute('aria-label') === 'Fechar ' + h.textContent, papel: g.getAttribute('role'), modal: g.getAttribute('aria-modal'), fundos: document.querySelectorAll('#tela .gaveta-fundo').length, ui: !!window.__galope.ui.gaveta }
+      })
+      const confere = (nome, m, quer_) => espera(t, `${nome} (esperado ${JSON.stringify(quer_)})`, JSON.stringify(m) === JSON.stringify({ base: '1 SECTION gaveta DIV.gaveta-cab DIV.gaveta-corpo', rotulo: true, ...quer_ }), m)
+      for (const [width, height] of [[360, 780], [1280, 800]]) {
+        const p = await newPage(browser, { width, height }, `${t} ${width}`, { deviceScaleFactor: 1, vivo: true, ...comSave(SAVE_G) }), pc = width >= 1180
+        try {
+          await abreHaras(p)
+          if (!pc) { await abre(p, 'haras-parceiro'); confere('a folha', await molde(p), { modo: 'gaveta--sobe', titulo: 'gaveta-titulo', foco: '-1', x: true, papel: 'dialog', modal: 'true', fundos: 1, ui: true }); await p.keyboard.press('Escape') }
+          else confere('o painel fixo', await molde(p), { modo: 'gaveta--fixa', titulo: 'gaveta-titulo', foco: '-1', x: null, papel: 'region', modal: null, fundos: 0, ui: false })
+          await p.locator('[data-acao="aba"][data-id="estabulo"]').click(); await p.waitForSelector('#t-estabulo'); await fichaDe(p, 'm1', { menu: true }); await p.waitForSelector('#t-montaria')
+          await p.locator('#tela [data-acao="montaria-aba"][data-id="skills"]').click(); await p.waitForSelector('#tela [data-gaveta="skills"]')
+          confere('a embutida ' + width, await molde(p), { modo: 'gaveta--embutida', titulo: pc ? 'gaveta-titulo' : 'titulo sr', foco: null, x: true, papel: null, modal: null, fundos: 0, ui: false })
+        } catch (err) { problems.push(`${t} ${width}: ${err.message}`) } finally { await p.context().close() }
+      }
     }
   }
 
@@ -17895,7 +17920,7 @@ try {
       q('escolher assou um pasto', e.assadas === a0, [a0, e.assadas])
       await capHaras(pg, 'pc-1280-casal')
       await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="haras-detalhes"]').click(); e = await le(pg)
-      q('Detalhes no painel', e.id === 'haras-detalhes' && e.volta && e.volta[0] === '‹ Parceiros' && e.volta[1] >= 43.99 && !e.escuro && !e.x && e.foco[0] === 'gaveta-t' && e.gaveta.l >= e.palco.r - 0.5, [e.id, e.volta, e.escuro, e.foco])
+      q('Detalhes no painel', e.id === 'haras-detalhes' && e.volta && e.volta[0] === '‹ Parceiros' && e.volta[1] >= 43.99 && !e.escuro && !e.x && e.foco[0] === 'gaveta-t-haras-detalhes' && e.gaveta.l >= e.palco.r - 0.5, [e.id, e.volta, e.escuro, e.foco])
       cheia(q, 'Detalhes', e)
       await capHaras(pg, 'pc-1280-detalhes')
       await pg.keyboard.press('Escape')

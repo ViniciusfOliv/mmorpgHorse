@@ -1290,29 +1290,6 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .codigo-resumo { display: flex; flex-direction: column; gap: 8px; }
 .codigo-resumo p { margin: 0; }
 .codigo-entrada { margin: 0; text-align: center; }
-/* ---------- gaveta (peça comum: gavetaHtml no game.js) ---------- */
-/* a folha que sobe de baixo, por cima da barra de abas (z-index 40); o corpo rola por dentro. O modo embutido da ficha
-   (.gaveta--embutida, reservado) fica fora destas regras */
-.gaveta-fundo { position: fixed; inset: 0; z-index: 50; background: rgb(46 34 47 / 0.45); touch-action: none; }
-.gaveta:not(.gaveta--embutida) { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 60vh; max-height: 60dvh;
-  display: flex; flex-direction: column; background: var(--madeira); color: var(--texto); box-shadow: 0 0 0 3px var(--sombra), inset 0 3px 0 0 var(--madeira-luz); }
-.gaveta--sobe:not(.gaveta--embutida) { animation: gaveta-sobe .18s ease-out; }
-@keyframes gaveta-sobe { from { transform: translateY(40%); opacity: .4; } }
-.gaveta:not(.gaveta--embutida) > .gaveta-cab { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
-.gaveta:not(.gaveta--embutida) > .gaveta-cab > h2 { flex: 1; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.2; overflow-wrap: anywhere; text-shadow: var(--px) var(--px) 0 var(--sombra); }
-.gaveta:not(.gaveta--embutida) > .gaveta-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.gaveta-x { appearance: none; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
-  background: var(--madeira-2); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; box-shadow: 0 0 0 2px var(--sombra); }
-/* o painel fixo do PC (opts.fixa): no fluxo da página, na altura que a tela lhe der */
-.gaveta.gaveta--fixa:not(.gaveta--embutida) { position: relative; z-index: auto; max-width: none; margin: 0; max-height: none; box-shadow: -3px 0 0 0 var(--sombra); }
-.gaveta--fixa > .gaveta-cab { min-height: 60px; }
-.gaveta-volta { appearance: none; flex: none; min-height: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
-  background: var(--madeira-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1; white-space: nowrap; }
-@media (forced-colors: active) {
-  .gaveta-volta { border: 2px solid ButtonText; }
-  .gaveta { border: 2px solid CanvasText; }
-  .gaveta-x { border: 2px solid ButtonText; }
-}
 /* ---------- haras ---------- */
 /* o palco do casal (refino de 2026-12-21, proposta A; medidas da prévia .pa): o pasto com os dois pais (drawHaras) e, por
    cima, o Voltar, as plaquinhas e os botões dos cavalos (postos pelo harasPoe). Todo texto tem fundo: nenhum cai na grama */
@@ -2407,23 +2384,50 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
     padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
 }
-/* ---------- A gaveta (gavetaHtml): o painel de um assunto só, no escuro do painel da vaga, com a régua de madeira em cima
-   (o título ou a tira, e o ✕), o corpo que rola por dentro e o rodapé preso. Genérica: a --embutida fica no fluxo e a tela dá
-   a altura ---------- */
-.gaveta { display: flex; flex-direction: column; min-height: 0; background: var(--noite-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
-.gaveta--embutida { flex: 1 1 auto; }
-.gaveta-cab { position: relative; flex: none; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 4px 5px;
-  background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; box-shadow: inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
-.gaveta-cab--tira { background: var(--madeira-2); box-shadow: inset 0 -3px 0 0 var(--sombra); }
-.gaveta-titulo { flex: 1 1 auto; min-width: 0; padding-left: 8px; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
-.gaveta-x { appearance: none; border: 0; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
-  color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; }
-.gaveta-x:active { transform: translateY(2px); }
-.gaveta-corpo { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
-  display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 14px; }
-.gaveta-corpo > * { flex: none; }   /* nada encolhe: o que não cabe rola */
+/* ---------- A gaveta (peça comum: gavetaHtml no game.js): o cabeçalho (o título ou a tira, e o ✕), o corpo que rola por
+   dentro e o rodapé preso. Primeiro o que vale em todo modo; depois a folha e o painel fixo (os :not(.gaveta--embutida)) e, por
+   fim, a embutida (o que mexe no conteúdo do corpo vai com :where, para não pesar mais que as regras dele) ---------- */
+.gaveta { display: flex; flex-direction: column; min-height: 0; color: var(--texto); }
+.gaveta-cab { flex: none; display: flex; align-items: center; }
+.gaveta-titulo { flex: 1 1 auto; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.gaveta-x { appearance: none; border: 0; border-radius: 0; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; }
+.gaveta-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .gaveta-pe { flex: none; padding: 6px 8px 8px; background: var(--painel); box-shadow: inset 0 2px 0 0 var(--ouro); }
-.gaveta-corpo > .item-passo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }   /* o passo de um item sem a .caixa */
+/* a folha: sobe de baixo, por cima da barra de abas (z-index 40), com o fundo escuro atrás */
+.gaveta-fundo { position: fixed; inset: 0; z-index: 50; background: rgb(46 34 47 / 0.45); touch-action: none; }
+.gaveta:not(.gaveta--embutida) { position: fixed; z-index: 51; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 60vh; max-height: 60dvh;
+  background: var(--madeira); box-shadow: 0 0 0 3px var(--sombra), inset 0 3px 0 0 var(--madeira-luz); }
+.gaveta--sobe { animation: gaveta-sobe .18s ease-out; }
+@keyframes gaveta-sobe { from { transform: translateY(40%); opacity: .4; } }
+.gaveta:not(.gaveta--embutida) > .gaveta-cab { gap: 8px; padding: 8px 8px 8px 12px; }
+.gaveta:not(.gaveta--embutida) > .gaveta-cab > .gaveta-titulo { line-height: 1.2; overflow-wrap: anywhere; }
+.gaveta:not(.gaveta--embutida) > .gaveta-cab > .gaveta-x { background: var(--madeira-2); touch-action: manipulation; }
+.gaveta:not(.gaveta--embutida) > .gaveta-corpo { background: var(--noite-2); padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* o painel fixo do PC (opts.fixa): no fluxo da página, na altura que a tela lhe der */
+.gaveta.gaveta--fixa:not(.gaveta--embutida) { position: relative; z-index: auto; max-width: none; margin: 0; max-height: none; box-shadow: -3px 0 0 0 var(--sombra); }
+.gaveta--fixa > .gaveta-cab { min-height: 60px; }
+.gaveta-volta { appearance: none; flex: none; min-height: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation;
+  background: var(--madeira-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1; white-space: nowrap; }
+/* a embutida: no fluxo da tela, no escuro do painel da vaga, com a régua de madeira em cima. O fundo dela fica na raiz, e não
+   no corpo: com fundo opaco no que rola, o navegador troca o alisamento das letras */
+.gaveta--embutida { flex: 1 1 auto; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.gaveta--embutida > .gaveta-cab { position: relative; gap: 6px; min-height: 52px; padding: 4px 4px 5px;
+  background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; box-shadow: inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
+.gaveta--embutida > .gaveta-cab--tira { background: var(--madeira-2); box-shadow: inset 0 -3px 0 0 var(--sombra); }
+.gaveta--embutida > .gaveta-cab > .gaveta-titulo { padding-left: 8px; line-height: var(--lh-m); }
+.gaveta--embutida > .gaveta-cab > .gaveta-x { background: var(--noite-2); }
+.gaveta--embutida > .gaveta-cab > .gaveta-x:active { transform: translateY(2px); }
+.gaveta--embutida > .gaveta-corpo { position: relative; overflow-x: hidden; scroll-padding-block: 8px; display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 14px; }
+:where(.gaveta--embutida) > .gaveta-corpo > * { flex: none; }   /* nada encolhe: o que não cabe rola */
+:where(.gaveta--embutida) > .gaveta-corpo > .item-passo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }   /* o passo de um item sem a .caixa */
+/* cores forçadas: os fundos e as sombras somem; filetes do sistema no lugar */
+@media (forced-colors: active) {
+  .gaveta { border: 2px solid CanvasText; }
+  .gaveta-x, .gaveta-volta { border: 2px solid ButtonText; }
+  .gaveta-pe { border-top: 2px solid CanvasText; }
+  .gaveta--embutida > .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
+}
 
 /* ---------- A ficha do cavalo (plano docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md): a cena no palco e o
    painel com o resto. Uma coluna abaixo de 1180 px (ESTB_COLUNA no game.js): a cena de borda a borda, encostada no
@@ -2614,11 +2618,8 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 @media (forced-colors: active) {
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
-  /* a gaveta e o rodapé dela sem os fundos: filetes do sistema; o ladrilho e o ícone da seção aberta em Highlight */
-  .gaveta { border: 2px solid CanvasText; }
-  .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
-  .gaveta-pe { border-top: 2px solid CanvasText; }
-  .gaveta-x, .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
+  /* os botões da ficha sem os fundos: filetes do sistema; o ladrilho e o ícone da seção aberta em Highlight */
+  .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
   .ficha-seta svg, .ficha-voltar svg { fill: ButtonText; }
   .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
   /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */

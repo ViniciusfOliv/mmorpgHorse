@@ -1736,6 +1736,9 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - 2026-12-22 · A gaveta nasce nos dois ramos (Haras e ficha do cavalo) com a mesma assinatura; a ficha entra primeiro
   na `main` e o Haras une as duas depois — combinado pela coordenação para não travar nenhuma das duas frentes; o
   risco é o git aceitar as duas funções sem conflito (`docs/memoria/sistemas/haras.md`).
+- 2026-12-22 · As duas gavetas viraram uma: a marcação, o id do título e o nome do ✕ ("Fechar <título>") são os da ficha; a
+  folha e o painel fixo do Haras são modos dela. O cache do pasto foi a cinco cenas — o Estábulo e a ficha usam três e o Haras mais uma
+  (no PC, duas), e com quatro não sobrava folga para a que muda de tamanho.
 - 2026-12-22 · No nascimento, o potro sai uma escala inteira abaixo da dos pais, e os pais na maior que cabe: o potro
   entre eles, na frente das pernas quando falta largura, sem cobrir cabeça nem tronco e sem nada sob a faixa ou o Voltar —
   escolha do Vinicius: o potro (Nv 1) saía maior que os pais, e não há arte de potro; o anel dourado encolhe com ele

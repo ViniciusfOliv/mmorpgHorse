@@ -34,24 +34,25 @@ RNG). O potro continua saindo de `harasFoal`, pela RNG da seed, depois de pagar 
 - **Telas baixas** (altura < 700 px): palco com cerca de 198 px de CSS e o cartão sem a linha de fichas; o casal cabe
   sem rolar em 360×640 e 320×568. No nascimento a página pode rolar; o topo do cartão aparece sem rolar.
 
-## A gaveta (peça comum, sem "haras" no nome)
-`ui.gaveta = null | { id, de }`; `gavetaHtml(id, titulo, corpoHtml, opts)` é pura (não lê estado); `gavetaAbre`,
-`gavetaFecha`; ações `gaveta-abrir` e `gaveta-fechar`. `opts.fixa` (painel do PC), `opts.fechar = { acao, id }`,
-`opts.voltar`. Folha: `role="dialog"`, `aria-modal`, Tab preso, fecha por ✕, fundo, Esc, "voltar", troca de tela e
-save adotado de outra aba; o foco volta a quem abriu. Guarda de 400 ms contra o toque duplo, ao abrir e ao fechar.
-O CSS da folha fica sob `.gaveta:not(.gaveta--embutida)`.
-
-**União com a ficha do cavalo (pendente):** a ficha (ramo `claude/ficha-cavalo-cff779`) criou a sua `gavetaHtml` com a
-mesma assinatura e o modo embutido (`opts.embutida`, `opts.tira`, `opts.pe`). A ficha entra primeiro na `main`; depois
-o Haras traz a `main` e une as duas. O git pode não acusar conflito (as funções ficam em pontos diferentes do arquivo
-e a de baixo ganha em silêncio): rodar `UI_SO=haras-gaveta` logo depois de trazer a `main`. Diferenças a acertar: o
-id do título (`gaveta-t` fixo aqui, `gaveta-t-<id>` lá), os seletores `.gaveta` globais do JS daqui e o CSS não
-escopado de lá.
+## A gaveta (peça comum com a ficha do cavalo, unida em 2026-12-22)
+Uma `gavetaHtml(id, titulo, corpoHtml, opts)` pura e um conjunto de regras `.gaveta*` (`game.css`, logo antes da ficha).
+A raiz é sempre `<section class="gaveta" data-gaveta=id>`, e o título, `h2#gaveta-t-<id>`. Três modos, pelas `opts`:
+- **folha** (sem opção; o Haras até 1179 px): `role="dialog"`, `aria-modal`, `.gaveta-fundo`, Tab preso; fecha por ✕, fundo,
+  Esc, "voltar", troca de tela e save adotado de outra aba; o foco volta a quem abriu. Guarda de 400 ms contra o toque
+  duplo, ao abrir e ao fechar.
+- **`fixa`** (o painel do Haras no PC): `role="region"`, sem fundo, sem ✕; `voltar` é o texto do botão que volta à lista.
+- **`embutida`** (a ficha): no fluxo da tela, sem fundo nem Tab preso; o estado é da `ui.montaria`.
+Em qualquer modo: `fechar = { acao, id }`, `tira` e `pe` (o Haras não usa os dois últimos).
+`ui.gaveta = null | { id, de }`, `gavetaAbre`, `gavetaFecha`, `gavetaFoco` e as ações `gaveta-abrir`/`gaveta-fechar` são só da
+folha e da fixa; para achá-las na tela, `gavetaEl()` e `gavetaTitulo()`, que nunca pegam a embutida. `gavetaCorpo()` vale nos
+três modos (o `rerenderKeepScroll` guarda a rolagem por ele). No CSS, o que é da folha e da fixa fica sob
+`.gaveta:not(.gaveta--embutida)`, e o da ficha, sob `.gaveta--embutida`. As duas subidas são diferentes de propósito:
+`gaveta-sobe` na folha, `ficha-sobe` no `.ficha-secao` que envolve a embutida.
 
 ## Testes
 - Contas puras: `node prototype/tools/pasto-test.mjs` (`Pasto.par`, `Pasto.trio`) e `node prototype/tools/sim-test.js`
   (`Breed.grauTotal`).
-- Interface (`ui-test.mjs`): `haras-piquete` (palco, vulto, cartão), `haras-gaveta` (gaveta e listas), `haras-acao`
+- Interface (`ui-test.mjs`): `haras-piquete` (palco, vulto, cartão), `haras-gaveta` (gaveta e listas; a peça única com a ficha), `haras-acao`
   (botão, avisos, Troca), `haras-nasce` (pagar, gravar, revelar; toque duplo), `haras-pc` (duas colunas, telas baixas,
   densidades altas). Blocos antigos que passam pela tela: `fluxo-cruzamento`, `gravacao2`, `estabulo-acoes`, `marcas`,
   `portes`, `selo`, `icones`, `acabamento`, `crescimento-jogo`, `ambiente`.
