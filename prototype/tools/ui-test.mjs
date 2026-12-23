@@ -53,7 +53,7 @@ const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-e
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
   'resultado', 'entrada-resultado', 'foto-chegada', 'build', 'valor-peca', 'nivel-pontos', 'selo-teto', 'build-nivel1', 'selo', 'vaga-tipo', 'entrada-inicial', 'inicial', 'aura',
   'skills', 'skills-aba', 'skills-resumo', 'ranks', 'icones', 'marcas', 'marcas-corrida', 'portes', 'portes-corrida', 'vistas-marcas', 'ajuda', 'acabamento', 'celular', 'crescimento',
-  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'haras-nasce', 'haras-pc', 'estabulo-acoes', 'ficha-menu', 'ficha-cena', 'ficha-rascunho', 'ficha-troca', 'ficha-layout', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
+  'crescimento-jogo', 'estabulo-vitrine', 'estabulo-pasto', 'rancho-cena', 'haras-piquete', 'haras-gaveta', 'haras-acao', 'haras-nasce', 'haras-pc', 'estabulo-acoes', 'ficha-menu', 'ficha-cena', 'ficha-rascunho', 'ficha-troca', 'ficha-layout', 'producao-fechar', 'estabulo-metas', 'abas-barra', 'rancho-barra', 'rancho-chegadas', 'rancho-predios', 'rancho-proximo', 'rancho-diaria', 'rancho-metas', 'estabulo-barra', 'movimento-css',
   'fluxo', 'fluxo-saves', 'fluxo-cruzamento', 'fluxo-abas', 'fluxo-equipamento', 'fluxo-dev', 'fluxo-build-teste', 'fluxo-dado',
   'fluxo-natureza', 'fluxo-desempenho', 'fluxo-curvas', 'fluxo-capturas-itens', 'fluxo-capturas-ginasio', 'expedicao-mapa', 'fluxo-loja', 'fluxo-desktop', 'fluxo-moldes', 'fluxo-sem-icones',
   'fluxo-pequeno', 'fluidez']
@@ -19551,6 +19551,58 @@ try {
     }
     return out
   }, sels)
+  // ---- produção: o Esc e o toque fora fecham a Diária e a confirmação da vaga também no jogo.html (os ouvintes ficavam no
+  //      bloco @dev e o build os tirava), e um Esc fecha uma camada só: a gaveta do Haras sai e o Haras fica; a ficha com
+  //      rascunho pergunta antes ----
+  if (quer('producao-fechar')) {
+    const label = 'producao-fechar'
+    const SAVE_PF = Object.assign({}, SAVE_3A, { gold: 60000, stableSlots: 4, pending: null })   // Ouro para a placa de vaga abrir
+    const pg = await newPage(browser, { width: 360, height: 780 }, label, { ...comSave(SAVE_PF), pagina: 'producao.html' })
+    const esc = () => pg.keyboard.press('Escape')
+    // toca num ponto do canvas da cena sem botão nem painel em cima
+    const naCena = async (sel) => {
+      const p = await pg.evaluate((sel) => {
+        const cv = document.querySelector(sel), r = cv.getBoundingClientRect()
+        for (let y = r.top + 4; y < r.bottom; y += 6) for (let x = r.left + 4; x < r.right; x += 6) if (document.elementFromPoint(x, y) === cv) return { x, y }
+        return null
+      }, sel)
+      if (!p) throw new Error(`nenhum ponto livre em ${sel}`)
+      await pg.mouse.click(p.x, p.y)
+    }
+    const JANELAS = [
+      { nome: 'Diária', vai: () => vaiRancho(pg), tela: '#t-rancho', botao: '#tela .rancho-predio[data-id="diaria"]', painel: '#rancho-diaria', cena: '#tela canvas.rancho-cena' },
+      { nome: 'vaga', vai: () => vaiEstabulo(pg), tela: '#t-estabulo', botao: '#tela .estb-vaga', painel: '#estb-vaga-painel', cena: '#tela canvas[data-vitrine]' }]
+    try {
+      if (await pg.evaluate(() => typeof window.__galope) !== 'undefined') problems.push(`${label}: a página não é a de produção`)
+      for (const j of JANELAS) {
+        await j.vai()
+        for (const [como, fecha] of [['Esc', esc], ['toque fora', () => naCena(j.cena)]]) {
+          if (!(await pg.locator(j.painel).count())) await pg.locator(j.botao).click()
+          await pg.waitForSelector(j.painel)
+          await fecha()
+          const r = await pg.evaluate((j) => { const b = document.querySelector(j.botao); return { aberto: !!document.querySelector(j.painel), tela: !!document.querySelector(j.tela), foco: !!b && document.activeElement === b, exp: b && b.getAttribute('aria-expanded') } }, { botao: j.botao, painel: j.painel, tela: j.tela })
+          if (r.aberto || !r.tela || !r.foco || r.exp !== 'false') problems.push(`${label} ${j.nome}, ${como}: ${JSON.stringify(r)} (esperado fechada, na mesma tela, com o foco no botão que abriu)`)
+        }
+      }
+      // a gaveta do Haras: um Esc fecha só ela
+      await abreHaras(pg)
+      await pg.locator('#tela .haras-placa[data-id="haras-meu"]').click({ force: true })   // force: a plaquinha vazia balança sem parar
+      await pg.waitForSelector('#tela .gaveta-fundo')
+      await esc()
+      if (await pg.locator('#tela .gaveta-fundo').count() || !(await pg.locator('#t-haras').count())) problems.push(`${label} Haras: o Esc não fechou só a gaveta`)
+      // a ficha com rascunho: o Esc pergunta, e outro Esc não pula a pergunta
+      await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await vaiEstabulo(pg); await fichaDe(pg, 'm1'); await pontoMais(pg, 'vel', 1)
+      for (const vez of ['1º', '2º']) {
+        await esc()
+        if (!(await pg.locator('#tela [data-acao="ficha-sair-nao"]').count()) || !(await pg.locator('#tela [data-ficha-secao="status"]').count())) problems.push(`${label} ficha: o ${vez} Esc com rascunho não deixou a pergunta aberta`)
+      }
+    } catch (e) {
+      problems.push(`${label}: ${e.message}`)
+    } finally {
+      await pg.context().close()
+    }
+  }
+
   if (quer('estabulo-metas')) {
     const label = 'estabulo-metas'
     const SAVE_METAS = Object.assign({}, SAVE_3A, { v: SAVE_V, mochila: {} })   // sem comida: "sem comida", o pior caso da linha
