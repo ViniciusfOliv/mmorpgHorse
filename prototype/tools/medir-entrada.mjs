@@ -160,7 +160,12 @@ async function jornada(perfil) {
     await page.locator('#tela [data-acao="montaria"]').first().click(); await page.waitForTimeout(500)
   })
   await med('ficha', { inteira: true })
-  await subabas('ficha')
+  // a ficha não tem sub-abas: cada ladrilho abre a sua seção na gaveta
+  const secoes = await page.locator('#tela .ficha-menu [data-acao="montaria-aba"]').evaluateAll((bs) => bs.map((b) => b.dataset.id))
+  for (const id of secoes) {
+    await passo(`ficha-${id}`, async () => { await page.locator(`#tela [data-acao="montaria-aba"][data-id="${id}"]`).click(); await page.waitForTimeout(300) })
+    await med(`ficha-${id}`)
+  }
   await passo('loja2', async () => { await aba('loja'); await page.waitForSelector('#t-loja') })
   await subabas('loja')
   await ctx.close()

@@ -48,11 +48,22 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    - "Primeiros passos" (a lista de passos do novato);
    - já existiam na `main`: a coluna "Prêmio" cortada na chegada a 360 px e o logo cortado no cabeçalho com Ouro de 4
      dígitos na densidade 2.
-3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-4. V9, o tutorial.
+3. Ficha do cavalo (refino): o Vinicius escolheu a **proposta A, pasto com gaveta**, e aprovou F2 a F12 na recomendação
+   (2026-12-21; `decisoes.md`). Nada no jogo ainda. Falta ele aprovar o plano de implementação; depois, implementação
+   (Opus) e revisão (Fable). Estudo em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`; prévia em
+   https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM (ramo `claude/ficha-cavalo-cff779`, sem push). O Haras está em estudo em
+   paralelo, com a mesma linguagem.
+4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+5. V9, o tutorial.
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
+- Ficha do cavalo (plano `docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`; como a tela é:
+  `docs/memoria/sistemas/ficha.md`): pronta no ramo `claude/ficha-cavalo-cff779`, sem push, com as dez decisões da revisão
+  visual aplicadas e a `main` trazida para o ramo (2026-12-22). O Vinicius aprovou o push e o PR (a coordenação envia); o merge espera o CI verde e outro sim dele. O
+  artefato DEV tem o build deste ramo, não o da `main`. `check.sh` depois do merge: 120 blocos verdes; os 4 de tempo por
+  quadro (`ambiente`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) só passaram repetidos sozinhos, com a
+  máquina menos ocupada.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos:
   - a passada rápida demais;
   - as pintas piscando;

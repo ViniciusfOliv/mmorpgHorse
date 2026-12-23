@@ -1,0 +1,152 @@
+{
+ "cel": {
+  "status": {
+   "controles": 45,
+   "mais": 18,
+   "ajudas": 13,
+   "naPrimeiraTela": 25,
+   "alturaPagina": 1533,
+   "janela": 780,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 328,
+   "larguraJanela": 360
+  },
+  "skills": {
+   "controles": 23,
+   "mais": 0,
+   "ajudas": 9,
+   "naPrimeiraTela": 17,
+   "alturaPagina": 1415,
+   "janela": 780,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 328,
+   "larguraJanela": 360
+  },
+  "equip": {
+   "controles": 20,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 15,
+   "alturaPagina": 1531,
+   "janela": 780,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 328,
+   "larguraJanela": 360
+  },
+  "ficha": {
+   "controles": 17,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 17,
+   "alturaPagina": 1185,
+   "janela": 780,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 328,
+   "larguraJanela": 360
+  }
+ },
+ "cel390": {
+  "status": {
+   "controles": 45,
+   "mais": 18,
+   "ajudas": 13,
+   "naPrimeiraTela": 29,
+   "alturaPagina": 1512,
+   "janela": 844,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 358,
+   "larguraJanela": 390
+  },
+  "skills": {
+   "controles": 23,
+   "mais": 0,
+   "ajudas": 9,
+   "naPrimeiraTela": 19,
+   "alturaPagina": 1337,
+   "janela": 844,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 358,
+   "larguraJanela": 390
+  },
+  "equip": {
+   "controles": 20,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 15,
+   "alturaPagina": 1493,
+   "janela": 844,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 358,
+   "larguraJanela": 390
+  },
+  "ficha": {
+   "controles": 17,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 17,
+   "alturaPagina": 1136,
+   "janela": 844,
+   "cabecaAltura": 416,
+   "subabasTopo": 578,
+   "larguraTela": 358,
+   "larguraJanela": 390
+  }
+ },
+ "pc": {
+  "status": {
+   "controles": 45,
+   "mais": 18,
+   "ajudas": 13,
+   "naPrimeiraTela": 21,
+   "alturaPagina": 1536,
+   "janela": 800,
+   "cabecaAltura": 478,
+   "subabasTopo": 642,
+   "larguraTela": 1248,
+   "larguraJanela": 1280
+  },
+  "skills": {
+   "controles": 23,
+   "mais": 0,
+   "ajudas": 9,
+   "naPrimeiraTela": 17,
+   "alturaPagina": 1389,
+   "janela": 800,
+   "cabecaAltura": 478,
+   "subabasTopo": 642,
+   "larguraTela": 1248,
+   "larguraJanela": 1280
+  },
+  "equip": {
+   "controles": 20,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 15,
+   "alturaPagina": 1604,
+   "janela": 800,
+   "cabecaAltura": 478,
+   "subabasTopo": 642,
+   "larguraTela": 1248,
+   "larguraJanela": 1280
+  },
+  "ficha": {
+   "controles": 17,
+   "mais": 0,
+   "ajudas": 4,
+   "naPrimeiraTela": 17,
+   "alturaPagina": 1195,
+   "janela": 800,
+   "cabecaAltura": 478,
+   "subabasTopo": 642,
+   "larguraTela": 1248,
+   "larguraJanela": 1280
+  }
+ }
+}

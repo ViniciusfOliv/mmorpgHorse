@@ -2370,10 +2370,10 @@ test('Pergaminho de técnica: no catálogo sem preço nem limite de compra; a lo
   assert.deepStrictEqual(IT.lojaDoDia(loja, 10).comprados, { torrao: 0, manual: 0, cupom: 0 }, 'não entra nos limites do dia');
   assert.ok(/não está à venda/.test(P.origem) && /pódio/.test(P.origem) && !/Gema/i.test(P.desc + P.origem));
 });
-test('podeUsar(pergaminho) nunca usa pela mochila: diz que ele é gasto na aba Skills', function () {
+test('podeUsar(pergaminho) nunca usa pela mochila: diz que ele é gasto na seção Skills da ficha', function () {
   [cavIt(), null].forEach(function (m) {
     var r = IT.podeUsar('pergaminho', m, { tem: 5, ativaComSala: false });
-    assert.strictEqual(r.ok, false); assert.ok(/aba Skills/.test(r.motivo) && /rank/.test(r.motivo), r.motivo);
+    assert.strictEqual(r.ok, false); assert.ok(/seção Skills da ficha/.test(r.motivo) && /rank/.test(r.motivo), r.motivo);
   });
 });
 test('pergaminhoPodio é determinístico e dá ~50/30/15% em 20.000 seeds (±1,5 p.p.); 4º lugar em diante nunca ganha', function () {

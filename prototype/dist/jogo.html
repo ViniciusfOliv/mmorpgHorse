@@ -713,85 +713,88 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .build-topo > span.nota { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
 .build-topo .pontos-livres { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); }   /* Galmuri9: o topo cabe numa linha a 360 px */
 .build-topo .pontos-livres b { color: var(--ganho); }
-/* a grade das colunas é da lista e as linhas a herdam (subgrid): a coluna do nome fica do tamanho do nome mais largo,
-   igual em todas as linhas (com a Nunito a largura da sigla varia; numa coluna fixa o ⓘ ficava embaixo da nota) */
-.build {
-  list-style: none; margin: 0; padding: 0; display: grid; row-gap: 6px; column-gap: 4px;
-  grid-template-columns: max-content 24px minmax(0, 1fr) 144px;
-}
-/* linha de um status (3b §6): numa linha de 44 px o nome (o botão de ajuda), a nota, o valor com o custo do próximo ponto
-   embaixo dele e +1, +5, +10; a barra fina embaixo de tudo. Colunas iguais em todas as linhas: os botões e as barras ficam alinhados
-   de uma linha para a outra (também na Sorte, sem botões) e não andam quando o "+N" do rascunho aparece */
+/* o seletor "por toque" (×1, ×5, ×10): três botões de 44 px; o escolhido em ouro (.btn--ouro) */
+.build-passo { display: flex; align-items: center; gap: 4px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
+.build-passo > span { margin-right: 4px; white-space: nowrap; }
+.build-passo > .btn { min-width: 44px; min-height: 44px; margin-block: 0; padding: 0 6px; font-family: var(--fonte-display); }
+/* a linha do seletor, com o "Distribuir sugerido" à direita: sempre uma só, também a 320 px */
+.build-acoes { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.build-acoes > .btn { flex: none; min-height: 44px; margin-block: 0; padding: 0 8px; white-space: nowrap; }
+/* uma linha por status, com um filete pontilhado entre elas: o nome (o botão de ajuda, na altura toda) e a nota em cima da
+   barra; o valor e o "+" ao lado, na altura das duas. As colunas de largura fixa alinham as notas, os valores e os botões de
+   uma linha para a outra (também na Sorte, sem botão), e nada anda quando o "+N" do rascunho aparece */
+.build { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .build-linha {
-  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-areas: "nome nota valor acao" "barra barra barra barra";
-  align-items: center; row-gap: 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 24px 56px 52px; grid-template-rows: 28px 8px; align-content: center;
+  align-items: center; gap: 4px 6px; padding: 5px 0 7px;
 }
-/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, sigla e a peça ⓘ (o ::before) depois dela, num alvo de 44 px */
+.build-linha + .build-linha { background: linear-gradient(90deg, var(--painel) 4px, transparent 0) 0 0 / 8px 2px repeat-x; }
+/* o nome é o próprio botão de ajuda (.ajuda--nome): ícone, nome e a peça ⓘ (o ::before) depois dele, num alvo de 44 px; o
+   texto fica em cima, na altura da nota, e a barra passa embaixo dele */
 .ajuda.ajuda--nome {
-  grid-area: nome; width: 100%; height: 44px; margin: 0; padding: 0 2px; gap: 4px; justify-content: flex-start;
-  color: var(--texto-2); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
+  grid-area: 1 / 1 / 3 / 2; position: relative; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0 0 12px calc(var(--px) * 16 + 6px); gap: 4px; justify-content: flex-start;
+  color: var(--texto); font: 400 var(--t-s)/1 var(--fonte-9); text-align: left; white-space: nowrap;
 }
+.ajuda--nome > :is(svg, img) { position: absolute; left: 0; top: 0; bottom: 0; margin: auto 0; }   /* o ícone no meio da linha toda */
 .ajuda--nome::before { order: 1; }
-.ajuda--nome:hover { color: var(--texto); }
-.build-sigla { letter-spacing: 0.04em; }
-.build-barra { grid-area: barra; }
-/* barra fina (6 px): os 30 segmentos sem o sulco de 2 px (o contorno --sombra fica por fora), com o brilho e a sombra
-   de 2 px nos acesos */
-.barra--seg.build-barra { height: 6px; padding: 0; background: var(--sombra); box-shadow: 0 0 0 2px var(--sombra); }
+.build-barra { grid-area: 2 / 1 / 3 / 3; margin-left: calc(var(--px) * 16 + 6px); pointer-events: none; }   /* 16 × --px do ícone e a folga: a barra começa com o nome */
+/* barra fina (6 px), contínua: os 30 segmentos encostados, sem o sulco de 2 px (o contorno --sombra fica por fora) */
+.barra--seg.build-barra { height: 6px; padding: 0; gap: 0; background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.barra--seg.build-barra > i:not([class]) { background: transparent; }
 /* o valor (Galmuri11 Bold) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2"), à direita */
-.build-valor { grid-area: valor; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
-.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.build-valor { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.build-linha .valor { font-family: var(--fonte-display); font-size: var(--t-m); line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .build-linha .valor--rascunho { color: var(--ganho); }
-.build-sub { display: flex; justify-content: flex-end; gap: 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.build-sub { display: flex; justify-content: flex-end; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; white-space: nowrap; }
 .build-linha .delta { font-family: var(--fonte-9); font-size: var(--t-s); font-weight: 700; margin: 0; }
-.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; color: var(--texto-3); white-space: nowrap; }
-/* a Sorte: "de nascimento" no lugar dos botões */
-.build-linha--fixa > .build-custo { grid-area: acao; text-align: right; }
-/* 3 botões de 44 px com a margem de 2 px do .btn (o contorno): 144 px, a última coluna */
-.build-acao { grid-area: acao; display: flex; justify-content: flex-end; gap: 0; }
-.build-mais { width: 44px; min-width: 44px; min-height: 44px; margin-block: 0; padding: 0; }   /* texto do .btn--pequeno ("+10" na display passaria dos 44px) */
+.build-custo { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 16px; color: var(--texto-3); white-space: nowrap; }
+.delta + .build-custo > [aria-hidden] { margin-left: 6px; }
+.build-linha--fixa > .build-custo { grid-area: 1 / 4 / 3 / 5; text-align: center; }   /* a Sorte: "fixa" no lugar do botão */
+/* o "+" do status, verde (o verde do Estábulo), com o passo escolhido: 48 × 44 e a margem de 2 px do contorno */
+.build-mais.btn { grid-area: 1 / 4 / 3 / 5; width: 48px; min-width: 48px; min-height: 44px; margin-block: 0; padding: 0 0 2px; font-family: var(--fonte-display);
+  background: var(--ganho); color: var(--tinta);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro), inset 0 -4px 0 0 var(--r-magico); }
+.build-mais.btn:hover:not([aria-disabled="true"]) { background: var(--ganho-claro); }
+.build-mais.btn:active:not([aria-disabled="true"]) { box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--ganho-claro); }
+.build-mais.btn[aria-disabled="true"] { opacity: 1; background: var(--painel); color: var(--texto-3); box-shadow: 0 0 0 2px var(--sombra); }
 .nota-genetica {
-  grid-area: nota; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; padding: 4px; text-align: center; min-width: 2ch;
+  grid-area: 1 / 2 / 2 / 3; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; padding: 4px 0; text-align: center;
   color: var(--tinta); background: var(--r-comum);
 }
 .nota-genetica--b { background: var(--r-magico); }
 .nota-genetica--a { background: var(--r-raro); }
 .nota-genetica--s { background: var(--ouro); }
-/* "Redistribuir pontos" (bloco 1b §9): embaixo, separado dos botões de compra por um filete */
-.redistribuir { padding-top: 10px; border-top: 2px solid var(--linha); display: flex; flex-direction: column; gap: 8px; }
+/* o bloco recolhido: o botão de 44 px com a seta e, aberto, o corpo (Pontos: os itens de treino, o Redistribuir e a nota da
+   genética e do custo; Peças: "Como funciona") */
+.ficha-recolhe { background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-recolhe-botao { appearance: none; border: 0; margin: 0; width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-align: left; cursor: pointer; }
+.ficha-recolhe-botao::after { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 7px 5px 0; border-color: var(--ouro) transparent transparent; }
+.ficha-recolhe-botao[aria-expanded="true"]::after { border-width: 0 5px 7px; border-color: transparent transparent var(--ouro); }
+.ficha-recolhe-n { color: var(--texto-3); }
+.ficha-recolhe-corpo { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
+/* "Redistribuir pontos" (bloco 1b §9) */
+.redistribuir { display: flex; flex-direction: column; gap: 8px; }
 .redistribuir .nota { margin: 0; }
 /* o botão e o ⓘ da Rédea na mesma linha (na grade das .acoes, o ⓘ caía numa linha só dele) */
 .redistribuir .acoes { display: flex; align-items: center; gap: 8px; }
 .redistribuir .acoes > .btn { flex: 1 1 auto; }
-.build-rodape { font-family: var(--fonte-9); font-size: var(--t-s); }
-/* a barra presa dos pontos (3b §6): só com rascunho, o último bloco da aba Status (rolando até o fim, ela fica no lugar
-   dela, embaixo do rodapé). Presa embaixo, acima da barra de abas do app e da área segura (no computador a barra de abas
-   é a coluna da esquerda: presa no fundo da janela), dentro da coluna do painel. É uma bandeja opaca: em cima, o contorno
-   --sombra e o friso --linha de 2 px (as peças da 3a), sem deixar a lista aparecer por baixo. O pedido de confirmação, o
-   motivo do Confirmar travado e o .motivo do toque entram nela */
-.barra-acao--pontos {
-  bottom: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; padding: 14px 0 8px;
-  display: flex; flex-direction: column; gap: 8px;
-  background: linear-gradient(to bottom, var(--sombra) 0 2px, var(--linha) 2px 4px, var(--painel) 4px);
-}
-.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo { margin: 0; }
-/* recém-aparecida: deixa o toque passar para o +N de baixo (BARRA_GUARDA_MS, game.js) */
+.build-rodape { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); }
+/* a barra dos pontos (3b §6): só com rascunho, no rodapé da gaveta (.gaveta-pe), fora da rolagem. O pedido de confirmação,
+   o motivo do Confirmar travado e o .motivo do toque entram nela */
+.barra-acao--pontos, .barra-acao--sair { position: static; margin: 0; padding: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
+.barra-acao--pontos > .aviso, .barra-acao--pontos > .motivo, .barra-acao--sair > .aviso { margin: 0; }
+/* recém-aparecida: os botões não pegam toque (BARRA_GUARDA_MS, game.js) */
 .barra-acao--chegando { pointer-events: none; }
 /* recém-armada (o 1º toque no Confirmar): os botões não pegam toque, e o toque cai na bandeja (BARRA_GUARDA_MS) */
 .barra-acao--armando .barra-botoes { pointer-events: none; }
 .barra-pontos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 4px; }
-.barra-poder { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
+.barra-poder, .barra-sobra { margin: 0; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); white-space: nowrap; }   /* legenda (Galmuri7): o "Poder A → B" e os dois botões numa linha a 360 px */
 .barra-poder b { color: var(--texto); }
+.barra-sobra { color: var(--ganho); }   /* a cor do "sobram N" do topo */
 .barra-poder .barra-poder-novo { color: var(--ganho); }
 .barra-botoes { display: flex; gap: 4px; margin-left: auto; }
 .barra-botoes .btn { margin: 2px; padding-left: 8px; padding-right: 8px; }   /* "Poder A → B", Desfazer e Confirmar numa linha a 360 px com a Galmuri */
-/* o foco por teclado para acima da barra presa: a altura medida dela (--barra-pontos-alt, game.js) mais o que fica
-   embaixo (a barra de abas do app e a área segura) e 8 px de folga */
-html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt) + 8px + var(--barra-pontos-alt, 80px) + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 900px) {
-  .barra-acao--pontos { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
-  html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(8px + var(--barra-pontos-alt, 80px)); }
-}
 
 /* skill de tipo: vaga própria, destacada na cor do tipo */
 .vaga-tipo { display: flex; flex-direction: column; gap: 3px; background: var(--painel-3); padding: 8px 10px; box-shadow: inset 4px 0 0 0 var(--ouro), inset 0 0 0 2px var(--linha); }
@@ -804,7 +807,6 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .vaga-tipo .vaga-tipo-forca { font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-3); }
 .vaga-tipo .vaga-tipo-pontos { color: var(--texto); font-weight: 600; }   /* o efeito em pontos para este cavalo */
 .vaga-tipo .ord { vertical-align: 0.5em; }   /* o "º" de "1º terço": Galmuri7, o menor tamanho nativo */
-.caixa[aria-label="Skills"] .vaga-tipo { margin-bottom: 8px; }
 .inicial-fortes { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
 .inicial-fortes b { color: var(--texto); }
 
@@ -1152,7 +1154,7 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .afk-best-item--oculto .item-icone, .afk-best-item--oculto .afk-best-peca { opacity: 0.35; }
 .afk-best-item--oculto .afk-best-nome { color: var(--texto-2); }
 /* equipamento de PVE: o selo "só AFK" no título, o total das peças equipadas e as linhas de farm de cada peça */
-.selo-afk { margin-left: 8px; padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--ouro); color: var(--tinta); white-space: nowrap; }
+.selo-afk { margin-right: 4px; padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--ouro); color: var(--tinta); white-space: nowrap; }
 .equip-total { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
 .peca-linhas { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .peca-linhas > li { padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--painel); color: var(--ganho); }
@@ -1284,26 +1286,10 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 }
 .montaria-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .montaria-acoes .btn { flex: 1 1 auto; }
-/* tela da Montaria (3b §5): cabeça (retrato grande, nome, raridade, Poder, XP) e sub-abas Status / Skills / Ficha */
-.tela > [data-acao="montaria-voltar"], .tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
-/* o retrato grande na baia, de borda a borda do painel como o palco da tela inicial: o canvas sai do tamanho da escala
-   (setupCanvas) e a moldura de madeira (6px) fica dentro do palco; os rebites do painel ficam por cima */
-.montaria-cabeca .retrato-palco {
-  display: flex; justify-content: center; background: var(--painel-2); padding: 8px 0 10px; margin: -14px -14px 0;
-  box-shadow: inset 0 -2px 0 0 var(--linha);
-}
-/* os selos do retrato grande: um passo maior (Galmuri11), na escala do cavalo, e os dois na linha de baixo (a palha):
-   o "+N" desce do canto de cima, onde cobriria a cabeça do cavalo, para o canto de baixo à direita */
-.retrato--grande ~ .selo-nivel, .retrato--grande ~ .pontos-livres--selo { font-family: var(--fonte-ui); font-size: var(--t-m); padding: 6px 8px 4px; }
-.retrato--grande ~ .pontos-livres--selo { top: auto; bottom: 0; }
-/* o nome na placa (h1), com o selo "Ativa" na ponta direita; um nome comprido quebra dentro da placa e leva o selo junto */
-.montaria-cabeca .titulo--tela { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.montaria-cabeca .montaria-nome { min-width: 0; overflow-wrap: anywhere; }
-.montaria-cabeca .titulo small { font-size: 1em; text-shadow: none; }
-.montaria-cabeca .titulo--tela .badge-ativa { margin-left: auto; text-shadow: none; }
+.tela > [data-acao="perfil-voltar"] { align-self: flex-start; }
 .subabas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .subabas .opcao { min-height: 48px; min-width: 0; padding-left: 4px; padding-right: 4px; overflow-wrap: anywhere; }
-/* aba Ficha (3b §5): as ações em cima (o motivo do toque entra logo abaixo delas) e os dados em linhas de rótulo e valor,
+/* seção Dados (3b §5): linhas de rótulo e valor,
    separadas por um tracejado de 2px, como no programa de corrida */
 .ficha-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 1.25; }
 .ficha-dados > li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 0; min-width: 0; }
@@ -1312,6 +1298,11 @@ html.app-com-abas.com-barra-pontos { scroll-padding-bottom: calc(var(--abas-alt)
 .ficha-valor { color: var(--texto); min-width: 0; overflow-wrap: anywhere; }
 .ficha-valor .corcel { font-size: inherit; white-space: nowrap; }
 .ficha-fora { color: var(--texto-2); }
+.ficha-valor .liga, .ficha-valor .ajuda { vertical-align: middle; }
+/* cruzas restantes: um quadradinho por cruza, cheio enquanto resta */
+.ficha-cruzas { display: inline-flex; gap: 6px; }
+.ficha-cruzas i { width: 12px; height: 12px; background: var(--noite-2); box-shadow: inset 0 0 0 2px var(--texto-2); }
+.ficha-cruzas i.on { background: var(--ouro); box-shadow: inset 0 0 0 2px var(--ouro-escuro); }
 /* avisos (§4.14): a faixa de 4px à esquerda (ouro ou perda), contorno --sombra e bisel de 2px */
 .aviso, .motivo {
   background: var(--painel-2); padding: 10px 12px 10px 14px; color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); margin: 0;
@@ -1849,6 +1840,8 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
   .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
   .item-linha--vazia { border-color: GrayText; }
+  .ficha-cruzas i { border: 2px solid CanvasText; }   /* o que resta: cheio (sem o fundo do tema, a borda e o Highlight dizem) */
+  .ficha-cruzas i.on { background: Highlight; }
   .diaria-dia { border: 2px solid CanvasText; }   /* os 7 dias da recompensa: o de hoje em Highlight (o cartão: .caixa) */
   .diaria-dia[aria-current] { border-color: Highlight; }
   .montaria-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }   /* o cavalo que não pode receber o item */
@@ -1882,8 +1875,6 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .caixa::before, .montaria--ativa::before, .opcao[aria-pressed="true"]::before, .saldo::before,
   .placa::before, .titulo--tela::before { display: none; }
   .placa, .titulo--tela { background-image: none; }
-  /* a barra presa dos pontos perde o degradê: fundo e filete do sistema, para a lista não aparecer por baixo dela */
-  .barra-acao--pontos { background: Canvas; border-top: 2px solid CanvasText; }
   .ajuda::before, .ajuda:hover::before, .ajuda[aria-expanded="true"]::before {
     background-image: none; content: "i"; box-sizing: border-box; border: 2px solid ButtonText;
     font: 400 var(--t-7)/var(--lh-7) var(--fonte-7); text-align: center;
@@ -2011,7 +2002,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .estb-barras > li[data-stat="est"] .estb-barra > i, .estb-barras > li[data-stat="garra"] .estb-barra > i { background: var(--r-magico); box-shadow: inset 0 2px 0 0 var(--ganho); }
 .estb-num { flex: none; min-width: 3ch; text-align: right; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m);
   font-weight: 400; font-variant-numeric: tabular-nums; color: var(--texto); }
-.estb-cartao > .motivo { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) entra no fim do cartão */
+.estb-cartao > .motivo, .estb-cartao > .ajuda-txt { margin: 4px 0 0; }   /* a frase do motivo ("Tornar ativa" apagado) e o texto do ⓘ entram no fim do cartão */
 /* as ações do cavalo mostrado: 5 botões de madeira iguais numa linha (a face --madeira, a do cartão, com o bisel
    --madeira-luz em cima e --madeira-2 embaixo, o contorno e a sombra do .btn), com o ícone de 16 px em 2× (exceção E1 do
    guia de arte: 32 pixels de arte, na grade), o rótulo e o estado em --texto (6,24:1 na face, pela fórmula do WCAG; na
@@ -2114,6 +2105,105 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .estb-tela > .vit { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
     padding: 0 calc(var(--gr) - 10px) 0 calc(var(--gl) - 10px); }
   .estb-tela > .vit > .vit-palco { margin-inline: calc(10px - var(--gl)) calc(10px - var(--gr)); }
+}
+/* ---------- A gaveta (gavetaHtml): o painel de um assunto só, no escuro do painel da vaga, com a régua de madeira em cima
+   (o título ou a tira, e o ✕), o corpo que rola por dentro e o rodapé preso. Genérica: a --embutida fica no fluxo e a tela dá
+   a altura ---------- */
+.gaveta { display: flex; flex-direction: column; min-height: 0; background: var(--noite-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.gaveta--embutida { flex: 1 1 auto; }
+.gaveta-cab { position: relative; flex: none; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 4px 5px;
+  background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated; box-shadow: inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
+.gaveta-cab--tira { background: var(--madeira-2); box-shadow: inset 0 -3px 0 0 var(--sombra); }
+.gaveta-titulo { flex: 1 1 auto; min-width: 0; padding-left: 8px; font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.gaveta-x { appearance: none; border: 0; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1; }
+.gaveta-x:active { transform: translateY(2px); }
+.gaveta-corpo { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
+  display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 14px; }
+.gaveta-corpo > * { flex: none; }   /* nada encolhe: o que não cabe rola */
+.gaveta-pe { flex: none; padding: 6px 8px 8px; background: var(--painel); box-shadow: inset 0 2px 0 0 var(--ouro); }
+.gaveta-corpo > .item-passo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }   /* o passo de um item sem a .caixa */
+
+/* ---------- A ficha do cavalo (plano docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md): a cena no palco e o
+   painel com o resto. Uma coluna abaixo de 1180 px (ESTB_COLUNA no game.js): a cena de borda a borda, encostada no
+   cabeçalho; com uma seção aberta, a tela tem a altura da janela e a gaveta ocupa o que sobra. De 1180 px para cima, a cena
+   à esquerda e o painel de 440 px à direita. --ficha-topo e --ficha-baixo: o que fica acima e abaixo da tela na janela ---------- */
+.ficha-tela { --ficha-topo: calc(48px + var(--sat)); position: relative; gap: 0; }
+/* a página termina junto da barra de abas (4 px do contorno dela e 2 da sombra da gaveta), sem as sobras da casca */
+html.app-na-ficha .app { --ficha-baixo: calc(var(--abas-alt) + 6px + env(safe-area-inset-bottom, 0px)); padding-bottom: 0; }
+html.app-na-ficha .app-conteudo { padding-bottom: var(--ficha-baixo); }
+.ficha-palco { position: relative; flex: none; overflow: hidden; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-cena { display: block; margin: 0 auto; }
+.ficha-painel { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.ficha-voltar { appearance: none; border: 0; position: absolute; z-index: 2; left: 6px; top: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px 6px 6px; display: flex; align-items: center; gap: 4px; cursor: pointer;
+  color: var(--texto); font-family: var(--fonte-9); font-size: var(--t-s); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* trocar de cavalo: uma seta em cada borda da cena, a meia altura; na cena baixa, 12 px abaixo do voltar (6 + 44 + 12) */
+.ficha-seta { appearance: none; border: 0; position: absolute; z-index: 2; top: max(calc(50% - 22px), 62px); width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--texto); }
+.ficha-seta--e { left: 6px; }
+.ficha-seta--d { right: 6px; }
+.ficha-seta svg, .ficha-voltar svg { width: 16px; height: 16px; fill: currentColor; }
+.ficha-seta--e svg, .ficha-voltar svg { transform: scaleX(-1); }
+/* a madeira da placa, nos botões da ficha */
+.ficha-voltar, .ficha-seta, .ficha-aba[aria-pressed="true"] { background: var(--madeira) var(--arte-veio) 0 0 / 64px 16px repeat; image-rendering: pixelated;
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz), inset 0 -3px 0 0 var(--madeira-2); }
+.ficha-voltar:active, .ficha-seta:active { transform: translateY(2px); }
+/* o toque no cavalo (ele pasta): um botão transparente na caixa dele (fichaPoeToque), por baixo do voltar e das setas */
+.ficha-toque { appearance: none; border: 0; position: absolute; z-index: 1; min-width: 44px; min-height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.ficha-toque:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--sombra); }
+/* "Nome · Poder" sobre o céu, ao lado do voltar; ao lado do cavalo (fichaPoeSelo), o nome que não cabe na linha fica em cima do Poder */
+.ficha-selo { position: absolute; right: 6px; top: 6px; max-width: calc(100% - 140px); padding: 4px 8px; display: flex; white-space: pre;
+  font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto); background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.ficha-selo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* o nome comprido encurta; o Poder fica inteiro */
+.ficha-selo--duas { flex-direction: column; text-align: right; }
+.ficha-selo--duas > .ficha-selo-ponto { display: none; }
+.ficha-selo b { font-family: var(--fonte-display); }
+/* a placa: o cartão do Estábulo com o nome no h1 (não abre nada) */
+.ficha-placa .estb-nome { cursor: default; }
+.ficha-placa .montaria-nome { min-width: 0; overflow-wrap: anywhere; }
+.ficha-placa .montaria-nome small { font-family: var(--fonte-9); }
+.ficha-placa .montaria-linha-poder .ajuda { margin-right: -14px; }
+.ficha-menu .estb-acao[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--ouro); }
+.ficha-pontinhos { fill: currentColor; }
+.ficha-resumo { padding-top: 8px; }
+.ficha-resumo > h2 { font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* a tira do cabeçalho da gaveta: os ícones das cinco seções, com o nome na aberta */
+.ficha-tira { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; }
+.ficha-aba { appearance: none; border: 0; flex: 0 0 44px; min-width: 0; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; white-space: nowrap; background: var(--madeira-2);
+  box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira); }
+.ficha-aba[aria-pressed="true"] { flex: 1 1 44px; text-shadow: var(--px) var(--px) 0 var(--sombra); }
+.ficha-aba-icone { flex: none; display: flex; line-height: 0; }
+.ficha-aba-icone > * { width: calc(var(--px) * 16); height: calc(var(--px) * 16); margin: 0; image-rendering: pixelated; }
+/* a seção aberta: a gaveta sobe em 4 passos ao abrir (com movimento reduzido, a regra geral a deixa parada) */
+.ficha-secao { flex: 1 1 auto; min-height: 0; margin: 2px 2px 0; display: flex; flex-direction: column; }
+@keyframes ficha-sobe { from { transform: translateY(calc(var(--px) * 32)); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.ficha-secao--sobe { animation: ficha-sobe 160ms steps(4, end); }
+@media (max-width: 1179.98px) {
+  .app-conteudo > .ficha-tela:first-child { margin-top: calc(-24px - var(--sat)); }   /* encosta no cabeçalho, como a cena do Estábulo */
+  .ficha-tela { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); max-width: none; }
+  .ficha-painel { padding-inline: calc(var(--gl) - 10px) calc(var(--gr) - 10px); }
+  .ficha-tela--aberta .ficha-painel { padding-inline: 0; flex: 1 1 auto; min-height: 0; }
+  .ficha-tela--aberta { height: calc(100vh - var(--ficha-topo) - var(--ficha-baixo)); height: calc(100dvh - var(--ficha-topo) - var(--ficha-baixo)); }
+}
+/* deitado (pouca altura): a gaveta tem a altura dela e a página rola */
+@media (max-width: 1179.98px) and (max-height: 459.98px) {
+  .ficha-tela--aberta { height: auto; }
+  .ficha-tela--aberta .gaveta-corpo { flex: none; height: 200px; }
+}
+@media (min-width: 900px) {
+  html.app-na-ficha .app { --ficha-baixo: 8px; }
+}
+/* coluna única larga: o miolo da gaveta (o corpo e o rodapé) com até 560 px, no meio; o cabeçalho fica na largura toda */
+@media (min-width: 900px) and (max-width: 1179.98px) {
+  .ficha-secao .gaveta-corpo, .ficha-secao .gaveta-pe { padding-inline: max(12px, calc((100% - 560px) / 2)); }
+}
+@media (min-width: 1180px) {
+  .ficha-tela { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 16px; align-items: start; }
+  /* o painel tem a altura da janela, sem o recuo do topo da página (24 px abaixo do cabeçalho) */
+  .ficha-painel { height: calc(100vh - var(--ficha-topo) - 24px - var(--ficha-baixo)); height: calc(100dvh - var(--ficha-topo) - 24px - var(--ficha-baixo)); min-height: 480px; }
+  .ficha-painel > .estb-cartao:first-child { margin-top: 0; }
+  /* a altura do "Tornar ativa" (48 px e a margem dele) também com o selo "Ativa": o painel não pula ao trocar de cavalo */
+  .ficha-placa > .estb-cartao-linha:first-child { min-height: calc(48px + 2 * var(--px)); }
 }
 /* ---------- Rancho, a 1ª aba (plano docs/superpowers/plans/2026-12-20-rancho-a4.md) ----------
    A cena vai de uma borda à outra da tela (sai do recuo da página, como o painel do Estábulo no celular) e encosta no
@@ -2223,6 +2313,19 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 @media (forced-colors: active) {
   .estb-cartao { background-image: none; border: 2px solid CanvasText; }
   .estb-cartao::before { display: none; }
+  /* a gaveta e o rodapé dela sem os fundos: filetes do sistema; o ladrilho e o ícone da seção aberta em Highlight */
+  .gaveta { border: 2px solid CanvasText; }
+  .gaveta-cab { background-image: none; border-bottom: 2px solid CanvasText; }
+  .gaveta-pe { border-top: 2px solid CanvasText; }
+  .gaveta-x, .ficha-aba, .ficha-voltar, .ficha-seta { border: 2px solid ButtonText; background-image: none; }
+  .ficha-seta svg, .ficha-voltar svg { fill: ButtonText; }
+  .ficha-aba[aria-pressed="true"], .ficha-menu .estb-acao[aria-pressed="true"] { border: 2px solid Highlight; }
+  /* seção Pontos: o passo escolhido em Highlight, o "+" indisponível apagado, o bloco recolhido com filete e a seta à vista */
+  .build-passo > .btn[aria-pressed="true"] { border-color: Highlight; }
+  .build-mais.btn[aria-disabled="true"] { color: GrayText; }
+  .ficha-recolhe { border: 2px solid ButtonText; }
+  .ficha-recolhe-botao::after { forced-color-adjust: none; border-top-color: ButtonText; }
+  .ficha-recolhe-botao[aria-expanded="true"]::after { border-top-color: transparent; border-bottom-color: ButtonText; }
   .estb-plaquinha, .estb-nv, .estb-barras, .montaria-linha .vit-na-cena { border: 2px solid CanvasText; }
   .estb-acao, .estb-comida-item { border: 2px solid ButtonText; }
   .pasto-barra-cv { forced-color-adjust: none; }
@@ -2230,7 +2333,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .pasto-ficha[aria-current="true"] .pasto-ficha-q { box-shadow: inset 0 0 0 3px Highlight; }
   .pasto-ficha[aria-current="true"]::after { border-top-color: Highlight; }
   .pasto-ficha[data-ativa]::before { forced-color-adjust: none; background: Highlight; }
-  .pasto-cavalo:focus-visible { outline: 2px solid Highlight; }
+  .pasto-cavalo:focus-visible, .ficha-toque:focus-visible { outline: 2px solid Highlight; }
   .estb-comida, .estb-comida-msg { border: 2px solid CanvasText; }
   .estb-selo { border: 2px solid CanvasText; }
   .estb-vaga::before { border: 2px solid ButtonText; }
@@ -2913,7 +3016,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     //   pela seed da sala). Não se usa pela mochila: é gasto, com Ouro, ao subir o rank de uma skill (SKILL_RANKS.custo).
     pergaminho: {
       id: 'pergaminho', name: 'Pergaminho de técnica', plural: 'Pergaminhos de técnica', cap: 99, podio: [0.5, 0.3, 0.15],
-      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na aba Skills.',
+      desc: 'Sobe o rank de uma skill do cavalo, junto com Ouro, na seção Skills da ficha.',
       origem: 'Cai no pódio das corridas valendo e vem nos ginásios; não está à venda.'
     }
   };
@@ -7858,7 +7961,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     semCandidata: 'Não há skill nova que este cavalo possa aprender.',
     vagasCheias: 'As vagas de skill deste cavalo estão cheias.',
     semCavalo: 'Escolha um cavalo para usar este item.',
-    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na aba Skills do cavalo.',
+    pergaminho: 'O Pergaminho de técnica é gasto ao subir o rank de uma skill, na seção Skills da ficha do cavalo.',
     outro: 'Este item não se usa por aqui.'
   };
   // ctx = { tem: quantos o jogador tem, ativaComSala: o cavalo é o ativo e há sala aberta }
@@ -21265,6 +21368,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *                            ver busca(); folga 1 a 3 e duro dizem quanto ela precisou afrouxar (pasto-casos.mjs, regras
  *                            (a)–(j)). Guardado por W|H|k|n.
  *   Pasto.pose(i, plano, t, pode)  null (em pé) ou { u, m } (pastando): a agenda fixa dos gestos, por hash (sem sorteio)
+ *   Pasto.poseToque(dt)      a mesma forma, dt segundos depois de o jogador tocar no cavalo: 4 s pastando
+ *   Pasto.maisBaixa(a, b)    das duas poses (ou null), a de cabeça mais baixa (u maior); com uma só, ela; empate: a
  *   Pasto.fundoPasta(i, l)   o cavalo do fundo do lugar i é assado pastando
  *   Pasto.distribui(uids, frente)  a tabela lugar -> uid: frente no 0, os outros na ordem de uids
  *   Pasto.troca(atrib, uid)        uma tabela nova com uid e atrib[0] trocados (uid no 0 ou ausente: cópia igual)
@@ -21475,6 +21580,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var a = s - ini, q = Math.min(a, ini + dur - s), u = q < 0.14 ? 0.35 : q < 0.28 ? 0.7 : 1;
     return { u: u, m: u === 1 && Math.floor(a * 2.2) % 4 === 1 ? 1 : 0 };
   }
+  // o pastar de quem foi tocado (a ficha do cavalo), dt segundos depois do toque: os degraus do pose em 4 s; depois, null
+  function poseToque(dt) {
+    if (!(dt >= 0 && dt < 4)) return null;
+    var u = dt < 0.14 || dt >= 3.86 ? 0.35 : dt < 0.28 || dt >= 3.72 ? 0.7 : 1;
+    return { u: u, m: u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0 };
+  }
+  // o toque e a agenda ao mesmo tempo: vale a cabeça mais baixa, para ela não subir e descer na passagem de um para a outra
+  function maisBaixa(a, b) { return a && b ? (b.u > a.u ? b : a) : a || b || null; }
   // os cavalos do fundo assados pastando (os de cabeça baixa livre, ~62%)
   function fundoPasta(i, l) { return !!l.pasta && hi(i, 5) < 0.62; }
   function distribui(uids, frente) {
@@ -21496,7 +21609,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
    * grade normal. Os helpers de pixel vêm do baia.js do E1 (tinta.js da maquete).
    *   Pasto.LUZ_CAVALO, Pasto.LUZ_TINTAS, Pasto.VEU_FUNDO ([0,07, 0,17]: o véu de distância dos cavalos do fundo, para #c7dcd0, no tamanho maior e no menor)
    *   Pasto.grade(s)           2 quando a escala do aparelho s é par, senão 1
-   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3] }
+   *   Pasto.assa(o)            o = { W, H, g, regiao?: { nuvens, horizonte, meio } (Image), cheio, mural?: [bool × 3],
+   *                            semEstaca? (true: sem a estaca da plaquinha, para a ficha do cavalo) }
    *                            -> P = { W, H, g, cheio, mural, ceu, nuvens, fundo, anel, luz, geo }
    *                            geo = { horY, cercaY, nuvY, hc, anel: [rx, ry], plaquinha: [x, y], correio: [x, y],
    *                            vaga: [x, y] } (pixels de arte). Camadas: céu (W × hc, grade de arte), nuvens (a faixa de
@@ -21504,7 +21618,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
    *                            mural das insígnias na parede — a medalha de cada insígnia ganha —, as árvores, a cerca
    *                            baixa, o pasto e a estaca da plaquinha), anel (o anel dourado na grama, sob o da frente) e
    *                            luz (W × H). Com o pasto cheio (n > 5) o pasto começa mais alto (o céu encurta). Cache por
-   *                            W|H|g|cheio|mural|região pronta, no máximo 2 guardados, como o Baia.assa.
+   *                            W|H|g|cheio|mural|estaca|região pronta, no máximo CENAS_MAX guardados.
    *   Pasto.assaFundo(P, L, k, desenha)
    *                            os cavalos do fundo de L numa tela só (pixels do aparelho), recortada na união das caixas
    *                            deles; desenha(ctx, lugar, i, u) pinta cada um em coordenadas da cena inteira (o ctx já vem
@@ -21793,6 +21907,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   /* ---------- assar ---------- */
+  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta e uma de folga
+  var CENAS_MAX = 4;
   var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
@@ -21812,7 +21928,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var W = Math.round(o.W), H = Math.round(o.H), g = o.g === 2 ? 2 : 1, reg = o.regiao || null, cheio = !!o.cheio, i;
     var mural = [0, 1, 2].map(function (n) { return !!(o.mural && o.mural[n]); });
     var comRegiao = !!reg && pronta(reg.nuvens) && pronta(reg.horizonte) && pronta(reg.meio);
-    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), comRegiao ? 'r' : '-'].join('|');
+    var chave = [W, H, g, cheio ? 1 : 0, mural.map(Number).join(''), o.semEstaca ? 0 : 1, comRegiao ? 'r' : '-'].join('|');
     for (i = 0; i < CENAS.length; i++) if (CENAS[i].chave === chave) { var e = CENAS.splice(i, 1)[0]; CENAS.push(e); return e.P; }
     ASSADAS++;
     var G = geoDe(W, H, cheio);
@@ -21837,14 +21953,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // a cerca baixa no fundo do pasto
     poe(c, spr(W + 16, 20, g, function (k) { cerca(k, 4, W + 12, 4, 10, 16, 5); }), -8, G.cercaY - 14);
     // a estaca da plaquinha do cavalo da frente
-    var pl = G.plaquinha; ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2);
+    var pl = G.plaquinha;
+    if (!o.semEstaca) { ret(c, pl[0] - 1, pl[1] - 12, 2, 13, C.mad0); ret(c, pl[0] - 1, pl[1] - 12, 1, 13, C.mad1); elp(c, pl[0] + 1, pl[1] + 1, 3, 1, C.verde2); }
     P.fundo = pixeliza(fundo);
     P.anel = anelDe(G.anel[0], G.anel[1], g);
     P.luz = luzDe(W, H, fontesLuz(W, H, G.sol));
     P.ceu = comum(P.ceu); P.nuvens = comum(P.nuvens); P.fundo = comum(P.fundo); P.anel = comum(P.anel);
     if (comRegiao) CENAS = CENAS.filter(function (e) { return e.chave !== chave.slice(0, -1) + '-'; });
     CENAS.push({ chave: chave, P: P });
-    while (CENAS.length > 2) CENAS.shift();
+    while (CENAS.length > CENAS_MAX) CENAS.shift();
     return P;
   }
 
@@ -22131,6 +22248,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     caixaQ: caixaQ,
     lugares: lugares,
     pose: pose,
+    poseToque: poseToque,
+    maisBaixa: maisBaixa,
     fundoPasta: fundoPasta,
     pasta: function (cv, porte, u, m) { return Gestos.pasta(cv, porte, u, m); },
     distribui: distribui,
@@ -23139,7 +23258,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var GE = E.gear;
   // Equipamento só no PVE (spec 2026-11-23-afk-drops §5.7; antes, suspenso desde o bloco 1b). A corrida valendo, a sala,
   // o Poder e os duelos de ginásio ignoram as peças (sim.js): elas só valem no treino AFK (afk.js).
-  // GEAR_ON = true liga as telas do equipamento: a sub-aba Equipamento da Montaria (com o selo "só AFK"), a loja de peças
+  // GEAR_ON = true liga as telas do equipamento: a seção Peças da ficha (com o selo "só AFK"), a loja de peças
   //   e de Pedras Negras, o saldo de Pedras e as ações de peça (equipar, tirar, melhorar, vender, comprar, reforjar).
   // GEAR_PVP = false, e fica: nada de peça na aba Correr, na largada, nos rivais nem no resultado; os bots sem peças; a
   //   Pedra Negra do pódio não cai (o pódio dá o Pergaminho de técnica; a Pedra vem da loja, do treino e da forja).
@@ -23164,9 +23283,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var BOT_SILKS = SP.SILKS.filter(function (c) { return c.toLowerCase() !== PLAYER_SILKS; });
   var PORTRAIT_SCALE = 3;        // escala dos retratos (portraitHtml sem opts.tamanho)
   var PORTRAIT_SCALE_PEQUENO = 2; // retrato pequeno: a linha do Estábulo (3b §4)
-  // retrato grande: a cabeça da ficha (3b §5). A maior escala inteira que cabe na coluna a 360 px (288 px + a moldura no
-  // palco de 324); a 360x780 a linha de abas da ficha ainda fica inteira acima da barra de abas do app (folga de 97 px)
-  var PORTRAIT_SCALE_GRANDE = 6;
   var CANVAS_MAX_PX = 1500000;   // teto (pixels) do canvas da corrida antes de desenhar numa escala menor
   // Grade da pista ("Grade 2", decisão do Vinicius em 2026-12-06, depois de testar no DEV): a pista (cavalos, cenário e
   // efeitos do mundo) é desenhada GRADE_PISTA degraus mais fina que a grade da interface, sempre inteira e nunca abaixo
@@ -23438,7 +23554,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // onde o texto aberto entra: 'dt' depois da linha de status (a grade do <dl>), 'in' no fim do bloco, 'after' logo depois dele
   var AJUDA_ONDE = [['li', 'in'], ['.sala-resumo-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
-    ['dt', 'dt'], ['.linha-meta', 'after'], ['.chips', 'after'], ['.build-topo', 'after']];
+    ['dt', 'dt'], ['.linha-meta', 'after'], ['.chips', 'after'], ['.build-topo', 'after'], ['.estb-cartao', 'in']];
   // ---- Botão indisponível com motivo (3b §7): aria-disabled em vez de disabled, para o toque e o teclado mostrarem
   // o porquê. O atributo só avisa: cada ação confere a condição de novo e nunca executa com o botão forçado.
   function indisponivel(motivo) {
@@ -23469,7 +23585,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var i = 0; i < alvos.length; i++) alvos[i].classList.remove('motivo-alvo');
   }
   // alvo: o elemento tocado. Se a .motivo removida estava acima dele na página, a lista subiria e o tirava de baixo do dedo
-  // (3c §9.2): rola de volta o que ele andou. Só mede quando algo acima saiu; a barra presa não anda (a medida dá 0)
+  // (3c §9.2): rola de volta o que ele andou (a página ou, na gaveta, o corpo dela). Só mede quando algo acima saiu
   function tiraMotivo(alvo) {
     motivoVivo('');
     tiraAlvo();
@@ -23482,10 +23598,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       else if (velhas[i].getBoundingClientRect().bottom <= y0) acima = true;
     }
     for (i = 0; i < velhas.length; i++) if (velhas[i].parentNode) velhas[i].parentNode.removeChild(velhas[i]);
-    medeBarra();   // a .motivo do Confirmar fica dentro da barra presa
     if (y0 !== null && acima) {
       var subiu = y0 - alvo.getBoundingClientRect().top;
-      if (subiu > 0) window.scrollBy(0, -subiu);
+      if (subiu > 0) (alvo.closest('.gaveta-corpo') || window).scrollBy(0, -subiu);
     }
   }
   // a frase do motivo já à vista no contêiner do botão (o mesmo do MOTIVO_ONDE: ele mesmo no 'in', o pai no 'after'): o
@@ -23524,7 +23639,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     p.textContent = txt;
     if (modo === 'in') host.appendChild(p);
     else host.parentNode.insertBefore(p, host.nextSibling);
-    medeBarra();
   }
   var ajudaSeq = 0;
   function alternaAjuda(btn) {
@@ -23996,16 +24110,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // distribuir enquanto algum cabe: pontosQueCabem);
   // opts.jockey: montado (seda opts.silks, a sua por padrão; jóquei opts.joquei, o seu por padrão). Marcas e raridade
   // do cavalo sempre (opcoesVisuais).
-  // opts.tamanho: 'pequeno' (linha do Estábulo) ou 'grande' (ficha) desenha na PORTRAIT_SCALE_PEQUENO ou _GRANDE, no
-  // lugar da PORTRAIT_SCALE. O canvas sai do tamanho da escala: nunca é encolhido pelo CSS (fica nítido).
+  // opts.tamanho: 'pequeno' (linha do Estábulo) desenha na PORTRAIT_SCALE_PEQUENO, no lugar da PORTRAIT_SCALE. O canvas
+  // sai do tamanho da escala: nunca é encolhido pelo CSS (fica nítido).
   function escalaRetrato(tamanho) {
-    return tamanho === 'pequeno' ? PORTRAIT_SCALE_PEQUENO : tamanho === 'grande' ? PORTRAIT_SCALE_GRANDE : PORTRAIT_SCALE;
+    return tamanho === 'pequeno' ? PORTRAIT_SCALE_PEQUENO : PORTRAIT_SCALE;
   }
   // Na grade de pixel (etapa 1b da direção de arte, guia §2 e §7): o retrato tem um tamanho em pixels de arte e sai na
-  // escala da grade (gradeS); o cavalo aparece 1:1 (1 pixel do molde = 1 pixel de arte) em todos os tamanhos — o grande
-  // mostra mais baia, não um cavalo maior. Lote 96 (2026-12-06): o cavalo parado tem ~86 px de altura e ~85 de largura (era
-  // ~52 até as orelhas): a baia tem pelo menos 92 de altura (eram 56, 72 e 96).
-  var RETRATO_ARTE = { normal: [112, 96], pequeno: [96, 92], grande: [160, 104] };
+  // escala da grade (gradeS); o cavalo aparece 1:1 (1 pixel do molde = 1 pixel de arte) em todos os tamanhos.
+  // Lote 96 (2026-12-06): o cavalo parado tem ~86 px de altura e ~85 de largura (era ~52 até as orelhas): a baia tem pelo
+  // menos 92 de altura (eram 56 e 72).
+  var RETRATO_ARTE = { normal: [112, 96], pequeno: [96, 92] };
   function setupCanvasGrade(cv, artW, artH) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r));
     cv.width = artW * k; cv.height = artH * k;
@@ -24032,13 +24146,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     opts = opts || {};
     var id = portraitQueue.length;
     portraitQueue.push({ horse: horse, opts: opts });
-    var tam = opts.tamanho === 'pequeno' || opts.tamanho === 'grande' ? opts.tamanho : '';
+    var tam = opts.tamanho === 'pequeno' ? opts.tamanho : '';
     var cv = '<canvas class="retrato' + (tam ? ' retrato--' + tam : '') + '" data-retrato="' + id + '" role="img" aria-label="' +
       esc('Retrato de ' + horse.name) + '"></canvas>';
     if (!opts.selo) return cv;
     var pts = opts.pontos > 0 ? '<span class="pontos-livres pontos-livres--selo" title="' +
-      esc((opts.pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + opts.pontos + ' pontos') + ' para distribuir na aba Status') + '">+' + esc(opts.pontos) +
-      (opts.tamanho === 'grande' ? '<span class="sr">' + esc(opts.pontos === 1 ? ' ponto para distribuir' : ' pontos para distribuir') + '</span>' : '') + '</span>' : '';
+      esc((opts.pontos === 1 ? 'Sobra 1 ponto' : 'Sobram ' + opts.pontos + ' pontos') + ' para distribuir na seção Pontos') + '">+' + esc(opts.pontos) + '</span>' : '';
     return '<span class="retrato-moldura">' + cv + '<span class="selo-nivel">Nv ' + esc(horse.level) + '</span>' + pts + '</span>';
   }
 
@@ -24147,12 +24260,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var entry = portraitQueue[Number(cv.getAttribute('data-retrato'))];
         if (!entry) return;
         var o = entry.opts, horse = entry.horse;
-        var dim = RETRATO_ARTE[o.tamanho === 'pequeno' || o.tamanho === 'grande' ? o.tamanho : 'normal'], RW = dim[0], RH = dim[1];
-        if (o.tamanho === 'grande') {   // a ficha: de borda a borda da coluna (menos a moldura de 6 px de cada lado), em pixels de arte inteiros
-          var kG = gradeS || Math.max(1, Math.round(1.5 * dpr())), caixa = cv.parentNode && cv.parentNode.parentNode;
-          var largG = caixa && caixa.clientWidth ? caixa.clientWidth - 12 : RW * kG / dpr();
-          RW = clamp(Math.floor(largG * dpr() / kG), 112, 256);
-        }
+        var dim = RETRATO_ARTE[o.tamanho === 'pequeno' ? 'pequeno' : 'normal'], RW = dim[0], RH = dim[1];
         var s = setupCanvasGrade(cv, RW, RH);
         var seed = (horse.name.charCodeAt(0) || 0) + (horse.name.length * 3);
         var phase = (seed % 10) * 0.37;
@@ -24186,6 +24294,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var wa = 0; wa < abas.length; wa++) drawCenaAba(abas[wa]);
     var vits = root.querySelectorAll('canvas[data-vitrine]');
     for (var wv = 0; wv < vits.length; wv++) drawVitrine(vits[wv]);
+    var fichas = root.querySelectorAll('canvas[data-ficha-cena]');
+    for (var wc = 0; wc < fichas.length; wc++) drawFichaCena(fichas[wc]);
     var ranchos = root.querySelectorAll('canvas[data-rancho]');
     for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var barras = root.querySelectorAll('canvas[data-barra]');
@@ -24473,6 +24583,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     guardPushed = false;
     if (ui.screen === 'corrida') corridaAtual().voltar();
     else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
+    // a ficha: fecha a seção aberta pelo menu, sai ou, com rascunho, pergunta; se ficou na ficha, o guarda do histórico é reposto
+    else if (ui.screen === 'montaria' && state && ui.montaria) { fichaSaida('aparelho', null, true); syncHistory(ui.screen); }
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
   });
 
@@ -24553,7 +24665,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     syncHistory(screen);
   }
   // "Voltar" (ou o voltar do aparelho) de uma sub-tela (Montaria, Perfil) para a aba de origem. Da ficha para o Estábulo
-  // o foco vai para o nome daquele cavalo no cartão, com ele na cena (Estábulo E1; antes, o "Ver ficha" da vitrine e, antes
+  // o foco vai para o nome daquele cavalo no cartão (ou para o atalho Pontos ou Equipar que a abriu), com ele na cena (Estábulo E1; antes, o "Ver ficha" da vitrine e, antes
   // da V5, a linha dele), não para o título (3b, Review Focus 2), e a página rola só o que precisar para o botão aparecer (o scroll-padding desconta o cabeçalho e a barra de abas)
   function voltaDaSubtela() {
     // dos Créditos, de volta ao Perfil (foco no botão "Créditos")
@@ -24594,11 +24706,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       focoNaLinha(volta, null);
       return;
     }
-    var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null;
+    var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null, entrada = uid && ui.montaria.entrada;
     if (uid && ui.tab === 'estabulo' && state) vitEscolhe(uid);   // a cena mostra o cavalo da ficha que fechou
     go(ui.tab);
     if (!uid || ui.screen !== 'estabulo') return;
-    focoNaLinha('montaria', uid);   // o nome dele no cartão
+    // o botão do cartão que abriu a ficha: o Pontos, o Equipar ou o nome dele
+    focoNaLinha(entrada === 'status' ? 'estb-pontos' : entrada === 'equip' ? 'estb-equipar' : 'montaria', uid);
   }
   // rola a página na hora (sem animação) só o que precisar para el ficar inteiro entre o cabeçalho fixo (com a faixa DEV
   // acima dele) e a barra de abas. A barra é a de baixo quando o topo dela está na metade de baixo da janela; senão é a
@@ -24624,14 +24737,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   
 
-  // A barra presa dos pontos (aba Status, 3b §6) aparece no 1º +N do rascunho e pode surgir por cima do botão que acabou
-  // de ser tocado (os +N das linhas que estão nos ~76 px de baixo da tela). Por BARRA_GUARDA_MS depois de aparecer, ela
-  // deixa o toque passar (.barra-acao--chegando: pointer-events none) para o +N de baixo: um 2º toque rápido nunca cai
-  // em Desfazer nem em Confirmar. Do mesmo jeito, quando o 1º toque no Confirmar arma o pedido de confirmação (que entra
-  // em cima dos botões, com a barra presa no lugar), os botões dela não pegam toque por BARRA_GUARDA_MS
-  // (.barra-acao--armando): um toque duplo não grava sem o pedido ser lido; o toque cai na bandeja e nada acontece.
-  // O teclado não muda (nenhuma das duas mexe no foco nem no Enter).
-  var BARRA_GUARDA_MS = 400, barraDesde = 0, armadaDesde = 0, barraArmada = false, timerChegando = 0, timerArmando = 0;
+  // A barra dos pontos (o rodapé da gaveta na seção Pontos; 3b §6) aparece no 1º +N do rascunho e pode surgir por cima do
+  // botão que acabou de ser tocado (os +N das linhas de baixo). Por BARRA_GUARDA_MS depois de aparecer, os botões dela não
+  // pegam toque (.barra-acao--chegando: pointer-events none): um 2º toque rápido nunca cai em Desfazer nem em Confirmar. Do
+  // mesmo jeito, quando o 1º toque no Confirmar arma o pedido de confirmação (que entra em cima dos botões, com o rodapé
+  // preso no lugar), eles não pegam toque por BARRA_GUARDA_MS (.barra-acao--armando): um toque duplo não grava sem o
+  // pedido ser lido. O teclado não muda (nenhuma das duas mexe no foco nem no Enter).
+  var BARRA_GUARDA_MS = 400, barraDesde = 0, armadaDesde = 0, barraNaTela = false, barraArmada = false, timerChegando = 0, timerArmando = 0;
   function barraGuarda(barra, cls, desde, timer) {
     var resta = BARRA_GUARDA_MS - (Date.now() - desde);
     clearTimeout(timer);
@@ -24640,34 +24752,39 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return setTimeout(function () { barra.classList.remove(cls); }, resta);
   }
   function barraPontosChegou(barra) {
-    var raiz = document.documentElement, tinha = raiz.classList.contains('com-barra-pontos');
     var armada = !!(barra && ui.montaria && ui.montaria.confirmaPontos);
-    raiz.classList.toggle('com-barra-pontos', !!barra);
-    if (!tinha && barra) barraDesde = Date.now();
+    if (!barraNaTela && barra) barraDesde = Date.now();
     if (armada && !barraArmada) armadaDesde = Date.now();
-    barraArmada = armada;
-    medeBarra();
+    barraNaTela = !!barra; barraArmada = armada;
     if (!barra) return;
     timerChegando = barraGuarda(barra, 'barra-acao--chegando', barraDesde, timerChegando);
     timerArmando = armada ? barraGuarda(barra, 'barra-acao--armando', armadaDesde, timerArmando) : 0;
   }
-  // O foco por teclado nunca fica atrás da barra presa: a altura de verdade dela (o pedido de confirmação e a .motivo a
-  // deixam mais alta) vai para --barra-pontos-alt, que entra no scroll-padding de baixo (CSS: o Tab e o scrollIntoView
-  // param acima dela). Medida a cada desenho e quando a .motivo entra ou sai.
-  function medeBarra() {
-    var raiz = document.documentElement, barra = telaEl.querySelector('.barra-acao--pontos');
-    if (barra) raiz.style.setProperty('--barra-pontos-alt', Math.ceil(barra.getBoundingClientRect().height) + 'px');
-    else raiz.style.removeProperty('--barra-pontos-alt');
-  }
-  // depois de devolver o foco a um botão sem rolar (focusAction): se o foco é de teclado (:focus-visible) e ficou atrás
-  // da barra presa, rola o mínimo para ele aparecer acima dela. No toque, a tela não anda sob o dedo.
-  function focoAcimaDaBarra(el) {
-    var barra = telaEl.querySelector('.barra-acao--pontos');
-    if (!barra || !el || barra.contains(el)) return;
+  // depois de devolver o foco a um botão sem rolar (focusAction): se o foco é de teclado (:focus-visible) e ficou fora da
+  // parte à vista do corpo da gaveta (o rodapé dos pontos apareceu e o encurtou), o corpo rola o mínimo para ele aparecer.
+  // No toque, a lista não anda sob o dedo.
+  function focoNoCorpo(el) {
+    var corpo = el && el.closest('.gaveta-corpo');
+    if (!corpo) return;
     var teclado = false;
     try { teclado = el.matches(':focus-visible'); } catch (e) { teclado = false; }
     if (!teclado) return;
-    if (el.getBoundingClientRect().bottom > barra.getBoundingClientRect().top) el.scrollIntoView({ block: 'nearest' });
+    var r = el.getBoundingClientRect(), c = corpo.getBoundingClientRect();
+    if (r.bottom > c.bottom || r.top < c.top) el.scrollIntoView({ block: 'nearest' });
+  }
+
+  // A gaveta: o painel de um assunto só, com o cabeçalho (o título e o ✕), o corpo que rola por dentro e, se houver, o rodapé
+  // preso. Pura: desenha o que recebe e não guarda nada; quem abre e fecha é a tela. opts:
+  //   embutida  true: fica no fluxo da tela, que dá a altura (sem fundo, sem posição fixa e sem prender o Tab)
+  //   tira      html no lugar do título à vista (o h2 fica só para o leitor de tela), antes do ✕
+  //   pe        html do rodapé, fora da rolagem
+  //   fechar    { acao, id }: a ação do ✕ (padrão: gaveta-fechar)
+  function gavetaHtml(id, titulo, corpoHtml, opts) {
+    var o = opts || {}, f = o.fechar || { acao: 'gaveta-fechar' }, t = 'gaveta-t-' + esc(id);
+    return '<section class="gaveta' + (o.embutida ? ' gaveta--embutida' : '') + '" data-gaveta="' + esc(id) + '" aria-labelledby="' + t + '">' +
+      '<div class="gaveta-cab' + (o.tira ? ' gaveta-cab--tira' : '') + '"><h2 class="' + (o.tira ? 'titulo sr' : 'gaveta-titulo') + '" id="' + t + '">' + esc(titulo) + '</h2>' + (o.tira || '') +
+        '<button type="button" class="gaveta-x" data-acao="' + esc(f.acao) + '"' + (f.id != null ? ' data-id="' + esc(f.id) + '"' : '') + ' aria-label="' + esc('Fechar ' + titulo) + '">✕</button></div>' +
+      '<div class="gaveta-corpo">' + corpoHtml + '</div>' + (o.pe ? '<div class="gaveta-pe">' + o.pe + '</div>' : '') + '</section>';
   }
 
   function render() {
@@ -24679,11 +24796,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     portraitQueue = [];
     adiados = []; adiadosGer++;
     cenaQueue = []; cenaItems = []; telaItems = [];
-    if (ui.screen !== 'estabulo') { pastoConfere(); if (window.Pasto) window.Pasto.solta(); }   // as camadas do aparelho saem com a tela
+    if (saveBloqueado) ui.screen = 'bloqueio';
+    // o cavalo da ficha sumiu (liberado, save de outra aba): volta à aba de origem. Antes das conferências abaixo, que olham a tela
+    if (ui.screen === 'montaria' && !(ui.montaria && mountByUid(ui.montaria.uid))) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); }
+    if (ui.screen !== 'estabulo') pastoConfere();
+    fichaConfere();
+    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
-    if (saveBloqueado) ui.screen = 'bloqueio';
     switch (ui.screen) {
       case 'bloqueio': html = renderBloqueio(); break;
       case 'rancho': html = renderRancho(); break;
@@ -24710,11 +24831,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (appEl) appEl.classList.toggle('app-com-abas', comCasca);
     document.documentElement.classList.toggle('app-com-abas', comCasca);   // scroll-padding do foco (CSS)
     document.documentElement.classList.toggle('app-no-rancho', ui.screen === 'rancho');   // o botão DEV sobe acima do balão (CSS)
+    document.documentElement.classList.toggle('app-na-ficha', ui.screen === 'montaria');   // a página da ficha não rola (CSS)
     document.documentElement.classList.toggle('dev-ativo', DEV_MODE);   // faixa no topo e botão DEV (seção "Modo DEV")
     syncMotionClass();
     // folga no fim da tela para o conteúdo rolar acima do botão DEV fixo
     if (DEV_MODE && ui.screen !== 'corrida') html += '<div class="dev-espaco" aria-hidden="true"></div>';
+    // a ficha redesenhada (abrir ou fechar uma seção, um ponto a mais): o canvas da cena passa para a tela nova, e o
+    // drawFichaCena só troca o que mudou (a altura, o cavalo) em vez de começar a cena de novo
+    var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     telaEl.innerHTML = ordFix(html);
+    var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
+    if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
     if (ui.screen === 'corrida') {
@@ -25351,34 +25478,46 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     for (var i = 0; i < state.mounts.length; i++) if (state.mounts[i].uid === u) return i;
     return 0;
   }
-  // o cartão de madeira: o nome (abre a ficha na sub-aba Status) com o símbolo do sexo; o selo "Ativa" na ativa ou, nos
+  // o cartão de madeira: o nome (abre a ficha no menu) com o símbolo do sexo; o selo "Ativa" na ativa ou, nos
   // outros, "Tornar ativa" (apagado com o motivo quando há páreo aberto); as estrelas; o nível e a barra de XP (o "x / y XP"
   // fica na ficha); o elemento só pelo ícone (o nome fica para o leitor de tela); a raridade; o Poder (sem equipamento, spec
   // 1b §7); e os 6 status com o ícone, a barra até o teto (RS.TUNING.statMax) e o número, os mesmos da ficha (a Sorte, que
   // não recebe pontos, fica na ficha)
   var ESTB_STATUS = ['vel', 'acel', 'man', 'forca', 'est', 'garra'];
-  function estbCartaoHtml(m) {
-    var uid = esc(m.uid), el = elementOf(m.element), st = RS.computeStats(m), teto = RS.TUNING.statMax, pct = xpPct(m.level, m.xp);
-    var barras = ESTB_STATUS.map(function (k) {
+  // a lista dos 6 status (também no resumo da ficha, no PC)
+  function estbBarrasHtml(m) {
+    var st = RS.computeStats(m), teto = RS.TUNING.statMax;
+    return '<ul class="estb-barras">' + ESTB_STATUS.map(function (k) {
       return '<li data-stat="' + k + '"><span class="estb-st-icone" role="img" aria-label="' + esc(GD.STATS[k].name) + '">' + statIcon(k) + '</span>' +
         '<span class="estb-st-nome" aria-hidden="true">' + esc(GD.STATS[k].name) + '</span>' +
         '<span class="barra estb-barra" aria-hidden="true"><i style="width:' + clamp(Math.round(st[k] / teto * 100), 0, 100) + '%"></i></span>' +
         '<b class="estb-num">' + st[k] + '</b></li>';
-    }).join('');
+    }).join('') + '</ul>';
+  }
+  // o nível, a barra de XP e o elemento só pelo ícone: o começo da 2ª linha do cartão e da placa da ficha
+  function estbNivelHtml(m) {
+    var el = elementOf(m.element), pct = xpPct(m.level, m.xp);
+    return '<span class="estb-nv">Nv ' + esc(m.level) + '</span>' +
+      '<span class="barra barra--xp estb-xp" role="img" aria-label="' + esc('Experiência ' + Math.round(pct) + '%') + '"><i style="width:' + (Math.round(pct / 5) * 5) + '%"></i></span>' +
+      '<span class="el el--' + esc(el.id) + ' estb-el">' + iconHtml(el.id) + '<span class="sr">' + esc(el.name) + '</span></span>';
+  }
+  // o selo "Ativa" ou o "Tornar ativa" (apagado com o motivo quando há páreo aberto)
+  function estbAtivaHtml(m) {
+    return m.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>'
+      : '<button type="button" class="btn btn--pequeno estb-ativar" data-acao="ativar" data-id="' + esc(m.uid) + '"' + indisponivel(motivoAtivar(state.pending)) + '>Tornar ativa</button>';
+  }
+  function estbCartaoHtml(m) {
+    var uid = esc(m.uid);
     return '<div class="estb-cartao">' +
       '<div class="estb-cartao-linha">' +
         '<button type="button" class="estb-nome" data-acao="montaria" data-id="' + uid + '" aria-label="' + esc(m.name + ', ' + sexoNomeTxt(m.sex) + '. Abrir ficha.') + '">' +
           '<span class="estb-nome-txt">' + esc(m.name) + '</span>' + sexoIconeHtml(m.sex) + pixelSvg(SETA_ROWS, 'estb-nome-seta') + '</button>' +
-        (m.uid === state.activeId ? '<span class="badge-ativa">Ativa</span>'
-          : '<button type="button" class="btn btn--pequeno estb-ativar" data-acao="ativar" data-id="' + uid + '"' + indisponivel(motivoAtivar(state.pending)) + '>Tornar ativa</button>') +
-        estrelasHtml(m.grau) + '</div>' +
+        estbAtivaHtml(m) + estrelasHtml(m.grau) + '</div>' +
       '<div class="estb-cartao-linha estb-cartao-meta">' +
-        '<span class="estb-nv">Nv ' + esc(m.level) + '</span>' +
-        '<span class="barra barra--xp estb-xp" role="img" aria-label="' + esc('Experiência ' + Math.round(pct) + '%') + '"><i style="width:' + (Math.round(pct / 5) * 5) + '%"></i></span>' +
-        '<span class="el el--' + esc(el.id) + ' estb-el">' + iconHtml(el.id) + '<span class="sr">' + esc(el.name) + '</span></span>' + rarityHtml(m.rarity) +
+        estbNivelHtml(m) + rarityHtml(m.rarity) +
         estbFelHtml(m) +
         '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span></div>' +
-      '<ul class="estb-barras">' + barras + '</ul></div>';
+      estbBarrasHtml(m) + '</div>';
   }
   // ---- Felicidade (spec 2026-12-09): no cartão, um botão com o rostinho da faixa e a barrinha cheia até o valor; o número
   // fica no aria-label e no aviso do toque (no lugar da mensagem da comida) ----
@@ -26645,10 +26784,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
   // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
+  function pastoLargura(palco, css) { return Math.max(240, Math.min(580, Math.floor(larguraMiolo(palco) / css + 1e-6) || 240)); }
   function pastoMedidas(cv) {
     var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r;   // css: px de CSS por pixel de arte
-    var W = Math.max(240, Math.min(580, Math.floor(larguraMiolo(cv.parentElement) / css + 1e-6) || 240));
-    return { W: W, H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
+    return { W: pastoLargura(cv.parentElement, css), H: pastoAltura(cv.parentElement, css), g: window.Pasto.grade(k), k: k };
   }
   // A altura da cena em pixels de arte, com ESTB_FOLGA px de CSS de folga (a sombra de 4 px do botão e 4 de ar), lida da
   // página já montada (só o desenho da cena pede; a mesma tela dá sempre a mesma altura, que o aquecimento usa: pastoUlt):
@@ -26920,23 +27059,31 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function pastoPoses() {
     if (!pastoUlt || !state || !SP.moldsReady || reduced()) return true;
     var A = pastoNaCena();   // a tabela de agora (depois das trocas), não a do save
-    var L = window.Pasto.lugares({ W: pastoUlt.W, H: pastoUlt.H, k: pastoUlt.k, n: A.length }), cv = document.createElement('canvas'), c2 = cv.getContext('2d');
-    cv.width = cv.height = 8;
+    var L = window.Pasto.lugares({ W: pastoUlt.W, H: pastoUlt.H, k: pastoUlt.k, n: A.length });
     for (var i = 0; i < L.lugares.length; i++) {
-      var l = L.lugares[i];
-      if (l.plano === 'fundo' || !l.pasta) continue;
-      var h = clone(mountByUid(A[i])), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
-      delete vis.raridade;
-      var m = pastoPosesMem.get(pastoPoseChave(cav, vis.porte));
-      for (var j = 0; j < PASTO_POSES.length; j++) {
-        if (m && m[pastoPoseId(PASTO_POSES[j])]) continue;
-        vis.reduzido = true;
-        pastoDesenha(c2, pastoUlt.k, l, cav, 0.5, vis, 0, PASTO_POSES[j], true);
-        if (aqueceFila) aqueceFila.splice(1, 0, pastoPoses);
-        return true;
-      }
+      if (!pastoPoseFalta(pastoUlt.k, L.lugares[i], A[i])) continue;
+      if (aqueceFila) aqueceFila.splice(1, 0, pastoPoses);
+      return true;
     }
     return true;
+  }
+  // monta um quadro do pastar que ainda falta ao cavalo uid no lugar l; false se não falta nenhum (ou se ele não pasta ali)
+  function pastoPoseFalta(k, l, uid) {
+    if (l.plano === 'fundo' || !l.pasta) return false;
+    var h = clone(mountByUid(uid)), vis = opcoesVisuais(h, null), cav = { h: h, vis: vis };
+    delete vis.raridade;
+    var q = pastoPoseSem(cav);
+    if (!q) return false;
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 8;
+    vis.reduzido = true;
+    pastoDesenha(cv.getContext('2d'), k, l, cav, 0.5, vis, 0, q, true);
+    return true;
+  }
+  // a 1ª pose do pastar sem o quadro pronto do cavalo cav ({ h, vis }), ou null com todos prontos; não monta nada
+  function pastoPoseSem(cav) {
+    var m = pastoPosesMem.get(pastoPoseChave(cav, cav.vis.porte));
+    return PASTO_POSES.filter(function (q) { return !m || !m[pastoPoseId(q)]; })[0] || null;
   }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
@@ -26962,7 +27109,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.ficha; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -27005,15 +27152,48 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
   }
-  // o Cerrado chegou: a cena na tela é refeita agora (fora de qualquer troca de tela); fora dela, um passo do aquecimento
-  // assa o pasto com a região (o aquecimento já pronto ganha esse passo de volta)
+  // o Cerrado chegou: a cena na tela (o Estábulo ou a ficha) é refeita agora (fora de qualquer troca de tela); as que estão
+  // fora dela são assadas com a região num passo do aquecimento (o aquecimento já pronto ganha esse passo de volta)
   function pastoRegiaoChegou() {
     var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho; });
-    if (naTela.length) { naTela.forEach(function (it) { it.refaz(); }); return; }
+    naTela.forEach(function (it) { it.refaz(); });
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
-    aqueceFila.push(pastoPasso);
-    if (aqueceFila.length === 1) aqueceAgenda(20);
+    var parada = !aqueceFila.length;
+    if (!naTela.some(function (it) { return !it.ficha; })) aqueceFila.push(pastoPasso);
+    if (aqueceFila.indexOf(fichaPasso) < 0) aqueceFila.push(fichaPasso);
+    if (parada) aqueceAgenda(20);
   }
+  // ---- o que o quadro do Estábulo (drawVitrine) e o da ficha (drawFichaCena) têm em comum ----
+  // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), em c2, nas coordenadas da cena inteira (com movimento
+  // reduzido, todos em pé e parados); dx: o deslize do da frente; toque: a pose do da frente tocado (Pasto.poseToque) ou null; com a
+  // da agenda ao mesmo tempo, vale a de cabeça mais baixa (Pasto.maisBaixa)
+  function pastoCavalos(c2, k, L, cav, t, dx, toque) {
+    var parado = reduced(), pode = !parado && SP.moldsReady;
+    for (var q = 0; q < L.ordem.length; q++) {
+      var i = L.ordem[q], l = L.lugares[i];
+      if (l.plano === 'fundo') continue;
+      var pose = pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null;
+      if (pode && i === 0 && toque) pose = window.Pasto.maisBaixa(toque, pose);
+      pastoDesenha(c2, k, l, cav[i], parado ? 0.5 : t + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pose, false);
+    }
+  }
+  // o quadro do instante t pode ser pulado? (com movimento reduzido, já desenhado; enquanto o jogo aquece — os passos dividem
+  // a linha principal com o laço —, 2 quadros por segundo; o deslize da entrada (entrando) e o quadro da troca de tela, t = 0,
+  // passam sempre). Se não, o item anota que este foi o último desenhado
+  function pastoPula(item, t, entrando) {
+    if (item.drawn && reduced()) return true;
+    if (item.drawn && !entrando && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return true;
+    item.tq = t; item.drawn = true; item.t = t;
+    return false;
+  }
+  // o quadro, com o custo dele em ambMs[conta] (o do instante 0, a troca de tela, não é do laço)
+  function pastoPinta(ctx, P, t, op, conta) {
+    op.parado = reduced();
+    var t0 = window.performance.now();
+    window.Pasto.cena(ctx, P, t, op);
+    if (!op.parado && t !== 0) ambConta(conta, t0);
+  }
+  
   // o deslize do cavalo que chega na frente: 6 pixels de arte do lado de onde ele veio, em 4 passos de 40 ms
   var PASTO_ENTRA = 6, PASTO_ENTRA_MS = 160;
   function drawVitrine(cv) {
@@ -27062,14 +27242,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     // os cavalos do meio e o da frente, do fundo para a frente (L.ordem), no ctx dado, nas coordenadas da cena inteira
     // (no máximo 1 da frente e 2 do meio; com movimento reduzido, todos em pé e parados)
-    function cavalos(c2, t) {
-      var tt = reduced() ? 0.5 : t, dx = entraAgora(), pode = !reduced() && SP.moldsReady;
-      for (var q = 0; q < L.ordem.length; q++) {
-        var i = L.ordem[q], l = L.lugares[i];
-        if (l.plano === 'fundo') continue;
-        pastoDesenha(c2, k, l, cav[i], reduced() ? tt : tt + i * 7.3, cav[i].vis, i === 0 ? dx : 0, pode ? window.Pasto.pose(i, l.plano, t, l.pasta) : null, false);
-      }
-    }
+    function cavalos(c2, t) { pastoCavalos(c2, k, L, cav, t, entraAgora()); }
     var op = { k: k, parado: false, L: null, fundo: null, marcas: [], entra: 0, cavalos: cavalos };
     var item = {
       drawn: false,
@@ -27087,17 +27260,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       // o pasto pode ter mudado (as imagens do Cerrado chegaram): assa de novo e, se mudou, monta e desenha
       refaz: function () { if (assa()) { monta(); item.drawn = false; item.draw(item.t || 0); } },
       draw: function (t) {
-        if (item.drawn && reduced()) return;
-        // enquanto o jogo aquece (os passos dividem a linha principal com o laço), 2 quadros por segundo; o deslize da
-        // entrada e o quadro da troca de tela (t = 0) passam sempre
-        if (item.drawn && !entraDir && aqueceFila && aqueceFila.length && t !== 0 && t >= (item.tq || 0) && t - (item.tq || 0) < 0.5) return;
-        item.tq = t;
-        item.drawn = true; item.t = t;
-        op.parado = reduced();
+        if (pastoPula(item, t, !!entraDir)) return;
         op.entra = entraAgora();
-        var t0 = window.performance.now();
-        window.Pasto.cena(ctx, P, t, op);
-        if (!op.parado && t !== 0) ambConta('estabulo', t0);   // o quadro do instante 0 (a troca de tela) não é do laço
+        pastoPinta(ctx, P, t, op, 'estabulo');
       }
     };
     
@@ -27107,6 +27272,178 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     M.n = state.mounts.length; M.mural = pastoMural();
     vivo(item, cv);
     telaItems.push(item);
+  }
+  // ---- A cena da ficha do cavalo (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 2): o mesmo pasto do Estábulo, só com
+  // o cavalo da ficha, sem plaquinha, sem botões de cavalo e sem marcas. A altura vem em degraus (fichaAlturas), que não
+  // dependem do que está na página: o aquecimento (fichaPasso) assa a cena fechada (o menu) e a aberta (uma seção) antes.
+  // As alturas em pixels de arte, com css px de CSS por pixel de arte. Abaixo de ESTB_COLUNA px (uma coluna): aberta, 150;
+  // fechada, o maior degrau que cabe na 1ª tela com o cabeçalho (50 px), a barra de abas (62; de 900 px para cima ela é a
+  // coluna da esquerda) e a placa com os ladrilhos, que medem 66 + 72 × css (138 a 320 px de largura, 174 a 360, 210 com o
+  // pixel de 2), mais 38 de folga. Com as duas colunas, uma só: a janela sem o cabeçalho e as margens (80), nos limites do
+  // Estábulo no PC. No modo DEV, a faixa (24) e o botão (58; de 900 px para cima, 56) saem da altura da janela
+  var FICHA_ABERTA = 150, FICHA_DEGRAUS = [300, 250, 190];
+  function fichaColuna() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
+  function fichaAlturas(larg, alt, css) {
+    
+    if (larg >= ESTB_COLUNA) { var h = clamp(Math.floor((alt - 80) / css + 1e-6), PASTO_H_PC[0], PASTO_H_PC[1]); return { fechada: h, aberta: h }; }
+    var cabe = FICHA_DEGRAUS.filter(function (d) { return d * css <= alt - 50 - (larg >= 900 ? 0 : 62) - (66 + 72 * css + 38) + 1e-6; });
+    return { fechada: cabe.length ? cabe[0] : FICHA_DEGRAUS[FICHA_DEGRAUS.length - 1], aberta: FICHA_ABERTA };
+  }
+  // o cenário da ficha: o do Estábulo com um cavalo, sem a estaca (a ficha não tem a plaquinha do nome)
+  function fichaOpcoes(M) { var o = pastoOpcoes(M, 1); o.semEstaca = true; return o; }
+  // fichaUlt: as medidas da ficha para uma janela (tela) e o que o aquecimento já fez com elas (feito)
+  var fichaUlt = null;
+  function fichaTela() { return [window.innerWidth, window.innerHeight, dpr(), gradeS].join('|'); }
+  // as medidas da cena no palco dado (a largura dele, como no Estábulo)
+  function fichaMedidas(palco) {
+    var r = dpr(), k = gradeS || Math.max(1, Math.round(1.5 * r)), css = k / r, H = fichaAlturas(window.innerWidth || 0, window.innerHeight || 0, css);
+    return { W: pastoLargura(palco, css), g: window.Pasto.grade(k), k: k, fechada: H.fechada, aberta: H.aberta };
+  }
+  // com a ficha fora da tela, a largura sai de um palco vazio, escondido e sem altura, posto e tirado no mesmo passo
+  function fichaMedidasFora() {
+    var c = telaEl.querySelector('.app-conteudo');
+    if (!c || !window.Pasto) return null;
+    var d = document.createElement('div');
+    d.style.cssText = 'height:0;overflow:hidden;visibility:hidden';
+    d.innerHTML = fichaCascaHtml(' aria-hidden="true"', '', '', '');
+    c.appendChild(d);
+    try { return fichaMedidas(d.querySelector('.ficha-palco')); } finally { c.removeChild(d); }
+  }
+  // o cavalo que o aquecimento prepara: o da ficha aberta ou o ativo
+  function fichaUid() { return ui.screen === 'montaria' && ui.montaria && mountByUid(ui.montaria.uid) ? ui.montaria.uid : state.activeId; }
+  function fichaChave() { return [fichaTela(), pastoMural(), fichaUid(), !!SP.moldsReady].join('|'); }
+  // o passo do aquecimento: assa as duas cenas da ficha e monta os quadros do pastar do cavalo dela, uma coisa por vez
+  // (enquanto falta alguma, volta para a fila logo atrás). Espera as imagens do Cerrado, como o pastoPasso
+  function fichaPasso() {
+    if (!state || !window.Pasto) return true;
+    if (pastoRegiaoFalta()) return false;
+    if (!fichaUlt || fichaUlt.tela !== fichaTela()) {
+      var F = fichaMedidasFora();
+      if (!F) return true;
+      fichaUlt = { tela: fichaTela(), M: F, feito: null };
+    }
+    var M = fichaUlt.M, uid = fichaUid(), n = window.Pasto.assadas(), L = null;
+    [M.fechada, M.aberta].some(function (H) {
+      window.Pasto.assa(fichaOpcoes({ W: M.W, H: H, g: M.g }));
+      L = window.Pasto.lugares({ W: M.W, H: H, k: M.k, n: 1 });
+      return window.Pasto.assadas() !== n;
+    });
+    if (window.Pasto.assadas() !== n || (uid && SP.moldsReady && !reduced() && pastoPoseFalta(M.k, L.lugares[0], uid))) {
+      if (aqueceFila) aqueceFila.splice(1, 0, fichaPasso);
+      return true;
+    }
+    fichaUlt.feito = fichaChave();
+    return true;
+  }
+  // a janela, o mural, a ativa ou o cavalo da ficha mudou: o aquecimento (já pronto ou não) ganha o passo da ficha de volta
+  function fichaConfere() {
+    if (!fichaUlt || !state || !aqueceFila || aqueceFila.indexOf(fichaPasso) >= 0 || fichaUlt.feito === fichaChave()) return;
+    aqueceFila.push(fichaPasso);
+    if (aqueceFila.length === 1) aqueceAgenda(20);
+  }
+  // a casca da ficha: o palco da cena e o painel com o resto (embaixo ou, no PC, na coluna da direita). A mesma no
+  // aquecimento (fichaMedidasFora), para a largura do palco ser a da tela
+  function fichaCascaHtml(attrs, cls, cena, painel) {
+    return '<section class="tela tela--larga ficha-tela' + cls + '"' + attrs + '><div class="ficha-palco">' + cena + '</div><div class="ficha-painel">' + painel + '</div></section>';
+  }
+  // o que vai no palco: a cena e, por cima, o voltar, as setas de trocar de cavalo, o botão de tocar no cavalo e, com uma seção
+  // aberta na coluna única (a placa dá lugar à gaveta), o selo "Nome · Poder"
+  function fichaCenaHtml(m) {
+    return '<canvas class="ficha-cena" data-ficha-cena aria-hidden="true"></canvas>' +
+      '<button type="button" class="ficha-voltar" data-acao="montaria-voltar">' + pixelSvg(SETA_ROWS) + '<span class="sr">‹ </span>' + esc(fichaVoltarRotulo()) + '</button>' +
+      fichaSetaHtml(-1) + fichaSetaHtml(1) +
+      '<button type="button" class="ficha-toque" data-acao="ficha-toque" aria-label="' + esc('Fazer ' + m.name + ' pastar') + '"></button>' +
+      (ui.montaria.aba && !fichaColuna() ? '<span class="ficha-selo"><span class="ficha-selo-nome">' + esc(m.name) + '</span><span class="ficha-selo-ponto"> · </span><span>Poder <b>' + RS.powerRating(clone(m)) + '</b></span></span>' : '');
+  }
+  // o cavalo anterior (d = -1) ou o próximo (1) ao da ficha, na ordem do estábulo e dando a volta; null com um só
+  function fichaVizinho(d) {
+    var n = state.mounts.length, i = state.mounts.indexOf(mountByUid(ui.montaria.uid));
+    return n > 1 ? state.mounts[(i + d + n) % n] : null;
+  }
+  function fichaSetaHtml(d) {
+    var v = fichaVizinho(d);
+    return v ? '<button type="button" class="ficha-seta ficha-seta--' + (d < 0 ? 'e' : 'd') + '" data-acao="ficha-cavalo" data-id="' + d + '" aria-label="' +
+      esc((d < 0 ? 'Cavalo anterior: ' : 'Próximo cavalo: ') + v.name) + '">' + pixelSvg(SETA_ROWS) + '</button>' : '';
+  }
+  // Desenha a cena da ficha em cv. cv.__ficha: troca(m) (o cavalo ou a altura da cena mudou), refaz() (o cenário mudou), toque()
+  // (o jogador tocou no cavalo), draw(t) e L (os lugares). O render() passa o canvas de uma tela da ficha para a seguinte: aqui
+  // ele só troca o que mudou
+  function drawFichaCena(cv) {
+    var m = mountByUid(ui.montaria.uid), item = cv.__ficha;
+    if (!item) item = cv.__ficha = fichaItem(cv);
+    item.troca(m);
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  // o botão de tocar no cavalo, sobre a caixa dele (px de CSS a partir do canto do palco), com 44 × 44 no mínimo; escondido se
+  // o cavalo não pode pastar ali (movimento reduzido, sem o lugar da cabeça baixa ou sem os moldes)
+  function fichaPoeToque(cv, l, css) {
+    var b = cv.parentElement.querySelector('.ficha-toque'), a = l.caixa, w = Math.max(44, a.w * css), h = Math.max(44, a.h * css), st = b.style;
+    b.hidden = reduced() || !l.pasta || !SP.moldsReady;
+    st.left = (cv.offsetLeft + (a.x + a.w / 2) * css - w / 2) + 'px'; st.top = (cv.offsetTop + (a.y + a.h / 2) * css - h / 2) + 'px';
+    st.width = w + 'px'; st.height = h + 'px';
+  }
+  // o lugar do cavalo na cena M do palco dado. Com uma seção aberta na coluna única, se o cavalo chega à altura do selo "Nome ·
+  // Poder", ele vai para a esquerda (o centro em 37% da largura: a cauda ao lado da seta), e a cabeça sai de baixo do selo
+  function fichaLugares(M, palco) {
+    var L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: 1 }), l = L.lugares[0], s = palco.querySelector('.ficha-selo');
+    if (s) s.classList.remove('ficha-selo--duas');   // a altura de uma linha
+    if (!s || l.caixa.y * M.k / dpr() >= s.offsetTop + s.offsetHeight) return L;
+    var d = Math.min(0, Math.max(Math.round(M.W * 0.37) - l.cx, Math.ceil(-l.caixa.x)));
+    l.cx += d; l.caixa.x += d; l.cabeca.x += d;
+    return L;
+  }
+  // o selo não entra na caixa do cavalo: ao lado dela, só o espaço até a borda (4 px de vão); o nome que não cabe numa linha
+  // com o Poder fica em cima dele e, se ainda não couber, encurta
+  function fichaPoeSelo(cv, l, css) {
+    var s = cv.parentElement.querySelector('.ficha-selo');
+    if (!s) return;
+    s.classList.remove('ficha-selo--duas'); s.style.maxWidth = '';
+    if (l.caixa.y * css >= s.offsetTop + s.offsetHeight) return;
+    s.style.maxWidth = Math.floor(cv.parentElement.clientWidth - 6 - 4 - cv.offsetLeft - (l.caixa.x + l.caixa.w) * css) + 'px';
+    var n = s.querySelector('.ficha-selo-nome');
+    s.classList.toggle('ficha-selo--duas', n.scrollWidth > n.clientWidth);
+  }
+  function fichaItem(cv) {
+    // tocado: o instante do último toque no cavalo, no relógio do draw(t); null sem toque
+    var M = null, ctx = null, P = null, cav = null, uid = null, tocado = null, op = { k: 1, parado: false, L: null, fundo: null, marcas: [], entra: 0 };
+    op.cavalos = function (c2, t) { pastoCavalos(c2, M.k, item.L, cav, t, 0, poseTocado(t)); };
+    function poseTocado(t) { return tocado === null ? null : window.Pasto.poseToque(t - tocado); }
+    // o tamanho da cena (a janela, a seção aberta ou fechada); no mesmo tamanho, o canvas e os lugares ficam
+    function mede() {
+      var F = fichaMedidas(cv.parentElement), H = ui.montaria.aba ? F.aberta : F.fechada;
+      if (!fichaUlt || fichaUlt.tela !== fichaTela() || fichaUlt.M.W !== F.W) fichaUlt = { tela: fichaTela(), M: F, feito: null };
+      if (M && M.W === F.W && M.H === H && M.k === F.k) return;
+      M = { W: F.W, H: H, g: F.g, k: F.k };
+      tocado = null;
+      ctx = setupCanvasGrade(cv, M.W, M.H).ctx;
+      op.k = M.k;
+      item.L = op.L = fichaLugares(M, cv.parentElement);
+      cv.setAttribute('data-arte', M.W + 'x' + M.H + ' z' + M.k);
+    }
+    function monta() {
+      P = window.Pasto.assa(fichaOpcoes(M));
+      cav = [pastoCavalo(P, item.L.lugares[0], uid, 0)];
+      
+      item.drawn = false;
+      item.draw(item.t || 0);
+    }
+    var item = {
+      ficha: true, drawn: false, L: null,
+      troca: function (m) { if (m.uid !== uid) tocado = null; uid = m.uid; mede(); fichaPoeToque(cv, item.L.lugares[0], M.k / dpr()); fichaPoeSelo(cv, item.L.lugares[0], M.k / dpr()); monta(); },
+      // o cavalo pasta por 4 s. Nada acontece se ele não pode pastar, se os quadros ainda não estão prontos (o aquecimento os
+      // monta) ou se já está pastando, pelo toque ou pela agenda
+      toque: function () {
+        var l = item.L.lugares[0], t = relogioQuadro(window.performance.now());
+        // sem os quadros prontos (frações de segundo, enquanto o aquecimento os monta) o toque é recusado em silêncio
+        if (reduced() || !l.pasta || !SP.moldsReady || pastoPoseSem(cav[0])) return;
+        if (poseTocado(t) || window.Pasto.pose(0, l.plano, t, l.pasta)) return;
+        tocado = t;
+      },
+      refaz: function () { if (mountByUid(uid) && window.Pasto.assa(fichaOpcoes(M)) !== P) monta(); },
+      draw: function (t) { if (!pastoPula(item, t, false)) pastoPinta(ctx, P, t, op, 'ficha'); }
+    };
+    return item;
   }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
@@ -27468,6 +27805,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // 2b. o pasto do Estábulo (pasto.js) no tamanho da última cena, com as imagens do Cerrado, os lugares e os cavalos do
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
+    passos.push(fichaPasso);   // as duas alturas da cena da ficha e o pastar do cavalo dela
     passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
     passos.push(pastoPoses);
@@ -28314,7 +28652,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       state.forjaCounter = c + 1;   // o contador novo vai na mesma gravação da peça
       var it = addItem(state, r.peca.id, r.peca.linhas, 'forja');
       state.afk.bestiario = AF.bestiarioObter(state.afk.bestiario, {}, [r.peca]);
-      txt = 'Forjou ' + forjaSaiTxt(rec, U) + (it.linhas.length ? ': ' + it.linhas.map(linhaTxt).join(', ') : '') + '. Está no inventário (aba Peças da montaria).';
+      txt = 'Forjou ' + forjaSaiTxt(rec, U) + (it.linhas.length ? ': ' + it.linhas.map(linhaTxt).join(', ') : '') + '. Está no inventário (seção Peças da ficha).';
     } else if (r.pedra) {
       state.pedras = Math.min(1e6, state.pedras + r.pedra);
       txt = 'Forjou 1 Pedra Negra. Você tem ' + pedrasTxt(state.pedras) + '.';
@@ -28351,7 +28689,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '>Forjar<span class="sr"> ' + esc(sai) + '</span></button></div>';
       }
       return '<li class="forja-receita" data-receita="' + esc(rec) + '"><h3 class="forja-nome">' + esc(FORJA_ROT[rec]) + '</h3>' +
-        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na aba Peças da montaria.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
+        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
         '<p class="nota forja-custo">' + esc('Custa ' + forjaCustoTxt(rec, g) + '.') + '</p>' + corpo + '</li>';
     }).join('');
     return '<section class="tela tela--afk" aria-labelledby="t-forja">' +
@@ -28880,7 +29218,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return true;
   }
 
-  // conteúdo da sub-aba Equipamento da Montaria (estado em ui.montaria.equip)
+  // conteúdo da seção Peças da ficha (estado em ui.montaria.equip)
   function montariaEquipHtml(m) {
     var Q = ui.montaria.equip;
     var gear = gearOf(m);
@@ -28909,28 +29247,28 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           '<span class="slot-peca">' + esc(cur ? pieceLabel(cur) : 'vazio') + '</span></button>' + lista + '</div>';
     }).join('');
 
-    return avisos +
-      '<section class="caixa" aria-labelledby="t-pecas"><h2 class="titulo" id="t-pecas">Peças <span class="selo-afk">só AFK</span></h2>' +
-        '<p class="nota equip-so-afk">As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
-        '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' +
-        setLineHtml(gear) +
-        '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>' +
-        '<div class="slot-linhas">' + linhas + '</div></section>';
+    // os slots primeiro; o que as peças somam agora e o conjunto (estado) ficam à vista; a explicação, no bloco recolhido
+    return avisos + '<div class="slot-linhas">' + linhas + '</div>' +
+      '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' + setLineHtml(gear) +
+      recolheHtml('ficha-como-corpo', 'Como funciona', ui.montaria.como,
+      '<p class="nota equip-so-afk"><span class="selo-afk">só AFK</span> As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
+      '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>');
   }
 
   // ===========================================================================
-  // Tela da Montaria (sub-tela): cabeça com o retrato grande e sub-abas Status / Skills / (Equipamento) / Ficha
+  // Tela da Montaria (sub-tela): o cavalo no pasto, a placa e um menu de ladrilhos (Pontos, Skills, Peças, Dados, Mais);
+  // cada um abre a sua seção numa gaveta (plano 2026-12-21-ficha-cavalo-pasto-gaveta). Os ids são os de sempre; só os rótulos mudaram
   // ===========================================================================
-  // a sub-aba Equipamento some com o equipamento suspenso (GEAR_ON); o handler 'montaria-aba' só abre as desta lista
-  var MONTARIA_ABAS = [{ id: 'status', rotulo: 'Status' }, { id: 'skills', rotulo: 'Skills' }, { id: 'equip', rotulo: 'Peças' },
-    { id: 'ficha', rotulo: 'Ficha' }]
+  // a seção Peças some com o equipamento suspenso (GEAR_ON); o handler 'montaria-aba' só abre as desta lista
+  var MONTARIA_ABAS = [{ id: 'status', rotulo: 'Pontos' }, { id: 'skills', rotulo: 'Skills' }, { id: 'equip', rotulo: 'Peças' },
+    { id: 'ficha', rotulo: 'Dados' }, { id: 'mais', rotulo: 'Mais' }]
     .filter(function (a) { return GEAR_ON || a.id !== 'equip'; });
   function montariaAbaValida(id) { return MONTARIA_ABAS.some(function (a) { return a.id === id; }); }
 
   // ---- Aba Status: comprar pontos (spec v3 §10 e spec 1b §11) ----
-  // Cada status tem os botões +1, +5 e +10 (a Sorte não: é de nascimento) e "Distribuir sugerido" põe no rascunho a
+  // Cada status tem um "+" que soma o passo escolhido, ×1, ×5 ou ×10 (a Sorte não: é fixa) e "Distribuir sugerido" põe no rascunho a
   // build dos bots. O rascunho (ui.montaria.rascunho: pontos a somar por status, ou null) fica só na memória da tela:
-  // sair da tela ou trocar de sub-aba o descarta. Somado ao que já foi comprado, ele nunca passa do que
+  // sair da tela, trocar de seção ou fechá-la o descarta. Somado ao que já foi comprado, ele nunca passa do que
   // RaceSim.validAlloc aceita (custo por faixa dentro dos pontos, teto de 150 e Sorte sem pontos). "Confirmar" pede
   // um segundo toque e grava como um gasto (gravaGasto: se a gravação falha, nada muda). Com páreo aberto, o Poder
   // da ativa não passa do da sala (state.pending.pr): os +N que passariam ficam desabilitados e, se o sugerido
@@ -29011,8 +29349,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return pode.custo === 'gratis' ? 'Grátis: a primeira deste cavalo'
       : 'Usa 1 Rédea nova; você tem ' + state.redeas;
   }
-  // bloco do botão (só quando o cavalo tem pontos comprados), embaixo e separado dos botões de compra. itens: os botões de
-  // Torrão e Estrela (itensStatusHtml), que entram no mesmo bloco, acima do Redistribuir; sem pontos comprados, ficam sozinhos
+  // o botão (só quando o cavalo tem pontos comprados), dentro do bloco recolhido da seção Pontos. itens: os botões de Torrão
+  // e Estrela (itensStatusHtml), que ficam acima do Redistribuir; sem pontos comprados, ficam sozinhos
   function redistribuirHtml(m, itens) {
     if (!temPontos(m)) return itens || '';
     var M = ui.montaria, pode = podeRedistribuir(m);
@@ -29026,7 +29364,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function notaGenetica(g) { return g >= 24 ? 'S' : g >= 16 ? 'A' : g >= 8 ? 'B' : 'C'; }
   function pontosTxt(n) { return n + (n === 1 ? ' ponto' : ' pontos'); }
-  // os botões de compra de cada status (spec 1b §11): cada um soma exatamente N pontos ao rascunho
+  // o passo "por toque" da seção Pontos (spec 1b §11): o "+" de cada status soma exatamente N pontos ao rascunho
   var BUILD_PASSOS = [1, 5, 10];
   function rascunhoMaisN(r, k, n) {
     var out = {};
@@ -29058,49 +29396,84 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     STAT_KEYS.forEach(function (k) { out[k] = b[k] - gravado[k]; });
     return out;
   }
-  // Aba Status (3b §6): uma linha por status. Na linha: o nome (ícone e sigla; é o próprio botão de ajuda), a nota de
-  // genética, o valor (com o rascunho) e, embaixo dele, o "+N" do rascunho e o custo do próximo ponto ("·2", com a frase
-  // inteira para o leitor de tela); à direita, +1, +5 e +10; embaixo de tudo, a barra fina em segmentos. A Sorte não
-  // tem botões: "de nascimento". Com rascunho, Desfazer e Confirmar ficam na barra presa embaixo (.barra-acao, sticky),
-  // com o Poder de antes e de depois, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela não existe.
+  // o seletor "por toque" (×1, ×5, ×10): só muda a tela (ui.montaria.passo), nunca o rascunho nem o save
+  function pontosPassoHtml(passo) {
+    return '<div class="build-passo" role="group" aria-label="Pontos por toque"><span aria-hidden="true">por toque</span>' + BUILD_PASSOS.map(function (n) {
+      return '<button type="button" class="btn btn--pequeno' + (n === passo ? ' btn--ouro' : '') + '" data-acao="ponto-passo" data-n="' + n + '" aria-pressed="' + (n === passo) + '">×' + n + '</button>';
+    }).join('') + '</div>';
+  }
+  // um bloco recolhido da ficha (Pontos: itens e redistribuir; Peças: "Como funciona"): o botão (ação ficha-recolhe) e o corpo
+  function recolheHtml(id, rotuloHtml, aberto, corpoHtml) {
+    return '<div class="ficha-recolhe"><button type="button" class="ficha-recolhe-botao" data-acao="ficha-recolhe" aria-expanded="' + !!aberto + '" aria-controls="' + id + '"><span>' + rotuloHtml + '</span></button>' +
+      '<div class="ficha-recolhe-corpo" id="' + id + '"' + (aberto ? '' : ' hidden') + '>' + corpoHtml + '</div></div>';
+  }
+  // O bloco dos itens de treino e do Redistribuir: só existe com algum dos dois, e o título diz qual ("Itens de treino (N)",
+  // "Redistribuir pontos" ou os dois; N: os itens de treino que este cavalo pode usar agora). A nota da genética e do custo
+  // fica dentro dele; sem o bloco, solta no fim da lista (é a única que diz até onde a barra vai). Fechado ao abrir a
+  // ficha; abre pelo botão, com o 1º toque do Redistribuir dado, com o uso de um item da ficha aberto (a volta dele cai no
+  // bloco aberto) ou quando a ficha abre pela Rédea nova (goMontaria)
+  function pontosRecolheHtml(m) {
+    var M = ui.montaria, itens = itensStatusHtml(m), dentro = redistribuirHtml(m, itens.html);
+    if (M.confirmaRedist || (ui.item && ui.item.origem === 'ficha')) M.recolhe = true;
+    var nota = '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + RS.TUNING.statMax + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status. A Sorte vem do nascimento e não recebe pontos.') + '</p>';
+    if (!dentro) return nota;
+    var rotulo = !itens.html ? 'Redistribuir pontos' : temPontos(m) ? 'Itens de treino e redistribuir' : 'Itens de treino';
+    return recolheHtml('ficha-recolhe-corpo', rotulo + (itens.n ? ' <span class="ficha-recolhe-n">(' + itens.n + ')</span>' : ''), M.recolhe, dentro + nota);
+  }
+  // a pergunta antes de uma saída que perderia o rascunho (fichaSaida): no rodapé, no lugar da linha do Confirmar. Enquanto ela
+  // está aberta, o rascunho não muda (os "+" e o "Distribuir sugerido" ficam indisponíveis, com o SAIR_MOTIVO)
+  var SAIR_MOTIVO = 'Escolha Descartar ou Manter rascunho antes de mudar os pontos.';
+  function fichaSairHtml() {
+    var n = rascunhoSoma(ui.montaria.rascunho);
+    return '<div class="barra-acao barra-acao--sair"><p class="aviso" id="ficha-sair-txt" role="status">' + esc(n === 1 ? 'Descartar o ponto do rascunho?' : 'Descartar os ' + n + ' pontos do rascunho?') + '</p>' +
+      '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="ficha-sair-sim" aria-describedby="ficha-sair-txt">Descartar</button>' +
+      '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ficha-sair-nao" aria-describedby="ficha-sair-txt">Manter rascunho</button></div></div>';
+  }
+  // Seção Pontos: o topo (quantos sobram), o seletor "por toque" com o "Distribuir sugerido" e uma linha por status. Na linha: o nome com o ícone (é o
+  // próprio botão de ajuda), a nota de genética, a barra embaixo dos dois, o valor (com o rascunho; embaixo dele, o "+N" do
+  // rascunho e o custo do próximo ponto, "·2", só quando passa de 1; o leitor de tela ouve a frase sempre) e um "+" com o
+  // passo escolhido. A Sorte não tem botão: "fixa". Com rascunho, Desfazer e Confirmar ficam na barra (.barra-acao) do rodapé
+  // da gaveta, com o Poder de antes e de depois, os pontos que sobram, o pedido de confirmação e o motivo do Confirmar travado; sem rascunho, ela
+  // não existe. Devolve { corpo, pe }: a lista e a barra (vazia sem rascunho).
   function montariaStatusHtml(m) {
     var M = ui.montaria;
     if (M.rascunho && (!rascunhoSoma(M.rascunho) || !rascunhoOk(m, M.rascunho))) { M.rascunho = null; M.confirmaPontos = false; }
     var r = M.rascunho, soma = rascunhoSoma(r);
+    if (!soma) M.sair = null;   // sem rascunho não há o que perguntar
     var info = RS.allocInfo(m), comR = allocComRascunho(m, r), livres = info.free - custoAlloc(comR);
     var cap = RS.TUNING.statMax, nb = RS.TUNING.noBuy || [];
     var h = clone(m);
     h.alloc = comR;
     var stats = RS.computeStats(h), antes = RS.computeStats(m);
     var P = state.pending, trava = P && m.uid === state.activeId;
-    // sem rascunho e sem nenhum ponto que caiba (nível 1, ou o que sobra não paga ponto nenhum), os +N e o "Distribuir
-    // sugerido" não aparecem; com algum ponto cabendo, os que não cabem ficam desabilitados com o motivo (spec 1b §11)
+    // sem rascunho e sem nenhum ponto que caiba (nível 1, ou o que sobra não paga ponto nenhum), o seletor, os "+" e o
+    // "Distribuir sugerido" não aparecem; com algum ponto cabendo, os que não cabem ficam desabilitados com o motivo (spec 1b §11)
     var compra = !!soma || algumPontoCabe(info);
     var linhas = STAT_KEYS.map(function (k) {
       var st = GD.STATS[k], g = m.potential[k], nota = notaGenetica(g);
       var v = stats[k], rk = r ? r[k] : 0, d = v - antes[k];
       var delta = d > 0 ? '<span class="delta mais" aria-hidden="true">+' + d + '</span>' : '';
-      var fixo = nb.indexOf(k) >= 0, custo, botoes = '';
-      if (fixo) {
-        custo = '<span class="build-custo">de nascimento</span>';   // a Sorte não recebe pontos (TUNING.noBuy): sem custo nem botões
+      var fixo = nb.indexOf(k) >= 0, custo, botao = '';
+      if (fixo) {   // a Sorte não recebe pontos (TUNING.noBuy): sem custo nem botão
+        custo = '<span class="build-custo" title="A Sorte vem do nascimento e não recebe pontos."><span aria-hidden="true">fixa</span><span class="sr">de nascimento</span></span>';
       } else {
-        // à vista, curto ("·2", ou "teto" no teto); o leitor de tela ouve a frase inteira, com espaço sem quebra antes do número
-        var noTeto = comR[k] >= RS.maxBuy(m, k), pc = RS.pointCost(comR[k]);
-        custo = '<span class="build-custo"><span aria-hidden="true">' + (noTeto ? 'teto' : '\u00b7' + pc) + '</span>' +
+        // à vista, curto ("·2", nada quando o ponto custa 1, ou "teto" no teto); o leitor de tela ouve a frase inteira, com
+        // espaço sem quebra antes do número
+        var noTeto = comR[k] >= RS.maxBuy(m, k), pc = RS.pointCost(comR[k]), visto = noTeto ? 'teto' : pc > 1 ? '\u00b7' + pc : '';
+        custo = '<span class="build-custo">' + (visto ? '<span aria-hidden="true">' + visto + '</span>' : '') +
           '<span class="sr">' + esc(noTeto ? 'no teto de\u00a0' + cap : 'próximo ponto custa\u00a0' + pc) + '</span></span>';
-        if (compra) botoes = BUILD_PASSOS.map(function (n) {
-          var bi = botaoMaisInfo(m, r, k, n, livres);
-          return '<button type="button" class="btn btn--pequeno build-mais" data-acao="ponto-mais" data-id="' + k + '" data-n="' + n + '"' +
-            ' aria-label="' + esc(bi.titulo) + '"' + (bi.ok ? ' title="' + esc(bi.titulo) + '"' : indisponivel(bi.titulo)) + '>+' + n + '</button>';
-        }).join('');
+        if (compra) {
+          var bi = M.sair ? { ok: false, titulo: SAIR_MOTIVO } : botaoMaisInfo(m, r, k, M.passo, livres);
+          botao = '<button type="button" class="btn btn--pequeno build-mais" data-acao="ponto-mais" data-id="' + k + '" data-n="' + M.passo + '"' +
+            ' aria-label="' + esc(bi.titulo) + '"' + (bi.ok ? ' title="' + esc(bi.titulo) + '"' : indisponivel(bi.titulo)) + '>+' + M.passo + '</button>';
+        }
       }
       return '<li class="build-linha' + (fixo ? ' build-linha--fixa' : '') + '" data-status="' + k + '">' +
-        ajudaBtn(k, st.name, statIcon(k) + '<span class="build-sigla">' + esc(st.short) + '</span>', 'build-nome') +
+        ajudaBtn(k, st.name, statIcon(k) + '<span class="build-nome-txt">' + esc(st.name) + '</span>', 'build-nome') +
         '<span class="nota-genetica nota-genetica--' + nota.toLowerCase() + '" title="' + esc('Genética ' + g + ' de 31') + '" aria-label="' + esc('Genética ' + nota + ' (' + g + ' de 31)') + '">' + nota + '</span>' +
         '<span class="build-valor"><span class="valor' + (rk ? ' valor--rascunho' : '') + '">' + v + (rk ? '<span class="sr"> (+' + rk + ' no rascunho)</span>' : '') + '</span>' +
           (fixo ? '' : '<span class="build-sub">' + delta + custo + '</span>') + '</span>' +
-        (fixo ? custo : '') +
-        (botoes ? '<span class="build-acao" role="group" aria-label="' + esc('Comprar pontos em ' + st.name) + '">' + botoes + '</span>' : '') +
+        (fixo ? custo : botao) +
         '<div class="barra barra--seg build-barra" role="img" aria-label="' + esc(st.name + ' ' + v + ' de ' + cap) + '">' + barHtml(v, antes[k]) + '</div></li>';
     }).join('');
     // com páreo aberto, um rascunho acima do Poder da sala bloqueia o Confirmar (RF3); o motivo vai junto das ações
@@ -29118,58 +29491,113 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var topo = '<div class="build-topo"><p class="pontos-livres">Pontos: <b>' + esc('sobram ' + livres + ' de ' + info.free) + '</b>' + ajudaBtn('custo', 'o custo dos pontos') + '</p>' +
       '<span class="nota">Genética' + ajudaBtn('genetica', 'a nota de genética') + '</span>' +
       (info.free ? '' : '<span class="nota">Cada nível ganho dá pontos para distribuir.</span>') + '</div>';
-    // "Distribuir sugerido" no fim da lista (com algum ponto cabendo ou com rascunho)
+    // o seletor "por toque" e, à direita dele, o "Distribuir sugerido" (com algum ponto cabendo ou com rascunho)
     var acoes = '';
     if (compra) {
       var sug = rascunhoSoma(rascunhoSugerido(m, r)) > soma;
-      acoes = '<div class="acoes build-acoes"><button type="button" class="btn btn--pequeno" data-acao="pontos-sugerir"' +
-        indisponivel(sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Distribuir sugerido</button></div>';
+      acoes = '<div class="build-acoes">' + pontosPassoHtml(M.passo) + '<button type="button" class="btn btn--pequeno' + (soma ? '' : ' btn--ouro') + '" data-acao="pontos-sugerir" aria-label="Distribuir sugerido"' +
+        indisponivel(M.sair ? SAIR_MOTIVO : sug ? '' : livres > 0 ? 'Os pontos que sobram não pagam o próximo ponto de nenhum status.' : 'Nenhum ponto sobrando para distribuir.') + '>Sugerido</button></div>';
     }
-    // a barra presa (só com rascunho): o pedido de confirmação e o motivo do Confirmar travado, o Poder e os dois botões.
-    // É o último bloco da aba: rolando até o fim, ela fica no lugar dela, embaixo do Redistribuir, sem cobrir nada
+    // a barra (só com rascunho): o pedido de confirmação e o motivo do Confirmar travado, o Poder e os dois botões
     var barra = '';
     if (soma) {
       var depois = 'Para mudar depois, use Redistribuir ' + (m.respecFree === true ? '(a primeira deste cavalo é grátis).' : '(gasta uma Rédea nova).');
       barra = '<div class="barra-acao barra-acao--pontos">' +
         (M.confirmaPontos ? '<p class="aviso" role="status">' + esc(depois + ' Toque em Confirmar de novo para gravar.') + '</p>' : '') +
         (motivoConf ? '<p class="aviso" role="status">' + esc(motivoConf) + '</p>' : '') +
-        '<div class="barra-pontos"><p class="barra-poder">Poder <b>' + RS.powerRating(m) + '</b> → <b class="barra-poder-novo">' + RS.powerRating(h) + '</b></p>' +
+        '<div class="barra-pontos"><div class="barra-resumo"><p class="barra-poder">Poder <b>' + RS.powerRating(m) + '</b> → <b class="barra-poder-novo">' + RS.powerRating(h) + '</b></p>' +
+            '<p class="barra-sobra">' + (livres === 1 ? 'sobra 1' : 'sobram ' + livres) + '</p></div>' +
           '<div class="barra-botoes"><button type="button" class="btn btn--pequeno" data-acao="pontos-desfazer">Desfazer</button>' +
           '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="pontos-confirmar"' + indisponivel(motivoConf) + '>Confirmar</button></div></div></div>';
     }
-    return avisos + '<section class="caixa" aria-label="Status">' + topo +
-      '<ul class="build">' + linhas + '</ul>' + acoes + redistribuirHtml(m, itensStatusHtml(m)) +
-      '<p class="nota build-rodape">' + esc('Nota de genética (C, B, A ou S): vem do nascimento. A barra vai até ' + cap + '. O custo do ponto sobe a cada ' + RS.TUNING.costStep + ' pontos no mesmo status.') + '</p>' +
-      barra + '</section>';
+    return { corpo: avisos + topo + acoes + '<ul class="build">' + linhas + '</ul>' + pontosRecolheHtml(m), pe: barra };
   }
 
-  // abre a Montaria numa sub-aba; o estado do equipamento (confirmação, Desfazer) começa zerado
-  function goMontaria(uid, aba) {
+  // abre a Montaria no menu (aba null) ou direto numa seção; o estado do equipamento (confirmação, Desfazer) começa zerado.
+  // recolhe: true abre a seção Pontos com o bloco dos itens e do Redistribuir já aberto (a Rédea nova)
+  function goMontaria(uid, aba, recolhe) {
     if (!state || !mountByUid(uid)) return;
-    if (!montariaAbaValida(aba)) aba = 'status';   // a sub-aba Equipamento some com o equipamento suspenso
-    ui.montaria = { uid: uid, aba: aba, renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
-      rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
-      confirmaRedist: false };                                   // 1º toque do "Redistribuir pontos"
+    if (aba !== null && !montariaAbaValida(aba)) aba = 'status';   // a seção Peças some com o equipamento suspenso
+    ui.montaria = fichaEstado(uid, aba, recolhe);
     go('montaria');
   }
-
-  // renderer de uma aba pelo id (sem passar por render(), para não entrar em recursão)
-  function renderTab(tab) {
-    switch (tab) {
-      case 'rancho': return renderRancho();
-      case 'correr': return renderCorrer();
-      case 'expedicao': return renderExpedicao();
-      case 'loja': return renderLoja();
-      default: return renderEstabulo();
-    }
+  function fichaEstado(uid, aba, recolhe) {
+    return { uid: uid, aba: aba,
+      entrada: aba,      // a seção em que a ficha abriu (null: no menu): diz que atalho recebe o foco ao voltar
+      sobe: aba !== null,   // a gaveta acabou de abrir: o próximo desenho a faz subir
+      peloMenu: false,   // a seção aberta veio do menu: o voltar do aparelho a fecha, em vez de sair da ficha
+      passo: 1,          // quantos pontos o "+" soma por toque (BUILD_PASSOS)
+      recolhe: !!recolhe,
+      como: false,       // Peças: o bloco "Como funciona" aberto
+      sair: null,        // { acao, id }: a saída que espera a resposta de "Descartar os pontos do rascunho?" (fichaSaida)
+      renomear: null, equip: { slot: null, confirm: null, undo: null, msg: null },
+      rascunho: null, confirmaPontos: false, pontosMsg: null,   // rascunho dos pontos livres (só na memória da tela)
+      confirmaRedist: false };                                   // 1º toque do "Redistribuir pontos"
+  }
+  // o que ficou pela metade numa seção não passa para outra nem para o menu: o rascunho dos pontos, as confirmações
+  // (redistribuir, liberar, subir rank), o campo de renomear e o uso de item
+  function fichaLimpaSecao() {
+    var M = ui.montaria;
+    M.rascunho = null; M.confirmaPontos = false; M.pontosMsg = null; M.confirmaRedist = false; M.sair = null;
+    M.renomear = null; ui.confirmLiberar = null; M.como = false;
+    ui.item = null; ui.itemMsg = null;
+    M.rank = null;
+  }
+  // fecha a seção aberta e volta ao menu, com o foco no ladrilho dela
+  function fichaFechaSecao() {
+    var M = ui.montaria, aba = M && M.aba;
+    if (!aba) return;
+    fichaLimpaSecao();
+    M.aba = null; M.peloMenu = false;
+    rerenderKeepScroll(); focusAction('montaria-aba', aba);
+  }
+  // abre uma seção: do menu, a gaveta sobe; de uma seção para outra, vale como a primeira abriu
+  function fichaAbreSecao(id) {
+    var M = ui.montaria;
+    if (!M.aba) M.peloMenu = M.sobe = true;
+    M.aba = id;
+    fichaLimpaSecao();
+    rerenderKeepScroll(); focusAction('montaria-aba', id);
+  }
+  // o cavalo anterior ou o próximo, na mesma seção; o resto do estado começa zerado, como no goMontaria, menos o de onde a
+  // ficha e a seção foram abertas e o passo por toque. Sem vizinho (o outro saiu do save por outra aba), só redesenha
+  function fichaTrocaCavalo(d) {
+    var v = fichaVizinho(d), M = ui.montaria;
+    if (!v) { rerenderKeepScroll(); return; }
+    fichaLimpaSecao();
+    ui.montaria = fichaEstado(v.uid, M.aba, false);
+    ui.montaria.entrada = M.entrada; ui.montaria.peloMenu = M.peloMenu; ui.montaria.passo = M.passo; ui.montaria.sobe = false;
+    rerenderKeepScroll(); focusAction('ficha-cavalo', d);
+  }
+  // As saídas que perderiam o rascunho passam todas por aqui: outra seção, o ✕ (e o Esc), o voltar da tela, as setas e o
+  // voltar do aparelho ('aparelho'). Com rascunho, a saída fica guardada em M.sair e o rodapé pergunta (fichaSairHtml), com o
+  // foco em Manter rascunho. semBotao (Esc, voltar do aparelho): com a pergunta já aberta, a saída guardada continua a mesma
+  function fichaSaida(acao, id, semBotao) {
+    var M = ui.montaria;
+    if (!rascunhoSoma(M.rascunho)) { fichaSai(acao, id); return; }
+    if (!M.sair || !semBotao) M.sair = { acao: acao, id: id };
+    M.confirmaPontos = false;
+    rerenderKeepScroll(); focusAction('ficha-sair-nao');
+  }
+  function fichaSai(acao, id) {
+    var M = ui.montaria;
+    if (acao === 'montaria-aba') fichaAbreSecao(id);
+    else if (acao === 'ficha-cavalo') fichaTrocaCavalo(Number(id));
+    else if (acao === 'montaria-fechar' || (acao === 'aparelho' && M.aba && M.peloMenu)) fichaFechaSecao();
+    else voltaDaSubtela();
+  }
+  // o voltar da ficha diz para onde vai: a aba de origem (a mesma da voltaDaSubtela), depois da seta em pixel (fichaCenaHtml)
+  function fichaVoltarRotulo() {
+    return ABAS.filter(function (a) { return a.id === ui.tab; })[0].rotulo;
   }
 
-  // ---- Aba Ficha (3b §5): as ações da montaria e os dados que saíram da cabeça ----
-  // Ações no contêiner .montaria-acoes (o MOTIVO_ONDE põe o motivo do toque logo depois dele): Tornar ativa só nas outras
-  // (trava com páreo aberto), Renomear (o campo na própria tela) e Liberar (com a confirmação; trava na ativa, no único
-  // cavalo e com páreo aberto). Os handlers conferem tudo de novo. Dados: sexo (e Corcel), porte, marcas, cruzas
-  // restantes, chance de skill e, com m.parents, os pais (no estábulo: nome atual e #n, T13; fora: o nome salvo), com "(fora do estábulo)" quando o uid é null ou
-  // não está mais em state.mounts (o critério é o uid: nomes podem repetir).
+  // ---- Seções Dados e Mais (3b §5; separadas no plano 2026-12-21): os dados do cavalo e as ações ----
+  // Mais: as ações no contêiner .montaria-acoes (o MOTIVO_ONDE põe o motivo do toque logo depois dele): Tornar ativa só nas
+  // outras (trava com páreo aberto), Renomear (o campo na própria tela) e Liberar (com a confirmação; trava na ativa, no
+  // único cavalo e com páreo aberto). Os handlers conferem tudo de novo. Dados: sexo (e Corcel), pelagem, porte, marcas,
+  // cruzas restantes, vagas de skill, raridade, estrelas, liga, XP e, com m.parents, os pais (no estábulo: nome atual e #n,
+  // T13; fora: o nome salvo), com "(fora do estábulo)" quando o uid é null ou não está mais em state.mounts (o critério é o
+  // uid: nomes podem repetir).
   function fichaLinha(rotulo, valorHtml) {
     return '<li><span class="ficha-rotulo">' + esc(rotulo) + ':</span> <span class="ficha-valor">' + valorHtml + '</span></li>';
   }
@@ -29185,12 +29613,35 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (vivo) return esc(vivo.name) + ' <small>#' + esc(uidNum(vivo.uid)) + '</small>';
     return esc(p.name || 'sem nome') + ' <span class="ficha-fora">(fora do estábulo)</span>';
   }
-  function montariaFichaHtml(m) {
-    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId;
-    var h = clone(m);
-    // a corrida não usa mais o bônus de chance de skill do conjunto (o equipamento não entra: sim.js)
+  // cruzas restantes em pontinhos: um por cruza com que o cavalo nasce (macho 2, fêmea 1; mais, se ele tiver mais), os que
+  // restam cheios; o número fica no texto alternativo
+  function cruzasHtml(m) {
+    var total = Math.max(GD.BREED_LEFT[m.sex], m.breedLeft), pontos = '';
+    for (var i = 0; i < total; i++) pontos += '<i' + (i < m.breedLeft ? ' class="on"' : '') + '></i>';
+    return '<span class="ficha-cruzas" role="img" aria-label="' + esc(m.breedLeft + ' de ' + total) + '">' + pontos + '</span>';
+  }
+  function montariaDadosHtml(m) {
     var corcel = window.Breed && window.Breed.isCorcel(m)
       ? fichaLinha('Corcel', '<span class="corcel" title="Corcel: herança garantida">' + iconeHtml('ui-corcel', '⚑', 16) + ' herança garantida</span>') : '';
+    var xp = m.level >= (E.maxLevel || 50) ? 'nível máximo' : fmt(m.xp) + ' / ' + fmt(E.xpToLevel(m.level));
+    return '<div class="montaria-ficha">' +
+      '<ul class="ficha-dados">' +
+        fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
+        fichaLinhaTexto(pelagemTexto(m)) +
+        fichaLinhaTexto(porteTexto(m)) +
+        fichaLinhaTexto(marcasTexto(m)) +
+        fichaLinha('Cruzas restantes', cruzasHtml(m)) +
+        // a corrida não usa mais o bônus de chance de skill do conjunto (o equipamento não entra: sim.js)
+        fichaLinha('Skills', skillsFichaTxt(clone(m))) +
+        fichaLinha('Raridade', rarityHtml(m.rarity) + ajudaBtn('raridade', 'a raridade')) +
+        fichaLinha('Estrelas', estrelasHtml(m.grau) + ajudaBtn('estrelas', 'as estrelas')) +
+        fichaLinha('Liga', leagueHtml(RS.powerRating(clone(m))) + ajudaBtn('liga', 'a liga')) +
+        fichaLinha('XP', esc(xp)) +
+        (m.parents ? fichaLinha('Pais', paiHtml(m.parents.f) + ' e ' + paiHtml(m.parents.m)) : '') +
+      '</ul></div>';
+  }
+  function montariaMaisHtml(m) {
+    var M = ui.montaria, P = state.pending, uid = esc(m.uid), isActive = m.uid === state.activeId, motL = motivoLiberar(m);
     // renomear: campo na própria tela (window.prompt não abre num iframe sem allow-modals, como o do artefato)
     var R = M.renomear;
     var acoes = R
@@ -29200,79 +29651,91 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           (R.erro ? '<p class="aviso" role="status">' + esc(R.erro) + '</p>' : '') +
           '<div class="montaria-acoes"><button type="button" class="btn btn--pequeno btn--ouro" data-acao="renomear-ok" data-id="' + uid + '">Salvar</button>' +
           '<button type="button" class="btn btn--pequeno" data-acao="renomear-nao" data-id="' + uid + '">Cancelar</button></div></div>'
-      : ui.confirmLiberar === m.uid && !motivoLiberar(m)
+      : ui.confirmLiberar === m.uid && !motL
       ? '<div class="confirma" role="group" aria-label="Confirmar liberação"><span>Liberar ' + esc(m.name) + '? Ela deixa o estábulo para sempre, sem Ouro de volta.</span>' +
         '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="liberar-sim" data-id="' + uid + '">Sim, liberar</button>' +
         '<button type="button" class="btn btn--pequeno" data-acao="liberar-nao" data-id="' + uid + '">Cancelar</button></div>'
       : '<div class="montaria-acoes">' +
         (isActive ? '' : '<button type="button" class="btn btn--pequeno btn--ouro" data-acao="ativar" data-id="' + uid + '"' + indisponivel(motivoAtivar(P)) + '>Tornar ativa</button>') +
         '<button type="button" class="btn btn--pequeno" data-acao="renomear" data-id="' + uid + '">Renomear</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="liberar" data-id="' + uid + '"' + indisponivel(motivoLiberar(m)) + '>Liberar</button>' +
-        '</div>';
-    return '<section class="caixa montaria-ficha" aria-label="Ficha">' + acoes +
-      '<ul class="ficha-dados">' +
-        fichaLinha('Sexo', sexoHtml(m.sex)) + corcel +
-        fichaLinhaTexto(pelagemTexto(m)) +
-        fichaLinhaTexto(porteTexto(m)) +
-        fichaLinhaTexto(marcasTexto(m)) +
-        fichaLinha('Cruzas restantes', esc(m.breedLeft)) +
-        fichaLinha('Skills', skillsFichaTxt(h)) +
-        (m.parents ? fichaLinha('Pais', paiHtml(m.parents.f) + ' e ' + paiHtml(m.parents.m)) : '') +
-      '</ul></section>';
+        '<button type="button" class="btn btn--pequeno" data-acao="liberar" data-id="' + uid + '"' + indisponivel(motL) + (motL ? ' aria-describedby="liberar-motivo"' : '') + '>Liberar</button>' +
+        '</div>' + (motL ? '<p class="nota" id="liberar-motivo">' + esc(motL) + '</p>' : '');   // o porquê já à vista: o toque só o destaca (fraseNaTela)
+    return '<div class="montaria-mais">' + acoes + '</div>';
+  }
+  function montariaSkillsHtml(m) {
+    var vagas = (GD.RARITIES[m.rarity] || GD.RARITIES.comum).skillSlots - m.skills.length;
+    return vagaTipoHtml(m) +
+      (m.skills.length ? skillsVagasHtml(m) : '<p class="nota">Nenhuma skill de vaga ainda.</p>') +
+      '<p class="nota">' + (vagas > 0
+        ? vagas + (vagas === 1 ? ' vaga livre' : ' vagas livres') + ' · ' + Math.round(chanceSkillNivel() * 100) + '% de chance de aprender uma skill nova a cada nível'
+        : 'Sem vagas livres') + '</p>' +
+      (itemQtd('manual') > 0 ? itemUsoHtml('manual', m, [naMochilaTxt('manual'), Math.round(GD.ITEMS.manual.chance * 100) + '% de chance de aprender']) : '') +
+      garraInfoHtml(m);
   }
 
-  // Ficha da montaria (3b §5). Cabeça: o retrato grande na baia, de borda a borda do painel (escala PORTRAIT_SCALE_GRANDE,
-  // a maior inteira que cabe na coluna a 360 px com a linha de abas ainda inteira acima da barra de abas do app), com os
-  // selos do nível e do +N nos cantos; o nome na placa (h1, com o #N e o selo "Ativa"); raridade, estrelas e tipo; Poder
-  // e liga; o XP. Abaixo, as sub-abas; ações e os outros dados ficam na aba Ficha.
-  function renderMontaria() {
-    var m = ui.montaria ? mountByUid(ui.montaria.uid) : null;
-    if (!m) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); return renderTab(ui.tab); } // montaria sumiu (liberada, outra aba): volta à aba
-    var M = ui.montaria;
-    var isActive = m.uid === state.activeId;
-    var rating = RS.powerRating(clone(m));
-
-    var cabeca = '<article class="caixa montaria-cabeca" aria-label="Montaria">' +
-      '<div class="retrato-palco">' + portraitHtml(m, { tamanho: 'grande', selo: true, pontos: pontosQueCabem(m) }) + '</div>' +
-      '<div class="cavalo-info">' +
-        '<h1 class="titulo titulo--tela" id="t-montaria" tabindex="-1" data-foco><span class="montaria-nome">' + esc(m.name) + sexoIconeHtml(m.sex) + ' <small>#' + esc(uidNum(m.uid)) + '</small></span>' +
-          (isActive ? ' <span class="badge-ativa">Ativa</span>' : '') + '</h1>' +   // o espaço: o leitor de tela lê "Brasa #1 Ativa"
-        '<div class="linha-meta">' + rarityHtml(m.rarity, true) + ajudaBtn('raridade', 'a raridade') + estrelasHtml(m.grau) + ajudaBtn('estrelas', 'as estrelas') + elementHtml(m.element) + '</div>' +
-        '<div class="linha-meta"><span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
-        xpHtml(m.level, m.xp, true) +
-        (GEAR_PVP ? gearSummaryHtml(m) : '') +   // só de PVE: as peças ficam na sub-aba Peças (a cabeça é a do cavalo no PVP)
-      '</div></article>';
-
-    var subabas = '<div class="subabas" role="group" aria-label="Seções da montaria">' + MONTARIA_ABAS.map(function (a) {
-      return '<button type="button" class="btn opcao opcao--centro" data-acao="montaria-aba" data-id="' + esc(a.id) + '" aria-pressed="' + (M.aba === a.id) + '">' + esc(a.rotulo) + '</button>';
-    }).join('') + '</div>';
-
-    var corpo;
-    if (M.aba === 'skills') {
-      var vagas = (GD.RARITIES[m.rarity] || GD.RARITIES.comum).skillSlots - m.skills.length;
-      corpo = '<section class="caixa" aria-label="Skills">' + vagaTipoHtml(m) +
-        (m.skills.length ? skillsVagasHtml(m) : '<p class="nota">Nenhuma skill de vaga ainda.</p>') +
-        '<p class="nota">' + (vagas > 0
-          ? vagas + (vagas === 1 ? ' vaga livre' : ' vagas livres') + ' · ' + Math.round(chanceSkillNivel() * 100) + '% de chance de aprender uma skill nova a cada nível'
-          : 'Sem vagas livres') + '</p>' +
-        (itemQtd('manual') > 0 ? itemUsoHtml('manual', m, [naMochilaTxt('manual'), Math.round(GD.ITEMS.manual.chance * 100) + '% de chance de aprender']) : '') +
-        garraInfoHtml(m) + '</section>';
-    } else if (M.aba === 'equip' && GEAR_ON) {
-      corpo = montariaEquipHtml(m);
-    } else if (M.aba === 'ficha') {
-      corpo = montariaFichaHtml(m);
-    } else {
-      corpo = montariaStatusHtml(m);
+  // ---- A casca da ficha: a placa, os ladrilhos (ou a tira de ícones) e o resumo ----
+  var MAIS_ROWS = ['........', '........', '........', '##.##.##', '##.##.##', '........', '........', '........'];   // os três pontinhos
+  // o ícone, a linha de estado e o selo de cada seção (os mesmos ladrilhos do Estábulo, estbAcaoHtml)
+  function fichaAbaInfo(m, id) {
+    var n;
+    switch (id) {
+      case 'status': n = pontosQueCabem(m); return { icone: '<span class="estb-mais"></span>', estado: n > 0 ? n + (n === 1 ? ' livre' : ' livres') : 'em dia', selo: n > 0 ? '+' + n : '' };
+      case 'skills': return { icone: skillIcone('arranque', 16), estado: m.skills.length + ' de ' + (GD.RARITIES[m.rarity] || GD.RARITIES.comum).skillSlots, selo: '' };
+      case 'equip': return { icone: iconeHtml('slot-ferraduras', ''), estado: gearOf(m).pieces.length + ' de ' + GR.SLOTS.length, selo: '' };
+      case 'ficha': return { icone: iconeHtml('aba-haras', ''), estado: 'linhagem', selo: '' };
+      default: return { icone: pixelSvg(MAIS_ROWS, 'ficha-pontinhos'), estado: 'ações', selo: '' };
     }
-    // o uso de um item aberto pela ficha deste cavalo: o passo dele no lugar da sub-aba; o aviso do último uso, em cima dela
-    if (ui.item && ui.item.origem === 'ficha' && ui.item.mountUid === m.uid) corpo = itemPassoHtml();
+  }
+  function fichaMenuHtml(m) {
+    return '<div class="estb-acoes ficha-menu" role="group" aria-label="Seções da montaria">' + MONTARIA_ABAS.map(function (a) {
+      var x = fichaAbaInfo(m, a.id);
+      return estbAcaoHtml('montaria-aba', a.id, x.icone, a.rotulo, esc(x.estado), x.selo, ' aria-pressed="' + (ui.montaria.aba === a.id) + '"');
+    }).join('') + '</div>';
+  }
+  // as mesmas seções no cabeçalho da gaveta, na coluna única: só o ícone, com o nome na aberta
+  function fichaTiraHtml(m) {
+    return '<div class="ficha-tira" role="group" aria-label="Seções da montaria">' + MONTARIA_ABAS.map(function (a) {
+      var on = ui.montaria.aba === a.id;
+      return '<button type="button" class="ficha-aba" data-acao="montaria-aba" data-id="' + esc(a.id) + '" aria-pressed="' + on + '"' + (on ? '' : ' aria-label="' + esc(a.rotulo) + '"') + '>' +
+        '<span class="ficha-aba-icone" aria-hidden="true">' + fichaAbaInfo(m, a.id).icone + '</span>' + (on ? '<span>' + esc(a.rotulo) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  // o nome no h1, com o sexo e o #n
+  function fichaNomeHtml(m) { return '<span class="montaria-nome">' + esc(m.name) + sexoIconeHtml(m.sex) + ' <small>#' + esc(uidNum(m.uid)) + '</small></span>'; }
+  function fichaPlacaHtml(m) {
+    return '<article class="estb-cartao ficha-placa" aria-label="Montaria">' +
+      '<div class="estb-cartao-linha"><h1 class="estb-nome" id="t-montaria" tabindex="-1" data-foco>' + fichaNomeHtml(m) + '</h1>' + estbAtivaHtml(m) + estrelasHtml(m.grau) + '</div>' +
+      '<div class="estb-cartao-linha estb-cartao-meta">' + estbNivelHtml(m) + rarityHtml(m.rarity) +
+        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(clone(m)) + '</b>' + ajudaBtn('poder', 'o Poder') + '</span></div>' +
+      (GEAR_PVP ? gearSummaryHtml(m) : '') + '</article>';   // só de PVE: as peças ficam na seção Peças (a placa é a do cavalo no PVP)
+  }
+
+  // Ficha da montaria: a cena (fichaCenaHtml, drawFichaCena) e o painel. No menu: a placa e os ladrilhos (e, no PC, o resumo
+  // dos status). Com uma seção aberta: a gaveta em [data-ficha-secao]; na coluna única ela toma o lugar da placa e dos
+  // ladrilhos, com a tira no cabeçalho e o h1 só para o leitor de tela; no PC eles continuam em cima dela.
+  function renderMontaria() {
+    var M = ui.montaria, m = mountByUid(M.uid), pc = fichaColuna(), corpo = '', pe = '', painel;
+    if (M.aba === 'skills') corpo = montariaSkillsHtml(m);
+    else if (M.aba === 'equip') corpo = montariaEquipHtml(m);
+    else if (M.aba === 'ficha') corpo = montariaDadosHtml(m);
+    else if (M.aba === 'mais') corpo = montariaMaisHtml(m);
+    else if (M.aba) { var st = montariaStatusHtml(m); corpo = st.corpo; pe = st.pe; }
+    // o uso de um item aberto pela ficha deste cavalo: o passo dele no lugar da seção; o aviso do último uso, em cima dela
+    if (ui.item && ui.item.origem === 'ficha' && ui.item.mountUid === m.uid) { corpo = itemPassoHtml(); pe = ''; }
     else if (M.aba === 'skills' && M.rank && m.skills.indexOf(M.rank.skillId) >= 0) corpo = rankPassoHtml(m);   // a confirmação do "Subir rank"
     else if (ui.itemMsg && ui.itemMsg.origem === 'ficha' && ui.itemMsg.uid === m.uid) corpo = '<p class="aviso" role="status">' + esc(ui.itemMsg.txt) + '</p>' + corpo;
+    if (M.sair) pe = fichaSairHtml();   // também com o passo de um item no lugar da seção
 
-    return '<section class="tela" aria-labelledby="t-montaria">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="montaria-voltar">Voltar</button>' +
-      cabeca + subabas + corpo +
-    '</section>';
+    painel = M.aba && !pc
+      ? '<h1 class="titulo sr" id="t-montaria" tabindex="-1" data-foco>' + fichaNomeHtml(m) + (m.uid === state.activeId ? ' Ativa' : '') + '</h1>'
+      : fichaPlacaHtml(m) + fichaMenuHtml(m);
+    if (M.aba) {
+      var rotulo = MONTARIA_ABAS.filter(function (a) { return a.id === M.aba; })[0].rotulo;
+      painel += '<div class="ficha-secao' + (M.sobe ? ' ficha-secao--sobe' : '') + '" data-ficha-secao="' + esc(M.aba) + '">' +
+        gavetaHtml(M.aba, rotulo, corpo, { embutida: true, tira: pc ? '' : fichaTiraHtml(m), pe: pe, fechar: { acao: 'montaria-fechar' } }) + '</div>';
+    } else if (pc) painel += '<div class="estb-cartao ficha-resumo"><h2>Resumo</h2>' + estbBarrasHtml(m) + '</div>';
+    M.sobe = false;   // só ao abrir: um ponto a mais redesenha a tela sem a gaveta subir de novo
+    return fichaCascaHtml(' aria-labelledby="t-montaria"', M.aba ? ' ficha-tela--aberta' : '', fichaCenaHtml(m), painel);
   }
 
   // ===========================================================================
@@ -29358,10 +29821,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function lojaMochilaHtml() {
     var msg = ui.itemMsg && ui.itemMsg.origem === 'mochila' ? ui.itemMsg : null;
     return '<section class="caixa item-lista" aria-label="Mochila">' + GD.ITENS_USO.map(function (id) {
-      var n = itemQtd(id), semUso = id === 'pergaminho';   // o Pergaminho é gasto ao subir rank, na aba Skills
+      var n = itemQtd(id), semUso = id === 'pergaminho';   // o Pergaminho é gasto ao subir rank, na seção Skills
       var usar = n > 0 && !semUso ? '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="item-usar" data-id="' + esc(id) + '">Usar' +
         '<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button></div>' : '';
-      return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: usar + (n > 0 && semUso ? '<p class="nota item-nota-uso">Use em Subir rank, na aba Skills do cavalo.</p>' : ''),
+      return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: usar + (n > 0 && semUso ? '<p class="nota item-nota-uso">Use em Subir rank, na seção Skills da ficha do cavalo.</p>' : ''),
         aviso: msg && msg.id === id ? msg.txt : null });
     }).join('') + '</section>' + mochilaAfkHtml();
   }
@@ -29400,7 +29863,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return mot;
   }
   function skillNome(id) { return hasOwn(GD.SKILLS, id) ? GD.SKILLS[id].name : String(id); }
-  function torroesTxt(m) { return 'Torrões usados: ' + RS.torroesOf(m) + ' de ' + GD.ITEMS.torrao.cap; }
+  function torroesTxt(m, rotulo) { return (rotulo || 'Torrões usados') + ': ' + RS.torroesOf(m) + ' de ' + GD.ITEMS.torrao.cap; }
   function naMochilaTxt(id) { return 'Na mochila: ' + fmt(itemQtd(id)); }
   // um botão de uso na ficha ("Usar Torrão de açúcar"), ao lado das linhas de informação (o que o jogador tem, ...) e,
   // quando não pode, com o motivo escrito embaixo
@@ -29410,12 +29873,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       indisponivel(mot) + '>' + esc('Usar ' + GD.ITEMS[id].name) + '</button><span class="item-uso-info">' +
       infos.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</span>' + (mot ? '<p class="nota">' + esc(mot) + '</p>' : '') + '</div>';
   }
-  // aba Status: Torrão e Estrela, só quando a mochila tem o item (sem eles, a aba fica como era)
+  // seção Pontos: Torrão e Estrela, só quando a mochila tem o item. Devolve { html, n }: n conta os que este cavalo pode usar
   function itensStatusHtml(m) {
-    var usos = [];
-    if (itemQtd('torrao') > 0) usos.push(itemUsoHtml('torrao', m, [naMochilaTxt('torrao'), torroesTxt(m)]));
+    var usos = [], n = ['torrao', 'estrela'].filter(function (id) { return itemQtd(id) > 0 && !motivoUso(id, m); }).length;
+    if (itemQtd('torrao') > 0) usos.push(itemUsoHtml('torrao', m, [naMochilaTxt('torrao'), torroesTxt(m, 'Torrões')]));
     if (itemQtd('estrela') > 0) usos.push(itemUsoHtml('estrela', m, [naMochilaTxt('estrela')]));
-    return usos.length ? '<div class="item-usos">' + usos.join('') + '</div>' : '';
+    return { html: usos.length ? '<div class="item-usos">' + usos.join('') + '</div>' : '', n: n };
   }
   // ---- Rank das skills de vaga (spec 2026-11-19): sobe com Ouro + Pergaminhos de técnica, sem sorteio e sem volta.
   // o contexto do Itens.podeSubirRank: o Ouro fora do reservado para a entrada da sala aberta, o saldo todo, os
@@ -29458,7 +29921,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }).join('');
     return skillRankTopoHtml() + lista + (algum && mot ? '<p class="nota">' + esc('Trocar: ' + mot) + '</p>' : '');
   }
-  // o passo de confirmação do "Subir rank" (ui.montaria.rank = { skillId }), no lugar da sub-aba: o antes e o depois, o
+  // o passo de confirmação do "Subir rank" (ui.montaria.rank = { skillId }), no lugar da seção: o antes e o depois, o
   // custo e o Poder; sem sorteio e sem volta. Desenhado com o estado atual (o que mudou aparece apagado, com o motivo).
   function rankPassoHtml(m) {
     var id = ui.montaria.rank.skillId, rank = RS.rankOf(m, id), max = GD.SKILL_RANKS.max;
@@ -29474,7 +29937,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         '<p class="rank-custo-linha">Custo: ' + rankCustoHtml(p.custo) + '</p>' +
         '<p class="nota">' + esc('Poder ' + RS.powerRating(m) + ' → ' + RS.powerRating(depois) + '. Subir rank não falha e não tem volta.') + '</p>';
     }
-    return '<section class="caixa item-passo rank-passo" aria-labelledby="t-rank">' + noticeHtml() +
+    return '<section class="item-passo rank-passo" aria-labelledby="t-rank">' + noticeHtml() +
       '<h2 class="titulo" id="t-rank" tabindex="-1" data-foco-item>Subir rank</h2>' + corpo +
       (mot ? '<p class="nota rank-motivo">' + esc(mot) + '</p>' : '') + (falha ? '<p class="aviso" role="status">' + esc(falha) + '</p>' : '') +
       '<div class="acoes"><button type="button" class="btn btn--ouro" data-acao="rank-confirmar"' + indisponivel(mot) + '>Confirmar</button>' +
@@ -29547,7 +30010,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         (falha ? '<p class="aviso" role="status">' + esc(falha) + '</p>' : '');
       confirmar = '<button type="button" class="btn btn--ouro" data-acao="item-confirmar"' + indisponivel(motC) + '>Confirmar</button>';
     }
-    return '<section class="caixa item-passo" aria-labelledby="t-item">' + noticeHtml() +
+    return '<section class="' + (F.origem === 'ficha' ? '' : 'caixa ') + 'item-passo" aria-labelledby="t-item">' + noticeHtml() +
       '<h2 class="titulo" id="t-item" tabindex="-1" data-foco-item>' + esc('Usar ' + it.name) + '</h2>' +
       itemLinhaHtml(F.id, { qtd: itemQtd(F.id), forma: 'tem', nivel: 'h3' }) + corpo +
       '<div class="acoes">' + confirmar + '<button type="button" class="btn" data-acao="item-cancelar">Cancelar</button></div></section>';
@@ -29662,7 +30125,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function pedraProdutoHtml(n) {
     return '<article class="produto">' +
       '<h3 class="produto-nome">Pedra Negra ×' + n + '</h3>' +
-      '<p class="produto-diff">' + esc('Melhora peças na aba Peças da montaria. Você tem ' + pedrasTxt(state.pedras) + '.') + '</p>' +
+      '<p class="produto-diff">' + esc('Melhora peças na seção Peças da ficha. Você tem ' + pedrasTxt(state.pedras) + '.') + '</p>' +
       '<div class="produto-preco">' + lojaBotaoHtml('comprar-pedra', String(n), n * GE.stonePrice) + '</div>' +
     '</article>';
   }
@@ -29683,7 +30146,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         return GD.GEAR[k].shop && GD.GEAR[k].slot === Q.tab;
       }).map(function (k) { return produtoHtml(GD.GEAR[k]); }).join('');
     }
-    var nota = Q.tab === 'pedras' ? 'Pedras Negras melhoram peças (+1 a +10) na aba Peças da montaria.'
+    var nota = Q.tab === 'pedras' ? 'Pedras Negras melhoram peças (+1 a +10) na seção Peças da ficha.'
       : 'A diferença compara com a peça que ' + activeMount().name + ' (ativa) usa neste slot. Comprar não equipa.';
     return msg + '<section class="caixa" aria-label="Equipamento">' + abas + '<p class="nota">' + esc(nota) + '</p>' +
         '<div class="loja-grade">' + produtos + '</div></section>';
@@ -32382,8 +32845,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (!FC || FC.passo !== 'cavalo' || ui.screen !== 'loja') break;
         var motCv = motivoUso(FC.id, mountByUid(id));
         if (motCv) { recusaItem(seletorDe(b), motCv); break; }
-        if (FC.id === 'redea') {   // a Rédea nova: a aba Status do cavalo, com o foco no Redistribuir (o custo é o de sempre)
-          goMontaria(id, 'status');
+        if (FC.id === 'redea') {   // a Rédea nova: a seção Pontos do cavalo, com o bloco aberto e o foco no Redistribuir (o custo é o de sempre)
+          goMontaria(id, 'status', true);
           var bRd = telaEl.querySelector('[data-acao="redistribuir"]');
           if (bRd) { try { bRd.focus({ preventScroll: true }); } catch (e1) { bRd.focus(); } if (bRd.scrollIntoView) bRd.scrollIntoView({ block: 'center' }); }
           break;
@@ -32477,7 +32940,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         var gC = gravaGasto(sC, antesC);
         if (gC === 'outra-aba') break;
         if (gC === 'falhou') { ui.loja.msg = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.loja.msg = 'Comprou ' + pd.name + '. Equipe na aba Peças da montaria.';
+        ui.loja.msg = 'Comprou ' + pd.name + '. Equipe na seção Peças da ficha.';
         rerenderKeepScroll(); break;
       }
       case 'comprar-pedra': {
@@ -32497,8 +32960,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.loja.msg = 'Comprou ' + pedrasTxt(pn) + ' negra' + (pn === 1 ? '' : 's') + '.';
         rerenderKeepScroll(); break;
       }
-      case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, na sub-aba Status
-        goMontaria(id, 'status'); break;
+      case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, no menu
+        goMontaria(id, null); break;
       case 'pasto-cavalo':            // um cavalo do pasto (na cena ou na barra de fichas): ele vem para a frente e troca de
         if (id === vitMostrado().uid) break;   // lugar com o da frente (nada é gravado); o foco fica no mesmo botão (o da
         vitMostra(id); break;                  // cena passa a nomear o cavalo que saiu da frente); a ficha do mostrado não faz nada
@@ -32514,17 +32977,52 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         rerenderKeepScroll(); break;
       case 'montaria-aba':
         if (!ui.montaria || !montariaAbaValida(id)) break;
-        ui.montaria.aba = id;
-        ui.montaria.rascunho = null; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null;   // o rascunho não sai da aba Status
-        ui.montaria.confirmaRedist = false;
-        ui.montaria.renomear = null; ui.confirmLiberar = null;   // nem o campo de renomear e a confirmação de liberar da aba Ficha
-        ui.item = null; ui.itemMsg = null;                       // nem o uso de item aberto
-        ui.montaria.rank = null;                                 // nem a confirmação do "Subir rank"
+        if (id === ui.montaria.aba && rascunhoSoma(ui.montaria.rascunho)) break;   // a seção já aberta: o rascunho fica
+        fichaSaida(acaoClicada, id); break;
+      case 'ficha-cavalo':            // as setas da cena: o cavalo anterior (-1) ou o próximo (1)
+        if (!ui.montaria || (id !== '-1' && id !== '1')) break;
+        fichaSaida(acaoClicada, id); break;
+      case 'ficha-toque': {           // o cavalo da cena: ele baixa a cabeça e pasta (só o desenho)
+        var cvT = telaEl.querySelector('canvas[data-ficha-cena]');
+        if (cvT && cvT.__ficha) cvT.__ficha.toque();
+        break;
+      }
+      case 'montaria-fechar':         // a seção aberta fecha: volta o menu da ficha
+      case 'montaria-voltar':
+        if (ui.montaria) fichaSaida(acaoClicada, null);
+        break;
+      case 'ficha-sair-sim': {        // "Descartar": a saída guardada, como se não houvesse rascunho
+        var sF = ui.montaria && ui.montaria.sair;
+        if (!sF) break;
+        ui.montaria.rascunho = null; ui.montaria.sair = null;
+        fichaSai(sF.acao, sF.id); break;
+      }
+      case 'ficha-sair-nao': {        // "Manter rascunho": o foco volta ao botão que pediu a saída (no voltar do aparelho, o ✕)
+        var nF = ui.montaria && ui.montaria.sair;
+        if (!nF) break;
+        ui.montaria.sair = null;
+        rerenderKeepScroll(); focusAction(nF.acao === 'aparelho' ? 'montaria-fechar' : nF.acao, nF.id); break;
+      }
+      case 'ponto-passo': {           // "por toque": ×1, ×5 ou ×10 (data-n); só a tela muda
+        var np = Number(b.getAttribute('data-n'));
+        if (!ui.montaria || ui.montaria.aba !== 'status' || BUILD_PASSOS.indexOf(np) < 0) break;
+        ui.montaria.passo = np;
         rerenderKeepScroll(); break;
+      }
+      case 'ficha-recolhe': {         // Pontos: os itens e o Redistribuir (fechar desarma o 1º toque dele); Peças: "Como funciona"
+        var MB = ui.montaria, naPecas = !!MB && MB.aba === 'equip';
+        if (!MB || (!naPecas && MB.aba !== 'status')) break;
+        if (naPecas) MB.como = !MB.como;
+        else { MB.recolhe = !MB.recolhe; MB.confirmaRedist = false; }
+        rerenderKeepScroll();
+        var blR = telaEl.querySelector('.ficha-recolhe');   // aberto no pé da gaveta: o corpo rola o mínimo para ele aparecer
+        if ((naPecas ? MB.como : MB.recolhe) && blR && blR.scrollIntoView) blR.scrollIntoView({ block: 'nearest' });
+        break;
+      }
       case 'ponto-mais': {
         // +1, +5 ou +10 (data-n): soma exatamente N ao rascunho, ou nada
         var pm = ui.montaria ? mountByUid(ui.montaria.uid) : null, pn = Number(b.getAttribute('data-n'));
-        if (!pm || ui.montaria.aba !== 'status' || STAT_KEYS.indexOf(id) < 0 || BUILD_PASSOS.indexOf(pn) < 0) break;   // só na aba Status
+        if (!pm || ui.montaria.aba !== 'status' || STAT_KEYS.indexOf(id) < 0 || BUILD_PASSOS.indexOf(pn) < 0 || ui.montaria.sair) break;   // só na aba Status
         var pr2 = rascunhoMaisN(ui.montaria.rascunho, id, pn);
         if (!rascunhoOk(pm, pr2) || !travaPontos(pm, allocComRascunho(pm, pr2)).ok) break;   // nunca confia no botão
         ui.montaria.rascunho = pr2; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null; ui.montaria.confirmaRedist = false;
@@ -32534,7 +33032,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'pontos-sugerir': {
         // "Distribuir sugerido": a build dos bots a partir dos pontos gravados + o rascunho; ainda pede o Confirmar
         var MS = ui.montaria, sm = MS ? mountByUid(MS.uid) : null;
-        if (!sm || MS.aba !== 'status') break;   // só na aba Status
+        if (!sm || MS.aba !== 'status' || MS.sair) break;   // só na aba Status
         var rs0 = MS.rascunho && rascunhoOk(sm, MS.rascunho) ? MS.rascunho : null;
         var rs1 = rascunhoSugerido(sm, rs0);
         if (rascunhoSoma(rs1) <= rascunhoSoma(rs0) || !rascunhoOk(sm, rs1)) break;   // nada a somar (nunca confia no botão)
@@ -32543,12 +33041,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         break;
       }
       case 'pontos-desfazer':
-        if (!ui.montaria) break;
+        if (!ui.montaria || ui.montaria.sair) break;
         ui.montaria.rascunho = null; ui.montaria.confirmaPontos = false; ui.montaria.pontosMsg = null; ui.montaria.confirmaRedist = false;
-        rerenderKeepScroll(); focusAction('ponto-mais', 'vel', 1); break;
+        rerenderKeepScroll(); focusAction('ponto-mais', 'vel'); break;
       case 'pontos-confirmar': {
         var MQ = ui.montaria, cq = MQ ? mountByUid(MQ.uid) : null;
-        if (!cq || MQ.aba !== 'status' || !rascunhoSoma(MQ.rascunho)) break;   // só na aba Status
+        if (!cq || MQ.aba !== 'status' || MQ.sair || !rascunhoSoma(MQ.rascunho)) break;   // só na aba Status
         MQ.confirmaRedist = false;
         // nunca confia no botão: com páreo aberto, um rascunho acima do Poder da sala não arma nem grava (RF3)
         if (!rascunhoOk(cq, MQ.rascunho) || !travaPontos(cq, allocComRascunho(cq, MQ.rascunho)).ok) { MQ.confirmaPontos = false; rerenderKeepScroll(); break; }
@@ -32605,7 +33103,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (gR === 'falhou') { MR.rascunho = rqR; MR.confirmaRedist = true; }
         MR.pontosMsg = gR === 'falhou' ? FALHA_SALVAR : 'Pontos devolvidos: distribua de novo.';
         rerenderKeepScroll();
-        if (!telaEl.contains(document.activeElement)) focusAction('ponto-mais', 'vel', 1);   // o botão sumiu (sem pontos)
+        if (!telaEl.contains(document.activeElement)) focusAction('ponto-mais', 'vel');   // o botão sumiu (sem pontos)
         break;
       }
       // ---- Ginásios (aba Expedição): abrir a trilha, abrir o detalhe da etapa próxima, voltar ----
@@ -32699,7 +33197,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           naTela(telaEl.querySelector('canvas[data-mapa]'))) { comecaViagem('sai', gV.id, 'ginasio', voltaDaSubtela, null); break; }
         voltaDaSubtela(); break;
       }
-      case 'montaria-voltar':
       case 'perfil-voltar':
       case 'haras-voltar':
         voltaDaSubtela(); break;
@@ -33058,7 +33555,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (state.pending || !mountByUid(id) || id === state.activeId) break;   // nunca confia no botão
         state.activeId = id; persist(); rerenderKeepScroll();
         if (ui.screen === 'estabulo') focusAction('montaria', id);   // o "Tornar ativa" do cartão virou o selo "Ativa": o foco vai para o nome
-        if (ui.screen === 'montaria') {   // o "Tornar ativa" some da aba Ficha da nova ativa: o foco iria para o body
+        if (ui.screen === 'montaria') {   // o "Tornar ativa" some da seção Mais da nova ativa: o foco iria para o body
           var hf = telaEl.querySelector('[data-foco]');
           if (hf) { try { hf.focus({ preventScroll: true }); } catch (e) { hf.focus(); } }
         }
@@ -33067,7 +33564,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'estb-treinar':
         if (state && ui.screen === 'estabulo') afkAbre('estabulo');
         break;
-      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na sub-aba Status
+      case 'estb-pontos':             // a ficha do cavalo mostrado (data-id), na seção Pontos
         if (ui.screen === 'estabulo') goMontaria(id, 'status');
         break;
       case 'estb-cruzar': {           // o Haras com o cavalo mostrado em "Sua montaria", se o próprio Haras o aceitar
@@ -33082,7 +33579,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (hH) { try { hH.focus({ preventScroll: true }); } catch (eH) { hH.focus(); } }
         break;
       }
-      case 'estb-equipar':            // a ficha do cavalo mostrado, na sub-aba Peças
+      case 'estb-equipar':            // a ficha do cavalo mostrado, na seção Peças
         if (ui.screen === 'estabulo') goMontaria(id, 'equip');
         break;
       case 'estb-alimentar':          // abre e fecha o painel das comidas (sem comida o botão fica indisponível)
@@ -33346,22 +33843,36 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     else if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); renomearCancela(); }
   });
 
-  // n (opcional): data-n, para os botões que repetem a ação e o id (os +1, +5 e +10 da aba Status)
+  // Esc na ficha fecha a seção aberta, como o ✕, e com rascunho pergunta como ele (o ⓘ, o balão da skill e o campo de renomear abertos fecham antes, sozinhos)
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented || saveBloqueado) return;
+    if (ui.screen !== 'montaria' || !ui.montaria || !ui.montaria.aba) return;
+    
+    e.preventDefault(); fichaSaida('montaria-fechar', null, true);
+  });
+
+  // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
   function focusAction(acao, id, n) {
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
     // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
     var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
     for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { el = todos[iv]; break; }
     if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
-    focoAcimaDaBarra(el);
+    focoNoCorpo(el);
   }
   // Redesenho que não vem do jogador (moldes carregados, largura da janela mudou): o aviso da tela continua.
   function redesenhoPassivo() {
     if (ui.avisoNaTela && !ui.notice) ui.notice = ui.avisoNaTela;
     rerenderKeepScroll();
   }
+  // a rolagem da página e a do corpo da gaveta ficam (a do corpo, só se a mesma gaveta continua com o mesmo conteúdo: um
+  // passo aberto dentro dela, ou outra seção, começa do topo)
+  function gavetaCorpo() {
+    var g = telaEl.querySelector('.gaveta'), c = g && g.querySelector('.gaveta-corpo');
+    return c ? { el: c, id: g.getAttribute('data-gaveta') + (c.querySelector('.item-passo') ? '|passo' : '') } : null;
+  }
   function rerenderKeepScroll() {
-    var y = window.scrollY;
+    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0;
     var active = document.activeElement;
     var acao = active && active.getAttribute && active.getAttribute('data-acao');
     var id = active && active.getAttribute && active.getAttribute('data-id');
@@ -33369,6 +33880,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var naDiaria = !!(active && active.classList && active.classList.contains('diaria-linha'));   // o foco depois do resgate
     render();
     window.scrollTo(0, y);
+    var gn = gy ? gavetaCorpo() : null;
+    if (gn && gn.id === gv.id) gn.el.scrollTop = gy;
     if (acao) focusAction(acao, id, n);
     else if (naDiaria) { var ld = telaEl.querySelector('.diaria-linha'); if (ld) { try { ld.focus({ preventScroll: true }); } catch (e) { ld.focus(); } } }
   }
@@ -33405,6 +33918,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     lacoAtivo = true;
     window.requestAnimationFrame(loop);
   }
+  // o instante das cenas vivas (o t do draw), em segundos
+  function relogioQuadro(now) { return QUADRO_FIXO != null ? QUADRO_FIXO : now / 1000; }
   function loop(now) {
     reducedQuadro = null;
     reducedQuadro = reduced();
@@ -33414,7 +33929,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (raceView) raceView.frame(now);
       if (live.length && !reducedQuadro) {
         // o ritmo de sempre (~14 q/s) e, a cada quadro, só os itens marcados como rápidos (a viagem e a trilha se pintando)
-        var t = QUADRO_FIXO != null ? QUADRO_FIXO : now / 1000, todos = now - lastIdle > 70;
+        var t = relogioQuadro(now), todos = now - lastIdle > 70;
         if (todos) lastIdle = now;
         for (var i = 0; i < live.length; i++) if (live[i].cv.__visivel && (todos || live[i].rapido || viagem)) live[i].draw(t);
       }
@@ -33512,8 +34027,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (foraAfk) syncHistory('afk');   // subtela aberta direto: o voltar do aparelho leva à Expedição
     // só a largura (ou a densidade) muda o layout fora da corrida: a barra de endereço do celular (e do tablet deitado, de
     // 900 px para cima) mudando a altura não reconstrói a tela no meio da rolagem. No PC com mouse (hover e ponteiro fino:
-    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo, que tem
-    // a altura da janela (pastoAltura). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
+    // sem barra de endereço que some) e a partir de 900 px, só a altura mudando refaz a tela com a cena do Estábulo ou da ficha, que tem
+    // a altura da janela (pastoAltura, fichaAlturas). A altura ignorada vira a de referência (lastH): com outra tela (também a corrida), a
     // cena é medida de novo quando o Estábulo abre, e a próxima mudança é notada
     var resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, lastDpr = dpr();
     var comMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
@@ -33521,7 +34036,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

@@ -1,4 +1,4 @@
-// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, distribui, troca, escalas). Sem navegador.
+// Testes da metade pura do pasto do Estábulo (prototype/src/pasto.js: lugares, distribui, troca, escalas) e do cache das cenas assadas. Sem navegador.
 //   node prototype/tools/pasto-test.mjs
 // Spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md §5.7, §6 e §9: em cada caso de pasto-casos.mjs os
 // lugares cumprem as regras (a)–(j) (cavalos inteiros, nenhuma cabeça coberta), são determinísticos, e a troca muda só
@@ -79,6 +79,67 @@ for (let n = 1; n <= 8; n++) {
   if (!igual(Pasto.troca(a, 'nao-existe'), a)) falhas.push(`troca n${n}: uid de fora mudou a tabela`)
   if (!igual(a, copia)) falhas.push(`troca n${n}: mudou a tabela de entrada`)
 }
+
+// o pastar do toque (a ficha do cavalo): 4 s, a cabeça descendo e subindo nos mesmos degraus do Pasto.pose
+if (typeof Pasto.poseToque !== 'function') falhas.push('poseToque: não existe')
+else {
+  for (const [dt, u] of [[-1, null], [0, 0.35], [0.05, 0.35], [0.2, 0.7], [0.3, 1], [2, 1], [3.7, 1], [3.8, 0.7], [3.95, 0.35], [4, null], [60, null]]) {
+    const q = Pasto.poseToque(dt)
+    if (u === null ? q !== null : !q || q.u !== u) falhas.push(`poseToque(${dt}): ${JSON.stringify(q)} (esperado ${u === null ? 'null' : 'u ' + u})`)
+  }
+  let mastiga = 0
+  for (let i = 0; i < 400; i++) {
+    const dt = i / 100, q = Pasto.poseToque(dt), m = q && q.u === 1 && Math.floor(dt * 2.2) % 4 === 1 ? 1 : 0
+    if (!q || q.m !== m) falhas.push(`poseToque(${dt}): ${JSON.stringify(q)} (esperado m ${m})`)
+    mastiga += m
+  }
+  if (!mastiga) falhas.push('poseToque: nunca mastiga')
+}
+
+// o toque e a agenda ao mesmo tempo (a agenda começa dentro dos 4 s do toque): vale a cabeça mais baixa, e ela não sobe antes
+// de a agenda acabar; com uma pose só, ela; sem nenhuma, null
+if (typeof Pasto.maisBaixa !== 'function') falhas.push('maisBaixa: não existe')
+else {
+  const a = { u: 0.35, m: 0 }, b = { u: 1, m: 1 }
+  for (const [x, y, z] of [[a, b, b], [b, a, b], [a, null, a], [null, b, b], [null, null, null]]) if (Pasto.maisBaixa(x, y) !== z) falhas.push(`maisBaixa(${JSON.stringify(x)}, ${JSON.stringify(y)}) = ${JSON.stringify(Pasto.maisBaixa(x, y))} (esperado ${JSON.stringify(z)})`)
+  // o começo de um pastar da agenda do lugar 0 (a frente), com a cabeça em pé logo antes
+  let ini = null
+  for (let i = 1; i < 60000 && ini === null; i++) if (Pasto.pose(0, 'frente', i / 100, true) && !Pasto.pose(0, 'frente', (i - 1) / 100, true)) ini = i
+  if (ini === null) falhas.push('maisBaixa: a agenda do lugar 0 nunca pasta em 10 min')
+  else for (const antes of [50, 200, 385]) {
+    // o toque entra `antes` centésimos antes da agenda: da cabeça embaixo em diante, u só desce quando a agenda está acabando
+    const us = []
+    for (let i = ini - antes; i < ini + 460; i++) { const p = Pasto.maisBaixa(Pasto.poseToque((i - ini + antes) / 100), Pasto.pose(0, 'frente', i / 100, true)); us.push(p ? p.u : 0) }
+    const embaixo = us.indexOf(1), sobe = us.findIndex((u, i) => i > embaixo && u < 1)
+    if (antes <= 200 && (embaixo < 0 || sobe < antes + 415)) falhas.push(`maisBaixa: o toque ${antes / 100} s antes da agenda e a cabeça sobe ${(sobe - antes) / 100} s depois do começo dela (esperado só no fim, 4,2 s)`)
+    if (us.slice(0, us.lastIndexOf(1)).some((u) => u === 0)) falhas.push(`maisBaixa: o toque ${antes / 100} s antes da agenda deixou o cavalo em pé no meio`)
+  }
+}
+
+// o cache das cenas assadas (Pasto.assa): quatro guardadas (o Estábulo, a ficha fechada, a ficha aberta e uma de folga). O
+// Node não tem canvas: um de mentira, que aceita todo desenho e devolve pixels vazios (aqui só o cache interessa)
+function semTela() {
+  const ctx = new Proxy({}, {
+    get: (o, n) => (n in o ? o[n] : n === 'getImageData' || n === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } } :
+      /^create.*Gradient$/.test(String(n)) ? () => ({ addColorStop () {} }) : () => {}),
+    set: (o, n, v) => { o[n] = v; return true }
+  })
+  return { width: 0, height: 0, getContext: () => ctx }
+}
+globalThis.document = { createElement: semTela }
+const MEDIDAS = [[240, 190], [240, 250], [270, 300], [270, 150], [260, 340]], assa = ([W, H]) => Pasto.assa({ W, H, g: 1, cheio: false })
+for (const m of MEDIDAS) assa(m)
+if (Pasto.guardados() !== 4) falhas.push(`cache: ${Pasto.guardados()} cenas guardadas depois de assar ${MEDIDAS.length} medidas (esperado 4)`)
+const assadas = Pasto.assadas()
+if (assadas !== MEDIDAS.length) falhas.push(`cache: ${assadas} assadas contadas para ${MEDIDAS.length} medidas`)
+assa(MEDIDAS[1])
+if (Pasto.assadas() !== assadas) falhas.push('cache: a 2ª medida, ainda guardada, foi assada de novo')
+assa(MEDIDAS[0])
+if (Pasto.assadas() !== assadas + 1) falhas.push('cache: a 1ª medida, a mais antiga, devia ter saído do cache')
+// sem a estaca (a ficha do cavalo): outra cena, com o lugar dela no cache; a com estaca, do Estábulo, continua guardada
+const comEstaca = assa(MEDIDAS[0]), semEstaca = Pasto.assa({ W: MEDIDAS[0][0], H: MEDIDAS[0][1], g: 1, cheio: false, semEstaca: true })
+if (semEstaca === comEstaca || Pasto.assadas() !== assadas + 2) falhas.push(`cache: a cena sem a estaca devia ser assada à parte (${Pasto.assadas() - assadas - 1} assada(s))`)
+if (assa(MEDIDAS[0]) !== comEstaca || Pasto.assa({ W: MEDIDAS[0][0], H: MEDIDAS[0][1], g: 1, cheio: false, semEstaca: true }) !== semEstaca || Pasto.assadas() !== assadas + 2) falhas.push('cache: a cena com a estaca e a sem ela não ficaram guardadas ao mesmo tempo')
 
 for (const p of pendentes) console.log('PENDENTE ' + p)
 for (const f of falhas) console.log('FALHA ' + f)

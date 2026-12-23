@@ -1712,3 +1712,46 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   - V6 · o piso só no ícone na linha da pista — o nome fica para o leitor de tela e no ⓘ.
   - V7 · salas de 6 a 8 corredores com ~113 palavras aceitas — a meta de 105 vale para a sala de estreia; cada corredor
     é informação.
+- 2026-12-21 · Ficha do cavalo, F1: **proposta A, "pasto com gaveta"** (Vinicius: "Seguir com a A") — o cavalo no pasto de
+  dia do Estábulo, uma placa só com a identidade e cinco ladrilhos (Pontos, Skills, Peças, Dados, Mais); cada ladrilho abre
+  uma gaveta e, no PC, a seção fica no painel da direita. Motivo: atende ao pedido dele (fundo de corrida de cavalos,
+  informação em menus, cavalo com o movimento do pasto), a 1ª tela cabe sem rolagem (780 px contra 1.533) e é a escolha de
+  dois dos três pareceres de fora. B (painel fixo) e C (ficha dentro do Estábulo) ficam descartadas por ora. F2 a F12
+  ainda sem resposta; estudo e prévia em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`.
+- 2026-12-21 · Ficha do cavalo, **F2 a F12 aprovadas na recomendação** (Vinicius: "Aceito todas"). Detalhe e motivo de cada
+  uma em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`:
+  - F2 · pelo nome do cavalo a ficha abre no menu; pelos atalhos "Pontos" e "Equipar" do Estábulo abre na seção — tira o
+    toque a mais sem sujar a 1ª tela.
+  - F3 · Pontos com seletor ×1/×5/×10 e um "+" por status — 18 botões viram 9; Desfazer e Confirmar em dois toques ficam.
+  - F4 · o cenário é o pasto de dia do Estábulo — já existe; nada de arte paga.
+  - F5 · "Tornar ativa" na placa quando o cavalo não é o ativo; "Renomear" e "Liberar" em Mais — ação frequente à vista, a
+    sem volta guardada.
+  - F6 · a seção de aparência e linhagem se chama "Dados" — "Ficha" repetia o nome da tela.
+  - F7 · setas para trocar de cavalo dentro da ficha, já nesta etapa.
+  - F8 · com rascunho de pontos, sair da seção pergunta antes de descartar — hoje descarta em silêncio.
+  - F9 · tocar no cavalo faz ele pastar, com a animação que já existe.
+  - F10 · "‹ Estábulo" no canto de cima à esquerda é o formato único de voltar das telas filhas; o rótulo diz de onde a
+    pessoa veio (linguagem comum com o Haras, v2).
+  - F11 · no celular, a gaveta aberta mostra as cinco seções em ícones ao lado do ✕ — troca de assunto sem fechar
+    (sugestão do Gemini).
+  - F12 · o custo do próximo ponto aparece ao lado do "+" quando passa de 1 — só interface; a regra do custo não muda.
+- 2026-12-21 · Ficha do cavalo: plano de implementação aprovado (`docs/superpowers/plans/2026-12-21-ficha-cavalo-pasto-gaveta.md`),
+  execução por subagentes (Opus implementa, Fable revisa). A gaveta é a peça comum com o Haras (`gavetaHtml`), no modo
+  embutido — para não nascerem duas gavetas no jogo.
+- 2026-12-22 · Ficha do cavalo, decisões da execução do plano (tomadas pelo Claude; o Vinicius pode rever):
+  - "‹ Estábulo" numa ficha aberta por atalho devolve o foco ao atalho (`ui.montaria.entrada`), não ao nome.
+  - A meta "até 12 controles" conta só dentro da ficha (`.ficha-tela`); com a casca do app ela não fechava com a prévia.
+  - A meta "os 7 status numa tela" caiu: Pontos rola dentro da gaveta.
+  - Liga fica só em Dados. A 360 × 640 a cena fechada é a de 190 px.
+  - Sair pela barra de abas do app ou pelo Perfil descarta o rascunho sem perguntar (navegação do app).
+  - Toque no cavalo: um 2º toque durante o pastar é ignorado; sem os moldes o botão some; enquanto os quadros são
+    montados o botão existe e não responde; no PC o pastar continua ao abrir ou fechar a seção.
+  - Altura da cena: a reserva de placa + ladrilhos acompanha a largura (a 320 × 568 a cena é a de 250 px); no PC a
+    conta é `alt − 80`.
+  - Consertos visuais de defeito claro (faixa vazia a 320, seta colada no voltar, cavalo sob o selo, "‹" em pixel,
+    placa que crescia no PC) entraram sem perguntar um a um.
+- 2026-12-22 · Ficha do cavalo, revisão visual (Tarefa 7): o Vinicius aceitou as dez recomendações. Peças abre pelos
+  slots, com "Como funciona" recolhido; a pergunta de descartar diz "Manter rascunho"; "Torrões: N de 10" com a letra
+  de antes; "Sugerido" na linha do "por toque"; "sobram N" também no rodapé; uma coluna de 900 a 1179 px, com o miolo
+  da gaveta até 560 px; o ⓘ de cada status fica; o bloco recolhido de Pontos só aparece com o que usar; a sobra em
+  celular alto fica; o motivo do "Liberar" indisponível aparece embaixo do botão.
