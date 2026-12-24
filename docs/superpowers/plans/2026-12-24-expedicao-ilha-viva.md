@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** esperando a aprovação do Vinicius. Ele escolheu a proposta A em 2026-12-24 ("A, Ilha viva"). E2 a E10 ainda não
-foram respondidas: o plano usa a recomendação de cada uma (tabela abaixo). Nada de `prototype/src` foi escrito.
+**Status:** aprovado pelo Vinicius em 2026-12-24 ("Sim, aprovo", pela sessão de coordenação), com E2 a E9 como recomendadas e a
+E10 ajustada (baú cheio, não qualquer prêmio). As "Perguntas à parte" não foram aprovadas e continuam fora.
 
 **Goal:** a Expedição vira o mapa da ilha com um cartão "Próximo desafio", e o caminho do desafio (time, duelo, resultado) cabe
 em telas curtas com o botão principal sempre à vista. Nenhuma regra, preço, número, sorteio ou campo do save muda.
@@ -32,9 +32,9 @@ em telas curtas com o botão principal sempre à vista. Nenhuma regra, preço, n
 2. **Entrega 2:** a aba abre na ilha, de borda a borda, com o próximo desafio num cartão e três ladrilhos (Treino, Bestiário,
    Forja). A trilha também ocupa a tela. O treino mostra os cavalos no pasto e o baú no topo.
 
-## Decisões assumidas (E2 a E10: recomendação, ainda não confirmada)
+## Decisões (E1 a E10 confirmadas em 2026-12-24)
 
-| | Assumido | Se ele escolher outra coisa |
+| | Decidido | Se mudar depois |
 |---|---|---|
 | **E1** | **A, Ilha viva. Decidido.** | — |
 | **E2** | Duas entregas, o caminho do desafio primeiro. | Uma só: as Tarefas 8 e 18 viram uma. |
@@ -45,7 +45,7 @@ em telas curtas com o botão principal sempre à vista. Nenhuma regra, preço, n
 | **E7** | "Pular para o resultado" menor, embaixo de "Largar". | Do mesmo tamanho: só CSS. |
 | **E8** | "Treino", sem "AFK", nas telas. | "Treino AFK": a Tarefa 16 perde um passo. |
 | **E9** | "Cavalos selvagens · em breve" sai até existir. | Fica: um ladrilho apagado na Tarefa 10. |
-| **E10** | A aba Expedição acende também com prêmio no baú. **Risco:** com treino constante, fica acesa quase sempre. | Só a revanche: a Tarefa 16 perde um passo. |
+| **E10** | A aba Expedição acende com a revanche livre (como hoje) ou com o **baú cheio**: quando a coleta de agora já perderia item (`Object.keys(afkPrevia().perdidos).length > 0`, a mesma conta do aviso de perda na coleta: o que passa do teto do item na mochila, `ITEMS[id].cap`). Sem número nem regra novos. | Só a revanche: a Tarefa 16 perde um passo. |
 
 **A correção da E3.** O estudo dizia "elemento primeiro, depois Poder". Medido em 2026-12-24 com `Ginasio.dueloCfg` (cavalos dos três
 elementos, níveis de −12 a +4 em volta da etapa, contra Grama 3, Água 3 e Fogo 3; 150 corridas por cavalo; 156 pares com 8 pontos ou mais
@@ -393,9 +393,9 @@ não simula nada para sugerir: usa só o Poder e o elemento, que já estão na t
 **Files:** Modify: `game.css`, `game.js` (`appAbasHtml` ~2650; textos com "AFK"), `data.js` (só frases de descrição de item, ~835–858); Test: `ui-test.mjs` (`exp-pc`, `rancho-barra`)
 
 - E8: "Treino AFK" vira "Treino" em todo texto que o jogador vê. Ficam os nomes internos, o modo DEV, e o selo "só AFK" das peças vira "só no Treino". Nenhum número de `data.js` muda.
-- E10: o ponto da aba Expedição acende com `ginAlgumaRevanche()` ou com baú não vazio, menos com a própria aba aberta. Só o ponto; o balão do Rancho não muda.
+- E10: o ponto da aba Expedição acende com `ginAlgumaRevanche()` ou `afkBauCheio()` (`Object.keys(afkPrevia().perdidos).length > 0`; o XP de cavalo que saiu não conta), menos com a própria aba aberta. Só o ponto; o balão do Rancho não muda.
 
-- [ ] **Step 1: Teste que falha:** em 1280 × 800, ilha, trilha, Treino, escolha, Bestiário e Forja em duas colunas, sem rolagem da página e com o botão principal visível; em 1000 × 800, uma coluna; em 780 × 360 e 320 × 568, sem rolagem lateral e com o botão alcançável. Nenhum "AFK" no texto das telas de produção. Ponto da aba: revanche, baú, os dois, nenhum, aba aberta.
+- [ ] **Step 1: Teste que falha:** em 1280 × 800, ilha, trilha, Treino, escolha, Bestiário e Forja em duas colunas, sem rolagem da página e com o botão principal visível; em 1000 × 800, uma coluna; em 780 × 360 e 320 × 568, sem rolagem lateral e com o botão alcançável. Nenhum "AFK" no texto das telas de produção. Ponto da aba: revanche; baú com prêmio que ainda cabe (apagado); baú com um item acima do teto (aceso); os dois; nenhum; aba aberta.
 - [ ] **Step 2:** falha. **Step 3:** implementar. **Step 4:** passa, com `haras-pc` e `UI_SO=rancho-proximo,texto`. **Step 5:** commit "arruma a Expedição no PC e chama o treino de Treino".
 
 ### Task 17: Regressões, custo e limpeza da Entrega 2

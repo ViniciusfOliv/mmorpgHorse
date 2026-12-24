@@ -1802,3 +1802,5 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - **Time sugerido (E3), correção do estudo:** a ordem "elemento primeiro, depois Poder" escolhe o cavalo que mais vence em 91% dos
   pares medidos; Poder × 1,04 com vantagem e ÷ 1,04 com desvantagem (`GYM.vantagem`), em 99% (156 pares, 150 corridas por cavalo,
   contra Grama 3, Água 3 e Fogo 3). O plano usa a segunda. Não é regra nova: só ordena a sugestão, sem simular.
+- **Plano aprovado (2026-12-24, "Sim, aprovo"):** E2 a E9 como recomendadas. **E10 ajustada:** a aba acende com a revanche ou com o
+  baú cheio (a coleta de agora já perderia item, `afkPrevia().perdidos`), porque com qualquer prêmio ficaria acesa quase sempre.
