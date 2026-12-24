@@ -1794,3 +1794,11 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   Mítico, que fica "Mítico não nasce de cruzamento." — o despertar não existe no jogo (já tinha saído em `cd932840`).
   O "até" da frase antiga da Sorte ficou ("até +1,7 ponto"), embora a prévia não o tivesse: com pais Lendários ou ★★★
   não há para onde subir, e sem ele a frase prometeria o que não acontece.
+
+## 2026-12-24 · Expedição e ginásios: proposta A, Ilha viva (E1)
+- **Decisão do Vinicius** (pela sessão de coordenação; palavras dele: "A, Ilha viva"): a aba Expedição vira o mapa da ilha com o cartão
+  "Próximo desafio". Só a E1 foi decidida; E2 a E10 seguem a recomendação do estudo até ele confirmar, junto com o plano
+  (`docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`).
+- **Time sugerido (E3), correção do estudo:** a ordem "elemento primeiro, depois Poder" escolhe o cavalo que mais vence em 91% dos
+  pares medidos; Poder × 1,04 com vantagem e ÷ 1,04 com desvantagem (`GYM.vantagem`), em 99% (156 pares, 150 corridas por cavalo,
+  contra Grama 3, Água 3 e Fogo 3). O plano usa a segunda. Não é regra nova: só ordena a sugestão, sem simular.
