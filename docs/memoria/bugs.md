@@ -18,6 +18,7 @@ empacotamento está em `docs/cronograma.md`; as decisões de design em aberto, e
   1º quadro de uma subida, onde custavam ~28 ms no aparelho — `prototype/src/sprites.js` (`drawTrack`, `hachuraTira`).
 
 ## Modo DEV
+- Com a Diária ou a confirmação da vaga aberta e o foco na gaveta DEV, um Esc fecha as duas: o Esc da gaveta não chama `preventDefault` — `prototype/src/game.js` (`devEl`, `keydown`).
 - O redesenho assíncrono da gaveta (moldes chegando, outra aba) apaga texto digitado e não confirmado — `prototype/src/game.js` (`renderDev`).
 
 ## Simulação e balanço

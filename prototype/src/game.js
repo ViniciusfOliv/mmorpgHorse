@@ -1645,6 +1645,19 @@
     if (e.shiftKey ? fora || a === pri || a === gavetaTitulo() : fora || a === ult) vai = e.shiftKey ? ult : pri;
     if (vai) { e.preventDefault(); vai.focus(); }
   });
+  // o cartão da Diária (Rancho) e a confirmação da vaga (Estábulo) fecham com Esc e com um toque fora deles (e fora do botão
+  // que os abriu, que fecha no próprio toque)
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented) return;   // um Esc fecha uma camada só: outra já o usou
+    if (ui.screen === 'rancho' && ui.diariaAberta) { e.preventDefault(); diariaFecha(); }
+    else if (ui.screen === 'estabulo' && ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
+  });
+  document.addEventListener('click', function (e) {
+    if ((ui.screen !== 'estabulo' && ui.screen !== 'rancho') || !e.target || !e.target.closest) return;
+    var solto = !e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]');
+    if (ui.screen === 'rancho' && ui.diariaAberta && !e.target.closest('#rancho-diaria') && !e.target.closest('.rancho-predio[data-id="diaria"]')) diariaFecha(solto);
+    if (ui.screen === 'estabulo' && ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
+  }, true);
 
   /*@dev:inicio*/
   // ===========================================================================
@@ -2428,19 +2441,6 @@
     // a perna de lá entra na chave dos moldes recoloridos: o quadro seguinte já sai com o tom novo
     else if (k === 'pernadela') { S.pernaDeLa = p.pernaDeLa = e.target.value === '1' ? 1 : 2; if (SP.pernaDeLa) SP.pernaDeLa(S.pernaDeLa); }
   });
-  // o cartão da Diária (Rancho) e a confirmação da vaga (Estábulo) fecham com Esc e com um toque fora deles (e fora do botão
-  // que os abriu, que fecha no próprio toque)
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' && e.key !== 'Esc') return;
-    if (ui.screen === 'rancho' && ui.diariaAberta) { e.preventDefault(); diariaFecha(); }
-    else if (ui.screen === 'estabulo' && ui.vagaConfirma) { e.preventDefault(); vagaFecha(); }
-  });
-  document.addEventListener('click', function (e) {
-    if ((ui.screen !== 'estabulo' && ui.screen !== 'rancho') || !e.target || !e.target.closest) return;
-    var solto = !e.target.closest('button, a, input, select, textarea, [data-acao], [tabindex]');
-    if (ui.screen === 'rancho' && ui.diariaAberta && !e.target.closest('#rancho-diaria') && !e.target.closest('.rancho-predio[data-id="diaria"]')) diariaFecha(solto);
-    if (ui.screen === 'estabulo' && ui.vagaConfirma && !e.target.closest('#estb-vaga-painel') && !e.target.closest('.estb-vaga')) vagaFecha(solto);
-  }, true);
   document.addEventListener('keydown', function (e) {
     if (!ui.dev.solo || ui.screen !== 'corrida' || e.ctrlKey || e.metaKey || e.altKey) return;
     var tg = e.target && e.target.tagName;
