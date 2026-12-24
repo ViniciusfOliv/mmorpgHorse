@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -8869,6 +8869,64 @@ try {
         if (sh.sh > sh.vh + 1) problems.push(`[${label}] a corrida não cabe na altura da janela depois de encolher: scrollHeight ${sh.sh} > ${sh.vh}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
+  // ---------------- Expedição, Entrega 1: PC, telas baixas e celular deitado (Tarefa 6) ----------------
+  if (quer('exp-pc')) {
+    const TPL = [ginBrasa, ginMare, expIpe]
+    const muitos = (n, nivel) => Array.from({ length: n }, (_, k) => ginT6Cav(TPL[k % 3], { uid: 'm' + (k + 1), level: nivel }))
+    const mede = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height } }
+      const abas = document.querySelector('.app-abas'), ra = abas && abas.getBoundingClientRect(), topo = document.querySelector('.app-topo'), T = topo ? topo.getBoundingClientRect().bottom : 0
+      const F = ra && ra.top > innerHeight / 2 ? ra.top : innerHeight, p = $('.exp-acao .btn, .exp-insignia > .btn'), b = r(p), rola = $('.exp-rola'), de = document.documentElement
+      return { sel: !!$('.exp-tela--pc'), pagina: de.scrollHeight - innerHeight, largo: de.scrollWidth - de.clientWidth, botao: b, visivel: !!b && b.t >= T - 0.5 && b.b <= F + 0.5, arena: r($('.gin-arena')), cv: r($('.gin-arena canvas')), quadro: r($('.exp-quadro')),
+        rola: rola ? { sh: rola.scrollHeight, ch: rola.clientHeight, top: rola.scrollTop } : null, info: !!$('[data-id="gin-pista"]'), duelos: !!$('.exp-quadro .gin-duelo'), pista: ($('.exp-quadro') || {}).textContent || '', cobre: [...document.querySelectorAll('#tela .exp-acao .btn')].every((x) => { const q = x.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!e && x.contains(e) }) }
+    })
+    const um = async ([w, h, n]) => {
+      const label = `exp-pc ${w}x${h} ${n} cavalos`, q = expQ(label), pc = w >= 1180
+      const venc = ginSave({ gold: 9000, mounts: muitos(n, 50), nextUid: n + 1, stableSlots: 20, ginasios: expProg({ grama: 4 }) })
+      const perd = ginSave({ gold: 9000, mounts: muitos(n, 3), nextUid: n + 1, stableSlots: 20, ginasios: expProg({ grama: 5, agua: 2 }) })
+      const olha = async (pg, nome) => {
+        await sleep(120)
+        const m = await mede(pg); await checkOverflow(pg, `${label} ${nome}`)
+        q(`${nome}: o botão principal à vista`, m.visivel && m.cobre, m)
+        if (nome !== 'insignia') q(`${nome}: a cena cobre a arena`, !!m.arena && m.arena.h >= 90 && m.cv.l <= m.arena.l + 0.5 && m.cv.t <= m.arena.t + 0.5 && m.cv.r >= m.arena.r - 0.5 && m.cv.b >= m.arena.b - 0.5, [m.arena, m.cv])
+        if (pc) q(`${nome}: a página rola`, m.pagina <= 0, m.pagina)
+        if (pc && nome !== 'insignia') {
+          q(`${nome}: as duas colunas`, m.sel && !!m.quadro && !m.info && m.botao.l > m.arena.r - 1 && m.quadro.t >= m.arena.b - 1 && m.quadro.b <= h + 0.5, m)
+          if (nome === 'preparo' || nome === 'duelo') q(`${nome}: a pista exposta`, /1\.200 m/.test(m.pista), m.pista)
+          if (nome === 'vitoria' || nome === 'derrota') q(`${nome}: os duelos abertos`, m.duelos, m.pista)
+        } else if (!pc) q(`${nome}: uma coluna`, !m.sel && !m.quadro, m)
+        if (h <= 500 && nome !== 'insignia') q(`${nome}: deitado, a cena à esquerda`, m.arena.r <= m.botao.l + 1, m)
+        await expFoto(pg, `exp-pc-${w}x${h}-${n}-${nome}`)
+        return m
+      }
+      let pg = null
+      try {
+        pg = await expAbre(label, { save: venc, vp: { width: w, height: h }, etapa: ['grama', 4] })
+        const m = await olha(pg, 'preparo')
+        if (pc && n > 8) {   // só a lista rola, e pôr um cavalo no time não a devolve ao começo
+          q('a lista rola por dentro', m.rola && m.rola.sh > m.rola.ch + 200, m.rola)
+          await pg.evaluate(() => { document.querySelector('#tela .exp-rola').scrollTop = 300 })
+          await pg.locator('#tela .gin-linha[aria-pressed="true"]').first().evaluate((b) => b.click())
+          q('escolher um cavalo rolou a lista de volta', Math.abs((await mede(pg)).rola.top - 300) < 2, (await mede(pg)).rola)
+          await pg.locator('#tela [data-acao="ginasio-sugerir"]').click()
+        }
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 }); await olha(pg, 'duelo')
+        await pg.locator('#tela [data-acao="ginasio-pular-tudo"]').click(); await pg.waitForSelector('#t-insignia', { timeout: 6000 }); await olha(pg, 'insignia')
+        await pg.locator('#tela [data-acao="ginasio-resumo"][data-id="insignia"]').click(); await pg.waitForSelector('#t-resumo'); await olha(pg, 'vitoria')
+        await pg.context().close()
+        pg = await expAbre(label, { save: perd, vp: { width: w, height: h }, etapa: ['agua', 2] })
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        await pg.locator('#tela [data-acao="ginasio-pular-tudo"]').click(); await pg.waitForSelector('#t-resumo', { timeout: 6000 }); await olha(pg, 'derrota')
+        if (pc && n === 3) {   // a janela muda só de altura, com o mouse: a cena é refeita e continua cobrindo a arena
+          await pg.setViewportSize({ width: w, height: 640 }); await sleep(500)
+          const x = await mede(pg); q('redimensionar só a altura', x.cv.b >= x.arena.b - 0.5 && x.cv.r >= x.arena.r - 0.5 && x.visivel && x.pagina <= 0, x)
+        }
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { if (pg) await pg.context().close().catch(() => {}) }
+    }
+    const fila = [[1280, 800, 3], [1280, 800, 20], [1000, 800, 3], [780, 360, 3], [320, 568, 3]]
+    await Promise.all([0, 1, 2].map(async () => { while (fila.length) await um(fila.shift()) }))
+  }
+
       } finally {
         await pg.context().close()
       }

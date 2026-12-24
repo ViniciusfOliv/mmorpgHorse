@@ -4052,13 +4052,19 @@
   // no título, a entrada da revanche e o prêmio de hoje.
   function etapaDetalheHtml(id, i) {
     var e = GD.GYMS[id].etapas[i], rev = ginModo(id, i).revanche;
-    return '<section class="tela tela--larga exp-tela exp-preparo" aria-labelledby="t-etapa">' +
-      '<div class="gin-arena">' + ginArenaCanvasHtml(id, i, ui.gym.time[0]) +
+    return expTelaHtml('exp-preparo', 't-etapa', '<div class="gin-arena">' + ginArenaCanvasHtml(id, i, ui.gym.time[0]) +
         '<h1 class="sr" id="t-etapa" tabindex="-1" data-foco>' + esc((rev ? 'Revanche: ' : '') + e.nome) + '</h1>' +
-        '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">' + esc('‹ ' + GD.GYMS[id].name) + '</button></div>' +
-      noticeHtml() + ginRivalHtml(id, e) + etapaTimeHtml(id, i) + etapaDesafiarHtml(id, i) +
-      (ui.gaveta && ui.gaveta.id === 'gin-pista' ? gavetaHtml('gin-pista', 'Rival e pista', ginPistaGavetaHtml(id, e)) : '') +
-      '</section>';
+        '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">' + esc('‹ ' + GD.GYMS[id].name) + '</button></div>',
+      noticeHtml() + ginRivalHtml(id, e) + etapaTimeHtml(id, i), etapaDesafiarHtml(id, i), '<h2>Rival e pista</h2>' + ginPistaGavetaHtml(id, e),
+      !colunaFixa() && ui.gaveta && ui.gaveta.id === 'gin-pista' ? gavetaHtml('gin-pista', 'Rival e pista', ginPistaGavetaHtml(id, e)) : '');
+  }
+  // As telas do desafio (preparo, duelo e resultado): a arena, o corpo e a barra, um embaixo do outro. No PC com a coluna
+  // (colunaFixa), duas colunas do tamanho da janela, como o Haras: à esquerda a arena e o quadro (a pista, ou os duelos no
+  // resultado); à direita o corpo, que rola por dentro, e a barra no fim
+  function expTelaHtml(cls, titulo, arena, corpo, barra, quadro, gaveta) {
+    var pc = colunaFixa();
+    return '<section class="tela tela--larga exp-tela ' + cls + (pc ? ' exp-tela--pc' : '') + '" aria-labelledby="' + titulo + '">' +
+      (pc ? '<div class="exp-esq">' + arena + '<div class="exp-quadro">' + quadro + '</div></div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
   }
   // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
   function ginArenaCanvasHtml(id, i, uid) {
@@ -4070,13 +4076,14 @@
   function ginRivalHtml(id, e) {
     return '<div class="gin-rival">' + treinadorBustoHtml(e.nome) +
       '<div class="gin-rival-quem"><b>' + esc(e.nome) + '</b><span>' + esc('Ponto fraco: ' + elementOf(GD.GYMS[id].fraco).name) + '</span></div>' +
-      '<button type="button" class="btn btn--pequeno gin-rival-pista" data-acao="gaveta-abrir" data-id="gin-pista" aria-haspopup="dialog">' +
-        esc(fmt(GD.GYMS[id].pista.distance) + ' m') + ' <span aria-hidden="true">ⓘ</span><span class="sr">. Ver o rival e a pista</span></button>' +
+      (colunaFixa() ? '' : '<button type="button" class="btn btn--pequeno gin-rival-pista" data-acao="gaveta-abrir" data-id="gin-pista" aria-haspopup="dialog">' +
+        esc(fmt(GD.GYMS[id].pista.distance) + ' m') + ' <span aria-hidden="true">ⓘ</span><span class="sr">. Ver o rival e a pista</span></button>') +
       '<ol class="gin-rival-cavalos" aria-label="Cavalos do rival">' + e.cavalos.map(function (c, k) {
         var h = GN.cavalo(c);
         return '<li><span>' + (k + 1) + 'º</span> ' + iconHtml(h.element) + '<span class="sr">' + esc(elementOf(h.element).name + ', ') + '</span><span>' + esc('Nv ' + h.level + ' · ') + '<span class="sr">Poder </span>' + RS.powerRating(h) + '</span></li>';
       }).join('') + '</ol></div>';
   }
+  function ginPistaHtml(id) { return '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p><p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '.</p>'; }
   function ginPistaGavetaHtml(id, e) {
     return '<div class="gin-pista"><ol class="adv-cavalos">' + e.cavalos.map(function (c) {
         var h = GN.cavalo(c);
@@ -4084,8 +4091,7 @@
           '<div class="adv-cavalo-info"><b class="cavalo-nome">' + esc(h.name) + '</b>' +
           '<div class="linha-meta"><span>Nível ' + esc(h.level) + '</span>' + estrelasHtml(h.grau) + '</div>' +
           '<div class="linha-meta">' + elementHtml(h.element) + '<span>Poder <b>' + RS.powerRating(h) + '</b></span></div></div></li>';
-      }).join('') + '</ol>' +
-      '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p><p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '.</p></div>';
+      }).join('') + '</ol>' + ginPistaHtml(id) + '</div>';
   }
 
   // ---- O desafio (spec §5, §7, §8): o time, o pagamento e o resumo ----
@@ -4275,11 +4281,11 @@
       c.learned.forEach(function (s) { partes.push('aprendeu ' + skillNome(s)); });
       return '<li data-uid="' + esc(c.uid) + '"><b>' + esc(c.nome) + '</b> <span>' + esc(partes.join(' · ')) + '</span></li>';
     }).join('');
-    return '<section class="tela tela--larga exp-tela exp-fim" aria-labelledby="t-resumo">' + ginCenaHtml(R, R.duelos.length - 1, titulo) + noticeHtml() +
-      '<div class="gin-fim">' + linhas +
+    var duelos = '<ol>' + R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol>';
+    return expTelaHtml('exp-fim', 't-resumo', ginCenaHtml(R, R.duelos.length - 1, titulo), noticeHtml() + '<div class="gin-fim">' + linhas +
         '<section class="gin-res gin-res--time"><h2>Experiência</h2><ul class="gin-xp">' + xp + '</ul></section>' +
-        '<details class="gin-duelos"><summary>Ver os duelos</summary><ol>' + R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol></details></div>' +
-      '<div class="barra-acao haras-acao exp-acao">' + barra + '</div></section>';
+        (colunaFixa() ? '' : '<details class="gin-duelos"><summary>Ver os duelos</summary>' + duelos + '</details>') + '</div>',
+      '<div class="barra-acao haras-acao exp-acao">' + barra + '</div>', '<h2>Duelos</h2><div class="gin-duelos">' + duelos + '</div>');
   }
   function ginResBtnHtml(id, txt, cls) { return '<button type="button" class="btn ' + cls + '" data-acao="ginasio-resumo" data-id="' + id + '">' + esc(txt) + '</button>'; }
   // a etapa que a vitória abriu, no mesmo ginásio ou no que a insígnia abriu (null: revanche, ou tudo vencido)
@@ -5105,10 +5111,10 @@
   // tem abaixo do palco (o casal, com o cartão na altura reservada no CSS; o nascimento), e HARAS_H_PC, os limites, em
   // pixels de arte
   var HARAS_PAINEL = 440, HARAS_LARGA = 1120, HARAS_CABECA = 48, HARAS_RESTO = [184, 66], HARAS_H_PC = [164, 316];
-  function harasFixa() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
+  function colunaFixa() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
   function harasAltura(css, nasc) {
     var janela = window.innerHeight || 0;
-    if (harasFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
+    if (colunaFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
     var h = HARAS_H[janela >= HARAS_JANELA ? 1 : 0];
     return Math.max(h[0], Math.round(h[1] / css));
   }
@@ -5123,7 +5129,7 @@
     var m = telaEl.querySelector('.app-conteudo'), app = m && m.closest('.app');
     if (!app) return null;
     var k = harasGrade(), css = k / dpr(), larg = larguraMiolo(m), bordas = app.getBoundingClientRect().width - larguraMiolo(app);
-    if (harasFixa()) larg = Math.min(HARAS_LARGA, larg + bordas) - HARAS_PAINEL;
+    if (colunaFixa()) larg = Math.min(HARAS_LARGA, larg + bordas) - HARAS_PAINEL;
     else larg = (window.innerWidth || 0) >= 900 ? Math.min(HARAS_LARGA, larg) : larg + bordas;
     return { W: Math.max(240, Math.min(580, Math.floor(larg / css + 1e-6))), H: harasAltura(css, nasc), g: window.Pasto.grade(k), k: k };
   }
@@ -5192,7 +5198,7 @@
     var L = N ? harasLugaresNasc(M) : harasLugares(M), quem = N ? [Q.meu].concat(N.pais) : [Q.meu, Q.par];
     var P = null, cav = [], vulto = null, iVulto = N ? 0 : 1, comVulto = false;   // no nascimento, o vulto é o potro antes do clarão
     if (!N) harasUlt = M;
-    if (harasFixa()) {   // o palco: até a cena inteira; no mínimo, os cavalos inteiros
+    if (colunaFixa()) {   // o palco: até a cena inteira; no mínimo, os cavalos inteiros
       var palco = cv.parentElement, fita = palco.querySelector('.haras-fita'), mais = fita ? fita.offsetHeight : 0, css = k / dpr();
       var alto = Math.min.apply(null, L.lugares.map(function (l) { return l.caixa.y; }));
       palco.style.maxHeight = (M.H * css + mais) + 'px';
@@ -5252,7 +5258,7 @@
   function harasPasso() {
     if (!state || !window.Pasto || ui.screen === 'haras') return true;
     if (pastoRegiaoFalta()) return false;
-    var M = harasMedidasFora() || harasUlt, MN = harasFixa() && harasMedidasFora(true);
+    var M = harasMedidasFora() || harasUlt, MN = colunaFixa() && harasMedidasFora(true);
     if (!M) return true;
     if (MN) window.Pasto.assa(pastoOpcoes(MN, 3));
     window.Pasto.assa(pastoOpcoes(M, 2));
@@ -5882,12 +5888,12 @@
   // dois lados e a barra. Só o que já aconteceu e o duelo que vai largar: nada dos seguintes nem de quantos serão (Ruling 22)
   function renderDesafio() {
     var k = ui.gym.ver.k, R = ui.gym.res, ant = R.duelos[k - 1];
-    return '<section class="tela tela--larga exp-tela exp-duelo" aria-labelledby="t-desafio">' + ginCenaHtml(R, k) +
+    return expTelaHtml('exp-duelo', 't-desafio', ginCenaHtml(R, k),
       '<p class="gin-recado' + (!ant ? '' : ant.vencedor === 'jogador' ? ' gin-recado--bom' : ' gin-recado--mau') + '">' + esc(ginRecadoTxt(R, k)) + '</p>' +
-      '<div class="gin-versus">' + ginLadoHtml(R, k, true) + '<span aria-hidden="true">×</span>' + ginLadoHtml(R, k, false) + '</div>' +
+      '<div class="gin-versus">' + ginLadoHtml(R, k, true) + '<span aria-hidden="true">×</span>' + ginLadoHtml(R, k, false) + '</div>',
       '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-comecar">' + (k ? 'Largar o próximo duelo' : 'Largar') + '</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular para o resultado</button></div>' +
-      '</section>';
+        '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular para o resultado</button></div>',
+      '<h2>Pista</h2><div class="gin-pista">' + ginPistaHtml(R.gymId) + '</div>');
   }
   // abre a tela do duelo k
   function ginDesafio(k) {
@@ -6968,7 +6974,7 @@
   // à lista, ou a lista de parceiros (sem cavalo que possa cruzar não há a quem dar parceiro: a dos seus)
   function harasGavetaHtml(P) {
     var id = ui.gaveta && ui.gaveta.id, padrao = P.mine ? 'haras-parceiro' : 'haras-meu';
-    if (!harasFixa()) return harasUmaGavetaHtml(id, P);
+    if (!colunaFixa()) return harasUmaGavetaHtml(id, P);
     var pedida = id && id !== padrao ? harasUmaGavetaHtml(id, P, { fixa: true, voltar: '‹ Parceiros' }) : '';
     if (!pedida) ui.gaveta = null;   // no PC, ui.gaveta é só o que está no lugar da lista
     return pedida || harasUmaGavetaHtml(padrao, P, { fixa: true });
@@ -7274,7 +7280,7 @@
   }
 
   function renderHaras() {
-    var N = harasNormalize().nasc, pc = harasFixa();
+    var N = harasNormalize().nasc, pc = colunaFixa();
     var ini = '<section class="tela tela--larga haras-tela' + (pc ? ' haras-tela--pc' : '') + (N ? ' haras-tela--nasc' : '') + (N && !N.revelado ? ' haras-tela--nascendo' : '') + '" aria-labelledby="t-haras">' + (pc ? '<div class="haras-coluna">' : '') + harasPalcoHtml(), fimCol = pc ? '</div>' : '';
     // no nascimento do PC, o cartão vai para a coluna da direita
     if (N) return ini + noticeHtml() + (pc ? harasNascAcaoHtml(N) + fimCol + harasNascHtml(N) : harasNascHtml(N) + harasNascAcaoHtml(N)) + '</section>';
@@ -12218,7 +12224,7 @@
     return c ? { el: c, id: g.getAttribute('data-gaveta') + (c.querySelector('.item-passo') ? '|passo' : '') } : null;
   }
   function rerenderKeepScroll() {
-    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0;
+    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0, er = telaEl.querySelector('.exp-rola'), ey = er ? er.scrollTop : 0;
     var active = document.activeElement;
     var acao = active && active.getAttribute && active.getAttribute('data-acao');
     var id = active && active.getAttribute && active.getAttribute('data-id');
@@ -12227,6 +12233,7 @@
     var noTitulo = !!active && active === gavetaTitulo();   // o foco no título da gaveta volta para ele
     render();
     window.scrollTo(0, y);
+    if (ey && (er = telaEl.querySelector('.exp-rola'))) er.scrollTop = ey;   // o painel do desafio no PC
     var gn = gavetaCorpo();
     if (gn && gy && gn.id === gv.id) gn.el.scrollTop = gy;
     if (gn && noTitulo) gavetaFoco();
@@ -12388,7 +12395,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

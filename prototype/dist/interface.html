@@ -1059,7 +1059,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
     min-height: calc(100dvh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px)); margin: 0 calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); }
   .exp-tela > .exp-acao { margin-top: auto; }
 }
-.exp-tela > .aviso { margin: 8px 0; }
+.exp-tela .aviso { margin: 8px 0; }
 .exp-acao > .nota { margin: 0; text-align: center; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 1.3; }
 .exp-acao > .btn > .ouro { vertical-align: middle; }
 .exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
@@ -1110,10 +1110,10 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-duelo > .exp-acao { bottom: 0; margin-top: auto; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 .gin-chapa { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 4px 14px; white-space: nowrap; background: var(--ouro); color: var(--tinta);
   font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--ouro-escuro), 0 6px 0 0 var(--sombra); }
-.exp-duelo > .gin-recado { width: min(100% - 20px, 500px); margin: 10px 0; padding: 10px; background: var(--noite-2); font-size: var(--t-s); line-height: 1.35; box-shadow: 0 0 0 2px var(--sombra); }
-.exp-duelo > .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
-.exp-duelo > .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
-.exp-duelo > .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
+.exp-duelo .gin-recado { width: min(100% - 20px, 500px); margin: 10px 0; padding: 10px; background: var(--noite-2); font-size: var(--t-s); line-height: 1.35; box-shadow: 0 0 0 2px var(--sombra); }
+.exp-duelo .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
+.exp-duelo .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
+.exp-duelo .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
 .gin-versus > span { place-self: center; font-family: var(--fonte-display); color: var(--ouro); }
 .gin-lado { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--painel); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
 .gin-lado--voce { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
@@ -1278,6 +1278,56 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-insignia > .rotulo { margin: 0; }
 .exp-insignia > .gin-res, .exp-insignia > .btn { width: 100%; max-width: 340px; }
 .exp-insignia > .btn { margin-top: 8px; }
+/* PC em duas colunas (colunaFixa no game.js), com as medidas da .haras-tela--pc: a página não rola, só o corpo da direita */
+.gin-arena > canvas { position: absolute; left: 0; top: 0; }
+.exp-tela.exp-tela--pc { --exp-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; height: var(--exp-alt); background: var(--madeira-2);
+  margin: 0 max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); }
+.exp-tela--pc > .exp-esq, .exp-tela--pc > .exp-dir { max-width: none; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.app-conteudo > .exp-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }
+.exp-tela--pc.exp-duelo { --exp-alt: calc(100vh - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - var(--haras-dev, 0px)); margin-top: calc(-16px - var(--sat)); margin-bottom: -40px; }
+.exp-tela--pc .gin-arena { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 180px; }
+.exp-quadro { flex: 1 0 auto; padding: 10px 12px; background: var(--madeira) repeating-linear-gradient(0deg, transparent 0 21px, rgb(46 34 47 / 0.28) 21px 23px); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
+.exp-quadro > h2 { margin: 0 0 8px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--ouro); }
+.exp-quadro .gin-pista { padding: 0; }
+.exp-quadro .gin-pista > p { margin: 0; color: var(--texto); }
+.exp-quadro .adv-cavalos { flex-direction: row; gap: 8px; }
+.exp-quadro .adv-cavalo { flex: 1 1 0; max-width: 260px; grid-template-columns: minmax(0, 1fr); padding: 6px 8px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-quadro .adv-cavalo > :not(.adv-cavalo-info) { display: none; }   /* o cavalo dele está na cena */
+.exp-quadro .gin-duelos { background: none; box-shadow: none; }
+.exp-quadro .gin-duelos > ol { padding: 0; }
+.exp-dir { box-shadow: -3px 0 0 0 var(--sombra); position: relative; z-index: 2; background: var(--noite-2); }
+.exp-rola { position: relative; flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.exp-duelo .exp-rola, .exp-fim .exp-rola { background: var(--noite); }
+.exp-tela--pc .gin-versus, .exp-tela--pc .gin-recado { margin-inline: auto; }
+.exp-dir > .exp-acao { flex: none; position: static; margin: 0; }
+/* a insígnia, com a barra de abas ao lado: do cabeçalho ao fundo da janela */
+@media (min-width: 900px) { .exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--haras-dev, 0px)); } }
+/* celular deitado: a cena à esquerda, o texto e os botões à direita */
+@media (max-height: 500px) and (max-width: 1179.98px) {
+  .exp-tela { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; align-content: start; }
+  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena)) { grid-column: 2; max-width: none; }
+  .app-conteudo > .exp-tela:first-child { margin-top: calc(-24px - var(--sat)); }
+  .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
+  .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
+  .exp-tela > .gin-arena { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); align-self: start;
+    height: calc(100vh - 48px - var(--sat) - var(--abas-alt) - env(safe-area-inset-bottom, 0px) - var(--haras-dev, 0px)); min-height: 120px; }
+  .exp-duelo > .gin-arena { top: 0; height: calc(100vh - var(--haras-dev, 0px)); }
+  .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
+  .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
+  .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }
+  .barra-acao.haras-acao.exp-acao > .btn { min-height: 44px; font-size: var(--t-s); }
+  .exp-insignia { grid-template-columns: auto minmax(0, 340px); justify-content: center; gap: 6px 24px; padding: 8px 16px; }
+  .exp-insignia > * { grid-column: 2; }
+  .exp-insignia > img.icone.icone { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  .exp-insignia > .btn { margin-top: 0; min-height: 44px; }
+}
+/* a tela mais estreita e baixa (320 × 568) */
+@media (max-height: 599.98px) and (min-height: 500.02px) {
+  .exp-fim > .gin-arena { height: 120px; }
+  .exp-insignia { padding: 10px 16px; gap: 6px; }
+  .exp-insignia > img.icone.icone { width: 96px; height: 96px; }
+}
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
 /* lista do Estábulo (3b §4): uma linha (botão) por cavalo, numa coluna em qualquer largura, na ordem do estábulo. Avança
