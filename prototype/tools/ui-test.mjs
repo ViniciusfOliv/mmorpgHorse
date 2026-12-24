@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -5813,6 +5813,36 @@ try {
   const ginT6Progresso = (o = {}) => Object.assign(JSON.parse(JSON.stringify(GIN_ZERO)), { grama: { etapa: 5, revDia: null, revVitorias: 0 },
     agua: { etapa: 5, revDia: null, revVitorias: 0 }, fogo: { etapa: GIN_T6.i, revDia: null, revVitorias: 0 } }, o)
   const ginT6Save = (o = {}) => ginSave(Object.assign({ seedBase: 1154, mounts: ginT6Mounts(), ginasios: ginT6Progresso() }, o))
+  // ---- Entrega 1 da Expedição (plano 2026-12-24-expedicao-ilha-viva): ajudantes do caminho do desafio ----
+  // o preparo abre com o time sugerido: tira quem está nele e põe uids, na ordem (o caminho dos testes que escolhem o time)
+  const ginEscala = async (pg, uids) => {
+    const noTime = () => pg.evaluate(() => window.__galope.ui.gym.time.slice())
+    const toca = async (u) => { await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${u}"]`).click() }
+    for (const u of await noTime()) await toca(u)
+    for (const u of uids) await toca(u)
+    const t = await noTime()
+    if (JSON.stringify(t) !== JSON.stringify(uids)) problems.push(`ginEscala: o time ficou ${JSON.stringify(t)} (pedido ${JSON.stringify(uids)})`)
+  }
+  // o jogo real com o save, no preparo da etapa i do ginásio id (o caminho do jogador: aba, ginásio, etapa)
+  const expVai = async (pg, id, i) => {
+    await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
+    await pg.waitForSelector('#t-expedicao')
+    await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).click()
+    await pg.waitForSelector('#t-ginasio', { timeout: 6000 })
+    await pg.waitForFunction(() => !document.querySelector('[data-viagem]:not([data-viagem=""])'), null, { timeout: 6000 }).catch(() => {})
+    await pg.locator(`#tela [data-acao="ginasio-etapa"][data-id="${i}"]`).click()
+    await pg.waitForSelector('#t-etapa')
+  }
+  const expAbre = async (label, o = {}) => {
+    const pg = await ginAbre(label, { pagina: 'preview.html', chave: GIN_REAL, ...o })
+    if (o.etapa) await expVai(pg, o.etapa[0], o.etapa[1])
+    return pg
+  }
+  const expQ = (label) => (oque, ok, v) => { if (!ok) problems.push(`${label}: ${oque}: ${JSON.stringify(v)}`) }
+  const expProg = (o) => Object.assign(JSON.parse(JSON.stringify(GIN_ZERO)), Object.fromEntries(Object.entries(o).map(([k, e]) => [k, typeof e === 'number' ? { etapa: e, revDia: null, revVitorias: 0 } : e])))
+  const expIpe = G.STARTERS.find((h) => h.id === 'ipe')
+  // EXP_SHOTS: pasta (fora do repositório) para as capturas de conferência; sem ela, os blocos exp-* não capturam
+  const expFoto = (pg, nome) => (process.env.EXP_SHOTS ? pg.screenshot({ path: join(process.env.EXP_SHOTS, nome + '.png') }) : null)
   if (quer('ginasio')) {
     const VP = { width: 360, height: 780 }
     // 1. save novo (jogo real e build de teste): versão 8, ginásios zerados, contador 0, na memória e no disco
@@ -8400,6 +8430,135 @@ try {
         await pp.context().close()
       }
     }
+  }
+
+  // ---------------- Expedição, Entrega 1: o preparo do desafio numa tela (Tarefa 2) ----------------
+  if (quer('exp-preparo')) {
+    const prog = expProg({ grama: 5, agua: 2 }), lim = G.GYMS.agua.etapas[2].cavalos.length
+    // contra a Água 3: Brasa (Fogo, desvantagem), Maré (neutra), Ipê (Grama, vantagem)
+    const tres = () => [ginT6Cav(ginBrasa, { uid: 'm1', level: 19 }), ginT6Cav(ginMare, { uid: 'm2', level: 15 }), ginT6Cav(expIpe, { uid: 'm3', level: 18 })]
+    const save = (o = {}) => ginSave(Object.assign({ mounts: tres(), nextUid: 4, ginasios: prog }, o))
+    const sugerido = (st, n = lim) => GN.sugerir(st.mounts.filter((m) => !(st.pending && m.uid === st.activeId)).map((m) => ({ uid: m.uid, element: m.element, poder: S.powerRating(m) })), 'agua', n)
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null)
+      const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height, w: b.width } }
+      const bt = $('[data-acao="ginasio-desafiar"]'), nota = $('.exp-acao .nota'), abas = r(document.querySelector('.app-abas'))
+      return { titulo: tx($('#t-etapa')), foco: document.activeElement && document.activeElement.id, voltar: tx($('.exp-voltar')), cab: tx($('#t-time')), time: window.__galope.ui.gym && window.__galope.ui.gym.time.slice(),
+        linhas: [...document.querySelectorAll('#tela [data-acao="ginasio-time"]')].map((b) => ({ uid: b.getAttribute('data-id'), on: b.getAttribute('aria-pressed'), dis: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo'), txt: tx(b), pos: (() => { const p = b.querySelector('.gin-pos'); if (!p) return ''; const c = p.cloneNode(true); c.querySelectorAll('.ord').forEach((x) => x.remove()); return c.textContent.trim() })(), nota: tx(b.parentNode.querySelector(':scope > .nota')), ...r(b) })),
+        botao: bt && { txt: tx(bt), dis: bt.getAttribute('aria-disabled'), motivo: bt.getAttribute('data-motivo'), ...r(bt) }, nota: tx(nota), notaR: r(nota),
+        fundo: abas && abas.t > innerHeight / 2 ? abas.t : innerHeight, barra: r($('.exp-acao')), arena: r($('.gin-arena')), cena: r($('.gin-arena canvas[data-cena]')), rival: tx($('.gin-rival')),
+        chefe: tx($('.gin-rival b')), y: scrollY, alto: document.documentElement.scrollHeight - innerHeight, largo: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        txt: tx(document.querySelector('#tela')), arias: [...document.querySelectorAll('#tela [aria-label]')].map((e) => e.getAttribute('aria-label')).join(' | '), gold: window.__galope.state.gold, n: window.__galope.state.gymCounter,
+        baixos: [...document.querySelectorAll('#tela .exp-tela button')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 43.99).map((b) => b.getAttribute('data-acao')) }
+    })
+    const aVista = (q, oque, e) => {
+      q(oque + ': o botão não está inteiro acima da barra de abas', e.botao && e.botao.b <= e.fundo + 0.5 && e.botao.t >= 0 && e.botao.h >= 47.99, [e.botao, e.fundo])
+      q(oque + ': a linha embaixo do botão não está à vista', e.notaR && e.notaR.b <= e.fundo + 0.5, [e.notaR, e.fundo])
+      q(oque + ': rolagem lateral', e.largo <= 0, e.largo)
+      q(oque + ': alvo com menos de 44 px', !e.baixos.length, e.baixos)
+    }
+    const pixels = (pg) => pg.evaluate(() => { const c = document.querySelector('#tela .gin-arena canvas[data-cena]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h })
+    // 1. o time sugerido, o botão à vista, a troca do time e a gaveta, em três telas
+    await Promise.all([[360, 780, 1], [360, 780, 3], [390, 844, 3], [390, 844, 1]].map(async ([w, h, d]) => {
+      const label = `exp-preparo ${w}x${h}@${d}`, q = expQ(label)
+      const pg = await expAbre(label, { save: save(), vp: { width: w, height: h }, deviceScaleFactor: d, etapa: ['agua', 2], reducedMotion: 'reduce' })
+      try {
+        const st = await ginEstado(pg), sug = sugerido(st)
+        let e = await le(pg)
+        q('o time não abriu com a sugestão', JSON.stringify(e.time) === JSON.stringify(sug) && sug.length === lim, [e.time, sug])
+        q('título, foco ou voltar', e.titulo === 'Sargento Correnteza' && e.foco === 't-etapa' && e.voltar === '‹ ' + G.GYMS.agua.name, [e.titulo, e.foco, e.voltar])
+        q('o cabeçalho do time', e.cab === `Seu time: ${lim} de ${lim}`, e.cab)
+        aVista(q, 'ao abrir', e)
+        q('a página abriu rolada', e.y === 0, e.y)
+        q('o botão não diz a entrada', e.botao.dis === null && /^Desafiar · 45/.test(e.botao.txt), e.botao)
+        q('a linha do prêmio', e.nota === 'Vencendo: 180 de Ouro. Perdendo, a entrada não volta.', e.nota)
+        q('a faixa do rival', ['Sargento Correnteza', 'Ponto fraco: Grama', '1.200 m', ...G.GYMS.agua.etapas[2].cavalos.map((c) => 'Nv ' + c.level), String(S.powerRating(GN.cavalo(G.GYMS.agua.etapas[2].cavalos[0])))].every((t) => e.rival.includes(t)), e.rival)
+        q('a cena não cobre a arena', e.cena && e.cena.l <= e.arena.l + 0.5 && e.cena.r >= e.arena.r - 0.5 && e.cena.t <= e.arena.t + 0.5 && e.cena.b >= e.arena.b - 0.5, [e.cena, e.arena])
+        q('a arena não vai de borda a borda', e.arena.l <= 0.5 && e.arena.r >= w - 0.5, e.arena)
+        q('fala em chance de vencer', !/chance|probab|%/i.test(e.txt + e.arias), e.txt)
+        for (const l of e.linhas) {
+          const m = st.mounts.find((x) => x.uid === l.uid), v = GN.vantagem(m.element, 'agua')
+          q('a linha de ' + m.name, l.h >= 63.99 && [m.name, 'Poder ' + S.powerRating(m), 'Nível ' + m.level, G.ELEMENTS[m.element].name].every((t) => l.txt.includes(t)) && l.txt.includes('▲ Vantagem') === (v === 1) && l.txt.includes('▼ Desvantagem') === (v === -1), l)
+          const pos = sug.indexOf(l.uid)
+          q('a posição de ' + m.name, l.on === String(pos >= 0) && l.pos === (pos >= 0 ? pos + 1 + 'º' : ''), l)
+          if (pos < 0) q('o de fora com o time cheio', l.dis === 'true' && l.motivo && l.nota === l.motivo, l)
+        }
+        // trocar o 1º: o cavalo da cena muda, o canvas é o mesmo
+        await pg.evaluate(() => { document.querySelector('#tela .gin-arena canvas').__marca = 1 })
+        await pg.waitForTimeout(150)
+        const p0 = await pixels(pg)
+        await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${sug[0]}"]`).click()
+        await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${sug[0]}"]`).click()
+        e = await le(pg)
+        q('tirar e pôr não mudou a ordem', JSON.stringify(e.time) === JSON.stringify([sug[1], sug[0]]), e.time)
+        const p1 = await pixels(pg)
+        q('o 1º do time mudou e o cavalo da cena não', p0 !== p1, [p0, p1])
+        q('o canvas da cena foi recriado', await pg.evaluate(() => document.querySelector('#tela .gin-arena canvas').__marca === 1), null)
+        await sleep(300)
+        q('movimento reduzido: a cena mudou sozinha', (await pixels(pg)) === p1, null)
+        // time vazio
+        for (const u of [sug[1], sug[0]]) await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${u}"]`).click()
+        e = await le(pg)
+        q('o time vazio', e.botao.dis === 'true' && e.botao.motivo === 'Escolha pelo menos 1 cavalo.' && e.nota === e.botao.motivo && e.cab === `Seu time: 0 de ${lim}`, [e.botao, e.nota, e.cab])
+        aVista(q, 'com o time vazio', e)
+        await pg.locator('#tela [data-acao="ginasio-sugerir"]').click()
+        e = await le(pg)
+        q('o Sugerir não refez o time', JSON.stringify(e.time) === JSON.stringify(sug), [e.time, sug])
+        // a gaveta do rival e da pista
+        await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-pista"]').click()
+        const g = await pg.evaluate(() => { const x = document.querySelector('#tela .gaveta'); return x && { t: x.querySelector('h2').textContent, txt: x.textContent.replace(/\s+/g, ' '), n: x.querySelectorAll('canvas.retrato').length, e: x.querySelectorAll('.estrelas').length } })
+        q('a gaveta Rival e pista', g && g.t === 'Rival e pista' && g.n === lim && g.e === lim && ['1.200 m de areia', 'curva 100 m', 'Ponto fraco: Grama vence Água'].every((t) => g.txt.includes(t)), g)
+        await pg.keyboard.press('Escape')
+        q('o Esc não fechou a gaveta', !(await pg.locator('#tela .gaveta').count()) && (await pg.locator('#t-etapa').count()) === 1, null)
+        e = await le(pg)
+        q('montar o time gastou ou sorteou', e.gold === st.gold && e.n === st.gymCounter, [e.gold, e.n])
+        if (d === 3) await expFoto(pg, `exp-preparo-${w}`)
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }))
+    // 2. Review Focus 2: 20 cavalos na tela baixa: o botão no topo e no fim da rolagem, a 1ª linha inteira à vista
+    {
+      const label = 'exp-preparo 20 cavalos', q = expQ(label)
+      const mounts = Array.from({ length: 20 }, (_, k) => ginCav([ginBrasa, ginMare, expIpe][k % 3], { uid: 'm' + (k + 1), level: 5 + k }))
+      const pg = await expAbre(label, { save: save({ mounts, nextUid: 21, stableSlots: 20 }), vp: { width: 360, height: 640 }, etapa: ['agua', 2] })
+      try {
+        let e = await le(pg)
+        aVista(q, 'no topo', e)
+        q('a arena da tela baixa', Math.abs(e.arena.h - 150) < 1, e.arena)
+        q('a 1ª linha não cabe acima da barra', e.linhas.length === 20 && e.linhas[0].b <= e.barra.t + 0.5, [e.linhas[0], e.barra])
+        await expFoto(pg, 'exp-preparo-640')
+        await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await sleep(100)
+        e = await le(pg)
+        aVista(q, 'no fim da rolagem', e)
+        q('a última linha atrás da barra', e.y > 0 && e.linhas[19].b <= e.barra.t + 0.5, [e.linhas[19], e.barra])
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }
+    // 3. Review Focus 3: a sala aberta; e as recusas do ginMotivoTxt
+    const pend = { counter: 3, training: false, fee: 50, pr: 600, gear: [], alloc: { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 } }
+    const SALA = 'Está na sala aberta. Corra essa corrida primeiro.', SO_UM = 'Seu único cavalo está na sala aberta. Corra essa corrida primeiro.'
+    const forca = (pg) => pg.evaluate(() => { const b = document.querySelector('#tela [data-acao="ginasio-desafiar"]'); b.removeAttribute('aria-disabled'); b.click() })
+    await Promise.all([
+      ['sala aberta', save({ raceCounter: 3, pending: pend, activeId: 'm3' }), 2, null],
+      ['só um e preso', save({ raceCounter: 3, pending: pend, mounts: tres().slice(0, 1) }), 2, SO_UM],
+      ['sem Ouro', save({ gold: 10 }), 2, 'Falta Ouro: a entrada custa 45 de Ouro.'],
+      ['reserva', save({ raceCounter: 3, pending: pend, gold: 60 }), 2, 'Falta Ouro: a entrada custa 45 de Ouro. 50 de Ouro reservados para a entrada do páreo aberto: sobram 10 para gastar.'],
+      ['mochila cheia', save({ ginasios: expProg({ grama: 5, agua: 1 }), mochila: { torrao: G.BAG_MAX, estrela: 0, cupom: 0, manual: 0 } }), 1, /^Você já tem .*o máximo da mochila\. Use antes de desafiar\.$/]].map(async ([nome, sv, etapa, motivo]) => {
+      const label = 'exp-preparo ' + nome, q = expQ(label)
+      const pg = await expAbre(label, { save: sv, etapa: ['agua', etapa] })
+      try {
+        const st = await ginEstado(pg), e = await le(pg)
+        q('a sugestão', JSON.stringify(e.time) === JSON.stringify(sugerido(st, G.GYMS.agua.etapas[etapa].cavalos.length)), [e.time, st.activeId])
+        if (st.pending) { const l = e.linhas.find((x) => x.uid === st.activeId); q('o cavalo da sala', !e.time.includes(st.activeId) && l.dis === 'true' && l.motivo === SALA && l.nota === SALA, l) }
+        if (motivo === null) q('o Desafiar devia estar livre', e.botao.dis === null, e.botao)
+        else {
+          q('o motivo', e.botao.dis === 'true' && (motivo instanceof RegExp ? motivo.test(e.nota) : e.nota === motivo) && e.botao.motivo === e.nota, [e.botao, e.nota])
+          await forca(pg); await sleep(150)
+          const s1 = await ginEstado(pg)
+          q('o clique forçado cobrou ou sorteou', s1.gold === st.gold && s1.gymCounter === st.gymCounter && (await pg.locator('#t-etapa').count()) === 1, [s1.gold, s1.gymCounter])
+        }
+        aVista(q, nome, await le(pg))
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }))
   }
 
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------

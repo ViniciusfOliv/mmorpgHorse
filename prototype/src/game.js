@@ -2600,10 +2600,17 @@
     // a ficha redesenhada (abrir ou fechar uma seção, um ponto a mais): o canvas da cena passa para a tela nova, e o
     // drawFichaCena só troca o que mudou (a altura, o cavalo) em vez de começar a cena de novo
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
+    // o mesmo para a arena do preparo (e do duelo): trocar um cavalo do time não recria o canvas (data-arena diz qual é)
+    var arenaV = telaEl.querySelector('canvas[data-arena]');
     telaEl.innerHTML = ordFix(html);
     if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
+    var arenaN = arenaV && telaEl.querySelector('canvas[data-arena="' + arenaV.getAttribute('data-arena') + '"]');
+    if (arenaN) {
+      arenaV.setAttribute('data-cena', arenaN.getAttribute('data-cena')); arenaV.setAttribute('aria-label', arenaN.getAttribute('aria-label'));
+      arenaN.parentNode.replaceChild(arenaV, arenaN);
+    }
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
     if (ui.screen === 'corrida') {
@@ -4034,39 +4041,46 @@
       '</section>' +
       '</section>';
   }
-  // Detalhe da etapa (só leitura): os cavalos do adversário, a pista da casa, a entrada e o prêmio. A Tarefa 5 junta o
-  // time e o "Desafiar" (etapaDetalheHtml monta a tela com as partes abaixo; cada parte é uma função).
-  function etapaAdversarioHtml(e) {
-    return '<section class="caixa" aria-labelledby="t-adversario"><h2 class="titulo" id="t-adversario">Adversário<span class="sr">, </span><span class="nota">' + esc(ginCavalosTxt(e.cavalos.length)) + '</span></h2>' +
-      '<ol class="adv-cavalos">' + e.cavalos.map(function (c) {
+  // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
+  // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
+  // retratos e as estrelas do rival ficam na gaveta "Rival e pista". Na revanche do líder (o módulo diz, ginModo), "Revanche"
+  // no título, a entrada da revanche e o prêmio de hoje.
+  function etapaDetalheHtml(id, i) {
+    var e = GD.GYMS[id].etapas[i], rev = ginModo(id, i).revanche;
+    return '<section class="tela tela--larga exp-tela exp-preparo" aria-labelledby="t-etapa">' +
+      '<div class="gin-arena">' + ginArenaCanvasHtml(id, i, ui.gym.time[0]) +
+        '<h1 class="sr" id="t-etapa" tabindex="-1" data-foco>' + esc((rev ? 'Revanche: ' : '') + e.nome) + '</h1>' +
+        '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">' + esc('‹ ' + GD.GYMS[id].name) + '</button></div>' +
+      noticeHtml() + ginRivalHtml(id, e) + etapaTimeHtml(id, i) + etapaDesafiarHtml(id, i) +
+      (ui.gaveta && ui.gaveta.id === 'gin-pista' ? gavetaHtml('gin-pista', 'Rival e pista', ginPistaGavetaHtml(id, e)) : '') +
+      '</section>';
+  }
+  // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
+  function ginArenaCanvasHtml(id, i, uid) {
+    var e = GD.GYMS[id].etapas[i], a = uid ? mountByUid(uid) : null, b = GN.cavalo(e.cavalos[0]), n = cenaQueue.length;
+    cenaQueue.push({ gymId: id, dono: e.nome, a: a, b: b, an: a ? a.name : '', bn: b.name, folA: 1, folB: 1, arena: true });
+    return '<canvas class="gin-arena-cena" data-cena="' + n + '" data-arena="' + esc('preparo:' + id + ':' + i) + '" role="img" aria-label="' +
+      esc(e.nome + ' no ' + GD.GYMS[id].name + (a ? ', contra ' + a.name : '')) + '"></canvas>';
+  }
+  function ginRivalHtml(id, e) {
+    return '<div class="gin-rival">' + treinadorBustoHtml(e.nome) +
+      '<div class="gin-rival-quem"><b>' + esc(e.nome) + '</b><span>' + esc('Ponto fraco: ' + elementOf(GD.GYMS[id].fraco).name) + '</span></div>' +
+      '<button type="button" class="btn btn--pequeno gin-rival-pista" data-acao="gaveta-abrir" data-id="gin-pista" aria-haspopup="dialog">' +
+        esc(fmt(GD.GYMS[id].pista.distance) + ' m') + ' <span aria-hidden="true">ⓘ</span><span class="sr">. Ver o rival e a pista</span></button>' +
+      '<ol class="gin-rival-cavalos" aria-label="Cavalos do rival">' + e.cavalos.map(function (c, k) {
         var h = GN.cavalo(c);
-        return '<li class="adv-cavalo">' + portraitHtml(h, { tamanho: 'pequeno' }) +
+        return '<li><span>' + (k + 1) + 'º</span> ' + iconHtml(h.element) + '<span class="sr">' + esc(elementOf(h.element).name + ', ') + '</span><span>' + esc('Nv ' + h.level + ' · ') + '<span class="sr">Poder </span>' + RS.powerRating(h) + '</span></li>';
+      }).join('') + '</ol></div>';
+  }
+  function ginPistaGavetaHtml(id, e) {
+    return '<div class="gin-pista"><ol class="adv-cavalos">' + e.cavalos.map(function (c) {
+        var h = GN.cavalo(c);
+        return '<li class="adv-cavalo">' + portraitHtml(h, { tamanho: 'pequeno', parado: true }) +
           '<div class="adv-cavalo-info"><b class="cavalo-nome">' + esc(h.name) + '</b>' +
           '<div class="linha-meta"><span>Nível ' + esc(h.level) + '</span>' + estrelasHtml(h.grau) + '</div>' +
           '<div class="linha-meta">' + elementHtml(h.element) + '<span>Poder <b>' + RS.powerRating(h) + '</b></span></div></div></li>';
-      }).join('') + '</ol></section>';
-  }
-  function etapaPistaHtml(id) {
-    return '<section class="caixa" aria-labelledby="t-pista-casa"><h2 class="titulo" id="t-pista-casa">Pista da casa</h2>' +
-      '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p>' +
-      '<p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '</p></section>';
-  }
-  // rev: a revanche do líder (a entrada da revanche e o prêmio de hoje do rodízio no lugar do da 1ª vitória)
-  function etapaPremioHtml(id, e, i, rev) {
-    return '<section class="caixa" aria-labelledby="t-premio-etapa"><h2 class="titulo" id="t-premio-etapa">Entrada e prêmio</h2>' +
-      '<p>' + esc(ginEntradaTxt({ entrada: ginEntrada(id, i, rev) })) + '</p>' +
-      (rev ? '<p>' + esc('Prêmio de hoje: ' + ginRevPremioTxt(id)) + '</p>' : '<p>Prêmio da 1ª vitória: ' + esc(ginPremioTxt(id, e)) + '</p>') + '</section>';
-  }
-  // O detalhe é também o preparo (Tarefa 5): embaixo do adversário, da pista e do prêmio, o "Seu time" e o "Desafiar". Na
-  // revanche do líder (o módulo diz, ginModo), "Revanche" no título, a entrada da revanche e o prêmio de hoje.
-  function etapaDetalheHtml(id, i) {
-    var g = GD.GYMS[id], e = g.etapas[i], rev = ginModo(id, i).revanche;
-    return '<section class="tela" aria-labelledby="t-etapa">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="ginasio-voltar">Voltar</button>' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + ginEtapaRotulo(e, i)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-etapa" tabindex="-1" data-foco>' + esc((rev ? 'Revanche: ' : '') + e.nome) + '</h1></header>' + noticeHtml() +
-      etapaAdversarioHtml(e) + etapaPistaHtml(id) + etapaPremioHtml(id, e, i, rev) + etapaTimeHtml(id, i) + etapaDesafiarHtml(id, i) +
-      '</section>';
+      }).join('') + '</ol>' +
+      '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p><p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '.</p></div>';
   }
 
   // ---- O desafio (spec §5, §7, §8): o time, o pagamento e o resumo ----
@@ -4148,32 +4162,42 @@
     }
     return { motivo: '', revanche: r.revanche };
   }
-  // "Seu time": as linhas do Estábulo (mountRowHtml), na ordem do estábulo. Tocar põe no fim do time; tocar de novo tira.
-  // A linha escolhida mostra a posição e tem aria-pressed. Com o time cheio, as de fora ficam apagadas com o motivo; o ativo
-  // da sala aberta também (no time, ele mostra o motivo e ainda pode sair). Sem nenhum cavalo livre, a frase do que fazer.
-  function etapaTimeHtml(id, i) {
-    var G0 = ui.gym, lim = ginLimite(id, i), time = G0.time, cheio = time.length >= lim, el = elementOf(GD.GYMS[id].element).name;
-    var cab = '<section class="caixa" aria-labelledby="t-time"><h2 class="titulo" id="t-time">Seu time <span class="nota">(até ' + esc(ginCavalosTxt(lim)) + ')</span></h2>';
-    if (!ginLivres().length) return cab + '<p class="aviso">' + esc(GIN_SO_UM_TXT) + '</p></section>';
-    var linhas = state.mounts.map(function (m) {
-      var pos = time.indexOf(m.uid), dentro = pos >= 0, preso = ginPreso(m);
-      var motivo = dentro ? '' : preso ? GIN_SALA_TXT : cheio ? ginCheioTxt(lim) : '';
-      var nota = preso ? GIN_SALA_TXT : motivo, vt = ginVantTxt(m, id);
-      // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
-      var fim = (vt ? vt + ' contra ' + el + '. ' : '') + (dentro ? (pos + 1) + 'º do time. Toque para tirar.' : motivo || 'Toque para pôr no time.');
-      return '<li>' + mountRowHtml(m, m.uid === state.activeId, { acao: 'ginasio-time', fim: fim, motivo: motivo, pressed: dentro,
-          meta: vt ? '<span class="gin-vant gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') + '">' + esc(vt) + '</span>' : '',
-          lado: '<span class="gin-pos" aria-hidden="true">' + (dentro ? (pos + 1) + 'º' : '') + '</span>' }) +
-        (nota ? '<p class="nota">' + esc(nota) + '</p>' : '') + '</li>';
-    }).join('');
-    return cab + '<p class="nota">Toque nos cavalos na ordem em que vão correr.</p><ul class="montarias item-escolha gin-time">' + linhas + '</ul></section>';
+  // O time sugerido (Ginasio.sugerir: o Poder com os 4% do elemento, sem simular nada), só com os cavalos livres: o preparo
+  // abre com ele, e o "Sugerir" o refaz
+  function ginTimeSugerido(id, i) {
+    return GN.sugerir(ginLivres().map(function (m) { return { uid: m.uid, element: m.element, poder: RS.powerRating(m) }; }), id, ginLimite(id, i));
   }
+  // "Seu time": uma linha por cavalo, na ordem do estábulo. Tocar põe no fim do time; tocar de novo tira. A linha escolhida
+  // mostra a posição e tem aria-pressed. Com o time cheio, as de fora ficam apagadas com o motivo; o ativo da sala aberta
+  // também (no time, ele mostra o motivo e ainda pode sair).
+  function ginLinhaHtml(m, o) {
+    var vt = o.vant, dentro = o.pos >= 0;
+    // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
+    var fim = (vt ? vt + ' contra ' + o.contra + '. ' : '') + (dentro ? (o.pos + 1) + 'º do time. Toque para tirar.' : o.motivo || 'Toque para pôr no time.');
+    return '<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '"' + indisponivel(o.motivo) +
+        ' aria-label="' + esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + fim) + '">' +
+      '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' +
+      '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
+        '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
+        '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>' +
+      '<span class="gin-pos" aria-hidden="true">' + (dentro ? (o.pos + 1) + 'º' : '') + '</span></button>' +
+      (o.nota ? '<p class="nota">' + esc(o.nota) + '</p>' : '') + '</li>';
+  }
+  function etapaTimeHtml(id, i) {
+    var lim = ginLimite(id, i), time = ui.gym.time, cheio = time.length >= lim, el = elementOf(GD.GYMS[id].element).name;
+    return '<div class="gin-time-cab"><h2 id="t-time">' + esc('Seu time: ' + time.length + ' de ' + lim) + '</h2>' +
+        (ginLivres().length ? '<button type="button" class="btn btn--pequeno" data-acao="ginasio-sugerir">Sugerir</button>' : '') + '</div>' +
+      '<ul class="gin-time item-escolha" aria-labelledby="t-time">' + state.mounts.map(function (m) {
+        var pos = time.indexOf(m.uid), preso = ginPreso(m), motivo = pos >= 0 ? '' : preso ? GIN_SALA_TXT : cheio ? ginCheioTxt(lim) : '';
+        return ginLinhaHtml(m, { pos: pos, motivo: motivo, nota: preso ? GIN_SALA_TXT : motivo, vant: ginVantTxt(m, id), contra: el });
+      }).join('') + '</ul>' + (lim > 1 ? '<p class="nota gin-time-nota">O 1º abre o duelo. Quem vence continua, um pouco mais cansado.</p>' : '');
+  }
+  // a barra presa: o "Desafiar" com a entrada e, embaixo, o prêmio ou o motivo de estar apagado
   function etapaDesafiarHtml(id, i) {
-    var G0 = ui.gym, c = ginConfere(id, i, G0.time);
-    return '<section class="caixa gin-desafio" aria-label="Desafiar">' + (G0.msg ? '<p class="aviso" role="status">' + esc(G0.msg) + '</p>' : '') +
-      '<div class="acoes"><button type="button" class="btn btn--ouro btn--grande" data-acao="ginasio-desafiar"' + indisponivel(c.motivo) + '>' +
-        esc('Desafiar (' + fmt(ginEntrada(id, i, c.revanche)) + ' de Ouro)') + '</button></div>' +
-      (c.motivo ? '<p class="nota">' + esc(c.motivo) + '</p>' : '') + '</section>';
+    var G0 = ui.gym, c = ginConfere(id, i, G0.time), premio = c.revanche ? ginRevPremioTxt(id) : ginPremioTxt(id, GD.GYMS[id].etapas[i]);
+    return '<div class="barra-acao haras-acao exp-acao">' + (G0.msg ? '<p class="aviso" role="status">' + esc(G0.msg) + '</p>' : '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-desafiar"' + indisponivel(c.motivo) + '>Desafiar · ' + ouroHtml(ginEntrada(id, i, c.revanche)) + '</button>' +
+      '<p class="nota">' + esc(c.motivo || 'Vencendo: ' + premio + '. Perdendo, a entrada não volta.') + '</p></div>';
   }
   // Paga e acerta o desafio, tudo numa gravação só (o padrão do usaItem): sincroniza com as outras abas (persist), confere
   // de novo (ginConfere), só então resolve (Ginasio.resolver, com os cavalos como estão ao pagar) e acerta (Ginasio.acerto);
@@ -4344,7 +4368,7 @@
   // A cena do desafio (plano do mapa B4): a arena 0 de cada ginásio (window.__ARENAS, 256×160 inteira, com o céu), o
   // treinador e os cavalos 1:1 na grade (Mapa.cena). Numa coluna mais estreita que 256 pixels de arte, a cena corta as
   // laterais (centrada).
-  var CENA_W = 256, CENA_H = 160;
+  var CENA_W = 256, CENA_H = 160, ARENA_TOPO = 36;   // ARENA_TOPO: a linha logo acima do rival montado (a janela baixa corta o céu)
   // a escada da virada de clima na paleta (Luz.CONDICOES), passo a passo, PASSO_CLIMA_S segundos por degrau
   var ESCADA_CLIMA = ['nevoa', 'sol', 'nublado', 'chuva'], PASSO_CLIMA_S = 0.25;
   var arenaImgs = {};
@@ -5666,14 +5690,27 @@
     var e = cenaQueue[Number(cv.getAttribute('data-cena'))];
     if (!e) return;
     var r = dpr(), kG = gradeS || Math.max(1, Math.round(1.5 * r)), palcoW = cv.parentElement ? cv.parentElement.clientWidth : 0;
-    var W = Math.max(160, Math.min(CENA_W, palcoW ? Math.floor(palcoW * r / kG) : CENA_W)), ox = Math.floor((CENA_W - W) / 2);
-    var s = setupCanvasArte(cv, W, CENA_H), k = s.k, ctx = s.ctx;
-    cv.setAttribute('data-arte', W + 'x' + CENA_H);
+    var W, H = CENA_H, ox, oy = 0;
+    if (e.arena) {
+      // a arena do preparo cobre o palco inteiro (o CSS dá a altura): a menor escala inteira em que os 256 × 160 pixels de arte
+      // chegam às bordas; o que passa é cortado por igual dos lados e, na altura, preso na cabeça do rival (ARENA_TOPO)
+      var palcoH = cv.parentElement ? cv.parentElement.clientHeight : 0;
+      while (kG < 24 && (CENA_W * kG < palcoW * r || CENA_H * kG < palcoH * r)) kG++;
+      W = palcoW ? Math.min(CENA_W, Math.ceil(palcoW * r / kG)) : CENA_W; H = palcoH ? Math.min(CENA_H, Math.ceil(palcoH * r / kG)) : CENA_H;
+      oy = Math.min(CENA_H - H, ARENA_TOPO);
+    } else W = Math.max(160, Math.min(CENA_W, palcoW ? Math.floor(palcoW * r / kG) : CENA_W));
+    ox = Math.floor((CENA_W - W) / 2);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }   // o canvas reaproveitado não é apagado à toa
+    cv.style.width = (W * kG / r) + 'px'; cv.style.height = (H * kG / r) + 'px';
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    cv.setAttribute('data-arte', W + 'x' + H);
     cv.setAttribute('data-folego', e.folA + ',' + e.folB);   // o fôlego das placas (o do duelo gravado), para o ui-test
-    var visB = opcoesVisuais(e.b, null), visA = opcoesVisuais(e.a, joqueiDoJogador());
+    var visB = opcoesVisuais(e.b, null), visA = e.a ? opcoesVisuais(e.a, joqueiDoJogador()) : null;
     var cavB = comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, visB);
-    var cavA = comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
-    var placas = {
+    var cavA = !e.a ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
+    // no preparo, nenhuma placa na cena: a faixa do rival e as linhas do time dizem tudo, e o "voltar" fica no lugar da dele
+    var placas = e.arena ? null : {
       rival: { nome: e.bn, sub: 'Nv ' + e.b.level, folego: e.folB, cor: COR_RAR_TXT[e.b.rarity] },
       voce: { nome: e.an, sub: 'Nv ' + e.a.level, folego: e.folA, cor: COR_RAR_TXT[e.a.rarity] }
     };
@@ -5693,9 +5730,9 @@
           var ms = performance.now() - t0; item.n = (item.n || 0) + 1;
           if (item.n > 3) { item.ms = item.ms ? item.ms * 0.9 + ms * 0.1 : ms; cv.setAttribute('data-ms', item.ms.toFixed(3)); }
         }
-        ctx.drawImage(arte, -ox * k, 0, CENA_W * k, CENA_H * k);
+        ctx.drawImage(arte, -ox, -oy);
         var cx = lider ? c.caixaLider(lider) : null;
-        if (cx) cv.setAttribute('data-treinador', [cx[0] - ox, cx[1], cx[2], cx[3]].join(','));
+        if (cx) cv.setAttribute('data-treinador', [cx[0] - ox, cx[1] - oy, cx[2], cx[3]].join(','));
       }
     };
     item.draw(0);
@@ -11380,7 +11417,7 @@
         // avisa: confere de novo pelo progresso salvo e pelo dia)
         var gE = ui.gym, iE = Number(id);
         if (ui.screen !== 'ginasio' || !gE || gE.etapa !== null || !(iE >= 0 && iE < ginEtapasTotal(gE.id)) || !ginModo(gE.id, iE).pode) break;
-        gE.etapa = iE; gE.time = []; gE.res = null; gE.msg = null;   // o preparo abre com o time vazio
+        gE.etapa = iE; gE.time = ginTimeSugerido(gE.id, iE); gE.res = null; gE.msg = null;   // o preparo abre com o time sugerido
         go('ginasio'); break;
       }
       // o time do preparo: tocar põe no fim, tocar de novo tira (os de trás sobem). Confere de novo: o cavalo existe, não está
@@ -11393,6 +11430,12 @@
         else if (!ginPreso(mT) && gT.time.length < ginLimite(gT.id, gT.etapa)) gT.time.push(id);
         else break;
         gT.msg = null;
+        rerenderKeepScroll(); break;
+      }
+      case 'ginasio-sugerir': {
+        var gSg = ui.gym;
+        if (ui.screen !== 'ginasio' || !gSg || gSg.etapa === null || gSg.res) break;
+        gSg.time = ginTimeSugerido(gSg.id, gSg.etapa); gSg.msg = null;
         rerenderKeepScroll(); break;
       }
       case 'ginasio-desafiar': {
