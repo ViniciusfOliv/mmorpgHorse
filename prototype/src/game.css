@@ -1049,8 +1049,27 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-tela .gin-vant--menos { background: #ae2334; }
 .gin-time-nota { margin: 4px 0 10px; padding: 0 12px; font-size: var(--t-7); line-height: var(--lh-7); }
 .gin-pista { display: grid; gap: 10px; padding: 10px; }
-/* tela de desafio: "Começar duelo" e "Pular tudo" numa linha cada, lado a lado, mesmo a 360 px com a Galmuri11 */
-.tela--desafio > .acoes .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+/* a tela do duelo: a arena toma o que sobra da altura (sem a casca do jogo, os botões vão ao fundo da janela) */
+.exp-duelo { min-height: calc(100vh - var(--haras-dev, 0px)); min-height: calc(100dvh - var(--haras-dev, 0px)); margin: calc(-16px - var(--sat)) calc(-1 * var(--gr)) -40px calc(-1 * var(--gl)); }
+.exp-duelo > .gin-arena { height: clamp(150px, 100vh - 420px, 320px); }
+.barra-acao.haras-acao.exp-acao > .btn--pequeno { min-height: 44px; font-size: var(--t-s); }
+.exp-duelo > .exp-acao { bottom: 0; margin-top: auto; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.gin-chapa { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 4px 14px; white-space: nowrap; background: var(--ouro); color: var(--tinta);
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--ouro-escuro), 0 6px 0 0 var(--sombra); }
+.exp-duelo > .gin-recado { width: min(100% - 20px, 500px); margin: 10px 0; padding: 10px; background: var(--noite-2); font-size: var(--t-s); line-height: 1.35; box-shadow: 0 0 0 2px var(--sombra); }
+.exp-duelo > .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
+.exp-duelo > .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
+.exp-duelo > .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
+.gin-versus > span { place-self: center; font-family: var(--fonte-display); color: var(--ouro); }
+.gin-lado { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--painel); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-lado--voce { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-lado > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.gin-lado-quem, .gin-lado > small { color: var(--texto-2); font-size: inherit; }
+.gin-lado-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gin-lado-selos .icone { margin-block: calc(var(--px) * -2); }
+.gin-folego { display: block; height: 10px; padding: 2px; background: var(--noite-2); }
+.gin-folego > i { display: block; height: 100%; background: var(--ganho); }
+.gin-folego--pouco > i { background: var(--ouro); }
 /* ---------- treino AFK (spec 2026-11-23-afk-drops; guia de arte §8b: a estrutura das telas de hoje) ----------
    Vagas em cartões (o retrato pequeno, o oponente, a chance, a barra da corrida em curso, a última corrida e os botões);
    o baú em linhas; a escolha do treino em grupos de opções; o bestiário com os marcos e a coleção. Alturas pares; nada se
@@ -1174,46 +1193,6 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-xp > li { min-width: 0; overflow-wrap: anywhere; }
 .gin-ganhos > p { margin: 0; }
 .gin-liberada { margin: 0; padding: 8px 10px; background: var(--painel-3); box-shadow: inset 4px 0 0 0 var(--ouro); }
-/* Tarefa 6: o cartão entre duelos (curto: cabe sem rolar a 360×640 e em paisagem; nada anima) */
-.gin-cartao { display: flex; flex-direction: column; gap: 8px; }
-.gin-cartao p { margin: 0; line-height: 1.35; }
-.gin-cartao-vant { color: var(--texto-2); }
-/* A tela de desafio antes de cada duelo (2026-11-18): a placa do oponente em cima, à esquerda; a cena (canvas em escala
-   inteira, centrado, com o "VS" no canto vazio, embaixo à direita); a sua placa embaixo, à direita; a linha da vantagem e
-   os dois botões. Cabe sem rolar a 360×640 e em paisagem */
-.gin-cena { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.gin-cena-palco { position: relative; display: flex; justify-content: center; min-width: 0; }
-.gin-cena-tela { display: block; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--sombra); }
-.gin-placa {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; max-width: 100%; min-width: 0;
-  padding: 3px 10px 3px 12px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha);
-}
-.gin-placa--rival { align-self: flex-start; }
-.gin-placa--voce { align-self: flex-end; box-shadow: inset 4px 0 0 0 var(--ouro); }
-.gin-placa-quem { overflow-wrap: anywhere; color: var(--texto); }
-.gin-placa-cavalo { overflow-wrap: anywhere; }
-.gin-cena-vant { margin: 0; line-height: 1.35; color: var(--texto-2); }
-/* em paisagem (tela baixa): a cena à esquerda; o cabeçalho, a vantagem e os botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--desafio { max-width: 760px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
-  .tela--desafio > .gin-cena { grid-column: 1; grid-row: 1 / span 3; }
-  .tela--desafio > .tela-cabeca, .tela--desafio > .gin-cena-vant, .tela--desafio > .acoes { grid-column: 2; }
-  .tela--desafio > .acoes { grid-template-columns: minmax(0, 1fr); }
-  /*@dev:inicio*/
-  .tela--desafio + .dev-espaco { display: none; }
-  /*@dev:fim*/
-}
-/* em paisagem (tela baixa): o texto à esquerda e os dois botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--entreduelos { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 12px; align-items: start; }
-  .tela--entreduelos > .tela-cabeca, .tela--entreduelos > .gin-cartao { grid-column: 1; }
-  .tela--entreduelos > .acoes { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); }
-  .gin-cartao { gap: 4px; }
-  /* build de teste: o botão DEV fixo fica no canto de baixo, longe dos botões (em cima, à direita): sem a folga dele */
-  /*@dev:inicio*/
-  .tela--entreduelos + .dev-espaco { display: none; }
-  /*@dev:fim*/
-}
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
 /* lista do Estábulo (3b §4): uma linha (botão) por cavalo, numa coluna em qualquer largura, na ordem do estábulo. Avança
@@ -2026,6 +2005,8 @@ html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-are
 .dev-armado--on { color: var(--ouro-claro); }
 /* a barra presa do Haras sobe acima do botão DEV, que fica sobre a barra de abas */
 html.dev-ativo .haras-acao { bottom: calc(var(--abas-alt) + 64px + env(safe-area-inset-bottom, 0px)); }
+html.dev-ativo .exp-duelo > .exp-acao { bottom: 0; padding-bottom: 64px; }   /* sem a barra de abas */
+.exp-duelo + .dev-espaco { display: none; }
 /* no DEV, o botão da gaveta sobe para não tapar o botão do balão (no celular o balão fica embaixo, onde o botão mora) */
 @media (max-width: 899px) { html.app-com-abas.app-no-rancho .dev-botao { bottom: calc(var(--abas-alt) + 12px + 96px + env(safe-area-inset-bottom, 0px)); } }
 /* a ficha do cavalo: a faixa de 24 px em cima e o botão DEV embaixo ficam fora da altura da tela (e o vão da .dev-espaco sai) */
@@ -2200,7 +2181,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .gin-linha, .gin-rival-pista { border: 2px solid ButtonText; }
   .gin-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
   .gin-pos, .gin-rival-cavalos > li { border: 1px solid CanvasText; }
-  .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
+  .gin-lado, .gin-recado, .gin-chapa, .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
   /* a plaquinha "Ativa" da linha perde o contorno de sombra: borda na cor do texto do botão em volta (3c §9.3) */
   .montaria-linha .badge-ativa, .estb-cartao .badge-ativa { border: 2px solid ButtonText; }   /* o selo "Ativa" do cartão do pasto (3c §9.3) */
   .motivo-alvo { outline-color: Highlight; }   /* a frase do motivo destacada: o item atual */

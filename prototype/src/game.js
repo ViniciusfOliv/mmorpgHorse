@@ -858,7 +858,7 @@
   // o último desenho, a tela é desenhada de novo (redesenhaDia) e esse toque não vale (o alvo era da tela de ontem). Nunca
   // na corrida nem no resultado (a corrida não para nem é redesenhada por isso), nem na tela de bloqueio ou sem save.
   function diaVirou() {
-    return !!state && !saveBloqueado && ui.screen !== 'corrida' && ui.screen !== 'entreduelos' && ui.screen !== 'desafio' && ui.screen !== 'resultado' && ui.screen !== 'bloqueio' &&
+    return !!state && !saveBloqueado && ui.screen !== 'corrida' && ui.screen !== 'desafio' && ui.screen !== 'resultado' && ui.screen !== 'bloqueio' &&
       ui.diaTela !== null && hojeDia() !== ui.diaTela;
   }
   // a tela atual de novo, com a rolagem; o uso de um item aberto continua aberto e é conferido de novo (como com o save de
@@ -908,7 +908,7 @@
     ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
-    if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'entreduelos' || ui.screen === 'desafio') return;
+    if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'desafio') return;
     ui.notice = 'O jogo foi atualizado em outra aba; este é o progresso mais recente.';
     ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null;
     // com o uso de um item aberto (escolha do cavalo, da skill ou a confirmação), a tela fica: ela é desenhada de novo com o
@@ -1401,7 +1401,7 @@
   // ===========================================================================
   // Tipos de tela: 'aba' (raiz, com cabeçalho e barra; não empilha histórico), 'sub' (com cabeçalho e barra;
   // empilha um estado e o Voltar devolve a ui.tab) e 'full' (tela cheia, sem casca).
-  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
+  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', resultado: 'full' };
   // as 5 abas da barra (o handler 'aba' só abre as desta lista; o wiki lê esta linha). A Loja (itens e mochila, spec de
   // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON. O Rancho
   // (plano 2026-12-20-rancho-a4) entrou no lugar do Haras, que virou subtela: abre pelo prédio dele e pelo Cruzar
@@ -1424,7 +1424,7 @@
     guardPushed = false;
     if (ui.gaveta && telaEl.querySelector('.gaveta-fundo')) { gavetaFecha(); syncHistory(ui.screen); return; }   // o voltar fecha a folha e a tela fica (a guarda volta para o próximo); o painel fixo não é folha
     if (ui.screen === 'corrida') corridaAtual().voltar();
-    else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
+    else if (ui.screen === 'desafio') ginPulaTudo();   // o duelo já está pago: vale como "Pular para o resultado" (Ruling 23)
     // a ficha: fecha a seção aberta pelo menu, sai ou, com rascunho, pergunta; se ficou na ficha, o guarda do histórico é reposto
     else if (ui.screen === 'montaria' && state && ui.montaria) { fichaSaida('aparelho', null, true); syncHistory(ui.screen); }
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
@@ -1438,6 +1438,9 @@
   // não da hora em que o clique é tratado: num aparelho lento a abertura da corrida (a simulação, o desenho e o 1º quadro)
   // passa de 1 s, e o 2º toque, que esperou na fila, chegava com mais de PULAR_GUARDA_MS e pulava a corrida (CI #32–#35).
   var PULAR_GUARDA_MS = 1000, corridaDesde = -Infinity;
+  // o mesmo nas telas do desafio (preparo, duelo e resultado), onde o botão principal fica sempre no mesmo lugar: o 2º toque de um
+  // toque duplo, até GIN_GUARDA_MS depois de a tela abrir, não aciona a tela que acabou de abrir (nem paga o desafio seguinte)
+  var GIN_GUARDA_MS = 400, ginTelaDesde = -Infinity;
   // a hora do toque, na base do performance.now(); navegador antigo com timeStamp em ms desde 1970 (ou sem) usa o agora
   function horaDoToque(e) {
     var agora = performance.now(), t = e && e.timeStamp;
@@ -1446,9 +1449,8 @@
   function go(screen) {
     var abreCorrida = screen === 'corrida' && ui.screen !== 'corrida';
     if (saveBloqueado) screen = 'bloqueio';   // a tela de bloqueio não tem saída (só o Recarregar)
-    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Rancho); sem corrida, a aba
-    // Correr (não acontece: só garante que a tela de corrida e o cartão nunca são desenhados vazios)
-    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
+    // sem o que mostrar, a navegação leva a um lugar que existe: sem duelo, o resultado (ou o Rancho); sem corrida, a aba
+    // Correr (não acontece: só garante que a tela de corrida e a do duelo nunca são desenhadas vazias)
     if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
@@ -1491,8 +1493,8 @@
     if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras') && !(screen === 'montaria' && ui.montariaSobre === 'haras')) ui.harasDe = null;
     if (screen !== 'montaria') ui.montaria = null;   // sair da Montaria descarta o "Desfazer venda" e a confirmação
     // a trilha (e o detalhe da etapa) só vive na subtela do ginásio; os duelos de um desafio pago (ui.gym.ver) passam na
-    // tela de desafio, na tela de corrida e no cartão entre eles, e saem ao ir a qualquer outra tela
-    var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'entreduelos' || screen === 'desafio');
+    // tela do duelo e na de corrida, e saem ao ir a qualquer outra tela
+    var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'desafio');
     if (screen !== 'bestiario') ui.bestiario = null;
     if (screen !== 'forja') ui.forja = null;
     if (screen !== 'ginasio' && !assiste) ui.gym = null;
@@ -1506,6 +1508,7 @@
     ui.screen = screen;
     if (appEl) appEl.classList.toggle('app--corrida', screen === 'corrida');
     render();
+    if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
     var h = telaEl.querySelector('[data-foco]');
@@ -2573,7 +2576,6 @@
       case 'largada': html = renderLargada(); break;
       case 'corrida': html = renderCorrida(); break;
       case 'desafio': html = renderDesafio(); break;
-      case 'entreduelos': html = renderEntreDuelos(); break;
       case 'resultado': html = renderResultado(); break;
       case 'haras': html = renderHaras(); break;
       case 'montaria': html = renderMontaria(); break;
@@ -4058,7 +4060,7 @@
   // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
   function ginArenaCanvasHtml(id, i, uid) {
     var e = GD.GYMS[id].etapas[i], a = uid ? mountByUid(uid) : null, b = GN.cavalo(e.cavalos[0]), n = cenaQueue.length;
-    cenaQueue.push({ gymId: id, dono: e.nome, a: a, b: b, an: a ? a.name : '', bn: b.name, folA: 1, folB: 1, arena: true });
+    cenaQueue.push({ gymId: id, dono: e.nome, a: a, b: b, an: a ? a.name : '', bn: b.name, folA: 1, folB: 1 });
     return '<canvas class="gin-arena-cena" data-cena="' + n + '" data-arena="' + esc('preparo:' + id + ':' + i) + '" role="img" aria-label="' +
       esc(e.nome + ' no ' + GD.GYMS[id].name + (a ? ', contra ' + a.name : '')) + '"></canvas>';
   }
@@ -4277,9 +4279,9 @@
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Os duelos na tela (Tarefa 6): depois de pagar (tudo já gravado), duelo 1 → cartão → duelo 2 → … → resumo. Só animação do
-  // que está em ui.gym.res: nada grava nem muda o state. ui.gym.ver = { k (o duelo), tela: 'desafio' | 'duelo' | 'cartao', L e cab (a
-  // corrida e o cabeçalho que a tela de corrida mostra, só na tela 'duelo') }. Tudo o que a tela diz de um duelo (nomes,
+  // Os duelos na tela: depois de pagar (tudo já gravado), tela do duelo → corrida → tela do duelo seguinte → … → resultado. Só
+  // animação do que está em ui.gym.res: nada grava nem muda o state. ui.gym.ver = { k (o duelo), tela: 'desafio' | 'duelo', L e
+  // cab (a corrida e o cabeçalho que a tela de corrida mostra, só na tela 'duelo') }. Tudo o que a tela diz de um duelo (nomes,
   // vantagem, vencedor, metros, faixa, fôlego) sai do R gravado; a simulação refeita com quadros só desenha a corrida.
   // Nada fala dos duelos seguintes nem de quantos serão (Ruling 22).
   // ---------------------------------------------------------------------------------------------
@@ -4288,11 +4290,12 @@
   // contradiz); abaixo de 1 m, "menos de 1 m" (Ruling 20)
   function ginMetrosTxt(m) { var r = Math.floor(m); return r < 1 ? 'menos de 1 m' : r + ' m'; }
   function ginFolegoTxt(quem, f) { return quem + ' larga com ' + Math.round(f * 100) + '% do fôlego'; }
-  // o duelo k de R: a (o seu cavalo), b (o do adversário, com o dono: os cavalos do adversário têm o nome do inicial), a
-  // vantagem de elemento por escrito e a linha do cabeçalho (com o fôlego de quem larga cansado)
+  // o cavalo do rival é a posição dele no time ("1º cavalo"): os do catálogo têm todos o nome do inicial
+  function ginRivalTxt(b) { return (b + 1) + 'º cavalo'; }
+  // o duelo k de R: a (o seu cavalo), b (o do rival, com o dono), a vantagem de elemento por escrito e a linha do cabeçalho (com o fôlego de quem larga cansado)
   function ginDueloTxt(R, k) {
     var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome;
-    var a = R.cavalos[d.a].nome, b = R.adversario[d.b] + ' (' + dono + ')';
+    var a = R.cavalos[d.a].nome, b = ginRivalTxt(d.b) + ' (' + dono + ')';
     var ea = elementOf(d.cfg.racers[0].horse.element).name, eb = elementOf(d.cfg.racers[1].horse.element).name;
     var vant = d.vantagem === 1 ? 'Vantagem: ' + a + ' (' + ea + ' vence ' + eb + ')'
       : d.vantagem === -1 ? 'Vantagem: adversário (' + eb + ' vence ' + ea + ')' : 'Sem vantagem de elemento';
@@ -4301,12 +4304,13 @@
   }
   // A corrida do duelo k para a tela de corrida (o L que ela lê, como o da sala, e o cabeçalho): a cfg gravada simulada de
   // novo com os quadros (a mesma seed e os mesmos cavalos: o mesmo resultado). O nome do dono no 2º corredor só muda o texto
-  // da narração (o RaceSim põe "Brasa (Cabo Tocha)" quando os dois cavalos têm o mesmo nome).
+  // da narração, e o cavalo dele leva o nome da tela ("1º cavalo"): os dois só no clone, a cfg gravada não muda.
   function ginDueloVer(R, k) {
     var d = R.duelos[k], g = GD.GYMS[R.gymId], dono = g.etapas[R.etapa].nome;
     var cfg = clone(d.cfg);
     cfg.recordFrames = true;
     cfg.racers[1].name = dono;
+    cfg.racers[1].horse.name = ginRivalTxt(d.b);
     var sim = RS.simulate(cfg);
     // a corrida refeita tem de ser a gravada (o mesmo vencedor e a mesma distância); se não for (regra de outra versão), o
     // duelo não é animado: a tela nunca mostra uma chegada que contradiz o que foi gravado
@@ -4330,32 +4334,12 @@
       extra: '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular tudo</button>'
     } };
   }
-  // o cartão depois do duelo k (há um seguinte): o resultado do ponto de vista do jogador, quem saiu e quem entra, a faixa com
-  // o fôlego de quem ficou (o do duelo seguinte, gravado) e a vantagem do próximo
-  function ginCartaoTxt(R, k) {
-    var d = R.duelos[k], p = R.duelos[k + 1], jog = d.vencedor === 'jogador', x = ginDueloTxt(R, k), y = ginDueloTxt(R, k + 1);
-    return {
-      titulo: x.a + (jog ? ' venceu por ' : ' perdeu por ') + ginMetrosTxt(d.metros),
-      saiu: jog ? x.b + ' saiu. Entra ' + y.b + ', Nível ' + p.cfg.racers[1].horse.level + '.' : x.a + ' saiu. Entra ' + y.a + '.',
-      folego: 'Vitória ' + d.faixa.name.toLowerCase() + ' (' + ginMetrosTxt(d.metros) + '): ' + ginFolegoTxt(jog ? x.a : x.b, jog ? p.folegoA : p.folegoB),
-      vant: y.vant
-    };
-  }
-  function renderEntreDuelos() {
-    // go() só chega aqui com um cartão a mostrar (ginTemCartao)
-    var v = ui.gym.ver, R = ui.gym.res;
-    var t = ginCartaoTxt(R, v.k);
-    return '<section class="tela tela--entreduelos" aria-labelledby="t-cartao">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(GD.GYMS[R.gymId].name + ' · Duelo ' + (v.k + 1)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-cartao" tabindex="-1" data-foco>' + esc(t.titulo) + '</h1></header>' +
-      '<div class="caixa gin-cartao">' +
-        '<p class="gin-cartao-saiu">' + esc(t.saiu) + '</p>' +
-        '<p class="gin-cartao-folego">' + esc(t.folego) + '</p>' +
-        '<p class="gin-cartao-vant">' + esc(t.vant) + '</p></div>' +
-      '<div class="acoes acoes--linha">' +
-        '<button type="button" class="btn btn--ouro" data-acao="ginasio-proximo">Próximo duelo</button>' +
-        '<button type="button" class="btn" data-acao="ginasio-pular-tudo">Pular tudo</button></div>' +
-      '</section>';
+  // o recado da tela do duelo k: a entrada paga, no 1º; nos outros, o resultado do anterior e quem entra
+  function ginRecadoTxt(R, k) {
+    var d = R.duelos[k], ant = R.duelos[k - 1];
+    if (!ant) return 'Entrada paga. ' + GD.GYMS[R.gymId].etapas[R.etapa].nome + ' aceitou o desafio.';
+    return ant.vencedor === 'jogador' ? R.cavalos[ant.a].nome + ' venceu por ' + ginMetrosTxt(ant.metros) + '. Entra o ' + ginRivalTxt(d.b) + ' do rival.'
+      : 'O ' + ginRivalTxt(ant.b) + ' do rival venceu por ' + ginMetrosTxt(ant.metros) + '. Entra ' + R.cavalos[d.a].nome + '.';
   }
   // ---------------------------------------------------------------------------------------------
   // A tela de desafio antes de cada duelo (a "Cena 2" que o Vinicius escolheu em 2026-11-18): o oponente (arte do PixelLab,
@@ -5656,27 +5640,27 @@
     if (!m || !hasOwn(m, id) || !m[id] || typeof m[id].busto !== 'string') return '';
     return '<img class="etapa-busto" src="' + esc(m[id].busto) + '" alt="" width="64" height="64">';
   }
-  // as placas e o palco da cena do duelo k (o canvas é desenhado no hydrate: drawGinCena)
+  // a cena do duelo k (o canvas é desenhado no hydrate: drawGinCena), com a chapa "Nº duelo" por cima
   function ginCenaHtml(R, k) {
-    var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome;
-    var a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, an = R.cavalos[d.a].nome, bn = R.adversario[d.b];
+    var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome, a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, an = R.cavalos[d.a].nome, bn = ginRivalTxt(d.b);
     var n = cenaQueue.length;
     cenaQueue.push({ gymId: R.gymId, dono: dono, a: a, b: b, an: an, bn: bn, folA: d.folegoA, folB: d.folegoB });
-    // as placas ficam desenhadas na cena (nome na cor da raridade, nível e fôlego); aqui, o mesmo em texto, para o leitor
-    // de tela (o nome do canvas já diz quem enfrenta quem)
-    var placa = function (cls, quem, nome, h) {
-      return '<div class="gin-placa gin-placa--' + cls + '"><b class="gin-placa-quem">' + esc(quem) + '</b>' +
-        '<span class="gin-placa-cavalo">' + esc(nome + ' · Nv ' + h.level) + '</span>' + elementHtml(h.element) + '</div>';
-    };
-    return '<div class="gin-cena gin-cena--' + esc(R.gymId) + '">' +
-      '<div class="gin-cena-palco"><canvas class="gin-cena-tela" data-cena="' + n + '" role="img" aria-label="' +
-        esc(dono + ' e ' + bn + ' contra você e ' + an) + '"></canvas></div>' +
-      '<div class="sr">' + placa('rival', dono, bn, b) + placa('voce', 'Você', an, a) + '</div></div>';
+    return '<div class="gin-arena"><canvas class="gin-arena-cena" data-cena="' + n + '" role="img" aria-label="' + esc(dono + ' e o ' + bn + ' contra você e ' + an) + '"></canvas>' +
+      '<h1 class="gin-chapa" id="t-desafio" tabindex="-1" data-foco>' + (k + 1) + 'º duelo</h1></div>';
   }
-  // A cena de desafio (spec 2026-11-24-mapa-ginasios §3.4, plano B4): a arena 0 do ginásio, o oponente de frente ao fundo com
-  // o treinador ao lado, o nosso cavalo de costas na frente, todos pisando no chão (Mapa.cena), e as placas na cena. Só mostra
-  // o duelo gravado (cenaQueue vem do desafio pago). Na grade da interface, 256 × 160, cortando as laterais por igual.
-  var COR_RAR_TXT = { comum: '#9babb2', magico: '#1ebc73', raro: '#4d9be6', lendario: '#f79617', mitico: '#a884f3' };   // a mítica mais clara: o 905ea9 some na placa
+  // um lado do duelo k: quem é, o nível, o fôlego com que larga (com a faixa da vitória que o cansou) e, no seu, a vantagem
+  function ginLadoHtml(R, k, meu) {
+    var d = R.duelos[k], ant = R.duelos[k - 1], h = d.cfg.racers[meu ? 0 : 1].horse, f = Math.round((meu ? d.folegoA : d.folegoB) * 100);
+    var vt = d.vantagem === 1 ? 'mais">▲ Vantagem' : d.vantagem === -1 ? 'menos">▼ Desvantagem' : 'neutro">Neutro';
+    return '<div class="gin-lado gin-lado--' + (meu ? 'voce' : 'rival') + '"><span class="gin-lado-quem">' + (meu ? 'Você' : 'Rival') + '</span>' +
+      '<b>' + esc(meu ? R.cavalos[d.a].nome : ginRivalTxt(d.b)) + '</b><span>' + esc('Nível ' + h.level) + '</span>' +
+      '<span>' + esc('Fôlego ' + f + '%') + '</span><span class="gin-folego' + (f <= 50 ? ' gin-folego--pouco' : '') + '" aria-hidden="true"><i style="width:' + f + '%"></i></span>' +
+      (f < 100 && ant ? '<small>' + esc('Vitória ' + ant.faixa.name.toLowerCase()) + '</small>' : '') +
+      '<span class="gin-lado-selos">' + elementHtml(h.element) + (meu ? '<span class="gin-vant gin-vant--' + vt + '</span>' : '') + '</span></div>';
+  }
+  // A cena do preparo e do duelo (spec 2026-11-24-mapa-ginasios §3.4, plano B4): a arena 0 do ginásio, o oponente de frente ao
+  // fundo com o treinador ao lado e o nosso cavalo de costas na frente (sem time, ele falta), todos pisando no chão (Mapa.cena).
+  // Os nomes e o fôlego ficam no HTML da tela. Só mostra o catálogo e o time (no preparo) ou o duelo gravado (já pago).
   var cenasArte = {};
   function cenaObj(gymId) {
     if (cenasArte[gymId]) return cenasArte[gymId];
@@ -5690,16 +5674,12 @@
     var e = cenaQueue[Number(cv.getAttribute('data-cena'))];
     if (!e) return;
     var r = dpr(), kG = gradeS || Math.max(1, Math.round(1.5 * r)), palcoW = cv.parentElement ? cv.parentElement.clientWidth : 0;
-    var W, H = CENA_H, ox, oy = 0;
-    if (e.arena) {
-      // a arena do preparo cobre o palco inteiro (o CSS dá a altura): a menor escala inteira em que os 256 × 160 pixels de arte
-      // chegam às bordas; o que passa é cortado por igual dos lados e, na altura, preso na cabeça do rival (ARENA_TOPO)
-      var palcoH = cv.parentElement ? cv.parentElement.clientHeight : 0;
-      while (kG < 24 && (CENA_W * kG < palcoW * r || CENA_H * kG < palcoH * r)) kG++;
-      W = palcoW ? Math.min(CENA_W, Math.ceil(palcoW * r / kG)) : CENA_W; H = palcoH ? Math.min(CENA_H, Math.ceil(palcoH * r / kG)) : CENA_H;
-      oy = Math.min(CENA_H - H, ARENA_TOPO);
-    } else W = Math.max(160, Math.min(CENA_W, palcoW ? Math.floor(palcoW * r / kG) : CENA_W));
-    ox = Math.floor((CENA_W - W) / 2);
+    // a cena cobre o palco inteiro (o CSS dá a altura): a menor escala inteira em que os 256 × 160 pixels de arte chegam às
+    // bordas; o que passa é cortado por igual dos lados e, na altura, preso na cabeça do rival (ARENA_TOPO)
+    var palcoH = cv.parentElement ? cv.parentElement.clientHeight : 0;
+    while (kG < 24 && (CENA_W * kG < palcoW * r || CENA_H * kG < palcoH * r)) kG++;
+    var W = palcoW ? Math.min(CENA_W, Math.ceil(palcoW * r / kG)) : CENA_W, H = palcoH ? Math.min(CENA_H, Math.ceil(palcoH * r / kG)) : CENA_H;
+    var ox = Math.floor((CENA_W - W) / 2), oy = Math.min(CENA_H - H, ARENA_TOPO);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }   // o canvas reaproveitado não é apagado à toa
     cv.style.width = (W * kG / r) + 'px'; cv.style.height = (H * kG / r) + 'px';
     var ctx = cv.getContext('2d');
@@ -5709,11 +5689,6 @@
     var visB = opcoesVisuais(e.b, null), visA = e.a ? opcoesVisuais(e.a, joqueiDoJogador()) : null;
     var cavB = comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, visB);
     var cavA = !e.a ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
-    // no preparo, nenhuma placa na cena: a faixa do rival e as linhas do time dizem tudo, e o "voltar" fica no lugar da dele
-    var placas = e.arena ? null : {
-      rival: { nome: e.bn, sub: 'Nv ' + e.b.level, folego: e.folB, cor: COR_RAR_TXT[e.b.rarity] },
-      voce: { nome: e.an, sub: 'Nv ' + e.a.level, folego: e.folA, cor: COR_RAR_TXT[e.a.rarity] }
-    };
     var item = {
       drawn: false,
       draw: function (t) {
@@ -5725,7 +5700,7 @@
         if (!c) { ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height); return; }
         item.drawn = true;
         var t0 = window.performance ? performance.now() : 0;
-        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: cavB, nosso: cavA, lider: lider, placas: placas }, { x0: ox, x1: ox + W });
+        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: cavB, nosso: cavA, lider: lider }, { x0: ox, x1: ox + W });
         if (t0) {   // o custo do desenho (média móvel, para o ui-test); os 3 primeiros quadros montam os cavalos
           var ms = performance.now() - t0; item.n = (item.n || 0) + 1;
           if (item.n > 3) { item.ms = item.ms ? item.ms * 0.9 + ms * 0.1 : ms; cv.setAttribute('data-ms', item.ms.toFixed(3)); }
@@ -5853,21 +5828,18 @@
     } while (ok && aqueceFila.length && dl && !dl.didTimeout && dl.timeRemaining() > 8);
     if (aqueceFila.length) aqueceAgenda(ok ? 20 : 150);
   }
-  // a tela de desafio do duelo k (go() só chega aqui com o desafio pago e o duelo k gravado)
+  // A tela do duelo k, a mesma do 1º ao último (go() só chega aqui com o desafio pago e o duelo k gravado): a cena, o recado, os
+  // dois lados e a barra. Só o que já aconteceu e o duelo que vai largar: nada dos seguintes nem de quantos serão (Ruling 22)
   function renderDesafio() {
-    var v = ui.gym.ver, R = ui.gym.res, g = GD.GYMS[R.gymId], e = g.etapas[R.etapa], d = R.duelos[v.k];
-    var t = ginDueloTxt(R, v.k);
-    return '<section class="tela tela--desafio" aria-labelledby="t-desafio">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + (R.revanche ? 'Revanche' : ginEtapaRotulo(e, R.etapa)) + ' · Duelo ' + (v.k + 1)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-desafio" tabindex="-1" data-foco>' + esc(v.k === 0 ? e.nome + ' desafia você!' : e.nome + ' entra com ' + R.adversario[d.b] + '!') + '</h1></header>' +
-      ginCenaHtml(R, v.k) +
-      '<p class="gin-cena-vant">' + esc(t.linha) + '</p>' +
-      '<div class="acoes acoes--linha">' +
-        '<button type="button" class="btn btn--ouro" data-acao="ginasio-comecar">Começar duelo</button>' +
-        '<button type="button" class="btn" data-acao="ginasio-pular-tudo">Pular tudo</button></div>' +
+    var k = ui.gym.ver.k, R = ui.gym.res, ant = R.duelos[k - 1];
+    return '<section class="tela tela--larga exp-tela exp-duelo" aria-labelledby="t-desafio">' + ginCenaHtml(R, k) +
+      '<p class="gin-recado' + (!ant ? '' : ant.vencedor === 'jogador' ? ' gin-recado--bom' : ' gin-recado--mau') + '">' + esc(ginRecadoTxt(R, k)) + '</p>' +
+      '<div class="gin-versus">' + ginLadoHtml(R, k, true) + '<span aria-hidden="true">×</span>' + ginLadoHtml(R, k, false) + '</div>' +
+      '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-comecar">' + (k ? 'Largar o próximo duelo' : 'Largar') + '</button>' +
+        '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular para o resultado</button></div>' +
       '</section>';
   }
-  // a tela de desafio do duelo k (depois de pagar, k = 0; depois do cartão, o duelo seguinte)
+  // abre a tela do duelo k
   function ginDesafio(k) {
     ui.gym.ver = { k: k, tela: 'desafio', L: null, cab: null };
     go('desafio');   // o foco no título
@@ -5877,18 +5849,15 @@
     ui.gym.ver = ginDueloVer(ui.gym.res, k);
     if (ui.gym.ver.L) go('corrida'); else ginDueloAcabou();
   }
-  // há um cartão a mostrar: um desafio assistido e um duelo depois do atual
-  function ginTemCartao() { return !!(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k + 1]); }
-  // o duelo acabou (ou foi pulado): o cartão, se há outro duelo; senão o resumo
+  // o duelo acabou (ou foi pulado): a tela do seguinte, que diz o resultado deste; sem outro, o resultado do desafio
   function ginDueloAcabou() {
     var gym = ui.gym, v = gym && gym.ver;
     if (!v || !gym.res) return;
     if (!gym.res.duelos[v.k + 1]) { ginPulaTudo(); return; }
-    v.tela = 'cartao'; v.L = null; v.cab = null;
-    go('entreduelos');   // o foco no título do cartão
-    motivoVivo(ginCartaoTxt(gym.res, v.k).titulo);
+    ginDesafio(v.k + 1);
+    motivoVivo(ginRecadoTxt(gym.res, v.k + 1));
   }
-  // "Pular tudo" (e o "Voltar" do aparelho num duelo ou num cartão, Ruling 23): o resumo
+  // "Pular para o resultado", o "Pular tudo" da corrida e o voltar do aparelho num duelo pago (Ruling 23)
   function ginPulaTudo() {
     var gym = ui.gym;
     if (!gym || !gym.res) return;
@@ -8466,7 +8435,7 @@
   // outras, larga em segundo plano e avisa (a corrida fica para ver na aba Correr). Nada é sorteado aqui: a seed é da sala.
   function prepVence() {
     if (ui.screen === 'largada' && ui.lobby && !ui.lobby.sim) { largar(ui.lobby, false); return; }
-    if (ui.screen === 'corrida' || ui.screen === 'desafio' || ui.screen === 'entreduelos' || ui.screen === 'resultado' || ui.screen === 'largada') return;
+    if (ui.screen === 'corrida' || ui.screen === 'desafio' || ui.screen === 'resultado' || ui.screen === 'largada') return;
     largar(buildLobby(state.pending), true);
   }
   // A corrida trocada para outro cavalo: o tempo do treino AFK conta até agora, a vaga da antiga ativa volta a contar e a
@@ -11001,6 +10970,8 @@
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
     // nem o de um toque duplo no Cruzar aciona os botões do nascimento, que com movimento reduzido abrem no lugar dele
     if (e.detail >= 2 && ui.screen === 'haras' && ui.haras && ui.haras.nasc && horaDoToque(e) - ui.haras.nasc.t0 < GAVETA_GUARDA_MS) return;
+    // nem o de um toque duplo no "Desafiar", no "Largar" ou no "Próximo" aciona a tela do desafio que abriu (GIN_GUARDA_MS)
+    if (e.detail >= 2 && (ui.screen === 'desafio' || ui.screen === 'ginasio') && horaDoToque(e) - ginTelaDesde < GIN_GUARDA_MS) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -11443,7 +11414,7 @@
         if (ui.screen !== 'ginasio' || !gDf || gDf.etapa === null || gDf.res) break;
         var rDf = desafia(gDf.id, gDf.etapa, gDf.time.slice());
         if (rDf === 'ok') {
-          // tudo já gravado: a tela de desafio e o duelo, um a um, com o cartão entre eles, e depois o resumo (Tarefa 6)
+          // tudo já gravado: a tela do duelo e a corrida, um a um, e depois o resultado
           ginDesafio(0);
           break;
         }
@@ -11472,14 +11443,7 @@
         } else if (id === 'trilha' || id === 'denovo') voltaDaSubtela();
         break;
       }
-      // o cartão entre duelos: a tela de desafio do próximo duelo; e, nele, na tela de desafio e na do duelo, "Pular tudo" (o resumo)
-      case 'ginasio-proximo': {
-        var gPx = ui.gym, vPx = gPx && gPx.ver;
-        if (ui.screen !== 'entreduelos' || !vPx || !gPx.res || !gPx.res.duelos[vPx.k + 1]) break;
-        ginDesafio(vPx.k + 1);
-        break;
-      }
-      // a tela de desafio: "Começar duelo" (o duelo k na tela de corrida)
+      // a tela do duelo: "Largar" (o duelo k na tela de corrida)
       case 'ginasio-comecar': {
         var gCm = ui.gym, vCm = gCm && gCm.ver;
         if (ui.screen !== 'desafio' || !vCm || !gCm.res || !gCm.res.duelos[vCm.k]) break;
@@ -11487,7 +11451,8 @@
         break;
       }
       case 'ginasio-pular-tudo':
-        if ((ui.screen === 'corrida' || ui.screen === 'entreduelos' || ui.screen === 'desafio') && ui.gym && ui.gym.ver) ginPulaTudo();
+        if ((ui.screen === 'corrida' || ui.screen === 'desafio') && ui.gym && ui.gym.ver &&
+          !(ui.screen === 'corrida' && e.detail >= 2 && horaDoToque(e) - corridaDesde < PULAR_GUARDA_MS)) ginPulaTudo();   // o 2º toque do "Largar" (ver PULAR_GUARDA_MS)
         break;
       case 'ginasio-voltar': {
         if (viagemSegura()) break;
