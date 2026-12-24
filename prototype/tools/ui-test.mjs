@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -8647,6 +8647,145 @@ try {
       } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
     }
     await Promise.all([...cenarios.map(caminho), ...['voltar no 1º', 'voltar no 2º', 'pular', 'toque duplo'].map(saidas)])
+  }
+
+  // ---------------- Expedição, Entrega 1: insígnia, vitória e derrota (Tarefa 4) ----------------
+  if (quer('exp-resultado')) {
+    const cav = (tpl, uid, level, o = {}) => ginT6Cav(tpl, { uid, level, ...o })
+    // o que o desafio com este save vai dar (o módulo, no node): acha a seed de cada cenário sem depender de sorte
+    const roda = (save, id, i, uids) => GN.resolver({ gymId: id, etapa: i, time: uids.map((u) => JSON.parse(JSON.stringify(save.mounts.find((m) => m.uid === u)))), seedBase: save.seedBase, contador: save.gymCounter })
+    const comSeed = (save, id, i, uids, serve) => {
+      for (let s = 1; s <= 400; s++) { const x = Object.assign({}, save, { seedBase: s }); const r = roda(x, id, i, uids); if (r && serve(r, x)) return x }
+      problems.push(`exp-resultado: nenhuma seed serve para ${id} ${i}`); return save
+    }
+    const TAG = Number(((await readFile(join(ROOT, 'src/game.js'), 'utf8')).match(/GIN_SEED_TAG = (\d+)/) || [])[1])
+    const forte = [cav(ginBrasa, 'm1', 50), cav(ginMare, 'm2', 50), cav(expIpe, 'm3', 50)]
+    const base = (o) => ginSave(Object.assign({ gold: 9000, nextUid: 6, stableSlots: 5 }, o))
+    const venceu = (r) => r.venceu, perdeu = (r) => !r.venceu
+    const rev = (o) => expProg({ grama: { etapa: 5, revDia: null, revVitorias: 0 }, ...o })
+    // sobe de nível e aprende: a Ipê com o XP no limite, na 1ª etapa da Grama
+    const nivelSkill = () => {
+      const m = cav(expIpe, 'm3', 12); m.xp = G.ECONOMY.xpToLevel(12) - 1
+      const s0 = base({ mounts: [m], activeId: 'm3' })
+      return comSeed(s0, 'grama', 0, ['m3'], (r, x) => r.venceu && ginApplyXp(m, 5, x.seedBase, TAG + x.gymCounter * 4, 0).learned.length === 1)
+    }
+    const casos = [
+      ['soldado', comSeed(base({ mounts: forte, ginasios: expProg({ grama: 5, agua: 1 }) }), 'agua', 1, ['m3'], venceu), 'agua', 1, ['m3']],
+      ['lider da Grama', comSeed(base({ mounts: forte, ginasios: expProg({ grama: 4 }) }), 'grama', 4, ['m1', 'm2', 'm3'], venceu), 'grama', 4, ['m1', 'm2', 'm3']],
+      ['lider do Fogo', comSeed(base({ mounts: forte, ginasios: expProg({ grama: 5, agua: 5, fogo: 4 }) }), 'fogo', 4, ['m2', 'm3', 'm1'], venceu), 'fogo', 4, ['m2', 'm3', 'm1']],
+      ['derrota em desvantagem', comSeed(base({ mounts: [cav(ginBrasa, 'm1', 8), cav(expIpe, 'm3', 8)], ginasios: expProg({ grama: 5, agua: 2 }) }), 'agua', 2, ['m1'], (r) => !r.venceu && GN.causaDerrota(r) === 'elemento'), 'agua', 2, ['m1']],
+      ['derrota por nível', comSeed(base({ mounts: [cav(expIpe, 'm3', 8), cav(ginMare, 'm2', 8)], activeId: 'm3', ginasios: expProg({ grama: 5, agua: 2 }) }), 'agua', 2, ['m3'], (r) => !r.venceu && GN.causaDerrota(r) === 'nivel'), 'agua', 2, ['m3']],
+      ['derrota com todos', comSeed(base({ mounts: [cav(ginMare, 'm2', 8)], activeId: 'm2', ginasios: expProg({ grama: 5, agua: 0 }) }), 'agua', 0, ['m2'], perdeu), 'agua', 0, ['m2']],
+      ['derrota cansado', comSeed(ginT6Save(), GIN_T6.id, GIN_T6.i, ['m2', 'm1'], (r) => !r.venceu && GN.causaDerrota(r) === 'folego'), GIN_T6.id, GIN_T6.i, ['m2', 'm1']],
+      ['revanche vencida', comSeed(base({ mounts: forte, ginasios: rev() }), 'grama', 4, ['m1', 'm2', 'm3'], venceu), 'grama', 4, ['m1', 'm2', 'm3']],
+      ['revanche perdida', comSeed(base({ mounts: [cav(ginMare, 'm2', 3), cav(ginBrasa, 'm1', 3)], ginasios: rev() }), 'grama', 4, ['m2'], perdeu), 'grama', 4, ['m2']],
+      ['1a etapa perdida', comSeed(base({ mounts: [cav(ginMare, 'm2', 1)], activeId: 'm2' }), 'grama', 0, ['m2'], perdeu), 'grama', 0, ['m2']],
+      ['nivel e skill', nivelSkill(), 'grama', 0, ['m3']],
+    ]
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), tx = (e) => { if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll('.ord').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }
+      const g = window.__galope
+      return { tela: g.ui.screen, foco: document.activeElement && document.activeElement.id, titulo: tx($('#t-resumo')), insignia: tx($('.exp-insignia')), saldo: tx($('.gin-saldo')), itens: tx($('.gin-itens')), causa: tx($('.gin-causa')), dica: tx($('.gin-dica')),
+        xp: [...document.querySelectorAll('#tela .gin-xp > li')].map((e) => ({ uid: e.getAttribute('data-uid'), t: tx(e) })), duelos: [...document.querySelectorAll('#tela .gin-duelos .gin-duelo')].map(tx), aberto: !!$('.gin-duelos[open]'),
+        botoes: [...document.querySelectorAll('#tela .exp-acao button, #tela .exp-insignia button')].map((b) => { const r = b.getBoundingClientRect(), abas = document.querySelector('.app-abas'), fim = abas ? abas.getBoundingClientRect().top : innerHeight; return { id: b.dataset.id || b.dataset.acao, t: tx(b), h: r.height, cabe: r.top >= 0 && r.bottom <= fim + 0.5 && b.scrollWidth <= b.clientWidth } }),
+        nota: tx($('.exp-acao .nota')), largo: document.documentElement.scrollWidth - document.documentElement.clientWidth, estado: JSON.stringify(g.state), etapa: g.ui.gym && g.ui.gym.etapa, gym: g.ui.gym && g.ui.gym.id, time: g.ui.gym && g.ui.gym.time }
+    })
+    const um = async ([nome, save, id, i, uids]) => {
+      const label = 'exp-resultado ' + nome, q = expQ(label), pg = await expAbre(label, { save, vp: { width: 360, height: 780 }, etapa: [id, i] })
+      const foto = 'exp-res-' + nome.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-')
+      try {
+        await ginEscala(pg, uids)
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        const R = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.ui.gym.res))), estado0 = (await le(pg)).estado
+        const toque = pg.locator('#tela [data-acao="ginasio-pular-tudo"]')
+        if (nome === 'soldado') { const b = await toque.boundingBox(); await pg.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2); await sleep(250) } else await toque.click()
+        const temIns = nome.startsWith('lider')
+        await pg.waitForSelector(temIns ? '#t-insignia' : '#t-resumo', { timeout: 6000 })
+        let e = await le(pg)
+        const gym = G.GYMS[id], et = gym.etapas[i]
+        if (temIns) {
+          q('a insígnia vem antes', e.titulo === null && e.foco === 't-insignia' && e.insignia.includes(gym.insignia.name) && e.insignia.includes(et.nome), e)
+          q('o bônus', e.insignia.includes(id === 'grama' ? '+3 pontos na chance de aprender skill' : '+3% de Ouro'), e.insignia)
+          q('o ginásio que abriu', id === 'grama' ? e.insignia.includes('Ginásio da Água aberto') : !/aberto/.test(e.insignia), e.insignia)
+          q('Receber inteiro à vista', e.botoes.length === 1 && e.botoes[0].t === 'Receber' && e.botoes[0].cabe && e.botoes[0].h >= 48, e.botoes)
+          await expFoto(pg, foto + '-insignia')
+          // o voltar do aparelho faz o mesmo que o Receber
+          if (id === 'fogo') await pg.goBack(); else await pg.locator('#tela [data-acao="ginasio-resumo"][data-id="insignia"]').click()
+          await pg.waitForSelector('#t-resumo', { timeout: 6000 }); e = await le(pg)
+        }
+        await expFoto(pg, foto)
+        const bt = (x) => e.botoes.find((b) => b.id === x)
+        q('título e foco', e.titulo === (R.venceu ? 'Vitória!' : 'Não foi desta vez') && (e.foco === 't-resumo' || nome === 'soldado'), [e.titulo, e.foco])   // no toque duplo, o 2º toque tira o foco do título
+        q('botões inteiros à vista', e.botoes.length > 0 && e.botoes.every((b) => b.cabe && b.h >= 43.99) && e.largo <= 0, e.botoes)
+        const fmt = (n) => n.toLocaleString('pt-BR'), saldo = R.ouro - R.entrada
+        if (R.venceu) q('o saldo e a conta', e.saldo.includes((saldo < 0 ? '−' : '+') + fmt(Math.abs(saldo))) && e.saldo.includes(`Prêmio ${fmt(R.ouro)} − entrada ${fmt(R.entrada)}`), e.saldo)
+        else q('a entrada perdida', e.saldo.includes('Entrada') && e.saldo.includes('−' + fmt(R.entrada)), e.saldo)
+        for (const it of R.itens) q('o item ' + it, (e.itens || '').includes(G.ITEMS[it].name), e.itens)
+        if (R.pergaminhos) q('os pergaminhos', (e.itens || '').includes('ergaminho'), e.itens)
+        R.cavalos.forEach((c, k) => {
+          const t = e.xp[k] && e.xp[k].uid === c.uid ? e.xp[k].t : ''
+          q('XP de ' + c.nome, t.includes(c.nome) && (c.correu ? t.includes(`+${fmt(c.xp)} XP`) : t.includes('não correu')) && (!c.levels || t.includes(`subiu para o nível ${c.nivel}`)) && c.learned.every((s) => t.includes('aprendeu ' + G.SKILLS[s].name)), e.xp)
+        })
+        if (nome === 'nivel e skill') q('o cenário precisa de nível e skill', R.cavalos[0].levels > 0 && R.cavalos[0].learned.length > 0, R.cavalos)
+        // os duelos: fechados, e abertos dizem cada um
+        q('os duelos começam fechados', !e.aberto && e.duelos.length === R.duelos.length, [e.aberto, e.duelos])
+        R.duelos.forEach((d, k) => q(`duelo ${k + 1} da lista`, [`Duelo ${k + 1}: ${R.cavalos[d.a].nome}`, `${d.b + 1}º cavalo`, d.vencedor === 'jogador' ? 'Você venceu' : 'Você perdeu', Math.floor(d.metros) < 1 ? 'menos de 1 m' : Math.floor(d.metros) + ' m'].every((x) => (e.duelos[k] || '').includes(x)), e.duelos[k]))
+        await pg.locator('#tela .gin-duelos > summary').click()
+        q('Ver os duelos abre', await pg.evaluate(() => !!document.querySelector('#tela .gin-duelos[open]')), null)
+        if (R.venceu) {
+          q('vitória com botão de derrota', !bt('denovo') && !bt('afk-abrir') && !e.causa && !e.dica, e.botoes)
+          const px = nome === 'soldado' ? [id, i + 1] : nome === 'lider da Grama' ? ['agua', 0] : nome === 'nivel e skill' ? ['grama', 1] : null
+          q('Próximo', px ? !!bt('proximo') && bt('proximo').t.startsWith('Próximo: ' + G.GYMS[px[0]].etapas[px[1]].nome) : !bt('proximo') && !!bt('trilha'), e.botoes)
+          if (nome === 'lider da Grama') q('Próximo é o Recruta Orvalho', bt('proximo').t.includes('Recruta Orvalho'), bt('proximo'))
+          q('o estado mudou depois de pagar', e.estado === estado0, null)
+          if (px) {
+            await sleep(450)
+            await pg.locator('#tela [data-acao="ginasio-resumo"][data-id="proximo"]').click()
+            await pg.waitForSelector('#t-time', { timeout: 6000 })
+            const p = await le(pg), lim = G.GYMS[px[0]].etapas[px[1]].cavalos.length
+            q('o Próximo abre o preparo com o time', p.gym === px[0] && p.etapa === px[1] && p.time.length === Math.min(lim, save.mounts.length), [p.gym, p.etapa, p.time])
+          }
+        } else {
+          const r0 = roda(save, id, i, uids), causa = GN.causaDerrota(r0), d = r0.duelos[r0.duelos.length - 1], hs = d.cfg.racers.map((x) => x.horse), elN = (x) => G.ELEMENTS[x.element].name
+          const esperada = { elemento: `Correu em desvantagem: ${elN(hs[1])} vence ${elN(hs[0])}.`, folego: `Largou com ${Math.round(d.folegoA * 100)}% do fôlego.`, nivel: `Nível ${hs[0].level} contra ${hs[1].level}.`, corrida: 'O rival foi mais rápido desta vez.' }[causa]
+          q('a causa', e.causa.includes(esperada), [causa, e.causa, esperada])
+          const dicas = { 'derrota em desvantagem': 'Leve Ipê: tem vantagem de elemento aqui.', 'derrota por nível': 'Leve mais cavalos: você correu com 1 de ' + et.cavalos.length + '.' }
+          if (nome in dicas && !(nome === 'derrota por nível' && et.cavalos.length < 2)) q('a dica', e.dica === dicas[nome], e.dica)
+          if (['derrota com todos', 'derrota cansado', '1a etapa perdida'].includes(nome)) q('a dica', e.dica === 'Treine o time e volte. O cavalo também ganha XP quando perde.', e.dica)
+          q('a dica cita quem correu', !R.cavalos.some((c) => c.correu && e.dica.includes('Leve ' + c.nome)), e.dica)
+          q('Treinar', !!bt('afk-abrir') === (nome !== '1a etapa perdida'), e.botoes)
+          q('o estado mudou depois de pagar', e.estado === estado0, null)
+          if (R.revanche) q('a revanche perdida', !bt('denovo') && e.nota === 'Volte amanhã para tentar de novo.' && !!bt('trilha'), e)
+          else {
+            await sleep(450)
+            await pg.locator('#tela [data-acao="ginasio-resumo"][data-id="denovo"]').click()
+            await pg.waitForSelector('#t-time', { timeout: 6000 })
+            const p = await le(pg)
+            q('Trocar o time abre com o mesmo time', p.etapa === i && ginIgual(p.time, uids), [p.etapa, p.time])
+          }
+        }
+        if (nome === 'soldado') {   // recarregar: o progresso novo, sem resultado
+          await pg.reload(); await pg.waitForFunction(() => !!(window.__galope && window.__galope.state), null, { timeout: 8000 })
+          q('recarregar perdeu o progresso', await pg.evaluate(() => window.__galope.state.ginasios.agua.etapa === 2 && window.__galope.state.gymCounter === 1), null)
+        }
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }
+    // a sala aberta prende o cavalo ativo: a dica nunca manda levar quem está nela
+    const preso = async () => {
+      const label = 'exp-resultado preso', q = expQ(label)
+      const s0 = comSeed(base({ mounts: [cav(ginBrasa, 'm1', 8), cav(expIpe, 'm3', 8)], activeId: 'm3', ginasios: expProg({ grama: 5, agua: 2 }), raceCounter: 1, pending: { counter: 1, training: false, fee: 50, pr: S.powerRating(cav(expIpe, 'm3', 8)) } }), 'agua', 2, ['m1'], perdeu)
+      const pg = await expAbre(label, { save: s0 })
+      try {
+        q('o cenário precisa da sala aberta', await pg.evaluate(() => !!window.__galope.state.pending), null)
+        await expVai(pg, 'agua', 2); await ginEscala(pg, ['m1'])
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        await pg.locator('#tela [data-acao="ginasio-pular-tudo"]').click(); await pg.waitForSelector('#t-resumo', { timeout: 6000 })
+        const e = await le(pg)
+        q('a dica cita o cavalo preso na sala', !!e.dica && !e.dica.includes('Ipê'), e.dica)
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }
+    const fila = [...casos.map((c) => () => um(c)), preso]
+    await Promise.all([0, 1, 2, 3].map(async () => { while (fila.length) await fila.shift()() }))
   }
 
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------

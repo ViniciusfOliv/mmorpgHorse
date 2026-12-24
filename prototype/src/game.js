@@ -1537,6 +1537,7 @@
     // do resumo do desafio, à trilha (já atualizada), mostrando a etapa próxima como ao abrir
     if (ui.screen === 'ginasio' && ui.gym) {
       var gym = ui.gym;
+      if (gym.res && gym.passo) { gym.passo = null; go('ginasio'); return; }   // da insígnia, à vitória (como o "Receber")
       if (gym.res) {
         gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null;
         go('ginasio');
@@ -4235,50 +4236,96 @@
     var R = { gymId: gymId, etapa: etapa, revanche: c.revanche, contador: contador, venceu: res.venceu, entrada: entrada, ouro: ac.ouro, itens: ac.itens, pergaminhos: ac.pergaminhos,
       insignia: ac.insignia, proxima: res.venceu && !c.revanche && prox < ginEtapasTotal(gymId) ? prox : null, cavalos: cavalos,
       adversario: et.cavalos.map(function (d) { return GN.cavalo(d).name; }), duelos: res.duelos };
-    if (ui.gym) ui.gym.res = R;
+    if (ui.gym) { ui.gym.res = R; ui.gym.passo = R.insignia ? 'insignia' : null; }
     return 'ok';
   }
   // O resumo (só leitura; não é gravado: recarregar mostra a trilha já atualizada). R = ui.gym.res: { gymId, etapa,
   // revanche, contador, venceu, entrada, ouro, itens, insignia, proxima (índice da etapa aberta ou null), cavalos: [{ uid,
   // nome, correu, xp, levels, nivel, learned }], adversario: [nomes], duelos: os do Ginasio.resolver (com a cfg de cada um) }
   function ginDueloHtml(R, d, k) {
-    var a = R.cavalos[d.a].nome, b = R.adversario[d.b], jog = d.vencedor === 'jogador', quem = jog ? a : b;
-    var m = d.metros, prox = R.duelos[k + 1];
-    var folego = prox ? (jog ? prox.folegoA : prox.folegoB) : 1;
+    var a = R.cavalos[d.a].nome, b = ginRivalTxt(d.b), jog = d.vencedor === 'jogador', quem = jog ? a : b;
+    var prox = R.duelos[k + 1], folego = prox ? (jog ? prox.folegoA : prox.folegoB) : 1;
     return '<li class="gin-duelo gin-duelo--' + (jog ? 'vitoria' : 'derrota') + '">' +
-      '<span class="gin-duelo-txt">' + esc('Duelo ' + (k + 1) + ': ' + a + ' × ' + b + ' — ' + quem + ' vence por ' + ginMetrosTxt(m)) + '</span>' +
+      '<span class="gin-duelo-txt">' + esc('Duelo ' + (k + 1) + ': ' + a + ' × ' + b + '. ' + quem + ' venceu por ' + ginMetrosTxt(d.metros)) + '</span>' +
       '<span class="gin-duelo-tag">' + (jog ? 'Você venceu' : 'Você perdeu') + '</span>' +
-      (folego < 1 ? '<span class="gin-duelo-folego">' + esc(quem + ' segue com ' + Math.round(folego * 100) + '% do fôlego') + '</span>' : '') + '</li>';
+      (folego < 1 ? '<span class="gin-duelo-folego">' + esc(quem + ' seguiu com ' + Math.round(folego * 100) + '% do fôlego') + '</span>' : '') + '</li>';
   }
-  function ginResumoHtml(R) {
-    var g = GD.GYMS[R.gymId], e = g.etapas[R.etapa];
-    var ouro = '<p>' + esc('Entrada: −' + fmt(R.entrada) + ' de Ouro') + '</p>' + (R.ouro ? '<p>' + esc('Prêmio: +' + fmt(R.ouro) + ' de Ouro') + '</p>' : '') +
-      (R.itens.length || R.pergaminhos ? '<p>' + esc('Itens: ' + ginJunta(R.itens.map(function (it) { return itemQtdTxt(it, 1); })
-        .concat(R.pergaminhos ? [itemQtdTxt('pergaminho', R.pergaminhos)] : []))) + '</p>' : '');
-    var cavalos = R.cavalos.map(function (c) {
-      var partes = [c.correu ? c.nome + ': +' + c.xp + ' XP' : c.nome + ': não correu'];
-      if (c.levels) partes.push('subiu ' + (c.levels === 1 ? '1 nível' : c.levels + ' níveis') + ' (Nível ' + c.nivel + ')');
+  // uma linha do resultado: o ícone, o texto (com o detalhe embaixo) e o número à direita
+  function ginLinhaResHtml(cls, icone, txt, det, valor) {
+    return '<p class="gin-res ' + cls + '">' + icone + '<span class="gin-res-txt"><b>' + esc(txt) + '</b>' + (det ? ' <small>' + esc(det) + '</small>' : '') + '</span>' + (valor ? ' <strong>' + valor + '</strong>' : '') + '</p>';
+  }
+  // o resultado, depois de tudo gravado: primeiro a insígnia (ui.gym.passo, só na tela), se veio uma; depois a vitória ou a derrota
+  function ginResumoHtml(R) { return R.insignia && ui.gym.passo === 'insignia' ? ginInsigniaHtml(R) : R.venceu ? ginVitoriaHtml(R) : ginDerrotaHtml(R); }
+  function ginInsigniaHtml(R) {
+    var g = GD.GYMS[R.gymId], dono = g.etapas[R.etapa].nome, abre = GD.GYM_ORDER[GD.GYM_ORDER.indexOf(R.gymId) + 1];
+    return '<section class="tela tela--larga exp-insignia" aria-labelledby="t-insignia">' +
+      '<p class="rotulo">' + esc(dono + ' entregou a insígnia') + '</p>' + ginInsigniaIcone(R.gymId) +
+      '<h1 class="titulo" id="t-insignia" tabindex="-1" data-foco>' + esc(g.insignia.name) + '</h1>' + noticeHtml() +
+      ginLinhaResHtml('', iconeHtml('ui-estrela', '★', 32), ginBonusTxt(R.gymId), 'Vale para a conta toda, para sempre.', '') +
+      ginLinhaResHtml('', ginInsigniaIcone(abre || R.gymId), abre ? GD.GYMS[abre].name + ' aberto' : 'Revanche diária', abre ? 'E a revanche diária com ' + dono + '.' : 'Uma por dia, com ' + dono + '.', '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-resumo" data-id="insignia">Receber</button></section>';
+  }
+  // a cena do último duelo com quem ficou nela (na vitória, o nosso; na derrota, o do rival), a chapa, as linhas e a barra
+  function ginFimHtml(R, titulo, linhas, barra) {
+    var xp = R.cavalos.map(function (c) {
+      var partes = [c.correu ? '+' + fmt(c.xp) + ' XP' : 'não correu'];
+      if (c.levels) partes.push('subiu para o nível ' + c.nivel);
       c.learned.forEach(function (s) { partes.push('aprendeu ' + skillNome(s)); });
-      return '<li data-uid="' + esc(c.uid) + '">' + esc(partes.join(' · ')) + '</li>';
+      return '<li data-uid="' + esc(c.uid) + '"><b>' + esc(c.nome) + '</b> <span>' + esc(partes.join(' · ')) + '</span></li>';
     }).join('');
-    return '<section class="tela" aria-labelledby="t-resumo">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + (R.revanche ? 'Revanche' : ginEtapaRotulo(e, R.etapa)) + ' · ' + e.nome) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-resumo" tabindex="-1" data-foco>' + (R.venceu ? 'Vitória!' : 'Derrota') + '</h1></header>' + noticeHtml() +
-      '<section class="caixa" aria-labelledby="t-duelos"><h2 class="titulo" id="t-duelos">Duelos</h2><ol class="gin-duelos">' +
-        R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol></section>' +
-      '<section class="caixa gin-ganhos" aria-labelledby="t-ganhos"><h2 class="titulo" id="t-ganhos">Ouro e itens</h2>' + ouro + '</section>' +
-      '<section class="caixa" aria-labelledby="t-xp-time"><h2 class="titulo" id="t-xp-time">Seu time</h2><ul class="gin-xp">' + cavalos + '</ul></section>' +
-      (R.insignia ? '<section class="caixa"><p class="ginasio-insignia">' + ginInsigniaIcone(R.gymId) + '<span><b>' + esc(g.insignia.name) + ' conquistada:</b> ' + esc(ginBonusTxt(R.gymId)) + '.</span></p></section>' : '') +
-      (R.proxima !== null ? '<p class="gin-liberada">' + esc('Próxima etapa liberada: ' + g.etapas[R.proxima].nome) + '</p>' : '') +
-      // a revanche perdida gastou a tentativa do dia: sem "Tentar de novo"
-      (R.revanche && !R.venceu ? '<p class="nota">Volte amanhã para tentar de novo.</p>' : '') +
-      '<div class="acoes acoes--linha">' +
-        (R.venceu || R.revanche ? '' : '<button type="button" class="btn btn--ouro" data-acao="ginasio-resumo" data-id="denovo">Tentar de novo</button>') +
-        '<button type="button" class="btn" data-acao="ginasio-resumo" data-id="trilha">Voltar à trilha</button></div>' +
-      '</section>';
+    return '<section class="tela tela--larga exp-tela exp-fim" aria-labelledby="t-resumo">' + ginCenaHtml(R, R.duelos.length - 1, titulo) + noticeHtml() +
+      '<div class="gin-fim">' + linhas +
+        '<section class="gin-res gin-res--time"><h2>Experiência</h2><ul class="gin-xp">' + xp + '</ul></section>' +
+        '<details class="gin-duelos"><summary>Ver os duelos</summary><ol>' + R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol></details></div>' +
+      '<div class="barra-acao haras-acao exp-acao">' + barra + '</div></section>';
+  }
+  function ginResBtnHtml(id, txt, cls) { return '<button type="button" class="btn ' + cls + '" data-acao="ginasio-resumo" data-id="' + id + '">' + esc(txt) + '</button>'; }
+  // a etapa que a vitória abriu, no mesmo ginásio ou no que a insígnia abriu (null: revanche, ou tudo vencido)
+  function ginProxima(R) {
+    var p = R.venceu && !R.revanche ? GN.proximo(state.ginasios, hojeDia()) : null;
+    return p && !p.revanche ? p : null;
+  }
+  function ginVitoriaHtml(R) {
+    var saldo = R.ouro - R.entrada, p = ginProxima(R);
+    var itens = R.itens.map(function (it) { return [it, 1]; }).concat(R.pergaminhos ? [['pergaminho', R.pergaminhos]] : []);
+    return ginFimHtml(R, 'Vitória!',
+      ginLinhaResHtml('gin-saldo', iconeHtml('moeda-ouro', COIN), 'Ouro', 'Prêmio ' + fmt(R.ouro) + ' − entrada ' + fmt(R.entrada), (saldo < 0 ? '−' : '+') + fmt(Math.abs(saldo))) +
+      (itens.length ? '<p class="gin-res gin-itens">' + itens.map(function (x) { return '<span>' + itemIconeHtml(x[0]) + esc(itemQtdTxt(x[0], x[1])) + '</span>'; }).join('') + '</p>' : ''),
+      (p ? ginResBtnHtml('proximo', 'Próximo: ' + GD.GYMS[p.gymId].etapas[p.etapa].nome + ' ›', 'btn--grande estb-verde') : '') +
+        ginResBtnHtml('trilha', 'Voltar à trilha', p ? 'btn--pequeno' : 'btn--grande estb-verde'));
+  }
+  // o que pesou no último duelo (Ginasio.causaDerrota), só o fato
+  function ginCausaTxt(R) {
+    var d = R.duelos[R.duelos.length - 1], a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, c = GN.causaDerrota(R);
+    return c === 'elemento' ? 'Correu em desvantagem: ' + elementOf(b.element).name + ' vence ' + elementOf(a.element).name + '.'
+      : c === 'folego' ? 'Largou com ' + Math.round(d.folegoA * 100) + '% do fôlego.'
+      : c === 'nivel' ? 'Nível ' + a.level + ' contra ' + b.level + '.' : 'O rival foi mais rápido desta vez.';
+  }
+  // o que dá para mudar, com o estábulo de agora (sem o cavalo preso na sala): só diz o que é verdade do cavalo que cita
+  function ginDicaTxt(R) {
+    var correu = R.cavalos.filter(function (c) { return c.correu; }).map(function (c) { return mountByUid(c.uid); }).filter(Boolean);
+    var menor = Math.min.apply(null, correu.map(function (m) { return RS.powerRating(m); })), lim = ginLimite(R.gymId, R.etapa);
+    var fora = ginTimeSugerido(R.gymId, R.etapa).map(mountByUid).filter(function (m) { return correu.indexOf(m) < 0; });
+    for (var i = 0; i < fora.length; i++) {
+      if (ginVantTxt(fora[i], R.gymId) === 'Vantagem') return ['Leve ' + fora[i].name + ': tem vantagem de elemento aqui.', ''];
+      if (RS.powerRating(fora[i]) > menor) return ['Leve ' + fora[i].name + ': tem mais Poder.', ''];
+    }
+    if (R.cavalos.length < lim && fora.length) return ['Leve mais cavalos: você correu com ' + R.cavalos.length + ' de ' + lim + '.', ''];
+    return ['Treine o time e volte.', 'O cavalo também ganha XP quando perde.'];
+  }
+  function ginDerrotaHtml(R) {
+    var d = R.duelos[R.duelos.length - 1], dica = ginDicaTxt(R);
+    var treina = GD.GYM_ORDER.some(function (id) { return ginProgresso(id) > 0; });   // o treino só tem os oponentes já vencidos
+    return ginFimHtml(R, 'Não foi desta vez',
+      ginLinhaResHtml('gin-causa', iconeHtml('ui-dado', '', 32), R.cavalos[d.a].nome + ' perdeu por ' + ginMetrosTxt(d.metros) + '.', ginCausaTxt(R), '') +
+      ginLinhaResHtml('gin-dica', iconeHtml('ui-estrela', '★', 32), dica[0], dica[1], '') +
+      ginLinhaResHtml('gin-saldo gin-saldo--perda', iconeHtml('moeda-ouro', COIN), 'Entrada', '', '−' + fmt(R.entrada)),
+      // a revanche perdida gastou a tentativa do dia: sem "Trocar o time"
+      (R.revanche ? '<p class="nota">Volte amanhã para tentar de novo.</p>' : ginResBtnHtml('denovo', 'Trocar o time', 'btn--grande')) +
+        '<div class="gin-par">' + (treina ? '<button type="button" class="btn btn--pequeno" data-acao="afk-abrir">Treinar</button>' : '') + ginResBtnHtml('trilha', 'Voltar à trilha', 'btn--pequeno') + '</div>');
   }
 
-  // ---------------------------------------------------------------------------------------------
+    // ---------------------------------------------------------------------------------------------
   // Os duelos na tela: depois de pagar (tudo já gravado), tela do duelo → corrida → tela do duelo seguinte → … → resultado. Só
   // animação do que está em ui.gym.res: nada grava nem muda o state. ui.gym.ver = { k (o duelo), tela: 'desafio' | 'duelo', L e
   // cab (a corrida e o cabeçalho que a tela de corrida mostra, só na tela 'duelo') }. Tudo o que a tela diz de um duelo (nomes,
@@ -5641,12 +5688,13 @@
     return '<img class="etapa-busto" src="' + esc(m[id].busto) + '" alt="" width="64" height="64">';
   }
   // a cena do duelo k (o canvas é desenhado no hydrate: drawGinCena), com a chapa "Nº duelo" por cima
-  function ginCenaHtml(R, k) {
+  // titulo: no resultado, a cena do último duelo já sem quem perdeu
+  function ginCenaHtml(R, k, titulo) {
     var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome, a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, an = R.cavalos[d.a].nome, bn = ginRivalTxt(d.b);
     var n = cenaQueue.length;
-    cenaQueue.push({ gymId: R.gymId, dono: dono, a: a, b: b, an: an, bn: bn, folA: d.folegoA, folB: d.folegoB });
-    return '<div class="gin-arena"><canvas class="gin-arena-cena" data-cena="' + n + '" role="img" aria-label="' + esc(dono + ' e o ' + bn + ' contra você e ' + an) + '"></canvas>' +
-      '<h1 class="gin-chapa" id="t-desafio" tabindex="-1" data-foco>' + (k + 1) + 'º duelo</h1></div>';
+    cenaQueue.push({ gymId: R.gymId, dono: dono, a: a, b: b, an: an, bn: bn, folA: d.folegoA, folB: d.folegoB, sai: !titulo ? null : d.vencedor === 'jogador' ? 'b' : 'a' });
+    return '<div class="gin-arena"><canvas class="gin-arena-cena" data-cena="' + n + '" role="img" aria-label="' + esc(!titulo ? dono + ' e o ' + bn + ' contra você e ' + an : R.venceu ? an + ' na pista, depois de vencer ' + dono : dono + ' e o ' + bn + ' na pista') + '"></canvas>' +
+      '<h1 class="gin-chapa' + (titulo && !R.venceu ? ' gin-chapa--perda' : '') + '" id="' + (titulo ? 't-resumo' : 't-desafio') + '" tabindex="-1" data-foco>' + (titulo ? esc(titulo) : (k + 1) + 'º duelo') + '</h1></div>';
   }
   // um lado do duelo k: quem é, o nível, o fôlego com que larga (com a faixa da vitória que o cansou) e, no seu, a vantagem
   function ginLadoHtml(R, k, meu) {
@@ -5688,7 +5736,7 @@
     cv.setAttribute('data-folego', e.folA + ',' + e.folB);   // o fôlego das placas (o do duelo gravado), para o ui-test
     var visB = opcoesVisuais(e.b, null), visA = e.a ? opcoesVisuais(e.a, joqueiDoJogador()) : null;
     var cavB = comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, visB);
-    var cavA = !e.a ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
+    var cavA = !e.a || e.sai === 'a' ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
     var item = {
       drawn: false,
       draw: function (t) {
@@ -5700,7 +5748,7 @@
         if (!c) { ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height); return; }
         item.drawn = true;
         var t0 = window.performance ? performance.now() : 0;
-        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: cavB, nosso: cavA, lider: lider }, { x0: ox, x1: ox + W });
+        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: e.sai === 'b' ? null : cavB, nosso: cavA, lider: lider }, { x0: ox, x1: ox + W });
         if (t0) {   // o custo do desenho (média móvel, para o ui-test); os 3 primeiros quadros montam os cavalos
           var ms = performance.now() - t0; item.n = (item.n || 0) + 1;
           if (item.n > 3) { item.ms = item.ms ? item.ms * 0.9 + ms * 0.1 : ms; cv.setAttribute('data-ms', item.ms.toFixed(3)); }
@@ -5863,7 +5911,7 @@
     if (!gym || !gym.res) return;
     gym.ver = null;
     go('ginasio');   // o resumo, com o foco no título dele
-    motivoVivo(gym.res.venceu ? 'Vitória!' : 'Derrota');
+    motivoVivo(gym.res.venceu ? 'Vitória!' : 'Não foi desta vez');
   }
 
   // ===========================================================================
@@ -11431,16 +11479,21 @@
         if (bDf && bDf.getAttribute('data-motivo') === rDf) mostraMotivo(bDf); else motivoVivo(rDf);
         break;
       }
-      // os botões do resumo: "Voltar à trilha" e, na derrota, "Tentar de novo" (o preparo com o mesmo time, só os cavalos
-      // que ainda podem entrar)
+      // os botões do resultado: "Receber" (a insígnia), "Próximo" (o preparo da etapa que abriu, com o time sugerido), "Trocar o
+      // time" (o preparo com o mesmo time, só os cavalos que ainda podem entrar) e "Voltar à trilha"
       case 'ginasio-resumo': {
         var gR2 = ui.gym;
         if (ui.screen !== 'ginasio' || !gR2 || !gR2.res) break;
-        if (id === 'denovo' && !gR2.res.venceu && !gR2.res.revanche && gR2.etapa === ginProgresso(gR2.id)) {
+        if (gR2.passo) { if (id === 'insignia') voltaDaSubtela(); break; }
+        var pR2 = id === 'proximo' ? ginProxima(gR2.res) : null;
+        if (pR2 && ginModo(pR2.gymId, pR2.etapa).pode) {
+          ui.gym = { id: pR2.gymId, etapa: pR2.etapa, time: ginTimeSugerido(pR2.gymId, pR2.etapa), res: null, msg: null };
+          go('ginasio');
+        } else if (id === 'denovo' && !gR2.res.venceu && !gR2.res.revanche && gR2.etapa === ginProgresso(gR2.id)) {
           gR2.time = gR2.res.cavalos.map(function (c) { return c.uid; }).filter(function (u) { var m = mountByUid(u); return !!m && !ginPreso(m); });
           gR2.res = null; gR2.msg = null;
           go('ginasio');
-        } else if (id === 'trilha' || id === 'denovo') voltaDaSubtela();
+        } else if (id === 'trilha' || id === 'denovo' || id === 'proximo') voltaDaSubtela();
         break;
       }
       // a tela do duelo: "Largar" (o duelo k na tela de corrida)

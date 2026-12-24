@@ -1184,15 +1184,46 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .comida-cavalos > .nota { flex: 1 1 100%; }
 .comida-cavalos .btn { margin-left: 0; }
 /* resumo: um duelo por linha (o texto, a plaquinha de quem venceu e o fôlego de quem seguiu), o XP de cada cavalo e a etapa liberada */
-.gin-duelos, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gin-duelos > ol, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gin-duelo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; background: var(--painel-2); padding: 6px 8px; min-width: 0; }
 .gin-duelo-txt { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .gin-duelo-tag { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
 .gin-duelo--vitoria .gin-duelo-tag { background: var(--ouro); color: var(--tinta); }
 .gin-duelo-folego { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
 .gin-xp > li { min-width: 0; overflow-wrap: anywhere; }
-.gin-ganhos > p { margin: 0; }
-.gin-liberada { margin: 0; padding: 8px 10px; background: var(--painel-3); box-shadow: inset 4px 0 0 0 var(--ouro); }
+/* o resultado: as linhas embaixo da cena, a insígnia recém-ganha e a barra */
+.exp-fim > .gin-arena { height: clamp(130px, 100vh - 556px, 240px); }
+.gin-chapa--perda { background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--noite-2), 0 6px 0 0 var(--sombra); }
+.gin-fim { display: grid; gap: 8px; align-content: start; padding: 10px 10px 12px; }
+.gin-res { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); text-align: left; }
+.gin-res > .icone { flex: none; }
+.gin-res-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.gin-res b, .gin-res h2, .gin-duelos > summary { font-family: var(--fonte-9); font-size: var(--t-s); }
+.gin-res h2 { margin: 0; line-height: 1.25; }
+.gin-res small { display: block; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.gin-res > strong { flex: none; font-family: var(--fonte-display); font-size: var(--t-m); color: var(--ouro); }
+.gin-saldo--perda > strong { color: var(--perda); }
+.gin-itens { flex-wrap: wrap; gap: 6px 14px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
+.gin-itens > span { display: inline-flex; align-items: center; gap: 6px; }
+.gin-res--time { flex-direction: column; align-items: stretch; gap: 4px; }
+.gin-xp { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-xp > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; min-width: 0; overflow-wrap: anywhere; }
+.gin-duelos { background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-duelos > summary { min-height: 44px; display: flex; align-items: center; padding: 0 10px; cursor: pointer; }
+.gin-duelos > summary::-webkit-details-marker { display: none; }
+.gin-duelos > summary::after { content: ""; margin-left: auto; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--texto); }
+.gin-duelos[open] > summary::after { border-width: 7px 5px 0 5px; border-color: var(--texto) transparent transparent transparent; }
+.gin-duelos > summary:focus-visible { outline: 2px solid var(--linha-luz); outline-offset: 2px; }
+.gin-duelos > ol { padding: 0 8px 8px; }
+.gin-par { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.gin-par > .btn { min-height: 44px; margin: 2px 2px 4px; padding: 6px; }
+.exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--abas-alt) + env(safe-area-inset-bottom, 0px)); min-height: calc(100vh - var(--ins-fora)); min-height: calc(100dvh - var(--ins-fora)); display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center;
+  margin: calc(-24px - var(--sat)) calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); padding: 24px; background: radial-gradient(circle at 50% 38%, #9e4539 0, #4c3e24 38%, #2e222f 75%); }
+.exp-insignia > img.icone.icone { width: 128px; height: 128px; }
+.exp-insignia > h1 { margin: 0; color: var(--ouro); font-size: 26px; }
+.exp-insignia > .rotulo { margin: 0; }
+.exp-insignia > .gin-res, .exp-insignia > .btn { width: 100%; max-width: 340px; }
+.exp-insignia > .btn { margin-top: 8px; }
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
 /* lista do Estábulo (3b §4): uma linha (botão) por cavalo, numa coluna em qualquer largura, na ordem do estábulo. Avança
@@ -2133,19 +2164,19 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
     .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) {
   --texto-2: var(--texto); --texto-3: var(--texto);
 }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
     .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
     .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) .ouro { color: var(--ouro-claro); }
 
@@ -2181,7 +2212,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .gin-linha, .gin-rival-pista { border: 2px solid ButtonText; }
   .gin-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
   .gin-pos, .gin-rival-cavalos > li { border: 1px solid CanvasText; }
-  .gin-lado, .gin-recado, .gin-chapa, .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
+  .gin-lado, .gin-recado, .gin-chapa, .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-res, .gin-duelos { border: 2px solid CanvasText; }
   /* a plaquinha "Ativa" da linha perde o contorno de sombra: borda na cor do texto do botão em volta (3c §9.3) */
   .montaria-linha .badge-ativa, .estb-cartao .badge-ativa { border: 2px solid ButtonText; }   /* o selo "Ativa" do cartão do pasto (3c §9.3) */
   .motivo-alvo { outline-color: Highlight; }   /* a frase do motivo destacada: o item atual */
