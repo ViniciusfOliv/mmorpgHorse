@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -8786,6 +8786,65 @@ try {
     }
     const fila = [...casos.map((c) => () => um(c)), preso]
     await Promise.all([0, 1, 2, 3].map(async () => { while (fila.length) await fila.shift()() }))
+  }
+
+  // ---------------- Expedição, Entrega 1: voltar, Esc e foco (Tarefa 5) ----------------
+  if (quer('exp-voltar')) {
+    const tela = (pg) => pg.evaluate(() => { const t = document.querySelector('#tela h1[data-foco], #tela h1'), a = document.activeElement
+      return { h1: t ? t.id : null, gaveta: !!document.querySelector('#tela .gaveta-fundo'), foco: a ? (a.id || (a.dataset && a.dataset.acao ? a.dataset.acao + ':' + (a.dataset.id || '') : a.tagName)) : null } })
+    const esc = (pg) => pg.keyboard.press('Escape'), volta = (pg) => pg.goBack({ timeout: 3000 }).catch(() => {})
+    const camadas = async ([pagina, nomeEsc]) => {
+      const label = `exp-voltar ${pagina} ${nomeEsc}`, q = expQ(label), faz = nomeEsc === 'Esc' ? esc : volta
+      const pg = await expAbre(label, { save: ginSave({ mounts: [ginCav(ginBrasa, { uid: 'm1', level: 10 }), ginCav(expIpe, { uid: 'm3', level: 10 })], ginasios: expProg({ grama: 5, agua: 2 }) }), etapa: ['agua', 2], pagina })
+      const url = pg.url()
+      const quero = async (oque, h1, foco, gaveta = false) => {
+        await pg.waitForFunction(([h, g]) => !!document.getElementById(h) && !!document.querySelector('#tela .gaveta-fundo') === g, [h1, gaveta], { timeout: 3000 }).catch(() => {})
+        const t = await tela(pg); q(oque, t.h1 === h1 && t.gaveta === gaveta && (!foco || t.foco === foco), t)
+      }
+      try {
+        await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-pista"]').click(); await pg.waitForSelector('#tela .gaveta-fundo')
+        await faz(pg); await quero('a gaveta fecha sozinha', 't-etapa', 'gaveta-abrir:gin-pista')
+        await faz(pg); await quero('do preparo à trilha', 't-ginasio', 'ginasio-etapa:2')
+        await faz(pg); await quero('da trilha à Expedição', 't-expedicao', 'ginasio-abrir:agua')
+        if (nomeEsc === 'Esc') { await esc(pg); await sleep(150); await quero('na aba, o Esc não faz nada', 't-expedicao', null) }
+        q('saiu da página', pg.url() === url, pg.url())
+        // as subtelas da Expedição
+        for (const [acao, h1] of [['afk-abrir', 't-afk'], ['bestiario-abrir', 't-bestiario'], ['forja-abrir', 't-forja']]) {
+          await pg.locator(`#tela [data-acao="${acao}"]`).first().click(); await pg.waitForFunction(() => !document.getElementById('t-expedicao'), null, { timeout: 4000 })
+          await faz(pg); await quero(`${acao}: volta à Expedição`, 't-expedicao', null)
+        }
+        // o desafio pago: o voltar é o resultado; depois, a trilha com o foco na etapa da vez
+        await expVai(pg, 'agua', 2)
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        await sleep(100)
+        await faz(pg); await quero('do duelo ao resultado', 't-resumo', 't-resumo')
+        const vez = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).ginasios.agua.etapa, GIN_REAL)
+        await faz(pg); await quero('do resultado à trilha', 't-ginasio', 'ginasio-etapa:' + vez)
+        q('saiu da página no fim', pg.url() === url, pg.url())
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }
+    // a insígnia (uma camada), o Esc no meio da viagem e o Esc segurado
+    const resto = async () => {
+      const label = 'exp-voltar insignia e viagem', q = expQ(label)
+      const forte = [ginT6Cav(ginBrasa, { uid: 'm1', level: 50 }), ginT6Cav(ginMare, { uid: 'm2', level: 50 }), ginT6Cav(expIpe, { uid: 'm3', level: 50 })]
+      const pg = await expAbre(label, { save: ginSave({ mounts: forte, nextUid: 4, ginasios: expProg({ grama: 4 }) }) })
+      try {
+        await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao'); await sleep(300)
+        await pg.locator('#tela [data-acao="ginasio-abrir"][data-id="grama"]').click()
+        await esc(pg); await sleep(60); await esc(pg)
+        await sleep(2500)
+        q('o Esc na viagem travou a tela', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""])') && ['expedicao', 'ginasio'].includes(window.__galope.ui.screen)), await tela(pg))
+        await expVai(pg, 'grama', 4)
+        await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        // Esc segurado: uma camada só (a repetição da tecla não conta)
+        await pg.keyboard.down('Escape'); await pg.keyboard.down('Escape'); await pg.keyboard.down('Escape'); await pg.keyboard.up('Escape')
+        let t = await tela(pg)
+        q('o cenário precisa da insígnia (o Esc do duelo)', t.h1 === 't-insignia', t)
+        await esc(pg); t = await tela(pg); q('o Esc na insígnia mostra a vitória', t.h1 === 't-resumo', t)
+        await esc(pg); t = await tela(pg); q('o Esc na vitória volta à trilha', t.h1 === 't-ginasio', t)
+      } catch (err) { problems.push(`[${label}] ` + err.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([...[['preview.html', 'Esc'], ['preview.html', 'voltar'], ['producao.html', 'Esc'], ['producao.html', 'voltar']].map(camadas), resto()])
   }
 
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------

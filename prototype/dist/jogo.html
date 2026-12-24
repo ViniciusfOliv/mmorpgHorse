@@ -25026,7 +25026,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       if (gym.res) {
         gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null;
         go('ginasio');
-        mostraInteiro(telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'));
+        var vez = telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'), bVez = vez && vez.querySelector('[data-acao="ginasio-etapa"]');
+        if (bVez) focusAction('ginasio-etapa', bVez.getAttribute('data-id'));   // sem etapa a jogar hoje, o foco fica no título
+        mostraInteiro(vez);
         return;
       }
       if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; go('ginasio'); focoNaLinha('ginasio-etapa', String(ie)); return; }
@@ -34724,6 +34726,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (ui.screen !== 'montaria' || !ui.montaria || !ui.montaria.aba) return;
     
     e.preventDefault(); fichaSaida('montaria-fechar', null, true);
+  });
+  // Esc nas subtelas da Expedição: uma camada, como o voltar do aparelho (a gaveta e o ⓘ abertos fecham antes, sozinhos; no meio
+  // da viagem, nada). A tecla segurada não desce várias camadas
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented || e.repeat || saveBloqueado || !state) return;
+    if (['ginasio', 'afk', 'bestiario', 'forja', 'desafio'].indexOf(ui.screen) < 0 || telaEl.querySelector('.gaveta-fundo') || viagemSegura()) return;
+    
+    e.preventDefault();
+    if (ui.screen === 'desafio') ginPulaTudo(); else voltaDaSubtela();
   });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
