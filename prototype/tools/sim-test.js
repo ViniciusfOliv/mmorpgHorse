@@ -3009,6 +3009,51 @@ test('garraInfo (a tela) dá os números da Garra que a corrida usa: onde começ
     assert.strictEqual(longe, 0, h.element + ': a Garra começou fora do ponto previsto em ' + longe + ' corridas');
   });
 });
+// Expedição, Ilha viva (Tarefa 1): três contas puras das telas do desafio (o próximo desafio, o time sugerido e a causa da
+// derrota). Só leem o que recebem: nada é sorteado nem simulado para sugerir.
+test('ginásio: proximo — a 1ª etapa aberta na sequência; com tudo vencido, a 1ª revanche livre; senão null', function () {
+  var tudo = function (dias) { var o = progNovo(); G.GYM_ORDER.forEach(function (g, i) { o[g] = { etapa: 5, revDia: dias[i], revVitorias: 0 }; }); return o; };
+  assert.deepStrictEqual(GY.proximo(congela(progNovo()), HOJE), { gymId: 'grama', etapa: 0, revanche: false });
+  var p = progCom('grama', { etapa: 5 }); p.agua.etapa = 2;
+  assert.deepStrictEqual(GY.proximo(congela(p), HOJE), { gymId: 'agua', etapa: 2, revanche: false }, 'a revanche da Grama não passa na frente');
+  assert.deepStrictEqual(GY.proximo(progCom('grama', { etapa: 5 }), HOJE), { gymId: 'agua', etapa: 0, revanche: false }, 'o ginásio que acabou de abrir');
+  assert.deepStrictEqual(GY.proximo(tudo([HOJE, HOJE - 1, null]), HOJE), { gymId: 'agua', etapa: 4, revanche: true });
+  assert.strictEqual(GY.proximo(tudo([HOJE, HOJE, HOJE]), HOJE), null);
+  // save antigo (antes da D4) com um ginásio começado fora da sequência: o 1º da ordem ainda por vencer
+  assert.deepStrictEqual(GY.proximo(progCom('fogo', { etapa: 3 }), HOJE), { gymId: 'grama', etapa: 0, revanche: false });
+  // o que ele aponta sempre pode ser desafiado
+  var r = GY.proximo(p, HOJE);
+  assert.strictEqual(GY.podeDesafiar({ gymId: r.gymId, etapa: r.etapa, progresso: p, hoje: HOJE, ouroLivre: 1e6, cabe: function () { return true; }, timeLen: 1 }).ok, true);
+});
+test('ginásio: sugerir — Poder com os 4% do elemento, até n, empate na ordem recebida', function () {
+  var c = function (uid, element, poder) { return { uid: uid, element: element, poder: poder }; };
+  var L = congela([c('a', 'agua', 777), c('b', 'grama', 673), c('c', 'grama', 762)]);
+  assert.deepStrictEqual(GY.sugerir(L, 'agua', 2), ['c', 'a']);
+  assert.deepStrictEqual(GY.sugerir(L, 'agua', 3), ['c', 'a', 'b']);
+  assert.deepStrictEqual(GY.sugerir(L, 'agua', 9), ['c', 'a', 'b'], 'nunca mais do que há');
+  assert.deepStrictEqual(GY.sugerir([c('f', 'fogo', 700), c('a', 'agua', 690)], 'agua', 1), ['a'], 'a desvantagem desconta: 700 / 1,04 < 690');
+  assert.deepStrictEqual(GY.sugerir([], 'agua', 2), []);
+  assert.deepStrictEqual(GY.sugerir([c('x', 'agua', 700), c('y', 'agua', 700), c('z', 'agua', 700)], 'agua', 2), ['x', 'y'], 'empate');
+  assert.deepStrictEqual(GY.sugerir(L, 'nada', 2), []);
+});
+test('ginásio: causaDerrota — o último duelo gravado: elemento, fôlego, nível ou corrida', function () {
+  var R = function (vantagem, folegoA, nivelA, nivelB, venceu) {
+    return { venceu: !!venceu, duelos: [{ a: 0, b: 0, vencedor: 'jogador', vantagem: -1, folegoA: 0.5, folegoB: 1, cfg: { racers: [{ horse: { level: 1 } }, { horse: { level: 9 } }] } },
+      { a: 0, b: 1, vencedor: venceu ? 'jogador' : 'adversario', vantagem: vantagem, folegoA: folegoA, folegoB: 1, cfg: { racers: [{ horse: { level: nivelA } }, { horse: { level: nivelB } }] } }] };
+  };
+  assert.strictEqual(GY.causaDerrota(congela(R(-1, 0.8, 5, 9))), 'elemento');
+  assert.strictEqual(GY.causaDerrota(R(0, 0.8, 5, 9)), 'folego');
+  assert.strictEqual(GY.causaDerrota(R(1, 1, 5, 9)), 'nivel');
+  assert.strictEqual(GY.causaDerrota(R(0, 1, 9, 9)), 'corrida');
+  assert.strictEqual(GY.causaDerrota(R(-1, 0.8, 5, 9, true)), null, 'vitória');
+  assert.strictEqual(GY.causaDerrota(null), null);
+  // uma derrota de verdade, do resolver
+  var fraco = Object.assign({}, catDe(G.STARTERS[0].id), { level: 1 });
+  var real = GY.resolver({ gymId: 'fogo', etapa: 4, time: [fraco], seedBase: 7, contador: 1 });
+  assert.strictEqual(real.venceu, false);
+  var u = real.duelos[real.duelos.length - 1];
+  assert.strictEqual(GY.causaDerrota(real), u.vantagem === -1 ? 'elemento' : u.folegoA < 1 ? 'folego' : 'nivel');
+});
 test('ginasio.js é puro: sem Math.random, relógio, tela nem estado global; carrega no navegador e no build', function () {
   var fs = require('fs'), path = require('path');
   var fonte = fs.readFileSync(path.join(__dirname, '../src/ginasio.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

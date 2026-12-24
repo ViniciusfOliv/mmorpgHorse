@@ -8767,6 +8767,41 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return out;
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // Contas das telas do desafio (Expedição, Ilha viva): só leem o que recebem; nada é sorteado nem simulado.
+  // ---------------------------------------------------------------------------------------------
+  // O próximo desafio: a 1ª etapa por vencer de um ginásio aberto, na ordem da sequência; com todas vencidas, o 1º líder com
+  // a revanche livre em `hoje`. -> { gymId, etapa, revanche } | null
+  function proximo(progresso, hoje) {
+    var p = sanear(progresso, inteiro(hoje) ? hoje : 0), rev = null;
+    for (var i = 0; i < G.GYM_ORDER.length; i++) {
+      var id = G.GYM_ORDER[i];
+      if (p[id].etapa < 5) { if (aberto(id, p)) return { gymId: id, etapa: p[id].etapa, revanche: false }; }
+      else if (!rev && revancheLivre(p[id], hoje)) rev = { gymId: id, etapa: 4, revanche: true };
+    }
+    return rev;
+  }
+  // O time sugerido: cavalos: [{ uid, element, poder }] (só os que podem correr). Do maior para o menor Poder já com a
+  // vantagem de elemento contra o ginásio (GYM.vantagem para cima ou para baixo); empate: a ordem recebida. -> até n uids
+  function sugerir(cavalos, gymId, n) {
+    var gym = gymDe(gymId);
+    if (!gym || !Array.isArray(cavalos)) return [];
+    var f = 1 + G.GYM.vantagem;
+    return cavalos.map(function (c, i) {
+      var v = vantagem(c.element, gym.element);
+      return { uid: c.uid, i: i, p: v === 1 ? c.poder * f : v === -1 ? c.poder / f : c.poder };
+    }).sort(function (a, b) { return b.p - a.p || a.i - b.i; }).slice(0, Math.max(0, n)).map(function (c) { return c.uid; });
+  }
+  // O que pesou no duelo que encerrou uma derrota (o último gravado), na ordem: a desvantagem de elemento, largar cansado, o
+  // nível menor; senão, a própria corrida. -> 'elemento' | 'folego' | 'nivel' | 'corrida' | null (venceu ou sem duelo)
+  function causaDerrota(resultado) {
+    if (!objeto(resultado) || resultado.venceu || !Array.isArray(resultado.duelos) || !resultado.duelos.length) return null;
+    var d = resultado.duelos[resultado.duelos.length - 1], rs = d.cfg.racers;
+    if (d.vantagem === -1) return 'elemento';
+    if (d.folegoA < 1) return 'folego';
+    return rs[0].horse.level < rs[1].horse.level ? 'nivel' : 'corrida';
+  }
+
   var Ginasio = {
     SAL: SAL,
     DIA_MAX: DIA_MAX,
@@ -8782,6 +8817,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     aberto: aberto,
     revanchePremio: revanchePremio,
     bonus: bonus,
+    proximo: proximo,
+    sugerir: sugerir,
+    causaDerrota: causaDerrota,
     sanear: sanear
   };
 
