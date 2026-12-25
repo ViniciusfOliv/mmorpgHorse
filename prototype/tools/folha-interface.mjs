@@ -135,13 +135,14 @@ function etapa(id, i, estado) {
 }
 const trilha = (itens) => `<section class="caixa" aria-label="Trilha"><ol class="trilha">${itens}</ol></section>`;
 // uma linha do time no preparo (ginLinhaHtml do game.js), contra um ginásio do elemento contra: pos (1, 2, 3 ou 0 = fora do
-// time), motivo (a linha apagada), nota (a frase escrita embaixo da linha); ativa: a montaria ativa, só no nome acessível; o
+// time), motivo (a linha apagada), nota (a frase escrita embaixo da linha), guia (o id
+// da frase única embaixo do cabeçalho, quando o motivo é o time cheio); ativa: a montaria ativa, só no nome acessível; o
 // "1º" passa pelo ordFix, como todo ordinal do jogo
-function linhaTime({ uid, base, nivel, contra, ativa = false, pos = 0, motivo = '', nota = '' }) {
+function linhaTime({ uid, base, nivel, contra, ativa = false, pos = 0, motivo = '', nota = '', guia = '' }) {
   const h = GN.cavalo({ base, level: nivel, grau: 2 }), nome = h.name, el = h.element, poder = RS.powerRating(h);
   const v = GN.vantagem(el, contra), vt = v === 1 ? 'Vantagem' : v === -1 ? 'Desvantagem' : '';
-  const fim = (vt ? vt + ' contra ' + elNome(contra) + '. ' : '') + (pos ? pos + 'º do time. Toque para tirar.' : motivo || 'Toque para pôr no time.');
-  return `<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="${esc(uid)}" aria-pressed="${pos > 0}"${indisp(motivo)} aria-label="${esc(nome + ' #' + uid.replace(/^m/, '') + ', ' + (h.sex === 'f' ? 'fêmea' : 'macho') + ', nível ' + nivel + (ativa ? ', ativa' : '') + '. Poder ' + poder + '. ' + fim)}">` +
+  const fim = (vt ? vt + ' contra ' + elNome(contra) + '. ' : '') + (pos ? pos + 'º do time. Toque para tirar.' : guia ? 'Fora do time.' : motivo || 'Toque para pôr no time.');
+  return `<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="${esc(uid)}" aria-pressed="${pos > 0}"${indisp(motivo)}${guia ? ` aria-describedby="${guia}"` : ''} aria-label="${esc(nome + ' #' + uid.replace(/^m/, '') + ', ' + (h.sex === 'f' ? 'fêmea' : 'macho') + ', nível ' + nivel + (ativa ? ', ativa' : '') + '. Poder ' + poder + '. ' + fim)}">` +
     retrato(96, 72, nivel, 0).replace('class="retrato-moldura"', 'class="retrato-moldura" aria-hidden="true"') +
     `<span class="gin-linha-meio"><span class="gin-linha-nome"><b>${esc(nome)}</b><span> · <span class="sr">Poder </span>${poder}</span></span>` +
     `<span class="gin-linha-meta">${esc('Nível ' + nivel + ' · ' + elNome(el))}</span>` +
@@ -151,7 +152,7 @@ function linhaTime({ uid, base, nivel, contra, ativa = false, pos = 0, motivo = 
 }
 // o símbolo do sexo ao lado do nome (sexoIconeHtml do game.js, ajustes 1): a reserva ♂/♀ em texto (a folha não embute os ícones)
 const sexoIcone = (sexo) => `<span class="sexo-icone sexo-icone--${sexo === 'f' ? 'f' : 'm'}" role="img" aria-label="${sexo === 'f' ? 'fêmea' : 'macho'}" title="${sexo === 'f' ? 'Fêmea' : 'Macho'}">${sexo === 'f' ? '♀' : '♂'}</span>`
-const time = (linhas) => `<section class="caixa" aria-label="Seu time"><ul class="gin-time item-escolha">${linhas}</ul></section>`;
+const time = (linhas, guia = '') => `<section class="caixa" aria-label="Seu time">${guia}<ul class="gin-time item-escolha">${linhas}</ul></section>`;
 // a tela do duelo (renderDesafio do game.js), com o recado do ginRecadoTxt; k: o duelo que vai largar; voce e rival: { cavalo,
 // nivel, el, folego (0 a 1), faixa (a da vitória que cansou) } e, no seu, vant (1, 0 ou -1). A arena sem o desenho
 function telaDuelo(k, { bom, recado, voce, rival }) {
@@ -347,12 +348,12 @@ function secoes() {
       ['líder com a revanche de hoje feita', trilha(etapa(A, lider, 'feita'))]
     ])));
   const cheio = 'O time já tem 2 cavalos. Toque num deles para tirar.', sala = 'Está na sala aberta. Corra essa corrida primeiro.'
-  s.push(secao('4.23', 'Linha do time', 'Preparo do desafio, "Seu time": .gin-linha dentro de .gin-time, com aria-pressed: o retrato, o nome com o Poder, o nível e o elemento, e a plaquinha escrita da vantagem contra o elemento do ginásio (.gin-vant: "▲ Vantagem", "▼ Desvantagem" ou "Neutro"). A escolhida mostra a posição (.gin-pos); a apagada (aria-disabled) tem o motivo escrito embaixo.',
+  s.push(secao('4.23', 'Linha do time', 'Preparo do desafio, "Seu time": .gin-linha dentro de .gin-time, com aria-pressed: o retrato, o nome com o Poder, o nível e o elemento, e a plaquinha escrita da vantagem contra o elemento do ginásio (.gin-vant: "▲ Vantagem", "▼ Desvantagem" ou "Neutro"). A escolhida mostra a posição (.gin-pos); com o time cheio, as apagadas (aria-disabled) apontam para a frase única embaixo do cabeçalho (.gin-guia); a do cavalo preso na sala tem o motivo na linha.',
     estados([
       ['1º do time, com vantagem', time(linhaTime({ uid: 'm2', base: 'mare', nivel: 13, contra: F, pos: 1 }))],
       ['2º do time, sem vantagem (a ativa)', time(linhaTime({ uid: 'm1', base: 'brasa', nivel: 12, contra: F, ativa: true, pos: 2 }))],
       ['fora do time, com desvantagem', time(linhaTime({ uid: 'm3', base: 'ipe', nivel: 12, contra: F }))],
-      ['apagada: o time está cheio', time(linhaTime({ uid: 'm3', base: 'ipe', nivel: 12, contra: F, motivo: cheio, nota: cheio }))],
+      ['apagada: o time está cheio', time(linhaTime({ uid: 'm3', base: 'ipe', nivel: 12, contra: F, motivo: cheio, guia: 'folha-guia' }), `<p class="nota gin-guia" id="folha-guia">${cheio}</p>`)],
       ['apagada: a ativa, na sala aberta', time(linhaTime({ uid: 'm1', base: 'brasa', nivel: 12, contra: F, ativa: true, motivo: sala, nota: sala }))]
     ])));
   const sg = G.GYMS[F].etapas[1], fx = G.GYM.fadiga.faixas, rival = (n) => ({ cavalo: `${n}º cavalo`, nivel: sg.cavalos[n - 1].level, el: GN.cavalo(sg.cavalos[n - 1]).element })

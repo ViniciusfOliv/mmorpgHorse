@@ -1016,13 +1016,16 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-rival-quem > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
 .gin-rival-quem > span { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
 .gin-rival-pista { flex: none; min-height: 44px; white-space: nowrap; }
+/* a peça ⓘ dentro de um botão com texto. Nunca o caractere: ele não está nas fontes, e achar uma do sistema custava ~11 ms */
+.peca-i { display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; image-rendering: pixelated; background: var(--arte-ajuda-ativa) 0 0 / 14px 14px no-repeat; }
 .gin-rival-cavalos { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .gin-rival-cavalos > li { display: flex; align-items: center; gap: 3px; padding: 1px 6px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-size: var(--t-7); line-height: var(--lh-7); white-space: nowrap; }
 .gin-rival-cavalos .icone { margin-block: calc(var(--px) * -2); }
 .gin-time-cab { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 4px 2px 10px; background: var(--madeira); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
 .gin-time-cab > h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
 .gin-time-cab > .btn { min-height: 44px; margin: 0; }
-.gin-time { list-style: none; margin: 0; padding: 8px 8px 4px; display: grid; gap: 8px; }
+.gin-guia { margin: 0; padding: 6px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-time { list-style: none; margin: 0; padding: 6px 8px 4px; display: grid; gap: 8px; }
 .gin-time.item-escolha > li { gap: 3px; }
 .gin-time > li > .nota, .gin-time > li > .motivo { margin: 0 2px; font-size: var(--t-7); line-height: var(--lh-7); }
 .gin-linha { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 64px; padding: 2px 8px 2px 2px;
@@ -1060,6 +1063,16 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-duelo .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
 .exp-duelo .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
 .exp-duelo .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
+/* tela alta em pé: a sobra da altura vai por igual acima e abaixo do recado e dos dois lados, não num vão só */
+@media (min-height: 700px) and (max-width: 1179.98px) {
+  .exp-duelo > .gin-recado { margin-block: auto 0; }
+  .exp-duelo > .gin-versus { margin-block: auto; }
+  .exp-duelo > .exp-acao { margin-top: 0; }
+}
+@media (min-height: 820px) and (max-width: 1179.98px) {
+  .exp-duelo .gin-recado { padding-block: 16px; }
+  .exp-duelo .gin-lado { gap: 8px; padding-block: 14px; }
+}
 .gin-versus > span { place-self: center; font-family: var(--fonte-display); color: var(--ouro); }
 .gin-lado { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--painel); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
 .gin-lado--voce { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
