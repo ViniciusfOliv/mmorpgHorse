@@ -1804,3 +1804,10 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   contra Grama 3, Água 3 e Fogo 3). O plano usa a segunda. Não é regra nova: só ordena a sugestão, sem simular.
 - **Plano aprovado (2026-12-24, "Sim, aprovo"):** E2 a E9 como recomendadas. **E10 ajustada:** a aba acende com a revanche ou com o
   baú cheio (a coleta de agora já perderia item, `afkPrevia().perdidos`), porque com qualquer prêmio ficaria acesa quase sempre.
+- **Entrega 1, como ficou (E1 a E7):** duas entregas, o desafio primeiro (E2); o preparo abre com o time sugerido no topo da lista,
+  na ordem dele, e a ordem das linhas só muda ao abrir e no "Sugerir", para nada pular debaixo do dedo (E3); insígnia em tela própria,
+  com "Receber" (E4); rival como "Nº cavalo" em toda tela do desafio, inclusive em "Rival e pista" (E5); derrota com motivo e dica,
+  sem o ícone do dado, porque não foi sorte (E6); "Pular para o resultado" menor, embaixo de "Largar" (E7).
+- **Revisão visual da Entrega 1 (Fable, pela coordenação):** o motivo do time cheio aparece uma vez só; o cavalo do jogador fica inteiro
+  na cena em qualquer altura; a sobra de altura do duelo é repartida por igual. O caractere "ⓘ" saiu do botão da pista: não está nas
+  fontes do jogo, e o navegador gastava ~11 ms na 1ª abertura procurando outra. No lugar, a peça de pixel (`.peca-i`).
