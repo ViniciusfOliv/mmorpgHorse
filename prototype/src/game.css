@@ -1051,7 +1051,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-pista { display: grid; gap: 10px; padding: 10px; }
 /* a tela do duelo: a arena toma o que sobra da altura (sem a casca do jogo, os botões vão ao fundo da janela) */
 .exp-duelo { min-height: calc(100vh - var(--haras-dev, 0px)); min-height: calc(100dvh - var(--haras-dev, 0px)); margin: calc(-16px - var(--sat)) calc(-1 * var(--gr)) -40px calc(-1 * var(--gl)); }
-.exp-duelo > .gin-arena { height: clamp(150px, 100vh - 420px, 320px); }
+.exp-duelo > .gin-arena { height: clamp(130px, 100vh - var(--haras-dev, 0px) - 450px, 320px); }
 .barra-acao.haras-acao.exp-acao > .btn--pequeno { min-height: 44px; font-size: var(--t-s); }
 .exp-duelo > .exp-acao { bottom: 0; margin-top: auto; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 .gin-chapa { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 4px 14px; white-space: nowrap; background: var(--ouro); color: var(--tinta);
@@ -1257,8 +1257,12 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
   .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
   .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
   .exp-tela > .gin-arena { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); align-self: start;
-    height: calc(100vh - 48px - var(--sat) - var(--abas-alt) - env(safe-area-inset-bottom, 0px) - var(--haras-dev, 0px)); min-height: 120px; }
-  .exp-duelo > .gin-arena { top: 0; height: calc(100vh - var(--haras-dev, 0px)); }
+    /* no máximo 240 px: mais alta, a escala inteira da cena sobe e o treinador sai pelo lado */
+    height: min(240px, 100vh - 48px - var(--sat) - var(--abas-alt) - env(safe-area-inset-bottom, 0px) - var(--haras-dev, 0px)); min-height: 120px; }
+  .exp-duelo > .gin-arena { grid-row: 1; top: 0; height: min(240px, 100vh - var(--haras-dev, 0px) - 125px); }
+  .exp-duelo.exp-duelo > .gin-recado { grid-column: 1; grid-row: 2; }
+  .exp-duelo > .gin-versus { grid-row: 1; margin-top: 10px; }
+  .exp-duelo > .exp-acao { grid-row: 2; align-self: start; margin-top: 0; }
   .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
   .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }

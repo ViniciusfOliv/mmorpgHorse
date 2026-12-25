@@ -245,7 +245,7 @@ async function devArmar(page, opts = {}) {
   if (opts.seed != null && !opts.estreia) await page.evaluate(() => { const st = window.__galope.state; if (st && !st.pending && st.raceCounter < 20) st.raceCounter = 20 })
 }
 
-// A tela de desafio do ginásio (2026-11-18): antes de cada duelo; "Começar duelo" leva ao duelo
+// A tela do duelo do ginásio (2026-12-24: uma só, do 1º ao último): antes de cada duelo; "Largar" leva à corrida
 async function ginComeca(page) {
   await page.waitForSelector('#t-desafio', { timeout: 6000 })
   await page.locator('#tela [data-acao="ginasio-comecar"]').click()
@@ -260,7 +260,7 @@ async function ginComeca(page) {
 // acabamento e celular. No E1 (main 85ae186f) a mesma página tinha 1.579 (3 cavalos) e 2.136 (6)
 // (etapa 5 da direção de arte: a cena é a arena do ginásio; o jogo anota a caixa do treinador em data-treinador, em pixels
 // de arte, e o tamanho da cena em data-arte — conta as cores dentro da caixa do treinador; 0 sem ele)
-const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-cena-tela'); if (!cv || !cv.width) return -1
+const GIN_CENA_CORES = `(() => { const cv = document.querySelector('#tela .gin-arena-cena'); if (!cv || !cv.width) return -1
   const a = (cv.getAttribute('data-arte') || '').split('x').map(Number), t = (cv.getAttribute('data-treinador') || '').split(',').map(Number)
   if (t.length !== 4 || !(a[0] > 0)) return 0
   const k = cv.width / a[0], d = cv.getContext('2d').getImageData(t[0] * k, t[1] * k, t[2] * k, t[3] * k).data, cores = new Set()
@@ -6263,16 +6263,28 @@ try {
       if (tocaveis !== tocEsp) problems.push(`${label}: ${tocaveis} etapas tocáveis (esperado ${tocEsp})`)
       if (t.botoes.some((a) => !a)) problems.push(`${label}: botão sem ação na trilha ${t.botoes.join(',')}`)
     }
+    // o "Desafiar · 40" (a entrada com a moeda desenhada; "Ouro" só no texto do leitor de tela)
+    const ginDesafiarTxt = (n) => `Desafiar · ${ginFmt(n)}Ouro`
+    // o preparo com o "Rival e pista" à vista: no celular ele fica na gaveta do ⓘ (o teste abre, lê e fecha); no PC, no quadro
+    // da esquerda. ler: função da página, chamada com ela aberta
+    const ginComRival = async (pg, ler) => {
+      const bt = pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-pista"]'), abre = (await bt.count()) > 0
+      if (abre) { await bt.click(); await pg.waitForSelector('#tela .gaveta .gin-pista') }
+      const x = await pg.evaluate(ler)
+      if (abre) { await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('#tela .gaveta')) }
+      return x
+    }
     // o detalhe da etapa (só leitura nesta tarefa): os cavalos do adversário (nível, estrelas, elemento, Poder do cavalo
     // fixo do catálogo), a pista da casa numa frase, a entrada e o prêmio com os nomes dos itens; nenhum botão sem ação
     const ginConfereDetalhe = async (label, pg, id, i) => {
       const g = G.GYMS[id], def = g.etapas[i]
-      const d = await pg.evaluate(() => ({ titulo: (document.getElementById('t-etapa') || {}).textContent || null, adv: (document.getElementById('t-adversario') || {}).textContent || null, txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
+      const d = await ginComRival(pg, () => ({ titulo: (document.getElementById('t-etapa') || {}).textContent || null, adv: ((l) => l && l.getAttribute('aria-label') + ', ' + l.children.length)(document.querySelector('#tela .gin-rival-cavalos')),
+        desafiar: (document.querySelector('#tela [data-acao="ginasio-desafiar"]') || {}).textContent, nota: (document.querySelector('#tela .exp-acao .nota') || {}).textContent, txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
         cavalos: [...document.querySelectorAll('#tela .adv-cavalo')].map((c) => ({ txt: c.textContent.replace(/\s+/g, ' '), retrato: !!c.querySelector('canvas.retrato'),
           estrelas: (c.querySelector('.estrelas') || { getAttribute: () => null }).getAttribute('aria-label') })),
         botoes: [...document.querySelectorAll('#tela button')].map((b) => b.getAttribute('data-acao')) }))
       if (!d.titulo || !d.titulo.includes(def.nome)) problems.push(`${label}: detalhe sem o nome ${def.nome} (${d.titulo})`)
-      if (d.adv !== 'Adversário, ' + ginCavTxt(def.cavalos.length)) problems.push(`${label}: o título dos cavalos do adversário é lido como "${d.adv}"`)
+      if (d.adv !== 'Cavalos do rival, ' + def.cavalos.length) problems.push(`${label}: o título dos cavalos do adversário é lido como "${d.adv}"`)
       if (d.cavalos.length !== def.cavalos.length) problems.push(`${label}: detalhe com ${d.cavalos.length} cavalos (esperado ${def.cavalos.length})`)
       def.cavalos.forEach((c, k) => {
         const h = GN.cavalo(c), x = d.cavalos[k]
@@ -6282,9 +6294,10 @@ try {
       })
       const p = g.pista
       for (const t of [ginFmt(p.distance) + ' m', G.SURFACES[p.surface].name.toLowerCase(), ...p.blocks.map((b) => `${G.BLOCK_TYPES[b.type].name.toLowerCase()} ${ginFmt(b.to - b.from)} m`),
-        `Entrada: ${ginFmt(def.entrada)} de Ouro`, `${ginFmt(def.premio.ouro)} de Ouro`, ...def.premio.itens.map((it) => '1 ' + G.ITEMS[it].name), ginFraco(id)]) {
+        `${ginFmt(def.premio.ouro)} de Ouro`, ...def.premio.itens.map((it) => '1 ' + G.ITEMS[it].name), ginFraco(id)]) {
         if (!d.txt.includes(t)) problems.push(`${label}: detalhe sem "${t}"`)
       }
+      if (d.desafiar !== ginDesafiarTxt(def.entrada)) problems.push(`${label}: a entrada no "Desafiar" é "${d.desafiar}"`)
       if (def.lider && !d.txt.includes(g.insignia.name)) problems.push(`${label}: detalhe do líder sem a insígnia no prêmio`)
       // Tarefa 5 (decisão 1): o detalhe é o preparo e ganha um "Desafiar", e só um (era "nenhum Desafiar" na Tarefa 4)
       if (d.botoes.some((a) => !a) || d.botoes.filter((a) => /desafiar/i.test(a)).join() !== 'ginasio-desafiar') problems.push(`${label}: botão sem ação no detalhe, ou sem um "Desafiar" só ${d.botoes.join(',')}`)
@@ -6685,6 +6698,11 @@ try {
       await pg.locator(`[data-acao="ginasio-etapa"][data-id="${i}"]`).click()
       await pg.waitForSelector('#t-etapa')
     }
+    const ginTocaApagada = async (pg, uid) => {
+      const l = pg.locator(`#tela [data-acao="ginasio-time"][data-id="${uid}"]`)
+      await l.evaluate((b) => b.scrollIntoView({ block: 'center' }))
+      await l.click({ force: true })
+    }
     const ginToca = (pg, uid) => pg.locator(`#tela [data-acao="ginasio-time"][data-id="${uid}"]`).click()
     // espera o time da tela ficar igual a uids (na ordem)
     const ginEsperaTime = (pg, uids, label) => pg.waitForFunction((u) => {
@@ -6695,7 +6713,7 @@ try {
     // o "Seu time" e o "Desafiar" como a tela os mostra
     const ginTimeDom = (pg) => pg.evaluate(() => {
       const r = (e) => e.getBoundingClientRect()
-      const bd = document.querySelector('#tela [data-acao="ginasio-desafiar"]'), caixa = bd && bd.closest('section')
+      const bd = document.querySelector('#tela [data-acao="ginasio-desafiar"]'), caixa = bd && bd.closest('.exp-acao')
       return { titulo: ((document.getElementById('t-time') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
         secao: ((document.getElementById('t-time') || { closest: () => null }).closest('section') || { textContent: '' }).textContent.replace(/\s+/g, ' '),
         linhas: [...document.querySelectorAll('#tela [data-acao="ginasio-time"]')].map((b) => ({ uid: b.getAttribute('data-id'), pressed: b.getAttribute('aria-pressed'),
@@ -6705,13 +6723,25 @@ try {
           nota: ((caixa && caixa.querySelector(':scope > .nota')) || {}).textContent || '' },
         time: window.__galope.ui.gym ? window.__galope.ui.gym.time.slice() : null }
     })
+    // o "Receber" da insígnia: o resultado que traz uma insígnia mostra primeiro a tela dela; confere e passa ao resumo
+    const ginRecebe = async (label, pg, id) => {
+      await pg.waitForSelector('#t-insignia', { timeout: 6000 }).catch(() => problems.push(`${label}: a tela da insígnia não abriu`))
+      const g = G.GYMS[id], x = await pg.evaluate(() => ({ titulo: (document.getElementById('t-insignia') || {}).textContent, foco: document.activeElement && document.activeElement.id, ins: [...document.querySelectorAll('#tela img.icone')].map((i) => i.className),
+        botoes: [...document.querySelectorAll('#tela .tela button')].map((b) => [b.getAttribute('data-acao') + ':' + b.getAttribute('data-id'), b.getBoundingClientRect().height]) }))
+      if (x.titulo !== g.insignia.name || x.foco !== 't-insignia' || !x.ins.some((k) => k.includes('icone--' + g.insignia.icone))) problems.push(`${label}: a tela da insígnia ${JSON.stringify(x)}`)
+      if (x.botoes.map((b) => b[0]).join() !== 'ginasio-resumo:insignia' || x.botoes.some((b) => b[1] < 44)) problems.push(`${label}: botões da insígnia ${JSON.stringify(x.botoes)}`)
+      await ginVivo(pg, 'Vitória!', label + ' insígnia')
+      await checkOverflow(pg, label + ' insígnia')
+      await pg.locator('#tela [data-acao="ginasio-resumo"][data-id="insignia"]').click()
+      await pg.waitForSelector('#t-resumo', { timeout: 6000 })
+    }
     // Ruling 2: o ÚNICO caminho do teste do "Desafiar" ao resumo. Tarefa 6: depois de pagar, o 1º duelo passa na tela de
     // corrida (desde 2026-11-18, depois da tela de desafio); o ajudante chega ao resumo pelo "Pular tudo" do duelo
     const ginDesafia = async (pg) => {
       await pg.locator('#tela [data-acao="ginasio-desafiar"]').click()
       await ginComeca(pg)
       await pg.locator('#tela .tela--corrida [data-acao="ginasio-pular-tudo"]').click({ timeout: 6000 })
-      await pg.waitForSelector('#t-resumo', { timeout: 6000 })
+      await pg.waitForSelector('#t-resumo, #t-insignia', { timeout: 6000 })
     }
     // toque forçado: tira o aria-disabled e clica (a ação tem de conferir tudo de novo e recusar); false = botão não achado
     const ginForca = (pg, sel) => pg.evaluate((s) => { const b = document.querySelector(s); if (!b) return false; b.removeAttribute('aria-disabled'); b.click(); return true }, sel)
@@ -6728,8 +6758,8 @@ try {
     // nada do desafio calculado antes de pagar: ui.gym.res null, contador e disco iguais, nenhum texto de resultado na tela
     const ginNadaAntes = async (label, pg, st0, d0) => {
       const x = await pg.evaluate(() => ({ res: window.__galope.ui.gym ? window.__galope.ui.gym.res : 'sem ui.gym', c: window.__galope.state.gymCounter,
-        txt: document.getElementById('tela').textContent, resumo: !!document.querySelector('#t-resumo, #t-cartao, #t-desafio, .tela--corrida') }))
-      if (x.res !== null || x.c !== st0.gymCounter || x.resumo || /Vitória!|Derrota|Duelo \d/.test(x.txt)) problems.push(`${label}: algo do desafio existe antes de pagar ${JSON.stringify({ res: x.res, c: x.c, resumo: x.resumo })}`)
+        txt: document.getElementById('tela').textContent, resumo: !!document.querySelector('#t-resumo, #t-insignia, #t-desafio, .tela--corrida') }))
+      if (x.res !== null || x.c !== st0.gymCounter || x.resumo || /Vitória!|Derrota|Não foi desta vez|Entrada paga|venceu|perdeu|Duelo \d|\dº duelo/.test(x.txt)) problems.push(`${label}: algo do desafio existe antes de pagar ${JSON.stringify({ res: x.res, c: x.c, resumo: x.resumo })}`)
       if ((await ginDisco(pg)) !== d0) problems.push(`${label}: o disco mudou antes de pagar`)
     }
     // nada cobrado: o state (menos o rev) igual ao de referência, e o disco ou intocado (byte a byte) ou com esse mesmo state
@@ -6739,7 +6769,7 @@ try {
       const s = await ginEstado(pg), raw = await ginDisco(pg)
       if (!ginIgual(ginSemRev(s), ginSemRev(stRef))) problems.push(`${label}: o state mudou (${ginDifere(ginSemRev(s), ginSemRev(stRef))})`)
       if (raw !== dRef && !ginIgual(ginSemRev(JSON.parse(raw)), ginSemRev(stRef))) problems.push(`${label}: o disco mudou (${ginDifere(ginSemRev(JSON.parse(raw)), ginSemRev(stRef))})`)
-      if (await pg.locator('#t-resumo, #t-cartao, #t-desafio, .tela--corrida').count()) problems.push(`${label}: apareceu um resumo (ou um duelo)`)
+      if (await pg.locator('#t-resumo, #t-insignia, #t-desafio, .tela--corrida').count()) problems.push(`${label}: apareceu um resumo (ou um duelo)`)
     }
     // espia o Ginasio.resolver da página (o sorteio dos duelos): conta as chamadas a partir de agora
     const ginEspiaSorteio = (pg) => pg.evaluate(() => {
@@ -6760,54 +6790,62 @@ try {
     // o resumo: título, um duelo por linha (metros inteiros; o fôlego de quem seguiu), Ouro, XP de cada cavalo (níveis e
     // skill), itens, insígnia e a etapa liberada, com os textos montados aqui do esperado e do catálogo
     const ginConfereResumo = async (label, pg, esp, id, i) => {
-      const g = G.GYMS[id], e = g.etapas[i], adv = e.cavalos.map((c) => GN.cavalo(c).name), R = esp.res
-      const d = await pg.evaluate(() => ({ titulo: (document.getElementById('t-resumo') || {}).textContent, foco: document.activeElement && document.activeElement.id,
+      const g = G.GYMS[id], R = esp.res
+      if (esp.ac.insignia) await ginRecebe(label, pg, id)
+      const d = await pg.evaluate(() => { const lido = (e) => { if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('.ord').forEach((o) => o.remove()); return c.textContent }; return ({ titulo: (document.getElementById('t-resumo') || {}).textContent, foco: document.activeElement && document.activeElement.id,
         txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
-        duelos: [...document.querySelectorAll('#tela .gin-duelo')].map((li) => ({ txt: (li.querySelector('.gin-duelo-txt') || {}).textContent, tag: (li.querySelector('.gin-duelo-tag') || {}).textContent,
-          folego: (li.querySelector('.gin-duelo-folego') || {}).textContent || null })),
+        duelos: [...document.querySelectorAll('#tela .gin-duelo')].map((li) => ({ txt: lido(li.querySelector('.gin-duelo-txt')), tag: (li.querySelector('.gin-duelo-tag') || {}).textContent,
+          folego: lido(li.querySelector('.gin-duelo-folego')) || null })),
+        saldo: ((document.querySelector('#tela .gin-saldo') || {}).textContent || '').replace(/\s+/g, ' '), proximo: ((b) => b && b.textContent)(document.querySelector('#tela [data-acao="ginasio-resumo"][data-id="proximo"]')),
         cavalos: [...document.querySelectorAll('#tela .gin-xp > li')].map((li) => ({ uid: li.getAttribute('data-uid'), txt: li.textContent.replace(/\s+/g, ' ').trim() })),
         ins: [...document.querySelectorAll('#tela img.icone')].map((x) => x.className), botoes: [...document.querySelectorAll('#tela .tela button')].map((b) => b.getAttribute('data-acao') + ':' + b.getAttribute('data-id')),
-        res: JSON.parse(JSON.stringify(window.__galope.ui.gym.res)) }))
-      if (d.titulo !== (R.venceu ? 'Vitória!' : 'Derrota')) problems.push(`${label}: título do resumo "${d.titulo}"`)
+        res: JSON.parse(JSON.stringify(window.__galope.ui.gym.res)) }) })
+      if (d.titulo !== (R.venceu ? 'Vitória!' : 'Não foi desta vez')) problems.push(`${label}: título do resumo "${d.titulo}"`)
       if (d.foco !== 't-resumo') problems.push(`${label}: o foco não foi ao título do resumo (${d.foco})`)
       if (d.duelos.length !== R.duelos.length) problems.push(`${label}: ${d.duelos.length} duelos no resumo (esperado ${R.duelos.length})`)
       R.duelos.forEach((x, k) => {
-        const a = esp.cavalos[x.a].nome, b = adv[x.b], jog = x.vencedor === 'jogador', quem = jog ? a : b
+        const a = esp.cavalos[x.a].nome, b = `${x.b + 1}º cavalo`, jog = x.vencedor === 'jogador', quem = jog ? a : b
         // Ruling 24: os metros truncados para baixo; abaixo de 1 m, "por menos de 1 m"
-        const txt = `Duelo ${k + 1}: ${a} × ${b} — ${quem} vence ` + (x.metros < 1 ? 'por menos de 1 m' : `por ${Math.trunc(x.metros)} m`)
+        const txt = `Duelo ${k + 1}: ${a} × ${b}. ${quem} venceu ` + (x.metros < 1 ? 'por menos de 1 m' : `por ${Math.trunc(x.metros)} m`)
         const prox = R.duelos[k + 1], f = prox ? (jog ? prox.folegoA : prox.folegoB) : null
-        const fTxt = f !== null && f < 1 ? `${quem} segue com ${Math.round(f * 100)}% do fôlego` : null
+        const fTxt = f !== null && f < 1 ? `${quem} seguiu com ${Math.round(f * 100)}% do fôlego` : null
         const y = d.duelos[k] || {}
         if (y.txt !== txt || y.tag !== (jog ? 'Você venceu' : 'Você perdeu') || y.folego !== fTxt) problems.push(`${label}: duelo ${k + 1} ${JSON.stringify(y)} (esperado ${JSON.stringify({ txt, fTxt })})`)
         // o resultado guardado para a Tarefa 6 é o do módulo (com a cfg e a seed do contador)
         if (!d.res || !d.res.duelos[k] || d.res.duelos[k].cfg.seed !== x.cfg.seed || d.res.duelos[k].vencedor !== x.vencedor) problems.push(`${label}: ui.gym.res.duelos[${k}] difere do Ginasio.resolver`)
       })
-      for (const t of [`Entrada: −${ginFmt(esp.entrada)} de Ouro`, ...esp.ac.itens.map((it) => '1 ' + G.ITEMS[it].name)]) if (!d.txt.includes(t)) problems.push(`${label}: resumo sem "${t}"`)
-      if (esp.ac.ouro !== 0 && !d.txt.includes(`Prêmio: +${ginFmt(esp.ac.ouro)} de Ouro`)) problems.push(`${label}: resumo sem o prêmio ${esp.ac.ouro}`)
-      if (esp.ac.ouro === 0 && /Prêmio:/.test(d.txt)) problems.push(`${label}: resumo com prêmio sem ter ganho`)
+      const saldo = esp.ac.ouro - esp.entrada
+      const contas = R.venceu ? [`Prêmio ${ginFmt(esp.ac.ouro)} − entrada ${ginFmt(esp.entrada)}`, `${saldo < 0 ? '−' : '+'}${ginFmt(Math.abs(saldo))}`] : ['Entrada', `−${ginFmt(esp.entrada)}`]
+      if (contas.some((t) => !d.saldo.includes(t))) problems.push(`${label}: a linha do Ouro "${d.saldo}" (esperado ${JSON.stringify(contas)})`)
+      for (const t of [...esp.ac.itens.map((it) => '1 ' + G.ITEMS[it].name)]) if (!d.txt.includes(t)) problems.push(`${label}: resumo sem "${t}"`)
+      if (!R.venceu && /Prêmio/.test(d.txt)) problems.push(`${label}: resumo com prêmio sem ter ganho`)
       if (d.cavalos.map((c) => c.uid).join() !== esp.cavalos.map((c) => c.uid).join()) problems.push(`${label}: cavalos do resumo ${d.cavalos.map((c) => c.uid).join()}`)
       esp.cavalos.forEach((c, k) => {
         const y = (d.cavalos[k] || {}).txt || ''
-        const partes = c.correu ? [`${c.nome}: +${c.xp} XP`] : [`${c.nome}: não correu`]
-        if (c.levels) partes.push(`subiu ${c.levels === 1 ? '1 nível' : c.levels + ' níveis'} (Nível ${c.m.level})`)
+        const partes = c.correu ? [`${c.nome} +${c.xp} XP`] : [`${c.nome} não correu`]
+        if (c.levels) partes.push(`subiu para o nível ${c.m.level}`)
         c.learned.forEach((s) => partes.push('aprendeu ' + G.SKILLS[s].name))
         for (const t of partes) if (!y.includes(t)) problems.push(`${label}: a linha de ${c.nome} sem "${t}": ${y}`)
         if (!c.levels && /subiu/.test(y)) problems.push(`${label}: a linha de ${c.nome} diz que subiu: ${y}`)
       })
-      const temIns = esp.ac.insignia
-      if (temIns !== d.ins.some((k) => k.includes('icone--' + g.insignia.icone)) || temIns !== d.txt.includes(g.insignia.name)) problems.push(`${label}: insígnia no resumo devia ser ${temIns}`)
-      const prox = esp.ac.progresso[id].etapa
-      const liberada = R.venceu && prox < g.etapas.length ? `Próxima etapa liberada: ${g.etapas[prox].nome}` : null
-      if (liberada ? !d.txt.includes(liberada) : /Próxima etapa liberada/.test(d.txt)) problems.push(`${label}: "Próxima etapa liberada" devia ser ${JSON.stringify(liberada)}`)
+      // a insígnia tem a tela dela (ginRecebe, acima), que só abre quando ela vem
+      if (!esp.ac.insignia && (d.ins.some((k) => k.includes('icone--' + g.insignia.icone)) || d.txt.includes(g.insignia.name) || d.res.insignia)) problems.push(`${label}: o resumo mostra uma insígnia que não veio`)
+      // "Próximo: X ›": a etapa que a vitória abriu, no mesmo ginásio ou, com a insígnia, no que ela abriu (Ginasio.proximo)
+      const pr = R.venceu && esp.revanche !== true ? GN.proximo(esp.ac.progresso, await ginHoje(pg)) : null
+      const proximo = pr && !pr.revanche ? `Próximo: ${G.GYMS[pr.gymId].etapas[pr.etapa].nome} ›` : null
+      if (d.proximo !== proximo) problems.push(`${label}: "${d.proximo}" devia ser ${JSON.stringify(proximo)}`)
       // Tarefa 7 (decisão 7): a revanche perdida não tem "Tentar de novo" e diz para voltar amanhã
       const voltaAmanha = esp.revanche === true && !R.venceu
       if (voltaAmanha !== d.txt.includes('Volte amanhã para tentar de novo.')) problems.push(`${label}: "Volte amanhã para tentar de novo." no resumo devia ser ${voltaAmanha}`)
-      if (esp.revanche === true && !/Revanche/.test(d.txt)) problems.push(`${label}: o resumo da revanche não diz que foi a revanche`)
-      const esperaBotoes = (R.venceu || voltaAmanha ? [] : ['ginasio-resumo:denovo']).concat(['ginasio-resumo:trilha'])
+      if ((d.res.revanche === true) !== (esp.revanche === true)) problems.push(`${label}: o resumo guardado não diz que foi a revanche`)
+      // na derrota, "Treinar" (AFK) só com algum oponente já vencido para treinar contra
+      const treina = !R.venceu && G.GYM_ORDER.some((x) => esp.ac.progresso[x].etapa > 0)
+      const esperaBotoes = (proximo ? ['ginasio-resumo:proximo'] : R.venceu || voltaAmanha ? [] : ['ginasio-resumo:denovo']).concat(treina ? ['afk-abrir:null'] : [], ['ginasio-resumo:trilha'])
       if (d.botoes.join() !== esperaBotoes.join()) problems.push(`${label}: botões do resumo ${d.botoes.join()} (esperado ${esperaBotoes.join()})`)
       const hs = await pg.evaluate(() => [...document.querySelectorAll('#tela .tela button')].map((b) => b.getBoundingClientRect().height))
       if (hs.some((h) => h < 44)) problems.push(`${label}: botão do resumo com menos de 44 px ${hs.join()}`)
-      await ginVivo(pg, R.venceu ? 'Vitória!' : 'Derrota', label)
+      // com a insígnia, o anúncio saiu na tela dela (ginRecebe); aqui o foco no título diz "Vitória!"
+      if (!esp.ac.insignia) await ginVivo(pg, R.venceu ? 'Vitória!' : 'Não foi desta vez', label)
     }
 
     // 9b. 2026-11-26 (D4): a sequência Capoeira → Remanso → Fornalha (Ginasio.aberto). Save novo: o Remanso e a Fornalha com
@@ -6853,7 +6891,7 @@ try {
         if ((await ginSorteios(pg)) !== 0) problems.push(`${label}: tocar nos cartões fechados sorteou duelos`)
         // o "Desafiar" forçado do Remanso fechado: o preparo da Capoeira com o ginásio trocado à mão
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const st1 = await ginEstado(pg), d1 = await ginDisco(pg)
         await pg.evaluate(() => {
@@ -6902,8 +6940,16 @@ try {
         await ginPreparo(pg, 'fogo', 0)
         await checkOverflow(pg, label)
         await ginConfereDetalhe(label, pg, 'fogo', 0)
+        // desde a E1 (2026-12-24) o time abre com a sugestão do módulo; o teste a confere e o esvazia pelos toques
         let t = await ginTimeDom(pg)
-        if (t.titulo !== 'Seu time (até 2 cavalos)') problems.push(`${label}: título do time "${t.titulo}"`)
+        const sug = GN.sugerir(st0.mounts.map((m) => ({ uid: m.uid, element: m.element, poder: S.powerRating(m) })), 'fogo', 2)
+        if (t.titulo !== 'Seu time: 2 de 2' || JSON.stringify(t.time) !== JSON.stringify(sug)) problems.push(`${label}: o time não abriu com a sugestão ${JSON.stringify([t.titulo, t.time, sug])}`)
+        if (t.desafiar.dis !== null || !/^Vencendo: .*Perdendo, a entrada não volta\.$/.test(t.desafiar.nota)) problems.push(`${label}: o Desafiar com o time sugerido ${JSON.stringify(t.desafiar)}`)
+        await ginNadaAntes(label + ' sugerido', pg, st0, d0)
+        await ginEscala(pg, [])
+        await ginEsperaTime(pg, [], label)
+        t = await ginTimeDom(pg)
+        if (t.titulo !== 'Seu time: 0 de 2') problems.push(`${label}: título do time "${t.titulo}"`)
         if (t.linhas.map((l) => l.uid).join() !== 'm1,m2,m3') problems.push(`${label}: linhas do time ${t.linhas.map((l) => l.uid).join()}`)
         // a vantagem por escrito (Ginasio.vantagem contra o elemento do ginásio): Brasa nada, Maré vantagem, Ipê desvantagem
         const vants = st0.mounts.map((m) => GN.vantagem(m.element, G.GYMS.fogo.element))
@@ -6918,8 +6964,8 @@ try {
           if (v === 1 && /Desvantagem/.test(l.txt)) problems.push(`${label}: ${m.uid} com as duas relações`)
           if (l.pressed !== 'false' || l.dis !== null || l.pos !== '' || l.h < 44) problems.push(`${label}: a linha de ${m.uid} no time vazio ${JSON.stringify(l)}`)
         })
-        if (JSON.stringify(t.time) !== '[]') problems.push(`${label}: o time não começou vazio ${JSON.stringify(t.time)}`)
-        if (!t.desafiar || t.desafiar.txt !== 'Desafiar (40 de Ouro)' || t.desafiar.h < 44) problems.push(`${label}: o botão Desafiar ${JSON.stringify(t.desafiar)}`)
+        if (JSON.stringify(t.time) !== '[]') problems.push(`${label}: o time não esvaziou ${JSON.stringify(t.time)}`)
+        if (!t.desafiar || t.desafiar.txt !== ginDesafiarTxt(40) || t.desafiar.h < 44) problems.push(`${label}: o botão Desafiar ${JSON.stringify(t.desafiar)}`)
         await ginDesafiarApagado(label + ' vazio', pg, 'Escolha pelo menos 1 cavalo.')
         await ginNadaAntes(label + ' vazio', pg, st0, d0)
         // o "Desafiar" apagado tocado de verdade só diz o porquê
@@ -6927,7 +6973,7 @@ try {
         await ginVivo(pg, 'Escolha pelo menos 1 cavalo.', label)
         await ginNadaCobrado(label + ' desafiar vazio', pg, st0, d0)
         // Maré, depois Brasa: 1º e 2º; o Ipê fica apagado com o motivo do time cheio
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         await ginToca(pg, 'm1')
         await ginEsperaTime(pg, ['m2', 'm1'], label)
@@ -6939,9 +6985,9 @@ try {
         // o nome acessível da linha apagada diz o motivo, não a instrução que não funciona
         if (!l3.label.includes(ginCheioTxt(2)) || /Toque para pôr no time/.test(l3.label)) problems.push(`${label}: o nome acessível do Ipê apagado devia dizer o motivo: ${l3.label}`)
         if (!l2.label.includes('Toque para tirar') || /Toque para pôr no time/.test(t.linhas[0].label + l2.label)) problems.push(`${label}: nomes acessíveis dos escolhidos`)
-        if (!t.desafiar || t.desafiar.dis !== null || t.desafiar.nota) problems.push(`${label}: com 2 cavalos o Desafiar devia estar livre ${JSON.stringify(t.desafiar)}`)
+        if (!t.desafiar || t.desafiar.dis !== null || t.desafiar.motivo !== null || !t.desafiar.nota.startsWith('Vencendo: ')) problems.push(`${label}: com 2 cavalos o Desafiar devia estar livre ${JSON.stringify(t.desafiar)}`)
         // o toque real no apagado diz o motivo; o forçado não põe no time
-        await pg.locator('#tela [data-acao="ginasio-time"][data-id="m3"]').click({ force: true })
+        await ginTocaApagada(pg, 'm3')
         await ginVivo(pg, ginCheioTxt(2), label)
         if (!(await ginForca(pg, '#tela [data-acao="ginasio-time"][data-id="m3"]'))) problems.push(`${label}: sem a linha do Ipê para o toque forçado`)
         await sleep(100)
@@ -6978,12 +7024,12 @@ try {
       try {
         await ginPreparo(pg, 'grama', 0)
         let t = await ginTimeDom(pg)
-        if (t.titulo !== 'Seu time (até 1 cavalo)') problems.push(`${label}: título do time "${t.titulo}"`)
-        await ginToca(pg, 'm2')
+        if (t.titulo !== 'Seu time: 1 de 1' || t.time.length !== 1) problems.push(`${label}: título do time "${t.titulo}"`)
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         t = await ginTimeDom(pg)
         if (t.linhas[0].dis !== 'true' || t.linhas[0].motivo !== ginCheioTxt(1) || t.linhas[0].nota !== ginCheioTxt(1) || t.linhas[1].pos !== '1º') problems.push(`${label}: com o time de 1 cheio ${JSON.stringify(t.linhas)}`)
-        await pg.locator('#tela [data-acao="ginasio-time"][data-id="m1"]').click({ force: true })
+        await ginTocaApagada(pg, 'm1')
         await ginVivo(pg, ginCheioTxt(1), label)
         if (JSON.stringify((await ginTimeDom(pg)).time) !== '["m2"]') problems.push(`${label}: o toque no apagado trocou o cavalo do time`)
       } catch (e) {
@@ -7006,7 +7052,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 1)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const st0 = await ginEstado(pg), d0 = await ginDisco(pg), hoje = await ginHoje(pg)
         const esp = ginEsperado(st0, 'grama', 1, ['m2'], hoje)
@@ -7062,7 +7108,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const st0 = await ginEstado(pg), hoje = await ginHoje(pg)
         const esp = ginEsperado(st0, 'grama', 0, ['m2'], hoje)
@@ -7103,7 +7149,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         const st0 = await ginEstado(pg), d0 = await ginDisco(pg), hoje = await ginHoje(pg)
         await pg.evaluate(() => { window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
@@ -7136,7 +7182,7 @@ try {
         for (const p of [pa, pb]) {
           await ginOuroInf(p, false)
           await ginPreparo(p, 'grama', 0)
-          await ginToca(p, 'm1')
+          await ginEscala(p, ['m1'])
           await ginEsperaTime(p, ['m1'], label)
         }
         const st0 = await ginEstado(pa), hoje = await ginHoje(pa)
@@ -7153,7 +7199,7 @@ try {
         if ((await ginDisco(pb)) !== dA) problems.push(`${label}: o toque na aba B gravou de novo`)
         const sb = await ginEstado(pb)
         if (!ginIgual(ginSemRev(sb), ginSemRev(JSON.parse(dA))) || sb.gymCounter !== 1) problems.push(`${label}: a aba B não adotou o save da A, ou cobrou de novo ${JSON.stringify({ gold: sb.gold, c: sb.gymCounter })}`)
-        if ((await pb.locator('#t-resumo, #t-cartao, #t-desafio, .tela--corrida').count()) || !(await pb.evaluate(() => !window.__galope.ui.gym || window.__galope.ui.gym.res === null))) problems.push(`${label}: a aba B mostrou um resumo`)
+        if ((await pb.locator('#t-resumo, #t-insignia, #t-desafio, .tela--corrida').count()) || !(await pb.evaluate(() => !window.__galope.ui.gym || window.__galope.ui.gym.res === null))) problems.push(`${label}: a aba B mostrou um resumo`)
         if ((await ginSorteios(pb)) !== 0) problems.push(`${label}: a aba B sorteou os duelos (${await ginSorteios(pb)} vezes) antes de ver o save da outra aba`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -7179,7 +7225,7 @@ try {
         await ginOuroInf(pb, false)
         // A: o preparo com a Maré; duas gravações falhadas
         await ginPreparo(pa, 'grama', 0)
-        await ginToca(pa, 'm2')
+        await ginEscala(pa, ['m2'])
         await ginEsperaTime(pa, ['m2'], label + ' A')
         const d0 = await ginDisco(pa)
         await pa.evaluate(() => { window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
@@ -7196,7 +7242,7 @@ try {
         if (!(await pa.locator('#tela').textContent()).includes(GIN_FALHA)) problems.push(`${label}: a aba A não mostra o aviso da falha (o teste não prova nada)`)
         // B: paga o Recruta com o Ipê e perde
         await ginPreparo(pb, 'grama', 0)
-        await ginToca(pb, 'm3')
+        await ginEscala(pb, ['m3'])
         await ginEsperaTime(pb, ['m3'], label + ' B')
         const stB = await ginEstado(pb), esp = ginEsperado(stB, 'grama', 0, ['m3'], await ginHoje(pb))
         if (esp.res.venceu || stB.gymCounter !== 0) problems.push(`${label}: o cenário precisa de B perdendo o 1º desafio (troque o nível do Ipê) ${JSON.stringify({ v: esp.res.venceu, c: stB.gymCounter })}`)
@@ -7213,7 +7259,7 @@ try {
         if (dA !== dB) problems.push(`${label}: a aba A gravou por cima do save de B ${JSON.stringify({ gold: dAo.gold, c: dAo.gymCounter, etapa: dAo.ginasios.grama.etapa, xpIpe: dAo.mounts[2].xp, xpMare: dAo.mounts[1].xp })} (B deixou ${JSON.stringify({ gold: dBo.gold, c: dBo.gymCounter, etapa: dBo.ginasios.grama.etapa, xpIpe: dBo.mounts[2].xp })})`)
         if (!ginIgual(ginSemRev(sa), ginSemRev(dBo)) || sa.rev !== dBo.rev) problems.push(`${label}: a aba A não adotou o save de B ${JSON.stringify({ gold: sa.gold, c: sa.gymCounter, rev: sa.rev, revB: dBo.rev })}`)
         if ((await ginSorteios(pa)) !== 0) problems.push(`${label}: a aba A sorteou os duelos (${await ginSorteios(pa)} vezes)`)
-        if ((await pa.locator('#t-resumo, #t-cartao, #t-desafio, .tela--corrida').count()) || !(await pa.evaluate(() => !window.__galope.ui.gym || window.__galope.ui.gym.res === null))) problems.push(`${label}: a aba A mostrou um resumo (ou um duelo)`)
+        if ((await pa.locator('#t-resumo, #t-insignia, #t-desafio, .tela--corrida').count()) || !(await pa.evaluate(() => !window.__galope.ui.gym || window.__galope.ui.gym.res === null))) problems.push(`${label}: a aba A mostrou um resumo (ou um duelo)`)
         // o aviso da falha não fica no preparo depois de o save de outra aba ser adotado
         if ((await pa.locator('#tela').textContent()).includes(GIN_FALHA) || (await pa.evaluate(() => window.__galope.ui.gym && window.__galope.ui.gym.msg))) problems.push(`${label}: o aviso da falha continuou no preparo depois de adotar o save de B`)
       } catch (e) {
@@ -7238,7 +7284,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', etapa)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         if ((await ginTimeDom(pg)).desafiar.dis !== null) problems.push(`${label}: o Desafiar já estava apagado antes da outra aba`)
         await ginOutraAba(pg, src)
@@ -7281,7 +7327,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 2)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const sRef = await ginEstado(pg), dRef = await ginDisco(pg)
         await ginEspiaSorteio(pg)
@@ -7307,7 +7353,7 @@ try {
         await vaiEstabulo(pg)
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const raw = await ginOutraAba(pg, ginSalaSrc('m2'), false)
         await sleep(200)
@@ -7320,7 +7366,7 @@ try {
         const r0 = JSON.parse(raw)
         if (s.rev !== r0.rev || s.activeId !== 'm2' || !s.pending || s.pending.counter !== r0.pending.counter || s.gold !== r0.gold || s.gymCounter !== 0 ||
           !ginIgual(s.mounts.map((m) => [m.uid, m.level, m.xp]), r0.mounts.map((m) => [m.uid, m.level, m.xp]))) problems.push(`${label}: a aba velha não adotou o save, ou cobrou ${JSON.stringify({ rev: s.rev, a: s.activeId, gold: s.gold, c: s.gymCounter })}`)
-        if (await pg.locator('#t-resumo, #t-cartao, #t-desafio, .tela--corrida').count()) problems.push(`${label}: a aba velha mostrou um resumo (ou um duelo)`)
+        if (await pg.locator('#t-resumo, #t-insignia, #t-desafio, .tela--corrida').count()) problems.push(`${label}: a aba velha mostrou um resumo (ou um duelo)`)
         if ((await ginSorteios(pg)) !== 0) problems.push(`${label}: a aba velha sorteou os duelos (${await ginSorteios(pg)} vezes)`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -7344,9 +7390,10 @@ try {
         await checkOverflow(pg, label)
         if (nome === 'sem-livre') {
           const t = await ginTimeDom(pg)
-          if (!t.secao.includes(ginSoUmTxt) || t.linhas.length) problems.push(`${label}: o "Seu time" devia dizer o que fazer, sem linhas ${JSON.stringify(t)}`)
+          const l = t.linhas[0] || {}
+          if (!t.secao.includes(ginSoUmTxt) || t.linhas.length !== 1 || l.dis !== 'true' || l.motivo !== ginSalaTxt || l.nota !== ginSalaTxt || t.time.length) problems.push(`${label}: a tela devia dizer o que fazer, com o único cavalo apagado e o time vazio ${JSON.stringify(t)}`)
         } else {
-          await ginToca(pg, 'm2')
+          await ginEscala(pg, ['m2'])
           await ginEsperaTime(pg, ['m2'], label)
         }
         await ginDesafiarApagado(label, pg, motivo)
@@ -7376,8 +7423,8 @@ try {
         if (!l1 || l1.dis !== 'true' || l1.motivo !== ginSalaTxt || l1.nota !== ginSalaTxt) problems.push(`${label}: o ativo da sala devia estar apagado com o motivo ${JSON.stringify(l1)}`)
         if (!(await ginForca(pg, '#tela [data-acao="ginasio-time"][data-id="m1"]'))) problems.push(`${label}: sem a linha do ativo`)
         await sleep(100)
-        if (JSON.stringify((await ginTimeDom(pg)).time) !== '[]') problems.push(`${label}: o toque forçado pôs o ativo da sala no time`)
-        await ginToca(pg, 'm2')
+        if (JSON.stringify((await ginTimeDom(pg)).time) !== '["m2"]') problems.push(`${label}: o ativo da sala entrou no time (pela sugestão ou pelo toque forçado)`)
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const st0 = await ginEstado(pg), esp = ginEsperado(st0, 'grama', 0, ['m2'], await ginHoje(pg))
         if (o.pending.training) {
@@ -7408,7 +7455,7 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const st0 = await ginEstado(pg), esp = ginEsperado(st0, 'grama', 0, ['m2'], await ginHoje(pg))
         if (!(esp.cavalos[0].xp > 10)) problems.push(`${label}: o cenário precisa de XP que passe do teto`)
@@ -7434,8 +7481,8 @@ try {
       try {
         await ginOuroInf(pg, false)
         await ginPreparo(pg, 'agua', 4)
-        if ((await ginTimeDom(pg)).titulo !== 'Seu time (até 3 cavalos)') problems.push(`${label}: título do time`)
-        for (const [k, u] of ['m1', 'm2', 'm3'].entries()) { await ginToca(pg, u); await ginEsperaTime(pg, ['m1', 'm2', 'm3'].slice(0, k + 1), label) }
+        if ((await ginTimeDom(pg)).titulo !== 'Seu time: 3 de 3') problems.push(`${label}: título do time`)
+        await ginEscala(pg, ['m1', 'm2', 'm3']); await ginEsperaTime(pg, ['m1', 'm2', 'm3'], label)
         const st0 = await ginEstado(pg), esp = ginEsperado(st0, 'agua', 4, ['m1', 'm2', 'm3'], await ginHoje(pg))
         if (!esp.res.venceu || !esp.ac.insignia) problems.push(`${label}: o cenário precisa vencer o líder`)
         // o bônus de Água tem de aparecer se entrasse (50 × 3% = 1,5: arredonda para 2): o 1º vence pelo menos um duelo
@@ -7449,7 +7496,6 @@ try {
         if (s1.ginasios.agua.etapa !== 5 || s1.redeas !== 1 || s1.mochila.cupom !== 1 || s1.gold !== 5000 - 110 + 450) problems.push(`${label}: insígnia, Rédea, Cupom ou Ouro ${JSON.stringify({ e: s1.ginasios.agua, r: s1.redeas, c: s1.mochila.cupom, g: s1.gold })}`)
         if (!ginIgual(await ginBonus(pg), { ouro: 0, xp: 0.03, skill: 0 })) problems.push(`${label}: o bônus da insígnia de Água não ligou`)
         await ginConfereResumo(label, pg, esp, 'agua', 4)
-        if (!(await pg.locator('#tela').textContent()).includes(G.GYMS.agua.insignia.name)) problems.push(`${label}: sem o nome da insígnia`)
         await checkOverflow(pg, label + ' 360')
         await pg.setViewportSize({ width: 360, height: 640 })
         await sleep(200)
@@ -7475,7 +7521,7 @@ try {
       const pg = await ginAbre(label, { save: ginSave(), forcedColors: 'active' })
       try {
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         const borda = (sel) => pg.evaluate((s) => {
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
@@ -7508,15 +7554,15 @@ try {
       }
       try {
         await ginPreparo(pg, 'grama', 0)
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         await parado('preparo')
         await ginDesafia(pg)
         await parado('resumo')
         // o foco do teclado no botão do resumo aparece
-        await pg.keyboard.press('Tab')
-        const foco = await pg.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { acao: a.getAttribute('data-acao'), s: cs.outlineStyle, w: cs.outlineWidth } })
-        if (foco.acao !== 'ginasio-resumo' || foco.s === 'none' || parseFloat(foco.w) < 2) problems.push(`[${label}] o foco do teclado no botão do resumo não aparece ${JSON.stringify(foco)}`)
+        const foco = []
+        for (let n = 0; n < 2; n++) { await pg.keyboard.press('Tab'); foco.push(await pg.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { acao: a.getAttribute('data-acao') || a.tagName, s: cs.outlineStyle, w: cs.outlineWidth } })) }
+        if (foco.map((f) => f.acao).join() !== 'SUMMARY,ginasio-resumo' || foco.some((f) => f.s === 'none' || parseFloat(f.w) < 2)) problems.push(`[${label}] o foco do teclado no "Ver os duelos" ou no botão do resumo não aparece ${JSON.stringify(foco)}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -7533,31 +7579,25 @@ try {
     // o duelo k: os nomes (o do adversário com o dono), a frase da vantagem e a linha do cabeçalho (com o fôlego de quem larga
     // cansado)
     const ginDueloEsp = (esp, id, i, k) => {
-      const d = esp.res.duelos[k], et = G.GYMS[id].etapas[i]
-      const a = esp.cavalos[d.a].nome, b = GN.cavalo(et.cavalos[d.b]).name + ' (' + ginDono(id, i) + ')'
+      const d = esp.res.duelos[k]
+      const a = esp.cavalos[d.a].nome, b = `${d.b + 1}º cavalo (${ginDono(id, i)})`
       const ea = G.ELEMENTS[d.cfg.racers[0].horse.element].name, eb = G.ELEMENTS[d.cfg.racers[1].horse.element].name
       const vant = d.vantagem === 1 ? `Vantagem: ${a} (${ea} vence ${eb})` : d.vantagem === -1 ? `Vantagem: adversário (${eb} vence ${ea})` : 'Sem vantagem de elemento'
       const fol = d.folegoA < 1 ? `${a} larga com ${Math.round(d.folegoA * 100)}% do fôlego` : d.folegoB < 1 ? `${b} larga com ${Math.round(d.folegoB * 100)}% do fôlego` : null
       return { a, b, vant, linha: fol ? vant + ' · ' + fol : vant }
     }
-    // o cartão depois do duelo k (há um seguinte): o resultado do ponto de vista do jogador, quem saiu e quem entra, a faixa
-    // (pela distância, de G.GYM.fadiga) com o fôlego de quem ficou e a vantagem do próximo
-    const ginEntreEsp = (esp, id, i, k) => {
-      const d = esp.res.duelos[k], p = esp.res.duelos[k + 1], jog = d.vencedor === 'jogador'
-      const x = ginDueloEsp(esp, id, i, k), y = ginDueloEsp(esp, id, i, k + 1)
-      const faixa = G.GYM.fadiga.faixas.find((f) => f.ate === null || d.metros < f.ate).name.toLowerCase()
-      return {
-        rotulo: `${G.GYMS[id].name} · Duelo ${k + 1}`,
-        titulo: `${x.a} ${jog ? 'venceu' : 'perdeu'} por ${ginMTxt(d.metros)}`,
-        saiu: jog ? `${x.b} saiu. Entra ${y.b}, Nível ${G.GYMS[id].etapas[i].cavalos[p.b].level}.` : `${x.a} saiu. Entra ${y.a}.`,
-        folego: `Vitória ${faixa} (${ginMTxt(d.metros)}): ${jog ? x.a : x.b} larga com ${Math.round((jog ? p.folegoA : p.folegoB) * 100)}% do fôlego`,
-        vant: y.vant
-      }
+    // o recado da tela do duelo k: no 1º, a entrada paga; nos outros, o resultado do anterior (de quem venceu) e quem entra
+    const ginRecadoEsp = (esp, id, i, k) => {
+      const d = esp.res.duelos[k], ant = esp.res.duelos[k - 1]
+      if (!ant) return `Entrada paga. ${ginDono(id, i)} aceitou o desafio.`
+      return ant.vencedor === 'jogador' ? `${esp.cavalos[ant.a].nome} venceu por ${ginMTxt(ant.metros)}. Entra o ${d.b + 1}º cavalo do rival.`
+        : `O ${ant.b + 1}º cavalo do rival venceu por ${ginMTxt(ant.metros)}. Entra ${esp.cavalos[d.a].nome}.`
     }
     // a corrida do duelo simulada de novo aqui no node (com os quadros): os tempos de chegada
     const ginTempos = (d) => { const c = JSON.parse(JSON.stringify(d.cfg)); c.recordFrames = true; return S.simulate(c).finishTimes }
     const ginDueloDom = (pg) => pg.evaluate(() => {
-      const q = (s) => document.querySelector(s), tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null)
+      // (o "o" desenhado do ordinal, sup.ord, fica fora do texto)
+      const q = (s) => document.querySelector(s), tx = (e) => { if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll('.ord').forEach((o) => o.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }
       const g = window.__galope, ver = g.ui.gym && g.ui.gym.ver, sim = ver && ver.L && ver.L.sim
       return { titulo: tx(q('#t-corrida')), placa: tx(q('.corrida-topo .saldo')), linha: tx(q('#corrida-duelo')), aria: q('#pista') && q('#pista').getAttribute('aria-label'),
         txt: tx(q('#tela')), foco: document.activeElement && document.activeElement.id, vw: document.documentElement.clientWidth,
@@ -7579,11 +7619,10 @@ try {
       if (x.titulo !== G.GYMS[id].name || x.placa !== `Duelo ${k + 1}` || x.linha !== e.linha) problems.push(`${label}: cabeçalho do duelo ${k + 1} ${JSON.stringify({ titulo: x.titulo, placa: x.placa, linha: x.linha })} (esperado ${JSON.stringify([G.GYMS[id].name, 'Duelo ' + (k + 1), e.linha])})`)
       if (x.foco !== 't-corrida') problems.push(`${label}: o foco não foi ao título do duelo ${k + 1} (${x.foco})`)
       // nada do que vem depois (decisão 2, Ruling 22): nem o total de duelos, nem o resultado do desafio, nem o prêmio
-      if (/Duelo \d+ de \d+|\d+ duelos|Vitória|Derrota|venceu|perdeu|Pote|Prêmio|de Ouro/.test(x.txt)) problems.push(`${label}: a tela do duelo ${k + 1} entrega o que vem depois: ${x.txt.slice(0, 300)}`)
+      if (/Duelo \d+ de \d+|\d+ duelos|\dº duelo|Vitória|Derrota|Não foi desta vez|venceu|perdeu|Pote|Prêmio|de Ouro/.test(x.txt)) problems.push(`${label}: a tela do duelo ${k + 1} entrega o que vem depois: ${x.txt.slice(0, 300)}`)
       if (!x.aria || !x.aria.startsWith(`Duelo ${k + 1}: ${e.a} contra ${e.b}, `)) problems.push(`${label}: nome acessível do canvas do duelo ${k + 1}: ${x.aria}`)
-      const mesmo = e.a === GN.cavalo(G.GYMS[id].etapas[i].cavalos[d.b]).name
       const nomes = x.ordem.map((o) => o.voce + ':' + o.nome).sort().join('|')
-      const espN = ['false:' + (mesmo ? e.b : GN.cavalo(G.GYMS[id].etapas[i].cavalos[d.b]).name), 'true:' + e.a + ' (você)'].sort().join('|')
+      const espN = [`false:${d.b + 1}º cavalo`, 'true:' + e.a + ' (você)'].sort().join('|')
       if (x.n !== 2 || x.ordem.length !== 2 || nomes !== espN) problems.push(`${label}: duelo ${k + 1} com ${x.n} raias, faixa de ordem ${nomes} (esperado ${espN})`)
       if (x.lobby) problems.push(`${label}: o duelo usou o ui.lobby`)
       // a corrida desenhada é a gravada: o mesmo vencedor e a mesma distância do res, e os tempos da simulação aqui no node
@@ -7595,65 +7634,60 @@ try {
       await checkOverflow(pg, label + ' duelo ' + (k + 1))
       return x
     }
-    const ginEntreDom = (pg) => pg.evaluate(() => {
-      const q = (s) => document.querySelector(s), tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null)
-      return { rotulo: tx(q('#tela .tela--entreduelos .rotulo')), titulo: tx(q('#t-cartao')), saiu: tx(q('#tela .gin-cartao-saiu')), folego: tx(q('#tela .gin-cartao-folego')),
-        vant: tx(q('#tela .gin-cartao-vant')), txt: tx(q('#tela')), foco: document.activeElement && document.activeElement.id,
-        botoes: [...document.querySelectorAll('#tela .tela button')].map((b) => ({ acao: b.getAttribute('data-acao'), txt: tx(b), h: b.getBoundingClientRect().height, bottom: b.getBoundingClientRect().bottom })),
-        sh: document.documentElement.scrollHeight, ih: window.innerHeight, k: window.__galope.ui.gym && window.__galope.ui.gym.ver && window.__galope.ui.gym.ver.k }
-    })
-    // o cartão depois do duelo k: os textos, o foco no título, o resultado na região viva, os dois botões e sem rolar
-    const ginConfereEntre = async (label, pg, esp, id, i, k) => {
-      await pg.waitForSelector('#t-cartao', { timeout: 6000 }).catch(() => problems.push(`${label}: o cartão depois do duelo ${k + 1} não abriu`))
-      const x = await ginEntreDom(pg), e = ginEntreEsp(esp, id, i, k)
-      for (const c of ['rotulo', 'titulo', 'saiu', 'folego', 'vant']) if (x[c] !== e[c]) problems.push(`${label}: cartão ${k + 1}, ${c} "${x[c]}" (esperado "${e[c]}")`)
-      if (x.foco !== 't-cartao') problems.push(`${label}: o foco não foi ao título do cartão (${x.foco})`)
-      if (/Vitória!|Derrota|Prêmio|de Ouro|Duelo \d+ de \d+|\d+ duelos/.test(x.txt)) problems.push(`${label}: o cartão ${k + 1} entrega o que vem depois: ${x.txt}`)
-      const acoes = x.botoes.map((b) => b.acao + ':' + b.txt).join(',')
-      if (acoes !== 'ginasio-proximo:Próximo duelo,ginasio-pular-tudo:Pular tudo' || x.botoes.some((b) => b.h < 44)) problems.push(`${label}: botões do cartão ${JSON.stringify(x.botoes)}`)
-      if (x.sh > x.ih || x.botoes.some((b) => b.bottom > x.ih)) problems.push(`${label}: o cartão ${k + 1} não cabe sem rolar (${x.sh} > ${x.ih})`)
-      await checkOverflow(pg, label + ' cartão ' + (k + 1))
-      await ginVivo(pg, e.titulo, label + ' cartão ' + (k + 1))
-      return x
-    }
-    // a tela de desafio do duelo k (2026-11-18): o rótulo e o título, as placas (o dono e o cavalo dele, com o nível e o tipo;
-    // você e o seu), a linha da vantagem (a mesma do duelo), o nome do canvas, o foco no título, os dois botões à vista sem
+    // a tela do duelo k, a mesma do 1º ao último (2026-12-24; era a tela de desafio e, entre dois duelos, o cartão): o título
+    // "Nº duelo", o recado (o resultado do anterior e quem entra), os dois lados (o cavalo, o nível, o elemento, o fôlego com que
+    // larga e a faixa da vitória que cansou; no seu, a vantagem), o nome do canvas, o foco no título, os dois botões à vista sem
     // rolar, nada do que vem depois, e a cena desenhada em escala inteira, com o oponente quando o build tem a arte dele
     const ginSlug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
     const ginConfereDesafio = async (label, pg, esp, id, i, k) => {
-      await pg.waitForSelector('#t-desafio', { timeout: 6000 }).catch(() => problems.push(`${label}: a tela de desafio do duelo ${k + 1} não abriu`))
-      const et = G.GYMS[id].etapas[i], d = esp.res.duelos[k], dono = ginDono(id, i), bn = GN.cavalo(et.cavalos[d.b]).name, an = esp.cavalos[d.a].nome
+      await pg.waitForFunction((kk) => { const v = window.__galope.ui.gym && window.__galope.ui.gym.ver; return !!v && v.k === kk && !!document.getElementById('t-desafio') }, k, { timeout: 6000 }).catch(() => problems.push(`${label}: a tela do duelo ${k + 1} não abriu`))
+      const d = esp.res.duelos[k], ant = esp.res.duelos[k - 1], dono = ginDono(id, i), an = esp.cavalos[d.a].nome, bn = `${d.b + 1}º cavalo`
       const temArte = await pg.evaluate((s) => !!(window.__TREINADORES && window.__TREINADORES[s]), ginSlug(dono))
       if (temArte) await pg.waitForFunction(GIN_CENA_CORES + ' > 12', null, { timeout: 3000 }).catch(() => {})
       const x = await pg.evaluate((cores) => {
-        const q = (s) => document.querySelector(s), tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), cv = q('#tela .gin-cena-tela')
-        const placa = (c) => ({ quem: tx(q(`#tela .gin-placa--${c} .gin-placa-quem`)), cavalo: tx(q(`#tela .gin-placa--${c} .gin-placa-cavalo`)), el: tx(q(`#tela .gin-placa--${c} .el`)) })
-        return { rotulo: tx(q('#tela .tela--desafio .rotulo')), titulo: tx(q('#t-desafio')), rival: placa('rival'), voce: placa('voce'), vant: tx(q('#tela .gin-cena-vant')),
-          aria: cv && cv.getAttribute('aria-label'), folego: cv && cv.getAttribute('data-folego'), cw: cv && cv.width, ch: cv && cv.height, arte: cv && cv.getAttribute('data-arte'), cores: eval(cores), txt: tx(q('#tela')), foco: document.activeElement && document.activeElement.id,
-          botoes: [...document.querySelectorAll('#tela .tela--desafio .acoes button')].map((b) => ({ acao: b.getAttribute('data-acao'), txt: tx(b), h: b.getBoundingClientRect().height, bottom: b.getBoundingClientRect().bottom })),
-          ih: window.innerHeight, k: window.__galope.ui.gym && window.__galope.ui.gym.ver && window.__galope.ui.gym.ver.k }
+        const q = (s) => document.querySelector(s), cv = q('#tela .gin-arena-cena')
+        const tx = (e) => { if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll('.ord').forEach((o) => o.remove()); return c.textContent.replace(/\s+/g, ' ').trim() }
+        const lado = (c) => { const l = q(`#tela .gin-lado--${c}`); return l && { quem: tx(l.querySelector('.gin-lado-quem')), cavalo: tx(l.querySelector('b')), linhas: [...l.children].filter((e) => e.tagName === 'SPAN' && !e.className).map(tx), barra: (l.querySelector('.gin-folego > i') || { style: {} }).style.width, faixa: tx(l.querySelector('small')), el: tx(l.querySelector('.el')), vant: tx(l.querySelector('.gin-vant')) } }
+        return { titulo: tx(q('#t-desafio')), recado: tx(q('#tela .gin-recado')), voce: lado('voce'), rival: lado('rival'),
+          aria: cv && cv.getAttribute('aria-label'), folego: cv && cv.getAttribute('data-folego'), treinador: cv && cv.getAttribute('data-treinador'), cw: cv && cv.width, ch: cv && cv.height, arte: cv && cv.getAttribute('data-arte'), cores: eval(cores), txt: tx(q('#tela')), foco: document.activeElement && document.activeElement.id,
+          botoes: [...document.querySelectorAll('#tela .exp-duelo button')].map((b) => ({ acao: b.getAttribute('data-acao'), txt: tx(b), h: b.getBoundingClientRect().height, bottom: b.getBoundingClientRect().bottom })),
+          sh: document.documentElement.scrollHeight, ih: window.innerHeight, k: window.__galope.ui.gym && window.__galope.ui.gym.ver && window.__galope.ui.gym.ver.k }
       }, GIN_CENA_CORES)
-      const e = ginDueloEsp(esp, id, i, k), papel = esp.revanche ? 'Revanche' : et.lider ? 'Líder' : 'Soldado ' + (i + 1)
-      const espx = { rotulo: `${G.GYMS[id].name} · ${papel} · Duelo ${k + 1}`, titulo: k === 0 ? `${dono} desafia você!` : `${dono} entra com ${bn}!`,
-        rival: { quem: dono, cavalo: `${bn} · Nv ${d.cfg.racers[1].horse.level}`, el: G.ELEMENTS[d.cfg.racers[1].horse.element].name },
-        voce: { quem: 'Você', cavalo: `${an} · Nv ${d.cfg.racers[0].horse.level}`, el: G.ELEMENTS[d.cfg.racers[0].horse.element].name }, vant: e.linha }
-      for (const c of ['rotulo', 'titulo', 'vant']) if (x[c] !== espx[c]) problems.push(`${label}: desafio ${k + 1}, ${c} "${x[c]}" (esperado "${espx[c]}")`)
-      for (const c of ['rival', 'voce']) if (JSON.stringify(x[c]) !== JSON.stringify(espx[c])) problems.push(`${label}: desafio ${k + 1}, placa ${c} ${JSON.stringify(x[c])} (esperado ${JSON.stringify(espx[c])})`)
-      if (x.aria !== `${dono} e ${bn} contra você e ${an}`) problems.push(`${label}: desafio ${k + 1}, nome do canvas "${x.aria}"`)
-      // as placas da cena (plano do mapa B4) mostram o fôlego de quem larga no duelo gravado
-      if (x.folego !== `${d.folegoA},${d.folegoB}`) problems.push(`${label}: desafio ${k + 1}, fôlego nas placas ${x.folego} (gravado ${d.folegoA},${d.folegoB})`)
-      if (x.k !== k || x.foco !== 't-desafio') problems.push(`${label}: desafio ${k + 1}: ver.k ${x.k}, foco ${x.foco}`)
-      if (/Vitória|Derrota|venceu|perdeu|Prêmio|de Ouro|Duelo \d+ de \d+|\d+ duelos|Pote/.test(x.txt)) problems.push(`${label}: a tela de desafio ${k + 1} entrega o que vem depois: ${x.txt.slice(0, 300)}`)
+      if (x.titulo !== `${k + 1}º duelo`) problems.push(`${label}: título da tela do duelo ${k + 1} "${x.titulo}"`)
+      const rec = ginRecadoEsp(esp, id, i, k)
+      if (x.recado !== rec) problems.push(`${label}: recado do duelo ${k + 1} "${x.recado}" (esperado "${rec}")`)
+      // os dois lados; a faixa da vitória que cansou sai da distância (G.GYM.fadiga), do lado de quem ficou
+      const faixa = ant && 'Vitória ' + G.GYM.fadiga.faixas.find((f) => f.ate === null || ant.metros < f.ate).name.toLowerCase()
+      const lado = (meu) => { const h = d.cfg.racers[meu ? 0 : 1].horse, f = Math.round((meu ? d.folegoA : d.folegoB) * 100)
+        return { quem: meu ? 'Você' : 'Rival', cavalo: meu ? an : bn, linhas: ['Nível ' + h.level, `Fôlego ${f}%`], barra: f + '%', faixa: f < 100 ? faixa : null, el: G.ELEMENTS[h.element].name,
+          vant: !meu ? null : d.vantagem === 1 ? '▲ Vantagem' : d.vantagem === -1 ? '▼ Desvantagem' : 'Neutro' } }
+      for (const [c, y] of [['voce', lado(true)], ['rival', lado(false)]]) if (JSON.stringify(x[c]) !== JSON.stringify(y)) problems.push(`${label}: duelo ${k + 1}, o lado ${c} ${JSON.stringify(x[c])} (esperado ${JSON.stringify(y)})`)
+      if (x.aria !== `${dono} e o ${bn} contra você e ${an}`) problems.push(`${label}: duelo ${k + 1}, nome do canvas "${x.aria}"`)
+      // a cena (plano do mapa B4) recebe o fôlego de quem larga no duelo gravado
+      if (x.folego !== `${d.folegoA},${d.folegoB}`) problems.push(`${label}: duelo ${k + 1}, fôlego na cena ${x.folego} (gravado ${d.folegoA},${d.folegoB})`)
+      if (x.k !== k || x.foco !== 't-desafio') problems.push(`${label}: tela do duelo ${k + 1}: ver.k ${x.k}, foco ${x.foco}`)
+      // o que já aconteceu está no recado e na faixa; fora deles, nada de resultado, prêmio ou total de duelos
+      const resto = x.txt.replace(rec, '').replace(new RegExp(faixa || '$^'), '')
+      if (/Vitória|Derrota|Não foi desta vez|venceu|perdeu|Prêmio|de Ouro|Duelo \d+ de \d+|\d+ duelos|Pote/.test(resto)) problems.push(`${label}: a tela do duelo ${k + 1} entrega o que vem depois: ${x.txt.slice(0, 300)}`)
       const acoes = x.botoes.map((b) => b.acao + ':' + b.txt).join(',')
-      if (acoes !== 'ginasio-comecar:Começar duelo,ginasio-pular-tudo:Pular tudo' || x.botoes.some((b) => b.h < 44 || b.bottom > x.ih)) problems.push(`${label}: botões do desafio ${k + 1} ${JSON.stringify(x.botoes)} (janela ${x.ih})`)
-      // a cena: a arena (até 256 de largura, 160 de altura) em escala inteira, a da grade
+      if (acoes !== `ginasio-comecar:${k ? 'Largar o próximo duelo' : 'Largar'},ginasio-pular-tudo:Pular para o resultado` || x.botoes.some((b) => b.h < 43.99 || b.bottom > x.ih + 0.5)) problems.push(`${label}: botões da tela do duelo ${k + 1} ${JSON.stringify(x.botoes)} (janela ${x.ih})`)
+      if (x.sh > x.ih) problems.push(`${label}: a tela do duelo ${k + 1} não cabe sem rolar (${x.sh} > ${x.ih})`)
+      // a cena: a arena (até 256 de largura e 160 de altura; a janela baixa corta o céu e a beira de baixo, e a estreita, os lados) em
+      // escala inteira, a da grade, com o oponente inteiro dentro dela
       const arte = (x.arte || '').split('x').map(Number)
-      if (!x.cw || !(arte[0] >= 160 && arte[0] <= 256) || arte[1] !== 160 || x.cw % arte[0] || x.ch !== x.cw / arte[0] * arte[1]) problems.push(`${label}: a cena do desafio ${k + 1} fora da escala inteira (${x.cw}×${x.ch}, arte ${x.arte})`)
-      if ((x.cores > 12) !== temArte) problems.push(`${label}: desafio ${k + 1}: ${temArte ? 'sem' : 'com'} o oponente na cena (${x.cores} cores na faixa dele; arte no build: ${temArte})`)
+      const tr = (x.treinador || '').split(',').map(Number), fora = temArte && !(tr.length === 4 && tr[0] >= 0 && tr[1] >= 0 && tr[0] + tr[2] <= arte[0] && tr[1] + tr[3] <= arte[1])
+      if (!x.cw || !(arte[0] >= 120 && arte[0] <= 256) || !(arte[1] >= 110 && arte[1] <= 160) || x.cw % arte[0] || x.ch !== x.cw / arte[0] * arte[1] || fora) problems.push(`${label}: a cena do duelo ${k + 1} fora da escala inteira (${x.cw}×${x.ch}, arte ${x.arte}, oponente ${x.treinador})`)
+      if ((x.cores > 12) !== temArte) problems.push(`${label}: duelo ${k + 1}: ${temArte ? 'sem' : 'com'} o oponente na cena (${x.cores} cores na faixa dele; arte no build: ${temArte})`)
       await checkOverflow(pg, label + ' desafio ' + (k + 1))
       return x
     }
-    // confere a tela de desafio do duelo k e toca "Começar duelo"
+    // entre dois duelos, depois do duelo k: a tela do seguinte, com o resultado dele também na região viva
+    const ginConfereEntre = async (label, pg, esp, id, i, k) => {
+      const x = await ginConfereDesafio(label, pg, esp, id, i, k + 1)
+      await ginVivo(pg, ginRecadoEsp(esp, id, i, k + 1), label + ' depois do duelo ' + (k + 1))
+      return x
+    }
+    // confere a tela do duelo k e toca "Largar"
     const ginPassaDesafio = async (label, pg, esp, id, i, k) => {
       await ginConfereDesafio(label, pg, esp, id, i, k)
       await pg.locator('#tela [data-acao="ginasio-comecar"]').click()
@@ -7663,7 +7697,7 @@ try {
     const ginT6Paga = async (label, pg, parar = false) => {
       await ginOuroInf(pg, false)
       await ginPreparo(pg, GIN_T6.id, GIN_T6.i)
-      for (const [k, u] of GIN_T6.uids.entries()) { await ginToca(pg, u); await ginEsperaTime(pg, GIN_T6.uids.slice(0, k + 1), label) }
+      await ginEscala(pg, GIN_T6.uids); await ginEsperaTime(pg, GIN_T6.uids, label)
       const st0 = await ginEstado(pg), esp = ginEsperado(st0, GIN_T6.id, GIN_T6.i, GIN_T6.uids, await ginHoje(pg))
       const D = esp.res.duelos
       if (!esp.res.venceu || D.length !== 3 || D[0].vencedor !== 'jogador' || !(D[0].metros < 1) || D[0].vantagem !== 1 || D[1].vencedor !== 'adversario' || D[1].folegoA !== 0.75 ||
@@ -7694,7 +7728,6 @@ try {
           await pg.locator('#btn-pular').click()
           if (k === 2) break
           await ginConfereEntre(label, pg, esp, GIN_T6.id, GIN_T6.i, k)
-          await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
         }
         await pg.waitForSelector('#t-resumo', { timeout: 6000 })
         await ginConfereResumo(label, pg, esp, GIN_T6.id, GIN_T6.i)
@@ -7715,7 +7748,6 @@ try {
         await ginConfereDuelo(label, pg, esp, GIN_T6.id, GIN_T6.i, 0)
         await pg.locator('#btn-pular').click()
         await ginConfereEntre(label, pg, esp, GIN_T6.id, GIN_T6.i, 0)
-        await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
         await ginConfereDuelo(label, pg, esp, GIN_T6.id, GIN_T6.i, 1)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -7737,11 +7769,12 @@ try {
         const longo = G.STARTERS.concat(G.WILD_HORSES).map((h) => h.name).sort((a, b) => b.length - a.length)[0]
         await pg.evaluate(([d, nome]) => { const R = window.__galope.ui.gym.res; R.gymId = d.id; R.etapa = d.i; R.adversario = R.adversario.map(() => nome); R.cavalos.forEach((c) => { c.nome = nome }) }, [dono, longo])
         await pg.locator('#btn-pular').click()
-        await pg.waitForSelector('#t-cartao', { timeout: 6000 })
-        const x = await pg.evaluate(() => ({ fundo: Math.max(...[...document.querySelectorAll('#tela .tela > *')].map((e) => e.getBoundingClientRect().bottom)), ih: window.innerHeight,
-          sh: document.documentElement.scrollHeight, txt: document.getElementById('tela').textContent }))
+        await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+        const x = await pg.evaluate(() => ({ fundo: Math.max(...[...document.querySelectorAll('#tela .tela > :not(.exp-acao)')].map((e) => e.getBoundingClientRect().bottom)), ih: window.innerHeight,
+          botoes: Math.max(...[...document.querySelectorAll('#tela .exp-acao button')].map((e) => e.getBoundingClientRect().bottom)),
+          sh: document.documentElement.scrollHeight, txt: document.getElementById('tela').textContent + document.querySelector('#tela .gin-arena-cena').getAttribute('aria-label') }))
         if (!x.txt.includes(longo) || !x.txt.includes(G.GYMS[dono.id].etapas[dono.i].nome)) problems.push(`${label}: o cartão não usou os nomes longos`)
-        if (x.sh > x.ih || x.fundo > x.ih - 16) problems.push(`${label}: o cartão em paisagem cabe sem folga (fundo ${x.fundo}, janela ${x.ih}, documento ${x.sh})`)
+        if (x.sh > x.ih || x.botoes > x.ih - 16 || x.fundo > x.ih) problems.push(`${label}: a tela do duelo em paisagem cabe sem folga (botões ${x.botoes}, fundo ${x.fundo}, janela ${x.ih}, documento ${x.sh})`)
         await checkOverflow(pg, label)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -7759,13 +7792,13 @@ try {
         const { esp, disco } = await ginT6Paga(label, pg, onde === 'desafio')
         if (onde === 'cartao') {
           await pg.locator('#btn-pular').click()
-          await pg.waitForSelector('#t-cartao', { timeout: 6000 })
+          await pg.waitForSelector('#t-desafio', { timeout: 6000 })
         }
         if (como === 'toque') await pg.locator('#tela [data-acao="ginasio-pular-tudo"]').click()
         else await pg.goBack()
         await pg.waitForSelector('#t-resumo', { timeout: 6000 })
         await ginConfereResumo(label, pg, esp, GIN_T6.id, GIN_T6.i)
-        if (await pg.locator('#t-corrida, #t-cartao, #t-desafio').count()) problems.push(`${label}: o duelo ou o cartão continuaram depois do resumo`)
+        if (await pg.locator('#t-corrida, #t-insignia, #t-desafio').count()) problems.push(`${label}: o duelo ou o cartão continuaram depois do resumo`)
         if (await pg.evaluate(() => !!(window.__galope.race || (window.__galope.ui.gym && window.__galope.ui.gym.ver)))) problems.push(`${label}: a corrida do duelo continuou viva no resumo`)
         await ginNadaGravado(label, pg, esp, disco)
         await pg.goBack()
@@ -7786,12 +7819,12 @@ try {
         const { esp } = await ginT6Paga(label, pg, onde === 'desafio')
         if (onde === 'cartao') {
           await pg.locator('#btn-pular').click()
-          await pg.waitForSelector('#t-cartao', { timeout: 6000 })
+          await pg.waitForSelector('#t-desafio', { timeout: 6000 })
         }
         await pg.reload({ waitUntil: 'domcontentloaded' })
         await vaiEstabulo(pg)
         if (!ginIgual(ginSemRev(await ginEstado(pg)), esp.depois)) problems.push(`${label}: depois de recarregar o save não é o do acerto`)
-        if (await pg.locator('#t-corrida, #t-cartao, #t-desafio, #t-resumo').count()) problems.push(`${label}: recarregar voltou ao desafio`)
+        if (await pg.locator('#t-corrida, #t-insignia, #t-desafio, #t-resumo').count()) problems.push(`${label}: recarregar voltou ao desafio`)
         await ginAbreAba(pg)
         ginConfereCartao(label, (await ginAba(pg)).cartoes.find((c) => c.id === GIN_T6.id), GIN_T6.id, GIN_T6.i + 1, false)
         await ginAbreTrilha(pg, GIN_T6.id)
@@ -7818,7 +7851,7 @@ try {
         mud.res.duelos[0].metros = m; mud.res.duelos[1].folegoA = 0.6
         await pg.locator('#btn-pular').click()
         const x = await ginConfereEntre(label, pg, mud, GIN_T6.id, GIN_T6.i, 0)
-        if (x.titulo !== `Maré venceu por ${mTxt}` || x.folego !== `Vitória ${faixa} (${mTxt}): Maré larga com 60% do fôlego`) problems.push(`${label}: o cartão não seguiu o res ${JSON.stringify(x)}`)
+        if (!x.recado.startsWith(`Maré venceu por ${mTxt}.`) || x.voce.cavalo !== 'Maré' || x.voce.faixa !== `Vitória ${faixa}` || x.voce.linhas[1] !== 'Fôlego 60%') problems.push(`${label}: o cartão não seguiu o res ${JSON.stringify(x)}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -7846,12 +7879,11 @@ try {
         mud.res.duelos[1].vencedor = 'jogador'
         await pg.locator('#btn-pular').click()
         await ginConfereEntre(label, pg, esp, GIN_T6.id, GIN_T6.i, 0)
-        await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
         await ginComeca(pg)
-        await pg.waitForFunction(() => { const v = window.__galope.ui.gym && window.__galope.ui.gym.ver; return !!v && v.k === 1 && !!document.getElementById('t-cartao') }, null, { timeout: 6000 })
+        await pg.waitForFunction(() => { const v = window.__galope.ui.gym && window.__galope.ui.gym.ver; return !!v && v.k === 2 && !!document.getElementById('t-desafio') }, null, { timeout: 6000 })
           .catch(() => problems.push(`${label}: o duelo que diverge não foi direto ao cartão`))
-        const x = await ginEntreDom(pg)
-        if (x.titulo !== `Maré venceu por ${ginMTxt(esp.res.duelos[1].metros)}`) problems.push(`${label}: o cartão não diz o que está no res (${x.titulo})`)
+        const x = await ginConfereEntre(label, pg, mud, GIN_T6.id, GIN_T6.i, 1)
+        if (!x.recado.startsWith(`Maré venceu por ${ginMTxt(esp.res.duelos[1].metros)}.`)) problems.push(`${label}: a tela não diz o que está no res (${x.recado})`)
         const vistos = await pg.evaluate(() => window.__duelosVistos)
         if (vistos.includes(1) || !vistos.includes(0)) problems.push(`${label}: duelos com corrida na tela ${JSON.stringify(vistos)} (esperado só o 1º)`)
         if (!avisos.some((t) => /não bate com o gravado/.test(t))) problems.push(`${label}: sem o aviso no console ${JSON.stringify(avisos)}`)
@@ -7876,7 +7908,7 @@ try {
         const lobby0 = await lob(), pend0 = JSON.stringify((await ginEstado(pg)).pending), sim0 = await ginSimSala(pg)
         if (lobby0 === 'null') problems.push(`${label}: o teste precisa da sala aberta em ui.lobby`)
         await ginPreparo(pg, GIN_T6.id, GIN_T6.i)
-        await ginToca(pg, 'm2')
+        await ginEscala(pg, ['m2'])
         await ginEsperaTime(pg, ['m2'], label)
         const esp = ginEsperado(await ginEstado(pg), GIN_T6.id, GIN_T6.i, ['m2'], await ginHoje(pg))
         await pg.locator('#tela [data-acao="ginasio-desafiar"]').click()
@@ -7887,7 +7919,6 @@ try {
           await pg.locator('#btn-pular').click()
           if (k === esp.res.duelos.length - 1) break
           await ginConfereEntre(label, pg, esp, GIN_T6.id, GIN_T6.i, k)
-          await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
         }
         await pg.waitForSelector('#t-resumo', { timeout: 6000 })
         const s1 = await ginEstado(pg), d1 = JSON.parse(await ginDisco(pg))
@@ -7916,11 +7947,11 @@ try {
         await pg.waitForFunction((g) => window.__galope.state.gold === g, esp.depois.gold + 7, { timeout: 3000 }).catch(() => problems.push(`${label}: o save da outra aba não foi adotado`))
         if (!(await pg.locator('#t-corrida').count()) || !(await pg.evaluate(() => !!window.__galope.race))) problems.push(`${label}: o duelo parou com o save da outra aba`)
         await pg.locator('#btn-pular').click()
-        await pg.waitForSelector('#t-cartao', { timeout: 6000 })
+        await pg.waitForSelector('#t-desafio', { timeout: 6000 })
         await ginOutraAba(pg, 's.gold += 5')
         await pg.waitForFunction((g) => window.__galope.state.gold === g, esp.depois.gold + 12, { timeout: 3000 }).catch(() => problems.push(`${label}: o 2º save da outra aba não foi adotado`))
         await sleep(200)
-        if (!(await pg.locator('#t-cartao').count())) problems.push(`${label}: o cartão saiu com o save da outra aba`)
+        if (!(await pg.locator('#t-desafio').count())) problems.push(`${label}: o cartão saiu com o save da outra aba`)
         await pg.locator('#tela [data-acao="ginasio-pular-tudo"]').click()
         await pg.waitForSelector('#t-resumo', { timeout: 6000 })
         await ginConfereResumo(label, pg, esp, GIN_T6.id, GIN_T6.i)
@@ -7944,7 +7975,7 @@ try {
         const c0 = await pg.evaluate(() => { const s = window.__galope.race._state; return s.phase === 'contagem' ? +(s.count + s.tReal).toFixed(3) : 'passou: ' + s.phase })
         if (c0 !== 1.2) problems.push(`${label}: a contagem do duelo não é a curta do movimento reduzido (${c0})`)
         await pg.locator('#btn-pular').click()
-        await pg.waitForSelector('#t-cartao', { timeout: 6000 })
+        await pg.waitForSelector('#t-desafio', { timeout: 6000 })
         const r = await pg.evaluate(() => {
           const c = document.querySelector('#tela .tela'), els = c ? [c, ...c.querySelectorAll('*')] : []
           return { n: els.length, anim: document.getAnimations().filter((a) => a.effect && a.effect.target && c && c.contains(a.effect.target)).length,
@@ -7953,7 +7984,7 @@ try {
         if (!r.n || r.anim || r.css.length) problems.push(`[${label}] o cartão se move ${JSON.stringify(r)}`)
         await pg.keyboard.press('Tab')
         const foco = await pg.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { acao: a.getAttribute('data-acao'), s: cs.outlineStyle, w: cs.outlineWidth } })
-        if (foco.acao !== 'ginasio-proximo' || foco.s === 'none' || parseFloat(foco.w) < 2) problems.push(`[${label}] o foco do teclado no "Próximo duelo" não aparece ${JSON.stringify(foco)}`)
+        if (foco.acao !== 'ginasio-comecar' || foco.s === 'none' || parseFloat(foco.w) < 2) problems.push(`[${label}] o foco do teclado no "Largar o próximo duelo" não aparece ${JSON.stringify(foco)}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -7975,7 +8006,7 @@ try {
         let f = await borda('#tela .controles button')
         if (f.els.length !== 4 || f.els.some((e) => e.w !== '2px' || e.s !== 'solid' || !f.sis.includes(e.c))) problems.push(`[${label}] controles do duelo sem borda de 2 px em cor do sistema ${JSON.stringify(f.els)}`)
         await pg.locator('#btn-pular').click()
-        await pg.waitForSelector('#t-cartao', { timeout: 6000 })
+        await pg.waitForSelector('#t-desafio', { timeout: 6000 })
         f = await borda('#tela .tela button')
         if (f.els.length !== 2 || f.els.some((e) => e.w !== '2px' || e.s !== 'solid' || !f.sis.includes(e.c))) problems.push(`[${label}] botões do cartão sem borda de 2 px em cor do sistema ${JSON.stringify(f.els)}`)
         await checkOverflow(pg, label)
@@ -8012,18 +8043,20 @@ try {
     // lugar do da 1ª vitória, o time até o tamanho do do líder, o número do "Desafiar" igual à entrada da revanche
     const ginConfereRevPreparo = async (label, pg, id, vit) => {
       const def = G.GYMS[id].etapas[4]
-      const d = await pg.evaluate(() => ({ titulo: (document.getElementById('t-etapa') || {}).textContent || '', txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
+      const d = await ginComRival(pg, () => ({ titulo: (document.getElementById('t-etapa') || {}).textContent || '', nota: (document.querySelector('#tela .exp-acao .nota') || {}).textContent, livre: !document.querySelector('#tela [data-acao="ginasio-desafiar"][aria-disabled]'), txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
         cavalos: document.querySelectorAll('#tela .adv-cavalo').length }))
       if (!/Revanche/.test(d.titulo) || !d.titulo.includes(def.nome)) problems.push(`${label}: o título do preparo da revanche é "${d.titulo}"`)
-      for (const x of [`Entrada: ${ginFmt(G.GYM.revanche.entrada)} de Ouro`, ginPremioHojeTxt(vit)]) if (!d.txt.includes(x)) problems.push(`${label}: preparo da revanche sem "${x}"`)
-      if (d.txt.includes('Prêmio da 1ª vitória') || d.txt.includes(`Entrada: ${ginFmt(def.entrada)} de Ouro`)) problems.push(`${label}: o preparo da revanche mostra a entrada ou o prêmio da 1ª vitória`)
+      // o prêmio de hoje na linha embaixo do botão (apagado, ela diz o motivo: ginDesafiarApagado); a entrada, no botão (abaixo)
+      const hojeTxt = `Vencendo: ${ginPremioHojeTxt(vit).replace('Prêmio de hoje: ', '')}. Perdendo, a entrada não volta.`
+      if (d.livre && d.nota !== hojeTxt) problems.push(`${label}: preparo da revanche sem "${hojeTxt}": "${d.nota}"`)
+      if (d.txt.includes(`${ginFmt(def.premio.ouro)} de Ouro`) || d.txt.includes(G.GYMS[id].insignia.name) || d.txt.includes(ginDesafiarTxt(def.entrada))) problems.push(`${label}: o preparo da revanche mostra a entrada ou o prêmio da 1ª vitória`)
       if (d.cavalos !== def.cavalos.length) problems.push(`${label}: ${d.cavalos} cavalos do adversário na revanche`)
       const t = await ginTimeDom(pg)
-      if (t.titulo !== `Seu time (até ${ginCavTxt(def.cavalos.length)})`) problems.push(`${label}: título do time da revanche "${t.titulo}"`)
-      if (!t.desafiar || t.desafiar.txt !== `Desafiar (${ginFmt(G.GYM.revanche.entrada)} de Ouro)` || t.desafiar.h < 44) problems.push(`${label}: o "Desafiar" da revanche ${JSON.stringify(t.desafiar)}`)
+      if (!new RegExp(`^Seu time: \\d de ${def.cavalos.length}$`).test(t.titulo)) problems.push(`${label}: título do time da revanche "${t.titulo}"`)
+      if (!t.desafiar || t.desafiar.txt !== ginDesafiarTxt(G.GYM.revanche.entrada) || t.desafiar.h < 44) problems.push(`${label}: o "Desafiar" da revanche ${JSON.stringify(t.desafiar)}`)
     }
     // o número que o "Desafiar" mostra
-    const ginNumDesafiar = async (pg) => { const m = /Desafiar \(([\d.]+) de Ouro\)/.exec((await ginTimeDom(pg)).desafiar.txt); return m ? Number(m[1].replace(/\./g, '')) : NaN }
+    const ginNumDesafiar = async (pg) => { const m = /^Desafiar · ([\d.]+)Ouro$/.exec((await ginTimeDom(pg)).desafiar.txt); return m ? Number(m[1].replace(/\./g, '')) : NaN }
     const ginDiaDev = async (pg, mais) => { await devAbrir(pg); await pg.locator(`[data-acao="dev-dia-${mais ? 'mais' : 'menos'}"]`).click(); await devFechar(pg) }
     const ginVisib = (pg, v) => pg.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')) }, v)
     const GIN_REV_SEL = '#tela .etapa[data-estado="revanche"]'
@@ -8055,7 +8088,7 @@ try {
           await pg.waitForSelector('#t-etapa')
           await checkOverflow(pg, L + ' preparo')
           await ginConfereRevPreparo(L, pg, 'agua', k)
-          for (const [j, u] of ['m1', 'm2', 'm3'].entries()) { await ginToca(pg, u); await ginEsperaTime(pg, ['m1', 'm2', 'm3'].slice(0, j + 1), L) }
+          await ginEscala(pg, ['m1', 'm2', 'm3']); await ginEsperaTime(pg, ['m1', 'm2', 'm3'], L)
           const st0 = await ginEstado(pg), d0 = await ginDisco(pg), num = await ginNumDesafiar(pg)
           const esp = ginEsperado(st0, 'agua', 4, ['m1', 'm2', 'm3'], hoje, true)
           if (!esp.res.venceu) problems.push(`${L}: o time forte perde a revanche com o contador ${st0.gymCounter} (troque a seedBase)`)
@@ -8109,7 +8142,7 @@ try {
         const hoje = await ginHoje(pg)
         await ginAbreRevanche(pg, 'agua')
         await ginConfereRevPreparo(label, pg, 'agua', 2)
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         const st0 = await ginEstado(pg), num = await ginNumDesafiar(pg)
         const esp = ginEsperado(st0, 'agua', 4, ['m1'], hoje, true)
@@ -8195,7 +8228,7 @@ try {
         await ginAbreTrilha(pg, 'agua')
         await pg.locator('[data-acao="ginasio-etapa"][data-id="4"]').click()
         await pg.waitForSelector('#t-etapa')
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         const st0 = await ginEstado(pg), D18 = D17 + 1
         const raw = await ginOutraAba(pg, `s.ginasios.agua.revDia = ${D18}`, false)
@@ -8256,7 +8289,7 @@ try {
         await ginOuroInf(pg, false)
         await ginAbreRevanche(pg, 'agua')
         await ginConfereRevPreparo(label, pg, 'agua', prog.revVitorias)
-        await ginToca(pg, 'm1')
+        await ginEscala(pg, ['m1'])
         await ginEsperaTime(pg, ['m1'], label)
         await ginDesafiarApagado(label, pg, motivo)
         const sRef = await ginEstado(pg), dRef = await ginDisco(pg)
@@ -8364,7 +8397,7 @@ try {
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
       await pg.locator(`[data-acao="ginasio-abrir"][data-id="${GIN_T6.id}"]`).click()
       await pg.locator(`[data-acao="ginasio-etapa"][data-id="${GIN_T6.i}"]`).click()
-      for (const u of GIN_T6.uids) await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${u}"]`).click()
+      await ginEscala(pg, GIN_T6.uids)
       await pg.waitForFunction((u) => JSON.stringify(window.__galope.ui.gym.time) === JSON.stringify(u), GIN_T6.uids, { timeout: 3000 })
       const st0 = await pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const res = GN.resolver({ gymId: GIN_T6.id, etapa: GIN_T6.i, time: GIN_T6.uids.map((u) => st0.mounts.find((m) => m.uid === u)), seedBase: st0.seedBase, contador: st0.gymCounter })
@@ -8382,14 +8415,13 @@ try {
           const tick = () => { const r = window.__galope.race; if (!r) return; const s = r._state; if (s.crossed && !w.faixa && window.RaceFx._stats.faixaLugar) w.faixa = window.RaceFx._stats.faixaLugar; if (!s.crossed && window.RaceFx._stats.faixaLugar) w.antes++; requestAnimationFrame(tick) }
           requestAnimationFrame(tick)
         })
-        const fim = k < 2 ? '#t-cartao' : '#t-resumo'
+        const fim = k < 2 ? '#t-desafio' : '#t-resumo'
         await pg.waitForSelector(fim, { timeout: 90000 })
         const w = await pg.evaluate(() => Object.assign({}, window.__fimDuelo, { s: (performance.now() - window.__fimDuelo.t0) / 1000, cc: window.__cc }))
         tempos['duelo' + (k + 1) + '-x' + vel] = +w.s.toFixed(1)
         const esperado = res.duelos[k].vencedor === 'jogador' ? 'VITÓRIA!' : '2º LUGAR'
         if (w.faixa !== esperado || w.antes) problems.push(`${label}: duelo ${k + 1}: a faixa do lugar foi ${JSON.stringify(w.faixa)} (esperado ${esperado}; ${w.antes} quadros antes de cruzar)`)
         if (!w.cc || w.cc.frames < 50 || w.cc.partial || w.cc.off) problems.push(`${label}: duelo ${k + 1}: o cavalo do jogador saiu da tela ${JSON.stringify(w.cc)}`)
-        if (k < 2) await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
       }
       notes[label] = tempos
       // x2 leva bem menos tempo real que x1 (mesma pista, mesma reprodução comprimida)
@@ -8412,14 +8444,14 @@ try {
         await pp.locator('[data-acao="aba"][data-id="expedicao"]').click()
         await pp.locator(`[data-acao="ginasio-abrir"][data-id="${GIN_T6.id}"]`).click()
         await pp.locator(`[data-acao="ginasio-etapa"][data-id="${GIN_T6.i}"]`).click()
-        for (const u of GIN_T6.uids) await pp.locator(`#tela [data-acao="ginasio-time"][data-id="${u}"]`).click()
+        await ginEscala(pp, GIN_T6.uids)
         await pp.waitForFunction((u) => JSON.stringify(window.__galope.ui.gym.time) === JSON.stringify(u), GIN_T6.uids, { timeout: 3000 })
         await pp.locator('#tela [data-acao="ginasio-desafiar"]').click()
         await ginComeca(pp)
         await pp.waitForFunction(() => !!window.__galope.race, null, { timeout: 8000 })
         await pp.getByRole('button', { name: 'x2' }).click()
         await startCamMonitor(pp)
-        await pp.waitForSelector('#t-cartao', { timeout: 90000 })
+        await pp.waitForSelector('#t-desafio', { timeout: 90000 })
         const cc = await pp.evaluate(() => window.__cc)
         notes[lp] = cc
         if (!cc || cc.frames < 50 || cc.partial || cc.off || cc.vfora) problems.push(`${lp}: o cavalo do jogador saiu da tela ${JSON.stringify(cc)}`)
@@ -8847,28 +8879,6 @@ try {
     await Promise.all([...[['preview.html', 'Esc'], ['preview.html', 'voltar'], ['producao.html', 'Esc'], ['producao.html', 'voltar']].map(camadas), resto()])
   }
 
-  // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------
-  // no meio da corrida a janela encolhe 100 a 110 px só na altura (abaixo do limite que ignora a barra do
-  // navegador crescendo): o layout tem de ser refeito, sem rolagem e com os controles visíveis
-  if (quer('redimensiona')) {
-    for (const [de, para] of [[{ width: 390, height: 844 }, { width: 390, height: 744 }], [{ width: 1280, height: 800 }, { width: 1280, height: 690 }]]) {
-      const label = `redimensiona-${de.width}x${de.height}-${para.height}`
-      const pg = await newPage(browser, de, label, { query: '?dev=1' })
-      try {
-        await vaiEstabulo(pg)
-        await devArmar(pg, { distancia: 1600, seed: 4242 })
-        await abrirSala(pg)
-        await pg.getByRole('button', { name: /^Largar/ }).click()
-        await pg.waitForSelector('#pista')
-        await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida', null, { timeout: 20000 })
-        await pg.setViewportSize(para)
-        await sleep(500)
-        const f = await checkRaceFits(pg, label)
-        const sh = await pg.evaluate(() => ({ sh: document.documentElement.scrollHeight, vh: window.innerHeight }))
-        notes[label] = { ...f, ...sh }
-        if (sh.sh > sh.vh + 1) problems.push(`[${label}] a corrida não cabe na altura da janela depois de encolher: scrollHeight ${sh.sh} > ${sh.vh}`)
-      } catch (e) {
-        problems.push(`[${label}] ` + e.message)
   // ---------------- Expedição, Entrega 1: PC, telas baixas e celular deitado (Tarefa 6) ----------------
   if (quer('exp-pc')) {
     const TPL = [ginBrasa, ginMare, expIpe]
@@ -8927,6 +8937,28 @@ try {
     await Promise.all([0, 1, 2].map(async () => { while (fila.length) await um(fila.shift()) }))
   }
 
+  // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------
+  // no meio da corrida a janela encolhe 100 a 110 px só na altura (abaixo do limite que ignora a barra do
+  // navegador crescendo): o layout tem de ser refeito, sem rolagem e com os controles visíveis
+  if (quer('redimensiona')) {
+    for (const [de, para] of [[{ width: 390, height: 844 }, { width: 390, height: 744 }], [{ width: 1280, height: 800 }, { width: 1280, height: 690 }]]) {
+      const label = `redimensiona-${de.width}x${de.height}-${para.height}`
+      const pg = await newPage(browser, de, label, { query: '?dev=1' })
+      try {
+        await vaiEstabulo(pg)
+        await devArmar(pg, { distancia: 1600, seed: 4242 })
+        await abrirSala(pg)
+        await pg.getByRole('button', { name: /^Largar/ }).click()
+        await pg.waitForSelector('#pista')
+        await pg.waitForFunction(() => window.__galope.race && window.__galope.race._state.phase === 'corrida', null, { timeout: 20000 })
+        await pg.setViewportSize(para)
+        await sleep(500)
+        const f = await checkRaceFits(pg, label)
+        const sh = await pg.evaluate(() => ({ sh: document.documentElement.scrollHeight, vh: window.innerHeight }))
+        notes[label] = { ...f, ...sh }
+        if (sh.sh > sh.vh + 1) problems.push(`[${label}] a corrida não cabe na altura da janela depois de encolher: scrollHeight ${sh.sh} > ${sh.vh}`)
+      } catch (e) {
+        problems.push(`[${label}] ` + e.message)
       } finally {
         await pg.context().close()
       }
@@ -9186,7 +9218,6 @@ try {
       await pg.locator('[data-acao="ginasio-abrir"][data-id="grama"]').click()
       await pg.waitForFunction(() => !!document.getElementById('t-ginasio'), null, { timeout: 4000 })
       await pg.locator('[data-acao="ginasio-etapa"]').first().click(); await pg.waitForSelector('#t-etapa')
-      for (const u of await pg.evaluate(() => [...document.querySelectorAll('#tela [data-acao="ginasio-time"]')].map((x) => x.getAttribute('data-id')).slice(0, 3))) await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${u}"]`).click().catch(() => {})
       await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio', { timeout: 6000 })
     }
     for (const reduzido of [false, true]) {
@@ -14683,14 +14714,15 @@ try {
                   escrito: txt(li, '.etapa-motivo'), estadoTxt: txt(li, '.etapa-estado'), ins: [...li.querySelectorAll('.etapa-insignia img')].map((i) => i.naturalWidth) }
               })),
               time: [...col('4.23').querySelectorAll('.gin-time > li')].map((li) => {
-                const b = li.querySelector('.montaria-linha')
+                const b = li.querySelector('.gin-linha')
                 return { h: alt(b), pressed: b.getAttribute('aria-pressed'), aria: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo') || '',
                   // a posição como o leitor de tela a lê: o "o" desenhado do ordinal (sup.ord) fica de fora
                   nota: txt(li, ':scope > p.nota'), pos: [...(b.querySelector('.gin-pos') || { childNodes: [] }).childNodes].filter((n) => !(n.classList && n.classList.contains('ord'))).map((n) => n.textContent).join(''),
-                  vant: txt(b, '.gin-vant'), label: b.getAttribute('aria-label') || '', seta: !!b.querySelector('svg') }
+                  vant: txt(b, '.gin-vant').replace(/^[▲▼] /, ''), label: b.getAttribute('aria-label') || '', seta: !!b.querySelector('svg') }
               }),
-              duelos: [...col('4.24').querySelectorAll('.tela--entreduelos')].map((t) => ({ rot: txt(t, '.placa .rotulo'), titulo: txt(t, 'h1.titulo--tela'),
-                ps: t.querySelectorAll('.gin-cartao > p').length, botoes: [...t.querySelectorAll('.acoes button')].map((b) => [b.getAttribute('data-acao'), alt(b)]) }))
+              duelos: [...col('4.24').querySelectorAll('.exp-duelo')].map((t) => { const c = t.cloneNode(true); c.querySelectorAll('.ord').forEach((o) => o.remove())
+                return { titulo: txt(c, 'h1.gin-chapa'), recado: txt(c, '.gin-recado'), lados: c.querySelectorAll('.gin-lado').length, folegos: [...c.querySelectorAll('.gin-lado')].map((l) => (/Fôlego \d+%/.exec(l.textContent) || [])[0] + (l.querySelector('small') ? ' ' + txt(l, 'small') : '')),
+                  vants: c.querySelectorAll('.gin-lado--voce .gin-vant').length, tudo: c.textContent, botoes: [...t.querySelectorAll('.exp-acao button')].map((b) => [b.getAttribute('data-acao'), alt(b)]) } })
             }
           })
           const ginF = (msg) => problems.push(`acabamento (folha ${larg}): ${msg}`)
@@ -14729,14 +14761,14 @@ try {
             if (x.h < 44 || x.seta || (x.pressed !== 'true' && x.pressed !== 'false')) ruim.push(`${x.h} px, seta ${x.seta}, aria-pressed ${x.pressed}`)
             if (dentro ? !/^[123]º$/.test(x.pos) || x.aria : x.pos !== '') ruim.push(`posição "${x.pos}"`)
             if (x.aria === 'true' ? !x.motivo || x.nota !== x.motivo || !x.label.endsWith(x.motivo) : x.motivo || x.nota) ruim.push(`motivo "${x.motivo}" / escrito "${x.nota}"`)
-            if (!['', 'Vantagem', 'Desvantagem'].includes(x.vant) || (x.vant ? !x.label.includes(x.vant + ' contra ') : / contra /.test(x.label))) ruim.push(`vantagem "${x.vant}" e nome "${x.label}"`)
+            if (!['Neutro', 'Vantagem', 'Desvantagem'].includes(x.vant) || (x.vant !== 'Neutro' ? !x.label.includes(x.vant + ' contra ') : / contra /.test(x.label))) ruim.push(`vantagem "${x.vant}" e nome "${x.label}"`)
             if (ruim.length) ginF(`linha do time "${x.label}": ${ruim.join('; ')}`)
           }
           // 4.24: depois de uma vitória e de uma derrota; o número do duelo sem o total; os 2 botões de 44 px ou mais
-          if (gy.duelos.length !== 2 || !gy.duelos.some((d) => / venceu por /.test(d.titulo)) || !gy.duelos.some((d) => / perdeu por /.test(d.titulo))) ginF(`o cartão entre duelos sem a vitória e a derrota (${gy.duelos.map((d) => d.titulo).join(' | ')})`)
+          if (gy.duelos.length !== 2 || !/^Maré venceu por .*\. Entra o \dº cavalo do rival\.$/.test(gy.duelos[0].recado) || !/^O \dº cavalo do rival venceu por .*\. Entra .*\.$/.test(gy.duelos[1].recado)) ginF(`a tela do duelo sem a vitória e a derrota (${gy.duelos.map((d) => d.recado).join(' | ')})`)
           for (const d of gy.duelos) {
-            if (!/ · Duelo \d+$/.test(d.rot) || /Duelo \d+ de \d/.test(d.rot + ' ' + d.titulo) || d.ps !== 3) ginF(`cartão entre duelos "${d.rot}" / "${d.titulo}" com ${d.ps} frases`)
-            if (JSON.stringify(d.botoes.map((b) => b[0])) !== '["ginasio-proximo","ginasio-pular-tudo"]' || d.botoes.some((b) => b[1] < 44)) ginF(`cartão entre duelos com os botões ${JSON.stringify(d.botoes)}`)
+            if (!/^\dº duelo$/.test(d.titulo) || /de \d+ duelos|Duelo \d+ de \d|\d+ duelos/.test(d.tudo) || d.lados !== 2 || d.vants !== 1 || d.folegos.filter((f) => /^Fôlego \d\d% Vitória /.test(f)).length !== 1) ginF(`tela do duelo "${d.titulo}" / "${d.recado}" com os lados ${JSON.stringify(d.folegos)}`)
+            if (JSON.stringify(d.botoes.map((b) => b[0])) !== '["ginasio-comecar","ginasio-pular-tudo"]' || d.botoes.some((b) => b[1] < 44)) ginF(`tela do duelo com os botões ${JSON.stringify(d.botoes)}`)
           }
         } catch (e) {
           problems.push(`acabamento-folha-${larg}: ` + e.message)
@@ -14756,12 +14788,12 @@ try {
             const cls = [...el.classList].sort().join('.')
             const at = ['data-acao', 'aria-current', 'aria-disabled', 'aria-pressed', 'data-estado'].filter((a) => el.hasAttribute(a))
               .map((a) => a === 'data-estado' || a === 'aria-pressed' ? a + '=' + el.getAttribute(a) : a).join(',')
-            const filhos = el.classList.contains('montaria-linha-retrato') || el.classList.contains('estrelas') ? '' : [...el.children].map(sig).join('')
+            const filhos = el.classList.contains('retrato-moldura') || el.classList.contains('estrelas') ? '' : [...el.children].map(sig).join('')
             return '<' + tag + (cls ? '.' + cls : '') + (at ? '[' + at + ']' : '') + '>' + filhos + '</' + tag + '>'
           }
           return [...document.querySelectorAll(s)].map(sig)
         }, sel)
-        const SEL = { cartao: ['4.21', '.ginasio-cartao'], etapa: ['4.22', '.trilha > li'], time: ['4.23', '.gin-time > li'], duelo: ['4.24', '.tela--entreduelos'] }
+        const SEL = { cartao: ['4.21', '.ginasio-cartao'], etapa: ['4.22', '.trilha > li'], time: ['4.23', '.gin-time > li'], duelo: ['4.24', '.exp-duelo'] }
         const daFolha = {}, doJogo = { cartao: new Set(), etapa: new Set(), time: new Set(), duelo: new Set() }
         const fo = await newPage(browser, { width: 360, height: 780 }, label + '-folha', { pagina: 'interface.html', moldes: false })
         try {
@@ -14793,6 +14825,7 @@ try {
           await trilha('agua'); await aba()
           await trilha(GIN_T6.id)
           await pg.locator(`#tela [data-acao="ginasio-etapa"][data-id="${GIN_T6.i}"]`).click(); await pg.waitForSelector('#t-etapa')
+          await ginEscala(pg, [])   // o preparo abre com o time sugerido
           await junta('time', '#tela .gin-time > li')
           for (const uid of ['m2', 'm1']) {
             await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${uid}"]`).click()
@@ -14804,9 +14837,8 @@ try {
             await ginComeca(pg)
             await pg.waitForSelector('#tela .tela--corrida #btn-pular', { timeout: 6000 })
             await pg.locator('#btn-pular').click()
-            await pg.waitForSelector('#t-cartao', { timeout: 6000 })
-            await junta('duelo', '#tela .tela--entreduelos')
-            await pg.locator('#tela [data-acao="ginasio-proximo"]').click()
+            await pg.waitForSelector('#t-desafio', { timeout: 6000 })
+            await junta('duelo', '#tela .exp-duelo')
           }
         } catch (e) {
           problems.push(`${label} (jogo): ` + e.message)
@@ -20726,9 +20758,7 @@ try {
         await fichaDe(pg, 'm1')
         await pg.locator('[data-acao="montaria-voltar"]').click()
         await cai(pg, 'Voltar da ficha aberta no Estábulo', 't-estabulo', 'estabulo', 'estabulo')
-        // 7. o recuo do go() sem cartão de duelo (nem resumo): o Rancho
-        await pg.evaluate(() => { window.__galope.ui.gym = null; window.__galope.go('entreduelos') })
-        await cai(pg, 'recuo do go() sem cartão de duelo', 't-rancho', 'rancho', 'rancho')
+        // 7. o recuo do go() sem duelo nem resumo: o Rancho
         await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
         await pg.evaluate(() => { window.__galope.ui.gym = null; window.__galope.go('desafio') })
         await cai(pg, 'recuo do go() sem tela de desafio', 't-rancho', 'rancho', 'rancho')
@@ -23513,33 +23543,32 @@ try {
       if (prox !== G.GYMS.fogo.etapas[GIN_T6.i].nome) problems.push(`${label}: a etapa próxima da trilha é "${prox}"`)
       await checkOverflow(pg, label + '-trilha')
       await pg.screenshot({ path: join(SHOTS, 'final-25-trilha.png') })
+      const medeCena = async (qual) => {
+        await pg.waitForSelector('#tela .gin-arena-cena[data-ms]', { timeout: 4000 }).catch(() => problems.push(`${label}: a cena do ${qual} não mediu o desenho`))
+        await sleep(1500)
+        const ms = Number(await pg.locator('#tela .gin-arena-cena').getAttribute('data-ms'))
+        console.log(`  ${label}: desenho da cena do ${qual} ${ms.toFixed(3)} ms por quadro`)
+        if (!(ms < REGUA_QUADRO)) problems.push(`${label}: a cena do ${qual} custa ${ms} ms por quadro (régua: ${REGUA_QUADRO} ms)`)
+      }
       // o preparo: Maré 1º (vantagem) e Brasa 2º; o Ipê apagado com o motivo do time cheio; a tela começa no "Seu time"
       await pg.locator(`#tela [data-acao="ginasio-etapa"][data-id="${GIN_T6.i}"]`).click()
       await pg.waitForSelector('#t-etapa')
-      for (const uid of ['m2', 'm1']) {
-        await pg.locator(`#tela [data-acao="ginasio-time"][data-id="${uid}"]`).click()
-        await pg.waitForSelector(`#tela [data-acao="ginasio-time"][data-id="${uid}"][aria-pressed="true"]`)
-      }
-      await pg.evaluate(() => {
-        const sec = document.getElementById('t-time').closest('section'), topo = document.querySelector('.app-topo').getBoundingClientRect().bottom
-        window.scrollTo(0, window.scrollY + sec.getBoundingClientRect().top - topo - 8)
-      })
+      await ginEscala(pg, ['m2', 'm1'])
+      await pg.waitForFunction(() => document.querySelectorAll('#tela [data-acao="ginasio-time"][aria-pressed="true"]').length === 2)
       await sleep(300)
       const des = await pg.locator('#tela [data-acao="ginasio-desafiar"]').evaluate((b) => ({ dis: b.getAttribute('aria-disabled'), txt: b.textContent }))
-      if (des.dis || des.txt !== `Desafiar (${G.GYMS.fogo.etapas[GIN_T6.i].entrada} de Ouro)`) problems.push(`${label}: o "Desafiar" ${JSON.stringify(des)}`)
+      if (des.dis || des.txt !== `Desafiar · ${G.GYMS.fogo.etapas[GIN_T6.i].entrada}Ouro`) problems.push(`${label}: o "Desafiar" ${JSON.stringify(des)}`)
       await checkOverflow(pg, label + '-preparo')
       await pg.screenshot({ path: join(SHOTS, 'final-26-desafio.png') })
+      // a cena do preparo (a mesma do duelo): o custo de desenho por quadro, na mesma régua da do duelo
+      await medeCena('preparo')
       // a tela de desafio (2026-11-18): o Cabo Tocha e a Brasa dele contra a Maré, com a arte do oponente na cena
       await pg.locator('#tela [data-acao="ginasio-desafiar"]').click()
       await pg.waitForSelector('#t-desafio', { timeout: 6000 })
       await pg.waitForFunction(GIN_CENA_CORES + ' > 12', null, { timeout: 3000 }).catch(() => problems.push(`${label}: a cena do desafio sem o oponente`))
       await checkOverflow(pg, label + '-cena')
       // a cena nova (plano do mapa B4): o custo de desenho por quadro (Chromium sem placa de vídeo; régua de 1,2 ms)
-      await pg.waitForSelector('#tela .gin-cena-tela[data-ms]', { timeout: 4000 }).catch(() => problems.push(`${label}: a cena não mediu o desenho`))
-      await sleep(1500)
-      const msCena = Number(await pg.locator('#tela .gin-cena-tela').getAttribute('data-ms'))
-      console.log(`  ${label}: desenho da cena de desafio ${msCena.toFixed(3)} ms por quadro`)
-      if (!(msCena < REGUA_QUADRO)) problems.push(`${label}: a cena de desafio custa ${msCena} ms por quadro (régua: ${REGUA_QUADRO} ms)`)
+      await medeCena('desafio')
       await pg.screenshot({ path: join(SHOTS, 'final-26b-cena-desafio.png') })
       // o 1º duelo (Maré com vantagem contra a Brasa do Cabo; a chegada é colada) no meio da corrida, em x2
       await pg.locator('#tela [data-acao="ginasio-comecar"]').click()

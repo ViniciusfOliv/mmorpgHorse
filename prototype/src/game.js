@@ -907,7 +907,7 @@
     ui.gaveta = null;   // a lista aberta era do save de antes
     ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
-    // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
+    // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela do duelo)
     if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'desafio') return;
     ui.notice = 'O jogo foi atualizado em outra aba; este é o progresso mais recente.';
     ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null;
@@ -4397,12 +4397,11 @@
       : 'O ' + ginRivalTxt(ant.b) + ' do rival venceu por ' + ginMetrosTxt(ant.metros) + '. Entra ' + R.cavalos[d.a].nome + '.';
   }
   // ---------------------------------------------------------------------------------------------
-  // A tela de desafio antes de cada duelo (a "Cena 2" que o Vinicius escolheu em 2026-11-18): o oponente (arte do PixelLab,
-  // window.__TREINADORES, embutida pelo build) e o cavalo dele em cima, à direita, virado para o seu cavalo, embaixo, à
-  // esquerda; as placas com o nome, o cavalo, o nível e o tipo; e a linha da vantagem de elemento. Só mostra o que o cartão
-  // e a tela do duelo já mostram: nada do resultado nem dos duelos seguintes (Ruling 22). ui.gym.ver = { k, tela:
-  // 'desafio' }; "Começar duelo" leva ao duelo k; "Pular tudo" e o voltar do aparelho, ao resumo. Sem a arte do oponente,
-  // a cena fica só com o cavalo dele. Só desenho: nada grava nem muda o state.
+  // A tela do duelo (a "Cena 2" que o Vinicius escolheu em 2026-11-18, uma só do 1º ao último desde 2026-12-24): a arena com o
+  // oponente (arte do PixelLab, window.__TREINADORES, embutida pelo build), o cavalo dele e o seu; o recado; os dois lados, com
+  // o nível, o fôlego e a vantagem. Só mostra o duelo que vai largar e o que já aconteceu (Ruling 22). ui.gym.ver = { k, tela:
+  // 'desafio' }; "Largar" leva ao duelo k; "Pular para o resultado" e o voltar do aparelho, ao resultado. Sem a arte do
+  // oponente, a cena fica só com o cavalo dele. Só desenho: nada grava nem muda o state.
   // ---------------------------------------------------------------------------------------------
   // A cena do desafio (plano do mapa B4): a arena 0 de cada ginásio (window.__ARENAS, 256×160 inteira, com o céu), o
   // treinador e os cavalos 1:1 na grade (Mapa.cena). Numa coluna mais estreita que 256 pixels de arte, a cena corta as
@@ -4889,13 +4888,15 @@
     var m = pastoPosesMem.get(pastoPoseChave(cav, cav.vis.porte));
     return PASTO_POSES.filter(function (q) { return !m || !m[pastoPoseId(q)]; })[0] || null;
   }
+  // o XP não aparece no desenho e muda a cada duelo: fora da chave, senão a volta de um desafio assava o fundo de novo (~9 ms)
+  function semXp(k, v) { return k === 'xp' ? undefined : v; }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
     var idx = [];
     L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
     if (!idx.length) return null;
     // com os moldes (sem eles, os cavalos de código; quando chegam, o fundo é assado de novo)
-    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
+    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
     if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
     var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i, u) {
       var cav = pastoCavalo(P, l, A[i], i);
@@ -5726,6 +5727,13 @@
     if (c) cenasArte[gymId] = c;
     return c;
   }
+  // os cavalos da cena como a tela os veste: e = { a (o nosso, ou null), b (o do rival), an, bn, sai ('a' ou 'b': quem saiu) }
+  function cenaElenco(e) {
+    return {
+      oponente: e.sai === 'b' ? null : comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, opcoesVisuais(e.b, null)),
+      nosso: !e.a || e.sai === 'a' ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, opcoesVisuais(e.a, joqueiDoJogador()))
+    };
+  }
   function drawGinCena(cv) {
     var e = cenaQueue[Number(cv.getAttribute('data-cena'))];
     if (!e) return;
@@ -5742,9 +5750,7 @@
     ctx.imageSmoothingEnabled = false;
     cv.setAttribute('data-arte', W + 'x' + H);
     cv.setAttribute('data-folego', e.folA + ',' + e.folB);   // o fôlego das placas (o do duelo gravado), para o ui-test
-    var visB = opcoesVisuais(e.b, null), visA = e.a ? opcoesVisuais(e.a, joqueiDoJogador()) : null;
-    var cavB = comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, visB);
-    var cavA = !e.a || e.sai === 'a' ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
+    var elenco = cenaElenco(e);
     var item = {
       drawn: false,
       draw: function (t) {
@@ -5756,7 +5762,7 @@
         if (!c) { ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height); return; }
         item.drawn = true;
         var t0 = window.performance ? performance.now() : 0;
-        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: e.sai === 'b' ? null : cavB, nosso: cavA, lider: lider }, { x0: ox, x1: ox + W });
+        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: elenco.oponente, nosso: elenco.nosso, lider: lider }, { x0: ox, x1: ox + W });
         if (t0) {   // o custo do desenho (média móvel, para o ui-test); os 3 primeiros quadros montam os cavalos
           var ms = performance.now() - t0; item.n = (item.n || 0) + 1;
           if (item.n > 3) { item.ms = item.ms ? item.ms * 0.9 + ms * 0.1 : ms; cv.setAttribute('data-ms', item.ms.toFixed(3)); }
@@ -5845,6 +5851,15 @@
     // 5. as arenas da cena de desafio
     GD.GYM_ORDER.forEach(function (id) {
       passos.push(function () { return !MP || !MP.cena || !window.__ARENAS || !hasOwn(window.__ARENAS, id) || !!cenaObj(id); });
+    });
+    // 5a. a cena do próximo desafio, com o rival e o 1º do time sugerido: é a que o preparo abre (as poses dos cavalos são o caro)
+    passos.push(function () {
+      var p = MP && MP.cena ? GN.proximo(state.ginasios, hojeDia()) : null, c = p && window.__ARENAS && hasOwn(window.__ARENAS, p.gymId) ? cenaObj(p.gymId) : null;
+      if (!c) return true;
+      var et = GD.GYMS[p.gymId].etapas[p.etapa], b = GN.cavalo(et.cavalos[0]), a = mountByUid(ginTimeSugerido(p.gymId, p.etapa)[0]);
+      var el = cenaElenco({ a: a || null, b: b, an: a ? a.name : '', bn: b.name });
+      c.quadro(0, reduced(), { oponente: el.oponente, nosso: el.nosso, lider: treinadorImg(ginTreinadorId(et.nome)) }, { x0: 0, x1: CENA_W });
+      return true;
     });
     // 5b. o desenho do piso rico dos 3 pisos (arte mais rica): não depende do clima nem da sala, então fica pronto para
     // qualquer corrida — as que não passam pela tela "Largar!" (ginásio, treino AFK, largada com o jogo em 2º plano)

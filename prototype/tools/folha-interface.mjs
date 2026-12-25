@@ -134,33 +134,41 @@ function etapa(id, i, estado) {
   return `<li class="etapa etapa--${estado}${e.lider ? ' etapa--lider' : ''}" data-etapa="${i}" data-estado="${estado}">${caixa}${treinar}</li>`;
 }
 const trilha = (itens) => `<section class="caixa" aria-label="Trilha"><ol class="trilha">${itens}</ol></section>`;
-// uma linha do time no preparo (mountRowHtml com { acao: 'ginasio-time', fim, motivo, pressed, meta, lado }), contra um ginásio
-// do elemento contra: pos (1, 2, 3 ou 0 = fora do time), motivo (a linha apagada), nota (a frase escrita embaixo da linha)
-// (ativa: a montaria ativa, com a plaquinha "Ativa"; a posição "1º" passa pelo ordFix, como todo ordinal do jogo)
+// uma linha do time no preparo (ginLinhaHtml do game.js), contra um ginásio do elemento contra: pos (1, 2, 3 ou 0 = fora do
+// time), motivo (a linha apagada), nota (a frase escrita embaixo da linha); ativa: a montaria ativa, só no nome acessível; o
+// "1º" passa pelo ordFix, como todo ordinal do jogo
 function linhaTime({ uid, base, nivel, contra, ativa = false, pos = 0, motivo = '', nota = '' }) {
   const h = GN.cavalo({ base, level: nivel, grau: 2 }), nome = h.name, el = h.element, poder = RS.powerRating(h);
-  const n = uid.replace(/^m/, ''), v = GN.vantagem(el, contra), ganha = v === 1;
-  const vt = v === 1 ? 'Vantagem' : v === -1 ? 'Desvantagem' : '';
+  const v = GN.vantagem(el, contra), vt = v === 1 ? 'Vantagem' : v === -1 ? 'Desvantagem' : '';
   const fim = (vt ? vt + ' contra ' + elNome(contra) + '. ' : '') + (pos ? pos + 'º do time. Toque para tirar.' : motivo || 'Toque para pôr no time.');
-  return `<li><button type="button" class="montaria-linha${ativa ? ' montaria--ativa' : ''}" data-acao="ginasio-time" data-id="${esc(uid)}" aria-label="${esc(nome + ' #' + n + ', ' + (h.sex === 'f' ? 'fêmea' : 'macho') + ', nível ' + nivel + (ativa ? ', ativa' : '') + '. ' + fim)}"${indisp(motivo)} aria-pressed="${pos > 0}">` +
-    `<span class="montaria-linha-retrato" aria-hidden="true">${retrato(96, 72, nivel, 0)}</span>` +
-    `<span class="montaria-linha-nome">${esc(nome)}${sexoIcone(h.sex)}<small>#${esc(n)}</small></span>` +
-    `<span class="montaria-linha-meta"><span class="raridade raridade--comum">Comum</span><span class="estrelas" role="img" aria-label="2 de 3 estrelas">★★☆</span>${ativa ? '<span class="badge-ativa">Ativa</span>' : ''}</span>` +
-    `<span class="montaria-linha-meta">${elHtml(el)}<span class="montaria-linha-poder">Poder <b>${poder}</b></span>` +
-      (vt ? `<span class="gin-vant gin-vant--${ganha ? 'mais' : 'menos'}">${vt}</span>` : '') + '</span>' +
+  return `<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="${esc(uid)}" aria-pressed="${pos > 0}"${indisp(motivo)} aria-label="${esc(nome + ' #' + uid.replace(/^m/, '') + ', ' + (h.sex === 'f' ? 'fêmea' : 'macho') + ', nível ' + nivel + (ativa ? ', ativa' : '') + '. Poder ' + poder + '. ' + fim)}">` +
+    retrato(96, 72, nivel, 0).replace('class="retrato-moldura"', 'class="retrato-moldura" aria-hidden="true"') +
+    `<span class="gin-linha-meio"><span class="gin-linha-nome"><b>${esc(nome)}</b><span> · <span class="sr">Poder </span>${poder}</span></span>` +
+    `<span class="gin-linha-meta">${esc('Nível ' + nivel + ' · ' + elNome(el))}</span>` +
+    `<span class="gin-vant${vt ? ` gin-vant--${v === 1 ? 'mais' : 'menos'}` : ''}">${v === 1 ? '▲ ' : v === -1 ? '▼ ' : ''}${vt || 'Neutro'}</span></span>` +
     ordFix(`<span class="gin-pos" aria-hidden="true">${pos ? pos + 'º' : ''}</span>`) + '</button>' +
     (nota ? `<p class="nota">${esc(nota)}</p>` : '') + '</li>';
 }
 // o símbolo do sexo ao lado do nome (sexoIconeHtml do game.js, ajustes 1): a reserva ♂/♀ em texto (a folha não embute os ícones)
 const sexoIcone = (sexo) => `<span class="sexo-icone sexo-icone--${sexo === 'f' ? 'f' : 'm'}" role="img" aria-label="${sexo === 'f' ? 'fêmea' : 'macho'}" title="${sexo === 'f' ? 'Fêmea' : 'Macho'}">${sexo === 'f' ? '♀' : '♂'}</span>`
-const time = (linhas) => `<section class="caixa" aria-label="Seu time"><ul class="montarias item-escolha gin-time">${linhas}</ul></section>`;
-// o cartão entre dois duelos (renderEntreDuelos), com os textos do ginCartaoTxt
-function cartaoDuelo(id, k, { titulo, saiu, folego, vant }) {
-  return '<section class="tela tela--entreduelos" aria-label="Entre os duelos">' +
-    `<header class="tela-cabeca placa"><span class="rotulo">${esc(G.GYMS[id].name + ' · Duelo ' + k)}</span><h1 class="titulo titulo--tela" tabindex="-1">${esc(titulo)}</h1></header>` +
-    `<div class="caixa gin-cartao"><p class="gin-cartao-saiu">${esc(saiu)}</p><p class="gin-cartao-folego">${esc(folego)}</p><p class="gin-cartao-vant">${esc(vant)}</p></div>` +
-    '<div class="acoes acoes--linha"><button type="button" class="btn btn--ouro" data-acao="ginasio-proximo">Próximo duelo</button>' +
-    '<button type="button" class="btn" data-acao="ginasio-pular-tudo">Pular tudo</button></div></section>';
+const time = (linhas) => `<section class="caixa" aria-label="Seu time"><ul class="gin-time item-escolha">${linhas}</ul></section>`;
+// a tela do duelo (renderDesafio do game.js), com o recado do ginRecadoTxt; k: o duelo que vai largar; voce e rival: { cavalo,
+// nivel, el, folego (0 a 1), faixa (a da vitória que cansou) } e, no seu, vant (1, 0 ou -1). A arena sem o desenho
+function telaDuelo(k, { bom, recado, voce, rival }) {
+  const lado = (l, meu) => {
+    const f = Math.round((l.folego || 1) * 100)
+    const vt = l.vant === 1 ? 'mais">▲ Vantagem' : l.vant === -1 ? 'menos">▼ Desvantagem' : 'neutro">Neutro'
+    return `<div class="gin-lado gin-lado--${meu ? 'voce' : 'rival'}"><span class="gin-lado-quem">${meu ? 'Você' : 'Rival'}</span><b>${esc(l.cavalo)}</b><span>${esc('Nível ' + l.nivel)}</span>` +
+      `<span>${esc('Fôlego ' + f + '%')}</span><span class="gin-folego${f <= 50 ? ' gin-folego--pouco' : ''}" aria-hidden="true"><i style="width:${f}%"></i></span>` +
+      (f < 100 ? `<small>${esc('Vitória ' + l.faixa.toLowerCase())}</small>` : '') +
+      `<span class="gin-lado-selos">${elHtml(l.el)}${meu ? `<span class="gin-vant gin-vant--${vt}</span>` : ''}</span></div>`
+  }
+  return ordFix('<section class="tela tela--larga exp-tela exp-duelo" aria-label="Tela do duelo">' +
+    `<div class="gin-arena"><canvas class="gin-arena-cena" role="img" aria-label="A arena do ginásio"></canvas><h1 class="gin-chapa" tabindex="-1">${k + 1}º duelo</h1></div>` +
+    `<p class="gin-recado gin-recado--${bom ? 'bom' : 'mau'}">${esc(recado)}</p>` +
+    `<div class="gin-versus">${lado(voce, true)}<span aria-hidden="true">×</span>${lado(rival, false)}</div>` +
+    '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-comecar">Largar o próximo duelo</button>' +
+    '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular para o resultado</button></div></section>')
 }
 
 const RARIDADES = [['comum', 'Comum'], ['magico', 'Mágico'], ['raro', 'Raro'], ['lendario', 'Lendário'], ['mitico', 'Mítico']];
@@ -321,7 +329,7 @@ function secoes() {
       ['grande, resgate travado', diaria({ prox: 1, motivo: `A mochila já tem ${itemQtdTxt('torrao', G.BAG_MAX)}, o máximo. O resgate espera até sobrar espaço.` })],
       ['de uma linha (já resgatado)', diariaLinha(1)]
     ])));
-  // 4.21 a 4.24 Ginásios da Expedição (spec dos ginásios §10): o cartão da aba, a trilha, a linha do time e o cartão entre duelos
+  // 4.21 a 4.24 Ginásios da Expedição (spec dos ginásios §10): o cartão da aba, a trilha, a linha do time e a tela do duelo
   const F = 'fogo', A = 'agua', C = 'grama'   // Fornalha, Remanso, Capoeira (pelo nome: a ordem da sequência mudou na D4)
   const nEt = G.GYMS[F].etapas.length, lider = nEt - 1
   s.push(secao('4.21', 'Cartão de ginásio', 'Aba Expedição: .ginasio-cartao (um botão que abre a trilha) com o nome, o elemento, "N de 5 vencidos", a insígnia conquistada (.ginasio-insignia) e "Revanche hoje" (.ginasio-revanche, quando a revanche do líder está livre) ou "Revanche amanhã" (.ginasio-revanche-amanha, sem destaque).',
@@ -339,7 +347,7 @@ function secoes() {
       ['líder com a revanche de hoje feita', trilha(etapa(A, lider, 'feita'))]
     ])));
   const cheio = 'O time já tem 2 cavalos. Toque num deles para tirar.', sala = 'Está na sala aberta. Corra essa corrida primeiro.'
-  s.push(secao('4.23', 'Linha do time', 'Preparo do desafio, "Seu time": a linha do Estábulo (.montaria-linha) dentro de .gin-time, com aria-pressed. A escolhida mostra a posição (.gin-pos, no lugar da seta) e o fundo com o filete dourado; a vantagem ou a desvantagem contra o elemento do ginásio é uma plaquinha escrita (.gin-vant); a apagada (aria-disabled) tem o motivo escrito embaixo.',
+  s.push(secao('4.23', 'Linha do time', 'Preparo do desafio, "Seu time": .gin-linha dentro de .gin-time, com aria-pressed: o retrato, o nome com o Poder, o nível e o elemento, e a plaquinha escrita da vantagem contra o elemento do ginásio (.gin-vant: "▲ Vantagem", "▼ Desvantagem" ou "Neutro"). A escolhida mostra a posição (.gin-pos); a apagada (aria-disabled) tem o motivo escrito embaixo.',
     estados([
       ['1º do time, com vantagem', time(linhaTime({ uid: 'm2', base: 'mare', nivel: 13, contra: F, pos: 1 }))],
       ['2º do time, sem vantagem (a ativa)', time(linhaTime({ uid: 'm1', base: 'brasa', nivel: 12, contra: F, ativa: true, pos: 2 }))],
@@ -347,14 +355,11 @@ function secoes() {
       ['apagada: o time está cheio', time(linhaTime({ uid: 'm3', base: 'ipe', nivel: 12, contra: F, motivo: cheio, nota: cheio }))],
       ['apagada: a ativa, na sala aberta', time(linhaTime({ uid: 'm1', base: 'brasa', nivel: 12, contra: F, ativa: true, motivo: sala, nota: sala }))]
     ])));
-  const sg = G.GYMS[F].etapas[2], dono = (n) => n + ' (' + sg.nome + ')', brasa = G.STARTERS.find((h) => h.id === sg.cavalos[0].base).name
-  const fx = G.GYM.fadiga.faixas
-  s.push(secao('4.24', 'Cartão entre duelos', 'Tela cheia entre dois duelos (.tela--entreduelos): a placa com o ginásio e o número do duelo (nunca o total), o resultado no título, quem saiu e quem entra, a faixa do cansaço com o fôlego de quem ficou e a vantagem do próximo duelo (.gin-cartao); "Próximo duelo" e "Pular tudo". Em tela baixa, o texto à esquerda e os botões à direita.',
+  const sg = G.GYMS[F].etapas[1], fx = G.GYM.fadiga.faixas, rival = (n) => ({ cavalo: `${n}º cavalo`, nivel: sg.cavalos[n - 1].level, el: GN.cavalo(sg.cavalos[n - 1]).element })
+  s.push(secao('4.24', 'Tela do duelo', 'Uma tela só para cada duelo do desafio pago (.exp-duelo): a arena com a chapa "Nº duelo" (nunca o total), o recado com o resultado do duelo anterior e quem entra (.gin-recado--bom ou --mau), os dois lados (.gin-lado: o cavalo, o nível, o fôlego com que larga, a faixa da vitória que o cansou e, no seu, a vantagem) e dois botões. No 1º duelo o recado é "Entrada paga" e o botão, "Largar". Em tela larga ou deitada, a arena à esquerda e o resto à direita.',
     estados([
-      ['depois de uma vitória', cartaoDuelo(F, 1, { titulo: 'Maré venceu por menos de 1 m', saiu: `${dono(brasa)} saiu. Entra ${dono(brasa)}, Nível ${sg.cavalos[1].level}.`,
-        folego: `Vitória ${fx[0].name.toLowerCase()} (menos de 1 m): Maré larga com ${Math.round((1 - fx[0].perde) * 100)}% do fôlego`, vant: `Vantagem: Maré (${elNome('agua')} vence ${elNome('fogo')})` })],
-      ['depois de uma derrota', cartaoDuelo(F, 2, { titulo: 'Maré perdeu por 5 m', saiu: 'Maré saiu. Entra Brasa.',
-        folego: `Vitória ${fx[1].name.toLowerCase()} (5 m): ${dono(brasa)} larga com ${Math.round((1 - fx[1].perde) * 100)}% do fôlego`, vant: 'Sem vantagem de elemento' })]
+      ['depois de uma vitória', telaDuelo(1, { bom: true, recado: 'Maré venceu por menos de 1 m. Entra o 2º cavalo do rival.', voce: { cavalo: 'Maré', nivel: 34, el: 'agua', folego: 1 - fx[0].perde, faixa: fx[0].name, vant: 1 }, rival: rival(2) })],
+      ['depois de uma derrota', telaDuelo(2, { bom: false, recado: 'O 2º cavalo do rival venceu por 5 m. Entra Brasa.', voce: { cavalo: 'Brasa', nivel: 33, el: 'fogo', vant: 0 }, rival: { ...rival(2), folego: 1 - fx[1].perde, faixa: fx[1].name } })]
     ])));
   return s.join('\n');
 }
@@ -408,6 +413,10 @@ const ESTILO_FOLHA = `
 .moldura-fixa { position: relative; transform: translateZ(0); height: 60px; overflow: hidden; }
 .moldura-fixa--solta { height: 56px; width: 120px; }
 .moldura-fixa--solta .app-aba { position: absolute; inset: 0; width: 100%; }
+/* a tela do duelo é tela cheia no jogo; aqui, um cartão de até 420 px, sem as margens nem a barra presa */
+.estado .exp-duelo { min-height: 0; margin: 0; max-width: 420px; background: var(--madeira-2); }
+.estado .exp-duelo > .gin-arena { height: 120px; margin: 0; }
+.estado .exp-duelo > .exp-acao { position: static; margin: 0; width: auto; }
 .alvo-ajuda { display: flex; align-items: center; width: 44px; height: 44px; }
 .alvo-ajuda .ajuda { margin: 0; }
 .pecas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

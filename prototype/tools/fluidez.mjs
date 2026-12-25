@@ -48,10 +48,12 @@ export const TROCAS = [
   ['preparo', 'abrir o preparo da etapa', '[data-acao="ginasio-etapa"][aria-current="step"]', '#t-etapa', 'troca'],
   ['voltar', 'voltar do preparo à trilha', '[data-acao="ginasio-voltar"]', '#t-ginasio', 'troca'],
   ['', '', '[data-acao="ginasio-etapa"][aria-current="step"]', '#t-etapa', 'prepara'],
-  ['time', 'pôr um cavalo no time (mesma tela)', '[data-acao="ginasio-time"]:not([aria-disabled="true"])', '[data-acao="ginasio-time"][aria-pressed="true"]', 'troca'],
-  ['desafio', 'Desafiar → cena de desafio', '[data-acao="ginasio-desafiar"]', '#t-desafio', 'troca'],
-  ['resumo', 'Pular tudo → resumo do desafio', '[data-acao="ginasio-pular-tudo"]', '#t-resumo', 'troca'],
-  ['trilha', 'resumo → trilha', '[data-acao="ginasio-resumo"][data-id="trilha"]', '#t-ginasio', 'troca'],
+  // o time já abre sugerido e cheio (2026-12-24): tira um cavalo (sem medir) e mede pôr outro, até encher de novo
+  ['', '', '[data-acao="ginasio-time"][aria-pressed="true"]', '[data-acao="ginasio-time"][aria-pressed="false"]:not([aria-disabled="true"])', 'prepara'],
+  ['time', 'pôr um cavalo no time (mesma tela)', '[data-acao="ginasio-time"][aria-pressed="false"]:not([aria-disabled="true"])', '.gin-time:not(:has([aria-pressed="false"]:not([aria-disabled="true"])))', 'troca'],
+  ['desafio', 'Desafiar → tela do duelo', '[data-acao="ginasio-desafiar"]', '#t-desafio', 'troca'],
+  ['resumo', 'Pular para o resultado → resultado', '[data-acao="ginasio-pular-tudo"]', '#t-resumo', 'troca'],
+  ['trilha', 'resultado → trilha', '[data-acao="ginasio-resumo"][data-id="trilha"]', '#t-ginasio', 'troca'],
   ['volta-mapa', 'voltar da trilha ao mapa-múndi', '[data-acao="ginasio-voltar"]', '#t-expedicao', 'viagem'],
   // o Haras é subtela desde o Rancho A4 (plano 2026-12-20-rancho-a4, Tarefa 3): abre pelo prédio dele, a partir do Rancho
   ['', '', ABA('rancho'), '#t-rancho', 'prepara'],
