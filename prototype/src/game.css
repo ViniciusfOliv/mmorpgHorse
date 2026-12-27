@@ -990,17 +990,99 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .adv-cavalos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .adv-cavalo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; background: var(--painel-2); padding: 6px 8px; }
 .adv-cavalo-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-/* preparo do desafio: o time são as linhas do Estábulo; a escolhida fica em destaque (fundo e filete dourado à esquerda) e
-   mostra a posição no lugar da seta; a vantagem é uma plaquinha escrita (nunca só cor) */
-.gin-time .montaria-linha[aria-pressed="true"] { background: var(--painel-3); }
-.gin-time .montaria-linha[aria-pressed="true"]::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ouro); }
-.gin-pos { grid-column: 3; grid-row: 1 / span 3; min-width: 32px; text-align: center; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--ouro); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* ---------- o caminho do desafio (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao) ----------
+   A arena de borda a borda, a faixa do rival, o time em linhas de 64 px e a barra de ação (a .haras-acao) presa em baixo */
+.exp-tela { gap: 0; }
+.exp-tela > :where(:not(.gaveta, .gaveta-fundo)) { width: 100%; max-width: 520px; align-self: center; }
+.gin-arena { position: relative; overflow: hidden; height: 224px; background: var(--noite-2); }
+@media (max-height: 699.98px) { .gin-arena { height: 150px; } }
+@media (max-width: 899.98px) {
+  .exp-tela > .gin-arena { max-width: none; }
+  .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: calc(-24px - var(--sat)); }
+  /* a tela ocupa a altura útil, como a .haras-tela: a barra de ação fica no fundo dela e não sobra rolagem */
+  .exp-tela { --haras-base: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px));
+    min-height: calc(100vh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px));
+    min-height: calc(100dvh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px)); margin: 0 calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); }
+  .exp-tela > .exp-acao { margin-top: auto; }
+}
+.exp-tela .aviso { margin: 8px 0; }
+.exp-acao > .nota { margin: 0; text-align: center; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 1.3; }
+.exp-acao > .btn > .ouro { vertical-align: middle; }
+.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
+  box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas a entrada continua legível */
+.gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
+.gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
+.gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+.gin-rival-quem > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.gin-rival-quem > span { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-rival-pista { flex: none; min-height: 44px; white-space: nowrap; }
+/* a peça ⓘ dentro de um botão com texto. Nunca o caractere: ele não está nas fontes, e achar uma do sistema custava ~11 ms */
+.peca-i { display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; image-rendering: pixelated; background: var(--arte-ajuda-ativa) 0 0 / 14px 14px no-repeat; }
+.gin-rival-cavalos { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gin-rival-cavalos > li { display: flex; align-items: center; gap: 3px; padding: 1px 6px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-size: var(--t-7); line-height: var(--lh-7); white-space: nowrap; }
+.gin-rival-cavalos .icone { margin-block: calc(var(--px) * -2); }
+.gin-time-cab { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 4px 2px 10px; background: var(--madeira); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
+.gin-time-cab > h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.gin-time-cab > .btn { min-height: 44px; margin: 0; }
+.gin-guia { margin: 0; padding: 6px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-time { list-style: none; margin: 0; padding: 6px 8px 4px; display: grid; gap: 8px; }
+.gin-time.item-escolha > li { gap: 3px; }
+.gin-time > li > .nota, .gin-time > li > .motivo { margin: 0 2px; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-linha { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 64px; padding: 2px 8px 2px 2px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: var(--painel); color: var(--texto);
+  font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-linha[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-linha[aria-disabled="true"] { cursor: not-allowed; }
+.gin-linha[aria-disabled="true"] > * { opacity: .5; }
+.gin-linha .retrato-moldura { display: block; width: 64px; height: 60px; overflow: hidden; }
+.gin-linha .retrato { position: absolute; right: calc(var(--px) * -4); top: calc(var(--px) * -4); }   /* o busto, como na .haras-linha */
+.gin-linha-meio { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.gin-linha-nome { display: flex; max-width: 100%; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; white-space: pre; }
+.gin-linha-nome > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
+.gin-linha-meta { color: var(--texto-2); }
+.gin-pos { width: 30px; height: 30px; display: grid; grid-auto-flow: column; place-content: center; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; }
+.gin-linha:not([aria-disabled="true"]) > .gin-pos:empty::before { content: "+"; color: var(--texto-2); }
+[aria-pressed="true"] > .gin-pos { background: var(--ouro); color: var(--tinta); }
 .gin-vant { padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--painel); color: var(--texto); white-space: nowrap; }
 .gin-vant--mais { box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 8px; }
 .gin-vant--menos { box-shadow: inset 4px 0 0 0 var(--perda); padding-left: 8px; }
-.gin-desafio .acoes .btn { width: 100%; }
-/* tela de desafio: "Começar duelo" e "Pular tudo" numa linha cada, lado a lado, mesmo a 360 px com a Galmuri11 */
-.tela--desafio > .acoes .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+/* nas telas do desafio, a plaquinha cheia: a forma (▲ ou ▼) e a palavra dizem, a cor só reforça */
+.exp-tela .gin-vant { padding: 1px 6px; box-shadow: none; background: var(--noite-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.exp-tela .gin-vant--mais { background: #165a4c; }
+.exp-tela .gin-vant--menos { background: #ae2334; }
+.gin-time-nota { margin: 4px 0 10px; padding: 0 12px; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-pista { display: grid; gap: 10px; padding: 10px; }
+/* a tela do duelo: a arena toma o que sobra da altura (sem a casca do jogo, os botões vão ao fundo da janela) */
+.exp-duelo { min-height: calc(100vh - var(--haras-dev, 0px)); min-height: calc(100dvh - var(--haras-dev, 0px)); margin: calc(-16px - var(--sat)) calc(-1 * var(--gr)) -40px calc(-1 * var(--gl)); }
+.exp-duelo > .gin-arena { height: clamp(130px, 100vh - var(--haras-dev, 0px) - 450px, 320px); }
+.barra-acao.haras-acao.exp-acao > .btn--pequeno { min-height: 44px; font-size: var(--t-s); }
+.exp-duelo > .exp-acao { bottom: 0; margin-top: auto; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.gin-chapa { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 4px 14px; white-space: nowrap; background: var(--ouro); color: var(--tinta);
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--ouro-escuro), 0 6px 0 0 var(--sombra); }
+.exp-duelo .gin-recado { width: min(100% - 20px, 500px); margin: 10px 0; padding: 10px; background: var(--noite-2); font-size: var(--t-s); line-height: 1.35; box-shadow: 0 0 0 2px var(--sombra); }
+.exp-duelo .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
+.exp-duelo .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
+.exp-duelo .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
+/* tela alta em pé: a sobra da altura vai por igual acima e abaixo do recado e dos dois lados, não num vão só */
+@media (min-height: 700px) and (max-width: 1179.98px) {
+  .exp-duelo > .gin-recado { margin-block: auto 0; }
+  .exp-duelo > .gin-versus { margin-block: auto; }
+  .exp-duelo > .exp-acao { margin-top: 0; }
+}
+@media (min-height: 820px) and (max-width: 1179.98px) {
+  .exp-duelo .gin-recado { padding-block: 16px; }
+  .exp-duelo .gin-lado { gap: 8px; padding-block: 14px; }
+}
+.gin-versus > span { place-self: center; font-family: var(--fonte-display); color: var(--ouro); }
+.gin-lado { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--painel); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-lado--voce { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-lado > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.gin-lado-quem, .gin-lado > small { color: var(--texto-2); font-size: inherit; }
+.gin-lado-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gin-lado-selos .icone { margin-block: calc(var(--px) * -2); }
+.gin-folego { display: block; height: 10px; padding: 2px; background: var(--noite-2); }
+.gin-folego > i { display: block; height: 100%; background: var(--ganho); }
+.gin-folego--pouco > i { background: var(--ouro); }
 /* ---------- treino AFK (spec 2026-11-23-afk-drops; guia de arte §8b: a estrutura das telas de hoje) ----------
    Vagas em cartões (o retrato pequeno, o oponente, a chance, a barra da corrida em curso, a última corrida e os botões);
    o baú em linhas; a escolha do treino em grupos de opções; o bestiário com os marcos e a coleção. Alturas pares; nada se
@@ -1115,54 +1197,99 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .comida-cavalos > .nota { flex: 1 1 100%; }
 .comida-cavalos .btn { margin-left: 0; }
 /* resumo: um duelo por linha (o texto, a plaquinha de quem venceu e o fôlego de quem seguiu), o XP de cada cavalo e a etapa liberada */
-.gin-duelos, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gin-duelos > ol, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gin-duelo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; background: var(--painel-2); padding: 6px 8px; min-width: 0; }
 .gin-duelo-txt { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .gin-duelo-tag { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
 .gin-duelo--vitoria .gin-duelo-tag { background: var(--ouro); color: var(--tinta); }
 .gin-duelo-folego { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
 .gin-xp > li { min-width: 0; overflow-wrap: anywhere; }
-.gin-ganhos > p { margin: 0; }
-.gin-liberada { margin: 0; padding: 8px 10px; background: var(--painel-3); box-shadow: inset 4px 0 0 0 var(--ouro); }
-/* Tarefa 6: o cartão entre duelos (curto: cabe sem rolar a 360×640 e em paisagem; nada anima) */
-.gin-cartao { display: flex; flex-direction: column; gap: 8px; }
-.gin-cartao p { margin: 0; line-height: 1.35; }
-.gin-cartao-vant { color: var(--texto-2); }
-/* A tela de desafio antes de cada duelo (2026-11-18): a placa do oponente em cima, à esquerda; a cena (canvas em escala
-   inteira, centrado, com o "VS" no canto vazio, embaixo à direita); a sua placa embaixo, à direita; a linha da vantagem e
-   os dois botões. Cabe sem rolar a 360×640 e em paisagem */
-.gin-cena { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.gin-cena-palco { position: relative; display: flex; justify-content: center; min-width: 0; }
-.gin-cena-tela { display: block; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--sombra); }
-.gin-placa {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; max-width: 100%; min-width: 0;
-  padding: 3px 10px 3px 12px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha);
+/* o resultado: as linhas embaixo da cena, a insígnia recém-ganha e a barra */
+.exp-fim > .gin-arena { height: clamp(130px, 100vh - 556px, 240px); }
+.gin-chapa--perda { background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--noite-2), 0 6px 0 0 var(--sombra); }
+.gin-fim { display: grid; gap: 8px; align-content: start; padding: 10px 10px 12px; }
+.gin-res { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); text-align: left; }
+.gin-res > .icone { flex: none; }
+.gin-res-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.gin-res b, .gin-res h2, .gin-duelos > summary { font-family: var(--fonte-9); font-size: var(--t-s); }
+.gin-res h2 { margin: 0; line-height: 1.25; }
+.gin-res small { display: block; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.gin-res > strong { flex: none; font-family: var(--fonte-display); font-size: var(--t-m); color: var(--ouro); }
+.gin-saldo--perda > strong { color: var(--perda); }
+.gin-itens { flex-wrap: wrap; gap: 6px 14px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
+.gin-itens > span { display: inline-flex; align-items: center; gap: 6px; }
+.gin-res--time { flex-direction: column; align-items: stretch; gap: 4px; }
+.gin-xp { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-xp > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; min-width: 0; overflow-wrap: anywhere; }
+.gin-duelos { background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-duelos > summary { min-height: 44px; display: flex; align-items: center; padding: 0 10px; cursor: pointer; }
+.gin-duelos > summary::-webkit-details-marker { display: none; }
+.gin-duelos > summary::after { content: ""; margin-left: auto; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--texto); }
+.gin-duelos[open] > summary::after { border-width: 7px 5px 0 5px; border-color: var(--texto) transparent transparent transparent; }
+.gin-duelos > summary:focus-visible { outline: 2px solid var(--linha-luz); outline-offset: 2px; }
+.gin-duelos > ol { padding: 0 8px 8px; }
+.gin-par { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.gin-par > .btn { min-height: 44px; margin: 2px 2px 4px; padding: 6px; }
+.exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--abas-alt) + env(safe-area-inset-bottom, 0px)); min-height: calc(100vh - var(--ins-fora)); min-height: calc(100dvh - var(--ins-fora)); display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center;
+  margin: calc(-24px - var(--sat)) calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); padding: 24px; background: radial-gradient(circle at 50% 38%, #9e4539 0, #4c3e24 38%, #2e222f 75%); }
+.exp-insignia > img.icone.icone { width: 128px; height: 128px; }
+.exp-insignia > h1 { margin: 0; color: var(--ouro); font-size: 26px; }
+.exp-insignia > .rotulo { margin: 0; }
+.exp-insignia > .gin-res, .exp-insignia > .btn { width: 100%; max-width: 340px; }
+.exp-insignia > .btn { margin-top: 8px; }
+/* PC em duas colunas (colunaFixa no game.js), com as medidas da .haras-tela--pc: a página não rola, só o corpo da direita */
+.gin-arena > canvas { position: absolute; left: 0; top: 0; }
+.exp-tela.exp-tela--pc { --exp-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; height: var(--exp-alt); background: var(--madeira-2);
+  margin: 0 max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); }
+.exp-tela--pc > .exp-esq, .exp-tela--pc > .exp-dir { max-width: none; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.app-conteudo > .exp-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }
+.exp-tela--pc.exp-duelo { --exp-alt: calc(100vh - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - var(--haras-dev, 0px)); margin-top: calc(-16px - var(--sat)); margin-bottom: -40px; }
+.exp-tela--pc .gin-arena { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 180px; }
+.exp-quadro { flex: 1 0 auto; padding: 10px 12px; background: var(--madeira) repeating-linear-gradient(0deg, transparent 0 21px, rgb(46 34 47 / 0.28) 21px 23px); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
+.exp-quadro > h2 { margin: 0 0 8px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--ouro); }
+.exp-quadro .gin-pista { padding: 0; }
+.exp-quadro .gin-pista > p { margin: 0; color: var(--texto); }
+.exp-quadro .adv-cavalos { flex-direction: row; gap: 8px; }
+.exp-quadro .adv-cavalo { flex: 1 1 0; max-width: 260px; grid-template-columns: minmax(0, 1fr); padding: 6px 8px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-quadro .adv-cavalo > :not(.adv-cavalo-info) { display: none; }   /* o cavalo dele está na cena */
+.exp-quadro .gin-duelos { background: none; box-shadow: none; }
+.exp-quadro .gin-duelos > ol { padding: 0; }
+.exp-dir { box-shadow: -3px 0 0 0 var(--sombra); position: relative; z-index: 2; background: var(--noite-2); }
+.exp-rola { position: relative; flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.exp-duelo .exp-rola, .exp-fim .exp-rola { background: var(--noite); }
+.exp-tela--pc .gin-versus, .exp-tela--pc .gin-recado { margin-inline: auto; }
+.exp-dir > .exp-acao { flex: none; position: static; margin: 0; }
+/* a insígnia, com a barra de abas ao lado: do cabeçalho ao fundo da janela */
+@media (min-width: 900px) { .exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--haras-dev, 0px)); } }
+/* celular deitado: a cena à esquerda, o texto e os botões à direita */
+@media (max-height: 500px) and (max-width: 1179.98px) {
+  .exp-tela { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; align-content: start; }
+  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena)) { grid-column: 2; max-width: none; }
+  .app-conteudo > .exp-tela:first-child { margin-top: calc(-24px - var(--sat)); }
+  .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
+  .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
+  .exp-tela > .gin-arena { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); align-self: start;
+    /* no máximo 240 px: mais alta, a escala inteira da cena sobe e o treinador sai pelo lado */
+    height: min(240px, 100vh - 48px - var(--sat) - var(--abas-alt) - env(safe-area-inset-bottom, 0px) - var(--haras-dev, 0px)); min-height: 120px; }
+  .exp-duelo > .gin-arena { grid-row: 1; top: 0; height: min(240px, 100vh - var(--haras-dev, 0px) - 125px); }
+  .exp-duelo.exp-duelo > .gin-recado { grid-column: 1; grid-row: 2; }
+  .exp-duelo > .gin-versus { grid-row: 1; margin-top: 10px; }
+  .exp-duelo > .exp-acao { grid-row: 2; align-self: start; margin-top: 0; }
+  .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
+  .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
+  .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }
+  .barra-acao.haras-acao.exp-acao > .btn { min-height: 44px; font-size: var(--t-s); }
+  .exp-insignia { grid-template-columns: auto minmax(0, 340px); justify-content: center; gap: 6px 24px; padding: 8px 16px; }
+  .exp-insignia > * { grid-column: 2; }
+  .exp-insignia > img.icone.icone { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  .exp-insignia > .btn { margin-top: 0; min-height: 44px; }
 }
-.gin-placa--rival { align-self: flex-start; }
-.gin-placa--voce { align-self: flex-end; box-shadow: inset 4px 0 0 0 var(--ouro); }
-.gin-placa-quem { overflow-wrap: anywhere; color: var(--texto); }
-.gin-placa-cavalo { overflow-wrap: anywhere; }
-.gin-cena-vant { margin: 0; line-height: 1.35; color: var(--texto-2); }
-/* em paisagem (tela baixa): a cena à esquerda; o cabeçalho, a vantagem e os botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--desafio { max-width: 760px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
-  .tela--desafio > .gin-cena { grid-column: 1; grid-row: 1 / span 3; }
-  .tela--desafio > .tela-cabeca, .tela--desafio > .gin-cena-vant, .tela--desafio > .acoes { grid-column: 2; }
-  .tela--desafio > .acoes { grid-template-columns: minmax(0, 1fr); }
-  /*@dev:inicio*/
-  .tela--desafio + .dev-espaco { display: none; }
-  /*@dev:fim*/
-}
-/* em paisagem (tela baixa): o texto à esquerda e os dois botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--entreduelos { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 12px; align-items: start; }
-  .tela--entreduelos > .tela-cabeca, .tela--entreduelos > .gin-cartao { grid-column: 1; }
-  .tela--entreduelos > .acoes { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); }
-  .gin-cartao { gap: 4px; }
-  /* build de teste: o botão DEV fixo fica no canto de baixo, longe dos botões (em cima, à direita): sem a folga dele */
-  /*@dev:inicio*/
-  .tela--entreduelos + .dev-espaco { display: none; }
-  /*@dev:fim*/
+/* a tela mais estreita e baixa (320 × 568) */
+@media (max-height: 599.98px) and (min-height: 500.02px) {
+  .exp-fim > .gin-arena { height: 120px; }
+  .exp-insignia { padding: 10px 16px; gap: 6px; }
+  .exp-insignia > img.icone.icone { width: 96px; height: 96px; }
 }
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
@@ -1976,6 +2103,8 @@ html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-are
 .dev-armado--on { color: var(--ouro-claro); }
 /* a barra presa do Haras sobe acima do botão DEV, que fica sobre a barra de abas */
 html.dev-ativo .haras-acao { bottom: calc(var(--abas-alt) + 64px + env(safe-area-inset-bottom, 0px)); }
+html.dev-ativo .exp-duelo > .exp-acao { bottom: 0; padding-bottom: 64px; }   /* sem a barra de abas */
+.exp-duelo + .dev-espaco { display: none; }
 /* no DEV, o botão da gaveta sobe para não tapar o botão do balão (no celular o balão fica embaixo, onde o botão mora) */
 @media (max-width: 899px) { html.app-com-abas.app-no-rancho .dev-botao { bottom: calc(var(--abas-alt) + 12px + 96px + env(safe-area-inset-bottom, 0px)); } }
 /* a ficha do cavalo: a faixa de 24 px em cima e o botão DEV embaixo ficam fora da altura da tela (e o vão da .dev-espaco sai) */
@@ -2101,20 +2230,20 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) {
   --texto-2: var(--texto); --texto-3: var(--texto);
 }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) .ouro { color: var(--ouro-claro); }
 
@@ -2146,8 +2275,11 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .etapa-estado, .ginasio-revanche { border: 2px solid CanvasText; }
   .adv-cavalo { border: 2px solid CanvasText; }
   /* o desafio: o cavalo escolhido em Highlight; as plaquinhas, os duelos e a etapa liberada com borda da cor do texto */
-  .gin-time .montaria-linha[aria-pressed="true"] { border-color: Highlight; }
-  .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
+  .gin-linha[aria-pressed="true"] { border-color: Highlight; }
+  .gin-linha, .gin-rival-pista { border: 2px solid ButtonText; }
+  .gin-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .gin-pos, .gin-rival-cavalos > li { border: 1px solid CanvasText; }
+  .gin-lado, .gin-recado, .gin-chapa, .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-res, .gin-duelos { border: 2px solid CanvasText; }
   /* a plaquinha "Ativa" da linha perde o contorno de sombra: borda na cor do texto do botão em volta (3c §9.3) */
   .montaria-linha .badge-ativa, .estb-cartao .badge-ativa { border: 2px solid ButtonText; }   /* o selo "Ativa" do cartão do pasto (3c §9.3) */
   .motivo-alvo { outline-color: Highlight; }   /* a frase do motivo destacada: o item atual */

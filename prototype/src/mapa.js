@@ -748,15 +748,20 @@
   // A arena 0 do ginásio como fundo e o chão onde todos pisam: na Fornalha, a imagem vale até o horizonte hz e abaixo dele
   // há um piso em perspectiva por código (z = 260 / d), com a rampa tirada do chão da própria arena, o anel e as
   // rachaduras de lava; no Remanso e na Capoeira, o chão pintado da própria imagem (a plataforma, o gramado). O oponente
-  // de frente (3/4) ao fundo e à direita, com o treinador ao lado; o nosso de costas (3/4) na frente, cortado pela borda de
-  // baixo. Marcas de terra gasta no chão e sombras deitadas no piso. As placas (nome na cor da raridade, nível e fôlego)
+  // de frente (3/4) ao fundo e à direita, com o treinador ao lado; o nosso de costas (3/4) na frente, inteiro: na
+  // arena baixa ou estreita ele sobe e vai para dentro da parte visível. Marcas de terra gasta no chão e sombras deitadas no piso. As placas (nome na cor da raridade, nível e fôlego)
   // ficam nas bordas da parte visível.
   var CW = 256, CH = 160;
   var ARENAS = {
-    fogo: { chao: 'codigo', hz: 92, op: [168, 114], lider: [201, 111], nos: [70, 172], marca: [24, 4, 46, 7] },
-    agua: { chao: 'img', hz: 60, op: [170, 106], lider: [203, 103], nos: [70, 172], marca: [22, 4, 46, 7] },
-    grama: { chao: 'img', hz: 75, op: [170, 110], lider: [203, 107], nos: [70, 172], marca: [24, 4, 46, 7] }
+    fogo: { chao: 'codigo', hz: 92, op: [168, 114], lider: [201, 111], nos: [70, 157], marca: [24, 4, 46, 7] },
+    agua: { chao: 'img', hz: 60, op: [170, 106], lider: [203, 103], nos: [70, 157], marca: [22, 4, 46, 7] },
+    grama: { chao: 'img', hz: 75, op: [170, 110], lider: [203, 107], nos: [70, 157], marca: [24, 4, 46, 7] }
   };
+  // onde o nosso cavalo pisa na parte visível (vis = { x0, y1 }): o lugar da arena, ou para dentro e para cima se ela corta.
+  // meia: a metade da largura do desenho
+  function pisoNosso(A, vis, meia) {
+    return [Math.max(A.nos[0], Math.ceil((vis && vis.x0 || 0) + meia + 2)), Math.min(A.nos[1], (vis && vis.y1 || CH) - 3)];
+  }
   function cena(arte, opcoes) {
     if (!arte || !arte.arena) return null;
     var el = opcoes.el, SP = opcoes.sprites, A = ARENAS[el] || ARENAS.fogo, NC = CW * CH, p, x, y;
@@ -816,14 +821,14 @@
     var info = new Map();
     function sobre(im) {
       if (info.has(im)) return info.get(im);
-      var bi = Buf.de(im), pe = 0, x0 = bi.w, x1 = 0;
-      for (var i = 0; i < bi.d.length; i++) if (bi.d[i]) { pe = (i / bi.w) | 0; var xx = i % bi.w; x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); }
+      var bi = Buf.de(im), pe = 0, x0 = bi.w, x1 = 0, y0 = -1;
+      for (var i = 0; i < bi.d.length; i++) if (bi.d[i]) { pe = (i / bi.w) | 0; if (y0 < 0) y0 = pe; var xx = i % bi.w; x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); }
       var h = Math.ceil((pe + 1) / 3), sb = new Buf(bi.w + 24, h + 1);
       for (var r = 0; r < h; r++) {
         var sy = pe - r * 3, dx = Math.round(r * 2.2);
         for (var xs = 0; xs < bi.w; xs++) if (bi.em(xs, sy) || bi.em(xs, sy - 1)) sb.d[(h - r) * sb.w + xs + dx] = 0xff000000;
       }
-      var o = { pe: pe, cx: (x0 + x1) / 2, sombra: sb.poe().c, h: h };
+      var o = { pe: pe, cx: (x0 + x1) / 2, meia: (x1 - x0 + 1) / 2, alto: pe - y0 + 1, sombra: sb.poe().c, h: h };
       info.set(im, o); return o;
     }
     var somC = tela(160, 48), somG = somC.getContext('2d');   // a sombra deitada do quadro de 128 (+24)
@@ -878,11 +883,12 @@
       var f = lim(pl.folego == null ? 1 : pl.folego, 0, 1);
       R(x0 + 4, y0 + 15, w - 8, 4, '#2e222f'); R(x0 + 5, y0 + 16, Math.round((w - 10) * f), 2, f > 0.5 ? '#91db69' : '#f9c22b');
     }
-    var cicloT = -1, LQ = [K.fb6b1d, K.f79617, K.f9c22b, K.fbff86];
+    var nosso = null, cicloT = -1, LQ = [K.fb6b1d, K.f79617, K.f9c22b, K.fbff86];
     return {
       W: CW, H: CH, c: out.c, A: A,
       // p = { oponente, nosso: opções do drawHorse (com chave: o que identifica o cavalo), lider: Image do corpo (32 × 48) ou
-      // null, placas: { rival, voce: { nome, sub, folego 0..1, cor } } }; vis = { x0, x1 } (a parte visível, para as placas)
+      // null, placas: { rival, voce: { nome, sub, folego 0..1, cor } } }; vis = { x0, x1, y1 } (a parte visível: x1 e y1 logo depois
+      // da última coluna e linha; o nosso cavalo e as placas ficam dentro dela)
       quadro: function (t, reduzido, pc, vis) {
         if (!reduzido && q.length) {   // o brilho da lava e dos braseiros corre (ciclo de cor, 8 passos por segundo)
           var qq = Math.floor(t * 8);
@@ -898,12 +904,19 @@
         if (pc.lider) pisa(pc.lider, A.lider[0], A.lider[1], resp2);
         // os cavalos respiram pelo idle (o corpo sobe 1 px), não pelo balanço da figura inteira
         if (pc.oponente) pisa(cavalo(pc.oponente, 'frente', reduzido ? null : t + 0.9), A.op[0], A.op[1], 0);
-        if (pc.nosso) pisa(cavalo(pc.nosso, 'costas', reduzido ? null : t), A.nos[0], A.nos[1], 0);
         var x0 = vis ? vis.x0 : 0, x1 = vis ? vis.x1 : CW, larg = x1 - x0;
+        nosso = null;
+        if (pc.nosso) {
+          var im = cavalo(pc.nosso, 'costas', reduzido ? null : t), on = sobre(im);
+          var pn = pisoNosso(A, vis, on.meia), nx = pn[0], ny = pn[1];
+          pisa(im, nx, ny, 0);
+          nosso = [Math.round(nx - on.meia), ny - on.alto + 1, Math.ceil(2 * on.meia), on.alto];
+        }
         if (pc.placas && pc.placas.rival) placa(x0 + 6, 6, Math.min(128, larg - 12), pc.placas.rival);
         if (pc.placas && pc.placas.voce) { var wv = Math.min(108, larg - 12); placa(x1 - 6 - wv, 116, wv, pc.placas.voce); }
         return out.c;
       },
+      caixaNosso: function () { return nosso; },   // o mesmo para o nosso cavalo, no último quadro
       // onde ficou o treinador (para o ui-test conferir a arte dele na cena): [x, y, w, h] em pixels de arte
       caixaLider: function (im) { if (!im) return null; var o = sobre(im); return [Math.round(A.lider[0] - o.cx), A.lider[1] - o.pe, im.width || im.naturalWidth, im.height || im.naturalHeight]; }
     };
@@ -911,7 +924,7 @@
 
   return {
     W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, R64: R64, PARADAS: PARADAS,
-    cena: cena, ARENAS: ARENAS,
+    cena: cena, ARENAS: ARENAS, pisoNosso: pisoNosso,
     passoViagem: passoViagem, VIAGEM: VIAGEM, desenhaViagem: desenhaViagem,
     rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, escurecer: escurecer,
     curvaTrilha: function () { return CURVA_T; }, pontoTrilha: function (s) { return ponto(CURVA_T, s); }, arcoParada: function (i) { return ARCO_PARADA[i]; },

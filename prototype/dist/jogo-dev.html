@@ -1040,17 +1040,99 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .adv-cavalos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .adv-cavalo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; background: var(--painel-2); padding: 6px 8px; }
 .adv-cavalo-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-/* preparo do desafio: o time são as linhas do Estábulo; a escolhida fica em destaque (fundo e filete dourado à esquerda) e
-   mostra a posição no lugar da seta; a vantagem é uma plaquinha escrita (nunca só cor) */
-.gin-time .montaria-linha[aria-pressed="true"] { background: var(--painel-3); }
-.gin-time .montaria-linha[aria-pressed="true"]::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ouro); }
-.gin-pos { grid-column: 3; grid-row: 1 / span 3; min-width: 32px; text-align: center; font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--ouro); text-shadow: var(--px) var(--px) 0 var(--sombra); }
+/* ---------- o caminho do desafio (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao) ----------
+   A arena de borda a borda, a faixa do rival, o time em linhas de 64 px e a barra de ação (a .haras-acao) presa em baixo */
+.exp-tela { gap: 0; }
+.exp-tela > :where(:not(.gaveta, .gaveta-fundo)) { width: 100%; max-width: 520px; align-self: center; }
+.gin-arena { position: relative; overflow: hidden; height: 224px; background: var(--noite-2); }
+@media (max-height: 699.98px) { .gin-arena { height: 150px; } }
+@media (max-width: 899.98px) {
+  .exp-tela > .gin-arena { max-width: none; }
+  .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: calc(-24px - var(--sat)); }
+  /* a tela ocupa a altura útil, como a .haras-tela: a barra de ação fica no fundo dela e não sobra rolagem */
+  .exp-tela { --haras-base: calc(var(--abas-alt) + env(safe-area-inset-bottom, 0px));
+    min-height: calc(100vh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px));
+    min-height: calc(100dvh - 72px - 2 * var(--sat) - var(--haras-base) - var(--haras-dev, 0px)); margin: 0 calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); }
+  .exp-tela > .exp-acao { margin-top: auto; }
+}
+.exp-tela .aviso { margin: 8px 0; }
+.exp-acao > .nota { margin: 0; text-align: center; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 1.3; }
+.exp-acao > .btn > .ouro { vertical-align: middle; }
+.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
+  box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas a entrada continua legível */
+.gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
+.gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
+.gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+.gin-rival-quem > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.gin-rival-quem > span { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-rival-pista { flex: none; min-height: 44px; white-space: nowrap; }
+/* a peça ⓘ dentro de um botão com texto. Nunca o caractere: ele não está nas fontes, e achar uma do sistema custava ~11 ms */
+.peca-i { display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; image-rendering: pixelated; background: var(--arte-ajuda-ativa) 0 0 / 14px 14px no-repeat; }
+.gin-rival-cavalos { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gin-rival-cavalos > li { display: flex; align-items: center; gap: 3px; padding: 1px 6px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-size: var(--t-7); line-height: var(--lh-7); white-space: nowrap; }
+.gin-rival-cavalos .icone { margin-block: calc(var(--px) * -2); }
+.gin-time-cab { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 4px 2px 10px; background: var(--madeira); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
+.gin-time-cab > h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.gin-time-cab > .btn { min-height: 44px; margin: 0; }
+.gin-guia { margin: 0; padding: 6px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-time { list-style: none; margin: 0; padding: 6px 8px 4px; display: grid; gap: 8px; }
+.gin-time.item-escolha > li { gap: 3px; }
+.gin-time > li > .nota, .gin-time > li > .motivo { margin: 0 2px; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-linha { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 64px; padding: 2px 8px 2px 2px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: var(--painel); color: var(--texto);
+  font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-linha[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-linha[aria-disabled="true"] { cursor: not-allowed; }
+.gin-linha[aria-disabled="true"] > * { opacity: .5; }
+.gin-linha .retrato-moldura { display: block; width: 64px; height: 60px; overflow: hidden; }
+.gin-linha .retrato { position: absolute; right: calc(var(--px) * -4); top: calc(var(--px) * -4); }   /* o busto, como na .haras-linha */
+.gin-linha-meio { display: grid; gap: 2px; min-width: 0; justify-items: start; }
+.gin-linha-nome { display: flex; max-width: 100%; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; white-space: pre; }
+.gin-linha-nome > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
+.gin-linha-meta { color: var(--texto-2); }
+.gin-pos { width: 30px; height: 30px; display: grid; grid-auto-flow: column; place-content: center; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1; }
+.gin-linha:not([aria-disabled="true"]) > .gin-pos:empty::before { content: "+"; color: var(--texto-2); }
+[aria-pressed="true"] > .gin-pos { background: var(--ouro); color: var(--tinta); }
 .gin-vant { padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); background: var(--painel); color: var(--texto); white-space: nowrap; }
 .gin-vant--mais { box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 8px; }
 .gin-vant--menos { box-shadow: inset 4px 0 0 0 var(--perda); padding-left: 8px; }
-.gin-desafio .acoes .btn { width: 100%; }
-/* tela de desafio: "Começar duelo" e "Pular tudo" numa linha cada, lado a lado, mesmo a 360 px com a Galmuri11 */
-.tela--desafio > .acoes .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+/* nas telas do desafio, a plaquinha cheia: a forma (▲ ou ▼) e a palavra dizem, a cor só reforça */
+.exp-tela .gin-vant { padding: 1px 6px; box-shadow: none; background: var(--noite-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.exp-tela .gin-vant--mais { background: #165a4c; }
+.exp-tela .gin-vant--menos { background: #ae2334; }
+.gin-time-nota { margin: 4px 0 10px; padding: 0 12px; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-pista { display: grid; gap: 10px; padding: 10px; }
+/* a tela do duelo: a arena toma o que sobra da altura (sem a casca do jogo, os botões vão ao fundo da janela) */
+.exp-duelo { min-height: calc(100vh - var(--haras-dev, 0px)); min-height: calc(100dvh - var(--haras-dev, 0px)); margin: calc(-16px - var(--sat)) calc(-1 * var(--gr)) -40px calc(-1 * var(--gl)); }
+.exp-duelo > .gin-arena { height: clamp(130px, 100vh - var(--haras-dev, 0px) - 450px, 320px); }
+.barra-acao.haras-acao.exp-acao > .btn--pequeno { min-height: 44px; font-size: var(--t-s); }
+.exp-duelo > .exp-acao { bottom: 0; margin-top: auto; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.gin-chapa { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 4px 14px; white-space: nowrap; background: var(--ouro); color: var(--tinta);
+  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--ouro-escuro), 0 6px 0 0 var(--sombra); }
+.exp-duelo .gin-recado { width: min(100% - 20px, 500px); margin: 10px 0; padding: 10px; background: var(--noite-2); font-size: var(--t-s); line-height: 1.35; box-shadow: 0 0 0 2px var(--sombra); }
+.exp-duelo .gin-recado--bom { box-shadow: 0 0 0 2px var(--r-magico); }
+.exp-duelo .gin-recado--mau { box-shadow: 0 0 0 2px var(--perda); }
+.exp-duelo .gin-versus { width: min(100% - 20px, 500px); margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; }
+/* tela alta em pé: a sobra da altura vai por igual acima e abaixo do recado e dos dois lados, não num vão só */
+@media (min-height: 700px) and (max-width: 1179.98px) {
+  .exp-duelo > .gin-recado { margin-block: auto 0; }
+  .exp-duelo > .gin-versus { margin-block: auto; }
+  .exp-duelo > .exp-acao { margin-top: 0; }
+}
+@media (min-height: 820px) and (max-width: 1179.98px) {
+  .exp-duelo .gin-recado { padding-block: 16px; }
+  .exp-duelo .gin-lado { gap: 8px; padding-block: 14px; }
+}
+.gin-versus > span { place-self: center; font-family: var(--fonte-display); color: var(--ouro); }
+.gin-lado { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--painel); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-lado--voce { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-lado > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.gin-lado-quem, .gin-lado > small { color: var(--texto-2); font-size: inherit; }
+.gin-lado-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gin-lado-selos .icone { margin-block: calc(var(--px) * -2); }
+.gin-folego { display: block; height: 10px; padding: 2px; background: var(--noite-2); }
+.gin-folego > i { display: block; height: 100%; background: var(--ganho); }
+.gin-folego--pouco > i { background: var(--ouro); }
 /* ---------- treino AFK (spec 2026-11-23-afk-drops; guia de arte §8b: a estrutura das telas de hoje) ----------
    Vagas em cartões (o retrato pequeno, o oponente, a chance, a barra da corrida em curso, a última corrida e os botões);
    o baú em linhas; a escolha do treino em grupos de opções; o bestiário com os marcos e a coleção. Alturas pares; nada se
@@ -1165,54 +1247,99 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .comida-cavalos > .nota { flex: 1 1 100%; }
 .comida-cavalos .btn { margin-left: 0; }
 /* resumo: um duelo por linha (o texto, a plaquinha de quem venceu e o fôlego de quem seguiu), o XP de cada cavalo e a etapa liberada */
-.gin-duelos, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gin-duelos > ol, .gin-xp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gin-duelo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; background: var(--painel-2); padding: 6px 8px; min-width: 0; }
 .gin-duelo-txt { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .gin-duelo-tag { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
 .gin-duelo--vitoria .gin-duelo-tag { background: var(--ouro); color: var(--tinta); }
 .gin-duelo-folego { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
 .gin-xp > li { min-width: 0; overflow-wrap: anywhere; }
-.gin-ganhos > p { margin: 0; }
-.gin-liberada { margin: 0; padding: 8px 10px; background: var(--painel-3); box-shadow: inset 4px 0 0 0 var(--ouro); }
-/* Tarefa 6: o cartão entre duelos (curto: cabe sem rolar a 360×640 e em paisagem; nada anima) */
-.gin-cartao { display: flex; flex-direction: column; gap: 8px; }
-.gin-cartao p { margin: 0; line-height: 1.35; }
-.gin-cartao-vant { color: var(--texto-2); }
-/* A tela de desafio antes de cada duelo (2026-11-18): a placa do oponente em cima, à esquerda; a cena (canvas em escala
-   inteira, centrado, com o "VS" no canto vazio, embaixo à direita); a sua placa embaixo, à direita; a linha da vantagem e
-   os dois botões. Cabe sem rolar a 360×640 e em paisagem */
-.gin-cena { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.gin-cena-palco { position: relative; display: flex; justify-content: center; min-width: 0; }
-.gin-cena-tela { display: block; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--sombra); }
-.gin-placa {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; max-width: 100%; min-width: 0;
-  padding: 3px 10px 3px 12px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha);
+/* o resultado: as linhas embaixo da cena, a insígnia recém-ganha e a barra */
+.exp-fim > .gin-arena { height: clamp(130px, 100vh - 556px, 240px); }
+.gin-chapa--perda { background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--noite-2), 0 6px 0 0 var(--sombra); }
+.gin-fim { display: grid; gap: 8px; align-content: start; padding: 10px 10px 12px; }
+.gin-res { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); text-align: left; }
+.gin-res > .icone { flex: none; }
+.gin-res-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.gin-res b, .gin-res h2, .gin-duelos > summary { font-family: var(--fonte-9); font-size: var(--t-s); }
+.gin-res h2 { margin: 0; line-height: 1.25; }
+.gin-res small { display: block; font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.gin-res > strong { flex: none; font-family: var(--fonte-display); font-size: var(--t-m); color: var(--ouro); }
+.gin-saldo--perda > strong { color: var(--perda); }
+.gin-itens { flex-wrap: wrap; gap: 6px 14px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
+.gin-itens > span { display: inline-flex; align-items: center; gap: 6px; }
+.gin-res--time { flex-direction: column; align-items: stretch; gap: 4px; }
+.gin-xp { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-xp > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; min-width: 0; overflow-wrap: anywhere; }
+.gin-duelos { background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-duelos > summary { min-height: 44px; display: flex; align-items: center; padding: 0 10px; cursor: pointer; }
+.gin-duelos > summary::-webkit-details-marker { display: none; }
+.gin-duelos > summary::after { content: ""; margin-left: auto; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--texto); }
+.gin-duelos[open] > summary::after { border-width: 7px 5px 0 5px; border-color: var(--texto) transparent transparent transparent; }
+.gin-duelos > summary:focus-visible { outline: 2px solid var(--linha-luz); outline-offset: 2px; }
+.gin-duelos > ol { padding: 0 8px 8px; }
+.gin-par { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.gin-par > .btn { min-height: 44px; margin: 2px 2px 4px; padding: 6px; }
+.exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--abas-alt) + env(safe-area-inset-bottom, 0px)); min-height: calc(100vh - var(--ins-fora)); min-height: calc(100dvh - var(--ins-fora)); display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center;
+  margin: calc(-24px - var(--sat)) calc(-1 * var(--gr)) -56px calc(-1 * var(--gl)); padding: 24px; background: radial-gradient(circle at 50% 38%, #9e4539 0, #4c3e24 38%, #2e222f 75%); }
+.exp-insignia > img.icone.icone { width: 128px; height: 128px; }
+.exp-insignia > h1 { margin: 0; color: var(--ouro); font-size: 26px; }
+.exp-insignia > .rotulo { margin: 0; }
+.exp-insignia > .gin-res, .exp-insignia > .btn { width: 100%; max-width: 340px; }
+.exp-insignia > .btn { margin-top: 8px; }
+/* PC em duas colunas (colunaFixa no game.js), com as medidas da .haras-tela--pc: a página não rola, só o corpo da direita */
+.gin-arena > canvas { position: absolute; left: 0; top: 0; }
+.exp-tela.exp-tela--pc { --exp-alt: calc(100vh - 48px - var(--sat) - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - 48px - var(--sat) - var(--haras-dev, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; height: var(--exp-alt); background: var(--madeira-2);
+  margin: 0 max(-1 * var(--gr), (100% - 1120px) / 2) -56px max(-1 * var(--gl), (100% - 1120px) / 2); }
+.exp-tela--pc > .exp-esq, .exp-tela--pc > .exp-dir { max-width: none; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.app-conteudo > .exp-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }
+.exp-tela--pc.exp-duelo { --exp-alt: calc(100vh - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - var(--haras-dev, 0px)); margin-top: calc(-16px - var(--sat)); margin-bottom: -40px; }
+.exp-tela--pc .gin-arena { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 180px; }
+.exp-quadro { flex: 1 0 auto; padding: 10px 12px; background: var(--madeira) repeating-linear-gradient(0deg, transparent 0 21px, rgb(46 34 47 / 0.28) 21px 23px); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
+.exp-quadro > h2 { margin: 0 0 8px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--ouro); }
+.exp-quadro .gin-pista { padding: 0; }
+.exp-quadro .gin-pista > p { margin: 0; color: var(--texto); }
+.exp-quadro .adv-cavalos { flex-direction: row; gap: 8px; }
+.exp-quadro .adv-cavalo { flex: 1 1 0; max-width: 260px; grid-template-columns: minmax(0, 1fr); padding: 6px 8px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-quadro .adv-cavalo > :not(.adv-cavalo-info) { display: none; }   /* o cavalo dele está na cena */
+.exp-quadro .gin-duelos { background: none; box-shadow: none; }
+.exp-quadro .gin-duelos > ol { padding: 0; }
+.exp-dir { box-shadow: -3px 0 0 0 var(--sombra); position: relative; z-index: 2; background: var(--noite-2); }
+.exp-rola { position: relative; flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.exp-duelo .exp-rola, .exp-fim .exp-rola { background: var(--noite); }
+.exp-tela--pc .gin-versus, .exp-tela--pc .gin-recado { margin-inline: auto; }
+.exp-dir > .exp-acao { flex: none; position: static; margin: 0; }
+/* a insígnia, com a barra de abas ao lado: do cabeçalho ao fundo da janela */
+@media (min-width: 900px) { .exp-insignia { --ins-fora: calc(48px + var(--sat) + var(--haras-dev, 0px)); } }
+/* celular deitado: a cena à esquerda, o texto e os botões à direita */
+@media (max-height: 500px) and (max-width: 1179.98px) {
+  .exp-tela { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; align-content: start; }
+  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena)) { grid-column: 2; max-width: none; }
+  .app-conteudo > .exp-tela:first-child { margin-top: calc(-24px - var(--sat)); }
+  .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
+  .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
+  .exp-tela > .gin-arena { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: calc(48px + var(--sat) + var(--haras-dev, 0px)); align-self: start;
+    /* no máximo 240 px: mais alta, a escala inteira da cena sobe e o treinador sai pelo lado */
+    height: min(240px, 100vh - 48px - var(--sat) - var(--abas-alt) - env(safe-area-inset-bottom, 0px) - var(--haras-dev, 0px)); min-height: 120px; }
+  .exp-duelo > .gin-arena { grid-row: 1; top: 0; height: min(240px, 100vh - var(--haras-dev, 0px) - 125px); }
+  .exp-duelo.exp-duelo > .gin-recado { grid-column: 1; grid-row: 2; }
+  .exp-duelo > .gin-versus { grid-row: 1; margin-top: 10px; }
+  .exp-duelo > .exp-acao { grid-row: 2; align-self: start; margin-top: 0; }
+  .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
+  .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
+  .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }
+  .barra-acao.haras-acao.exp-acao > .btn { min-height: 44px; font-size: var(--t-s); }
+  .exp-insignia { grid-template-columns: auto minmax(0, 340px); justify-content: center; gap: 6px 24px; padding: 8px 16px; }
+  .exp-insignia > * { grid-column: 2; }
+  .exp-insignia > img.icone.icone { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  .exp-insignia > .btn { margin-top: 0; min-height: 44px; }
 }
-.gin-placa--rival { align-self: flex-start; }
-.gin-placa--voce { align-self: flex-end; box-shadow: inset 4px 0 0 0 var(--ouro); }
-.gin-placa-quem { overflow-wrap: anywhere; color: var(--texto); }
-.gin-placa-cavalo { overflow-wrap: anywhere; }
-.gin-cena-vant { margin: 0; line-height: 1.35; color: var(--texto-2); }
-/* em paisagem (tela baixa): a cena à esquerda; o cabeçalho, a vantagem e os botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--desafio { max-width: 760px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
-  .tela--desafio > .gin-cena { grid-column: 1; grid-row: 1 / span 3; }
-  .tela--desafio > .tela-cabeca, .tela--desafio > .gin-cena-vant, .tela--desafio > .acoes { grid-column: 2; }
-  .tela--desafio > .acoes { grid-template-columns: minmax(0, 1fr); }
-  /*@dev:inicio*/
-  .tela--desafio + .dev-espaco { display: none; }
-  /*@dev:fim*/
-}
-/* em paisagem (tela baixa): o texto à esquerda e os dois botões, um sobre o outro, à direita */
-@media (max-height: 500px) {
-  .tela--entreduelos { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 12px; align-items: start; }
-  .tela--entreduelos > .tela-cabeca, .tela--entreduelos > .gin-cartao { grid-column: 1; }
-  .tela--entreduelos > .acoes { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); }
-  .gin-cartao { gap: 4px; }
-  /* build de teste: o botão DEV fixo fica no canto de baixo, longe dos botões (em cima, à direita): sem a folga dele */
-  /*@dev:inicio*/
-  .tela--entreduelos + .dev-espaco { display: none; }
-  /*@dev:fim*/
+/* a tela mais estreita e baixa (320 × 568) */
+@media (max-height: 599.98px) and (min-height: 500.02px) {
+  .exp-fim > .gin-arena { height: 120px; }
+  .exp-insignia { padding: 10px 16px; gap: 6px; }
+  .exp-insignia > img.icone.icone { width: 96px; height: 96px; }
 }
 .estrelas { color: var(--ouro); letter-spacing: 1px; display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; }
 .corcel { color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); }
@@ -2026,6 +2153,8 @@ html.dev-ativo:not(.app-com-abas) .barra-acao { bottom: calc(64px + env(safe-are
 .dev-armado--on { color: var(--ouro-claro); }
 /* a barra presa do Haras sobe acima do botão DEV, que fica sobre a barra de abas */
 html.dev-ativo .haras-acao { bottom: calc(var(--abas-alt) + 64px + env(safe-area-inset-bottom, 0px)); }
+html.dev-ativo .exp-duelo > .exp-acao { bottom: 0; padding-bottom: 64px; }   /* sem a barra de abas */
+.exp-duelo + .dev-espaco { display: none; }
 /* no DEV, o botão da gaveta sobe para não tapar o botão do balão (no celular o balão fica embaixo, onde o botão mora) */
 @media (max-width: 899px) { html.app-com-abas.app-no-rancho .dev-botao { bottom: calc(var(--abas-alt) + 12px + 96px + env(safe-area-inset-bottom, 0px)); } }
 /* a ficha do cavalo: a faixa de 24 px em cima e o botão DEV embaixo ficam fora da altura da tela (e o vão da .dev-espaco sai) */
@@ -2151,20 +2280,20 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) {
   --texto-2: var(--texto); --texto-3: var(--texto);
 }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
 :is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-time .montaria-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .gin-liberada, .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) .ouro { color: var(--ouro-claro); }
 
@@ -2196,8 +2325,11 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .etapa-estado, .ginasio-revanche { border: 2px solid CanvasText; }
   .adv-cavalo { border: 2px solid CanvasText; }
   /* o desafio: o cavalo escolhido em Highlight; as plaquinhas, os duelos e a etapa liberada com borda da cor do texto */
-  .gin-time .montaria-linha[aria-pressed="true"] { border-color: Highlight; }
-  .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-liberada { border: 2px solid CanvasText; }
+  .gin-linha[aria-pressed="true"] { border-color: Highlight; }
+  .gin-linha, .gin-rival-pista { border: 2px solid ButtonText; }
+  .gin-linha[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .gin-pos, .gin-rival-cavalos > li { border: 1px solid CanvasText; }
+  .gin-lado, .gin-recado, .gin-chapa, .gin-vant, .gin-duelo, .gin-duelo-tag, .gin-res, .gin-duelos { border: 2px solid CanvasText; }
   /* a plaquinha "Ativa" da linha perde o contorno de sombra: borda na cor do texto do botão em volta (3c §9.3) */
   .montaria-linha .badge-ativa, .estb-cartao .badge-ativa { border: 2px solid ButtonText; }   /* o selo "Ativa" do cartão do pasto (3c §9.3) */
   .motivo-alvo { outline-color: Highlight; }   /* a frase do motivo destacada: o item atual */
@@ -8876,6 +9008,41 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return out;
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // Contas das telas do desafio (Expedição, Ilha viva): só leem o que recebem; nada é sorteado nem simulado.
+  // ---------------------------------------------------------------------------------------------
+  // O próximo desafio: a 1ª etapa por vencer de um ginásio aberto, na ordem da sequência; com todas vencidas, o 1º líder com
+  // a revanche livre em `hoje`. -> { gymId, etapa, revanche } | null
+  function proximo(progresso, hoje) {
+    var p = sanear(progresso, inteiro(hoje) ? hoje : 0), rev = null;
+    for (var i = 0; i < G.GYM_ORDER.length; i++) {
+      var id = G.GYM_ORDER[i];
+      if (p[id].etapa < 5) { if (aberto(id, p)) return { gymId: id, etapa: p[id].etapa, revanche: false }; }
+      else if (!rev && revancheLivre(p[id], hoje)) rev = { gymId: id, etapa: 4, revanche: true };
+    }
+    return rev;
+  }
+  // O time sugerido: cavalos: [{ uid, element, poder }] (só os que podem correr). Do maior para o menor Poder já com a
+  // vantagem de elemento contra o ginásio (GYM.vantagem para cima ou para baixo); empate: a ordem recebida. -> até n uids
+  function sugerir(cavalos, gymId, n) {
+    var gym = gymDe(gymId);
+    if (!gym || !Array.isArray(cavalos)) return [];
+    var f = 1 + G.GYM.vantagem;
+    return cavalos.map(function (c, i) {
+      var v = vantagem(c.element, gym.element);
+      return { uid: c.uid, i: i, p: v === 1 ? c.poder * f : v === -1 ? c.poder / f : c.poder };
+    }).sort(function (a, b) { return b.p - a.p || a.i - b.i; }).slice(0, Math.max(0, n)).map(function (c) { return c.uid; });
+  }
+  // O que pesou no duelo que encerrou uma derrota (o último gravado), na ordem: a desvantagem de elemento, largar cansado, o
+  // nível menor; senão, a própria corrida. -> 'elemento' | 'folego' | 'nivel' | 'corrida' | null (venceu ou sem duelo)
+  function causaDerrota(resultado) {
+    if (!objeto(resultado) || resultado.venceu || !Array.isArray(resultado.duelos) || !resultado.duelos.length) return null;
+    var d = resultado.duelos[resultado.duelos.length - 1], rs = d.cfg.racers;
+    if (d.vantagem === -1) return 'elemento';
+    if (d.folegoA < 1) return 'folego';
+    return rs[0].horse.level < rs[1].horse.level ? 'nivel' : 'corrida';
+  }
+
   var Ginasio = {
     SAL: SAL,
     DIA_MAX: DIA_MAX,
@@ -8891,6 +9058,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     aberto: aberto,
     revanchePremio: revanchePremio,
     bonus: bonus,
+    proximo: proximo,
+    sugerir: sugerir,
+    causaDerrota: causaDerrota,
     sanear: sanear
   };
 
@@ -18881,15 +19051,20 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // A arena 0 do ginásio como fundo e o chão onde todos pisam: na Fornalha, a imagem vale até o horizonte hz e abaixo dele
   // há um piso em perspectiva por código (z = 260 / d), com a rampa tirada do chão da própria arena, o anel e as
   // rachaduras de lava; no Remanso e na Capoeira, o chão pintado da própria imagem (a plataforma, o gramado). O oponente
-  // de frente (3/4) ao fundo e à direita, com o treinador ao lado; o nosso de costas (3/4) na frente, cortado pela borda de
-  // baixo. Marcas de terra gasta no chão e sombras deitadas no piso. As placas (nome na cor da raridade, nível e fôlego)
+  // de frente (3/4) ao fundo e à direita, com o treinador ao lado; o nosso de costas (3/4) na frente, inteiro: na
+  // arena baixa ou estreita ele sobe e vai para dentro da parte visível. Marcas de terra gasta no chão e sombras deitadas no piso. As placas (nome na cor da raridade, nível e fôlego)
   // ficam nas bordas da parte visível.
   var CW = 256, CH = 160;
   var ARENAS = {
-    fogo: { chao: 'codigo', hz: 92, op: [168, 114], lider: [201, 111], nos: [70, 172], marca: [24, 4, 46, 7] },
-    agua: { chao: 'img', hz: 60, op: [170, 106], lider: [203, 103], nos: [70, 172], marca: [22, 4, 46, 7] },
-    grama: { chao: 'img', hz: 75, op: [170, 110], lider: [203, 107], nos: [70, 172], marca: [24, 4, 46, 7] }
+    fogo: { chao: 'codigo', hz: 92, op: [168, 114], lider: [201, 111], nos: [70, 157], marca: [24, 4, 46, 7] },
+    agua: { chao: 'img', hz: 60, op: [170, 106], lider: [203, 103], nos: [70, 157], marca: [22, 4, 46, 7] },
+    grama: { chao: 'img', hz: 75, op: [170, 110], lider: [203, 107], nos: [70, 157], marca: [24, 4, 46, 7] }
   };
+  // onde o nosso cavalo pisa na parte visível (vis = { x0, y1 }): o lugar da arena, ou para dentro e para cima se ela corta.
+  // meia: a metade da largura do desenho
+  function pisoNosso(A, vis, meia) {
+    return [Math.max(A.nos[0], Math.ceil((vis && vis.x0 || 0) + meia + 2)), Math.min(A.nos[1], (vis && vis.y1 || CH) - 3)];
+  }
   function cena(arte, opcoes) {
     if (!arte || !arte.arena) return null;
     var el = opcoes.el, SP = opcoes.sprites, A = ARENAS[el] || ARENAS.fogo, NC = CW * CH, p, x, y;
@@ -18949,14 +19124,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var info = new Map();
     function sobre(im) {
       if (info.has(im)) return info.get(im);
-      var bi = Buf.de(im), pe = 0, x0 = bi.w, x1 = 0;
-      for (var i = 0; i < bi.d.length; i++) if (bi.d[i]) { pe = (i / bi.w) | 0; var xx = i % bi.w; x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); }
+      var bi = Buf.de(im), pe = 0, x0 = bi.w, x1 = 0, y0 = -1;
+      for (var i = 0; i < bi.d.length; i++) if (bi.d[i]) { pe = (i / bi.w) | 0; if (y0 < 0) y0 = pe; var xx = i % bi.w; x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); }
       var h = Math.ceil((pe + 1) / 3), sb = new Buf(bi.w + 24, h + 1);
       for (var r = 0; r < h; r++) {
         var sy = pe - r * 3, dx = Math.round(r * 2.2);
         for (var xs = 0; xs < bi.w; xs++) if (bi.em(xs, sy) || bi.em(xs, sy - 1)) sb.d[(h - r) * sb.w + xs + dx] = 0xff000000;
       }
-      var o = { pe: pe, cx: (x0 + x1) / 2, sombra: sb.poe().c, h: h };
+      var o = { pe: pe, cx: (x0 + x1) / 2, meia: (x1 - x0 + 1) / 2, alto: pe - y0 + 1, sombra: sb.poe().c, h: h };
       info.set(im, o); return o;
     }
     var somC = tela(160, 48), somG = somC.getContext('2d');   // a sombra deitada do quadro de 128 (+24)
@@ -19011,11 +19186,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var f = lim(pl.folego == null ? 1 : pl.folego, 0, 1);
       R(x0 + 4, y0 + 15, w - 8, 4, '#2e222f'); R(x0 + 5, y0 + 16, Math.round((w - 10) * f), 2, f > 0.5 ? '#91db69' : '#f9c22b');
     }
-    var cicloT = -1, LQ = [K.fb6b1d, K.f79617, K.f9c22b, K.fbff86];
+    var nosso = null, cicloT = -1, LQ = [K.fb6b1d, K.f79617, K.f9c22b, K.fbff86];
     return {
       W: CW, H: CH, c: out.c, A: A,
       // p = { oponente, nosso: opções do drawHorse (com chave: o que identifica o cavalo), lider: Image do corpo (32 × 48) ou
-      // null, placas: { rival, voce: { nome, sub, folego 0..1, cor } } }; vis = { x0, x1 } (a parte visível, para as placas)
+      // null, placas: { rival, voce: { nome, sub, folego 0..1, cor } } }; vis = { x0, x1, y1 } (a parte visível: x1 e y1 logo depois
+      // da última coluna e linha; o nosso cavalo e as placas ficam dentro dela)
       quadro: function (t, reduzido, pc, vis) {
         if (!reduzido && q.length) {   // o brilho da lava e dos braseiros corre (ciclo de cor, 8 passos por segundo)
           var qq = Math.floor(t * 8);
@@ -19031,12 +19207,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (pc.lider) pisa(pc.lider, A.lider[0], A.lider[1], resp2);
         // os cavalos respiram pelo idle (o corpo sobe 1 px), não pelo balanço da figura inteira
         if (pc.oponente) pisa(cavalo(pc.oponente, 'frente', reduzido ? null : t + 0.9), A.op[0], A.op[1], 0);
-        if (pc.nosso) pisa(cavalo(pc.nosso, 'costas', reduzido ? null : t), A.nos[0], A.nos[1], 0);
         var x0 = vis ? vis.x0 : 0, x1 = vis ? vis.x1 : CW, larg = x1 - x0;
+        nosso = null;
+        if (pc.nosso) {
+          var im = cavalo(pc.nosso, 'costas', reduzido ? null : t), on = sobre(im);
+          var pn = pisoNosso(A, vis, on.meia), nx = pn[0], ny = pn[1];
+          pisa(im, nx, ny, 0);
+          nosso = [Math.round(nx - on.meia), ny - on.alto + 1, Math.ceil(2 * on.meia), on.alto];
+        }
         if (pc.placas && pc.placas.rival) placa(x0 + 6, 6, Math.min(128, larg - 12), pc.placas.rival);
         if (pc.placas && pc.placas.voce) { var wv = Math.min(108, larg - 12); placa(x1 - 6 - wv, 116, wv, pc.placas.voce); }
         return out.c;
       },
+      caixaNosso: function () { return nosso; },   // o mesmo para o nosso cavalo, no último quadro
       // onde ficou o treinador (para o ui-test conferir a arte dele na cena): [x, y, w, h] em pixels de arte
       caixaLider: function (im) { if (!im) return null; var o = sobre(im); return [Math.round(A.lider[0] - o.cx), A.lider[1] - o.pe, im.width || im.naturalWidth, im.height || im.naturalHeight]; }
     };
@@ -19044,7 +19227,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
 
   return {
     W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, R64: R64, PARADAS: PARADAS,
-    cena: cena, ARENAS: ARENAS,
+    cena: cena, ARENAS: ARENAS, pisoNosso: pisoNosso,
     passoViagem: passoViagem, VIAGEM: VIAGEM, desenhaViagem: desenhaViagem,
     rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, escurecer: escurecer,
     curvaTrilha: function () { return CURVA_T; }, pontoTrilha: function (s) { return ponto(CURVA_T, s); }, arcoParada: function (i) { return ARCO_PARADA[i]; },
@@ -24604,7 +24787,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // o último desenho, a tela é desenhada de novo (redesenhaDia) e esse toque não vale (o alvo era da tela de ontem). Nunca
   // na corrida nem no resultado (a corrida não para nem é redesenhada por isso), nem na tela de bloqueio ou sem save.
   function diaVirou() {
-    return !!state && !saveBloqueado && ui.screen !== 'corrida' && ui.screen !== 'entreduelos' && ui.screen !== 'desafio' && ui.screen !== 'resultado' && ui.screen !== 'bloqueio' &&
+    return !!state && !saveBloqueado && ui.screen !== 'corrida' && ui.screen !== 'desafio' && ui.screen !== 'resultado' && ui.screen !== 'bloqueio' &&
       ui.diaTela !== null && hojeDia() !== ui.diaTela;
   }
   // a tela atual de novo, com a rolagem; o uso de um item aberto continua aberto e é conferido de novo (como com o save de
@@ -24653,8 +24836,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ui.gaveta = null;   // a lista aberta era do save de antes
     ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
-    // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela de desafio e o cartão entre eles)
-    if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'entreduelos' || ui.screen === 'desafio') return;
+    // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela do duelo)
+    if (ui.screen === 'corrida' || ui.screen === 'resultado' || ui.screen === 'desafio') return;
     ui.notice = 'O jogo foi atualizado em outra aba; este é o progresso mais recente.';
     ui.lobby = null; ui.pareoPronto = false; ui.pareoSozinho = null;
     // com o uso de um item aberto (escolha do cavalo, da skill ou a confirmação), a tela fica: ela é desenhada de novo com o
@@ -25147,7 +25330,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // ===========================================================================
   // Tipos de tela: 'aba' (raiz, com cabeçalho e barra; não empilha histórico), 'sub' (com cabeçalho e barra;
   // empilha um estado e o Voltar devolve a ui.tab) e 'full' (tela cheia, sem casca).
-  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', entreduelos: 'full', resultado: 'full' };
+  var SCREEN_KIND = { bloqueio: 'full', inicial: 'full', rancho: 'aba', estabulo: 'aba', correr: 'aba', expedicao: 'aba', loja: 'aba', haras: 'sub', montaria: 'sub', perfil: 'sub', ginasio: 'sub', afk: 'sub', bestiario: 'sub', forja: 'sub', largada: 'full', corrida: 'full', desafio: 'full', resultado: 'full' };
   // as 5 abas da barra (o handler 'aba' só abre as desta lista; o wiki lê esta linha). A Loja (itens e mochila, spec de
   // itens §6) fica sempre: o que é do equipamento dentro dela (peças e Pedras Negras) continua atrás do GEAR_ON. O Rancho
   // (plano 2026-12-20-rancho-a4) entrou no lugar do Haras, que virou subtela: abre pelo prédio dele e pelo Cruzar
@@ -25170,7 +25353,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     guardPushed = false;
     if (ui.gaveta && telaEl.querySelector('.gaveta-fundo')) { gavetaFecha(); syncHistory(ui.screen); return; }   // o voltar fecha a folha e a tela fica (a guarda volta para o próximo); o painel fixo não é folha
     if (ui.screen === 'corrida') corridaAtual().voltar();
-    else if (ui.screen === 'entreduelos' || ui.screen === 'desafio') ginPulaTudo();   // o cartão e a tela de desafio: vale como "Pular tudo" (Ruling 23)
+    else if (ui.screen === 'desafio') ginPulaTudo();   // o duelo já está pago: vale como "Pular para o resultado" (Ruling 23)
     // a ficha: fecha a seção aberta pelo menu, sai ou, com rascunho, pergunta; se ficou na ficha, o guarda do histórico é reposto
     else if (ui.screen === 'montaria' && state && ui.montaria) { fichaSaida('aparelho', null, true); syncHistory(ui.screen); }
     else if (!isRoot(ui.screen) && state) voltaDaSubtela();
@@ -25184,6 +25367,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // não da hora em que o clique é tratado: num aparelho lento a abertura da corrida (a simulação, o desenho e o 1º quadro)
   // passa de 1 s, e o 2º toque, que esperou na fila, chegava com mais de PULAR_GUARDA_MS e pulava a corrida (CI #32–#35).
   var PULAR_GUARDA_MS = 1000, corridaDesde = -Infinity;
+  // o mesmo nas telas do desafio (preparo, duelo e resultado), onde o botão principal fica sempre no mesmo lugar: o 2º toque de um
+  // toque duplo, até GIN_GUARDA_MS depois de a tela abrir, não aciona a tela que acabou de abrir (nem paga o desafio seguinte)
+  var GIN_GUARDA_MS = 400, ginTelaDesde = -Infinity;
   // a hora do toque, na base do performance.now(); navegador antigo com timeStamp em ms desde 1970 (ou sem) usa o agora
   function horaDoToque(e) {
     var agora = performance.now(), t = e && e.timeStamp;
@@ -25192,9 +25378,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function go(screen) {
     var abreCorrida = screen === 'corrida' && ui.screen !== 'corrida';
     if (saveBloqueado) screen = 'bloqueio';   // a tela de bloqueio não tem saída (só o Recarregar)
-    // sem o que mostrar, a navegação leva a um lugar que existe: sem cartão, o resumo (ou o Rancho); sem corrida, a aba
-    // Correr (não acontece: só garante que a tela de corrida e o cartão nunca são desenhados vazios)
-    if (screen === 'entreduelos' && !ginTemCartao()) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
+    // sem o que mostrar, a navegação leva a um lugar que existe: sem duelo, o resultado (ou o Rancho); sem corrida, a aba
+    // Correr (não acontece: só garante que a tela de corrida e a do duelo nunca são desenhadas vazias)
     if (screen === 'desafio' && !(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k])) { if (ui.gym) ui.gym.ver = null; screen = ui.gym && ui.gym.res ? 'ginasio' : 'rancho'; }
     if (screen === 'corrida' && !corridaAtual().L) screen = state ? 'correr' : 'inicial';
     if (raceView && screen !== 'corrida') { raceView.destroy(); raceView = null; }
@@ -25237,8 +25422,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (screen !== 'haras' && !(screen === 'perfil' && ui.perfilSobre === 'haras') && !(screen === 'montaria' && ui.montariaSobre === 'haras')) ui.harasDe = null;
     if (screen !== 'montaria') ui.montaria = null;   // sair da Montaria descarta o "Desfazer venda" e a confirmação
     // a trilha (e o detalhe da etapa) só vive na subtela do ginásio; os duelos de um desafio pago (ui.gym.ver) passam na
-    // tela de desafio, na tela de corrida e no cartão entre eles, e saem ao ir a qualquer outra tela
-    var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'entreduelos' || screen === 'desafio');
+    // tela do duelo e na de corrida, e saem ao ir a qualquer outra tela
+    var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'desafio');
     if (screen !== 'bestiario') ui.bestiario = null;
     if (screen !== 'forja') ui.forja = null;
     if (screen !== 'ginasio' && !assiste) ui.gym = null;
@@ -25252,6 +25437,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ui.screen = screen;
     if (appEl) appEl.classList.toggle('app--corrida', screen === 'corrida');
     render();
+    if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
     var h = telaEl.querySelector('[data-foco]');
@@ -25280,10 +25466,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // do resumo do desafio, à trilha (já atualizada), mostrando a etapa próxima como ao abrir
     if (ui.screen === 'ginasio' && ui.gym) {
       var gym = ui.gym;
+      if (gym.res && gym.passo) { gym.passo = null; go('ginasio'); return; }   // da insígnia, à vitória (como o "Receber")
       if (gym.res) {
         gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null;
         go('ginasio');
-        mostraInteiro(telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'));
+        var vez = telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'), bVez = vez && vez.querySelector('[data-acao="ginasio-etapa"]');
+        if (bVez) focusAction('ginasio-etapa', bVez.getAttribute('data-id'));   // sem etapa a jogar hoje, o foco fica no título
+        mostraInteiro(vez);
         return;
       }
       if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; go('ginasio'); focoNaLinha('ginasio-etapa', String(ie)); return; }
@@ -26319,7 +26508,6 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       case 'largada': html = renderLargada(); break;
       case 'corrida': html = renderCorrida(); break;
       case 'desafio': html = renderDesafio(); break;
-      case 'entreduelos': html = renderEntreDuelos(); break;
       case 'resultado': html = renderResultado(); break;
       case 'haras': html = renderHaras(); break;
       case 'montaria': html = renderMontaria(); break;
@@ -26346,10 +26534,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // a ficha redesenhada (abrir ou fechar uma seção, um ponto a mais): o canvas da cena passa para a tela nova, e o
     // drawFichaCena só troca o que mudou (a altura, o cavalo) em vez de começar a cena de novo
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
+    // o mesmo para a arena do preparo (e do duelo): trocar um cavalo do time não recria o canvas (data-arena diz qual é)
+    var arenaV = telaEl.querySelector('canvas[data-arena]');
     telaEl.innerHTML = ordFix(html);
     if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
+    var arenaN = arenaV && telaEl.querySelector('canvas[data-arena="' + arenaV.getAttribute('data-arena') + '"]');
+    if (arenaN) {
+      arenaV.setAttribute('data-cena', arenaN.getAttribute('data-cena')); arenaV.setAttribute('aria-label', arenaN.getAttribute('aria-label'));
+      arenaN.parentNode.replaceChild(arenaV, arenaN);
+    }
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
     if (ui.screen === 'corrida') {
@@ -27780,43 +27975,57 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '</section>' +
       '</section>';
   }
-  // Detalhe da etapa (só leitura): os cavalos do adversário, a pista da casa, a entrada e o prêmio. A Tarefa 5 junta o
-  // time e o "Desafiar" (etapaDetalheHtml monta a tela com as partes abaixo; cada parte é uma função).
-  function etapaAdversarioHtml(e) {
-    return '<section class="caixa" aria-labelledby="t-adversario"><h2 class="titulo" id="t-adversario">Adversário<span class="sr">, </span><span class="nota">' + esc(ginCavalosTxt(e.cavalos.length)) + '</span></h2>' +
-      '<ol class="adv-cavalos">' + e.cavalos.map(function (c) {
+  // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
+  // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
+  // retratos e as estrelas do rival ficam na gaveta "Rival e pista". Na revanche do líder (o módulo diz, ginModo), "Revanche"
+  // no título, a entrada da revanche e o prêmio de hoje.
+  function etapaDetalheHtml(id, i) {
+    var e = GD.GYMS[id].etapas[i], rev = ginModo(id, i).revanche;
+    return expTelaHtml('exp-preparo', 't-etapa', '<div class="gin-arena">' + ginArenaCanvasHtml(id, i, ui.gym.time[0]) +
+        '<h1 class="sr" id="t-etapa" tabindex="-1" data-foco>' + esc((rev ? 'Revanche: ' : '') + e.nome) + '</h1>' +
+        '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">' + esc('‹ ' + GD.GYMS[id].name) + '</button></div>',
+      noticeHtml() + ginRivalHtml(id, e) + etapaTimeHtml(id, i), etapaDesafiarHtml(id, i), '<h2>Rival e pista</h2>' + ginPistaGavetaHtml(id, e),
+      !colunaFixa() && ui.gaveta && ui.gaveta.id === 'gin-pista' ? gavetaHtml('gin-pista', 'Rival e pista', ginPistaGavetaHtml(id, e)) : '');
+  }
+  // As telas do desafio (preparo, duelo e resultado): a arena, o corpo e a barra, um embaixo do outro. No PC com a coluna
+  // (colunaFixa), duas colunas do tamanho da janela, como o Haras: à esquerda a arena e o quadro (a pista, ou os duelos no
+  // resultado); à direita o corpo, que rola por dentro, e a barra no fim
+  function expTelaHtml(cls, titulo, arena, corpo, barra, quadro, gaveta) {
+    var pc = colunaFixa();
+    return '<section class="tela tela--larga exp-tela ' + cls + (pc ? ' exp-tela--pc' : '') + '" aria-labelledby="' + titulo + '">' +
+      (pc ? '<div class="exp-esq">' + arena + '<div class="exp-quadro">' + quadro + '</div></div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
+  }
+  // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
+  function ginArenaCanvasHtml(id, i, uid) {
+    var e = GD.GYMS[id].etapas[i], a = uid ? mountByUid(uid) : null, b = GN.cavalo(e.cavalos[0]), n = cenaQueue.length;
+    cenaQueue.push({ gymId: id, dono: e.nome, a: a, b: b, an: a ? a.name : '', bn: b.name, folA: 1, folB: 1 });
+    return '<canvas class="gin-arena-cena" data-cena="' + n + '" data-arena="' + esc('preparo:' + id + ':' + i) + '" role="img" aria-label="' +
+      esc(e.nome + ' no ' + GD.GYMS[id].name + (a ? ', contra ' + a.name : '')) + '"></canvas>';
+  }
+  function ginRivalHtml(id, e) {
+    return '<div class="gin-rival">' + treinadorBustoHtml(e.nome) +
+      '<div class="gin-rival-quem"><b>' + esc(e.nome) + '</b><span>' + esc('Ponto fraco: ' + elementOf(GD.GYMS[id].fraco).name) + '</span></div>' +
+      (colunaFixa() ? '' : '<button type="button" class="btn btn--pequeno gin-rival-pista" data-acao="gaveta-abrir" data-id="gin-pista" aria-haspopup="dialog">' +
+        esc(fmt(GD.GYMS[id].pista.distance) + ' m') + ' <i class="peca-i" aria-hidden="true"></i><span class="sr">. Ver o rival e a pista</span></button>') +
+      '<ol class="gin-rival-cavalos" aria-label="Cavalos do rival">' + e.cavalos.map(function (c, k) {
         var h = GN.cavalo(c);
-        return '<li class="adv-cavalo">' + portraitHtml(h, { tamanho: 'pequeno' }) +
+        return '<li><span>' + (k + 1) + 'º</span> ' + iconHtml(h.element) + '<span class="sr">' + esc(elementOf(h.element).name + ', ') + '</span><span>' + esc('Nv ' + h.level + ' · ') + '<span class="sr">Poder </span>' + RS.powerRating(h) + '</span></li>';
+      }).join('') + '</ol></div>';
+  }
+  function ginPistaHtml(id) { return '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p><p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '.</p>'; }
+  function ginPistaGavetaHtml(id, e) {
+    return '<div class="gin-pista"><ol class="adv-cavalos">' + e.cavalos.map(function (c, k) {
+        var h = clone(GN.cavalo(c));
+        h.name = (k + 1) + 'º cavalo';   // como na faixa do rival e no duelo (E5): o nome do modelo é o de um cavalo do jogador
+        return '<li class="adv-cavalo">' + portraitHtml(h, { tamanho: 'pequeno', parado: true }) +
           '<div class="adv-cavalo-info"><b class="cavalo-nome">' + esc(h.name) + '</b>' +
           '<div class="linha-meta"><span>Nível ' + esc(h.level) + '</span>' + estrelasHtml(h.grau) + '</div>' +
           '<div class="linha-meta">' + elementHtml(h.element) + '<span>Poder <b>' + RS.powerRating(h) + '</b></span></div></div></li>';
-      }).join('') + '</ol></section>';
-  }
-  function etapaPistaHtml(id) {
-    return '<section class="caixa" aria-labelledby="t-pista-casa"><h2 class="titulo" id="t-pista-casa">Pista da casa</h2>' +
-      '<p class="ginasio-pista">' + esc(ginPistaTxt(GD.GYMS[id].pista)) + '</p>' +
-      '<p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '</p></section>';
-  }
-  // rev: a revanche do líder (a entrada da revanche e o prêmio de hoje do rodízio no lugar do da 1ª vitória)
-  function etapaPremioHtml(id, e, i, rev) {
-    return '<section class="caixa" aria-labelledby="t-premio-etapa"><h2 class="titulo" id="t-premio-etapa">Entrada e prêmio</h2>' +
-      '<p>' + esc(ginEntradaTxt({ entrada: ginEntrada(id, i, rev) })) + '</p>' +
-      (rev ? '<p>' + esc('Prêmio de hoje: ' + ginRevPremioTxt(id)) + '</p>' : '<p>Prêmio da 1ª vitória: ' + esc(ginPremioTxt(id, e)) + '</p>') + '</section>';
-  }
-  // O detalhe é também o preparo (Tarefa 5): embaixo do adversário, da pista e do prêmio, o "Seu time" e o "Desafiar". Na
-  // revanche do líder (o módulo diz, ginModo), "Revanche" no título, a entrada da revanche e o prêmio de hoje.
-  function etapaDetalheHtml(id, i) {
-    var g = GD.GYMS[id], e = g.etapas[i], rev = ginModo(id, i).revanche;
-    return '<section class="tela" aria-labelledby="t-etapa">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="ginasio-voltar">Voltar</button>' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + ginEtapaRotulo(e, i)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-etapa" tabindex="-1" data-foco>' + esc((rev ? 'Revanche: ' : '') + e.nome) + '</h1></header>' + noticeHtml() +
-      etapaAdversarioHtml(e) + etapaPistaHtml(id) + etapaPremioHtml(id, e, i, rev) + etapaTimeHtml(id, i) + etapaDesafiarHtml(id, i) +
-      '</section>';
+      }).join('') + '</ol>' + ginPistaHtml(id) + '</div>';
   }
 
   // ---- O desafio (spec §5, §7, §8): o time, o pagamento e o resumo ----
-  // ui.gym = { id, etapa, time: [uids na ordem dos toques], res: null | o resumo do desafio já pago e gravado, msg: o
+  // ui.gym = { id, etapa, time: [uids na ordem dos toques], ordem: [uids na ordem das linhas], res: null | o resumo do desafio já pago e gravado, msg: o
   // aviso da gravação que falhou (no preparo) }. Nada do desafio é calculado antes do toque em "Desafiar": o preparo só
   // mostra o catálogo, o time e a vantagem de elemento (Ginasio.vantagem); o resultado sai no desafia, já pago.
   // Ruling 29: o jogo não tem como fechar uma sala sem correr; a frase diz só o que existe
@@ -27894,32 +28103,52 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     return { motivo: '', revanche: r.revanche };
   }
-  // "Seu time": as linhas do Estábulo (mountRowHtml), na ordem do estábulo. Tocar põe no fim do time; tocar de novo tira.
-  // A linha escolhida mostra a posição e tem aria-pressed. Com o time cheio, as de fora ficam apagadas com o motivo; o ativo
-  // da sala aberta também (no time, ele mostra o motivo e ainda pode sair). Sem nenhum cavalo livre, a frase do que fazer.
-  function etapaTimeHtml(id, i) {
-    var G0 = ui.gym, lim = ginLimite(id, i), time = G0.time, cheio = time.length >= lim, el = elementOf(GD.GYMS[id].element).name;
-    var cab = '<section class="caixa" aria-labelledby="t-time"><h2 class="titulo" id="t-time">Seu time <span class="nota">(até ' + esc(ginCavalosTxt(lim)) + ')</span></h2>';
-    if (!ginLivres().length) return cab + '<p class="aviso">' + esc(GIN_SO_UM_TXT) + '</p></section>';
-    var linhas = state.mounts.map(function (m) {
-      var pos = time.indexOf(m.uid), dentro = pos >= 0, preso = ginPreso(m);
-      var motivo = dentro ? '' : preso ? GIN_SALA_TXT : cheio ? ginCheioTxt(lim) : '';
-      var nota = preso ? GIN_SALA_TXT : motivo, vt = ginVantTxt(m, id);
-      // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
-      var fim = (vt ? vt + ' contra ' + el + '. ' : '') + (dentro ? (pos + 1) + 'º do time. Toque para tirar.' : motivo || 'Toque para pôr no time.');
-      return '<li>' + mountRowHtml(m, m.uid === state.activeId, { acao: 'ginasio-time', fim: fim, motivo: motivo, pressed: dentro,
-          meta: vt ? '<span class="gin-vant gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') + '">' + esc(vt) + '</span>' : '',
-          lado: '<span class="gin-pos" aria-hidden="true">' + (dentro ? (pos + 1) + 'º' : '') + '</span>' }) +
-        (nota ? '<p class="nota">' + esc(nota) + '</p>' : '') + '</li>';
-    }).join('');
-    return cab + '<p class="nota">Toque nos cavalos na ordem em que vão correr.</p><ul class="montarias item-escolha gin-time">' + linhas + '</ul></section>';
+  // O time sugerido (Ginasio.sugerir: o Poder com os 4% do elemento, sem simular nada), só com os cavalos livres: o preparo
+  // abre com ele, e o "Sugerir" o refaz
+  function ginTimeSugerido(id, i) {
+    return GN.sugerir(ginLivres().map(function (m) { return { uid: m.uid, element: m.element, poder: RS.powerRating(m) }; }), id, ginLimite(id, i));
   }
+  // "Seu time": uma linha por cavalo, primeiro o time, na ordem dele, depois os outros, na ordem do estábulo. A ordem é a de
+  // quando o preparo abriu ou do último "Sugerir" (ginPoeTime): tocar não muda nenhuma linha de lugar. Tocar põe no fim do
+  // time; tocar de novo tira. A linha escolhida mostra a posição e tem aria-pressed. Com o time cheio, as de fora ficam
+  // apagadas e o motivo sai uma vez só, embaixo do cabeçalho (#gin-guia; a linha aponta para ele com aria-describedby). O
+  // ativo da sala aberta tem o motivo na própria linha (no time, ele ainda pode sair).
+  function ginPoeTime(g, time) {
+    g.time = time;
+    g.ordem = time.concat(state.mounts.map(function (m) { return m.uid; }).filter(function (u) { return time.indexOf(u) < 0; }));
+  }
+  function ginLinhaHtml(m, o) {
+    var vt = o.vant, dentro = o.pos >= 0;
+    // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
+    var fim = (vt ? vt + ' contra ' + o.contra + '. ' : '') + (dentro ? (o.pos + 1) + 'º do time. Toque para tirar.' : o.guia ? 'Fora do time.' : o.motivo || 'Toque para pôr no time.');
+    return '<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '"' + indisponivel(o.motivo) + (o.guia ? ' aria-describedby="gin-guia"' : '') +
+        ' aria-label="' + esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + fim) + '">' +
+      '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' +
+      '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
+        '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
+        '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>' +
+      '<span class="gin-pos" aria-hidden="true">' + (dentro ? (o.pos + 1) + 'º' : '') + '</span></button>' +
+      (o.nota ? '<p class="nota">' + esc(o.nota) + '</p>' : '') + '</li>';
+  }
+  function etapaTimeHtml(id, i) {
+    var lim = ginLimite(id, i), time = ui.gym.time, cheio = time.length >= lim, el = elementOf(GD.GYMS[id].element).name, ordem = ui.gym.ordem || [];
+    var lugar = function (m) { var k = ordem.indexOf(m.uid); return k < 0 ? ordem.length : k; };   // o que chegou depois (outra aba) vai ao fim
+    var linhas = state.mounts.map(function (m, k) { return { m: m, k: k }; }).sort(function (a, b) { return lugar(a.m) - lugar(b.m) || a.k - b.k; });
+    return '<div class="gin-time-cab"><h2 id="t-time">' + esc('Seu time: ' + time.length + ' de ' + lim) + '</h2>' +
+        (ginLivres().length ? '<button type="button" class="btn btn--pequeno" data-acao="ginasio-sugerir">Sugerir</button>' : '') + '</div>' +
+      // sempre no lugar, com o time cheio ou não: a lista não anda debaixo do dedo
+      (ginLivres().length ? '<p class="nota gin-guia" id="gin-guia">' + esc(cheio ? ginCheioTxt(lim) : 'Toque num cavalo para pôr no time.') + '</p>' : '') +
+      '<ul class="gin-time item-escolha" aria-labelledby="t-time">' + linhas.map(function (x) {
+        var m = x.m, pos = time.indexOf(m.uid), preso = ginPreso(m), motivo = pos >= 0 ? '' : preso ? GIN_SALA_TXT : cheio ? ginCheioTxt(lim) : '';
+        return ginLinhaHtml(m, { pos: pos, motivo: motivo, nota: preso ? GIN_SALA_TXT : '', guia: !!motivo && !preso, vant: ginVantTxt(m, id), contra: el });
+      }).join('') + '</ul>' + (lim > 1 ? '<p class="nota gin-time-nota">O 1º abre o duelo. Quem vence continua, um pouco mais cansado.</p>' : '');
+  }
+  // a barra presa: o "Desafiar" com a entrada e, embaixo, o prêmio ou o motivo de estar apagado
   function etapaDesafiarHtml(id, i) {
-    var G0 = ui.gym, c = ginConfere(id, i, G0.time);
-    return '<section class="caixa gin-desafio" aria-label="Desafiar">' + (G0.msg ? '<p class="aviso" role="status">' + esc(G0.msg) + '</p>' : '') +
-      '<div class="acoes"><button type="button" class="btn btn--ouro btn--grande" data-acao="ginasio-desafiar"' + indisponivel(c.motivo) + '>' +
-        esc('Desafiar (' + fmt(ginEntrada(id, i, c.revanche)) + ' de Ouro)') + '</button></div>' +
-      (c.motivo ? '<p class="nota">' + esc(c.motivo) + '</p>' : '') + '</section>';
+    var G0 = ui.gym, c = ginConfere(id, i, G0.time), premio = c.revanche ? ginRevPremioTxt(id) : ginPremioTxt(id, GD.GYMS[id].etapas[i]);
+    return '<div class="barra-acao haras-acao exp-acao">' + (G0.msg ? '<p class="aviso" role="status">' + esc(G0.msg) + '</p>' : '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-desafiar"' + indisponivel(c.motivo) + '>Desafiar · ' + ouroHtml(ginEntrada(id, i, c.revanche)) + '</button>' +
+      '<p class="nota">' + esc(c.motivo || 'Vencendo: ' + premio + '. Perdendo, a entrada não volta.') + '</p></div>';
   }
   // Paga e acerta o desafio, tudo numa gravação só (o padrão do usaItem): sincroniza com as outras abas (persist), confere
   // de novo (ginConfere), só então resolve (Ginasio.resolver, com os cavalos como estão ao pagar) e acerta (Ginasio.acerto);
@@ -27955,53 +28184,101 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var R = { gymId: gymId, etapa: etapa, revanche: c.revanche, contador: contador, venceu: res.venceu, entrada: entrada, ouro: ac.ouro, itens: ac.itens, pergaminhos: ac.pergaminhos,
       insignia: ac.insignia, proxima: res.venceu && !c.revanche && prox < ginEtapasTotal(gymId) ? prox : null, cavalos: cavalos,
       adversario: et.cavalos.map(function (d) { return GN.cavalo(d).name; }), duelos: res.duelos };
-    if (ui.gym) ui.gym.res = R;
+    if (ui.gym) { ui.gym.res = R; ui.gym.passo = R.insignia ? 'insignia' : null; }
     return 'ok';
   }
   // O resumo (só leitura; não é gravado: recarregar mostra a trilha já atualizada). R = ui.gym.res: { gymId, etapa,
   // revanche, contador, venceu, entrada, ouro, itens, insignia, proxima (índice da etapa aberta ou null), cavalos: [{ uid,
   // nome, correu, xp, levels, nivel, learned }], adversario: [nomes], duelos: os do Ginasio.resolver (com a cfg de cada um) }
   function ginDueloHtml(R, d, k) {
-    var a = R.cavalos[d.a].nome, b = R.adversario[d.b], jog = d.vencedor === 'jogador', quem = jog ? a : b;
-    var m = d.metros, prox = R.duelos[k + 1];
-    var folego = prox ? (jog ? prox.folegoA : prox.folegoB) : 1;
+    var a = R.cavalos[d.a].nome, b = ginRivalTxt(d.b), jog = d.vencedor === 'jogador', quem = jog ? a : b;
+    var prox = R.duelos[k + 1], folego = prox ? (jog ? prox.folegoA : prox.folegoB) : 1;
     return '<li class="gin-duelo gin-duelo--' + (jog ? 'vitoria' : 'derrota') + '">' +
-      '<span class="gin-duelo-txt">' + esc('Duelo ' + (k + 1) + ': ' + a + ' × ' + b + ' — ' + quem + ' vence por ' + ginMetrosTxt(m)) + '</span>' +
+      '<span class="gin-duelo-txt">' + esc('Duelo ' + (k + 1) + ': ' + a + ' × ' + b + '. ' + quem + ' venceu por ' + ginMetrosTxt(d.metros)) + '</span>' +
       '<span class="gin-duelo-tag">' + (jog ? 'Você venceu' : 'Você perdeu') + '</span>' +
-      (folego < 1 ? '<span class="gin-duelo-folego">' + esc(quem + ' segue com ' + Math.round(folego * 100) + '% do fôlego') + '</span>' : '') + '</li>';
+      (folego < 1 ? '<span class="gin-duelo-folego">' + esc(quem + ' seguiu com ' + Math.round(folego * 100) + '% do fôlego') + '</span>' : '') + '</li>';
   }
-  function ginResumoHtml(R) {
-    var g = GD.GYMS[R.gymId], e = g.etapas[R.etapa];
-    var ouro = '<p>' + esc('Entrada: −' + fmt(R.entrada) + ' de Ouro') + '</p>' + (R.ouro ? '<p>' + esc('Prêmio: +' + fmt(R.ouro) + ' de Ouro') + '</p>' : '') +
-      (R.itens.length || R.pergaminhos ? '<p>' + esc('Itens: ' + ginJunta(R.itens.map(function (it) { return itemQtdTxt(it, 1); })
-        .concat(R.pergaminhos ? [itemQtdTxt('pergaminho', R.pergaminhos)] : []))) + '</p>' : '');
-    var cavalos = R.cavalos.map(function (c) {
-      var partes = [c.correu ? c.nome + ': +' + c.xp + ' XP' : c.nome + ': não correu'];
-      if (c.levels) partes.push('subiu ' + (c.levels === 1 ? '1 nível' : c.levels + ' níveis') + ' (Nível ' + c.nivel + ')');
+  // uma linha do resultado: o ícone, o texto (com o detalhe embaixo) e o número à direita
+  function ginLinhaResHtml(cls, icone, txt, det, valor) {
+    return '<p class="gin-res ' + cls + '">' + icone + '<span class="gin-res-txt"><b>' + esc(txt) + '</b>' + (det ? ' <small>' + esc(det) + '</small>' : '') + '</span>' + (valor ? ' <strong>' + valor + '</strong>' : '') + '</p>';
+  }
+  // o resultado, depois de tudo gravado: primeiro a insígnia (ui.gym.passo, só na tela), se veio uma; depois a vitória ou a derrota
+  function ginResumoHtml(R) { return R.insignia && ui.gym.passo === 'insignia' ? ginInsigniaHtml(R) : R.venceu ? ginVitoriaHtml(R) : ginDerrotaHtml(R); }
+  function ginInsigniaHtml(R) {
+    var g = GD.GYMS[R.gymId], dono = g.etapas[R.etapa].nome, abre = GD.GYM_ORDER[GD.GYM_ORDER.indexOf(R.gymId) + 1];
+    return '<section class="tela tela--larga exp-insignia" aria-labelledby="t-insignia">' +
+      '<p class="rotulo">' + esc(dono + ' entregou a insígnia') + '</p>' + ginInsigniaIcone(R.gymId) +
+      '<h1 class="titulo" id="t-insignia" tabindex="-1" data-foco>' + esc(g.insignia.name) + '</h1>' + noticeHtml() +
+      ginLinhaResHtml('', iconeHtml('ui-estrela', '★', 32), ginBonusTxt(R.gymId), 'Vale para a conta toda, para sempre.', '') +
+      ginLinhaResHtml('', ginInsigniaIcone(abre || R.gymId), abre ? GD.GYMS[abre].name + ' aberto' : 'Revanche diária', abre ? 'E a revanche diária com ' + dono + '.' : 'Uma por dia, com ' + dono + '.', '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-resumo" data-id="insignia">Receber</button></section>';
+  }
+  // a cena do último duelo com quem ficou nela (na vitória, o nosso; na derrota, o do rival), a chapa, as linhas e a barra
+  function ginFimHtml(R, titulo, linhas, barra) {
+    var xp = R.cavalos.map(function (c) {
+      var partes = [c.correu ? '+' + fmt(c.xp) + ' XP' : 'não correu'];
+      if (c.levels) partes.push('subiu para o nível ' + c.nivel);
       c.learned.forEach(function (s) { partes.push('aprendeu ' + skillNome(s)); });
-      return '<li data-uid="' + esc(c.uid) + '">' + esc(partes.join(' · ')) + '</li>';
+      return '<li data-uid="' + esc(c.uid) + '"><b>' + esc(c.nome) + '</b> <span>' + esc(partes.join(' · ')) + '</span></li>';
     }).join('');
-    return '<section class="tela" aria-labelledby="t-resumo">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + (R.revanche ? 'Revanche' : ginEtapaRotulo(e, R.etapa)) + ' · ' + e.nome) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-resumo" tabindex="-1" data-foco>' + (R.venceu ? 'Vitória!' : 'Derrota') + '</h1></header>' + noticeHtml() +
-      '<section class="caixa" aria-labelledby="t-duelos"><h2 class="titulo" id="t-duelos">Duelos</h2><ol class="gin-duelos">' +
-        R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol></section>' +
-      '<section class="caixa gin-ganhos" aria-labelledby="t-ganhos"><h2 class="titulo" id="t-ganhos">Ouro e itens</h2>' + ouro + '</section>' +
-      '<section class="caixa" aria-labelledby="t-xp-time"><h2 class="titulo" id="t-xp-time">Seu time</h2><ul class="gin-xp">' + cavalos + '</ul></section>' +
-      (R.insignia ? '<section class="caixa"><p class="ginasio-insignia">' + ginInsigniaIcone(R.gymId) + '<span><b>' + esc(g.insignia.name) + ' conquistada:</b> ' + esc(ginBonusTxt(R.gymId)) + '.</span></p></section>' : '') +
-      (R.proxima !== null ? '<p class="gin-liberada">' + esc('Próxima etapa liberada: ' + g.etapas[R.proxima].nome) + '</p>' : '') +
-      // a revanche perdida gastou a tentativa do dia: sem "Tentar de novo"
-      (R.revanche && !R.venceu ? '<p class="nota">Volte amanhã para tentar de novo.</p>' : '') +
-      '<div class="acoes acoes--linha">' +
-        (R.venceu || R.revanche ? '' : '<button type="button" class="btn btn--ouro" data-acao="ginasio-resumo" data-id="denovo">Tentar de novo</button>') +
-        '<button type="button" class="btn" data-acao="ginasio-resumo" data-id="trilha">Voltar à trilha</button></div>' +
-      '</section>';
+    var duelos = '<ol>' + R.duelos.map(function (d, k) { return ginDueloHtml(R, d, k); }).join('') + '</ol>';
+    return expTelaHtml('exp-fim', 't-resumo', ginCenaHtml(R, R.duelos.length - 1, titulo), noticeHtml() + '<div class="gin-fim">' + linhas +
+        '<section class="gin-res gin-res--time"><h2>Experiência</h2><ul class="gin-xp">' + xp + '</ul></section>' +
+        (colunaFixa() ? '' : '<details class="gin-duelos"><summary>Ver os duelos</summary>' + duelos + '</details>') + '</div>',
+      '<div class="barra-acao haras-acao exp-acao">' + barra + '</div>', '<h2>Duelos</h2><div class="gin-duelos">' + duelos + '</div>');
+  }
+  function ginResBtnHtml(id, txt, cls) { return '<button type="button" class="btn ' + cls + '" data-acao="ginasio-resumo" data-id="' + id + '">' + esc(txt) + '</button>'; }
+  // a etapa que a vitória abriu, no mesmo ginásio ou no que a insígnia abriu (null: revanche, ou tudo vencido)
+  function ginProxima(R) {
+    var p = R.venceu && !R.revanche ? GN.proximo(state.ginasios, hojeDia()) : null;
+    return p && !p.revanche ? p : null;
+  }
+  function ginVitoriaHtml(R) {
+    var saldo = R.ouro - R.entrada, p = ginProxima(R);
+    var itens = R.itens.map(function (it) { return [it, 1]; }).concat(R.pergaminhos ? [['pergaminho', R.pergaminhos]] : []);
+    return ginFimHtml(R, 'Vitória!',
+      ginLinhaResHtml('gin-saldo', iconeHtml('moeda-ouro', COIN), 'Ouro', 'Prêmio ' + fmt(R.ouro) + ' − entrada ' + fmt(R.entrada), (saldo < 0 ? '−' : '+') + fmt(Math.abs(saldo))) +
+      (itens.length ? '<p class="gin-res gin-itens">' + itens.map(function (x) { return '<span>' + itemIconeHtml(x[0]) + esc(itemQtdTxt(x[0], x[1])) + '</span>'; }).join('') + '</p>' : ''),
+      (p ? ginResBtnHtml('proximo', 'Próximo: ' + GD.GYMS[p.gymId].etapas[p.etapa].nome + ' ›', 'btn--grande estb-verde') : '') +
+        ginResBtnHtml('trilha', 'Voltar à trilha', p ? 'btn--pequeno' : 'btn--grande estb-verde'));
+  }
+  // o que pesou no último duelo (Ginasio.causaDerrota), só o fato
+  function ginCausaTxt(R) {
+    var d = R.duelos[R.duelos.length - 1], a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, c = GN.causaDerrota(R);
+    return c === 'elemento' ? 'Correu em desvantagem: ' + elementOf(b.element).name + ' vence ' + elementOf(a.element).name + '.'
+      : c === 'folego' ? 'Largou com ' + Math.round(d.folegoA * 100) + '% do fôlego.'
+      : c === 'nivel' ? 'Nível ' + a.level + ' contra ' + b.level + '.' : 'O rival foi mais rápido desta vez.';
+  }
+  // o que dá para mudar, com o estábulo de agora (sem o cavalo preso na sala): só diz o que é verdade do cavalo que cita
+  function ginDicaTxt(R) {
+    var correu = R.cavalos.filter(function (c) { return c.correu; }).map(function (c) { return mountByUid(c.uid); }).filter(Boolean);
+    var menor = Math.min.apply(null, correu.map(function (m) { return RS.powerRating(m); })), lim = ginLimite(R.gymId, R.etapa);
+    var fora = ginTimeSugerido(R.gymId, R.etapa).map(mountByUid).filter(function (m) { return correu.indexOf(m) < 0; });
+    for (var i = 0; i < fora.length; i++) {
+      if (ginVantTxt(fora[i], R.gymId) === 'Vantagem') return ['Leve ' + fora[i].name + ': tem vantagem de elemento aqui.', ''];
+      if (RS.powerRating(fora[i]) > menor) return ['Leve ' + fora[i].name + ': tem mais Poder.', ''];
+    }
+    if (R.cavalos.length < lim && fora.length) return ['Leve mais cavalos: você correu com ' + R.cavalos.length + ' de ' + lim + '.', ''];
+    return ['Treine o time e volte.', 'O cavalo também ganha XP quando perde.'];
+  }
+  function ginDerrotaHtml(R) {
+    var d = R.duelos[R.duelos.length - 1], dica = ginDicaTxt(R), causa = GN.causaDerrota(R);
+    // o ícone da causa: o elemento que venceu, o fôlego ou, nas outras, a bandeirada (nunca o dado: não foi sorte)
+    var ic = causa === 'elemento' ? 'el-' + d.cfg.racers[1].horse.element : causa === 'folego' ? 'st-est' : 'aba-correr';
+    var treina = GD.GYM_ORDER.some(function (id) { return ginProgresso(id) > 0; });   // o treino só tem os oponentes já vencidos
+    return ginFimHtml(R, 'Não foi desta vez',
+      ginLinhaResHtml('gin-causa', iconeHtml(ic, '', 32), R.cavalos[d.a].nome + ' perdeu por ' + ginMetrosTxt(d.metros) + '.', ginCausaTxt(R), '') +
+      ginLinhaResHtml('gin-dica', iconeHtml('ui-estrela', '★', 32), dica[0], dica[1], '') +
+      ginLinhaResHtml('gin-saldo gin-saldo--perda', iconeHtml('moeda-ouro', COIN), 'Entrada', '', '−' + fmt(R.entrada)),
+      // a revanche perdida gastou a tentativa do dia: sem "Trocar o time"
+      (R.revanche ? '<p class="nota">Volte amanhã para tentar de novo.</p>' : ginResBtnHtml('denovo', 'Trocar o time', 'btn--grande')) +
+        '<div class="gin-par">' + (treina ? '<button type="button" class="btn btn--pequeno" data-acao="afk-abrir">Treinar</button>' : '') + ginResBtnHtml('trilha', 'Voltar à trilha', 'btn--pequeno') + '</div>');
   }
 
-  // ---------------------------------------------------------------------------------------------
-  // Os duelos na tela (Tarefa 6): depois de pagar (tudo já gravado), duelo 1 → cartão → duelo 2 → … → resumo. Só animação do
-  // que está em ui.gym.res: nada grava nem muda o state. ui.gym.ver = { k (o duelo), tela: 'desafio' | 'duelo' | 'cartao', L e cab (a
-  // corrida e o cabeçalho que a tela de corrida mostra, só na tela 'duelo') }. Tudo o que a tela diz de um duelo (nomes,
+    // ---------------------------------------------------------------------------------------------
+  // Os duelos na tela: depois de pagar (tudo já gravado), tela do duelo → corrida → tela do duelo seguinte → … → resultado. Só
+  // animação do que está em ui.gym.res: nada grava nem muda o state. ui.gym.ver = { k (o duelo), tela: 'desafio' | 'duelo', L e
+  // cab (a corrida e o cabeçalho que a tela de corrida mostra, só na tela 'duelo') }. Tudo o que a tela diz de um duelo (nomes,
   // vantagem, vencedor, metros, faixa, fôlego) sai do R gravado; a simulação refeita com quadros só desenha a corrida.
   // Nada fala dos duelos seguintes nem de quantos serão (Ruling 22).
   // ---------------------------------------------------------------------------------------------
@@ -28010,11 +28287,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // contradiz); abaixo de 1 m, "menos de 1 m" (Ruling 20)
   function ginMetrosTxt(m) { var r = Math.floor(m); return r < 1 ? 'menos de 1 m' : r + ' m'; }
   function ginFolegoTxt(quem, f) { return quem + ' larga com ' + Math.round(f * 100) + '% do fôlego'; }
-  // o duelo k de R: a (o seu cavalo), b (o do adversário, com o dono: os cavalos do adversário têm o nome do inicial), a
-  // vantagem de elemento por escrito e a linha do cabeçalho (com o fôlego de quem larga cansado)
+  // o cavalo do rival é a posição dele no time ("1º cavalo"): os do catálogo têm todos o nome do inicial
+  function ginRivalTxt(b) { return (b + 1) + 'º cavalo'; }
+  // o duelo k de R: a (o seu cavalo), b (o do rival, com o dono), a vantagem de elemento por escrito e a linha do cabeçalho (com o fôlego de quem larga cansado)
   function ginDueloTxt(R, k) {
     var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome;
-    var a = R.cavalos[d.a].nome, b = R.adversario[d.b] + ' (' + dono + ')';
+    var a = R.cavalos[d.a].nome, b = ginRivalTxt(d.b) + ' (' + dono + ')';
     var ea = elementOf(d.cfg.racers[0].horse.element).name, eb = elementOf(d.cfg.racers[1].horse.element).name;
     var vant = d.vantagem === 1 ? 'Vantagem: ' + a + ' (' + ea + ' vence ' + eb + ')'
       : d.vantagem === -1 ? 'Vantagem: adversário (' + eb + ' vence ' + ea + ')' : 'Sem vantagem de elemento';
@@ -28023,12 +28301,13 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // A corrida do duelo k para a tela de corrida (o L que ela lê, como o da sala, e o cabeçalho): a cfg gravada simulada de
   // novo com os quadros (a mesma seed e os mesmos cavalos: o mesmo resultado). O nome do dono no 2º corredor só muda o texto
-  // da narração (o RaceSim põe "Brasa (Cabo Tocha)" quando os dois cavalos têm o mesmo nome).
+  // da narração, e o cavalo dele leva o nome da tela ("1º cavalo"): os dois só no clone, a cfg gravada não muda.
   function ginDueloVer(R, k) {
     var d = R.duelos[k], g = GD.GYMS[R.gymId], dono = g.etapas[R.etapa].nome;
     var cfg = clone(d.cfg);
     cfg.recordFrames = true;
     cfg.racers[1].name = dono;
+    cfg.racers[1].horse.name = ginRivalTxt(d.b);
     var sim = RS.simulate(cfg);
     // a corrida refeita tem de ser a gravada (o mesmo vencedor e a mesma distância); se não for (regra de outra versão), o
     // duelo não é animado: a tela nunca mostra uma chegada que contradiz o que foi gravado
@@ -28052,45 +28331,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       extra: '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular tudo</button>'
     } };
   }
-  // o cartão depois do duelo k (há um seguinte): o resultado do ponto de vista do jogador, quem saiu e quem entra, a faixa com
-  // o fôlego de quem ficou (o do duelo seguinte, gravado) e a vantagem do próximo
-  function ginCartaoTxt(R, k) {
-    var d = R.duelos[k], p = R.duelos[k + 1], jog = d.vencedor === 'jogador', x = ginDueloTxt(R, k), y = ginDueloTxt(R, k + 1);
-    return {
-      titulo: x.a + (jog ? ' venceu por ' : ' perdeu por ') + ginMetrosTxt(d.metros),
-      saiu: jog ? x.b + ' saiu. Entra ' + y.b + ', Nível ' + p.cfg.racers[1].horse.level + '.' : x.a + ' saiu. Entra ' + y.a + '.',
-      folego: 'Vitória ' + d.faixa.name.toLowerCase() + ' (' + ginMetrosTxt(d.metros) + '): ' + ginFolegoTxt(jog ? x.a : x.b, jog ? p.folegoA : p.folegoB),
-      vant: y.vant
-    };
-  }
-  function renderEntreDuelos() {
-    // go() só chega aqui com um cartão a mostrar (ginTemCartao)
-    var v = ui.gym.ver, R = ui.gym.res;
-    var t = ginCartaoTxt(R, v.k);
-    return '<section class="tela tela--entreduelos" aria-labelledby="t-cartao">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(GD.GYMS[R.gymId].name + ' · Duelo ' + (v.k + 1)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-cartao" tabindex="-1" data-foco>' + esc(t.titulo) + '</h1></header>' +
-      '<div class="caixa gin-cartao">' +
-        '<p class="gin-cartao-saiu">' + esc(t.saiu) + '</p>' +
-        '<p class="gin-cartao-folego">' + esc(t.folego) + '</p>' +
-        '<p class="gin-cartao-vant">' + esc(t.vant) + '</p></div>' +
-      '<div class="acoes acoes--linha">' +
-        '<button type="button" class="btn btn--ouro" data-acao="ginasio-proximo">Próximo duelo</button>' +
-        '<button type="button" class="btn" data-acao="ginasio-pular-tudo">Pular tudo</button></div>' +
-      '</section>';
+  // o recado da tela do duelo k: a entrada paga, no 1º; nos outros, o resultado do anterior e quem entra
+  function ginRecadoTxt(R, k) {
+    var d = R.duelos[k], ant = R.duelos[k - 1];
+    if (!ant) return 'Entrada paga. ' + GD.GYMS[R.gymId].etapas[R.etapa].nome + ' aceitou o desafio.';
+    return ant.vencedor === 'jogador' ? R.cavalos[ant.a].nome + ' venceu por ' + ginMetrosTxt(ant.metros) + '. Entra o ' + ginRivalTxt(d.b) + ' do rival.'
+      : 'O ' + ginRivalTxt(ant.b) + ' do rival venceu por ' + ginMetrosTxt(ant.metros) + '. Entra ' + R.cavalos[d.a].nome + '.';
   }
   // ---------------------------------------------------------------------------------------------
-  // A tela de desafio antes de cada duelo (a "Cena 2" que o Vinicius escolheu em 2026-11-18): o oponente (arte do PixelLab,
-  // window.__TREINADORES, embutida pelo build) e o cavalo dele em cima, à direita, virado para o seu cavalo, embaixo, à
-  // esquerda; as placas com o nome, o cavalo, o nível e o tipo; e a linha da vantagem de elemento. Só mostra o que o cartão
-  // e a tela do duelo já mostram: nada do resultado nem dos duelos seguintes (Ruling 22). ui.gym.ver = { k, tela:
-  // 'desafio' }; "Começar duelo" leva ao duelo k; "Pular tudo" e o voltar do aparelho, ao resumo. Sem a arte do oponente,
-  // a cena fica só com o cavalo dele. Só desenho: nada grava nem muda o state.
+  // A tela do duelo (a "Cena 2" que o Vinicius escolheu em 2026-11-18, uma só do 1º ao último desde 2026-12-24): a arena com o
+  // oponente (arte do PixelLab, window.__TREINADORES, embutida pelo build), o cavalo dele e o seu; o recado; os dois lados, com
+  // o nível, o fôlego e a vantagem. Só mostra o duelo que vai largar e o que já aconteceu (Ruling 22). ui.gym.ver = { k, tela:
+  // 'desafio' }; "Largar" leva ao duelo k; "Pular para o resultado" e o voltar do aparelho, ao resultado. Sem a arte do
+  // oponente, a cena fica só com o cavalo dele. Só desenho: nada grava nem muda o state.
   // ---------------------------------------------------------------------------------------------
   // A cena do desafio (plano do mapa B4): a arena 0 de cada ginásio (window.__ARENAS, 256×160 inteira, com o céu), o
   // treinador e os cavalos 1:1 na grade (Mapa.cena). Numa coluna mais estreita que 256 pixels de arte, a cena corta as
   // laterais (centrada).
-  var CENA_W = 256, CENA_H = 160;
+  var CENA_W = 256, CENA_H = 160, ARENA_TOPO = 36;   // ARENA_TOPO: a linha logo acima do rival montado (a janela baixa corta o céu)
   // a escada da virada de clima na paleta (Luz.CONDICOES), passo a passo, PASSO_CLIMA_S segundos por degrau
   var ESCADA_CLIMA = ['nevoa', 'sol', 'nublado', 'chuva'], PASSO_CLIMA_S = 0.25;
   var arenaImgs = {};
@@ -28572,13 +28830,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var m = pastoPosesMem.get(pastoPoseChave(cav, cav.vis.porte));
     return PASTO_POSES.filter(function (q) { return !m || !m[pastoPoseId(q)]; })[0] || null;
   }
+  // o XP não aparece no desenho e muda a cada duelo: fora da chave, senão a volta de um desafio assava o fundo de novo (~9 ms)
+  function semXp(k, v) { return k === 'xp' ? undefined : v; }
   // os cavalos do fundo da tabela A, assados (guardados enquanto forem os mesmos cavalos, nos mesmos lugares e no mesmo tamanho)
   function pastoFundoDe(M, P, L, A) {
     var idx = [];
     L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
     if (!idx.length) return null;
     // com os moldes (sem eles, os cavalos de código; quando chegam, o fundo é assado de novo)
-    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i])); })).join('|');
+    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
     if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
     var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i, u) {
       var cav = pastoCavalo(P, l, A[i], i);
@@ -28794,10 +29054,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // tem abaixo do palco (o casal, com o cartão na altura reservada no CSS; o nascimento), e HARAS_H_PC, os limites, em
   // pixels de arte
   var HARAS_PAINEL = 440, HARAS_LARGA = 1120, HARAS_CABECA = 48, HARAS_RESTO = [184, 66], HARAS_H_PC = [164, 316];
-  function harasFixa() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
+  function colunaFixa() { return (window.innerWidth || 0) >= ESTB_COLUNA; }
   function harasAltura(css, nasc) {
     var janela = window.innerHeight || 0;
-    if (harasFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
+    if (colunaFixa()) return clamp(Math.floor((janela - HARAS_CABECA) / css + 1e-6) - HARAS_RESTO[nasc ? 1 : 0], HARAS_H_PC[0], HARAS_H_PC[1]);
     var h = HARAS_H[janela >= HARAS_JANELA ? 1 : 0];
     return Math.max(h[0], Math.round(h[1] / css));
   }
@@ -28812,7 +29072,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var m = telaEl.querySelector('.app-conteudo'), app = m && m.closest('.app');
     if (!app) return null;
     var k = harasGrade(), css = k / dpr(), larg = larguraMiolo(m), bordas = app.getBoundingClientRect().width - larguraMiolo(app);
-    if (harasFixa()) larg = Math.min(HARAS_LARGA, larg + bordas) - HARAS_PAINEL;
+    if (colunaFixa()) larg = Math.min(HARAS_LARGA, larg + bordas) - HARAS_PAINEL;
     else larg = (window.innerWidth || 0) >= 900 ? Math.min(HARAS_LARGA, larg) : larg + bordas;
     return { W: Math.max(240, Math.min(580, Math.floor(larg / css + 1e-6))), H: harasAltura(css, nasc), g: window.Pasto.grade(k), k: k };
   }
@@ -28881,7 +29141,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var L = N ? harasLugaresNasc(M) : harasLugares(M), quem = N ? [Q.meu].concat(N.pais) : [Q.meu, Q.par];
     var P = null, cav = [], vulto = null, iVulto = N ? 0 : 1, comVulto = false;   // no nascimento, o vulto é o potro antes do clarão
     if (!N) harasUlt = M;
-    if (harasFixa()) {   // o palco: até a cena inteira; no mínimo, os cavalos inteiros
+    if (colunaFixa()) {   // o palco: até a cena inteira; no mínimo, os cavalos inteiros
       var palco = cv.parentElement, fita = palco.querySelector('.haras-fita'), mais = fita ? fita.offsetHeight : 0, css = k / dpr();
       var alto = Math.min.apply(null, L.lugares.map(function (l) { return l.caixa.y; }));
       palco.style.maxHeight = (M.H * css + mais) + 'px';
@@ -28941,7 +29201,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function harasPasso() {
     if (!state || !window.Pasto || ui.screen === 'haras') return true;
     if (pastoRegiaoFalta()) return false;
-    var M = harasMedidasFora() || harasUlt, MN = harasFixa() && harasMedidasFora(true);
+    var M = harasMedidasFora() || harasUlt, MN = colunaFixa() && harasMedidasFora(true);
     if (!M) return true;
     if (MN) window.Pasto.assa(pastoOpcoes(MN, 3));
     window.Pasto.assa(pastoOpcoes(M, 2));
@@ -29378,27 +29638,28 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (!m || !hasOwn(m, id) || !m[id] || typeof m[id].busto !== 'string') return '';
     return '<img class="etapa-busto" src="' + esc(m[id].busto) + '" alt="" width="64" height="64">';
   }
-  // as placas e o palco da cena do duelo k (o canvas é desenhado no hydrate: drawGinCena)
-  function ginCenaHtml(R, k) {
-    var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome;
-    var a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, an = R.cavalos[d.a].nome, bn = R.adversario[d.b];
+  // a cena do duelo k (o canvas é desenhado no hydrate: drawGinCena), com a chapa "Nº duelo" por cima
+  // titulo: no resultado, a cena do último duelo já sem quem perdeu
+  function ginCenaHtml(R, k, titulo) {
+    var d = R.duelos[k], dono = GD.GYMS[R.gymId].etapas[R.etapa].nome, a = d.cfg.racers[0].horse, b = d.cfg.racers[1].horse, an = R.cavalos[d.a].nome, bn = ginRivalTxt(d.b);
     var n = cenaQueue.length;
-    cenaQueue.push({ gymId: R.gymId, dono: dono, a: a, b: b, an: an, bn: bn, folA: d.folegoA, folB: d.folegoB });
-    // as placas ficam desenhadas na cena (nome na cor da raridade, nível e fôlego); aqui, o mesmo em texto, para o leitor
-    // de tela (o nome do canvas já diz quem enfrenta quem)
-    var placa = function (cls, quem, nome, h) {
-      return '<div class="gin-placa gin-placa--' + cls + '"><b class="gin-placa-quem">' + esc(quem) + '</b>' +
-        '<span class="gin-placa-cavalo">' + esc(nome + ' · Nv ' + h.level) + '</span>' + elementHtml(h.element) + '</div>';
-    };
-    return '<div class="gin-cena gin-cena--' + esc(R.gymId) + '">' +
-      '<div class="gin-cena-palco"><canvas class="gin-cena-tela" data-cena="' + n + '" role="img" aria-label="' +
-        esc(dono + ' e ' + bn + ' contra você e ' + an) + '"></canvas></div>' +
-      '<div class="sr">' + placa('rival', dono, bn, b) + placa('voce', 'Você', an, a) + '</div></div>';
+    cenaQueue.push({ gymId: R.gymId, dono: dono, a: a, b: b, an: an, bn: bn, folA: d.folegoA, folB: d.folegoB, sai: !titulo ? null : d.vencedor === 'jogador' ? 'b' : 'a' });
+    return '<div class="gin-arena"><canvas class="gin-arena-cena" data-cena="' + n + '" role="img" aria-label="' + esc(!titulo ? dono + ' e o ' + bn + ' contra você e ' + an : R.venceu ? an + ' na pista, depois de vencer ' + dono : dono + ' e o ' + bn + ' na pista') + '"></canvas>' +
+      '<h1 class="gin-chapa' + (titulo && !R.venceu ? ' gin-chapa--perda' : '') + '" id="' + (titulo ? 't-resumo' : 't-desafio') + '" tabindex="-1" data-foco>' + (titulo ? esc(titulo) : (k + 1) + 'º duelo') + '</h1></div>';
   }
-  // A cena de desafio (spec 2026-11-24-mapa-ginasios §3.4, plano B4): a arena 0 do ginásio, o oponente de frente ao fundo com
-  // o treinador ao lado, o nosso cavalo de costas na frente, todos pisando no chão (Mapa.cena), e as placas na cena. Só mostra
-  // o duelo gravado (cenaQueue vem do desafio pago). Na grade da interface, 256 × 160, cortando as laterais por igual.
-  var COR_RAR_TXT = { comum: '#9babb2', magico: '#1ebc73', raro: '#4d9be6', lendario: '#f79617', mitico: '#a884f3' };   // a mítica mais clara: o 905ea9 some na placa
+  // um lado do duelo k: quem é, o nível, o fôlego com que larga (com a faixa da vitória que o cansou) e, no seu, a vantagem
+  function ginLadoHtml(R, k, meu) {
+    var d = R.duelos[k], ant = R.duelos[k - 1], h = d.cfg.racers[meu ? 0 : 1].horse, f = Math.round((meu ? d.folegoA : d.folegoB) * 100);
+    var vt = d.vantagem === 1 ? 'mais">▲ Vantagem' : d.vantagem === -1 ? 'menos">▼ Desvantagem' : 'neutro">Neutro';
+    return '<div class="gin-lado gin-lado--' + (meu ? 'voce' : 'rival') + '"><span class="gin-lado-quem">' + (meu ? 'Você' : 'Rival') + '</span>' +
+      '<b>' + esc(meu ? R.cavalos[d.a].nome : ginRivalTxt(d.b)) + '</b><span>' + esc('Nível ' + h.level) + '</span>' +
+      '<span>' + esc('Fôlego ' + f + '%') + '</span><span class="gin-folego' + (f <= 50 ? ' gin-folego--pouco' : '') + '" aria-hidden="true"><i style="width:' + f + '%"></i></span>' +
+      (f < 100 && ant ? '<small>' + esc('Vitória ' + ant.faixa.name.toLowerCase()) + '</small>' : '') +
+      '<span class="gin-lado-selos">' + elementHtml(h.element) + (meu ? '<span class="gin-vant gin-vant--' + vt + '</span>' : '') + '</span></div>';
+  }
+  // A cena do preparo e do duelo (spec 2026-11-24-mapa-ginasios §3.4, plano B4): a arena 0 do ginásio, o oponente de frente ao
+  // fundo com o treinador ao lado e o nosso cavalo de costas na frente (sem time, ele falta), todos pisando no chão (Mapa.cena).
+  // Os nomes e o fôlego ficam no HTML da tela. Só mostra o catálogo e o time (no preparo) ou o duelo gravado (já pago).
   var cenasArte = {};
   function cenaObj(gymId) {
     if (cenasArte[gymId]) return cenasArte[gymId];
@@ -29408,21 +29669,30 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (c) cenasArte[gymId] = c;
     return c;
   }
+  // os cavalos da cena como a tela os veste: e = { a (o nosso, ou null), b (o do rival), an, bn, sai ('a' ou 'b': quem saiu) }
+  function cenaElenco(e) {
+    return {
+      oponente: e.sai === 'b' ? null : comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, opcoesVisuais(e.b, null)),
+      nosso: !e.a || e.sai === 'a' ? null : comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, opcoesVisuais(e.a, joqueiDoJogador()))
+    };
+  }
   function drawGinCena(cv) {
     var e = cenaQueue[Number(cv.getAttribute('data-cena'))];
     if (!e) return;
     var r = dpr(), kG = gradeS || Math.max(1, Math.round(1.5 * r)), palcoW = cv.parentElement ? cv.parentElement.clientWidth : 0;
-    var W = Math.max(160, Math.min(CENA_W, palcoW ? Math.floor(palcoW * r / kG) : CENA_W)), ox = Math.floor((CENA_W - W) / 2);
-    var s = setupCanvasArte(cv, W, CENA_H), k = s.k, ctx = s.ctx;
-    cv.setAttribute('data-arte', W + 'x' + CENA_H);
+    // a cena cobre o palco inteiro (o CSS dá a altura): a menor escala inteira em que os 256 × 160 pixels de arte chegam às
+    // bordas; o que passa é cortado por igual dos lados e, na altura, preso na cabeça do rival (ARENA_TOPO)
+    var palcoH = cv.parentElement ? cv.parentElement.clientHeight : 0;
+    while (kG < 24 && (CENA_W * kG < palcoW * r || CENA_H * kG < palcoH * r)) kG++;
+    var W = palcoW ? Math.min(CENA_W, Math.ceil(palcoW * r / kG)) : CENA_W, H = palcoH ? Math.min(CENA_H, Math.ceil(palcoH * r / kG)) : CENA_H;
+    var ox = Math.floor((CENA_W - W) / 2), oy = Math.min(CENA_H - H, ARENA_TOPO);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }   // o canvas reaproveitado não é apagado à toa
+    cv.style.width = (W * kG / r) + 'px'; cv.style.height = (H * kG / r) + 'px';
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    cv.setAttribute('data-arte', W + 'x' + H);
     cv.setAttribute('data-folego', e.folA + ',' + e.folB);   // o fôlego das placas (o do duelo gravado), para o ui-test
-    var visB = opcoesVisuais(e.b, null), visA = opcoesVisuais(e.a, joqueiDoJogador());
-    var cavB = comVisuais({ palette: e.b.palette, element: e.b.element, jockey: true, silks: '#e83b3b', chave: 'b|' + (e.b.id || e.bn) }, visB);
-    var cavA = comVisuais({ palette: e.a.palette, element: e.a.element, jockey: true, silks: PLAYER_SILKS, chave: 'a|' + (e.a.uid || e.a.id || e.an) }, visA);
-    var placas = {
-      rival: { nome: e.bn, sub: 'Nv ' + e.b.level, folego: e.folB, cor: COR_RAR_TXT[e.b.rarity] },
-      voce: { nome: e.an, sub: 'Nv ' + e.a.level, folego: e.folA, cor: COR_RAR_TXT[e.a.rarity] }
-    };
+    var elenco = cenaElenco(e);
     var item = {
       drawn: false,
       draw: function (t) {
@@ -29434,14 +29704,16 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (!c) { ctx.fillStyle = C.painel; ctx.fillRect(0, 0, cv.width, cv.height); return; }
         item.drawn = true;
         var t0 = window.performance ? performance.now() : 0;
-        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: cavB, nosso: cavA, lider: lider, placas: placas }, { x0: ox, x1: ox + W });
+        var arte = c.quadro(reduced() ? 0 : t, reduced(), { oponente: elenco.oponente, nosso: elenco.nosso, lider: lider }, { x0: ox, x1: ox + W, y1: oy + H });
         if (t0) {   // o custo do desenho (média móvel, para o ui-test); os 3 primeiros quadros montam os cavalos
           var ms = performance.now() - t0; item.n = (item.n || 0) + 1;
           if (item.n > 3) { item.ms = item.ms ? item.ms * 0.9 + ms * 0.1 : ms; cv.setAttribute('data-ms', item.ms.toFixed(3)); }
         }
-        ctx.drawImage(arte, -ox * k, 0, CENA_W * k, CENA_H * k);
+        ctx.drawImage(arte, -ox, -oy);
         var cx = lider ? c.caixaLider(lider) : null;
-        if (cx) cv.setAttribute('data-treinador', [cx[0] - ox, cx[1], cx[2], cx[3]].join(','));
+        if (cx) cv.setAttribute('data-treinador', [cx[0] - ox, cx[1] - oy, cx[2], cx[3]].join(','));
+        var cn = c.caixaNosso();
+        if (cn) cv.setAttribute('data-nosso', [cn[0] - ox, cn[1] - oy, cn[2], cn[3]].join(',')); else cv.removeAttribute('data-nosso');
       }
     };
     item.draw(0);
@@ -29524,6 +29796,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     GD.GYM_ORDER.forEach(function (id) {
       passos.push(function () { return !MP || !MP.cena || !window.__ARENAS || !hasOwn(window.__ARENAS, id) || !!cenaObj(id); });
     });
+    // 5a. a cena do próximo desafio, com o rival e o 1º do time sugerido: é a que o preparo abre (as poses dos cavalos são o caro)
+    passos.push(function () {
+      var p = MP && MP.cena ? GN.proximo(state.ginasios, hojeDia()) : null, c = p && window.__ARENAS && hasOwn(window.__ARENAS, p.gymId) ? cenaObj(p.gymId) : null;
+      if (!c) return true;
+      var et = GD.GYMS[p.gymId].etapas[p.etapa], b = GN.cavalo(et.cavalos[0]), a = mountByUid(ginTimeSugerido(p.gymId, p.etapa)[0]);
+      var el = cenaElenco({ a: a || null, b: b, an: a ? a.name : '', bn: b.name });
+      c.quadro(0, reduced(), { oponente: el.oponente, nosso: el.nosso, lider: treinadorImg(ginTreinadorId(et.nome)) }, { x0: 0, x1: CENA_W });
+      return true;
+    });
     // 5b. o desenho do piso rico dos 3 pisos (arte mais rica): não depende do clima nem da sala, então fica pronto para
     // qualquer corrida — as que não passam pela tela "Largar!" (ginásio, treino AFK, largada com o jogo em 2º plano)
     // também. 32 linhas do ladrilho por passo; a pintura do clima (uma troca de 5 cores) fica para a corrida.
@@ -29562,21 +29843,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     } while (ok && aqueceFila.length && dl && !dl.didTimeout && dl.timeRemaining() > 8);
     if (aqueceFila.length) aqueceAgenda(ok ? 20 : 150);
   }
-  // a tela de desafio do duelo k (go() só chega aqui com o desafio pago e o duelo k gravado)
+  // A tela do duelo k, a mesma do 1º ao último (go() só chega aqui com o desafio pago e o duelo k gravado): a cena, o recado, os
+  // dois lados e a barra. Só o que já aconteceu e o duelo que vai largar: nada dos seguintes nem de quantos serão (Ruling 22)
   function renderDesafio() {
-    var v = ui.gym.ver, R = ui.gym.res, g = GD.GYMS[R.gymId], e = g.etapas[R.etapa], d = R.duelos[v.k];
-    var t = ginDueloTxt(R, v.k);
-    return '<section class="tela tela--desafio" aria-labelledby="t-desafio">' +
-      '<header class="tela-cabeca placa"><span class="rotulo">' + esc(g.name + ' · ' + (R.revanche ? 'Revanche' : ginEtapaRotulo(e, R.etapa)) + ' · Duelo ' + (v.k + 1)) + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-desafio" tabindex="-1" data-foco>' + esc(v.k === 0 ? e.nome + ' desafia você!' : e.nome + ' entra com ' + R.adversario[d.b] + '!') + '</h1></header>' +
-      ginCenaHtml(R, v.k) +
-      '<p class="gin-cena-vant">' + esc(t.linha) + '</p>' +
-      '<div class="acoes acoes--linha">' +
-        '<button type="button" class="btn btn--ouro" data-acao="ginasio-comecar">Começar duelo</button>' +
-        '<button type="button" class="btn" data-acao="ginasio-pular-tudo">Pular tudo</button></div>' +
-      '</section>';
+    var k = ui.gym.ver.k, R = ui.gym.res, ant = R.duelos[k - 1];
+    return expTelaHtml('exp-duelo', 't-desafio', ginCenaHtml(R, k),
+      '<p class="gin-recado' + (!ant ? '' : ant.vencedor === 'jogador' ? ' gin-recado--bom' : ' gin-recado--mau') + '">' + esc(ginRecadoTxt(R, k)) + '</p>' +
+      '<div class="gin-versus">' + ginLadoHtml(R, k, true) + '<span aria-hidden="true">×</span>' + ginLadoHtml(R, k, false) + '</div>',
+      '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-comecar">' + (k ? 'Largar o próximo duelo' : 'Largar') + '</button>' +
+        '<button type="button" class="btn btn--pequeno" data-acao="ginasio-pular-tudo">Pular para o resultado</button></div>',
+      '<h2>Pista</h2><div class="gin-pista">' + ginPistaHtml(R.gymId) + '</div>');
   }
-  // a tela de desafio do duelo k (depois de pagar, k = 0; depois do cartão, o duelo seguinte)
+  // abre a tela do duelo k
   function ginDesafio(k) {
     ui.gym.ver = { k: k, tela: 'desafio', L: null, cab: null };
     go('desafio');   // o foco no título
@@ -29586,24 +29864,21 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     ui.gym.ver = ginDueloVer(ui.gym.res, k);
     if (ui.gym.ver.L) go('corrida'); else ginDueloAcabou();
   }
-  // há um cartão a mostrar: um desafio assistido e um duelo depois do atual
-  function ginTemCartao() { return !!(ui.gym && ui.gym.ver && ui.gym.res && ui.gym.res.duelos[ui.gym.ver.k + 1]); }
-  // o duelo acabou (ou foi pulado): o cartão, se há outro duelo; senão o resumo
+  // o duelo acabou (ou foi pulado): a tela do seguinte, que diz o resultado deste; sem outro, o resultado do desafio
   function ginDueloAcabou() {
     var gym = ui.gym, v = gym && gym.ver;
     if (!v || !gym.res) return;
     if (!gym.res.duelos[v.k + 1]) { ginPulaTudo(); return; }
-    v.tela = 'cartao'; v.L = null; v.cab = null;
-    go('entreduelos');   // o foco no título do cartão
-    motivoVivo(ginCartaoTxt(gym.res, v.k).titulo);
+    ginDesafio(v.k + 1);
+    motivoVivo(ginRecadoTxt(gym.res, v.k + 1));
   }
-  // "Pular tudo" (e o "Voltar" do aparelho num duelo ou num cartão, Ruling 23): o resumo
+  // "Pular para o resultado", o "Pular tudo" da corrida e o voltar do aparelho num duelo pago (Ruling 23)
   function ginPulaTudo() {
     var gym = ui.gym;
     if (!gym || !gym.res) return;
     gym.ver = null;
     go('ginasio');   // o resumo, com o foco no título dele
-    motivoVivo(gym.res.venceu ? 'Vitória!' : 'Derrota');
+    motivoVivo(gym.res.venceu ? 'Vitória!' : 'Não foi desta vez');
   }
 
   // ===========================================================================
@@ -30658,7 +30933,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // à lista, ou a lista de parceiros (sem cavalo que possa cruzar não há a quem dar parceiro: a dos seus)
   function harasGavetaHtml(P) {
     var id = ui.gaveta && ui.gaveta.id, padrao = P.mine ? 'haras-parceiro' : 'haras-meu';
-    if (!harasFixa()) return harasUmaGavetaHtml(id, P);
+    if (!colunaFixa()) return harasUmaGavetaHtml(id, P);
     var pedida = id && id !== padrao ? harasUmaGavetaHtml(id, P, { fixa: true, voltar: '‹ Parceiros' }) : '';
     if (!pedida) ui.gaveta = null;   // no PC, ui.gaveta é só o que está no lugar da lista
     return pedida || harasUmaGavetaHtml(padrao, P, { fixa: true });
@@ -30964,7 +31239,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
 
   function renderHaras() {
-    var N = harasNormalize().nasc, pc = harasFixa();
+    var N = harasNormalize().nasc, pc = colunaFixa();
     var ini = '<section class="tela tela--larga haras-tela' + (pc ? ' haras-tela--pc' : '') + (N ? ' haras-tela--nasc' : '') + (N && !N.revelado ? ' haras-tela--nascendo' : '') + '" aria-labelledby="t-haras">' + (pc ? '<div class="haras-coluna">' : '') + harasPalcoHtml(), fimCol = pc ? '</div>' : '';
     // no nascimento do PC, o cartão vai para a coluna da direita
     if (N) return ini + noticeHtml() + (pc ? harasNascAcaoHtml(N) + fimCol + harasNascHtml(N) : harasNascHtml(N) + harasNascAcaoHtml(N)) + '</section>';
@@ -32175,7 +32450,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // outras, larga em segundo plano e avisa (a corrida fica para ver na aba Correr). Nada é sorteado aqui: a seed é da sala.
   function prepVence() {
     if (ui.screen === 'largada' && ui.lobby && !ui.lobby.sim) { largar(ui.lobby, false); return; }
-    if (ui.screen === 'corrida' || ui.screen === 'desafio' || ui.screen === 'entreduelos' || ui.screen === 'resultado' || ui.screen === 'largada') return;
+    if (ui.screen === 'corrida' || ui.screen === 'desafio' || ui.screen === 'resultado' || ui.screen === 'largada') return;
     largar(buildLobby(state.pending), true);
   }
   // A corrida trocada para outro cavalo: o tempo do treino AFK conta até agora, a vaga da antiga ativa volta a contar e a
@@ -34710,6 +34985,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
     // nem o de um toque duplo no Cruzar aciona os botões do nascimento, que com movimento reduzido abrem no lugar dele
     if (e.detail >= 2 && ui.screen === 'haras' && ui.haras && ui.haras.nasc && horaDoToque(e) - ui.haras.nasc.t0 < GAVETA_GUARDA_MS) return;
+    // nem o de um toque duplo no "Desafiar", no "Largar" ou no "Próximo" aciona a tela do desafio que abriu (GIN_GUARDA_MS)
+    if (e.detail >= 2 && (ui.screen === 'desafio' || ui.screen === 'ginasio') && horaDoToque(e) - ginTelaDesde < GIN_GUARDA_MS) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
@@ -35126,7 +35403,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         // avisa: confere de novo pelo progresso salvo e pelo dia)
         var gE = ui.gym, iE = Number(id);
         if (ui.screen !== 'ginasio' || !gE || gE.etapa !== null || !(iE >= 0 && iE < ginEtapasTotal(gE.id)) || !ginModo(gE.id, iE).pode) break;
-        gE.etapa = iE; gE.time = []; gE.res = null; gE.msg = null;   // o preparo abre com o time vazio
+        gE.etapa = iE; ginPoeTime(gE, ginTimeSugerido(gE.id, iE)); gE.res = null; gE.msg = null;   // o preparo abre com o time sugerido
         go('ginasio'); break;
       }
       // o time do preparo: tocar põe no fim, tocar de novo tira (os de trás sobem). Confere de novo: o cavalo existe, não está
@@ -35141,12 +35418,18 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         gT.msg = null;
         rerenderKeepScroll(); break;
       }
+      case 'ginasio-sugerir': {
+        var gSg = ui.gym;
+        if (ui.screen !== 'ginasio' || !gSg || gSg.etapa === null || gSg.res) break;
+        ginPoeTime(gSg, ginTimeSugerido(gSg.id, gSg.etapa)); gSg.msg = null;
+        rerenderKeepScroll(); break;
+      }
       case 'ginasio-desafiar': {
         var gDf = ui.gym;
         if (ui.screen !== 'ginasio' || !gDf || gDf.etapa === null || gDf.res) break;
         var rDf = desafia(gDf.id, gDf.etapa, gDf.time.slice());
         if (rDf === 'ok') {
-          // tudo já gravado: a tela de desafio e o duelo, um a um, com o cartão entre eles, e depois o resumo (Tarefa 6)
+          // tudo já gravado: a tela do duelo e a corrida, um a um, e depois o resultado
           ginDesafio(0);
           break;
         }
@@ -35163,26 +35446,25 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (bDf && bDf.getAttribute('data-motivo') === rDf) mostraMotivo(bDf); else motivoVivo(rDf);
         break;
       }
-      // os botões do resumo: "Voltar à trilha" e, na derrota, "Tentar de novo" (o preparo com o mesmo time, só os cavalos
-      // que ainda podem entrar)
+      // os botões do resultado: "Receber" (a insígnia), "Próximo" (o preparo da etapa que abriu, com o time sugerido), "Trocar o
+      // time" (o preparo com o mesmo time, só os cavalos que ainda podem entrar) e "Voltar à trilha"
       case 'ginasio-resumo': {
         var gR2 = ui.gym;
         if (ui.screen !== 'ginasio' || !gR2 || !gR2.res) break;
-        if (id === 'denovo' && !gR2.res.venceu && !gR2.res.revanche && gR2.etapa === ginProgresso(gR2.id)) {
-          gR2.time = gR2.res.cavalos.map(function (c) { return c.uid; }).filter(function (u) { var m = mountByUid(u); return !!m && !ginPreso(m); });
+        if (gR2.passo) { if (id === 'insignia') voltaDaSubtela(); break; }
+        var pR2 = id === 'proximo' ? ginProxima(gR2.res) : null;
+        if (pR2 && ginModo(pR2.gymId, pR2.etapa).pode) {
+          ui.gym = { id: pR2.gymId, etapa: pR2.etapa, time: [], res: null, msg: null };
+          ginPoeTime(ui.gym, ginTimeSugerido(pR2.gymId, pR2.etapa));
+          go('ginasio');
+        } else if (id === 'denovo' && !gR2.res.venceu && !gR2.res.revanche && gR2.etapa === ginProgresso(gR2.id)) {
+          ginPoeTime(gR2, gR2.res.cavalos.map(function (c) { return c.uid; }).filter(function (u) { var m = mountByUid(u); return !!m && !ginPreso(m); }));
           gR2.res = null; gR2.msg = null;
           go('ginasio');
-        } else if (id === 'trilha' || id === 'denovo') voltaDaSubtela();
+        } else if (id === 'trilha' || id === 'denovo' || id === 'proximo') voltaDaSubtela();
         break;
       }
-      // o cartão entre duelos: a tela de desafio do próximo duelo; e, nele, na tela de desafio e na do duelo, "Pular tudo" (o resumo)
-      case 'ginasio-proximo': {
-        var gPx = ui.gym, vPx = gPx && gPx.ver;
-        if (ui.screen !== 'entreduelos' || !vPx || !gPx.res || !gPx.res.duelos[vPx.k + 1]) break;
-        ginDesafio(vPx.k + 1);
-        break;
-      }
-      // a tela de desafio: "Começar duelo" (o duelo k na tela de corrida)
+      // a tela do duelo: "Largar" (o duelo k na tela de corrida)
       case 'ginasio-comecar': {
         var gCm = ui.gym, vCm = gCm && gCm.ver;
         if (ui.screen !== 'desafio' || !vCm || !gCm.res || !gCm.res.duelos[vCm.k]) break;
@@ -35190,7 +35472,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         break;
       }
       case 'ginasio-pular-tudo':
-        if ((ui.screen === 'corrida' || ui.screen === 'entreduelos' || ui.screen === 'desafio') && ui.gym && ui.gym.ver) ginPulaTudo();
+        if ((ui.screen === 'corrida' || ui.screen === 'desafio') && ui.gym && ui.gym.ver &&
+          !(ui.screen === 'corrida' && e.detail >= 2 && horaDoToque(e) - corridaDesde < PULAR_GUARDA_MS)) ginPulaTudo();   // o 2º toque do "Largar" (ver PULAR_GUARDA_MS)
         break;
       case 'ginasio-voltar': {
         if (viagemSegura()) break;
@@ -35868,6 +36151,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     /*@dev:fim*/
     e.preventDefault(); fichaSaida('montaria-fechar', null, true);
   });
+  // Esc nas subtelas da Expedição: uma camada, como o voltar do aparelho (a gaveta e o ⓘ abertos fecham antes, sozinhos; no meio
+  // da viagem, nada). A tecla segurada não desce várias camadas
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented || e.repeat || saveBloqueado || !state) return;
+    if (['ginasio', 'afk', 'bestiario', 'forja', 'desafio'].indexOf(ui.screen) < 0 || telaEl.querySelector('.gaveta-fundo') || viagemSegura()) return;
+    /*@dev:inicio*/
+    if (devEl && devEl.contains(e.target)) return;
+    /*@dev:fim*/
+    e.preventDefault();
+    if (ui.screen === 'desafio') ginPulaTudo(); else voltaDaSubtela();
+  });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
   function focusAction(acao, id, n) {
@@ -35890,7 +36184,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return c ? { el: c, id: g.getAttribute('data-gaveta') + (c.querySelector('.item-passo') ? '|passo' : '') } : null;
   }
   function rerenderKeepScroll() {
-    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0;
+    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0, er = telaEl.querySelector('.exp-rola'), ey = er ? er.scrollTop : 0;
     var active = document.activeElement;
     var acao = active && active.getAttribute && active.getAttribute('data-acao');
     var id = active && active.getAttribute && active.getAttribute('data-id');
@@ -35899,6 +36193,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var noTitulo = !!active && active === gavetaTitulo();   // o foco no título da gaveta volta para ele
     render();
     window.scrollTo(0, y);
+    if (ey && (er = telaEl.querySelector('.exp-rola'))) er.scrollTop = ey;   // o painel do desafio no PC
     var gn = gavetaCorpo();
     if (gn && gy && gn.id === gv.id) gn.el.scrollTop = gy;
     if (gn && noTitulo) gavetaFoco();
@@ -36060,7 +36355,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

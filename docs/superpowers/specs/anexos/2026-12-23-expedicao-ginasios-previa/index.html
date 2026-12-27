@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: refino da Expedição e dos ginásios</title>
+<meta name="claude:search" content="Prévia navegável de três propostas para as telas de Expedição, trilha de ginásios, desafio ao treinador, vitória, derrota, treino, bestiário e forja de um jogo de cavalos em pixel art, ao lado das telas de hoje, no celular e no PC. Maquete de interface, mockup, protótipo de tela.">
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="previa.css">
+</head>
+<body>
+<main class="pagina">
+  <header class="cabeca">
+    <h1>Prévia: refino da Expedição e dos ginásios</h1>
+    <p>É um <b>desenho de tela</b>, não o jogo: nada aqui grava nem muda regra. O mapa, as arenas, os treinadores, os cavalos e os preços saíram do jogo. A luta é <b>um exemplo fixo</b>, calculado pelas regras do jogo com o time sugerido, e só aparece depois de pagar. As quantidades do treino, do bestiário e da forja são inventadas para o desenho.</p>
+    <p>Caminho para testar: toque no botão verde, monte o time, desafie, veja a vitória e a derrota. Depois abra o Treino, o Bestiário e a Forja.</p>
+  </header>
+  <section class="controles" aria-label="O que mostrar">
+    <div class="grupo" role="group" aria-label="Proposta"><span>Proposta</span><div>
+      <button type="button" data-ch="prop" data-v="hoje">Hoje</button>
+      <button type="button" data-ch="prop" data-v="a">A · Ilha viva</button>
+      <button type="button" data-ch="prop" data-v="b">B · Quadro de desafio</button>
+      <button type="button" data-ch="prop" data-v="c">C · Estrada única</button>
+      <button type="button" data-ch="prop" data-v="lado">Todas lado a lado</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Aparelho"><span>Aparelho</span><div>
+      <button type="button" data-ch="ap" data-v="cel">Celular</button>
+      <button type="button" data-ch="ap" data-v="pc">PC</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Momento do jogo"><span>Momento do jogo</span><div>
+      <button type="button" data-ch="sit" data-v="comeco">Começo</button>
+      <button type="button" data-ch="sit" data-v="lider">Vale a insígnia</button>
+      <button type="button" data-ch="sit" data-v="meio">Meio</button>
+      <button type="button" data-ch="sit" data-v="tudo">Tudo vencido</button>
+      <button type="button" data-ch="sit" data-v="pobre">Sem Ouro</button>
+      <button type="button" data-ch="sit" data-v="sala">Sala aberta</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Resultado do exemplo"><span>Resultado do exemplo</span><div>
+      <button type="button" data-ch="res" data-v="vitoria">Vitória</button>
+      <button type="button" data-ch="res" data-v="derrota">Derrota</button>
+    </div></div>
+  </section>
+  <div class="palanque" id="palanque"></div>
+  <div id="notas"></div>
+</main>
+<script src="assets/dados.js"></script>
+<script src="previa.js"></script>
+</body>
+</html>

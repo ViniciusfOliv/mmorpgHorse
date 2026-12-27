@@ -53,6 +53,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    (Opus) e revisão (Fable). Estudo em `docs/superpowers/specs/anexos/2026-12-21-ficha-cavalo-previa/estudo.md`; prévia em
    https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM (ramo `claude/ficha-cavalo-cff779`, sem push). O Haras está em estudo em
    paralelo, com a mesma linguagem.
+   Expedição e ginásios (**proposta A, Ilha viva**; plano `docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`): Entrega 1, o caminho do desafio, pronta no ramo `feat/expedicao-desafio`, sem push, com os 7 achados da revisão do Fable aplicados; sistema em `docs/memoria/sistemas/expedicao.md`. Falta o sim do Vinicius para push, PR, merge e publicação. Entrega 2 (o mapa; Tarefas 9 a 18) ainda não autorizada.
 4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
 5. V9, o tutorial.
 

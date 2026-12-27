@@ -478,18 +478,21 @@ ninguém jogou ainda.
   subida 200 m); Água em areia (curva 100 m, subida 250 m, reta 250 m, curva 200 m, subida 400 m); Grama em grama
   (subida 800 m, reta 50 m, curva 350 m). O duelo começa Nublado; o Dado da Sorte é o de sempre e pode virar o clima.
 - **O time:** no máximo o tamanho do time do adversário (1, 1, 2, 2 e 3 cavalos), na ordem que o jogador escolhe; pode
-  levar menos. Com uma sala de corrida aberta (valendo ou treino), o cavalo ativo fica fora do time.
+  levar menos. O preparo já abre com um time sugerido (o maior Poder, contando os 4% da vantagem de elemento) no topo da
+  lista; "Sugerir" o refaz, e o jogador troca à vontade. Com uma sala de corrida aberta (valendo ou treino), o cavalo ativo fica fora do time.
 - **Pagar:** a entrada é só em Ouro e não usa o Ouro reservado da sala aberta. O desafio só é simulado depois de pago, com
   a seed do save, e a entrada, o resultado, o Ouro, o XP, os itens e o progresso são gravados juntos. Se o prêmio tem um
   item e a mochila já está cheia dele, o "Desafiar" fica apagado antes de pagar.
 - **Duelos:** o 1º cavalo de cada lado corre contra o 1º do outro; quem perde sai, quem vence fica e enfrenta o próximo.
-  Perde o lado que ficar sem cavalos. Antes de cada duelo, uma **tela de desafio** (desde 2026-11-18, no estilo de
-  apresentação de batalha): o oponente (arte do PixelLab, um por etapa) e o cavalo dele em cima, à direita, virados para o
-  seu cavalo, embaixo, à esquerda, com as placas (nome, cavalo, nível e tipo), o fundo do ginásio (tijolo e tochas na
-  Fogo, pedra e água na Água, tábuas e cipó na Grama) e a vantagem de elemento; "Começar duelo" leva ao duelo.
-  Cada duelo passa na tela de corrida, com 2 raias; entre um duelo e outro, um cartão diz quem saiu, quem entra e o fôlego
-  de quem ficou; "Pular tudo" (no desafio, no duelo ou no cartão) vai direto ao resumo. A tela de desafio só mostra o que
-  já se sabe do duelo seguinte, nunca o resultado nem quantos duelos faltam.
+  Perde o lado que ficar sem cavalos. Antes de cada duelo, uma **tela do duelo** (uma só desde 2026-12-24; antes eram a tela
+  de desafio e o cartão entre duelos): a arena do ginásio com o treinador, o cavalo dele e o seu; a chapa "Nº duelo"; um recado
+  com o que acabou de acontecer e quem entra; os dois lados (cavalo, nível, fôlego e a vitória que o cansou; no seu, também a
+  vantagem de elemento) e os botões "Largar" e, menor, "Pular para o resultado". Os cavalos do rival são o "1º cavalo", o "2º
+  cavalo" e o "3º cavalo". Cada duelo passa na tela de corrida, com 2 raias. A tela só mostra o que já se sabe do duelo
+  seguinte, nunca o resultado nem quantos duelos faltam.
+- **Fim do desafio:** a insígnia, quando vem, tem uma tela própria ("Receber"), antes do resultado. A vitória mostra o Ouro, os
+  itens, o XP, os duelos e "Próximo: X", que abre o preparo da etapa seguinte. A derrota diz por quanto o cavalo perdeu, o que
+  pesou (desvantagem de elemento, fôlego ou nível) e uma dica verdadeira para o estábulo de agora.
 - **Cansaço:** quem vence larga o duelo seguinte com menos fôlego (o tanque de estamina abaixo de cheio: corre igual no
   começo e cansa mais cedo). Vale para os dois lados, e ao fim do desafio todo cavalo volta inteiro.
 

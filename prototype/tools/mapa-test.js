@@ -100,13 +100,19 @@ test('sair: íris fechando na trilha, troca em 0,38 s, zoom 3→2→1 no mapa e 
 });
 
 section('cena de desafio');
-test('as três arenas: oponente, treinador e o nosso dentro do quadro de 256 × 160 (o nosso cortado pela borda de baixo)', function () {
+test('as três arenas: oponente, treinador e o nosso dentro do quadro de 256 × 160 (o nosso inteiro, na frente)', function () {
   MP.ORDEM.forEach(function (el) {
     var A = MP.ARENAS[el];
     assert.ok(A && (A.chao === 'img' || A.chao === 'codigo'), el);
     [A.op, A.lider].forEach(function (p) { assert.ok(p[0] > 40 && p[0] < 230 && p[1] > A.hz && p[1] < 160, el + ': ' + p); });
     assert.ok(A.op[1] > A.lider[1] - 6 && A.lider[0] > A.op[0], el + ': o treinador ao lado do cavalo dele, à direita');
-    assert.ok(A.nos[1] > 160 && A.nos[0] < 128, el + ': o nosso na frente, à esquerda, cortado embaixo');
+    assert.ok(A.nos[1] <= 157 && A.nos[1] > A.op[1] + 40 && A.nos[0] < 128, el + ': o nosso na frente, à esquerda, com os cascos dentro do quadro');
+    // o desenho tem até ~60 de altura e ~45 de largura: na arena baixa (36 a 136) e na estreita (38 a 218) ele continua dentro
+    [{ x0: 0, y1: 160 }, { x0: 8, y1: 136 }, { x0: 38, y1: 160 }, { x0: 65, y1: 120 }].forEach(function (vis) {
+      var p = MP.pisoNosso(A, vis, 23);
+      assert.ok(p[1] < vis.y1 && p[1] >= vis.y1 - 3 - (160 - A.nos[1]) && p[0] - 23 >= vis.x0, el + ': fora da parte visível ' + JSON.stringify([vis, p]));
+    });
+    assert.deepStrictEqual(MP.pisoNosso(A, null, 23), A.nos, el + ': com o quadro inteiro, o lugar da arena');
   });
   assert.strictEqual(MP.ARENAS.fogo.chao, 'codigo', 'a Fornalha com o piso por código (a amostra aprovada)');
 });

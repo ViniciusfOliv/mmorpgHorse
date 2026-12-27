@@ -1794,3 +1794,20 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   Mítico, que fica "Mítico não nasce de cruzamento." — o despertar não existe no jogo (já tinha saído em `cd932840`).
   O "até" da frase antiga da Sorte ficou ("até +1,7 ponto"), embora a prévia não o tivesse: com pais Lendários ou ★★★
   não há para onde subir, e sem ele a frase prometeria o que não acontece.
+
+## 2026-12-24 · Expedição e ginásios: proposta A, Ilha viva (E1)
+- **Decisão do Vinicius** (pela sessão de coordenação; palavras dele: "A, Ilha viva"): a aba Expedição vira o mapa da ilha com o cartão
+  "Próximo desafio". Só a E1 foi decidida; E2 a E10 seguem a recomendação do estudo até ele confirmar, junto com o plano
+  (`docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`).
+- **Time sugerido (E3), correção do estudo:** a ordem "elemento primeiro, depois Poder" escolhe o cavalo que mais vence em 91% dos
+  pares medidos; Poder × 1,04 com vantagem e ÷ 1,04 com desvantagem (`GYM.vantagem`), em 99% (156 pares, 150 corridas por cavalo,
+  contra Grama 3, Água 3 e Fogo 3). O plano usa a segunda. Não é regra nova: só ordena a sugestão, sem simular.
+- **Plano aprovado (2026-12-24, "Sim, aprovo"):** E2 a E9 como recomendadas. **E10 ajustada:** a aba acende com a revanche ou com o
+  baú cheio (a coleta de agora já perderia item, `afkPrevia().perdidos`), porque com qualquer prêmio ficaria acesa quase sempre.
+- **Entrega 1, como ficou (E1 a E7):** duas entregas, o desafio primeiro (E2); o preparo abre com o time sugerido no topo da lista,
+  na ordem dele, e a ordem das linhas só muda ao abrir e no "Sugerir", para nada pular debaixo do dedo (E3); insígnia em tela própria,
+  com "Receber" (E4); rival como "Nº cavalo" em toda tela do desafio, inclusive em "Rival e pista" (E5); derrota com motivo e dica,
+  sem o ícone do dado, porque não foi sorte (E6); "Pular para o resultado" menor, embaixo de "Largar" (E7).
+- **Revisão visual da Entrega 1 (Fable, pela coordenação):** o motivo do time cheio aparece uma vez só; o cavalo do jogador fica inteiro
+  na cena em qualquer altura; a sobra de altura do duelo é repartida por igual. O caractere "ⓘ" saiu do botão da pista: não está nas
+  fontes do jogo, e o navegador gastava ~11 ms na 1ª abertura procurando outra. No lugar, a peça de pixel (`.peca-i`).
