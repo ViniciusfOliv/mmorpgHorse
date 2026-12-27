@@ -56,6 +56,20 @@ test('as áreas de toque dos ginásios não se sobrepõem', function () {
   }
 });
 
+test('os alvos: o do ginásio é a caixa do ginasioEm; os das paradas não se cruzam nem saem da arte', function () {
+  function cruza(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+  function dentro(a) { return a.x >= 0 && a.y >= 0 && a.x + a.w <= MP.W && a.y + a.h <= MP.H; }
+  var gs = MP.ORDEM.map(function (el) {
+    var a = MP.alvoGinasio(el);
+    assert.strictEqual(MP.ginasioEm(a.x + a.w / 2, a.y + a.h / 2), el); assert.strictEqual(MP.ginasioEm(a.x, a.y), el); assert.strictEqual(MP.ginasioEm(a.x + a.w, a.y + a.h), el);
+    assert.strictEqual(MP.ginasioEm(a.x - 1, a.y), null, el + ': a caixa é menor que o toque'); assert.ok(dentro(a), el);
+    return a;
+  });
+  var ps = MP.PARADAS.map(function (p, i) { var a = MP.alvoParada(i); assert.ok(dentro(a), 'parada ' + i); assert.deepStrictEqual([a.w, a.h], [40, 58]); assert.strictEqual(a.x + 20, p[0]); return a; });
+  [gs, ps].forEach(function (l) { l.forEach(function (a, i) { l.forEach(function (b, k) { assert.ok(i === k || !cruza(a, b), i + ' cruza ' + k); }); }); });
+  assert.strictEqual(MP.alvoGinasio('nada'), null); assert.strictEqual(MP.alvoParada(5), null);
+});
+
 section('trilha');
 test('a curva da pista passa por todas as paradas (a menos de 1 px), em ordem de arco', function () {
   var ant = -1;

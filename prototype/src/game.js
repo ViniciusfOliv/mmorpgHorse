@@ -5456,15 +5456,56 @@
     };
     return item;
   }
+  // O palco dos dois mapas (a ilha e a trilha): o canvas no meio, só imagem (aria-hidden, com a descrição ao lado), a beira
+  // atrás (mapaBeira) e, por cima, um botão de verdade em cada ginásio ou parada
+  function mapaPalcoHtml(canvas, txt, alvos) {
+    return '<div class="mapa-palco"><p class="sr">' + esc(txt) + '</p><canvas class="mapa-beira" aria-hidden="true"></canvas>' + canvas + alvos + '</div>';
+  }
+  // o botão sobre a caixa `alvo` (Mapa.alvoGinasio, Mapa.alvoParada): o CSS o põe a partir do meio do palco, em pixels de
+  // arte, então ele já está no lugar antes de a imagem chegar e continua nele quando a janela muda
+  function mapaAlvoHtml(alvo, cls, attrs, rotulo) {
+    return '<button type="button" class="mapa-alvo ' + cls + '" style="--x:' + (alvo.x + alvo.w / 2 - TELA_W / 2) + ';--y:' + (alvo.y + alvo.h / 2) + ';--w:' + alvo.w + ';--h:' + alvo.h + '" ' +
+      attrs + ' aria-label="' + esc(rotulo) + '"></button>';
+  }
+  // A beira: o palco mais largo que os 256 pixels de arte (celular de densidade 3, tablet, PC) mostra dos lados as colunas da
+  // borda da imagem espelhadas e um degrau mais escuras. Desenhada uma vez por tamanho e imagem, nunca por quadro.
+  function mapaBeira(palco, img) {
+    var cv = palco && palco.querySelector('.mapa-beira');
+    if (!cv || !img || !MP) return;
+    var kG = gradeS || Math.max(1, Math.round(1.5 * dpr())), W = Math.ceil(larguraMiolo(palco) * dpr() / kG);
+    if (W <= TELA_W) { cv.hidden = true; return; }
+    W += W % 2;
+    var ch = W + '|' + img.src.length;
+    if (cv.__beira === ch) return;
+    cv.__beira = ch; cv.hidden = false;
+    var ctx = setupCanvasArte(cv, W, MAPA_H).ctx, p = (W - TELA_W) / 2;
+    mapaCentra(cv);
+    ctx.drawImage(img, p, 0);
+    var fonte = new Uint32Array(ctx.getImageData(p, 0, TELA_W, MAPA_H).data.buffer);
+    var lado = function (x0, colunaDe) {
+      var im = ctx.createImageData(p, MAPA_H), d = new Uint32Array(im.data.buffer);
+      for (var x = 0; x < p; x++) {
+        var c = colunaDe(x);
+        for (var y = 0; y < MAPA_H; y++) d[y * p + x] = MP.escurecer(fonte[y * TELA_W + c]);
+      }
+      ctx.putImageData(im, x0, 0);
+    };
+    lado(0, function (x) { return Math.min(TELA_W - 1, p - 1 - x); });
+    lado(p + TELA_W, function (x) { return Math.max(0, TELA_W - 1 - x); });
+  }
+  // o canvas no meio do palco, num pixel inteiro do aparelho (meio pixel borraria a arte); a beira usa a mesma conta
+  function mapaCentra(cv) {
+    var r = dpr();
+    cv.style.left = Math.floor((larguraMiolo(cv.parentElement) * r - parseFloat(cv.style.width) * r) / 2 + 1e-6) / r + 'px';
+  }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
     var g = GD.GYMS[id], txt = g.etapas.map(function (e, i) { return ginEtapaRotulo(e, i) + ' ' + e.nome + ': ' + trilhaEstadoTxt(id, i); }).join('; ');
-    return '<div class="trilha-mapa-palco"><canvas class="trilha-mapa" data-mapa="' + esc(id) + '" role="img" aria-label="' +
-      esc('Mapa da trilha, de baixo para cima. ' + txt + '.') + '"></canvas></div>';
+    return mapaPalcoHtml('<canvas class="trilha-mapa" data-mapa="' + esc(id) + '" aria-hidden="true"></canvas>', 'Mapa da trilha, de baixo para cima. ' + txt + '.', '');
   }
   // ---- O mapa-múndi da aba Expedição (spec 2026-11-24-mapa-ginasios §3.1): a ilha com os três ginásios, viva (água, lava,
   // nuvens, fumaça, névoa sobre o que não foi conquistado). Só desenho (prototype/src/mapa.js); o progresso vem do save e o
-  // toque num ginásio é o toque no cartão dele (a lista de cartões continua embaixo, com o controle completo).
+  // toque num ginásio é um botão sobre ele (mapaAlvoHtml).
   var mapaArte = { imgs: {}, mundo: null, falhou: false };
   function mapaImg(chave, src) {
     var im = mapaArte.imgs[chave];
@@ -5498,11 +5539,8 @@
     });
     return out;
   }
-  function mapaMundoTxt() {
-    return 'Mapa da ilha dos ginásios. ' + GD.GYM_ORDER.map(function (id) {
-      return GD.GYMS[id].name + ': ' + (ginAberto(id) ? ginProgressoTxt(id) : 'fechado') + (ginRevancheHoje(id) ? ', revanche hoje' : '');
-    }).join('; ') + '.';
-  }
+  function ginRotulo(id) { return GD.GYMS[id].name + ': ' + (ginAberto(id) ? ginProgressoTxt(id) : 'fechado') + (ginRevancheHoje(id) ? ', revanche hoje' : ''); }
+  function mapaMundoTxt() { return 'Mapa da ilha dos ginásios. ' + GD.GYM_ORDER.map(ginRotulo).join('; ') + '.'; }
   // ---- A viagem entre o mapa e a trilha (spec §3.2, plano A4): zoom e íris ao entrar num ginásio, o inverso ao voltar.
   // As trocas de tela vão por relógio (não dependem de o canvas estar sendo desenhado); os canvas só mostram o passo da
   // hora (Mapa.passoViagem). Com movimento reduzido, ou com o mapa fora da tela, a troca é direta, como antes.
@@ -5533,10 +5571,13 @@
   }
   function mapaMundoHtml() {
     if (!temMapaMundo()) return '';
-    return '<div class="mapa-mundo-palco"><canvas class="mapa-mundo" data-mapa-mundo="1" role="img" aria-label="' + esc(mapaMundoTxt()) + '"></canvas></div>';
+    return mapaPalcoHtml('<canvas class="mapa-mundo" data-mapa-mundo="1" aria-hidden="true"></canvas>', mapaMundoTxt(), GD.GYM_ORDER.map(function (id) {
+      return mapaAlvoHtml(MP.alvoGinasio(GD.GYMS[id].element), 'mapa-alvo--ginasio', 'data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (ginAberto(id) ? '' : indisponivel(ginFechadoTxt(id))), ginRotulo(id));
+    }).join(''));
   }
   function drawMapaMundo(cv) {
     var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
     var item = {
       drawn: false,
@@ -5544,7 +5585,7 @@
         var m = mapaMundo(), prog = null;
         item.t = t;
         if (!m) return;
-        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); }
+        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); mapaBeira(cv.parentElement, mapaArte.imgs.terreno); }
         // com ?quadro= (capturas) o t fica parado no instante pedido, mas o que anda por dt (a pista que se pinta, o trote,
         // a viagem) anda no relógio
         var tr0 = QUADRO_FIXO != null ? performance.now() / 1000 : t;
@@ -5563,6 +5604,7 @@
         if (V) { var pg = MP.POS[viagem.el], f = [pg[0], pg[1] - 8]; MP.desenhaViagem(ctx, k, ox, L.W, fonte, f, V.z, V.r, f, viagem.el); }
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
+        cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
         // o custo (média móvel, para o ui-test): o desenho do quadro (data-ms) e a cópia ampliada para a tela (data-ms-copia)
         if (t0) {
           var t2 = performance.now(), ms = t1 - t0, mc = t2 - t1;
@@ -5574,21 +5616,12 @@
     item.draw(0);
     telaItems.push(item);
     vivo(item, cv);
-    // tocar num ginásio do mapa é tocar no cartão dele
-    cv.addEventListener('click', function (ev) {
-      var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L.W + ox, y = (ev.clientY - r.top) / r.height * MAPA_H;
-      var el = MP.ginasioEm(x, y), id = null;
-      if (!el) return;
-      GD.GYM_ORDER.forEach(function (g) { if (GD.GYMS[g].element === el) id = g; });
-      var b = id && document.querySelector('#tela [data-acao="ginasio-abrir"][data-id="' + id + '"]');
-      if (b) b.click();
-    });
   }
   // ---- A trilha de um ginásio (spec 2026-11-24-mapa-ginasios §3.3): o mapa de hoje, a pista de terra que se pinta até a
   // etapa da vez, as bases de pedra com os oponentes e o estado de cada um, e o cavalo ativo ao lado da próxima parada.
   // Depois de vencer, ao voltar para a trilha, a pista se pinta do ponto que a tela mostrou até o novo e o cavalo trota
   // (a memória é da sessão: recarregar mostra a trilha pronta). O fundo animado é da frente 1 (window.Ambiente), quando
-  // existir; sem ele, a imagem parada. Tocar numa parada é tocar no cartão dela (só as tocáveis têm botão).
+  // existir; sem ele, a imagem parada.
   mapaArte.trilhas = {};
   function trilhaObj(id) {
     var g = GD.GYMS[id], tr = mapaArte.trilhas[id];
@@ -5617,6 +5650,7 @@
     var id = cv.getAttribute('data-mapa'), g = GD.GYMS[id];
     if (!g) return;
     var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
     var h = playerHorse(), vis = h ? opcoesVisuais(h, joqueiDoJogador()) : null;
     var item = {
@@ -5634,6 +5668,7 @@
           var p = Math.min(ginProgresso(id), ginEtapasTotal(id) - 1);
           tr.estados(g.etapas.map(function (e, i) { return ginEtapaEstado(id, i); }));
           if (tr.p !== p) { tr.posiciona(p, { de: tr.p != null && tr.p < p ? tr.p : null, reduzido: r }); tr.p = p; }
+          mapaBeira(cv.parentElement, telaImg('mapas', id));
           tr.op.cavalo = h ? comVisuais({ palette: h.palette, element: h.element, jockey: true, silks: PLAYER_SILKS }, vis) : null;
         }
         if (item.drawn && r) return;
@@ -5658,6 +5693,7 @@
         if (V) { var hp = tr.posCavalo(); MP.desenhaViagem(ctx, k, ox, L.W, fonte, [128, 192], 1, V.r, [hp[0], hp[1] - 20], viagem.el); }
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
+        cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
         if (t0) {
           var ms = t1 - t0; item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.n = (item.n || 0) + 1;
           if (item.n > 3) cv.setAttribute('data-ms', item.ms.toFixed(3));
@@ -5668,17 +5704,6 @@
     item.draw(0);
     telaItems.push(item);
     vivo(item, cv);
-    cv.addEventListener('click', function (ev) {
-      var rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * L.W + ox, y = (ev.clientY - rc.top) / rc.height * MAPA_H;
-      for (var i = 0; i < MP.PARADAS.length; i++) {
-        var pp = MP.PARADAS[i];
-        if (Math.abs(x - pp[0]) <= 20 && y >= pp[1] - 50 && y <= pp[1] + 8) {
-          var b = document.querySelector('#tela .trilha .etapa[data-etapa="' + i + '"] button.etapa-btn');
-          if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') b.click();
-          return;
-        }
-      }
-    });
   }
   var cenaQueue = [];   // as cenas da tela atual (como o portraitQueue): { gymId, dono, a, b }
   var cenaItems = [];   // os desenhos dessas cenas (para redesenhar só o canvas quando a arte do oponente chega)

@@ -2727,10 +2727,17 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .estb-painel { border: 2px solid CanvasText; }
   .estb-barra > i { background: CanvasText; }
 }
-.trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
-.mapa-mundo-palco { display: flex; justify-content: center; margin: 0 0 12px; }
-.mapa-mundo { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }
-.trilha-mapa { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }
+/* os mapas da ilha e da trilha: o canvas no meio, a beira espelhada atrás e um botão sobre cada ginásio ou parada, na posição
+   e no tamanho da caixa dele em pixels de arte (--x a partir do meio, --y do topo) */
+.mapa-palco { position: relative; overflow: hidden; flex: none; width: 100%; height: calc(var(--px) * 384); background: var(--noite); }
+.mapa-palco > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+@media (max-width: 519.98px) { .tela:not(.exp-tela) > .mapa-palco { width: auto; margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); } }
+.mapa-palco--viaja > .mapa-beira { visibility: hidden; }
+.mapa-palco--viaja { background: #2e222f; }
+.mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;
+  left: calc(50% + var(--px) * var(--x)); top: calc(var(--px) * var(--y)); transform: translate(-50%, -50%);
+  width: max(44px, var(--px) * var(--w)); height: max(44px, var(--px) * var(--h)); }
+.mapa-alvo:focus-visible { outline: 3px solid var(--foco); outline-offset: -2px; box-shadow: 0 0 0 2px var(--sombra); }
 
 /* ---------- Créditos (etapa 8 da direção de arte), uma vista do Perfil ---------- */
 .creditos p { margin: 0 0 6px; }

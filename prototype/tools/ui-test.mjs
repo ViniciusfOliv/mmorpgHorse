@@ -23653,9 +23653,9 @@ try {
       const abreAba = async () => { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao') }
       await abreAba()
       await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]', { timeout: 6000 }).catch(() => problems.push(`${label}: o mapa-múndi não foi desenhado`))
-      const info = await pg.locator('canvas[data-mapa-mundo]').evaluate((c) => ({ aria: c.getAttribute('aria-label'), arte: c.getAttribute('data-arte'), cartoes: document.querySelectorAll('#tela .ginasio-cartao').length }))
+      const info = await pg.locator('canvas[data-mapa-mundo]').evaluate((c) => ({ aria: c.parentElement.querySelector('p.sr').textContent, escondido: c.getAttribute('aria-hidden'), alvos: [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map((b) => b.dataset.id + '|' + b.getAttribute('aria-label')) }))
       if (!info.aria.includes(G.GYMS.agua.name + ': 5 de 5 vencidos, revanche hoje') || !info.aria.includes(G.GYMS.fogo.name + ': 2 de 5 vencidos')) problems.push(`${label}: a descrição do mapa "${info.aria}"`)
-      if (info.cartoes !== 3) problems.push(`${label}: ${info.cartoes} cartões de ginásio embaixo do mapa`)
+      if (info.escondido !== 'true' || JSON.stringify(info.alvos) !== JSON.stringify([`grama|${G.GYMS.grama.name}: 0 de 5 vencidos`, `agua|${G.GYMS.agua.name}: 5 de 5 vencidos, revanche hoje`, `fogo|${G.GYMS.fogo.name}: 2 de 5 vencidos`])) problems.push(`${label}: os botões do mapa ${JSON.stringify(info)}`)
       await checkOverflow(pg, label)
       // o custo: a média móvel do desenho (data-ms), depois de alguns segundos de animação
       await sleep(3000)
@@ -23677,7 +23677,7 @@ try {
           if (!viu) problems.push(`${label}: tocar no mapa não começou a viagem`)
           // quadros da ida, para conferir (fora das capturas oficiais): zoom com a íris fechando e a íris abrindo na trilha
           for (const [n, ms] of [[1, 220], [2, 420]]) { await sleep(ms === 220 ? 150 : 200); await pg.screenshot({ path: join(SHOTS, `viagem-entra-${n}.png`) }) }
-          await pg.locator('#tela [data-acao="ginasio-abrir"][data-id="grama"]').click({ force: true }).catch(() => {})
+          await pg.locator('#tela .mapa-alvo--ginasio[data-id="grama"]').evaluate((b) => b.click()).catch(() => {})
           await sleep(250); await pg.screenshot({ path: join(SHOTS, 'viagem-entra-3.png') })
         }
         await pg.waitForSelector('#t-ginasio', { timeout: 3000 }).catch(() => {})
@@ -23692,7 +23692,7 @@ try {
       // depois de vencer (o save em memória passa a etapa da Fornalha de 2 para 3): ao abrir a trilha de novo, a pista se
       // pinta até o Tenente e o cavalo trota (data-anda 1), e termina parada (data-anda 0); com movimento reduzido, pronta
       const abreFogo = async () => {
-        await pg.locator('#tela [data-acao="ginasio-abrir"][data-id="fogo"]').click(); await pg.waitForSelector('#t-ginasio')
+        await pg.locator('#tela .mapa-alvo--ginasio[data-id="fogo"]').click(); await pg.waitForSelector('#t-ginasio')
         await pg.waitForSelector('canvas[data-mapa][data-anda]', { timeout: 6000 })
       }
       await pg.evaluate(() => { window.__galope.state.ginasios.fogo.etapa = 3 })
@@ -23719,6 +23719,48 @@ try {
     } finally {
       await pg.context().close()
     }
+    // os alvos e a beira em cada tamanho e densidade (Review Focus 5: com 256 pixels de arte, a densidade 3 não cobre 360 nem 390)
+    const tamanhos = async ([w, h, d]) => {
+      const L2 = `${label} ${w}x${h}@${d}`, q = expQ(L2)
+      const conta = { content: `for (const n of ['drawImage', 'putImageData']) { const f = CanvasRenderingContext2D.prototype[n]; CanvasRenderingContext2D.prototype[n] = function () { const c = this.canvas; c.__n = (c.__n || 0) + 1; return f.apply(this, arguments) } }` }
+      const pg = await newPage(browser, { width: w, height: h }, L2, { pagina: 'preview.html', deviceScaleFactor: d, init: { content: conta.content + `;localStorage.setItem(${JSON.stringify(GIN_REAL)}, ${JSON.stringify(JSON.stringify(save))})` } })
+      const beira = () => pg.evaluate(() => {
+        const p = document.querySelector('#tela .mapa-palco'), a = p.getBoundingClientRect(), cv = p.querySelector('canvas:not(.mapa-beira)'), b = p.querySelector('.mapa-beira'), R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
+        const cobre = (r) => r.l <= a.left + 0.5 && r.r >= a.right - 0.5 && r.t <= a.top + 0.5 && r.b >= a.bottom - 0.5
+        let buracos = 0
+        if (!b.hidden) { const x = b.getContext('2d'); for (const X of [0, b.width - 1]) { const px = x.getImageData(X, 0, 1, b.height).data; for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) buracos++ } }
+        return { usa: !b.hidden, cobre: cobre(R(b.hidden ? cv : b)), buracos, largo: a.width, vezes: b.__n || 0, mapa: cv.__n || 0 }
+      })
+      try {
+        await pg.waitForSelector('[data-acao="aba"][data-id="expedicao"]'); await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]', { timeout: 8000 })
+        const alvos = await pg.evaluate(() => {
+          const c = document.querySelector('canvas[data-mapa-mundo]'), r = c.getBoundingClientRect(), W = c.width, k = r.width / W, ox = Math.floor((256 - W) / 2)
+          return [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map((b) => { const a = window.Mapa.alvoGinasio(window.GameData.GYMS[b.dataset.id].element), v = b.getBoundingClientRect(); const x = r.left + (a.x - ox) * k, y = r.top + a.y * k
+            return { id: b.dataset.id, w: v.width, h: v.height, erro: Math.max(v.left - x, x + a.w * k - v.right, v.top - y, y + a.h * k - v.bottom) } })
+        })
+        q('os alvos', alvos.length === 3 && alvos.every((a) => a.w >= 44 && a.h >= 44 && a.erro <= 2), alvos)
+        const b0 = await beira(); await sleep(3000); const b1 = await beira()
+        q('a beira cobre o palco', b0.cobre && !b0.buracos, b0); q('a beira foi redesenhada', b1.vezes === b0.vezes && b1.mapa > b0.mapa, [b0, b1])
+        if (d === 3) q('com densidade 3, sem a beira', b0.usa, b0)
+        await checkOverflow(pg, L2); await expFoto(pg, `mapa-ilha-${w}@${d}`)
+        // o teclado passa pelos três na ordem da sequência, e o Enter abre
+        if (w < 1180) {
+          await pg.locator('#t-expedicao').focus()
+          const ordem = []
+          for (let i = 0; i < 8 && ordem.length < 3; i++) { await pg.keyboard.press('Tab'); const id = await pg.evaluate(() => (document.activeElement.classList.contains('mapa-alvo') ? document.activeElement.dataset.id : null)); if (id) ordem.push(id) }
+          q('a ordem do Tab', JSON.stringify(ordem) === JSON.stringify(G.GYM_ORDER), ordem)
+          await pg.keyboard.press('Enter')
+        } else await pg.locator('#tela .mapa-alvo--ginasio[data-id="fogo"]').click()
+        await pg.waitForSelector('#t-ginasio', { timeout: 4000 }); await pg.waitForSelector('canvas[data-mapa][data-ms]', { timeout: 6000 })
+        q('o Enter abriu', (await pg.locator('#t-ginasio').textContent()) === G.GYMS.fogo.name, null)
+        await pg.waitForFunction(() => document.querySelector('canvas[data-mapa]').getAttribute('data-viagem') === '', null, { timeout: 4000 })
+        const t = await beira(); q('a beira da trilha', t.cobre && !t.buracos, t)
+        // movimento reduzido: um desenho só
+        await pg.emulateMedia({ reducedMotion: 'reduce' }); await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-expedicao'); await sleep(300)
+        const m0 = await beira(); await sleep(700); const m1 = await beira(); q('com movimento reduzido o mapa anima', m0.mapa === m1.mapa && m0.mapa > 0, [m0, m1])
+      } catch (e) { problems.push(`[${L2}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([[360, 780, 1], [360, 780, 2], [360, 780, 3], [390, 844, 1], [390, 844, 2], [390, 844, 3], [1280, 800, 1]].map(tamanhos))
   }
 
   // ---------------- loja: abas, comprar (com recusa sem Ouro), Pedras Negras e resumo na largada ----------------

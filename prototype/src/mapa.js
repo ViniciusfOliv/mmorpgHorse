@@ -103,6 +103,10 @@
     return null;
   }
 
+  // as caixas de toque, em pixels de arte: a do ginásio (a mesma do ginasioEm) e a da parada i da trilha (o oponente na base)
+  function alvoGinasio(el) { var p = ILHA.pos[el]; return p ? { x: p[0] - 30, y: p[1] - 52, w: 60, h: 52 + MARCA.placa + 16 } : null; }
+  function alvoParada(i) { var p = PARADAS[i]; return p ? { x: p[0] - 20, y: p[1] - 50, w: 40, h: 58 } : null; }
+
   // ------------------------------------------------------------------ desenho (navegador)
   function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   // um buffer de pixels (Uint32, RGBA little-endian) com um canvas para desenhar
@@ -926,7 +930,7 @@
     W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, R64: R64, PARADAS: PARADAS,
     cena: cena, ARENAS: ARENAS, pisoNosso: pisoNosso,
     passoViagem: passoViagem, VIAGEM: VIAGEM, desenhaViagem: desenhaViagem,
-    rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, escurecer: escurecer,
+    rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, alvoGinasio: alvoGinasio, alvoParada: alvoParada, escurecer: escurecer,
     curvaTrilha: function () { return CURVA_T; }, pontoTrilha: function (s) { return ponto(CURVA_T, s); }, arcoParada: function (i) { return ARCO_PARADA[i]; },
     posCavaloTrilha: function (i) { var q = posCavalo(arcoDoCavalo(i)); return q; }, mascaraCaminho: mascaraCaminho,
     mundo: mundo, trilha: trilha
