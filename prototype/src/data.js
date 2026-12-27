@@ -832,30 +832,30 @@
     };
     GYM_ORDER.forEach(function (g) {
       AFK.materiais[g].comuns.forEach(function (id) {
-        add(id, 'material', NOMES[id][0], NOMES[id][1], 999, 'Material de forja ' + LUGAR[g] + '.', 'Cai em toda vitória no treino AFK ' + LUGAR[g] + '.', { gymId: g });
+        add(id, 'material', NOMES[id][0], NOMES[id][1], 999, 'Material de forja ' + LUGAR[g] + '.', 'Cai em toda vitória no treino ' + LUGAR[g] + '.', { gymId: g });
       });
     });
     GYM_ORDER.forEach(function (g) {
       var id = AFK.materiais[g].incomum;
-      add(id, 'incomum', NOMES[id][0], NOMES[id][1], 999, 'Material incomum ' + LUGAR[g] + ', para forjar peças melhores.', 'Cai às vezes nas vitórias do treino AFK ' + LUGAR[g] + '.', { gymId: g });
+      add(id, 'incomum', NOMES[id][0], NOMES[id][1], 999, 'Material incomum ' + LUGAR[g] + ', para forjar peças melhores.', 'Cai às vezes nas vitórias do treino ' + LUGAR[g] + '.', { gymId: g });
     });
-    var COMIDA = 'Cai às vezes nas vitórias do treino AFK.';
+    var COMIDA = 'Cai às vezes nas vitórias do treino.';
     add('feno', 'comida', 'Feno', 'Fenos', 999, 'Dá 200 de XP e +10 de felicidade a um cavalo.', COMIDA, { xp: 200, fel: 10 });
     add('cenoura', 'comida', 'Cenoura', 'Cenouras', 999, 'Dá 500 de XP e +20 de felicidade a um cavalo.', COMIDA, { xp: 500, fel: 20 });
     add('maca', 'comida', 'Maçã', 'Maçãs', 999, 'Dá 1.200 de XP e +40 de felicidade a um cavalo.', COMIDA, { xp: 1200, fel: 40 });
-    add('aveia-dourada', 'comida', 'Aveia dourada', 'Aveias douradas', 999, 'O próximo período fora rende 1 hora a mais no treino AFK.', COMIDA, { aveiaMin: 60 });
+    add('aveia-dourada', 'comida', 'Aveia dourada', 'Aveias douradas', 999, 'O próximo período fora rende 1 hora a mais no treino.', COMIDA, { aveiaMin: 60 });
     // Selo do campeão (spec AFK §5.9): só no 1º lugar de corrida valendo, chance `podio` pela seed da sala. Gasta-se na
     // subida do rank IV → V, na reforja garantida e na forja da Lendária. Nunca cai no AFK nem se vende.
     add('selo', 'selo', 'Selo do campeão', 'Selos do campeão', 99,
       'Prova de vitória no PVP. Entra na forja das peças Lendárias de conjunto.', 'Cai às vezes para o 1º lugar das corridas valendo; não está à venda.', { podio: 0.10 });
     add('pergaminho-reforja', 'reforja', 'Pergaminho de reforja', 'Pergaminhos de reforja', 99,
-      'Sorteia de novo uma linha de uma peça de equipamento, junto com Ouro.', 'Cai às vezes nas vitórias do treino AFK ou sai da forja.');
+      'Sorteia de novo uma linha de uma peça de equipamento, junto com Ouro.', 'Cai às vezes nas vitórias do treino ou sai da forja.');
     GYM_ORDER.forEach(function (g) {
       GYMS[g].etapas.forEach(function (et, e) {
         var obj = AFK.trofeus[g][e], de = /^(Capitã|Dona) /.test(et.nome) ? ' da ' : ' do ';
         add('trofeu-' + g + '-' + e, 'trofeu', obj + de + et.nome, obj + de + et.nome, 99,
           'Troféu de ' + et.nome + '. Conta no bestiário e entra na forja das peças de conjunto ' + LUGAR[g] + '.',
-          'Cai raramente ao vencer ' + et.nome + ' no treino AFK.', { gymId: g, etapa: e });
+          'Cai raramente ao vencer ' + et.nome + ' no treino.', { gymId: g, etapa: e });
       });
     });
   })();

@@ -2687,9 +2687,9 @@
       var ativa = ui.tab === a.id;
       // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
       // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
-      // dia é lido agora)
+      // dia é lido agora) ou com o baú do treino cheio (algum prêmio não cabe mais na mochila), menos com ela aberta (E10)
       var ponto = a.id === 'correr' ? !!state.pending || corridaPronta() : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
-        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
+        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && !ativa && (ginAlgumaRevanche() || afkBauCheio());
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
         '<span class="app-aba-icone" aria-hidden="true">' + iconeHtml('aba-' + a.id, a.icone, 32) + '</span><span class="app-aba-rotulo">' + esc(a.rotulo) + '</span></button>';
@@ -6260,7 +6260,7 @@
   // terminaram e larga as seguintes. A vaga assistida larga pela tela de corrida (afkFimDaCorrida).
   function afkTick() {
     if (!state || saveBloqueado || !(afkNaTela() || afkNoRancho()) || document.visibilityState === 'hidden') return;
-    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau);
+    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau), cheio0 = afkBauCheio();
     if (state.afk.vagas.some(function (v, i) { return !!v.uid && i !== ver && !afkPresa(v) && agora - v.inicioMin >= AFK_PARADA_MIN; })) {
       var R = afkAcerto();
       if (R && R.corridas && R.minutos >= AFK_RESUMO_MIN) U.resumo = R;
@@ -6275,7 +6275,7 @@
       if (!afkPresa(v) && agora >= v.inicioMin && afkLarga(i)) mudou = true;
       if (!state) return;
     }
-    if (ui.screen === 'rancho') { if (state && AF.bauVazioE(state.afk.bau) !== bau0) rerenderKeepScroll(); return; }
+    if (ui.screen === 'rancho') { if (state && (AF.bauVazioE(state.afk.bau) !== bau0 || afkBauCheio() !== cheio0)) rerenderKeepScroll(); return; }
     if (ui.screen !== 'afk') return;
     if (mudou && !U.escolha) rerenderKeepScroll(); else afkPinta();
   }
@@ -6393,7 +6393,7 @@
         playerIdx: 0, sim: sim, dev: null
       },
       cab: {
-        titulo: 'Treino: ' + dono, aria: 'Treino AFK da vaga ' + (i + 1) + ': ' + a.name + ' contra ' + b.name + ' (' + dono + ')',
+        titulo: 'Treino: ' + dono, aria: 'Treino da vaga ' + (i + 1) + ': ' + a.name + ' contra ' + b.name + ' (' + dono + ')',
         linha: afkDif(f.dif).name + ' · corrida ' + fmt(viv.n) + ' · ' + vant, pular: 'Voltar ao treino', pularFim: 'Voltar ao treino',
         placa: '<span class="rotulo">' + esc('Vaga ' + (i + 1)) + '</span>',
         extra: outras ? '<button type="button" class="btn btn--pequeno" data-acao="afk-outra">Outra vaga</button>' : ''
@@ -6466,6 +6466,8 @@
   // ---- o baú ----
   function afkPresos() { return state.pending ? [state.activeId] : []; }
   function afkPrevia() { return AF.bauColetar(state.afk.bau, state.mochila, state.mounts.map(function (m) { return m.uid; }), afkPresos()); }
+  // o baú tem prêmio que se perderia agora: a mochila não guarda mais dele. O XP de cavalo que saiu não conta (esperar não muda nada)
+  function afkBauCheio() { return Object.keys(afkPrevia().perdidos).length > 0; }
   // Coleta o baú inteiro numa gravação: itens até o teto (o resto se perde), Ouro, Pedras, peças e o XP de cada cavalo (o
   // do cavalo preso na sala aberta fica no baú). -> 'ok' | 'outra-aba' | 'falhou'
   function afkColeta() {
@@ -7010,7 +7012,7 @@
         return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: extra,
           aviso: ui.comidaMsg && ui.comidaMsg.id === id ? ui.comidaMsg.txt : null });
       }).join('');
-      if (gr[0] === 'trofeu' && !ids.length) corpo = '<p class="nota">Nenhum troféu ainda. Cada oponente vencido no treino AFK pode deixar o dele, raramente.</p>';
+      if (gr[0] === 'trofeu' && !ids.length) corpo = '<p class="nota">Nenhum troféu ainda. Cada oponente vencido no treino pode deixar o dele, raramente.</p>';
       return '<section class="caixa item-lista item-lista--afk" aria-label="' + esc(gr[1]) + '"><h2 class="titulo">' + esc(gr[1]) + '</h2>' + corpo + '</section>';
     }).join('');
   }
@@ -7456,7 +7458,7 @@
     return '<div class="confirma" role="group" aria-label="Confirmar a troca"><p>' +
       dois.map(function (h) { return '<b>' + esc(h.name) + ' (Nv ' + esc(h.level) + ')</b>'; }).join(' e ') +
       ' saem do estábulo para sempre e viram um potro de nível 1.' +
-      (treina ? ' O treino AFK deles para; o que renderam fica no baú.' : '') +
+      (treina ? ' O treino deles para; o que renderam fica no baú.' : '') +
       (uids.indexOf(state.activeId) >= 0 ? ' O potro passa a ser a sua montaria ativa.' : '') + '</p>' +
       '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="troca-sim">Sim, trocar</button>' +
       '<button type="button" class="btn btn--pequeno" data-acao="troca-nao">Cancelar</button></div>';
@@ -7596,7 +7598,7 @@
     var st = GD.STAT_KEYS.filter(function (k) { return gear.mods[k] > 0; }).map(function (k) { return '+' + statNum2(gear.mods[k]) + ' ' + GD.STATS[k].short; });
     var fm = Object.keys(FARM_ROT).filter(function (t) { return gear.farm[t] > 0; }).map(function (t) { return '+' + statNum2(gear.farm[t] * 100) + '% ' + FARM_ROT[t]; });
     if (!st.length && !fm.length) return 'Nenhuma peça equipada.';
-    return 'No treino AFK: ' + (st.length ? st.join(', ') : 'sem status') + (fm.length ? ' · farm: ' + fm.join(', ') : '') + '.';
+    return 'No treino: ' + (st.length ? st.join(', ') : 'sem status') + (fm.length ? ' · farm: ' + fm.join(', ') : '') + '.';
   }
   // o que a peça vale na venda: só a comprada na loja devolve Ouro; a que caiu no treino ou saiu da forja não tem preço
   // (senão o treino AFK viraria Ouro por fora do teto da meta E1)
@@ -7724,7 +7726,7 @@
     return avisos + '<div class="slot-linhas">' + linhas + '</div>' +
       '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' + setLineHtml(gear) +
       recolheHtml('ficha-como-corpo', 'Como funciona', ui.montaria.como,
-      '<p class="nota equip-so-afk"><span class="selo-afk">só AFK</span> As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
+      '<p class="nota equip-so-afk"><span class="selo-afk">só no Treino</span> As peças só valem no treino. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
       '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>');
   }
 
@@ -8567,7 +8569,7 @@
   function lojaStatsTxt(def) {
     var info = GD.GEAR_SLOT_INFO[def.slot];
     var nl = GE.linhas[def.rarity] || 0;
-    return '+' + statNum2(def.main) + ' ' + GD.STATS[info.main].short + ' · ' + (nl ? nl + (nl === 1 ? ' linha de farm' : ' linhas de farm') + ' (sorteio ao comprar)' : 'sem linha de farm') + ' · só no treino AFK';
+    return '+' + statNum2(def.main) + ' ' + GD.STATS[info.main].short + ' · ' + (nl ? nl + (nl === 1 ? ' linha de farm' : ' linhas de farm') + ' (sorteio ao comprar)' : 'sem linha de farm') + ' · só no treino';
   }
   // diferença do principal para a peça que a montaria ativa usa no slot (com o +N dela)
   function lojaDiffTxt(def) {
