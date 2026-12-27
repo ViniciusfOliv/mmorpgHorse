@@ -93,7 +93,7 @@ function diaria({ prox, ciclos = 0, motivo = '', ver = false }) {
 const diariaLinha = (prox, ciclos = 0) => '<section class="caixa diaria diaria--linha" aria-label="Recompensa do dia"><p class="diaria-linha" tabindex="-1">' +
   esc('Recompensa: amanhã ' + premioTxt(prox, ciclos)) + '</p></section>';
 
-// ---- ginásios da Expedição: o markup do ginasioCartaoHtml, trilhaEtapaHtml, mountRowHtml (com as opções do time) e
+// ---- ginásios da Expedição: o markup do ginLinhasHtml, ginParadaHtml, mountRowHtml (com as opções do time) e
 // renderEntreDuelos do game.js; nomes, números e textos do catálogo (GameData.GYMS, GYM) montados como o game.js monta ----
 // o ícone da insígnia como o iconeHtml do game.js (o mesmo PNG que o build embute em window.__ICONES)
 const insigniaSrc = (id) => 'data:image/png;base64,' + readFileSync(new URL(`../assets/arte/icones/${G.GYMS[id].insignia.icone}.png`, import.meta.url)).toString('base64');
@@ -101,39 +101,33 @@ const insigniaIcone = (id) => `<img class="icone icone--${esc(G.GYMS[id].insigni
 const elNome = (el) => G.ELEMENTS[el].name;
 const elHtml = (el) => `<span class="el el--${esc(el)}">${esc(elNome(el))}</span>`;
 const ginCavalosTxt = (n) => n === 1 ? '1 cavalo' : n + ' cavalos';
-// o cartão do ginásio na aba (ginasioCartaoHtml): etapas = quantas vencidas; rev: 'hoje' | 'amanha' | null
-function ginasioCartao(id, etapas, rev = null) {
-  const g = G.GYMS[id], ins = etapas === g.etapas.length;
-  return `<li><button type="button" class="ginasio-cartao ginasio-cartao--${esc(g.element)}" data-acao="ginasio-abrir" data-id="${esc(id)}">` +
-    `<span class="ginasio-cartao-nome">${esc(g.name)}</span>` +
-    `<span class="ginasio-cartao-meta">${elHtml(g.element)}<span class="ginasio-progresso">${etapas} de ${g.etapas.length} vencidos</span></span>` +
-    (ins ? `<span class="ginasio-cartao-meta ginasio-insignia">${insigniaIcone(id)}<span>${esc(g.insignia.name)}</span></span>` : '') +
-    (rev === 'hoje' ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche">Revanche hoje</span></span>'
-      : rev === 'amanha' ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche-amanha">Revanche amanhã</span></span>' : '') +
-    setaSvg('montaria-linha-seta ginasio-cartao-seta') + '</button></li>';
+// a linha do ginásio na lista ao lado da ilha, no PC (ginLinhasHtml): etapas = quantas vencidas; rev: 'hoje' | 'amanha' | null;
+// fechado: o que ainda não abriu na sequência (o botão existe e, tocado, o cartão de baixo diz o motivo)
+const passos = (id, etapas, fechado) => `<span class="gin-passos" aria-hidden="true">${G.GYMS[id].etapas.map((e, i) => `<i class="${i < etapas ? 'ok' : i === etapas && !fechado ? 'vez' : ''}"></i>`).join('')}</span>`;
+function ginasioLinha(id, etapas, { rev = null, fechado = false } = {}) {
+  const g = G.GYMS[id], txt = fechado ? 'Fechado' : rev ? `${g.insignia.name} · Revanche ${rev === 'hoje' ? 'hoje' : 'amanhã'}` : `${etapas} de ${g.etapas.length} vencidos`;
+  return `<li><button type="button" class="gin-item${fechado ? ' gin-item--fechado' : ''}" data-acao="ginasio-abrir" data-id="${esc(id)}"${fechado ? ' aria-pressed="false"' : ''}>${insigniaIcone(id)}` +
+    `<span><b>${esc(g.name)}</b><small>${esc(txt)}</small></span>${passos(id, etapas, fechado)}</button></li>`;
 }
-const ginasios = (cartoes) => `<section class="caixa" aria-label="Ginásios"><ul class="ginasios">${cartoes}</ul></section>`;
-// uma etapa da trilha (trilhaEtapaHtml): estado 'vencida' | 'proxima' | 'fechada' | 'revanche' | 'feita'
-function etapa(id, i, estado) {
-  const g = G.GYMS[id], e = g.etapas[i], rev = estado === 'revanche' || estado === 'feita', MOTIVO = 'Vença a etapa anterior';
+const ginasios = (linhas) => `<ul class="gin-lista">${linhas}</ul>`;
+// a barra da parada escolhida na trilha (ginParadaHtml): estado 'vencida' | 'proxima' | 'fechada' | 'revanche' | 'feita'
+const TREINADORES = new URL('../assets/arte/treinadores/finais/', import.meta.url);
+const busto = (nome) => { const f = new URL(nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-busto.png', TREINADORES); return `<img class="etapa-busto" src="data:image/png;base64,${readFileSync(f).toString('base64')}" alt="" width="64" height="64">`; };
+// o ouroHtml do game.js, com a moeda desenhada
+const MOEDA = 'data:image/png;base64,' + readFileSync(new URL('../assets/arte/icones/moeda-ouro.png', import.meta.url)).toString('base64');
+const ouroImg = (n) => `<span class="ouro"><img class="icone icone--moeda-ouro" src="${MOEDA}" alt=""><span>${n}</span><span class="sr">Ouro</span></span>`;
+function parada(id, i, estado) {
+  const g = G.GYMS[id], e = g.etapas[i], rev = estado === 'revanche', joga = rev || estado === 'proxima', p0 = G.GYM.revanche.ciclo[0];
   const lv = e.cavalos.map((c) => c.level), nivel = 'Nível ' + Math.min(...lv) + (Math.max(...lv) > Math.min(...lv) ? ' a ' + Math.max(...lv) : '');
-  const entrada = rev ? G.GYM.revanche.entrada : e.entrada, p0 = G.GYM.revanche.ciclo[0];
-  const premioHoje = p0.ouro ? fmt(p0.ouro) + ' de Ouro' : itemQtdTxt(p0.item, 1);
-  const corpo = `<span class="etapa-rotulo">${e.lider ? 'Líder' : 'Soldado ' + (i + 1)}</span><span class="etapa-nome">${esc(e.nome)}</span>` +
-    `<span class="etapa-meta">${esc(ginCavalosTxt(e.cavalos.length) + ' · ' + nivel + ' · Entrada: ' + fmt(entrada) + ' de Ouro')}</span>` +
-    `<span class="etapa-estado etapa-estado--${estado}">${{ vencida: 'Vencida', proxima: 'Próxima', fechada: 'Fechada', revanche: 'Revanche hoje', feita: 'Feita hoje' }[estado]}</span>` +
-    (estado === 'fechada' ? `<span class="etapa-motivo">${MOTIVO}</span>` : '') +
-    (estado === 'revanche' ? `<span class="etapa-motivo">${esc('Prêmio de hoje: ' + premioHoje)}</span>` : '') +
-    (estado === 'feita' ? '<span class="etapa-motivo">Revanche de hoje feita. Volte amanhã.</span>' : '') +
-    (e.lider && rev ? `<span class="etapa-insignia">${insigniaIcone(id)}</span>` : '');
-  const caixa = estado === 'vencida' || estado === 'feita' ? `<div class="etapa-btn">${corpo}</div>`
-    : `<button type="button" class="etapa-btn" data-acao="ginasio-etapa" data-id="${i}"${estado === 'proxima' || estado === 'revanche' ? ' aria-current="step"' : indisp(MOTIVO)}>${corpo}</button>`;
-  // oponente já vencido no ginásio (as vencidas e o líder com a insígnia): o botão do treino AFK, como o jogo desenha
-  const treinar = estado === 'vencida' || estado === 'revanche' || estado === 'feita'
-    ? `<div class="etapa-treinar"><button type="button" class="btn btn--pequeno" data-acao="afk-treinar" data-id="${esc(id + ':' + i)}">Treinar (AFK)<span class="sr"> contra ${esc(e.nome)}</span></button></div>` : '';
-  return `<li class="etapa etapa--${estado}${e.lider ? ' etapa--lider' : ''}" data-etapa="${i}" data-estado="${estado}">${caixa}${treinar}</li>`;
+  const premio = rev ? 'Prêmio de hoje: ' + (p0.ouro ? fmt(p0.ouro) + ' de Ouro' : itemQtdTxt(p0.item, 1)) : 'Prêmio: ' + [fmt(e.premio.ouro) + ' de Ouro', ...e.premio.itens.map((it) => itemQtdTxt(it, 1))].join(' e ');
+  const txt = joga ? `${esc(ginCavalosTxt(e.cavalos.length) + ' · ' + nivel)} · entrada ${ouroImg(fmt(rev ? G.GYM.revanche.entrada : e.entrada))}<br>${esc(premio)}.`
+    : estado === 'vencida' ? 'Vencido. Agora serve de treino para os seus cavalos.' : estado === 'feita' ? 'A revanche de hoje já foi. Volte amanhã.' : esc(`Fechado: vença ${g.etapas[i - 1].nome} antes.`);
+  const treina = estado === 'vencida' || rev || estado === 'feita' ? `<button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="${esc(id + ':' + i)}">Treinar aqui<span class="sr"> contra ${esc(e.nome)}</span></button>` : '';
+  const age = joga ? `<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-etapa" data-id="${i}" aria-current="step">${rev ? 'Revanche ›' : 'Montar o time ›'}</button>`
+    : estado === 'fechada' ? '<button type="button" class="btn btn--grande" data-acao="ginasio-vez">Ir para a vez</button>' : '';
+  return `<div class="barra-acao haras-acao exp-acao${treina && age ? ' exp-acao--par' : ''}" data-parada="${i}" data-estado="${estado}"><div class="exp-cartao">${busto(e.nome)}<div>` +
+    `<p class="exp-sobre">${esc((e.lider ? 'Líder' : 'Soldado ' + (i + 1)) + ' · ' + elNome(g.element))}</p><h2>${esc(e.nome)}</h2><p>${txt}</p></div></div>${treina}${age}</div>`;
 }
-const trilha = (itens) => `<section class="caixa" aria-label="Trilha"><ol class="trilha">${itens}</ol></section>`;
 // uma linha do time no preparo (ginLinhaHtml do game.js), contra um ginásio do elemento contra: pos (1, 2, 3 ou 0 = fora do
 // time), motivo (a linha apagada), nota (a frase escrita embaixo da linha), guia (o id
 // da frase única embaixo do cabeçalho, quando o motivo é o time cheio); ativa: a montaria ativa, só no nome acessível; o
@@ -333,19 +327,21 @@ function secoes() {
   // 4.21 a 4.24 Ginásios da Expedição (spec dos ginásios §10): o cartão da aba, a trilha, a linha do time e a tela do duelo
   const F = 'fogo', A = 'agua', C = 'grama'   // Fornalha, Remanso, Capoeira (pelo nome: a ordem da sequência mudou na D4)
   const nEt = G.GYMS[F].etapas.length, lider = nEt - 1
-  s.push(secao('4.21', 'Cartão de ginásio', 'Aba Expedição: .ginasio-cartao (um botão que abre a trilha) com o nome, o elemento, "N de 5 vencidos", a insígnia conquistada (.ginasio-insignia) e "Revanche hoje" (.ginasio-revanche, quando a revanche do líder está livre) ou "Revanche amanhã" (.ginasio-revanche-amanha, sem destaque).',
+  s.push(secao('4.21', 'Linha de ginásio', 'Aba Expedição no PC, ao lado da ilha: .gin-lista com um .gin-item por ginásio (um botão que abre a trilha): a insígnia, o nome, "N de 5 vencidos" (com a insígnia, o nome dela e "Revanche hoje" ou "Revanche amanhã") e o progresso em quadradinhos (.gin-passos). O fechado (.gin-item--fechado) diz "Fechado"; tocado, o cartão de baixo diz o motivo. No celular quem abre é o próprio mapa.',
     estados([
-      ['nenhuma etapa vencida', ginasios(ginasioCartao(C, 0))],
-      ['no meio da trilha', ginasios(ginasioCartao(F, 2))],
-      ['com a insígnia e a revanche livre', ginasios(ginasioCartao(A, nEt, 'hoje'))],
-      ['com a insígnia, revanche de hoje feita', ginasios(ginasioCartao(A, nEt, 'amanha'))]
+      ['nenhuma etapa vencida', ginasios(ginasioLinha(C, 0))],
+      ['no meio da trilha', ginasios(ginasioLinha(F, 1))],
+      ['com a insígnia e a revanche livre', ginasios(ginasioLinha(A, nEt, { rev: 'hoje' }))],
+      ['com a insígnia, revanche de hoje feita', ginasios(ginasioLinha(A, nEt, { rev: 'amanha' }))],
+      ['fechado na sequência', ginasios(ginasioLinha(F, 0, { fechado: true }))]
     ])));
-  const et = (id, est) => est.map((e, i) => etapa(id, i, e)).join('')
-  s.push(secao('4.22', 'Trilha', 'Subtela do ginásio: .trilha (o DOM vai da 1ª etapa ao líder; o CSS põe o líder no topo). Cada .etapa: vencida (só texto, filete verde), próxima (o único botão tocável, aria-current="step"), fechada (apagada, aria-disabled, com "Vença a etapa anterior" escrito); com a insígnia, o líder vira a revanche (botão, com o prêmio de hoje) ou "feita" (só texto).',
+  s.push(secao('4.22', 'Barra da parada', 'Trilha do ginásio: a parada tocada no mapa aparece na .exp-acao presa em baixo (data-parada, data-estado), com o busto, o posto e o que ela permite. Vencida: "Treinar aqui". A da vez: a entrada, o prêmio e "Montar o time ›" (aria-current="step"). Fechada: quem vencer antes e "Ir para a vez". Com a insígnia, o líder oferece a revanche do dia ou diz que ela já foi.',
     estados([
-      ['no meio da trilha (2 vencidas)', trilha(et(F, ['vencida', 'vencida', 'proxima', 'fechada', 'fechada']))],
-      ['líder com a revanche livre', trilha(etapa(A, lider, 'revanche'))],
-      ['líder com a revanche de hoje feita', trilha(etapa(A, lider, 'feita'))]
+      ['vencida', parada(F, 0, 'vencida')],
+      ['a da vez', parada(F, 1, 'proxima')],
+      ['fechada', parada(F, 2, 'fechada')],
+      ['líder com a revanche livre', parada(A, lider, 'revanche')],
+      ['líder com a revanche de hoje feita', parada(A, lider, 'feita')]
     ])));
   const cheio = 'O time já tem 2 cavalos. Toque num deles para tirar.', sala = 'Está na sala aberta. Corra essa corrida primeiro.'
   s.push(secao('4.23', 'Linha do time', 'Preparo do desafio, "Seu time": .gin-linha dentro de .gin-time, com aria-pressed: o retrato, o nome com o Poder, o nível e o elemento, e a plaquinha escrita da vantagem contra o elemento do ginásio (.gin-vant: "▲ Vantagem", "▼ Desvantagem" ou "Neutro"). A escolhida mostra a posição (.gin-pos); com o time cheio, as apagadas (aria-disabled) apontam para a frase única embaixo do cabeçalho (.gin-guia); a do cavalo preso na sala tem o motivo na linha.',
@@ -417,7 +413,7 @@ const ESTILO_FOLHA = `
 /* a tela do duelo é tela cheia no jogo; aqui, um cartão de até 420 px, sem as margens nem a barra presa */
 .estado .exp-duelo { min-height: 0; margin: 0; max-width: 420px; background: var(--madeira-2); }
 .estado .exp-duelo > .gin-arena { height: 120px; margin: 0; }
-.estado .exp-duelo > .exp-acao { position: static; margin: 0; width: auto; }
+.estado .exp-duelo > .exp-acao, .estado > .exp-acao { position: static; margin: 0; width: auto; }
 .alvo-ajuda { display: flex; align-items: center; width: 44px; height: 44px; }
 .alvo-ajuda .ajuda { margin: 0; }
 .pecas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

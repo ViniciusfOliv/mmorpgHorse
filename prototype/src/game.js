@@ -387,7 +387,7 @@
     return ' aria-disabled="true" data-motivo="' + esc(motivo) + '" title="' + esc(motivo) + '"';
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
-  var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
+  var MOTIVO_ONDE = [['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
     ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
@@ -3909,7 +3909,7 @@
   }
 
   // ===========================================================================
-  // Aba Expedição: os ginásios (spec 2026-11-17-ginasios §4, §8–§10) e, embaixo, a vitrine dos cavalos selvagens
+  // Aba Expedição: os ginásios (spec 2026-11-17-ginasios §4, §8–§10) na ilha viva (plano 2026-12-24)
   // ===========================================================================
   // Os textos saem do catálogo (GameData.GYMS, ELEMENTS, SURFACES, BLOCK_TYPES, ITEMS, GYM): nada de nome ou número
   // escrito aqui. O progresso é state.ginasios[id].etapa (0–5: quantas vencidas; 5 é a insígnia).
@@ -4505,7 +4505,7 @@
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
   // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo e o Haras saíram daqui: a cena deles é
   // o pasto do pasto.js (drawVitrine, drawHaras, drawTreino), e o custo dela também entra em ambMs ('estabulo', 'haras', 'treino').
-  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], loja: ['loja', 'telas/loja'] };
+  var AMB_ABA = { loja: ['loja', 'telas/loja'] };   // (a Expedição saiu com a ilha viva: a cena dela é o mapa.js)
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
   function ambConta(id, t0) {
@@ -4608,7 +4608,7 @@
       }
     };
     item.draw(0);
-    if (AMB_ABA[aba]) vivo(item, cv);   // a cena animada (Expedição, Loja)
+    if (AMB_ABA[aba]) vivo(item, cv);   // a cena animada (Loja)
     telaItems.push(item);
   }
   // A cena do Estábulo: o pasto P1 (Estábulo em pasto, 2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md
@@ -5756,6 +5756,7 @@
           var t2 = performance.now(), ms = t1 - t0, mc = t2 - t1;
           item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.mc = item.n ? item.mc * 0.9 + mc * 0.1 : mc; item.n = (item.n || 0) + 1;
           if (item.n > 3) { cv.setAttribute('data-ms', item.ms.toFixed(3)); cv.setAttribute('data-ms-copia', item.mc.toFixed(3)); }
+          if (!r) ambConta('expedicao', t0);
         }
       }
     };
@@ -5976,7 +5977,7 @@
     var passos = [];
     // 1. as imagens (decodificam fora da linha principal; os passos seguintes esperam por elas)
     passos.push(function () {
-      ['correr', 'expedicao', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
+      ['correr', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
       GD.GYM_ORDER.forEach(function (id) {
         if (temTela('mapas', id)) telaImg('mapas', id);
         arenaImg(id);

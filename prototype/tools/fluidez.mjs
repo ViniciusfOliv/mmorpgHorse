@@ -45,6 +45,9 @@ export const TROCAS = [
   ['correr', 'aba Correr', ABA('correr'), '#t-correr', 'troca'],
   ['expedicao', 'aba Expedição (mapa-múndi)', ABA('expedicao'), '#t-expedicao', 'troca'],
   ['viagem', 'viagem ao ginásio (mapa → trilha)', '[data-acao="ginasio-abrir"][data-id="grama"]', '#t-ginasio', 'viagem'],
+  // a trilha: tocar noutra parada redesenha a tela com a barra dela; depois volta à da vez (sem medir)
+  ['parada', 'escolher outra parada na trilha', '.mapa-alvo--parada[data-id="4"]', '.exp-acao[data-parada="4"]', 'troca'],
+  ['', '', '[data-acao="ginasio-vez"]', '.exp-acao[data-estado="proxima"]', 'prepara'],
   ['preparo', 'abrir o preparo da etapa', '[data-acao="ginasio-etapa"][aria-current="step"]', '#t-etapa', 'troca'],
   ['voltar', 'voltar do preparo à trilha', '[data-acao="ginasio-voltar"]', '#t-ginasio', 'troca'],
   ['', '', '[data-acao="ginasio-etapa"][aria-current="step"]', '#t-etapa', 'prepara'],
@@ -70,7 +73,13 @@ export const TROCAS = [
   ['ficha-voltar', 'voltar da ficha ao Estábulo', '[data-acao="montaria-voltar"]', '#t-estabulo', 'troca'],
   ['perfil', 'abrir o Perfil', '[data-acao="perfil"]', '#t-perfil', 'troca'],
   ['perfil-voltar', 'voltar do Perfil', '[data-acao="perfil-voltar"]', '#t-estabulo', 'troca'],
-  ['expedicao2', 'aba Expedição (2ª vez)', ABA('expedicao'), '#t-expedicao', 'troca']
+  ['expedicao2', 'aba Expedição (2ª vez)', ABA('expedicao'), '#t-expedicao', 'troca'],
+  // o Treino por último: com um cavalo na vaga, a corrida ao vivo e a medição da chance passam a correr por baixo das trocas
+  ['treino', 'abrir o Treino', '[data-acao="afk-abrir"]', '#t-afk', 'troca'],
+  ['', '', '[data-acao="afk-escolher"]', '#t-afk-escolha', 'prepara'],
+  ['', '', '[data-acao="afk-esc-fase"]:not([aria-disabled="true"])', '[data-acao="afk-esc-comecar"]', 'prepara'],
+  ['', '', '[data-acao="afk-esc-comecar"]', '[data-acao="gaveta-abrir"][data-id="afk-vaga-0"]', 'prepara'],
+  ['vaga', 'abrir a gaveta da vaga', '[data-acao="gaveta-abrir"][data-id="afk-vaga-0"]', '.gaveta[data-gaveta="afk-vaga-0"]', 'troca']
 ]
 export const MEDIDAS = TROCAS.filter((t) => t[4] !== 'prepara')
 
