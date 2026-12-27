@@ -1141,21 +1141,30 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
    o baú em linhas; a escolha do treino em grupos de opções; o bestiário com os marcos e a coleção. Alturas pares; nada se
    move além da barra da corrida (largura em passos de 1%, sem transição). */
 .etapa-treinar { display: flex; justify-content: flex-end; margin-top: 6px; }
-.afk-vagas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.afk-vaga { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px 10px; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 14px; }
-.afk-vaga--livre, .afk-vaga--comprar { background: var(--painel); box-shadow: inset 0 0 0 2px var(--linha); padding-left: 10px; }
-.afk-vaga--sala { box-shadow: inset 4px 0 0 0 var(--ouro); }
-.afk-vaga-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.afk-vaga-num { font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-s); }
-.afk-vaga-estado { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
-.afk-vaga:not(.afk-vaga--livre):not(.afk-vaga--comprar) .afk-vaga-estado { color: var(--ganho); }
-.afk-vaga--sala .afk-vaga-estado { background: var(--ouro); color: var(--tinta) !important; }
-.afk-vaga-corpo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.afk-vaga-retrato { line-height: 0; }
-.afk-vaga-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.afk-vagas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.afk-vaga { min-width: 0; }
+.afk-linha { appearance: none; border: 0; border-radius: 0; margin: 0; width: 100%; min-height: 64px; padding: 6px 10px 6px 6px; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--texto); background: var(--painel-2); font: inherit; box-shadow: 0 0 0 2px var(--sombra); }
+button.afk-linha { cursor: pointer; touch-action: manipulation; }
+button.afk-linha:hover { background: var(--painel-3); }
+button.afk-linha:active { transform: translateY(2px); }
+.afk-vaga--livre > .afk-linha, .afk-vaga--comprar > .afk-linha { background: var(--noite-2); box-shadow: 0 0 0 2px var(--linha); padding-left: 10px; }
+.afk-vaga--sala > .afk-linha { box-shadow: 0 0 0 2px var(--ouro); }
+.afk-linha .btn { flex: none; margin: 0; min-height: 44px; }
+.afk-linha-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.afk-linha-info > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.afk-linha-info > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha :is(.afk-prog-txt, .afk-estado) { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha .afk-correndo { gap: 3px; }
+.afk-linha-chance { flex: none; max-width: 72px; text-align: right; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha-chance > b { display: block; color: var(--ouro); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.1; font-weight: 400; }
+.afk-linha-mais { flex: none; padding: 4px 8px; background: #165a4c; color: #fff; font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra); }
+.afk-linha[aria-disabled="true"] > .afk-linha-mais { background: var(--painel); color: var(--texto-2); }
+.afk-vaga-retrato { flex: none; position: relative; align-self: stretch; width: 64px; min-height: 52px; overflow: hidden; line-height: 0; }
+.afk-vaga-retrato > .retrato { position: absolute; right: calc(var(--px) * -4); top: calc(var(--px) * -4); }   /* o busto, como na .gin-linha */
 .afk-fase, .afk-chance, .afk-estado, .afk-ultima, .afk-prog-txt { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .afk-chance, .afk-estado, .afk-prog-txt { color: var(--texto-2); }
 .afk-correndo { display: flex; flex-direction: column; gap: 6px; }
+span.barra { display: block; }
 /* Entrada P1 (D11): a medição da chance na largura da vaga; a barra em azul-claro (nem a cor do Ouro nem a da XP) */
 .afk-medicao { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .afk-medicao p { margin: 0; }
@@ -1166,28 +1175,50 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .afk-medindo-barra > i { width: 0; background: var(--linha-luz); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
 .afk-rende { color: var(--ganho); }
 /* Entrada P1 (D12): a linha do baú no topo do treino (44 px), com o único "Coletar tudo" */
-.afk-bau-topo { flex-direction: row; align-items: center; gap: 8px; padding: 0 0 0 12px; min-height: 44px; }
-.afk-bau-topo .item-icone { grid-row: auto; flex: none; }
-.afk-bau-topo-txt { flex: 1 1 auto; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.afk-bau-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 -8px; padding: 4px 8px; min-height: 52px; background: var(--madeira-2); box-shadow: inset 0 -2px 0 0 var(--sombra); }
+.afk-bau-topo .item-icone { grid-row: auto; flex: none; align-self: center; width: 24px; height: 24px; background-size: 24px 24px; }
+.afk-bau-topo-txt { flex: 1 1 0; min-width: 0; }
+.afk-bau-topo-txt:focus { outline: none; }
+.afk-bau-topo-txt > b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; }
+.afk-bau-topo-txt > small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
 .afk-bau-topo .btn { flex: none; min-height: 44px; margin: 0; }
+.afk-bau-topo > .afk-coletado { flex: 1 0 100%; margin: 2px 0 4px; }
 .afk-prog { margin: 2px; }
 .afk-prog > i { width: 0; }
 .afk-ultima { padding: 4px 6px; background: var(--painel); }
 .afk-ultima--vitoria { box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 10px; }
 .afk-ultima--derrota { box-shadow: inset 4px 0 0 0 var(--perda); padding-left: 10px; }
-.afk-vaga-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.afk-vaga-acoes .btn { flex: 1 1 auto; }
-.afk-vaga .acoes .btn { width: 100%; }
 /* o baú: uma linha por coisa (o ícone, o nome e a quantidade à direita) */
-.afk-bau > h2 { justify-content: flex-start; gap: 8px; }
-.afk-bau > h2 .item-icone { grid-row: auto; flex: none; }
 .afk-bau-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .afk-bau-linha { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
 .afk-bau-linha > span:not(.item-icone):not(.raridade) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .afk-bau-linha > b { margin-left: auto; white-space: nowrap; }
-.afk-bau-linha .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
+.afk-bau-linha .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-bau-linha img.icone { flex: none; }
-.afk-bau .acoes .btn, .afk-comecar .acoes .btn { width: 100%; }
+.afk-comecar .acoes .btn { width: 100%; }
+/* a tela do Treino: o pasto em cima (no PC, a coluna da esquerda inteira), as vagas embaixo; as gavetas do baú e da vaga */
+.gin-arena.treino-palco { height: auto; }
+.exp-tela > .gin-arena.treino-palco { height: auto; min-height: 0; }
+.gin-arena > canvas.treino-cena { position: static; margin: 0 auto; }
+.exp-tela--pc .gin-arena.treino-palco { flex: 1 1 0; aspect-ratio: auto; display: flex; flex-direction: column; justify-content: flex-end; }
+.treino-corpo { padding: 0 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.treino-corpo > .nota { margin: 0; }
+.exp-ladrilhos--dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.exp-rola > .gaveta--fixa.gaveta--fixa { min-height: 100%; box-shadow: none; }
+.afk-bau { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.afk-bau > p { margin: 0; }
+.afk-pe { display: grid; gap: 8px; padding: 2px 2px 4px; }
+.afk-pe > .btn { width: 100%; min-height: 44px; margin: 0; }
+.afk-pe--par, .afk-pe--vaga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.afk-pe--vaga > .btn--grande { grid-column: 1 / -1; }
+.afk-ficha { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.afk-ficha > section { display: flex; flex-direction: column; gap: 4px; }
+.afk-ficha h3 { margin: 0; color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); font-weight: 400; }
+.afk-ficha p { margin: 0; overflow-wrap: anywhere; }
+.afk-ficha-contra { display: flex; align-items: center; gap: 10px; }
+.afk-ficha-contra > .etapa-busto { width: 48px; height: 48px; background: var(--noite); box-shadow: 0 0 0 2px var(--sombra); }
+.afk-ficha-contra b { font-family: var(--fonte-display); font-size: var(--t-s); font-weight: 400; }
+.afk-ficha-contra p, .afk-vitorias, .afk-sorte { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
 .afk-perda, .afk-coletado, .afk-resumo-txt, .afk-resumo-ganho, .afk-escolhido { margin: 0; }
 .afk-resumo { box-shadow: inset 4px 0 0 0 var(--ouro); }
 .afk-resumo-ganho { color: var(--ganho); }
@@ -1334,6 +1365,9 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
   .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
   .exp-tela > .mapa-palco { grid-column: 1; grid-row: 1 / span 20; }
+  .exp-tela > .gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
+  .afk-pe--vaga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .afk-pe--vaga > .btn.btn--grande { grid-column: auto; min-height: 44px; font-size: var(--t-s); }
   .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: 0; }
   .exp-ladrilhos { grid-column: 1 / -1; }
   .exp-tela > .mapa-palco ~ .exp-acao { top: calc(48px + var(--sat) + var(--haras-dev, 0px)); margin-top: 0; align-self: start; }

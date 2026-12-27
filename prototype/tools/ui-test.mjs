@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -9130,6 +9130,118 @@ try {
     await Promise.all([...meio, gaveta, revanche, depois, semMapa])
   }
 
+  // ---------------- Expedição, Entrega 2: o Treino no pasto (Tarefa 12) ----------------
+  if (quer('exp-treino')) {
+    const agora = () => Date.now() / 60000, V = (uid, faseId, o = {}) => ({ uid, faseId, inicioMin: agora(), contador: 7, medida: null, ultima: null, ...o }), LIVRE = V(null, null, { contador: 0 })
+    const BAU = { ouro: 320, xp: { m1: 40 }, itens: { carvao: 5, 'ferro-bruto': 2 }, pedras: 1, pecas: [] }, VAZIO = { ouro: 0, xp: {}, itens: {}, pedras: 0, pecas: [] }
+    const cinco = () => [[ginBrasa, 'm1'], [ginMare, 'm2'], [expIpe, 'm3'], [ginBrasa, 'm4'], [ginMare, 'm5']].map(([t, uid]) => ginT6Cav(t, { uid, level: 20 }))
+    const sav = (vagas, bau, o = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 2 }), afk: { vagas, bau: { ...VAZIO, ...bau } } }, o)) })
+    const est = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height } }
+      const abas = R(document.querySelector('.app-abas')), F = abas.t > innerHeight / 2 ? abas.t : innerHeight, bar = $('.exp-acao'), fim = Math.min(F, bar ? R(bar).t : F), a = document.activeElement, cv = $('canvas[data-treino]'), g = $('.gaveta')
+      return { tela: window.__galope.ui.screen, voltar: t($('.exp-voltar')), topo: t($('.afk-bau-topo-txt')), coletado: t($('.afk-coletado')), linhas: [...document.querySelectorAll('#tela .afk-vaga')].map(t), alturas: [...document.querySelectorAll('#tela .afk-linha')].map((e) => R(e).h),
+        visiveis: [...document.querySelectorAll('#tela .afk-vaga')].map((e) => R(e).b <= fim + 0.5), coberta: (() => { const b = $('.exp-voltar') && R($('.exp-voltar')), p = cv && cv.dataset.pasto && JSON.parse(cv.dataset.pasto), c = cv && R(cv); if (!p || !b || !p.uids.length) return 0; const u = (c.r - c.l) / p.W; return Math.max(...p.lugares.map((l) => { const h = l.cabeca, x = c.l + h.x * u, y = c.t + h.y * u; return Math.max(0, Math.min(b.r, x + h.w * u) - Math.max(b.l, x)) * Math.max(0, Math.min(b.b, y + h.h * u) - Math.max(b.t, y)) / (h.w * h.h * u * u) })) })(), coletar: document.querySelectorAll('#tela [data-acao="afk-coletar"]').length, coletarVisivel: !!$('.afk-bau-topo .btn--ouro') && R($('.afk-bau-topo .btn--ouro')).b <= fim,
+        gaveta: g && g.dataset.gaveta, gTxt: t(g), gRola: g ? g.querySelector('.gaveta-corpo').scrollTop : null, foco: (a.dataset || {}).acao || a.id, focoId: (a.dataset || {}).id || null, fora: t($('.afk-resumo')),
+        pasto: cv && cv.dataset.pasto ? JSON.parse(cv.dataset.pasto) : null, cv: cv && R(cv), palco: cv && R(cv.parentElement), arte: cv && cv.dataset.arte }
+    })
+    const cena = async (label, o, corpo, entra) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try {
+        if (entra) await entra(pg); else { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('#tela [data-acao="afk-abrir"]').click() }
+        await pg.waitForSelector('#t-afk'); await corpo(pg, expQ(label))
+      } catch (e) { problems.push(`[${label}] ` + e.message.split('\n')[0]) } finally { await pg.context().close() }
+    }
+    const abreGav = (pg, id) => pg.locator(`#tela [data-acao="gaveta-abrir"][data-id="${id}"]`).click()
+    const largou = (pg, i) => pg.waitForFunction((k) => !!window.__galope.ui.afk.vivo[k], i, { timeout: 5000 })
+    const acaba = (pg, i) => pg.evaluate((k) => { const g = window.__galope, v = g.ui.afk.vivo[k], n = g.agoraMin(); v.fim = n; g.state.afk.vagas[k].inicioMin = n; g.afkTick() }, i)
+    const duas = cena('exp-treino duas vagas', sav([V('m1', 'grama:0:normal'), V('m2', 'grama:1:normal')], BAU), async (pg, q) => {
+      await largou(pg, 1); let v = await le(pg)
+      q('a placa do baú', /^Baú: ([5-9]|1\d) prêmios$/.test(v.topo) && v.coletar === 1 && v.coletarVisivel, v)
+      q('as duas vagas e a compra', v.linhas.length === 3 && /^Brasa ?contra Recruta Broto ?Corrida 8 em curso: faltam/.test(v.linhas[0]) && v.linhas[1].includes('contra Cabo Capim'.slice(0, 7)) && v.visiveis[0] && v.alturas.every((h) => h >= 60), v)
+      q('os dois cavalos no pasto', v.pasto && v.pasto.uids.join() === 'm1,m2' && v.pasto.lugares.every((l) => l.caixa.x >= -0.5 && l.caixa.y >= -0.5 && l.caixa.x + l.caixa.w <= v.pasto.W + 0.5), v.pasto)
+      q('o voltar não tapa a cabeça de nenhum', v.coberta < 0.2, [v.coberta, v.pasto.lugares.map((l) => l.cabeca)])
+      q('o título para o leitor de tela', (await pg.locator('#tela #t-afk').textContent()) === 'Treino', null)
+      await checkOverflow(pg, 'exp-treino'); await expFoto(pg, 'treino-duas')
+      const txt = await pg.locator('#tela').textContent(); q('sem "AFK"', !/AFK/.test(txt), txt.match(/.{20}AFK/))
+      await abreGav(pg, 'afk-vaga-0'); v = await le(pg)
+      q('a gaveta da vaga', v.gaveta === 'afk-vaga-0' && v.gTxt.includes('Brasa no treino') && v.gTxt.includes('Contra Recruta Broto') && /Medindo a chance de vitória|Chance de vitória: \d+%/.test(v.gTxt) && /(0 nesta dificuldade \(faltam 50|1 nesta dificuldade \(faltam 49) para liberar a Difícil\)\./.test(v.gTxt) && v.gTxt.includes('% de drop raro'), v.gTxt)
+      // o redesenho no meio (a corrida acaba): a mesma gaveta, a rolagem e o foco no ✕
+      await pg.setViewportSize({ width: 360, height: 420 }); await sleep(250)
+      await pg.locator('#tela .gaveta-x').focus(); await pg.evaluate(() => { document.querySelector('#tela .gaveta-corpo').scrollTop = 60; document.querySelector('canvas[data-treino]').__meu = 1 })
+      const a = await le(pg); await acaba(pg, 0); v = await le(pg)
+      q('a corrida acaba com a gaveta aberta', v.gaveta === 'afk-vaga-0' && a.gRola > 0 && v.gRola === a.gRola && v.foco === 'gaveta-fechar' && /Última corrida ?(Venceu|Perdeu) por .+: \+\d/.test(v.gTxt), { a: a.gRola, v })
+      q('o foco fica no ✕, não no fundo', await pg.evaluate(() => document.activeElement.classList.contains('gaveta-x')), null)
+      q('o pasto não recomeça', await pg.evaluate(() => document.querySelector('canvas[data-treino]').__meu === 1), null)
+      await pg.setViewportSize({ width: 360, height: 780 }); await sleep(250)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc fecha a gaveta', !v.gaveta && v.tela === 'afk' && v.foco === 'gaveta-abrir' && v.focoId === 'afk-vaga-0', v)
+      // assistir e voltar; trocar; tirar
+      await largou(pg, 0); await abreGav(pg, 'afk-vaga-0'); await sleep(420); await pg.locator('#tela [data-acao="afk-assistir"]').click(); await pg.waitForSelector('#t-corrida')
+      await pg.locator('#btn-pular').click(); await pg.waitForSelector('#t-afk')
+      await abreGav(pg, 'afk-vaga-1'); await sleep(420); await pg.locator('#tela [data-acao="afk-escolher"][data-id="1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      const e = await pg.evaluate(() => ({ ...window.__galope.ui.afk.escolha })); q('"Trocar" abre a escolha com o de hoje', e.vaga === 1 && e.uid === 'm2' && e.etapa === 1, e)
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-afk')
+      const s0 = await est(pg); await abreGav(pg, 'afk-vaga-1'); await sleep(420); await pg.locator('#tela [data-acao="afk-tirar"]').click(); v = await le(pg); const s1 = await est(pg)
+      q('"Tirar" esvazia a vaga e põe o foco nela', s1.afk.vagas[1].uid === null && s1.afk.vagas[1].contador === s0.afk.vagas[1].contador && !v.gaveta && v.foco === 'afk-escolher' && v.focoId === '1' && v.pasto.uids.join() === 'm1', v)
+      await pg.locator('#tela [data-acao="afk-comprar"]').click(); const s2 = await est(pg)
+      q('comprar a vaga', s2.afk.vagas.length === 3 && s2.gold === s1.gold - G.AFK.vagaPreco[2], [s1.gold, s2.gold, s2.afk.vagas.length])
+      // a vaga esvazia por fora: a gaveta fecha
+      await abreGav(pg, 'afk-vaga-0'); await pg.evaluate(() => { const g = window.__galope; g.state.afk.vagas[0].uid = null; g.state.afk.vagas[0].faseId = null; g.afkTick() }); v = await le(pg); q('a vaga vazia fecha a gaveta', !v.gaveta && v.pasto.uids.length === 0, v)
+    })
+    const coleta = cena('exp-treino coleta', sav([LIVRE], BAU), async (pg, q) => {
+      const s0 = await est(pg); await abreGav(pg, 'afk-bau'); let v = await le(pg)
+      q('a gaveta do baú', v.gaveta === 'afk-bau' && ['Ouro320', 'XP de Brasa+40', 'Carvão×5', 'Ferro bruto×2', 'Pedra Negra×1'].every((x) => v.gTxt.replace(/ (?=[+×\d])/g, '').includes(x)) && v.coletar === 1, v)
+      await expFoto(pg, 'treino-bau'); await sleep(420)
+      await pg.locator('#tela .gaveta [data-acao="afk-coletar"]').click(); v = await le(pg); const s1 = await est(pg)
+      q('coletar pela gaveta', !v.gaveta && s1.gold === s0.gold + 320 && s1.mochila.carvao === 5 && s1.pedras === 1 && /^Coletado: \+320 de Ouro/.test(v.coletado) && /^Baú vazio ?Enche enquanto/.test(v.topo) && v.foco === 't-afk-bau', v)
+      q('a vaga livre', /^Vaga 1 livre/.test(v.linhas[0]) && v.pasto.uids.length === 0, v); await expFoto(pg, 'treino-vazio')
+    })
+    const perda = cena('exp-treino perda', sav([LIVRE], { ...BAU, xp: { m1: 40, m9: 25 } }, { mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0, carvao: 998 } }), async (pg, q) => {
+      const col = '#tela .afk-bau-topo [data-acao="afk-coletar"]'
+      await pg.locator(col).click(); let v = await le(pg), s = await est(pg)
+      q('com perda, a gaveta pede a confirmação', v.gaveta === 'afk-bau' && v.foco === 'afk-coletar-nao' && s.mochila.carvao === 998 && /4 Carvões se perdem/.test(v.gTxt) && /25 de XP eram de um cavalo que saiu/.test(v.gTxt), v)
+      const ok = await pg.evaluate(() => [...document.querySelectorAll('#tela .afk-perda, #tela .gaveta-pe button')].every((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight })); q('o aviso e os botões à vista', ok, ok)
+      await expFoto(pg, 'treino-perda')
+      await pg.locator('#tela [data-acao="afk-coletar-nao"]').click(); v = await le(pg); q('cancelar volta ao botão', !v.gaveta && v.foco === 'afk-coletar' && v.topo === 'Baú: 6 prêmios', v)
+      await sleep(420); await pg.locator(col).click(); await sleep(420); await pg.keyboard.press('Escape'); await abreGav(pg, 'afk-bau'); q('fechar desarma a confirmação', (await pg.locator('#tela [data-acao="afk-coletar-sim"]').count()) === 0, null)
+      await sleep(420); await pg.locator('#tela .gaveta [data-acao="afk-coletar"]').click(); await pg.locator('#tela [data-acao="afk-coletar-sim"]').click(); v = await le(pg); s = await est(pg)
+      q('confirmar coleta', s.mochila.carvao === 999 && !v.gaveta && /Não coube na mochila: 4 Carvões/.test(v.coletado) && /25 de XP de um cavalo que saiu/.test(v.coletado), v)
+    })
+    // o 2º toque de um toque duplo não cai na confirmação nem fecha a gaveta
+    const duplo = cena('exp-treino toque duplo', sav([LIVRE], BAU, { mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0, carvao: 998 } }), async (pg, q) => {
+      await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').dblclick(); await sleep(450); const v = await le(pg), s = await est(pg)
+      q('só abre a confirmação', v.gaveta === 'afk-bau' && s.mochila.carvao === 998 && (await pg.locator('#tela [data-acao="afk-coletar-sim"]').count()) === 1, v)
+    })
+    const fora = cena('exp-treino volta', { espera: '#t-afk-fora', ...sav([V('m1', 'grama:0:normal', { inicioMin: agora() - 180, ultima: { p: 0.9, duracaoS: 80 } })], {}) }, async (pg, q) => {
+      const v = await le(pg); q('o resumo de fora', /^Enquanto você estava fora ?Em 3 h, 1 vaga correu/.test(v.fora || ''), v.fora); await expFoto(pg, 'treino-fora')
+      await pg.locator('#tela [data-acao="afk-resumo-ok"]').click(); q('"Entendi"', !(await le(pg)).fora, null)
+    }, async () => {})
+    // aberto pelo Rancho e pelo Estábulo: o voltar diz e leva para lá
+    const de = [['rancho', '‹ Rancho', '.rancho-predio[data-id="treino"]'], ['estabulo', '‹ Estábulo', '[data-acao="estb-treinar"]']].map(([tela, txt, sel]) => cena('exp-treino pelo ' + tela, sav([V('m1', 'grama:0:normal')], {}), async (pg, q) => {
+      if (await pg.locator('#t-afk-escolha').count()) await pg.keyboard.press('Escape')
+      const v = await le(pg); q('o voltar', v.voltar === txt, v.voltar); await pg.locator('#tela [data-acao="afk-voltar"]').click(); await sleep(200)
+      q('leva para lá', (await pg.evaluate(() => window.__galope.ui.screen)) === tela, null)
+    }, async (pg) => { await pg.locator(`[data-acao="aba"][data-id="${tela}"]`).click(); await pg.locator('#tela ' + sel).first().click() }))
+    // cinco vagas: ninguém cortado, em 360 e 390; no PC, o painel da direita troca o conteúdo
+    const cincoV = [[360, 780, 2], [390, 844, 3], [1280, 800, 1]].map(([width, height, dpr]) => cena(`exp-treino cinco ${width}`, { ...sav(['m1', 'm2', 'm3', 'm4', 'm5'].map((u, i) => V(u, `grama:${i % 2}:normal`)), BAU, { mounts: cinco(), stableSlots: 5 }), vp: { width, height }, dpr }, async (pg, q) => {
+      await sleep(400); let v = await le(pg)
+      q('os cinco no pasto, inteiros', v.pasto.uids.length === 5 && v.pasto.lugares.every((l) => l.caixa.x >= -0.5 && l.caixa.y >= -0.5 && l.caixa.x + l.caixa.w <= v.pasto.W + 0.5 && l.caixa.y + l.caixa.h <= v.pasto.H + 0.5), v.pasto)
+      q('o voltar não tapa as cabeças', v.coberta < 0.3, v.coberta); q('a cena inteira no palco', v.cv.l >= v.palco.l - 0.5 && v.cv.r <= v.palco.r + 0.5 && v.cv.b <= v.palco.b + 0.5, [v.cv, v.palco]); q('sem vaga à venda', v.linhas.length === 5, v.linhas.length)
+      await checkOverflow(pg, `exp-treino cinco ${width}`); await expFoto(pg, `treino-cinco-${width}`)
+      if (width < 900) return
+      await abreGav(pg, 'afk-vaga-2'); v = await le(pg); q('no PC a vaga abre no painel', v.gaveta === 'afk-vaga-2' && v.linhas.length === 0 && (await pg.locator('#tela .gaveta-fundo').count()) === 0, v)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc volta às vagas', !v.gaveta && v.tela === 'afk' && v.foco === 'gaveta-abrir', v)
+      await abreGav(pg, 'afk-bau'); await pg.locator('#tela .gaveta-volta').click(); v = await le(pg); q('"‹ Vagas"', !v.gaveta && v.linhas.length === 5, v)
+    }))
+    // movimento reduzido: o pasto parado e a barra andando
+    const parado = cena('exp-treino movimento reduzido', { ...sav([V('m1', 'grama:0:normal')], {}, { settings: { motion: 'reduzidas' } }) }, async (pg, q) => {
+      await largou(pg, 0); await sleep(600)
+      const f = () => pg.evaluate(() => { const c = document.querySelector('canvas[data-treino]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) >>> 0; return [h, document.querySelector('.afk-prog > i').style.width] })
+      const a = await f(); await sleep(2200); const b = await f(); q('o pasto parado, a barra andando', a[0] === b[0] && a[1] !== b[1], [a, b])
+    })
+    await Promise.all([duas, coleta, perda, duplo, fora, ...de]); await Promise.all([...cincoV, parado])
+  }
+
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------
   // no meio da corrida a janela encolhe 100 a 110 px só na altura (abaixo do limite que ignora a barra do
   // navegador crescendo): o layout tem de ser refeito, sem rolagem e com os controles visíveis
@@ -17553,7 +17665,7 @@ try {
           o.fundo3 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 3 }), k, bloco)
           out.casos.push(o)
         }
-        // 4. cache: no máximo 5 guardados (o Estábulo, a ficha fechada e aberta, o Haras e uma de folga); os mesmos argumentos devolvem o mesmo objeto
+        // 4. cache: no máximo 6 guardados (o Estábulo, a ficha fechada e aberta, o Haras, o Treino e uma de folga); os mesmos argumentos devolvem o mesmo objeto
         const A = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false })
         out.mesmo = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false }) === A
         Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false }); Pasto.assa({ W: 340, H: 280, g: 1, cheio: false })
@@ -17605,7 +17717,7 @@ try {
           if (o.fundo3 !== null) problems.push(`${tag} 6: com 3 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
         }
         if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
-        if (r.guardados !== 5) problems.push(`${label} 4: ${r.guardados} cenas no cache (esperado o teto, 5)`)
+        if (r.guardados !== 6) problems.push(`${label} 4: ${r.guardados} cenas no cache (esperado o teto, 6)`)
         if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
         if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
         if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)

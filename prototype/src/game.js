@@ -1139,6 +1139,8 @@
     for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var casais = root.querySelectorAll('canvas[data-haras-cena]');
     for (var wh = 0; wh < casais.length; wh++) drawHaras(casais[wh]);
+    var treinos = root.querySelectorAll('canvas[data-treino]');
+    for (var wt = 0; wt < treinos.length; wt++) drawTreino(treinos[wt]);
     var barras = root.querySelectorAll('canvas[data-barra]');
     for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
@@ -2572,7 +2574,7 @@
     if (ui.screen === 'montaria' && !(ui.montaria && mountByUid(ui.montaria.uid))) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); }
     if (ui.screen !== 'estabulo') pastoConfere();
     fichaConfere();
-    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha e o Haras usam as mesmas)
+    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && !(ui.screen === 'afk' && !(ui.afk && ui.afk.escolha)) && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha, o Haras e o Treino usam as mesmas)
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
@@ -2611,6 +2613,8 @@
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     // o mesmo para a arena do preparo (e do duelo): trocar um cavalo do time não recria o canvas (data-arena diz qual é)
     var arenaV = telaEl.querySelector('canvas[data-arena]');
+    // e o do pasto do Treino: o redesenho a cada corrida que acaba não recomeça a cena
+    var treinoV = telaEl.querySelector('canvas[data-treino]');
     // e o dos mapas (com a beira): escolher um ginásio ou uma parada não recomeça a animação da ilha nem da trilha
     var mapasV = telaEl.querySelectorAll('.mapa-palco > canvas');
     telaEl.innerHTML = ordFix(html);
@@ -2622,6 +2626,8 @@
       arenaV.setAttribute('data-cena', arenaN.getAttribute('data-cena')); arenaV.setAttribute('aria-label', arenaN.getAttribute('aria-label'));
       arenaN.parentNode.replaceChild(arenaV, arenaN);
     }
+    var treinoN = treinoV && treinoV.__treino && telaEl.querySelector('canvas[data-treino]');
+    if (treinoN) treinoN.parentNode.replaceChild(treinoV, treinoN);
     var mapasN = mapasV.length ? telaEl.querySelectorAll('.mapa-palco > canvas') : [];
     for (var im = 0; im < mapasN.length; im++) {
       if (mapasV[im] && mapasV[im].className === mapasN[im].className && mapasV[im].getAttribute('data-mapa') === mapasN[im].getAttribute('data-mapa')) mapasN[im].parentNode.replaceChild(mapasV[im], mapasN[im]);
@@ -3987,9 +3993,10 @@
     var n = AF.bauVazioE(state.afk.bau) ? 0 : afkBauLinhasN(state.afk.bau);
     return '<div class="exp-ladrilhos">' +
       expLadrilho('afk-abrir', '<span class="item-icone item-icone--bau" aria-hidden="true"></span>', 'Treino', n ? '<span class="exp-selo"><span class="sr">, no baú: </span>' + fmt(n) + '<span class="sr">' + (n === 1 ? ' prêmio' : ' prêmios') + '</span></span>' : '') +
-      expLadrilho('bestiario-abrir', '<span class="item-icone item-icone--trofeu-grama" aria-hidden="true"></span>', 'Bestiário') +
-      expLadrilho('forja-abrir', iconeHtml('pedra-negra', '', 24), 'Forja') + '</div>';
+      expLadBestiario() + expLadForja() + '</div>';
   }
+  function expLadBestiario() { return expLadrilho('bestiario-abrir', '<span class="item-icone item-icone--trofeu-grama" aria-hidden="true"></span>', 'Bestiário'); }
+  function expLadForja() { return expLadrilho('forja-abrir', iconeHtml('pedra-negra', '', 24), 'Forja'); }
   // os três ginásios em linhas: no PC, ao lado da ilha; no celular, só sem a arte do mapa
   function ginLinhasHtml() {
     var sel = expSel();
@@ -4486,7 +4493,7 @@
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
   // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo e o Haras saíram daqui: a cena deles é
-  // o pasto do pasto.js (drawVitrine, drawHaras), e o custo dela também entra em ambMs ('estabulo', 'haras').
+  // o pasto do pasto.js (drawVitrine, drawHaras, drawTreino), e o custo dela também entra em ambMs ('estabulo', 'haras', 'treino').
   var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], loja: ['loja', 'telas/loja'] };
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
@@ -4609,7 +4616,7 @@
   // builds de teste, os lugares (data-pasto), o cavalo da frente (data-uid), as marcas (data-marcas) e o item.cavalo que o
   // gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca os cavalos.
   var pastoUlt = null;   // as medidas da última cena desenhada (e o n do último aquecimento): o aquecimento assa nelas
-  var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
+  var pastoFundoMem = [];   // [{ chave, F }]: os cavalos do fundo assados por último (o Estábulo e o Treino)
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
   // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
   function pastoLargura(palco, css) { return Math.max(240, Math.min(580, Math.floor(larguraMiolo(palco) / css + 1e-6) || 240)); }
@@ -4926,14 +4933,15 @@
     L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
     if (!idx.length) return null;
     // com os moldes (sem eles, os cavalos de código; quando chegam, o fundo é assado de novo)
-    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
-    if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
+    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return L.lugares[i].cx + JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
+    var tem = pastoFundoMem.filter(function (e) { return e.chave === chave; })[0];
+    if (tem) return tem.F;
     var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i, u) {
       var cav = pastoCavalo(P, l, A[i], i);
       cav.vis.reduzido = true;
       pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0, u && SP.moldsReady ? { u: 1, m: 0 } : null, true);
     });
-    pastoFundoMem = { chave: chave, F: F };
+    pastoFundoMem = pastoFundoMem.slice(-1).concat({ chave: chave, F: F });
     return F;
   }
   // o passo do aquecimento: a cena na tela é refeita (se o cenário dela mudou), senão o pasto é assado nas medidas da
@@ -4944,7 +4952,7 @@
     if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.haras && !it.ficha; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.haras && !it.ficha && !it.treino; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4987,6 +4995,7 @@
     aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
     aqueceFila.push(harasPasso);   // o mural é o mesmo no pasto do Haras (se nada dele mudou, já está guardado)
+    aqueceFila.push(treinoPasso);
   }
   // o Cerrado chegou: a cena na tela (o Estábulo, o Haras ou a ficha) é refeita agora (fora de qualquer troca de tela); as que
   // estão fora dela são assadas com a região num passo do aquecimento (o aquecimento já pronto ganha esse passo de volta)
@@ -4995,7 +5004,8 @@
     naTela.forEach(function (it) { it.refaz(); });
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
     var parada = !aqueceFila.length;   // com passos na fila, ela já está andando
-    if (!naTela.some(function (it) { return !it.haras && !it.ficha; })) aqueceFila.push(pastoPasso);
+    if (!naTela.some(function (it) { return !it.haras && !it.ficha && !it.treino; })) aqueceFila.push(pastoPasso);
+    if (!naTela.some(function (it) { return it.treino; })) aqueceFila.push(treinoPasso);
     if (!naTela.some(function (it) { return it.haras; })) aqueceFila.push(harasPasso);
     if (aqueceFila.indexOf(fichaPasso) < 0) aqueceFila.push(fichaPasso);   // também com a ficha na tela: falta a outra altura dela
     if (parada) aqueceAgenda(20);
@@ -5296,6 +5306,98 @@
     var m = mountByUid(defaultMine('cruzar')), v = m && (rentalList(m)[0] || m);
     if (v && SP.moldsReady) harasVulto(v, opcoesVisuais(v, null), harasLugares(M).z);
     return true;
+  }
+  // ---- A cena do Treino (plano 2026-12-24-expedicao-ilha-viva, Tarefa 12): o pasto do Estábulo com os cavalos que estão nas
+  // vagas (sem o anel: nenhum está em foco); sem nenhum, o pasto vazio. No celular, a altura menor do Haras: as vagas ficam na
+  // 1ª tela; no PC, a coluna da esquerda inteira
+  var TREINO_COL = 520;
+  function treinoAltura(css) {
+    if (colunaFixa()) return clamp(Math.floor(((window.innerHeight || 0) - HARAS_CABECA) / css + 1e-6), HARAS_H_PC[0], PASTO_H_PC[1]);
+    return Math.max(HARAS_H[0][0], Math.round(HARAS_H[0][1] / css));
+  }
+  function treinoMedidas(palco) {
+    var k = harasGrade(), css = k / dpr();
+    return { W: pastoLargura(palco, css), H: treinoAltura(css), g: window.Pasto.grade(k), k: k };
+  }
+  // com outra tela aberta (o aquecimento): a largura das telas da Expedição (game.css, .exp-tela): de borda a borda no celular,
+  // 2/5 dela deitado, a coluna do meio de 900 px até as duas colunas do PC
+  function treinoMedidasFora() {
+    var M = harasMedidasFora();
+    if (!M) return null;
+    var css = M.k / dpr(), larg = window.innerWidth || 0, m = telaEl.querySelector('.app-conteudo'), tudo = larguraMiolo(m);
+    if (!colunaFixa()) {
+      if (larg < 900) tudo += m.closest('.app').getBoundingClientRect().width - larguraMiolo(m.closest('.app'));
+      if ((window.innerHeight || 0) <= 500) tudo *= 0.4; else if (larg >= 900) tudo = Math.min(TREINO_COL, tudo);
+      M.W = Math.max(240, Math.min(580, Math.floor(tudo / css + 1e-6)));
+    }
+    M.H = treinoAltura(css);
+    return M;
+  }
+  // os lugares do Pasto.lugares, ou eles no espelho se assim o botão de voltar (o canto de cima, à esquerda; px de CSS) tapa menos
+  // as cabeças
+  var TREINO_VOLTAR = { x: 0, y: 0, w: 100, h: 52 };
+  function treinoLugares(M, n) {
+    var L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.max(1, n) }), r = dpr() / M.k, b = { w: TREINO_VOLTAR.w * r, h: TREINO_VOLTAR.h * r };
+    function vira(c) { return { x: M.W - c.x - c.w, y: c.y, w: c.w, h: c.h }; }
+    function tapa(f) { return L.lugares.reduce(function (t, l) { var c = f ? vira(l.cabeca) : l.cabeca; return Math.max(t, Math.max(0, Math.min(b.w, c.x + c.w) - Math.max(0, c.x)) * Math.max(0, Math.min(b.h, c.y + c.h) - Math.max(0, c.y)) / (c.w * c.h)); }, 0); }
+    if (tapa(true) < tapa(false)) L.lugares.forEach(function (l) { l.cx = M.W - l.cx; l.espelha = !l.espelha; l.caixa = vira(l.caixa); l.cabeca = vira(l.cabeca); });
+    return L;
+  }
+  function treinoNaCena() { return state.afk.vagas.map(function (v) { return v.uid; }).filter(function (u) { return !!u && !!mountByUid(u); }).slice(0, PASTO_MAX); }
+  // o passo do aquecimento: o cenário e o fundo do Treino nas medidas que ele terá e, um por vez, os quadros do pastar
+  function treinoPasso() {
+    if (!state || !window.Pasto || ui.screen === 'afk') return true;
+    if (pastoRegiaoFalta()) return false;
+    var M = treinoMedidasFora();
+    if (!M) return true;
+    var P = window.Pasto.assa(pastoOpcoes(M, 1)), A = treinoNaCena();
+    if (!A.length || !SP.moldsReady) return true;
+    var L = treinoLugares(M, A.length);
+    pastoFundoDe(M, P, L, A);
+    if (!reduced() && A.some(function (u, i) { return pastoPoseFalta(M.k, L.lugares[i], u); }) && aqueceFila) aqueceFila.splice(1, 0, treinoPasso);
+    return true;
+  }
+  // cv.__treino: o render passa o canvas de um desenho da tela para o seguinte; aqui só muda o que mudou (a janela, os cavalos)
+  function drawTreino(cv) {
+    var item = cv.__treino;
+    if (!item) item = cv.__treino = treinoItem(cv);
+    item.troca();
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  function treinoItem(cv) {
+    var M = null, ctx = null, P = null, A = [], cav = [], chave = null, op = { semAnel: true };
+    function cavalos(c2, t) { pastoCavalos(c2, M.k, op.L, cav, t, 0, null); }
+    function monta() {
+      P = window.Pasto.assa(pastoOpcoes(M, A.length));
+      cav = A.map(function (u, i) { return pastoCavalo(P, op.L.lugares[i], u, i); });
+      op.fundo = A.length ? pastoFundoDe(M, P, op.L, A) : null;
+      op.cavalos = A.length ? cavalos : null;
+      /*@teste:inicio*/
+      pastoAnota(cv, M, A, P, op.L, []);
+      /*@teste:fim*/
+      item.drawn = false;
+      item.draw(0);
+    }
+    var item = {
+      treino: true, drawn: false,
+      troca: function () {
+        var N = treinoMedidas(cv.parentElement), B = treinoNaCena();
+        var ch = [N.W, N.H, N.k, pastoMural(), !!SP.moldsReady, reduced()].join('|') + '|' + JSON.stringify(B.map(mountByUid), semXp);
+        if (ch === chave) return;
+        chave = ch;
+        if (!M || M.W !== N.W || M.H !== N.H || M.k !== N.k) {
+          ctx = setupCanvasGrade(cv, N.W, N.H).ctx; op.k = N.k;
+          cv.setAttribute('data-arte', N.W + 'x' + N.H + ' z' + N.k);
+        }
+        M = N; A = B;
+        op.L = treinoLugares(M, A.length);
+        monta();
+      },
+      refaz: function () { if (window.Pasto.assa(pastoOpcoes(M, A.length)) !== P) monta(); },   // as imagens do Cerrado chegaram
+      draw: function (t) { if (!pastoPula(item, t, false)) pastoPinta(ctx, P, t, op, 'treino'); }
+    };
+    return item;
   }
   // ---- A cena da ficha do cavalo (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 2): o mesmo pasto do Estábulo, só com
   // o cavalo da ficha, sem plaquinha, sem botões de cavalo e sem marcas. A altura vem em degraus (fichaAlturas), que não
@@ -5890,6 +5992,7 @@
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
     passos.push(harasPasso);
+    passos.push(treinoPasso);
     passos.push(fichaPasso);   // as duas alturas da cena da ficha e o pastar do cavalo dela
     passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
@@ -6175,13 +6278,14 @@
   // as barras e os textos que andam sem redesenhar a tela: o progresso da corrida em curso e a medição da chance
   function afkPinta() {
     var U = afkUi(), agora = agoraMin();
-    var els = telaEl.querySelectorAll('.afk-vaga[data-vaga]');
+    var els = telaEl.querySelectorAll('[data-vaga]');   // a linha da vaga e a gaveta dela
     for (var k = 0; k < els.length; k++) {
       var i = Number(els[k].getAttribute('data-vaga')), v = state.afk.vagas[i], viv = U.vivo[i];
-      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao');
+      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao'), ch = els[k].querySelector('.afk-linha-chance');
       if (bar && viv) bar.style.width = Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%';
       if (txt && viv) txt.textContent = afkCorrendoTxt(viv, agora);
       if (md && v && v.uid) afkMedicaoPinta(md, v);
+      if (ch && v && v.uid && ch.getAttribute('data-estado') !== afkMedicaoEstado(afkMedicao(v))) ch.outerHTML = afkLinhaChanceHtml(v);
     }
   }
   function afkCorrendoTxt(viv, agora) {
@@ -6194,6 +6298,11 @@
   function afkMedicao(v) {
     var m = mountByUid(v.uid), cav = m ? afkCavalo(m) : null, ch = m ? AF.chaveConfig(cav, v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
     return { pronta: pronta, p: pronta ? v.ultima.p : 0, feitos: m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0, rendeFora: !!m && !!AF.chanceOffline(v, cav) };
+  }
+  // a mesma medição no canto da linha da vaga
+  function afkLinhaChanceHtml(v) {
+    var M = afkMedicao(v);
+    return '<span class="afk-linha-chance" data-estado="' + afkMedicaoEstado(M) + '">' + (M.pronta ? '<b>' + Math.round(M.p * 100) + '%</b> chance' : 'Medindo a chance') + '</span>';
   }
   // o bloco da medição na largura da vaga: medindo (o pedido, a barra e, se ainda não rende fora, a ressalva) ou medida (a
   // chance e o "já rende"). data-estado: o afkPinta troca só este nó quando o estado muda
@@ -6375,17 +6484,21 @@
   function afkBauLinhasN(b) {
     return (b.ouro ? 1 : 0) + Object.keys(b.xp).length + AFK_IDS.filter(function (id) { return !!b.itens[id]; }).length + (b.pedras ? 1 : 0) + b.pecas.length;
   }
-  // Entrada P1 (D12): com o baú não vazio, uma linha de 44 px acima das vagas com o único "Coletar tudo" da tela
+  // A placa do baú, acima das vagas: o que há nele, "Ver" (a gaveta) e o "Coletar tudo"; vazio, a frase e, depois de uma
+  // coleta, o resultado dela. O "Coletar tudo" é um só na tela: com a folha do baú aberta, ele está nela
   function afkBauTopoHtml() {
-    var b = state.afk.bau;
-    if (AF.bauVazioE(b)) return '';
-    var n = afkBauLinhasN(b);
-    return '<section class="caixa afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
-      '<span class="afk-bau-topo-txt">' + esc('Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</span>' +
-      '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button></section>';
+    var b = state.afk.bau, vazio = AF.bauVazioE(b), n = afkBauLinhasN(b), c = afkUi().coleta, naFolha = ui.gaveta && ui.gaveta.id === 'afk-bau';
+    return '<section class="afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
+      '<div class="afk-bau-topo-txt" id="t-afk-bau" tabindex="-1"><b>' + esc(vazio ? 'Baú vazio' : 'Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</b>' + (vazio ? '<small>Enche enquanto os cavalos treinam</small>' : '') + '</div>' +
+      (vazio ? '' : '<button type="button" class="btn btn--pequeno" data-acao="gaveta-abrir" data-id="afk-bau" aria-haspopup="dialog">Ver<span class="sr"> o baú</span></button>' +
+        (naFolha ? '<span class="btn btn--ouro btn--pequeno" aria-hidden="true">Coletar tudo</span>' : AFK_COLETAR)) +
+      (c ? afkColetaHtml(c) : '') + '</section>';
   }
+  var AFK_COLETAR = '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button>';
+  // a gaveta do baú: o resultado da coleta não cabe aqui (fica na placa); a lista, os avisos do que se perde e, no pé, o
+  // "Coletar tudo" ou a confirmação da perda
   function afkBauHtml() {
-    var U = afkUi(), b = state.afk.bau, vazio = AF.bauVazioE(b), c = afkPrevia(), linhas = [];
+    var U = afkUi(), b = state.afk.bau, c = afkPrevia(), linhas = [];
     var perde = Object.keys(c.perdidos).length > 0 || c.xpDescartado > 0;
     if (b.ouro) linhas.push('<li class="afk-bau-linha"><span>Ouro</span><b>' + ouroHtml(b.ouro) + '</b></li>');
     Object.keys(b.xp).forEach(function (uid) {
@@ -6406,28 +6519,14 @@
     }
     if (c.xpDescartado) avisos += '<p class="aviso aviso--perda afk-perda">' + esc(fmt(c.xpDescartado) + ' de XP eram de um cavalo que saiu do estábulo: esse XP se perde ao coletar.') + '</p>';
     if (Object.keys(c.xpRetido).length) avisos += '<p class="nota">' + esc('O XP de ' + mountByUid(state.activeId).name + ' fica no baú enquanto a sala estiver aberta. ' + GIN_CORRA_TXT) + '</p>';
-    // o "Coletar tudo" fica na linha do topo (afkBauTopoHtml); aqui só a confirmação da perda, perto do aviso dela
-    var botoes = U.confirmaPerda && perde
-      ? '<div class="acoes acoes--linha"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
+    var pe = U.confirmaPerda && perde
+      ? '<div class="afk-pe afk-pe--par"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '';
-    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau" tabindex="-1"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
-      (U.coleta ? afkColetaHtml(U.coleta) : '') +
-      (vazio ? '<p class="nota afk-bau-vazio">O baú está vazio. Tudo o que as vagas rendem cai aqui.</p>' : '<ul class="afk-bau-lista">' + linhas.join('') + '</ul>') +
-      avisos + botoes + '</section>';
+      : '<div class="afk-pe">' + AFK_COLETAR + '</div>';
+    return afkGavetaHtml('afk-bau', 'Baú do treino', '<div class="afk-bau">' + avisos + '<ul class="afk-bau-lista">' + linhas.join('') + '</ul></div>', pe);
   }
-  // A4: leva a tela até o aviso da perda e a confirmação (entre o cabeçalho e a barra de abas)
-  function afkMostraPerda() {
-    var av = telaEl.querySelector('.afk-bau .afk-perda'), bt = telaEl.querySelector('[data-acao="afk-coletar-nao"]');
-    if (!av || !bt) return;
-    var topo = telaEl.querySelector('.app-topo'), abas = document.querySelector('.app-abas');
-    var cima = topo ? topo.getBoundingClientRect().bottom : 0, baixo = abas ? abas.getBoundingClientRect().top : window.innerHeight;
-    var t = av.getBoundingClientRect().top, b = bt.getBoundingClientRect().bottom;
-    if (t >= cima && b <= baixo) return;
-    // o aviso e os botões centralizados no espaço livre; se não couberem, o aviso logo abaixo do cabeçalho
-    var livre = baixo - cima, alto = b - t, alvo = alto <= livre ? cima + (livre - alto) / 2 : cima + 8;
-    window.scrollBy(0, Math.round(t - alvo));
-  }
+  // as gavetas do Treino: a folha no celular; no PC, o painel da direita, com "‹ Vagas"
+  function afkGavetaHtml(id, titulo, corpo, pe) { return gavetaHtml(id, titulo, corpo, { pe: pe, fixa: colunaFixa(), voltar: '‹ Vagas' }); }
   function afkColetaHtml(c) {
     var partes = [];
     if (c.ouro) partes.push('+' + fmt(c.ouro) + ' de Ouro');
@@ -6442,48 +6541,56 @@
   }
 
   // ---- as vagas ----
+  // A linha da vaga: o cavalo, contra quem, a corrida em curso e a chance; tocada, abre a gaveta dela (afkVagaGavetaHtml)
   function afkVagaHtml(v, i) {
-    var U = afkUi(), agora = agoraMin();
     if (!v.uid) {
-      var temFase = AF.liberadas(state.ginasios, state.afk.vitorias).length > 0;
-      return '<li class="afk-vaga afk-vaga--livre" data-vaga="' + i + '"><div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (i + 1)) + '</span><span class="afk-vaga-estado">Livre</span></div>' +
-        '<p class="nota">Escolha um oponente que você já venceu num ginásio.</p>' +
-        '<div class="acoes"><button type="button" class="btn" data-acao="afk-escolher" data-id="' + i + '"' +
-          indisponivel(temFase ? '' : 'Vença um oponente num ginásio primeiro.') + '>Escolher treino</button></div></li>';
+      var temFase = AF.liberadas(state.ginasios, state.afk.vitorias).length > 0, motivo = temFase ? '' : 'Vença um oponente num ginásio primeiro.';
+      return '<li class="afk-vaga afk-vaga--livre" data-vaga="' + i + '"><button type="button" class="afk-linha" data-acao="afk-escolher" data-id="' + i + '"' + indisponivel(motivo) + '>' +
+        '<span class="afk-linha-info"><b>' + esc('Vaga ' + (i + 1) + ' livre') + '</b><small>' + esc(motivo || 'Ponha um cavalo para ganhar XP e materiais') + '</small></span><span class="afk-linha-mais">+ Treinar</span></button></li>';
     }
-    var m = mountByUid(v.uid), f = AF.fase(v.faseId), viv = U.vivo[i], ult = U.ult[i], presa = afkPresa(v);
+    var m = mountByUid(v.uid), f = AF.fase(v.faseId);
+    return '<li class="afk-vaga' + (afkPresa(v) ? ' afk-vaga--sala' : '') + '" data-vaga="' + i + '"><button type="button" class="afk-linha" data-acao="gaveta-abrir" data-id="afk-vaga-' + i + '" aria-haspopup="dialog">' +
+      '<span class="afk-vaga-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno' }) + '</span>' +
+      '<span class="afk-linha-info"><b>' + esc(m.name) + '</b><small>' + esc('contra ' + afkOponente(f).nome) + '</small>' + afkEstadoHtml(v, i, true) + '</span>' +
+      afkLinhaChanceHtml(v) + '</button></li>';
+  }
+  // o que a vaga faz agora: a corrida em curso com a barra, na sala, parada ou pronta (curto: na linha)
+  function afkEstadoHtml(v, i, curto) {
+    var viv = afkUi().vivo[i], agora = agoraMin();
+    if (afkPresa(v)) return '<span class="afk-estado afk-estado--sala">' + (curto ? 'Na sala aberta' : 'Na sala aberta: volta ao treino quando a corrida valendo terminar.') + '</span>';
+    if (viv && agora < viv.fim) {
+      return '<span class="afk-correndo"><span class="afk-prog-txt">' + esc(afkCorrendoTxt(viv, agora)) + '</span>' +
+        '<span class="barra afk-prog" aria-hidden="true"><i style="width:' + Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%"></i></span></span>';
+    }
+    if (v.inicioMin - agora > 5) return '<span class="afk-estado">' + (curto ? 'Parado: relógio atrasado' : 'Parado até o relógio do aparelho passar da última corrida contada.') + '</span>';
+    return '<span class="afk-estado">Pronto para a próxima corrida.</span>';
+  }
+  // a gaveta da vaga i, ou '' com ela vazia (a gaveta fecha sozinha: render)
+  function afkVagaGavetaHtml(i) {
+    var U = afkUi(), v = state.afk.vagas[i];
+    if (!v || !v.uid) return '';
+    var m = mountByUid(v.uid), f = AF.fase(v.faseId), ult = U.ult[i], et = afkOponente(f);
     var vit = state.afk.vitorias[v.faseId] || 0, di = GD.AFK.difs.map(function (d) { return d.id; }).indexOf(f.dif), prox = GD.AFK.difs[di + 1];
     var falta = prox ? GD.AFK.liberaApos - vit : 0;
-    var estado;
-    if (presa) estado = '<p class="afk-estado afk-estado--sala">Na sala aberta: volta ao treino quando a corrida valendo terminar.</p>';
-    else if (viv && agora < viv.fim) {
-      estado = '<div class="afk-correndo"><span class="afk-prog-txt">' + esc(afkCorrendoTxt(viv, agora)) + '</span>' +
-        '<div class="barra afk-prog" aria-hidden="true"><i style="width:' + Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%"></i></div></div>';
-    } else if (v.inicioMin - agora > 5) estado = '<p class="afk-estado">Parado até o relógio do aparelho passar da última corrida contada.</p>';
-    else estado = '<p class="afk-estado">Pronto para a próxima corrida.</p>';
-    return '<li class="afk-vaga' + (presa ? ' afk-vaga--sala' : '') + '" data-vaga="' + i + '">' +
-      '<div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (i + 1)) + '</span>' +
-        '<span class="afk-vaga-estado">' + (presa ? 'Na sala' : 'Treinando') + '</span></div>' +
-      '<div class="afk-vaga-corpo"><span class="afk-vaga-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno' }) + '</span>' +
-        '<div class="afk-vaga-info"><b class="cavalo-nome">' + esc(m.name) + '</b>' +
-          '<span class="linha-meta"><span>Nível ' + esc(m.level) + '</span>' + elementHtml(m.element) + '</span>' +
-          '<span class="afk-fase">' + esc('Contra ' + afkFaseTxt(f)) + '</span>' +
-          (AF.sorteRaro(m) > 0 ? '<span class="nota afk-sorte">' + esc('Sorte: +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro') + '</span>' : '') + '</div></div>' +
-      afkMedicaoHtml(v) +
-      estado +
-      (ult ? '<p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc('Última corrida. ' + afkUltimaTxt(ult)) + '</p>' : '') +
-      '<p class="nota afk-vitorias">' + esc('Vitórias nesta dificuldade: ' + fmt(vit) + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
-      '<div class="afk-vaga-acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-assistir" data-id="' + i + '"' + indisponivel(presa ? GIN_SALA_TXT : '') + '>Assistir</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="afk-escolher" data-id="' + i + '">Trocar</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="afk-tirar" data-id="' + i + '">Tirar</button></div></li>';
+    var corpo = '<div class="afk-ficha" data-vaga="' + i + '">' +
+      '<div class="afk-ficha-contra">' + treinadorBustoHtml(et.nome) + '<div><b>' + esc('Contra ' + et.nome) + '</b><p>' + esc(GD.GYMS[f.gymId].name + ' · ' + afkDif(f.dif).name + ', nível ' + f.nivel) + '</p></div></div>' +
+      '<section><h3>Agora</h3>' + afkEstadoHtml(v, i, false) + '</section>' +
+      '<section><h3>Chance</h3>' + afkMedicaoHtml(v) + '</section>' +
+      (ult ? '<section><h3>Última corrida</h3><p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc(afkUltimaTxt(ult)) + '</p></section>' : '') +
+      '<section><h3>Vitórias</h3><p class="afk-vitorias">' + esc(fmt(vit) + ' nesta dificuldade' + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
+      (AF.sorteRaro(m) > 0 ? '<p class="afk-sorte">' + esc('Sorte de ' + m.name + ': +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro.') + '</p>' : '') + '</section></div>';
+    return afkGavetaHtml('afk-vaga-' + i, m.name + ' no treino', corpo, '<div class="afk-pe afk-pe--vaga"><button type="button" class="btn btn--grande" data-acao="afk-assistir" data-id="' + i + '"' + indisponivel(afkPresa(v) ? GIN_SALA_TXT : '') + '>Assistir à corrida</button>' +
+      '<button type="button" class="btn" data-acao="afk-escolher" data-id="' + i + '">Trocar treino</button>' +
+      '<button type="button" class="btn" data-acao="afk-tirar" data-id="' + i + '">Tirar da vaga</button></div>');
   }
+  // a vaga à venda: só o botão com o preço compra (a linha não é um botão)
   function afkComprarHtml() {
     var n = state.afk.vagas.length;
     if (n >= GD.AFK.vagaPreco.length) return '';
     var p = AF.podeComprarVaga(n, ouroLivre());
     var motivo = p.ok ? '' : (state.gold >= p.preco && ouroReservado() ? reservaTxt() + '.' : p.motivo + '.');
-    return '<li class="afk-vaga afk-vaga--comprar"><div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (n + 1)) + '</span><span class="afk-vaga-estado">Fechada</span></div>' +
-      '<div class="acoes"><button type="button" class="btn" data-acao="afk-comprar"' + indisponivel(motivo) + '>' + esc('Abrir vaga (' + fmt(p.preco) + ' de Ouro)') + '</button></div></li>';
+    return '<li class="afk-vaga afk-vaga--comprar"><div class="afk-linha"><span class="afk-linha-info"><b>' + esc((n + 1) + 'ª vaga') + '</b><small>' + esc(motivo || 'Mais um cavalo treinando ao mesmo tempo') + '</small></span>' +
+      '<button type="button" class="btn btn--pequeno" data-acao="afk-comprar"' + indisponivel(motivo) + '>Abrir · ' + ouroHtml(p.preco) + '</button></div></li>';
   }
   function afkResumoHtml(R) {
     var partes = [];
@@ -6509,22 +6616,20 @@
       (R.semMedida && R.corridas ? '<p class="afk-resumo-txt afk-resumo-sem">' + esc(semTxt) + '</p>' : '') +
       '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-resumo-ok">Entendi</button></div></section>';
   }
+  function afkVoltarTxt() { return ui.tab === 'rancho' ? '‹ Rancho' : ui.tab === 'estabulo' ? '‹ Estábulo' : '‹ Expedição'; }
   function renderAfk() {
-    var U = afkUi();
+    var U = afkUi(), gid = ui.gaveta && ui.gaveta.id, mv = /^afk-vaga-(\d+)$/.exec(gid || '');
     if (U.escolha) return afkEscolhaHtml();
-    var ocupadas = state.afk.vagas.filter(function (v) { return !!v.uid; }).length;
-    return '<section class="tela tela--afk" aria-labelledby="t-afk">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="afk-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-afk" tabindex="-1" data-foco>Treino AFK</h1>' + noticeHtml() +
-      (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
-      '<p class="nota">' + esc('Seus cavalos treinam sozinhos contra oponentes que você já venceu. Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' +
-        afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p>' +
+    if (gid !== 'afk-bau') U.confirmaPerda = false;
+    var gav = mv ? afkVagaGavetaHtml(Number(mv[1])) : gid === 'afk-bau' && !AF.bauVazioE(state.afk.bau) ? afkBauHtml() : '';
+    var arena = '<div class="gin-arena treino-palco"><canvas class="treino-cena" data-treino aria-hidden="true"></canvas>' +
+      '<h1 class="sr" id="t-afk" tabindex="-1" data-foco>Treino</h1><button type="button" class="haras-voltar exp-voltar" data-acao="afk-voltar">' + afkVoltarTxt() + '</button></div>';
+    var corpo = '<div class="treino-corpo">' + noticeHtml() + (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
       (U.resumo ? afkResumoHtml(U.resumo) : '') + afkBauTopoHtml() +
-      '<section class="caixa" aria-labelledby="t-afk-vagas"><h2 class="titulo" id="t-afk-vagas">Vagas <span class="nota">' + esc(ocupadas + ' de ' + state.afk.vagas.length + ' em treino') + '</span></h2>' +
-        '<ul class="afk-vagas">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul></section>' +
-      afkBauHtml() +
-      '<div class="acoes"><button type="button" class="btn" data-acao="bestiario-abrir">Bestiário</button></div>' +
-      '</section>';
+      '<ul class="afk-vagas" aria-label="Vagas de treino">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul>' +
+      '<p class="nota">' + esc('Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' + afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p></div>';
+    return expTelaHtml('exp-treino', 't-afk', arena, colunaFixa() && gav ? gav : corpo,
+      '<div class="barra-acao haras-acao exp-acao"><div class="exp-ladrilhos exp-ladrilhos--dois">' + expLadBestiario() + expLadForja() + '</div></div>', '', colunaFixa() ? '' : gav);
   }
 
   // ---- a escolha do treino: oponente (os vencidos), dificuldade, vaga e cavalo ----
@@ -11896,6 +12001,7 @@
         if (gTi === 'outra-aba') break;
         delete afkUi().vivo[Number(id)]; afkUi().ult[Number(id)] = null;
         afkUi().msg = gTi === 'ok' ? null : FALHA_SALVAR;
+        ui.gaveta = null;
         rerenderKeepScroll();
         if (gTi === 'ok') focusAction('afk-escolher', id);
         break;
@@ -11924,22 +12030,26 @@
         if (AF.bauVazioE(state.afk.bau)) break;
         // com perdas, o 1º toque só pede a confirmação
         if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) {
+          // a confirmação fica na gaveta do baú, com o foco em "Cancelar"
+          if (!ui.gaveta || ui.gaveta.id !== 'afk-bau') gavetaAbre('afk-bau', { acao: 'afk-coletar', id: null });
           Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null);
-          afkMostraPerda();   // A4: o "Coletar tudo" fica no topo e a confirmação no fim do Baú: a tela vai até ela
           break;
         }
         var rc = afkColeta();
         if (rc === 'outra-aba') break;
         if (rc !== 'ok') Uc.msg = FALHA_SALVAR;
+        ui.gaveta = null;   // o resultado aparece na placa do baú
         rerenderKeepScroll();
-        // A5: com o baú vazio o botão do topo some junto com a linha; o foco vai ao título do Baú (com o resumo da coleta)
+        // A5: com o baú vazio o botão some; o foco vai ao título do Baú (com o resumo da coleta)
         if (telaEl.querySelector('[data-acao="afk-coletar"]')) focusAction('afk-coletar', null);
         else { var tBau = telaEl.querySelector('#t-afk-bau'); if (tBau) { try { tBau.focus({ preventScroll: true }); } catch (e) { tBau.focus(); } } }
         break;
       }
       case 'afk-coletar-nao':   // o foco volta ao "Coletar tudo" do topo, como estava antes do 1º toque
         if (ui.screen !== 'afk') break;
-        afkUi().confirmaPerda = false; rerenderKeepScroll(); focusAction('afk-coletar', null); break;
+        afkUi().confirmaPerda = false;
+        if (ui.gaveta && ui.gaveta.de && ui.gaveta.de.acao === 'afk-coletar') { gavetaFecha(); break; }
+        rerenderKeepScroll(); focusAction('afk-coletar', null); break;
       case 'bestiario-abrir':
         if (!state) break;
         ui.tab = 'expedicao'; ui.bestiario = { gym: GD.GYM_ORDER[0] };
@@ -12296,7 +12406,7 @@
     if (devEl && devEl.contains(e.target)) return;
     /*@dev:fim*/
     e.preventDefault();
-    if (ui.screen === 'desafio') ginPulaTudo(); else voltaDaSubtela();
+    if (ui.screen === 'desafio') ginPulaTudo(); else if (ui.gaveta) gavetaFecha(); else voltaDaSubtela();   // no PC a gaveta é o painel fixo, sem fundo
   });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
@@ -12494,7 +12604,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-treino], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

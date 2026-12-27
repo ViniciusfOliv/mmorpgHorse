@@ -644,9 +644,9 @@
   }
 
   /* ---------- assar ---------- */
-  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta, o Haras e uma de folga (no PC a ficha tem uma altura só e o
+  // guardadas: o Estábulo, a ficha do cavalo fechada, a ficha aberta, o Haras, o Treino e uma de folga (no PC a ficha tem uma altura só e o
   // Haras duas, a do casal e a do nascimento)
-  var CENAS_MAX = 5;
+  var CENAS_MAX = 6;
   var CENAS = [], ASSADAS = 0;
   function pronta(im) { return !!im && (im.naturalWidth || im.width) > 0 && im.complete !== false; }
   // a geometria da cena em pixels de arte (o pasto começa em mt; cheio: mais alto)
