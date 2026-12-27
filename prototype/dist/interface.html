@@ -1064,6 +1064,36 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-acao > .btn > .ouro { vertical-align: middle; }
 .exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
   box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas a entrada continua legível */
+/* as telas do mapa (a ilha e a trilha): o mapa de borda a borda e, na barra presa, o cartão, o botão e os ladrilhos */
+.exp-tela > .mapa-palco { max-width: none; }
+.exp-tela .mapa-palco { flex: 1 0 auto; height: auto; min-height: calc(var(--px) * 384); }
+.app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: calc(-24px - var(--sat)); }
+.exp-cartao { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.exp-cartao > img { flex: none; }
+.exp-cartao > .etapa-busto { width: 48px; height: 48px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); align-self: center; }
+.exp-cartao > div { flex: 1 1 0; min-width: 0; }
+.exp-cartao p { margin: 0; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.exp-cartao .exp-sobre { color: var(--ouro); font-family: var(--fonte-7); }
+.exp-cartao h2 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
+.exp-ladrilhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 2px 2px; }
+.exp-lad { appearance: none; margin: 0; border: 0; border-radius: 0; padding: 4px; cursor: pointer; touch-action: manipulation; position: relative; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px;
+  background: var(--madeira); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1.1; box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+.exp-lad > img, .exp-lad > .item-icone { width: 24px; height: 24px; background-size: 24px 24px; margin: 0; }
+.exp-selo { position: absolute; right: -2px; top: -6px; padding: 1px 6px; background: #ae2334; color: #fff; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-acao > .exp-fim-dia { padding: 6px 0; font-size: var(--t-s); line-height: var(--lh-s); }
+/* de baixo para cima, como no mapa: o DOM vai do 1º ao último (ordem de leitura e do Tab) e a coluna mostra o último no topo */
+.gin-lista { list-style: none; margin: 0; padding: 10px 12px; display: flex; flex-direction: column-reverse; gap: 10px; }
+.gin-item { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 60px; padding: 6px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  text-align: left; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-item:hover { background: var(--painel-2); }
+.gin-item[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-item b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.25; }
+.gin-item small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-item--fechado > img { filter: grayscale(1) brightness(.6); }
+.gin-passos { display: inline-flex; gap: 3px; }
+.gin-passos > i { width: 12px; height: 8px; background: var(--sombra); box-shadow: 0 0 0 1px var(--sombra); }
+.gin-passos > .ok { background: var(--ouro); }
+.gin-passos > .vez { background: var(--ganho); }
 .gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
 .gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
 .gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
@@ -1300,6 +1330,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .app-conteudo > .exp-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }
 .exp-tela--pc.exp-duelo { --exp-alt: calc(100vh - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - var(--haras-dev, 0px)); margin-top: calc(-16px - var(--sat)); margin-bottom: -40px; }
 .exp-tela--pc .gin-arena { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 180px; }
+/* no PC o mapa enche a coluna; numa janela mais baixa que ele, a coluna rola por dentro (sem a barra, que comeria a beira) */
+.exp-tela--pc > .exp-esq:has(> .mapa-palco) { overflow-y: auto; scrollbar-width: none; background: var(--noite); }
 .exp-quadro { flex: 1 0 auto; padding: 10px 12px; background: var(--madeira) repeating-linear-gradient(0deg, transparent 0 21px, rgb(46 34 47 / 0.28) 21px 23px); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
 .exp-quadro > h2 { margin: 0 0 8px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--ouro); }
 .exp-quadro .gin-pista { padding: 0; }
@@ -1319,7 +1351,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 /* celular deitado: a cena à esquerda, o texto e os botões à direita */
 @media (max-height: 500px) and (max-width: 1179.98px) {
   .exp-tela { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; align-content: start; }
-  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena)) { grid-column: 2; max-width: none; }
+  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena, .mapa-palco)) { grid-column: 2; max-width: none; }
   .app-conteudo > .exp-tela:first-child { margin-top: calc(-24px - var(--sat)); }
   .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
   .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
@@ -1332,6 +1364,10 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
   .exp-duelo > .exp-acao { grid-row: 2; align-self: start; margin-top: 0; }
   .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
+  .exp-tela > .mapa-palco { grid-column: 1; grid-row: 1 / span 20; }
+  .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: 0; }
+  .exp-ladrilhos { grid-column: 1 / -1; }
+  .exp-tela > .mapa-palco ~ .exp-acao { top: calc(48px + var(--sat) + var(--haras-dev, 0px)); margin-top: 0; align-self: start; }
   .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }
   .barra-acao.haras-acao.exp-acao > .btn { min-height: 44px; font-size: var(--t-s); }
   .exp-insignia { grid-template-columns: auto minmax(0, 340px); justify-content: center; gap: 6px 24px; padding: 8px 16px; }
@@ -2732,6 +2768,8 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 .mapa-palco { position: relative; overflow: hidden; flex: none; width: 100%; height: calc(var(--px) * 384); background: var(--noite); }
 .mapa-palco > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 @media (max-width: 519.98px) { .tela:not(.exp-tela) > .mapa-palco { width: auto; margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); } }
+/* o anel dourado do ginásio da vez (em volta do objeto, sem a placa) */
+.mapa-alvo--vez::after { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 50%; border-radius: 50%; border: calc(var(--px) * 2) solid var(--ouro); box-shadow: 0 0 0 var(--px) var(--sombra), inset 0 0 0 var(--px) var(--sombra); }
 .mapa-palco--viaja > .mapa-beira { visibility: hidden; }
 .mapa-palco--viaja { background: #2e222f; }
 .mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;

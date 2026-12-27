@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -8970,6 +8970,88 @@ try {
     }
     const fila = [[1280, 800, 3], [1280, 800, 20], [1000, 800, 3], [780, 360, 3], [320, 568, 3]]
     await Promise.all([0, 1, 2].map(async () => { while (fila.length) await um(fila.shift()) }))
+  }
+
+  // ---------------- Expedição, Entrega 2: a ilha é a tela da aba (Tarefa 10) ----------------
+  if (quer('exp-ilha')) {
+    const hoje = Math.floor((Date.now() - 3 * 3600e3) / 864e5)
+    const aba = async (pg) => { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao') }
+    // a tela lida: o cartão, os botões da barra, o anel do mapa e se a barra inteira está à vista (acima das abas, sem rolar)
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), R = (e) => e.getBoundingClientRect()
+      const abas = document.querySelector('.app-abas'), ra = R(abas), F = ra.top > innerHeight / 2 ? ra.top : innerHeight, topo = R(document.querySelector('.app-topo')).bottom
+      const bs = [...document.querySelectorAll('#tela .exp-acao button')], vez = $('.mapa-alvo--vez'), rv = vez && R(vez), rb = $('.exp-acao') && R($('.exp-acao'))
+      return { sobre: t($('.exp-sobre')), nome: t($('.exp-cartao h2')), txt: t($('.exp-cartao p:not(.exp-sobre)')), fim: t($('.exp-fim-dia')), botoes: bs.map((b) => b.dataset.acao), alturas: bs.map((b) => Math.round(R(b).height)),
+        visivel: bs.length > 0 && bs.every((b) => R(b).top >= topo && R(b).bottom <= F + 0.5), rolou: scrollY, vez: vez ? vez.dataset.id : null, vezVisivel: !!rv && rv.top >= topo - 0.5 && rv.bottom <= rb.top + 0.5,
+        treino: t($('[data-acao="afk-abrir"]')), lista: document.querySelectorAll('#tela .gin-item').length, tela: window.__galope.ui.screen, foco: (document.activeElement.dataset || {}).acao || document.activeElement.id, vivo: (document.getElementById('motivo-vivo') || {}).textContent }
+    })
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await aba(pg); await sleep(150); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const BARRA = JSON.stringify(['exp-proximo', 'afk-abrir', 'bestiario-abrir', 'forja-abrir'])
+    const e0 = G.GYMS.grama.etapas[0]
+    const novato = [[360, 780], [390, 844], [360, 640]].map(([width, height]) => cena(`exp-ilha novato ${width}x${height}`, { save: ginSave(), vp: { width, height } }, async (pg, q) => {
+      const v = await le(pg)
+      q('o cartão', v.sobre === 'Próximo desafio · 1 de 5' && v.nome === e0.nome && v.txt === G.GYMS.grama.name, v)
+      q('a barra inteira à vista ao abrir', v.visivel && JSON.stringify(v.botoes) === BARRA && v.alturas[0] >= 48 && v.alturas.every((h) => h >= 44), v)
+      q('o ginásio da vez à vista, com o anel', v.vez === 'grama' && v.vezVisivel, v); q('no celular, com o mapa, não há lista', v.lista === 0, v.lista)
+      await checkOverflow(pg, `exp-ilha ${width}`); await expFoto(pg, `ilha-novato-${width}x${height}`)
+      await pg.locator('#tela [data-acao="exp-proximo"]').dblclick(); await pg.waitForSelector('#t-etapa')
+      const u = await pg.evaluate(() => ({ g: window.__galope.ui.gym.id, e: window.__galope.ui.gym.etapa, t: window.__galope.ui.gym.time.length, ouro: window.__galope.state.gold }))
+      q('um toque leva ao preparo com o time feito', u.g === 'grama' && u.e === 0 && u.t === Math.min(2, e0.cavalos.length) && u.ouro === 5000, u)
+      await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-ginasio')
+    }))
+    const fechado = cena('exp-ilha fechado', { save: ginSave() }, async (pg, q) => {
+      for (const id of ['agua', 'fogo']) {
+        const txt = `Abre quando você vencer o líder do ${G.GYMS[GN.anterior(id)].name}.`
+        await pg.locator(`#tela .mapa-alvo[data-id="${id}"]`).click(); await sleep(150)
+        const v = await le(pg)
+        q(`${id}: o cartão diz o motivo e a tela não muda`, v.tela === 'expedicao' && v.nome === G.GYMS[id].name && v.txt === txt && v.vivo === txt && v.vez === id && v.botoes[0] === 'exp-vez' && v.foco === 'ginasio-abrir' && v.visivel, v)
+        q(`${id}: não viaja`, await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""])')), null)
+      }
+      await expFoto(pg, 'ilha-fechado')
+      await pg.locator('#tela [data-acao="exp-vez"]').click(); let v = await le(pg)
+      q('"Ir para a vez" volta ao próximo', v.nome === e0.nome && v.vez === 'grama' && v.vezVisivel && v.foco === 'exp-proximo', v)
+      await pg.locator('#tela .mapa-alvo[data-id="agua"]').click(); await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await aba(pg); v = await le(pg)
+      q('trocar de aba esquece o ginásio fechado', v.nome === e0.nome, v)
+    })
+    const revLivre = cena('exp-ilha revanche', { save: ginSave({ ginasios: expProg({ grama: 5, agua: 5, fogo: 5 }) }) }, async (pg, q) => {
+      const v = await le(pg); q('tudo vencido: a revanche', v.sobre === 'Revanche de hoje' && v.nome === G.GYMS.grama.etapas[4].nome && v.botoes[0] === 'exp-proximo', v)
+      await pg.locator('#tela [data-acao="exp-proximo"]').click(); await pg.waitForSelector('#t-etapa'); q('abre a revanche', (await pg.locator('#t-etapa').textContent()).startsWith('Revanche: '), null)
+    })
+    const feitas = cena('exp-ilha feitas', { save: ginSave({ ginasios: Object.fromEntries(G.GYM_ORDER.map((id) => [id, { etapa: 5, revDia: hoje, revVitorias: 1 }])) }) }, async (pg, q) => {
+      const v = await le(pg); q('tudo feito hoje', v.fim === 'Tudo vencido por hoje. As revanches voltam amanhã.' && v.nome === null && v.vez === null && v.botoes.length === 3 && v.visivel, [v, hoje])
+      await expFoto(pg, 'ilha-feitas')
+    })
+    const bau = cena('exp-ilha baú', { save: ginSave({ ginasios: expProg({ grama: 3 }) }) }, async (pg, q) => {
+      q('baú vazio: sem número', (await le(pg)).treino === 'Treino', await le(pg))
+      await pg.evaluate(() => { const b = window.__galope.state.afk.bau; b.ouro = 10; b.pedras = 1; b.xp = { m1: 5, m2: 6 }; b.itens['fibra'] = 2; window.__galope.go('rancho') })
+      await aba(pg); const v = await le(pg); q('5 linhas no baú', v.treino === 'Treino, no baú: 5 prêmios', v.treino)
+      await expFoto(pg, 'ilha-bau')
+      for (const [acao, h1] of [['afk-abrir', 't-afk'], ['bestiario-abrir', 't-bestiario'], ['forja-abrir', 't-forja']]) {
+        await pg.locator(`#tela [data-acao="${acao}"]`).click(); await pg.waitForSelector('#' + h1); await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-expedicao')
+        const w = await le(pg); q(`${acao}: volta com o foco no ladrilho`, w.foco === acao && w.visivel, w)
+      }
+    })
+    const semArte = cena('exp-ilha sem a arte', { save: ginSave({ ginasios: expProg({ grama: 5, agua: 2 }) }), init: { content: `localStorage.setItem(${JSON.stringify(GIN_REAL)}, ${JSON.stringify(JSON.stringify(ginSave({ ginasios: expProg({ grama: 5, agua: 2 }) })))});Object.defineProperty(window, '__MAPA_MUNDO', { get: () => undefined, set: () => {} })` } }, async (pg, q) => {
+      const v = await le(pg); q('a lista aparece', v.lista === 3 && v.vez === null && v.visivel && v.nome === G.GYMS.agua.etapas[2].nome, v)
+      await expFoto(pg, 'ilha-sem-arte')
+      await pg.locator('#tela .gin-item[data-id="fogo"]').click(); const f = await le(pg); q('o fechado', f.nome === G.GYMS.fogo.name && f.tela === 'expedicao', f)
+      await pg.locator('#tela .gin-item[data-id="agua"]').click(); await pg.waitForSelector('#t-ginasio')
+    })
+    const parado = cena('exp-ilha movimento reduzido', { save: ginSave(), reducedMotion: 'reduce' }, async (pg, q) => {
+      await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); q('abre na hora, sem viagem', await pg.evaluate(() => !!document.getElementById('t-ginasio')), null)
+    })
+    const meio = cena('exp-ilha voltar na viagem', { save: ginSave() }, async (pg, q) => {
+      await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]')
+      await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); await pg.waitForSelector('#t-ginasio')   // a íris ainda está abrindo
+      q('o cenário precisa da viagem em curso', await pg.evaluate(() => !!document.querySelector('[data-viagem="entra"]')), null)
+      await pg.goBack(); await sleep(1500)
+      q('a íris ficou presa', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""]), .mapa-palco--viaja')), null)
+      const v = await le(pg); q('voltou à ilha', v.tela === 'expedicao' && v.visivel, v)
+    })
+    await Promise.all([...novato, fechado, revLivre, feitas, bau, semArte, parado, meio])
   }
 
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------
@@ -23711,7 +23793,7 @@ try {
       await volta()
       await pg.emulateMedia({ reducedMotion: 'no-preference' })
       // fora dos ginásios (o mar no canto) não abre nada
-      await toca(130, 380)
+      await toca(20, 150)   // (era 130, 380: ali agora fica a barra presa)
       await sleep(200)
       if (!(await pg.locator('#t-expedicao').count())) problems.push(`${label}: tocar no mar abriu outra tela`)
     } catch (e) {

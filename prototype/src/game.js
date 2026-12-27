@@ -793,7 +793,7 @@
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
     salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha
     pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória
-    confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+    confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, exp: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     // a gaveta aberta (peça comum: ver gavetaHtml): { id, de: { acao, id } }, de = o botão que a abriu (o foco volta a ele), ou null
     gaveta: null,
@@ -1496,6 +1496,7 @@
     // tela do duelo e na de corrida, e saem ao ir a qualquer outra tela
     var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'desafio');
     if (screen !== 'bestiario') ui.bestiario = null;
+    ui.exp = null;
     if (screen !== 'forja') ui.forja = null;
     if (screen !== 'ginasio' && !assiste) ui.gym = null;
     else if (!assiste && ui.gym) ui.gym.ver = null;
@@ -1511,6 +1512,7 @@
     if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
+    if (ui.screen === 'expedicao') expMostraVez();
     var h = telaEl.querySelector('[data-foco]');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e2) { h.focus(); } }
     syncHistory(screen);
@@ -1548,7 +1550,7 @@
       }
       if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; go('ginasio'); focoNaLinha('ginasio-etapa', String(ie)); return; }
       go(ui.tab);
-      if (ui.screen === 'expedicao') focoNaLinha('ginasio-abrir', gym.id);
+      if (ui.screen === 'expedicao') { focoNaLinha('ginasio-abrir', gym.id); mostraInteiro(document.activeElement); }
       return;
     }
     // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição (as vagas abertas pelo
@@ -1578,6 +1580,10 @@
     var topoEl = document.querySelector('.app-topo'), abasEl = document.querySelector('.app-abas');
     var topo = topoEl ? topoEl.getBoundingClientRect().bottom : 0, base = window.innerHeight;
     if (abasEl) { var ab = abasEl.getBoundingClientRect(); if (ab.top > window.innerHeight / 2) base = ab.top; }
+    if (el.closest('.exp-esq')) { el.scrollIntoView({ block: 'nearest' }); return; }   // no PC o mapa rola dentro da coluna dele
+    // nas telas do mapa, a barra presa embaixo também tapa (deitado ela fica ao lado do mapa, e não conta)
+    var bar = el.closest('.mapa-palco') && telaEl.querySelector('.exp-acao'), rb = bar && bar.getBoundingClientRect();
+    if (rb && rb.left <= el.getBoundingClientRect().left && rb.top > topo) base = Math.min(base, rb.top);
     var r = el.getBoundingClientRect(), dy = 0;
     if (r.bottom > base) dy = r.bottom - base;
     if (r.top - dy < topo) dy = r.top - topo;   // mais alto que o espaço: o topo dele fica à vista
@@ -3943,41 +3949,58 @@
       ginJunta(p.blocks.map(function (b) { return GD.BLOCK_TYPES[b.type].name.toLowerCase() + ' ' + fmt(b.to - b.from) + ' m'; })) + '.';
   }
 
-  // Cartão do ginásio na aba (um botão que abre a trilha): nome, elemento, "N de 5 vencidos", a insígnia conquistada e
-  // "Revanche hoje" quando a revanche do líder está livre (ou "Revanche amanhã", sem destaque, com a de hoje já tentada)
-  // Ginásio fechado (D4, sequência): o cartão fica apagado com "Fechado" e o toque só diz o motivo (aria-disabled)
+  // Ginásio fechado (D4, sequência): tocar nele só diz o motivo
   function ginAberto(id) { return GN.aberto(id, state.ginasios); }
   function ginFechadoTxt(id) { var a = GN.anterior(id); return a ? 'Abre quando você vencer o líder do ' + GD.GYMS[a].name + '.' : ''; }
-  function ginasioCartaoHtml(id) {
-    var g = GD.GYMS[id], ins = ginTemInsignia(id), aberto = ginAberto(id);
-    return '<li><button type="button" class="ginasio-cartao ginasio-cartao--' + esc(g.element) + (aberto ? '' : ' ginasio-cartao--fechado') + '" data-acao="ginasio-abrir" data-id="' + esc(id) + '"' +
-      (aberto ? '' : indisponivel(ginFechadoTxt(id))) + '>' +
-      '<span class="ginasio-cartao-nome">' + esc(g.name) + '</span>' +
-      '<span class="ginasio-cartao-meta">' + elementHtml(g.element) + '<span class="ginasio-progresso">' + esc(aberto ? ginProgressoTxt(id) : 'Fechado') + '</span></span>' +
-      (ins ? '<span class="ginasio-cartao-meta ginasio-insignia">' + ginInsigniaIcone(id) + '<span>' + esc(g.insignia.name) + '</span></span>' : '') +
-      (ginRevancheHoje(id) ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche">Revanche hoje</span></span>'
-        : ginRevancheFeita(id) ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche-amanha">Revanche amanhã</span></span>' : '') +
-      pixelSvg(SETA_ROWS, 'montaria-linha-seta ginasio-cartao-seta') +
-    '</button></li>';
+  // o progresso em cinco quadradinhos: vencida, a da vez (só com o ginásio aberto) e a que falta
+  function ginPassosHtml(id) {
+    var p = ginProgresso(id), o = '';
+    for (var i = 0; i < ginEtapasTotal(id); i++) o += '<i class="' + (i < p ? 'ok' : i === p && ginAberto(id) ? 'vez' : '') + '"></i>';
+    return '<span class="gin-passos" aria-hidden="true">' + o + '</span>';
   }
-  // Os cavalos selvagens (ajustes 1, 2026-11-23, pedido do Vinicius): só o título, num bloco recolhido e desativado com o
-  // selo "em breve" (o botão disabled não abre, não pega foco nem reage ao toque). A vitrine de retratos saiu até a captura
-  // existir; nada da regra muda.
-  function selvagensBlocoHtml() {
-    return '<section class="caixa selvagens-bloco" aria-labelledby="t-selvagens">' +
-      '<h2 class="titulo selvagens-titulo" id="t-selvagens"><button type="button" class="selvagens-abrir" disabled aria-expanded="false">' +
-        '<span>Cavalos selvagens</span> <span class="selo-breve">em breve</span></button></h2></section>';
+  // ---- A tela da Expedição: a ilha de borda a borda, com um botão em cada ginásio, e embaixo, presos, o cartão do próximo
+  // desafio e os três ladrilhos. ui.exp = { sel }: o ginásio fechado que foi tocado (o cartão diz o motivo). Tela raiz: nunca
+  // abre uma folha, porque o "voltar" do Android sairia do jogo.
+  function expProximo() { return GN.proximo(state.ginasios, hojeDia()); }
+  function expSel() { var s = ui.exp && ui.exp.sel; return s && hasOwn(GD.GYMS, s) && !ginAberto(s) ? s : null; }
+  // o ginásio com o anel: o fechado que foi tocado ou o da vez
+  function expVez() { var P = expProximo(); return expSel() || (P ? P.gymId : null); }
+  function expMostraVez() { mostraInteiro(telaEl.querySelector('.mapa-alvo--vez')); }
+  function expCartao(img, sobre, nome, txt) {
+    return '<div class="exp-cartao">' + img + '<div>' + (sobre ? '<p class="exp-sobre">' + esc(sobre) + '</p>' : '') + '<h2>' + esc(nome) + '</h2>' + (txt ? '<p>' + txt + '</p>' : '') + '</div></div>';
+  }
+  function expCartaoHtml() {
+    var sel = expSel(), P = expProximo();
+    if (sel) return expCartao(ginInsigniaIcone(sel), 'Fechado', GD.GYMS[sel].name, esc(ginFechadoTxt(sel))) + '<button type="button" class="btn btn--grande" data-acao="exp-vez">Ir para a vez</button>';
+    if (!P) return '<p class="nota exp-fim-dia">Tudo vencido por hoje. As revanches voltam amanhã.</p>';
+    var e = GD.GYMS[P.gymId].etapas[P.etapa];
+    return expCartao(treinadorBustoHtml(e.nome), P.revanche ? 'Revanche de hoje' : 'Próximo desafio · ' + (P.etapa + 1) + ' de ' + ginEtapasTotal(P.gymId), e.nome,
+      esc(GD.GYMS[P.gymId].name + (e.lider && !P.revanche ? ' · vale a insígnia' : ''))) +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="exp-proximo">Montar o time ›</button>';
+  }
+  function expLadrilho(acao, icone, nome, extra) { return '<button type="button" class="exp-lad" data-acao="' + acao + '">' + icone + '<span>' + nome + '</span>' + (extra || '') + '</button>'; }
+  function expLadrilhosHtml() {
+    var n = AF.bauVazioE(state.afk.bau) ? 0 : afkBauLinhasN(state.afk.bau);
+    return '<div class="exp-ladrilhos">' +
+      expLadrilho('afk-abrir', '<span class="item-icone item-icone--bau" aria-hidden="true"></span>', 'Treino', n ? '<span class="exp-selo"><span class="sr">, no baú: </span>' + fmt(n) + '<span class="sr">' + (n === 1 ? ' prêmio' : ' prêmios') + '</span></span>' : '') +
+      expLadrilho('bestiario-abrir', '<span class="item-icone item-icone--trofeu-grama" aria-hidden="true"></span>', 'Bestiário') +
+      expLadrilho('forja-abrir', iconeHtml('pedra-negra', '', 24), 'Forja') + '</div>';
+  }
+  // os três ginásios em linhas: no PC, ao lado da ilha; no celular, só sem a arte do mapa
+  function ginLinhasHtml() {
+    var sel = expSel();
+    return '<ul class="gin-lista">' + GD.GYM_ORDER.map(function (id) {
+      var ins = ginTemInsignia(id), aberto = ginAberto(id);
+      return '<li><button type="button" class="gin-item' + (aberto ? '' : ' gin-item--fechado') + '" data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (aberto ? '' : ' aria-pressed="' + (sel === id) + '"') + '>' + ginInsigniaIcone(id) +
+        '<span><b>' + esc(GD.GYMS[id].name) + '</b><small>' + esc(!aberto ? 'Fechado' : ins ? GD.GYMS[id].insignia.name + ' · ' + (ginRevancheHoje(id) ? 'Revanche hoje' : 'Revanche amanhã') : ginProgressoTxt(id)) + '</small></span>' + ginPassosHtml(id) + '</button></li>';
+    }).join('') + '</ul>';
   }
   function renderExpedicao() {
-    return '<section class="tela" aria-labelledby="t-expedicao">' +
-      cenaAbaHtml('expedicao', '<h1 class="titulo titulo--tela" id="t-expedicao" tabindex="-1" data-foco>Expedição</h1>') +
-      '<p class="nota">Cada ginásio tem soldados e um líder. Vença um por um, em ordem, para ganhar Ouro, itens e a insígnia.</p>' +
-      mapaMundoHtml() +
-      '<section class="caixa" aria-labelledby="t-ginasios"><h2 class="titulo" id="t-ginasios">Ginásios</h2>' +
-        '<ul class="ginasios">' + GD.GYM_ORDER.map(ginasioCartaoHtml).join('') + '</ul>' +
-      '</section>' + afkCartaoHtml() + selvagensBlocoHtml() +
-      '</section>';
+    var mapa = mapaMundoHtml(), lista = colunaFixa() || !mapa;
+    return expTelaHtml('exp-ilha', 't-expedicao', mapa, (mapa ? '' : EXP_H1) + (lista ? ginLinhasHtml() : ''),
+      '<div class="barra-acao haras-acao exp-acao">' + expCartaoHtml() + expLadrilhosHtml() + '</div>', '', '');
   }
+  var EXP_H1 = '<h1 class="sr" id="t-expedicao" tabindex="-1" data-foco>Expedição</h1>';
 
   // Subtela "ginasio" (ui.gym = { id, etapa }): a trilha do ginásio (etapa null) ou o detalhe da etapa próxima (etapa
   // 0–4) ou da revanche do líder. O detalhe só fica aberto enquanto o módulo deixa (ginModo: a etapa próxima, ou a revanche
@@ -4062,9 +4085,9 @@
   // (colunaFixa), duas colunas do tamanho da janela, como o Haras: à esquerda a arena e o quadro (a pista, ou os duelos no
   // resultado); à direita o corpo, que rola por dentro, e a barra no fim
   function expTelaHtml(cls, titulo, arena, corpo, barra, quadro, gaveta) {
-    var pc = colunaFixa();
+    var pc = colunaFixa() && !!arena;
     return '<section class="tela tela--larga exp-tela ' + cls + (pc ? ' exp-tela--pc' : '') + '" aria-labelledby="' + titulo + '">' +
-      (pc ? '<div class="exp-esq">' + arena + '<div class="exp-quadro">' + quadro + '</div></div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
+      (pc ? '<div class="exp-esq">' + arena + (quadro ? '<div class="exp-quadro">' + quadro + '</div>' : '') + '</div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
   }
   // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
   function ginArenaCanvasHtml(id, i, uid) {
@@ -5467,31 +5490,31 @@
     return '<button type="button" class="mapa-alvo ' + cls + '" style="--x:' + (alvo.x + alvo.w / 2 - TELA_W / 2) + ';--y:' + (alvo.y + alvo.h / 2) + ';--w:' + alvo.w + ';--h:' + alvo.h + '" ' +
       attrs + ' aria-label="' + esc(rotulo) + '"></button>';
   }
-  // A beira: o palco mais largo que os 256 pixels de arte (celular de densidade 3, tablet, PC) mostra dos lados as colunas da
-  // borda da imagem espelhadas e um degrau mais escuras. Desenhada uma vez por tamanho e imagem, nunca por quadro.
+  // A beira: o palco maior que a arte (dos lados, no celular de densidade 3, no tablet e no PC; embaixo, numa tela alta) mostra
+  // ali a borda da imagem espelhada e um degrau mais escura. Desenhada uma vez por tamanho e imagem, nunca por quadro.
   function mapaBeira(palco, img) {
     var cv = palco && palco.querySelector('.mapa-beira');
     if (!cv || !img || !MP) return;
-    var kG = gradeS || Math.max(1, Math.round(1.5 * dpr())), W = Math.ceil(larguraMiolo(palco) * dpr() / kG);
-    if (W <= TELA_W) { cv.hidden = true; return; }
+    var kG = (gradeS || Math.max(1, Math.round(1.5 * dpr()))) / dpr(), W = Math.max(TELA_W, Math.ceil(larguraMiolo(palco) / kG - 1e-3)), H = Math.max(MAPA_H, Math.ceil(palco.clientHeight / kG - 1e-3));
+    if (W === TELA_W && H === MAPA_H) { cv.hidden = true; return; }
     W += W % 2;
-    var ch = W + '|' + img.src.length;
+    var ch = W + 'x' + H + '|' + img.src.length;
     if (cv.__beira === ch) return;
     cv.__beira = ch; cv.hidden = false;
-    var ctx = setupCanvasArte(cv, W, MAPA_H).ctx, p = (W - TELA_W) / 2;
+    var ctx = setupCanvasArte(cv, W, H).ctx, p = (W - TELA_W) / 2;
     mapaCentra(cv);
     ctx.drawImage(img, p, 0);
-    var fonte = new Uint32Array(ctx.getImageData(p, 0, TELA_W, MAPA_H).data.buffer);
-    var lado = function (x0, colunaDe) {
-      var im = ctx.createImageData(p, MAPA_H), d = new Uint32Array(im.data.buffer);
-      for (var x = 0; x < p; x++) {
-        var c = colunaDe(x);
-        for (var y = 0; y < MAPA_H; y++) d[y * p + x] = MP.escurecer(fonte[y * TELA_W + c]);
+    var fonte = new Uint32Array(ctx.getImageData(p, 0, TELA_W, MAPA_H).data.buffer), im = ctx.createImageData(W, H), d = new Uint32Array(im.data.buffer);
+    // o espelho: 0..n-1 e, fora, de volta para dentro (e de novo, se o palco passar de três vezes a arte)
+    var espelha = function (v, n) { var m = ((v % (2 * n)) + 2 * n) % (2 * n); return m < n ? m : 2 * n - 1 - m; };
+    for (var x = 0; x < W; x++) {
+      var fx = espelha(x - p, TELA_W), ladoX = x < p || x >= p + TELA_W;
+      for (var y = 0; y < H; y++) {
+        var c = fonte[espelha(y, MAPA_H) * TELA_W + fx];
+        d[y * W + x] = ladoX || y >= MAPA_H ? MP.escurecer(c) : c;
       }
-      ctx.putImageData(im, x0, 0);
-    };
-    lado(0, function (x) { return Math.min(TELA_W - 1, p - 1 - x); });
-    lado(p + TELA_W, function (x) { return Math.max(0, TELA_W - 1 - x); });
+    }
+    ctx.putImageData(im, 0, 0);
   }
   // o canvas no meio do palco, num pixel inteiro do aparelho (meio pixel borraria a arte); a beira usa a mesma conta
   function mapaCentra(cv) {
@@ -5571,8 +5594,9 @@
   }
   function mapaMundoHtml() {
     if (!temMapaMundo()) return '';
-    return mapaPalcoHtml('<canvas class="mapa-mundo" data-mapa-mundo="1" aria-hidden="true"></canvas>', mapaMundoTxt(), GD.GYM_ORDER.map(function (id) {
-      return mapaAlvoHtml(MP.alvoGinasio(GD.GYMS[id].element), 'mapa-alvo--ginasio', 'data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (ginAberto(id) ? '' : indisponivel(ginFechadoTxt(id))), ginRotulo(id));
+    var vez = expVez(), pc = colunaFixa();   // no PC quem o teclado e o leitor de tela usam é a lista ao lado
+    return mapaPalcoHtml(EXP_H1 + '<canvas class="mapa-mundo" data-mapa-mundo="1" aria-hidden="true"></canvas>', mapaMundoTxt(), GD.GYM_ORDER.map(function (id) {
+      return mapaAlvoHtml(MP.alvoGinasio(GD.GYMS[id].element), 'mapa-alvo--ginasio' + (id === vez ? ' mapa-alvo--vez' : ''), 'data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (pc ? ' tabindex="-1" aria-hidden="true"' : ''), ginRotulo(id));
     }).join(''));
   }
   function drawMapaMundo(cv) {
@@ -6825,24 +6849,6 @@
   }
 
   // o cartão do treino na aba Expedição
-  function afkCartaoHtml() {
-    var ocupadas = state.afk.vagas.filter(function (v) { return !!v.uid; }).length, vazio = AF.bauVazioE(state.afk.bau);
-    return '<section class="caixa" aria-labelledby="t-afk-cartao"><h2 class="titulo" id="t-afk-cartao">Treino AFK</h2>' +
-      '<p class="nota">Seus cavalos correm sozinhos contra oponentes já vencidos e rendem XP, materiais e peças.</p>' +
-      '<ul class="afk-cartoes"><li><button type="button" class="afk-cartao" data-acao="afk-abrir">' +
-        '<span class="ginasio-cartao-nome">' + esc(ocupadas ? ocupadas + ' de ' + state.afk.vagas.length + ' vagas em treino' : 'Nenhum cavalo em treino') + '</span>' +
-        '<span class="ginasio-cartao-meta"><span class="item-icone item-icone--bau afk-cartao-bau" aria-hidden="true"></span><span>' + (vazio ? 'Baú vazio' : 'Baú com prêmios para coletar') + '</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li>' +
-      '<li><button type="button" class="afk-cartao" data-acao="bestiario-abrir">' +
-        '<span class="ginasio-cartao-nome">Bestiário</span>' +
-        '<span class="ginasio-cartao-meta"><span>' + esc('Bônus: ' + afkBonusTxt()) + '</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li>' +
-      '<li><button type="button" class="afk-cartao" data-acao="forja-abrir">' +
-        '<span class="ginasio-cartao-nome">Forja</span>' +
-        '<span class="ginasio-cartao-meta"><span>Peças, Pedras Negras e Pergaminhos com os materiais do treino</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li></ul></section>';
-  }
-
   // "Recomeçar com outro inicial" com confirmação (vai para o Perfil): apaga o save e volta à escolha do inicial. No modo
   // DEV faz o mesmo com o perfil de teste (desde 2026-11-18; antes voltava direto à Brasa, que segue no "Zerar" da gaveta).
   function resetHtml() {
@@ -11484,7 +11490,11 @@
       }
       // ---- Ginásios (aba Expedição): abrir a trilha, abrir o detalhe da etapa próxima, voltar ----
       case 'ginasio-abrir': {
-        if (!state || ui.screen !== 'expedicao' || !hasOwn(GD.GYMS, id) || !ginAberto(id) || viagemSegura()) break;
+        if (!state || ui.screen !== 'expedicao' || !hasOwn(GD.GYMS, id) || viagemSegura()) break;
+        if (!ginAberto(id)) {   // fechado: não viaja; o cartão embaixo diz o motivo
+          ui.exp = { sel: id }; motivoVivo(ginFechadoTxt(id));
+          rerenderKeepScroll(); focusAction('ginasio-abrir', id); break;
+        }
         var abreGin = function () { ui.gym = { id: id, etapa: null, time: [], res: null, msg: null }; go('ginasio'); };
         // exceção ao "go() volta ao topo" (Ruling 17): a etapa próxima é a única ação da trilha, então a tela rola o mínimo
         // para ela aparecer inteira (depois da viagem, se houver); o foco fica no título
@@ -11493,6 +11503,17 @@
         if (MP && !reduced() && mapaArte.mundo && naTela(telaEl.querySelector('canvas[data-mapa-mundo]'))) { comecaViagem('entra', id, 'expedicao', function () { abreGin(); mostraProx(); }, null); break; }
         abreGin(); mostraProx();
         break;
+      }
+      // o cartão da ilha: "Ir para a vez" (sai do ginásio fechado) e "Montar o time" (o preparo do próximo desafio, direto)
+      case 'exp-vez':
+        if (ui.screen !== 'expedicao' || viagemSegura()) break;
+        ui.exp = null; rerenderKeepScroll(); expMostraVez(); focusAction('exp-proximo', null); break;
+      case 'exp-proximo': {
+        var pX = state && ui.screen === 'expedicao' && !viagemSegura() ? expProximo() : null;
+        if (!pX || !ginModo(pX.gymId, pX.etapa).pode) break;
+        ui.gym = { id: pX.gymId, etapa: pX.etapa, time: [], res: null, msg: null };
+        ginPoeTime(ui.gym, ginTimeSugerido(pX.gymId, pX.etapa));
+        go('ginasio'); break;
       }
       case 'ginasio-etapa': {
         // só abre o que o módulo deixa hoje (ginModo): a etapa próxima ou a revanche do líder livre hoje (o aria-disabled só
@@ -12264,7 +12285,10 @@
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
     // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
     var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
-    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { el = todos[iv]; break; }
+    // (e, dos visíveis, o que o Tab alcança: no PC o botão do mapa sai do Tab e a lista fica com ele; o fundo da gaveta também não é um botão)
+    var visto = null;
+    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { visto = visto || todos[iv]; if (todos[iv].tabIndex >= 0) { visto = todos[iv]; break; } }
+    if (visto) el = visto;
     if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
     focoNoCorpo(el);
   }
