@@ -1314,18 +1314,23 @@ span.barra { display: block; }
 .reforja-linhas { display: grid; gap: 6px; }
 .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
 .reforja-selo { display: flex; align-items: center; justify-content: center; gap: 8px; }
-/* forja: o que você tem, o tipo da peça e as receitas */
-.forja-estoque { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.forja-estoque li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.forja-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-.forja-slot { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.forja-slot[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
-.forja-receitas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.forja-receita { padding: 10px; background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra); }
-.forja-nome { margin: 0 0 2px; font-size: 1em; }
-.forja-sai, .forja-custo { margin: 0 0 6px; }
-.forja-confirma { flex-wrap: wrap; }
-.forja-confirma .nota { flex: 1 0 100%; margin: 0 0 6px; }
+/* forja: as receitas, o tipo da peça e o que ela gasta (tem / precisa) */
+.forja-receitas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.forja-receita { min-height: 56px; }
+.forja-receita--ok > small { color: var(--ganho); }
+.forja-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px; }
+.forja-slot { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 56px; padding: 6px 0 4px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.forja-slot > :is(svg, img, .icone) { margin: 0; }
+.forja-slot[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); }
+.forja-ficha > p { margin: 0 2px 8px; }
+.forja-ficha > .forja-sai { font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.forja-gastos { list-style: none; margin: 0 2px 8px; padding: 0; display: grid; gap: 4px; }
+.forja-gasto { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; background: var(--painel); font-size: var(--t-s); line-height: 1.25; }
+.forja-gasto > .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
+.forja-gasto-nome { flex: 1 1 0; min-width: 0; }
+.forja-gasto-nome > small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.forja-gasto > b { flex: none; color: #ff8f8f; font-family: var(--fonte-display); font-weight: 400; }
+.forja-gasto--ok > b { color: var(--ganho); }
 .afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
 .afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
 .afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -1449,8 +1454,8 @@ span.barra { display: block; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
   .exp-tela > .mapa-palco { grid-column: 1; grid-row: 1 / span 20; }
   .exp-lisa { grid-template-columns: minmax(0, 1fr); }
-  .exp-escolha > .exp-acao { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-  .exp-escolha > .exp-acao > .nota { grid-column: auto; }
+  :is(.exp-escolha, .exp-forja) > .exp-acao { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  :is(.exp-escolha, .exp-forja) > .exp-acao > .nota { grid-column: auto; }
   .exp-tela.exp-lisa > :where(:not(.gaveta, .gaveta-fundo)) { grid-column: 1; }
   .app-conteudo > .exp-lisa:first-child > .exp-cab.exp-cab:first-child { margin-top: 0; padding-inline: 8px 10px; }
   .exp-cab { min-height: 52px; padding-block: 4px; }
@@ -9949,6 +9954,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
  *   save: quem chama grava o contador novo junto com a peça, depois de o jogador confirmar.
  * pode(receita, slot, gymId, mochila, ouroLivre, pecas?) -> { ok: true, gasto: { itens: { id: n }, ouro } } |
  *   { ok: false, motivo }. `pecas` (opcional) = quantas peças o inventário já tem (para o teto, se houver).
+ * precisa(receita, gymId, mochila, ouroLivre) -> [{ id, qualquer, tem, precisa }]: as linhas que a tela mostra (só lê).
  * forjar(receita, slot, gymId, mochila, seedBase, contador) -> { mochila (cópia já descontada, e com o Pergaminho
  *   somado na receita reforja), ouro (o custo), peca: { id, linhas } | pedra: 1 | item: 'pergaminho-reforja' } | null
  *   (receita, slot ou ginásio inválido, ou falta material: quem chama confere o Ouro com o pode()).
@@ -10051,6 +10057,22 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return { itens: itens };
   }
 
+  // leitura, sem mudar nada: as linhas "tem / precisa" da receita, com os mesmos números que o pode() confere. tipo:
+  // 'material' (os comuns somados), 'incomum', 'trofeu', 'selo' ou 'ouro'; qualquer = de qualquer ginásio
+  function precisa(rec, gymId, mochila, ouroLivre) {
+    var R = receita(rec), M = ginasio(gymId);
+    if (!R || !M) return [];
+    var livre = !!R.qualquerGinasio, gyms = livre ? G.GYM_ORDER : [gymId], out = [];
+    function soma(ids) { return ids.reduce(function (n, id) { return n + qtd(mochila, id); }, 0); }
+    function linha(id, n, tenho) { if (n > 0) out.push({ id: id, qualquer: livre && (id === 'material' || id === 'incomum'), tem: tenho, precisa: n }); }
+    linha('material', R.mat || 0, soma(gyms.reduce(function (l, g) { return l.concat(G.AFK.materiais[g].comuns); }, [])));
+    linha('incomum', R.inc || 0, soma(gyms.map(function (g) { return G.AFK.materiais[g].incomum; })));
+    linha('trofeu', R.trofeu || 0, soma(trofeusDe(gymId)));
+    linha('selo', R.selo || 0, qtd(mochila, 'selo'));
+    linha('ouro', R.ouro, typeof ouroLivre === 'number' && isFinite(ouroLivre) ? ouroLivre : 0);
+    return out;
+  }
+
   function pode(rec, slot, gymId, mochila, ouroLivre) {
     var R = receita(rec);
     if (!R || !ginasio(gymId)) return { ok: false, motivo: 'Receita inválida' };
@@ -10087,7 +10109,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return out;
   }
 
-  var Forja = { RECEITAS: RECEITAS, SAL: SAL_FORJA, ehPeca: ehPeca, pecaId: pecaId, pode: pode, forjar: forjar };
+  var Forja = { RECEITAS: RECEITAS, SAL: SAL_FORJA, ehPeca: ehPeca, pecaId: pecaId, precisa: precisa, pode: pode, forjar: forjar };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Forja;
   else root.Forja = Forja;
@@ -25663,8 +25685,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var topo = topoEl ? topoEl.getBoundingClientRect().bottom : 0, base = window.innerHeight;
     if (abasEl) { var ab = abasEl.getBoundingClientRect(); if (ab.top > window.innerHeight / 2) base = ab.top; }
     if (el.closest('.exp-esq')) { el.scrollIntoView({ block: 'nearest' }); return; }   // no PC o mapa rola dentro da coluna dele
-    // nas telas do mapa, a barra presa embaixo também tapa (deitado ela fica ao lado do mapa, e não conta)
-    var bar = el.closest('.mapa-palco') && telaEl.querySelector('.exp-acao'), rb = bar && bar.getBoundingClientRect();
+    // nas telas do mapa e nas sem cena (.exp-lisa), a barra presa embaixo também tapa (deitado ela fica ao lado do mapa, e não conta)
+    var bar = el.closest('.mapa-palco, .exp-lisa:not(.exp-tela--pc)') && !el.closest('.exp-acao') && telaEl.querySelector('.exp-acao'), rb = bar && bar.getBoundingClientRect();
     if (rb && rb.left <= el.getBoundingClientRect().left && rb.top > topo) base = Math.min(base, rb.top);
     var r = el.getBoundingClientRect(), dy = 0;
     if (r.bottom > base) dy = r.bottom - base;
@@ -30898,12 +30920,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     return expTelaHtml('exp-lisa exp-bestiario', 't-bestiario', pc ? topo : '', pc ? gav || colecao : topo + colecao, '', '', pc ? '' : gav);
   }
 
-  // ---- forja (ui.forja = { gym, slot, confirma: receita | null, msg: texto | null }) ----
+  // ---- forja (ui.forja = { gym, slot, rec: a receita escolhida, confirma: receita | null, msg: texto | null }) ----
   // Receitas fixas (Forja.pode / Forja.forjar): o jogador escolhe o ginásio (os materiais e o conjunto) e o tipo da peça.
   // Só as linhas de farm são sorteadas, pela seed do save e pelo contador de forjas, depois de confirmar.
   var FORJA_ROT = { comum: 'Peça Comum', magico: 'Peça Mágica', raro: 'Peça Rara de conjunto', lendario: 'Peça Lendária de conjunto', pedra: 'Pedra Negra', reforja: 'Pergaminho de reforja' };
   function forjaUi() {
-    if (!ui.forja) ui.forja = { gym: GD.GYM_ORDER[0], slot: GD.GEAR_SLOTS[0], confirma: null, msg: null };
+    if (!ui.forja) ui.forja = { gym: GD.GYM_ORDER[0], slot: GD.GEAR_SLOTS[0], rec: 'comum', confirma: null, msg: null };
     return ui.forja;
   }
   function forjaTrofeus(g) {
@@ -30961,48 +30983,60 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     U.msg = gv === 'ok' ? txt : FALHA_SALVAR;
     return gv === 'ok';
   }
-  function renderForja() {
-    var U = forjaUi(), g = U.gym, M = GD.AFK.materiais[g], conj = GD.GEAR_SETS[M.conjunto];
-    var abas = GD.GYM_ORDER.map(function (x) {
-      return '<button type="button" class="btn btn--pequeno afk-best-aba" data-acao="forja-gym" data-id="' + esc(x) + '" aria-pressed="' + (x === g) + '">' + esc(afkGinNome(x)) + '</button>';
-    }).join('');
-    var slots = GD.GEAR_SLOTS.map(function (sl) {
-      return '<button type="button" class="btn btn--pequeno forja-slot" data-acao="forja-slot" data-id="' + esc(sl) + '" aria-pressed="' + (sl === U.slot) + '">' +
-        iconeHtml('slot-' + sl, '◆', 16) + ' ' + esc(GD.GEAR_SLOT_INFO[sl].name) + '</button>';
-    }).join('');
-    function tem(id) { return '<li>' + itemIconeHtml(id) + '<span>' + esc(itemQtdTxt(id, itemQtd(id))) + '</span></li>'; }
-    var estoque = '<ul class="forja-estoque" aria-label="O que você tem">' + tem(M.comuns[0]) + tem(M.comuns[1]) + tem(M.incomum) +
-      '<li><span class="item-icone item-icone--trofeu-' + esc(g) + '" aria-hidden="true"></span><span>' + esc(forjaTrofeus(g) + (forjaTrofeus(g) === 1 ? ' troféu' : ' troféus')) + '</span></li>' +
-      tem('selo') + '</ul>';
-    var linhas = FJ.RECEITAS.map(function (rec) {
-      var p = forjaPode(rec, U), peca = FJ.ehPeca(rec), sai = forjaSaiTxt(rec, U), nl = peca ? GD.ECONOMY.gear.linhas[rec] : 0, corpo;
-      if (U.confirma === rec) {
-        corpo = '<div class="acoes forja-confirma"><p class="nota">' + esc('Forjar ' + sai + '? Gasta ' + forjaCustoTxt(rec, g) + '.' +
-            (nl ? ' ' + (nl === 1 ? 'A linha de farm é sorteada' : 'As ' + nl + ' linhas de farm são sorteadas') + ' ao confirmar.' : '')) + '</p>' +
-          '<button type="button" class="btn btn--ouro" data-acao="forja-confirmar" data-id="' + esc(rec) + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Confirmar</button>' +
-          '<button type="button" class="btn" data-acao="forja-cancelar" data-id="' + esc(rec) + '">Cancelar</button></div>';
-      } else {
-        corpo = '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="forja-fazer" data-id="' + esc(rec) + '"' + indisponivel(p.ok ? '' : p.motivo) +
-          '>Forjar<span class="sr"> ' + esc(sai) + '</span></button></div>';
-      }
-      return '<li class="forja-receita" data-receita="' + esc(rec) + '"><h3 class="forja-nome">' + esc(FORJA_ROT[rec]) + '</h3>' +
-        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
-        '<p class="nota forja-custo">' + esc('Custa ' + forjaCustoTxt(rec, g) + '.') + '</p>' + corpo + '</li>';
-    }).join('');
-    return '<section class="tela tela--afk" aria-labelledby="t-forja">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="forja-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-forja" tabindex="-1" data-foco>Forja</h1>' +
-      '<p class="nota">Receitas fixas, sem chance de falhar. Os materiais caem no treino AFK de cada ginásio; as peças só valem no treino AFK.</p>' +
-      '<div class="afk-best-abas" role="group" aria-label="Materiais de qual ginásio">' + abas + '</div>' +
-      '<section class="caixa" aria-labelledby="t-forja-tem"><h2 class="titulo" id="t-forja-tem">' + esc('Você tem (' + afkGinNome(g) + ')') + '</h2>' + estoque +
-        '<p class="nota">' + esc(pedrasTxt(state.pedras) + ' · ' + fmt(ouroLivre()) + ' de Ouro para gastar' + (ouroReservado() ? ' (' + reservaTxt() + ')' : '') + '.') + '</p></section>' +
-      '<section class="caixa" aria-labelledby="t-forja-slot"><h2 class="titulo" id="t-forja-slot">Tipo da peça</h2>' +
-        '<div class="forja-slots" role="group" aria-label="Tipo da peça">' + slots + '</div>' +
-        '<p class="nota">' + esc('Rara e Lendária saem do conjunto ' + conj.name + ', o ' + GD.GYMS[g].name.replace(/^Ginásio /, '') + '.') + '</p></section>' +
-      (U.msg ? '<p class="aviso forja-msg" role="status">' + esc(U.msg) + '</p>' : '') +
-      '<section class="caixa" aria-labelledby="t-forja-rec"><h2 class="titulo" id="t-forja-rec">Receitas</h2><ul class="forja-receitas">' + linhas + '</ul></section>' +
-      '</section>';
+  var FORJA_CURTO = { comum: 'Comum', magico: 'Mágica', raro: 'Rara', lendario: 'Lendária', pedra: 'Pedra Negra', reforja: 'Perg. de reforja' };
+  function forjaFaltaTxt(ok, linhas) {
+    if (ok) return 'Dá para fazer';
+    var f = linhas.filter(function (x) { return x.tem < x.precisa; });
+    return !f.length ? 'Mochila cheia' : f[0].id === 'ouro' ? 'Falta Ouro' : 'Falta material';
   }
+  // uma linha do que a receita gasta: o ícone, o nome, do que é feita a soma e "tem / precisa"
+  function forjaPrecisaHtml(x, g) {
+    var M = GD.AFK.materiais[g], c = M.comuns, nome, sub = '', icone = itemIconeHtml(x.id === 'material' ? c[0] : x.id === 'incomum' ? M.incomum : 'selo');
+    if (x.id === 'material') { nome = x.qualquer ? 'Materiais de qualquer ginásio' : GD.ITEMS[c[0]].name + ' ou ' + GD.ITEMS[c[1]].name; if (!x.qualquer) sub = itemQtdTxt(c[0], itemQtd(c[0])) + ' e ' + itemQtdTxt(c[1], itemQtd(c[1])); }
+    else if (x.id === 'incomum') nome = x.qualquer ? 'Material incomum de qualquer ginásio' : GD.ITEMS[M.incomum].name;
+    else if (x.id === 'trofeu') { nome = 'Troféu ' + GD.GYMS[g].name.replace(/^Ginásio /, ''); icone = '<span class="item-icone item-icone--trofeu-' + esc(g) + '" aria-hidden="true"></span>'; }
+    else if (x.id === 'selo') nome = GD.ITEMS.selo.name;
+    else { nome = 'Ouro'; icone = iconeHtml('moeda-ouro', COIN); if (ouroReservado()) sub = reservaTxt(); }
+    return '<li class="forja-gasto' + (x.tem >= x.precisa ? ' forja-gasto--ok' : '') + '" data-id="' + x.id + '">' + icone + '<span class="forja-gasto-nome">' + esc(nome) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      '<b><span class="sr">Tem </span>' + fmt(x.tem) + '<span aria-hidden="true"> / </span><span class="sr"> de </span>' + fmt(x.precisa) + '<span class="sr">' + (x.tem >= x.precisa ? '' : ', falta') + '</span></b></li>';
+  }
+  function renderForja() {
+    var U = forjaUi(), g = U.gym, rec = U.rec, pc = colunaFixa(), conj = GD.GEAR_SETS[GD.AFK.materiais[g].conjunto];
+    var p = forjaPode(rec, U), peca = FJ.ehPeca(rec), sai = forjaSaiTxt(rec, U), nl = peca ? GD.ECONOMY.gear.linhas[rec] : 0;
+    var topo = expCabHtml('t-forja', 'Forja', 'forja-voltar', '‹ Expedição') + expAbasHtml('forja-gym', g) +
+      expSecao('O que forjar', '<div class="exp-opcoes forja-receitas" role="group" aria-label="Receitas">' + FJ.RECEITAS.map(function (x) {
+        var ok = forjaPode(x, U).ok;
+        return '<button type="button" class="exp-opcao forja-receita' + (ok ? ' forja-receita--ok' : '') + '" data-acao="forja-receita" data-id="' + x + '" aria-pressed="' + (x === rec) + '" aria-label="' + esc(FORJA_ROT[x] + ': ' + forjaFaltaTxt(ok, FJ.precisa(x, g, state.mochila, ouroLivre()))) + '">' +
+          '<b>' + esc(FORJA_CURTO[x]) + '</b><small>' + esc(forjaFaltaTxt(ok, FJ.precisa(x, g, state.mochila, ouroLivre()))) + '</small></button>';
+      }).join('') + '</div>') +
+      (peca ? expSecao('Peça', '<div class="forja-slots" role="group" aria-label="Tipo da peça">' + GD.GEAR_SLOTS.map(function (sl) {
+        return '<button type="button" class="forja-slot" data-acao="forja-slot" data-id="' + esc(sl) + '" aria-pressed="' + (sl === U.slot) + '">' + iconeHtml('slot-' + sl, '◆', 24) + '<span>' + esc(GD.GEAR_SLOT_INFO[sl].name) + '</span></button>';
+      }).join('') + '</div>') : '');
+    var corpo = '<section class="exp-secao forja-ficha" aria-labelledby="t-forja-sai">' + (U.msg ? '<p class="aviso forja-msg">' + esc(U.msg) + '</p>' : '') +
+      '<h2 id="t-forja-sai">' + esc(sai) + '</h2>' +
+      '<p class="forja-sai">' + esc(peca ? (nl ? 'Sai com ' + nl + (nl === 1 ? ' linha de farm sorteada.' : ' linhas de farm sorteadas.') : 'Sai sem linha de farm.') + (rec === 'raro' || rec === 'lendario' ? ' Rara e Lendária saem do conjunto ' + conj.name + ', o ' + GD.GYMS[g].name.replace(/^Ginásio /, '') + '.' : '')
+        : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha. Você tem ' + pedrasTxt(state.pedras) + '.' : 'Sorteia de novo uma linha de uma peça. Você tem ' + fmt(itemQtd('pergaminho-reforja')) + '.') + '</p>' +
+      '<ul class="forja-gastos" aria-label="O que gasta: o que você tem e o que precisa">' + FJ.precisa(rec, g, state.mochila, ouroLivre()).map(function (x) { return forjaPrecisaHtml(x, g); }).join('') + '</ul>' +
+      '<p class="nota">Receitas fixas, sem chance de falhar. Os materiais caem no treino de cada ginásio; as peças só valem no treino.</p></section>';
+    var barra;
+    if (U.confirma === rec) {
+      barra = '<div class="barra-acao haras-acao exp-acao forja-confirma"><p class="nota">' + esc('Forjar ' + sai + '? Gasta ' + forjaCustoTxt(rec, g) + '.' + (nl ? ' ' + (nl === 1 ? 'A linha de farm é sorteada' : 'As ' + nl + ' linhas de farm são sorteadas') + ' ao confirmar.' : '')) + '</p>' +
+        '<div class="afk-pe afk-pe--par"><button type="button" class="btn" data-acao="forja-cancelar" data-id="' + rec + '">Cancelar</button>' +
+        '<button type="button" class="btn btn--ouro" data-acao="forja-confirmar" data-id="' + rec + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Confirmar</button></div></div>';
+    } else {
+      barra = '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="forja-fazer" data-id="' + rec + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Forjar<span class="sr"> ' + esc(sai) + '</span> · ' + ouroHtml(GD.FORJA[rec].ouro) + '</button>' +
+        '<p class="nota forja-motivo">' + esc(!p.ok ? p.motivo + '.' : nl ? 'O sorteio só acontece depois de confirmar.' : peca ? 'Pede confirmação antes de gastar.' : 'Sem sorteio: sai na hora.') + '</p></div>';
+    }
+    return expTelaHtml('exp-lisa exp-forja', 't-forja', pc ? topo : '', pc ? corpo : topo + corpo, barra, '', '');
+  }
+  // o resultado (ou o motivo) da forja: na tela, à vista, e na região viva
+  function forjaMostra(rec) {
+    if (!state || ui.screen !== 'forja') return;
+    rerenderKeepScroll(); focusAction('forja-fazer', rec);
+    var el = telaEl.querySelector('.forja-msg');
+    if (el) { mostraInteiro(el); motivoVivo(el.textContent); }
+  }
+  var forjaPediu = -Infinity;   // quando a confirmação apareceu: o 2º toque de um toque duplo não confirma (a guarda do clique da tela)
 
   // ---- comidas (Mochila): Feno, Cenoura e Maçã dão XP a um cavalo; a Aveia dourada estica o próximo período fora ----
   // ui.comida = { id } (a comida esperando a escolha do cavalo) | null; ui.comidaMsg = { id, txt } (o aviso do último uso)
@@ -35312,6 +35346,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     // o 2º toque de um toque duplo que fechou a gaveta não cai no que estava atrás dela (o Cruzar, que gasta Ouro)
     if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
     // nem o de um toque duplo que a abriu a fecha (no fundo) ou escolhe uma linha dela
+    if (e.detail >= 2 && horaDoToque(e) - forjaPediu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.forja-confirma')) return;
     if (e.detail >= 2 && horaDoToque(e) - gavetaAbriu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.gaveta, .gaveta-fundo')) return;
     // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
@@ -36049,17 +36084,19 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (ui.screen !== 'forja' || GD.GEAR_SLOTS.indexOf(id) < 0) break;
         forjaUi().slot = id; ui.forja.confirma = null; ui.forja.msg = null;
         rerenderKeepScroll(); focusAction('forja-slot', id); break;
-      case 'forja-fazer':
+      case 'forja-receita':
         if (ui.screen !== 'forja' || FJ.RECEITAS.indexOf(id) < 0) break;
-        forjaUi().msg = null;
-        if (FJ.ehPeca(id)) { ui.forja.confirma = id; rerenderKeepScroll(); focusAction('forja-confirmar', id); break; }   // a peça sorteia as linhas: pede confirmação
-        forjaFaz(id);
-        if (state && ui.screen === 'forja') { rerenderKeepScroll(); focusAction('forja-fazer', id); }
+        forjaUi().rec = id; ui.forja.confirma = null; ui.forja.msg = null;
+        rerenderKeepScroll(); focusAction('forja-receita', id); break;
+      case 'forja-fazer':
+        if (ui.screen !== 'forja' || FJ.RECEITAS.indexOf(id) < 0 || forjaUi().rec !== id) break;
+        ui.forja.msg = null;
+        if (FJ.ehPeca(id)) { ui.forja.confirma = id; rerenderKeepScroll(); focusAction('forja-confirmar', id); forjaPediu = performance.now(); break; }   // a peça sorteia as linhas: pede confirmação
+        forjaFaz(id); forjaMostra(id);
         break;
       case 'forja-confirmar':
         if (ui.screen !== 'forja' || !FJ.ehPeca(id) || forjaUi().confirma !== id) break;
-        forjaFaz(id);
-        if (state && ui.screen === 'forja') { rerenderKeepScroll(); focusAction('forja-fazer', id); }
+        forjaFaz(id); forjaMostra(id);
         break;
       case 'forja-cancelar':
         if (ui.screen !== 'forja') break;

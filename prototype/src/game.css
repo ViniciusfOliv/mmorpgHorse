@@ -1263,18 +1263,23 @@ span.barra { display: block; }
 .reforja-linhas { display: grid; gap: 6px; }
 .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
 .reforja-selo { display: flex; align-items: center; justify-content: center; gap: 8px; }
-/* forja: o que você tem, o tipo da peça e as receitas */
-.forja-estoque { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.forja-estoque li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.forja-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-.forja-slot { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.forja-slot[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
-.forja-receitas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.forja-receita { padding: 10px; background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra); }
-.forja-nome { margin: 0 0 2px; font-size: 1em; }
-.forja-sai, .forja-custo { margin: 0 0 6px; }
-.forja-confirma { flex-wrap: wrap; }
-.forja-confirma .nota { flex: 1 0 100%; margin: 0 0 6px; }
+/* forja: as receitas, o tipo da peça e o que ela gasta (tem / precisa) */
+.forja-receitas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.forja-receita { min-height: 56px; }
+.forja-receita--ok > small { color: var(--ganho); }
+.forja-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px; }
+.forja-slot { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 56px; padding: 6px 0 4px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.forja-slot > :is(svg, img, .icone) { margin: 0; }
+.forja-slot[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); }
+.forja-ficha > p { margin: 0 2px 8px; }
+.forja-ficha > .forja-sai { font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.forja-gastos { list-style: none; margin: 0 2px 8px; padding: 0; display: grid; gap: 4px; }
+.forja-gasto { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; background: var(--painel); font-size: var(--t-s); line-height: 1.25; }
+.forja-gasto > .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
+.forja-gasto-nome { flex: 1 1 0; min-width: 0; }
+.forja-gasto-nome > small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.forja-gasto > b { flex: none; color: #ff8f8f; font-family: var(--fonte-display); font-weight: 400; }
+.forja-gasto--ok > b { color: var(--ganho); }
 .afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
 .afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
 .afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -1398,8 +1403,8 @@ span.barra { display: block; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
   .exp-tela > .mapa-palco { grid-column: 1; grid-row: 1 / span 20; }
   .exp-lisa { grid-template-columns: minmax(0, 1fr); }
-  .exp-escolha > .exp-acao { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-  .exp-escolha > .exp-acao > .nota { grid-column: auto; }
+  :is(.exp-escolha, .exp-forja) > .exp-acao { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  :is(.exp-escolha, .exp-forja) > .exp-acao > .nota { grid-column: auto; }
   .exp-tela.exp-lisa > :where(:not(.gaveta, .gaveta-fundo)) { grid-column: 1; }
   .app-conteudo > .exp-lisa:first-child > .exp-cab.exp-cab:first-child { margin-top: 0; padding-inline: 8px 10px; }
   .exp-cab { min-height: 52px; padding-block: 4px; }

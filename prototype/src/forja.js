@@ -23,6 +23,7 @@
  *   save: quem chama grava o contador novo junto com a peça, depois de o jogador confirmar.
  * pode(receita, slot, gymId, mochila, ouroLivre, pecas?) -> { ok: true, gasto: { itens: { id: n }, ouro } } |
  *   { ok: false, motivo }. `pecas` (opcional) = quantas peças o inventário já tem (para o teto, se houver).
+ * precisa(receita, gymId, mochila, ouroLivre) -> [{ id, qualquer, tem, precisa }]: as linhas que a tela mostra (só lê).
  * forjar(receita, slot, gymId, mochila, seedBase, contador) -> { mochila (cópia já descontada, e com o Pergaminho
  *   somado na receita reforja), ouro (o custo), peca: { id, linhas } | pedra: 1 | item: 'pergaminho-reforja' } | null
  *   (receita, slot ou ginásio inválido, ou falta material: quem chama confere o Ouro com o pode()).
@@ -125,6 +126,22 @@
     return { itens: itens };
   }
 
+  // leitura, sem mudar nada: as linhas "tem / precisa" da receita, com os mesmos números que o pode() confere. tipo:
+  // 'material' (os comuns somados), 'incomum', 'trofeu', 'selo' ou 'ouro'; qualquer = de qualquer ginásio
+  function precisa(rec, gymId, mochila, ouroLivre) {
+    var R = receita(rec), M = ginasio(gymId);
+    if (!R || !M) return [];
+    var livre = !!R.qualquerGinasio, gyms = livre ? G.GYM_ORDER : [gymId], out = [];
+    function soma(ids) { return ids.reduce(function (n, id) { return n + qtd(mochila, id); }, 0); }
+    function linha(id, n, tenho) { if (n > 0) out.push({ id: id, qualquer: livre && (id === 'material' || id === 'incomum'), tem: tenho, precisa: n }); }
+    linha('material', R.mat || 0, soma(gyms.reduce(function (l, g) { return l.concat(G.AFK.materiais[g].comuns); }, [])));
+    linha('incomum', R.inc || 0, soma(gyms.map(function (g) { return G.AFK.materiais[g].incomum; })));
+    linha('trofeu', R.trofeu || 0, soma(trofeusDe(gymId)));
+    linha('selo', R.selo || 0, qtd(mochila, 'selo'));
+    linha('ouro', R.ouro, typeof ouroLivre === 'number' && isFinite(ouroLivre) ? ouroLivre : 0);
+    return out;
+  }
+
   function pode(rec, slot, gymId, mochila, ouroLivre) {
     var R = receita(rec);
     if (!R || !ginasio(gymId)) return { ok: false, motivo: 'Receita inválida' };
@@ -161,7 +178,7 @@
     return out;
   }
 
-  var Forja = { RECEITAS: RECEITAS, SAL: SAL_FORJA, ehPeca: ehPeca, pecaId: pecaId, pode: pode, forjar: forjar };
+  var Forja = { RECEITAS: RECEITAS, SAL: SAL_FORJA, ehPeca: ehPeca, pecaId: pecaId, precisa: precisa, pode: pode, forjar: forjar };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Forja;
   else root.Forja = Forja;

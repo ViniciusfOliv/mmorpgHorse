@@ -1081,6 +1081,22 @@ test('material: meio a meio, o ímpar sai do que o jogador tem mais, e o que fal
   assert.deepStrictEqual(FJ.forjar('comum', 'sela', 'agua', { junco: 5, concha: 5 }, 1, 0).peca.linhas, []);
   assert.strictEqual(FJ.forjar('magico', 'testeira', 'grama', { fibra: 25, 'seiva-antiga': 3 }, 1, 0).peca.id, 'testeira-magico');
 });
+test('precisa: as linhas tem/precisa dizem o mesmo que o pode(), nas seis receitas (vazia, no limite, um a menos de cada)', function () {
+  FJ.RECEITAS.forEach(function (rec) {
+    var R = G.FORJA[rec], cheia = { fibra: Math.floor(R.mat / 2), resina: Math.ceil(R.mat / 2), 'seiva-antiga': R.inc, 'trofeu-grama-1': R.trofeu, selo: R.selo || 0 };
+    function confere(m, ouro, ok, nome) {
+      var antes = JSON.stringify(m), l = FJ.precisa(rec, 'grama', m, ouro), p = FJ.pode(rec, 'sela', 'grama', m, ouro);
+      assert.strictEqual(l.every(function (x) { return x.tem >= x.precisa; }), p.ok, rec + ' ' + nome);
+      assert.strictEqual(p.ok, ok, rec + ' ' + nome + ' (pode)');
+      assert.strictEqual(JSON.stringify(m), antes, 'não muta a mochila');
+    }
+    confere({}, 0, false, 'vazia'); confere(cheia, R.ouro, true, 'no limite'); confere(cheia, R.ouro - 1, false, 'um de Ouro a menos');
+    Object.keys(cheia).forEach(function (k) { if (!cheia[k]) return; var m = Object.assign({}, cheia); m[k] -= 1; confere(m, R.ouro, false, 'um a menos de ' + k); });
+  });
+  assert.deepStrictEqual(FJ.precisa('magico', 'grama', { fibra: 30, resina: 8, 'seiva-antiga': 4 }, 1250), [{ id: 'material', qualquer: false, tem: 38, precisa: 25 }, { id: 'incomum', qualquer: false, tem: 4, precisa: 3 }, { id: 'ouro', qualquer: false, tem: 1250, precisa: 300 }]);
+  assert.deepStrictEqual(FJ.precisa('reforja', 'fogo', { carvao: 4, junco: 6, 'seiva-antiga': 1 }, 0).map(function (x) { return [x.id, x.qualquer, x.tem, x.precisa]; }), [['material', true, 10, 15], ['incomum', true, 1, 1], ['ouro', false, 0, 150]]);
+  assert.deepStrictEqual(FJ.precisa('xyz', 'grama', {}, 0), []);
+});
 test('Pedra Negra e Pergaminho de reforja: sem slot, sem sorteio; o Pergaminho respeita o teto de 99', function () {
   var r = FJ.forjar('pedra', null, 'grama', { fibra: 4, resina: 4 });
   assert.deepStrictEqual(r, { mochila: { fibra: 0, resina: 0 }, ouro: 30, pedra: 1 });

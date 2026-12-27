@@ -3111,7 +3111,7 @@ try {
       if (JSON.stringify(tr.map((x) => x.treinar)) !== JSON.stringify([true, true, false, false, false])) problems.push(`${label}: "Treinar (AFK)" na trilha ${JSON.stringify(tr)} (esperado só nas 2 vencidas)`)
       await checkOverflow(pg, label + ' trilha')
       // 2. a escolha: o oponente tocado vem marcado, a Difícil apagada com o que falta, a vaga 1 livre; começar põe o cavalo
-      await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkTreinaAqui(pg, 'grama', 0)
       const esc = await pg.evaluate(() => ({ fase: [...document.querySelectorAll('[data-acao="afk-esc-fase"][aria-pressed="true"]')].map((b) => b.getAttribute('data-id')),
         fases: document.querySelectorAll('[data-acao="afk-esc-fase"]').length, dif: document.querySelector('[data-acao="afk-esc-dif"][aria-pressed="true"]').getAttribute('data-id'),
         dificil: document.querySelector('[data-acao="afk-esc-dif"][data-id="dificil"]').getAttribute('data-motivo'), foco: document.activeElement && document.activeElement.id }))
@@ -3412,7 +3412,7 @@ try {
       const pg = await afkAbrePerfil(label + '-prazo')
       try {
         await afkVaiTrilha(pg, 'grama')
-        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await afkTreinaAqui(pg, 'grama', 0)
         await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
         await pg.evaluate(() => { window.__galope.state.activeId = 'm2' })
         await abrirSala(pg)
@@ -3651,7 +3651,7 @@ try {
       if (!GEAR_ON || GEAR_PVP) problems.push(`${label}: o equipamento deveria estar ligado só para o PVE (GEAR_ON ${GEAR_ON}, GEAR_PVP ${GEAR_PVP})`)
       // 1. o cavalo sem peças vai treinar; a chance medida é a das regras
       await afkVaiTrilha(pg, 'fogo')
-      await pg.locator('[data-acao="afk-treinar"][data-id="fogo:1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkTreinaAqui(pg, 'fogo', 1)
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       await afkEsperaMedida(pg, 0)
       let s = await pveEst(pg)
@@ -3731,30 +3731,49 @@ try {
     // Ferro bruto, Brasa viva, conjunto do Sol)
     const pg = await afkAbrePerfil(label, `g.mochila.fibra = 100; g.mochila.resina = 60; g.mochila['seiva-antiga'] = 14; g.mochila['trofeu-grama-0'] = 1; g.mochila['trofeu-grama-1'] = 2;
       g.mochila.selo = 2; g.pedras = 0; g.gold = 5000;`)
-    const receita = (rec) => pg.evaluate((r) => {
-      const li = document.querySelector('.forja-receita[data-receita="' + r + '"]'), b = li && li.querySelector('[data-acao="forja-fazer"], [data-acao="forja-confirmar"]')
-      return li ? { txt: li.textContent.replace(/\s+/g, ' ').trim(), off: b ? b.getAttribute('aria-disabled') === 'true' : null, motivo: b ? b.getAttribute('data-motivo') : null } : null
-    }, rec)
+    // escolhe a receita e lê o botão da barra, a nota dele, o estado no cartão e as linhas "tem / precisa"
+    const escolhe = (rec) => pg.locator(`[data-acao="forja-receita"][data-id="${rec}"]`).click()
+    const receita = async (rec) => {
+      await escolhe(rec)
+      return pg.evaluate((r) => {
+        const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), b = document.querySelector('[data-acao="forja-fazer"][data-id="' + r + '"], [data-acao="forja-confirmar"][data-id="' + r + '"]'), c = document.querySelector('[data-acao="forja-receita"][data-id="' + r + '"]')
+        return b ? { txt: t(document.querySelector('.forja-ficha')), off: b.getAttribute('aria-disabled') === 'true', motivo: b.getAttribute('data-motivo'), nota: t(document.querySelector('.forja-motivo')), cartao: t(c.querySelector('small')), on: c.getAttribute('aria-pressed'), linhas: [...document.querySelectorAll('.forja-gasto')].map((e) => [e.dataset.id, t(e.querySelector('b')).replace(/^Tem |, falta$/g, '').replace(/ ?\/ ?(de )?/, ' / '), e.classList.contains('forja-gasto--ok')].join(' ')) } : null
+      }, rec)
+    }
     try {
       // 1. a Forja abre pela Expedição: 6 receitas, o estoque do ginásio e o tipo da peça
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
       await pg.locator('[data-acao="forja-abrir"]').click(); await pg.waitForSelector('#t-forja')
       if ((await pg.evaluate(() => document.activeElement && document.activeElement.id)) !== 't-forja') problems.push(`${label}: o foco não foi para o título`)
-      const nomes = await afkTxt(pg, '.forja-receita .forja-nome')
+      const nomes = (await pg.evaluate(() => [...document.querySelectorAll('[data-acao="forja-receita"]')].map((e) => e.getAttribute('aria-label').split(':')[0])))
       if (JSON.stringify(nomes) !== JSON.stringify(['Peça Comum', 'Peça Mágica', 'Peça Rara de conjunto', 'Peça Lendária de conjunto', 'Pedra Negra', 'Pergaminho de reforja'])) problems.push(`${label}: receitas ${JSON.stringify(nomes)}`)
-      const estoque = (await afkTxt(pg, '.forja-estoque'))[0] || ''
-      for (const t of ['100 Fibras', '60 Resinas', '14 Seivas antigas', '3 troféus', '2 Selos do campeão']) if (!estoque.includes(t)) problems.push(`${label}: o estoque não diz "${t}": ${estoque}`)
-      let r = await receita('raro')
-      if (!r || r.off || !/Custa 60 materiais \(Fibra \+ Resina\), 10 Seivas antigas, 1 troféu da Grama e 800 de Ouro\./.test(r.txt) || !/Sai: Ferraduras da Névoa \(Raro\), com 2 linhas de farm sorteadas/.test(r.txt)) problems.push(`${label}: receita Rara ${JSON.stringify(r)}`)
+      // o que se tem de cada coisa, na receita que gasta de tudo
+      let r = await receita('lendario')
+      const txtFicha = r ? r.txt : ''
+      for (const t of ['100 Fibras e 60 Resinas', 'Seiva antiga', 'Troféu da Grama', 'Selo do campeão']) if (!txtFicha.includes(t)) problems.push(`${label}: a Lendária não diz "${t}": ${txtFicha}`)
+      if (!r || r.linhas.join('|') !== 'material 160 / 120 true|incomum 14 / 20 false|trofeu 3 / 3 true|selo 2 / 2 true|ouro 5.000 / 3.000 true' || r.cartao !== 'Falta material' || r.on !== 'true') problems.push(`${label}: tem / precisa da Lendária ${JSON.stringify(r)}`)
+      r = await receita('raro')
+      if (!r || r.off || r.linhas.join('|') !== 'material 160 / 60 true|incomum 14 / 10 true|trofeu 3 / 1 true|ouro 5.000 / 800 true' || r.cartao !== 'Dá para fazer' || !/^Ferraduras da Névoa \(Raro\) ?Sai com 2 linhas de farm sorteadas/.test(r.txt)) problems.push(`${label}: receita Rara ${JSON.stringify(r)}`)
       r = await receita('lendario')
       if (!r || !r.off || r.motivo !== 'Falta Seiva antiga (precisa de 20, tem 14)') problems.push(`${label}: a Lendária deveria estar apagada por faltar Seiva ${JSON.stringify(r)}`)
       await checkOverflow(pg, label + ' receitas')
       // 2. forjar a Sela Rara: pede confirmação; antes de confirmar nada muda; ao confirmar, gasta e sorteia as linhas pela seed
+      await escolhe('raro'); await pg.locator('[data-acao="forja-slot"][data-id="sela"]').click()
+      // toque duplo em "Forjar": só abre a confirmação; trocar de peça, receita ou ginásio a cancela
+      const pede = async () => { await sleep(420); await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').click() }, aberta = async () => (await pg.locator('[data-acao="forja-confirmar"]').count()) > 0
+      const antesD = await pveEst(pg)
+      await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').dblclick(); await sleep(450)
+      if (!(await aberta()) || (await pveEst(pg)).items.length !== antesD.items.length) problems.push(`${label}: o toque duplo em Forjar confirmou sozinho`)
+      await checkOverflow(pg, label + ' confirma')
+      await pg.locator('[data-acao="forja-slot"][data-id="estribos"]').click(); if (await aberta()) problems.push(`${label}: trocar a peça não cancelou a confirmação`)
       await pg.locator('[data-acao="forja-slot"][data-id="sela"]').click()
+      await pede(); await escolhe('comum'); await escolhe('raro'); if (await aberta()) problems.push(`${label}: trocar a receita não cancelou a confirmação`)
+      await pede(); await pg.locator('[data-acao="forja-gym"][data-id="agua"]').click(); await pg.locator('[data-acao="forja-gym"][data-id="grama"]').click(); if (await aberta()) problems.push(`${label}: trocar o ginásio não cancelou a confirmação`)
+      await sleep(420)
       const s0 = await pveEst(pg)
       await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').click()
       const conf = (await afkTxt(pg, '.forja-confirma'))[0] || ''
-      if (!/Forjar Sela da Névoa \(Raro\)\?/.test(conf) || !/As 2 linhas de farm são sorteadas ao confirmar/.test(conf)) problems.push(`${label}: confirmação "${conf}"`)
+      if (!/Forjar Sela da Névoa \(Raro\)\? Gasta 60 materiais \(Fibra \+ Resina\), 10 Seivas antigas, 1 troféu da Grama e 800 de Ouro\./.test(conf) || !/As 2 linhas de farm são sorteadas ao confirmar/.test(conf)) problems.push(`${label}: confirmação "${conf}"`)
       let s = await pveEst(pg)
       if (JSON.stringify([s.gold, s.mochila, s.items, s.forjaCounter]) !== JSON.stringify([s0.gold, s0.mochila, s0.items, s0.forjaCounter])) problems.push(`${label}: abrir a confirmação já gastou ou sorteou`)
       await pg.locator('[data-acao="forja-cancelar"][data-id="raro"]').click()
@@ -3769,6 +3788,8 @@ try {
       if (JSON.stringify(d.items) !== JSON.stringify(s.items) || d.gold !== s.gold || d.forjaCounter !== s.forjaCounter) problems.push(`${label}: a forja não foi gravada numa gravação só`)
       const msg = (await afkTxt(pg, '.forja-msg'))[0] || ''
       if (!/^Forjou Sela da Névoa \(Raro\): \+\d+% .+, \+\d+% .+\. Está no inventário/.test(msg)) problems.push(`${label}: aviso da forja "${msg}"`)
+      const vm = await pg.evaluate(() => { const e = document.querySelector('.forja-msg').getBoundingClientRect(), a = document.querySelector('.exp-acao').getBoundingClientRect(), t = document.querySelector('.app-topo').getBoundingClientRect(); return [e.top >= t.bottom - 1, e.bottom <= a.top + 1, document.activeElement.getAttribute('data-acao')] })
+      if (vm.join() !== 'true,true,forja-fazer') problems.push(`${label}: o resultado devia ficar à vista e o foco no Forjar ${vm}`)
       if (!s.afk.bestiario.obtidos['sela-nevoa-raro']) problems.push(`${label}: a peça forjada não entrou no bestiário como obtida`)
       // 3. sem material: a Rara de novo fica apagada com o motivo, e o botão forçado não forja
       r = await receita('raro')
@@ -3778,14 +3799,15 @@ try {
       const s1 = await pveEst(pg)
       if (s1.items.length !== s.items.length || s1.gold !== s.gold || s1.forjaCounter !== s.forjaCounter) problems.push(`${label}: o botão forçado forjou sem material`)
       // 4. Pedra Negra e Pergaminho de reforja: sem confirmação, sem sorteio
-      await pg.locator('[data-acao="forja-fazer"][data-id="pedra"]').click()
+      await escolhe('pedra'); if (await pg.locator('.forja-slot').count()) problems.push(`${label}: a Pedra Negra não usa o tipo da peça`)
+      await pg.locator('[data-acao="forja-fazer"][data-id="pedra"]').click(); await escolhe('reforja')
       await pg.locator('[data-acao="forja-fazer"][data-id="reforja"]').click()
       s = await pveEst(pg)
       if (s.pedras !== 1 || s.mochila['pergaminho-reforja'] !== 1 || s.gold !== s1.gold - 30 - 150 || s.forjaCounter !== s1.forjaCounter || s.mochila['seiva-antiga'] !== 3) problems.push(`${label}: Pedra e Pergaminho ${JSON.stringify({ pedras: s.pedras, perg: s.mochila['pergaminho-reforja'], gold: [s1.gold, s.gold], c: s.forjaCounter, seiva: s.mochila['seiva-antiga'] })}`)
       // 5. outro ginásio: os materiais são os dele (nenhum aqui), a receita fica apagada
       await pg.locator('[data-acao="forja-gym"][data-id="agua"]').click()
       r = await receita('comum')
-      if (!r.off || r.motivo !== 'Faltam materiais: Junco e Concha (precisa de 10, tem 0)' || !/Rara e Lendária saem do conjunto Chuva/.test((await pg.locator('#tela').textContent()) || '')) problems.push(`${label}: Remanso sem materiais ${JSON.stringify(r)}`)
+      if (!r.off || r.motivo !== 'Faltam materiais: Junco e Concha (precisa de 10, tem 0)' || r.nota !== r.motivo + '.' || !/Rara e Lendária saem do conjunto Chuva/.test((await receita('raro')).txt)) problems.push(`${label}: Remanso sem materiais ${JSON.stringify(r)}`)
       await checkOverflow(pg, label + ' remanso')
       // 6. a peça forjada está no inventário (sub-aba Peças), com as linhas e só "Descartar"; recarregar não muda as linhas
       await pg.locator('[data-acao="forja-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
@@ -21201,7 +21223,7 @@ try {
       const pg = await afkAbrePerfil(label + '-treino')
       try {
         await afkVaiTrilha(pg, 'grama')
-        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await afkTreinaAqui(pg, 'grama', 0)
         await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
         await afkEsperaMedida(pg, 0)
         await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.devMin = (x.devMin || 0) + 120; x.rev += 1; localStorage.setItem(k, JSON.stringify(x)) }, AFK_DEVK)
