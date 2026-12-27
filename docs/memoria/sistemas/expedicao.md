@@ -44,6 +44,8 @@ Estudo: `docs/superpowers/specs/2026-12-23-expedicao-ginasios-estudo.md`; plano:
   qualquer densidade (1, 2 e 3 têm teste). O estado vai em `data-estado`: vencida, feita, proxima, revanche ou fechada.
 - **Um toque escolhe, a barra age:** tocar num ginásio ou numa parada só troca o cartão da barra presa (`.exp-acao`); o botão da barra
   é o único que entra, desafia ou treina.
+- **Enquadramento ao abrir (`expEnquadra`):** no celular a página rola até o ginásio de baixo sair inteiro, com a placa, de trás do
+  cartão. O da vez manda: a 360 × 640 com o Fogo na vez os dois não cabem, e fica o Fogo. Na beira, o céu (`Mapa.CEU`) não escurece.
 - **PC (`colunaFixa`, 1180 px ou mais):** o mapa à esquerda e, à direita, a lista (`ginLinhasHtml`, `.gin-item`) com a barra no fim. A
   gaveta vira a própria coluna, com o voltar no topo.
 - **Treino** (`treinoArenaHtml`): os cavalos das vagas no pasto, a linha do baú, as vagas; detalhe da vaga e do baú em gaveta

@@ -9051,7 +9051,7 @@ try {
       const abas = document.querySelector('.app-abas'), ra = R(abas), F = ra.top > innerHeight / 2 ? ra.top : innerHeight, topo = R(document.querySelector('.app-topo')).bottom
       const bs = [...document.querySelectorAll('#tela .exp-acao button')], vez = $('.mapa-alvo--vez'), rv = vez && R(vez), rb = $('.exp-acao') && R($('.exp-acao'))
       return { sobre: t($('.exp-sobre')), nome: t($('.exp-cartao h2')), txt: t($('.exp-cartao p:not(.exp-sobre)')), fim: t($('.exp-fim-dia')), botoes: bs.map((b) => b.dataset.acao), alturas: bs.map((b) => Math.round(R(b).height)),
-        visivel: bs.length > 0 && bs.every((b) => R(b).top >= topo && R(b).bottom <= F + 0.5), rolou: scrollY, vez: vez ? vez.dataset.id : null, vezVisivel: !!rv && rv.top >= topo - 0.5 && rv.bottom <= rb.top + 0.5,
+        visivel: bs.length > 0 && bs.every((b) => R(b).top >= topo && R(b).bottom <= F + 0.5), rolou: scrollY, vez: vez ? vez.dataset.id : null, baixo: ((e) => e && { em: Math.round(R(e).bottom), topo: Math.round(R(e).top), barra: Math.round(rb.top), cab: Math.round(topo) })($('.mapa-alvo--ginasio[data-id="grama"]')), vezVisivel: !!rv && rv.top >= topo - 0.5 && rv.bottom <= rb.top + 0.5,
         treino: t($('[data-acao="afk-abrir"]')), lista: document.querySelectorAll('#tela .gin-item').length, tela: window.__galope.ui.screen, foco: (document.activeElement.dataset || {}).acao || document.activeElement.id, vivo: (document.getElementById('motivo-vivo') || {}).textContent }
     })
     const cena = async (label, o, corpo) => {
@@ -9071,6 +9071,15 @@ try {
       q('um toque leva ao preparo com o time feito', u.g === 'grama' && u.e === 0 && u.t === Math.min(2, e0.cavalos.length) && u.ouro === 5000, u)
       await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-ginasio')
     }))
+    // o ginásio de baixo inteiro (arena e placa, que estão na caixa do botão) entre o cabeçalho e o cartão ao abrir, com o da
+    // vez também à vista. A 360 × 640 com o Fogo na vez os dois não cabem: fica o da vez, sem corte
+    const baixo = [[360, 640], [360, 780], [390, 844]].flatMap(([width, height]) => [{ grama: 3 }, { grama: 5, agua: 2 }, { grama: 5, agua: 5, fogo: 1 }].map((prog) =>
+      cena(`exp-ilha placa de baixo ${width}x${height} ${Object.keys(prog).pop()}`, { save: ginSave({ ginasios: expProg(prog) }), vp: { width, height } }, async (pg, q) => {
+        const v = await le(pg), vez = Object.keys(prog).pop()
+        q('o ginásio da vez à vista', v.vez === vez && v.vezVisivel && v.visivel, v)
+        if (!(height === 640 && vez === 'fogo')) q('a placa do ginásio de baixo inteira acima do cartão', v.baixo && v.baixo.topo >= v.baixo.cab && v.baixo.em <= v.baixo.barra, v)
+        await expFoto(pg, `ilha-baixo-${width}x${height}-${vez}`)
+      })))
     const fechado = cena('exp-ilha fechado', { save: ginSave() }, async (pg, q) => {
       for (const id of ['agua', 'fogo']) {
         const txt = `Abre quando você vencer o líder do ${G.GYMS[GN.anterior(id)].name}.`
@@ -9122,7 +9131,7 @@ try {
       q('a íris ficou presa', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""]), .mapa-palco--viaja')), null)
       const v = await le(pg); q('voltou à ilha', v.tela === 'expedicao' && v.visivel, v)
     })
-    await Promise.all([...novato, fechado, revLivre, feitas, bau, semArte, parado, meio])
+    await Promise.all([...novato, ...baixo, fechado, revLivre, feitas, bau, semArte, parado, meio])
   }
 
   // ---------------- Expedição, Entrega 2: a trilha em tela cheia (Tarefa 11) ----------------

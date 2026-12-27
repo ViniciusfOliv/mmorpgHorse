@@ -1514,7 +1514,7 @@
     if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
-    if (ui.screen === 'expedicao' || ui.screen === 'ginasio') expMostraVez();   // o mapa abre com o ginásio (ou a parada) da vez à vista
+    if (ui.screen === 'expedicao' || ui.screen === 'ginasio') expEnquadra();   // o mapa abre com o ginásio (ou a parada) da vez à vista
     var h = telaEl.querySelector('[data-foco]');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e2) { h.focus(); } }
     syncHistory(screen);
@@ -3987,6 +3987,19 @@
     if (linha) linha.scrollIntoView({ block: 'nearest' });   // no PC, a linha escolhida sai de baixo do cartão
     mostraInteiro(telaEl.querySelector('.mapa-alvo--vez'));
   }
+  // ao abrir a ilha no celular, a página rola o que falta para o ginásio de baixo sair inteiro (com a placa) de trás do cartão;
+  // o da vez manda: se os dois não couberem na tela (baixa, com o Fogo na vez), fica o da vez e o alto do mapa
+  function expEnquadra() {
+    var baixo = !colunaFixa() && ui.screen === 'expedicao' && telaEl.querySelector('.mapa-alvo--ginasio[data-id="' + GD.GYM_ORDER[0] + '"]');
+    if (baixo) {
+      mostraInteiro(baixo);
+      var y = window.scrollY;
+      expMostraVez();
+      if (window.scrollY === y) return;
+      window.scrollTo(0, 0);
+    }
+    expMostraVez();
+  }
   function expCartao(img, sobre, nome, txt) {
     return '<div class="exp-cartao">' + img + '<div>' + (sobre ? '<p class="exp-sobre">' + esc(sobre) + '</p>' : '') + '<h2>' + esc(nome) + '</h2>' + (txt ? '<p>' + txt + '</p>' : '') + '</div></div>';
   }
@@ -5606,7 +5619,8 @@
   }
   // A beira: o palco maior que a arte (dos lados, no celular de densidade 3, no tablet e no PC; embaixo, numa tela alta) mostra
   // ali a borda da imagem espelhada e um degrau mais escura. Desenhada uma vez por tamanho e imagem, nunca por quadro.
-  function mapaBeira(palco, img) {
+  // ceu: as linhas do alto (o céu da ilha) seguem na cor da arte, senão o céu claro vira um retângulo no meio do palco
+  function mapaBeira(palco, img, ceu) {
     var cv = palco && palco.querySelector('.mapa-beira');
     if (!cv || !img || !MP) return;
     var kG = (gradeS || Math.max(1, Math.round(1.5 * dpr()))) / dpr(), W = Math.max(TELA_W, Math.ceil(larguraMiolo(palco) / kG - 1e-3)), H = Math.max(MAPA_H, Math.ceil(palco.clientHeight / kG - 1e-3));
@@ -5625,7 +5639,7 @@
       var fx = espelha(x - p, TELA_W), ladoX = x < p || x >= p + TELA_W;
       for (var y = 0; y < H; y++) {
         var c = fonte[espelha(y, MAPA_H) * TELA_W + fx];
-        d[y * W + x] = ladoX || y >= MAPA_H ? MP.escurecer(c) : c;
+        d[y * W + x] = (ladoX && y >= (ceu || 0)) || y >= MAPA_H ? MP.escurecer(c) : c;
       }
     }
     ctx.putImageData(im, 0, 0);
@@ -5738,7 +5752,7 @@
         var m = mapaMundo(), prog = null;
         item.t = t;
         if (!m) return;
-        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); mapaBeira(cv.parentElement, mapaArte.imgs.terreno); }
+        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); mapaBeira(cv.parentElement, mapaArte.imgs.terreno, MP.CEU); }
         // com ?quadro= (capturas) o t fica parado no instante pedido, mas o que anda por dt (a pista que se pinta, o trote,
         // a viagem) anda no relógio
         var tr0 = QUADRO_FIXO != null ? performance.now() / 1000 : t;

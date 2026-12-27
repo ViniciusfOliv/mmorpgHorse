@@ -931,7 +931,7 @@
   }
 
   return {
-    W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, R64: R64, PARADAS: PARADAS,
+    W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, CEU: 50, R64: R64, PARADAS: PARADAS,
     cena: cena, ARENAS: ARENAS, pisoNosso: pisoNosso,
     passoViagem: passoViagem, VIAGEM: VIAGEM, desenhaViagem: desenhaViagem,
     rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, alvoGinasio: alvoGinasio, alvoParada: alvoParada, escurecer: escurecer,
