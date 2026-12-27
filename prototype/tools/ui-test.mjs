@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -9240,6 +9240,71 @@ try {
       const a = await f(); await sleep(2200); const b = await f(); q('o pasto parado, a barra andando', a[0] === b[0] && a[1] !== b[1], [a, b])
     })
     await Promise.all([duas, coleta, perda, duplo, fora, ...de]); await Promise.all([...cincoV, parado])
+  }
+
+  // ---------------- Expedição, Entrega 2: a escolha do treino em dois passos (Tarefa 13) ----------------
+  if (quer('exp-treino-escolha')) {
+    const V = (uid, faseId) => ({ uid, faseId, inicioMin: Date.now() / 60000, contador: 7, medida: null, ultima: null }), LIVRE = { ...V(null, null), contador: 0 }
+    const sav = (vagas, o = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 5, agua: 2 }), afk: { vagas, bau: { ouro: 0, xp: {}, itens: {}, pedras: 0, pecas: [] } } }, o)) })
+    const est = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.afk)))
+    const le = (pg) => pg.evaluate(() => {
+      const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), L = (s) => [...document.querySelectorAll('#tela ' + s)].map((e) => ({ id: e.dataset.id, t: t(e), on: e.getAttribute('aria-pressed') === 'true', off: e.getAttribute('aria-disabled') === 'true', rot: e.getAttribute('aria-label') })), a = document.activeElement
+      const b = document.querySelector('#tela [data-acao="afk-esc-comecar"]'), r = b && b.getBoundingClientRect(), ab = document.querySelector('.app-abas').getBoundingClientRect(), pe = ab.top > innerHeight / 2 ? ab.top : innerHeight
+      return { h1: t(document.querySelector('#tela h1')), voltar: t(document.querySelector('#tela .exp-voltar')), abas: L('[data-acao="afk-esc-aba"]'), ops: L('[data-acao="afk-esc-fase"]'), cav: L('[data-acao="afk-esc-cavalo"]'), notas: [...document.querySelectorAll('#tela .gin-time .nota')].map(t), difs: L('[data-acao="afk-esc-dif"]'), vagas: L('[data-acao="afk-esc-vaga"]'),
+        resumo: t(document.querySelector('#tela .afk-escolhido')), comecar: !!r && r.top >= 0 && r.bottom <= pe + 0.5, foco: (a.dataset || {}).acao || a.id, focoId: (a.dataset || {}).id || null, motivo: t(document.querySelector('.motivo-vivo, #motivo-vivo')), rola: document.documentElement.scrollHeight - innerHeight }
+    })
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message.split('\n')[0]) } finally { await pg.context().close() }
+    }
+    const treino = async (pg) => { await pg.locator('#tela [data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk') }
+    const clica = (pg, ac, id) => pg.locator(`#tela [data-acao="${ac}"][data-id="${id}"]`).click()
+    // da vaga 2 livre: dois toques e "Começar"; dificuldade e oponente fechados não entram; o voltar desce um passo por vez
+    const daVaga = cena('exp-treino-escolha da vaga', sav([V('m1', 'agua:1:normal'), LIVRE]), async (pg, q) => {
+      await treino(pg); await clica(pg, 'afk-escolher', 1); await pg.waitForSelector('#t-afk-escolha'); let v = await le(pg)
+      q('o passo 1', v.h1 === 'Contra quem treinar?' && v.voltar === '‹ Treino' && v.abas.length === 3 && v.ops.length === 5 && v.cav.length === 0 && v.difs.length === 0, v)
+      await clica(pg, 'afk-esc-aba', 'agua'); v = await le(pg)
+      q('a aba troca os oponentes', v.abas.find((x) => x.on).id === 'agua' && v.ops.map((x) => x.off).join() === 'false,false,true,true,true' && v.ops[2].t.includes('Vença no ginásio para treinar aqui') && v.foco === 'afk-esc-aba', v)
+      await expFoto(pg, 'escolha-1'); await checkOverflow(pg, 'exp-treino-escolha 1')
+      await pg.locator('#tela [data-acao="afk-esc-fase"][data-id="agua:2"]').click({ force: true }); v = await le(pg); q('o não vencido não entra', v.h1 === 'Contra quem treinar?', v.h1)
+      await clica(pg, 'afk-esc-fase', 'agua:0'); v = await le(pg)
+      q('o passo 2', v.h1 === 'Treinar contra ' + G.GYMS.agua.etapas[0].nome && v.voltar === '‹ Oponentes' && v.ops.length === 0 && v.cav.length === ginT6Mounts().length && v.vagas.length === 0 && v.comecar, v)
+      q('o cavalo já marcado é o 1º solto', v.cav.filter((x) => x.on).map((x) => x.id).join() === 'm2' && v.notas.includes('Hoje na vaga 1: sai de lá.'), v)
+      q('as dificuldades', v.difs.map((x) => [x.on, x.off].join()).join('|') === 'true,false|false,true|false,true' && /Faltam 50 vitórias/.test(v.difs[1].t) && /Libere a Difícil primeiro/.test(v.difs[2].t), v.difs)
+      await expFoto(pg, 'escolha-2'); await checkOverflow(pg, 'exp-treino-escolha 2')
+      await pg.locator('#tela [data-acao="afk-esc-dif"][data-id="dificil"]').click({ force: true }); await pg.evaluate(() => document.querySelector('#tela [data-acao="afk-esc-dif"][data-id="lendaria"]').click()); v = await le(pg)
+      q('a fechada não entra nem com clique forçado', v.difs[0].on && !v.difs[1].on && !v.difs[2].on, v.difs)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc volta ao passo 1, no oponente', v.h1 === 'Contra quem treinar?' && v.foco === 'afk-esc-fase' && v.focoId === 'agua:0', v)
+      await pg.locator('#tela .exp-voltar').click(); await pg.waitForSelector('#t-afk'); v = await le(pg); q('e depois ao Treino, na vaga', v.foco === 'afk-escolher' && v.focoId === '1', [v.foco, v.focoId])
+      await clica(pg, 'afk-escolher', 1); await clica(pg, 'afk-esc-aba', 'agua'); await clica(pg, 'afk-esc-fase', 'agua:0'); await pg.locator('#tela [data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+      const a = await est(pg); v = await le(pg); q('grava a vaga, a fase e o cavalo', a.vagas[1].uid === 'm2' && a.vagas[1].faseId === 'agua:0:normal' && a.vagas[0].uid === 'm1' && a.vagas[0].faseId === 'agua:1:normal' && v.foco === 'gaveta-abrir' && v.focoId === 'afk-vaga-1', [a.vagas, v.foco, v.focoId])
+      const d = JSON.parse(await ginDisco(pg, GIN_REAL)).afk.vagas[1]; q('no disco também', d.uid === 'm2' && d.faseId === 'agua:0:normal', d)
+    })
+    // da trilha com todas as vagas ocupadas: direto no passo 2, a vaga à escolha, dizendo quem sai; o cavalo de outra vaga muda de vaga
+    const daTrilha = cena('exp-treino-escolha da trilha', { ...sav([V('m1', 'agua:1:normal'), V('m2', 'grama:0:normal')]), vp: { width: 360, height: 640 } }, async (pg, q) => {
+      await pg.locator('#tela .mapa-alvo[data-id="agua"]').click(); await pg.locator('#tela .mapa-alvo[data-id="0"]').click(); await pg.locator('#tela [data-acao="afk-treinar"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      let v = await le(pg)
+      q('direto no passo 2, com a vaga à escolha', v.h1 === 'Treinar contra ' + G.GYMS.agua.etapas[0].nome && v.vagas.length === 2 && v.comecar, v)
+      const alvo = v.vagas.find((x) => x.on), dono = alvo && alvo.id === '0' ? 'm1' : 'm2', outro = dono === 'm1' ? 'm2' : 'm1'
+      await clica(pg, 'afk-esc-cavalo', outro); v = await le(pg)
+      const sai = v.vagas.find((x) => x.id === alvo.id); q('diz quem sai antes de gravar', / sai de lá$/.test(sai.t) && / sai dela\.$/.test(v.resumo) && (await est(pg)).vagas[Number(alvo.id)].uid === dono, [sai, v.resumo])
+      await expFoto(pg, 'escolha-trilha'); await pg.locator('#tela [data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk'); const a = await est(pg)
+      q('o cavalo muda de vaga', a.vagas[Number(alvo.id)].uid === outro && a.vagas[Number(alvo.id)].faseId === 'agua:0:normal' && a.vagas[1 - Number(alvo.id)].uid === null, a.vagas)
+    })
+    // nenhum oponente vencido: a vaga diz o motivo e não abre a escolha
+    const nenhum = cena('exp-treino-escolha sem vencido', sav([LIVRE], { ginasios: expProg({}) }), async (pg, q) => {
+      await treino(pg); const b = pg.locator('#tela [data-acao="afk-escolher"]').first(); const off = await b.getAttribute('aria-disabled'); await b.click({ force: true }); await sleep(150)
+      q('o motivo', off === 'true' && (await pg.locator('#t-afk').count()) === 1 && /Vença|vença/.test(await pg.locator('body').textContent()), off)
+    })
+    // deitado, em 320 e no PC: o "Começar" à vista e nada passa da largura
+    const medidas = [[780, 360], [320, 568], [1280, 800]].map(([width, height]) => cena(`exp-treino-escolha ${width}`, { ...sav([V('m1', 'agua:1:normal'), LIVRE]), vp: { width, height }, dpr: width > 900 ? 1 : 2 }, async (pg, q) => {
+      await treino(pg); await clica(pg, 'afk-escolher', 1); await checkOverflow(pg, `exp-treino-escolha 1 ${width}`); await expFoto(pg, `escolha-1-${width}`)
+      const cab = await pg.evaluate(() => { const a = document.querySelector('.exp-cab').getBoundingClientRect(), t = document.querySelector('.topo, .app-topo, header').getBoundingClientRect(); return [a.left, a.top, a.width, t.bottom] })
+      q('o cabeçalho inteiro abaixo do topo', cab[1] >= cab[3] - 6, cab)
+      await clica(pg, 'afk-esc-aba', 'grama'); await clica(pg, 'afk-esc-fase', 'grama:0'); const v = await le(pg); q('"Começar" à vista', v.comecar, v); if (width > 900) q('sem rolagem da página', v.rola <= 1, v.rola)
+      await checkOverflow(pg, `exp-treino-escolha 2 ${width}`); await expFoto(pg, `escolha-2-${width}`)
+    }))
+    await Promise.all([daVaga, daTrilha, nenhum]); await Promise.all(medidas)
   }
 
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------

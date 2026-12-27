@@ -1555,7 +1555,14 @@
     }
     // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição (as vagas abertas pelo
     // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
-    if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
+    if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) {
+      var Ev = ui.afk.escolha;
+      if (Ev.passo === 2) { Ev.passo = 1; Ev.aba = Ev.gymId; Ev.msg = null; go('afk'); focoNaLinha('afk-esc-fase', Ev.gymId + ':' + Ev.etapa); return; }
+      ui.afk.escolha = null; go('afk');
+      if (!Ev.vagaFixa) return;
+      if (state.afk.vagas[Ev.vaga].uid) focoNaLinha('gaveta-abrir', 'afk-vaga-' + Ev.vaga); else focoNaLinha('afk-escolher', String(Ev.vaga));
+      return;
+    }
     if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
     if (ui.screen === 'afk' && ui.tab === 'rancho') { go('rancho'); focoNoPredio('treino'); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
@@ -2574,7 +2581,7 @@
     if (ui.screen === 'montaria' && !(ui.montaria && mountByUid(ui.montaria.uid))) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); }
     if (ui.screen !== 'estabulo') pastoConfere();
     fichaConfere();
-    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && !(ui.screen === 'afk' && !(ui.afk && ui.afk.escolha)) && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha, o Haras e o Treino usam as mesmas)
+    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && ui.screen !== 'afk' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha, o Haras e o Treino usam as mesmas)
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
@@ -4212,6 +4219,12 @@
     g.time = time;
     g.ordem = time.concat(state.mounts.map(function (m) { return m.uid; }).filter(function (u) { return time.indexOf(u) < 0; }));
   }
+  // o meio da linha: o nome, o Poder, o nível, o elemento e a vantagem (também na escolha do treino)
+  function ginLinhaMeioHtml(m, vt) {
+    return '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
+      '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
+      '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>';
+  }
   function ginLinhaHtml(m, o) {
     var vt = o.vant, dentro = o.pos >= 0;
     // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
@@ -4219,9 +4232,7 @@
     return '<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '"' + indisponivel(o.motivo) + (o.guia ? ' aria-describedby="gin-guia"' : '') +
         ' aria-label="' + esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + fim) + '">' +
       '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' +
-      '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
-        '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
-        '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>' +
+      ginLinhaMeioHtml(m, vt) +
       '<span class="gin-pos" aria-hidden="true">' + (dentro ? (o.pos + 1) + 'º' : '') + '</span></button>' +
       (o.nota ? '<p class="nota">' + esc(o.nota) + '</p>' : '') + '</li>';
   }
@@ -6622,8 +6633,7 @@
     if (U.escolha) return afkEscolhaHtml();
     if (gid !== 'afk-bau') U.confirmaPerda = false;
     var gav = mv ? afkVagaGavetaHtml(Number(mv[1])) : gid === 'afk-bau' && !AF.bauVazioE(state.afk.bau) ? afkBauHtml() : '';
-    var arena = '<div class="gin-arena treino-palco"><canvas class="treino-cena" data-treino aria-hidden="true"></canvas>' +
-      '<h1 class="sr" id="t-afk" tabindex="-1" data-foco>Treino</h1><button type="button" class="haras-voltar exp-voltar" data-acao="afk-voltar">' + afkVoltarTxt() + '</button></div>';
+    var arena = treinoArenaHtml('<h1 class="sr" id="t-afk" tabindex="-1" data-foco>Treino</h1><button type="button" class="haras-voltar exp-voltar" data-acao="afk-voltar">' + afkVoltarTxt() + '</button>');
     var corpo = '<div class="treino-corpo">' + noticeHtml() + (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
       (U.resumo ? afkResumoHtml(U.resumo) : '') + afkBauTopoHtml() +
       '<ul class="afk-vagas" aria-label="Vagas de treino">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul>' +
@@ -6633,7 +6643,9 @@
   }
 
   // ---- a escolha do treino: oponente (os vencidos), dificuldade, vaga e cavalo ----
-  // ui.afk.escolha = { gymId, etapa, dif, vaga, uid, msg }
+  // ui.afk.escolha = { gymId, etapa, dif, vaga, uid, msg, passo, aba, vagaFixa }. Dois passos numa tela: 1, contra quem (as
+  // abas dos ginásios, em aba); 2, quem treina, a dificuldade e, sem a vaga já dita (vagaFixa: veio de uma vaga), a vaga. O
+  // "Treinar aqui" da trilha e do Bestiário abre direto no 2
   function afkVencidos() {
     var out = [];
     GD.GYM_ORDER.forEach(function (g) { for (var e = 0; e < Math.min(5, state.ginasios[g].etapa); e++) out.push({ gymId: g, etapa: e }); });
@@ -6655,7 +6667,8 @@
     state.afk.vagas.forEach(function (v) { if (v.uid) emVaga[v.uid] = true; });
     var solto = state.mounts.filter(function (m) { return !emVaga[m.uid]; })[0];
     U.escolha = { gymId: alvo.gymId, etapa: alvo.etapa, dif: fa && fa.gymId === alvo.gymId && fa.etapa === alvo.etapa ? fa.dif : 'normal', vaga: vg,
-      uid: ocupante || (solto ? solto.uid : state.mounts[0].uid), msg: null };
+      uid: ocupante || (solto ? solto.uid : state.mounts[0].uid), msg: null,
+      passo: gymId != null ? 2 : 1, aba: alvo.gymId, vagaFixa: vaga != null };
     afkEscolhaAjusta();
     return true;
   }
@@ -6667,59 +6680,69 @@
     }
   }
   function afkOpcao(acao, id, marcada, nome, desc, motivo) {
-    return '<button type="button" class="opcao afk-opcao" data-acao="' + acao + '" data-id="' + esc(id) + '" aria-pressed="' + !!marcada + '"' + indisponivel(motivo || '') + '>' +
-      '<span class="opcao-nome">' + esc(nome) + '</span>' + (desc ? '<span class="opcao-desc">' + esc(desc) + '</span>' : '') + '</button>';
+    return '<button type="button" class="exp-opcao" data-acao="' + acao + '" data-id="' + esc(id) + '" aria-pressed="' + !!marcada + '"' + indisponivel(motivo || '') + '>' +
+      '<b>' + esc(nome) + '</b><small>' + esc(desc) + '</small></button>';
   }
+  // o cabeçalho das telas sem cena (a escolha do treino, o Bestiário, a Forja): o voltar e o título
+  function expCabHtml(id, titulo, acao, volta) {
+    return '<header class="exp-cab"><button type="button" class="haras-voltar exp-voltar" data-acao="' + acao + '">' + volta + '</button><h1 id="' + id + '" tabindex="-1" data-foco>' + esc(titulo) + '</h1></header>';
+  }
+  // as abas dos três ginásios
+  function expAbasHtml(acao, gid) {
+    return '<div class="exp-abas" role="group" aria-label="Ginásio">' + GD.GYM_ORDER.map(function (g) {
+      return '<button type="button" class="exp-aba" data-acao="' + acao + '" data-id="' + esc(g) + '" aria-pressed="' + (g === gid) + '">' + iconHtml(GD.GYMS[g].element) + '<span>' + esc(afkGinNome(g)) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  // no PC, a escolha fica no painel da direita, com o pasto do Treino ao lado
+  function treinoArenaHtml(dentro) { return '<div class="gin-arena treino-palco"><canvas class="treino-cena" data-treino aria-hidden="true"></canvas>' + dentro + '</div>'; }
   function afkEscolhaHtml() {
-    var E = afkUi().escolha, lib = AF.liberadas(state.ginasios, state.afk.vitorias), venc = afkVencidos();
-    var oponentes = GD.GYM_ORDER.map(function (g) {
-      var meus = venc.filter(function (x) { return x.gymId === g; });
-      if (!meus.length) return '';
-      return '<h3 class="afk-grupo">' + esc(GD.GYMS[g].name) + '</h3><div class="afk-opcoes">' + meus.map(function (x) {
-        var et = GD.GYMS[g].etapas[x.etapa];
-        return afkOpcao('afk-esc-fase', g + ':' + x.etapa, E.gymId === g && E.etapa === x.etapa, et.nome, ginEtapaRotulo(et, x.etapa) + ' · ' + ginNivelTxt(et));
-      }).join('') + '</div>';
-    }).join('');
+    var E = afkUi().escolha, arena = colunaFixa() ? treinoArenaHtml('') : '';
+    if (E.passo === 1) {
+      return expTelaHtml('exp-lisa exp-escolha', 't-afk-escolha', arena, expCabHtml('t-afk-escolha', 'Contra quem treinar?', 'afk-esc-voltar', '‹ Treino') + expAbasHtml('afk-esc-aba', E.aba) + afkEscOponentesHtml(E), '', '', '');
+    }
+    return expTelaHtml('exp-lisa exp-escolha', 't-afk-escolha', arena, expCabHtml('t-afk-escolha', 'Treinar contra ' + GD.GYMS[E.gymId].etapas[E.etapa].nome, 'afk-esc-voltar', '‹ Oponentes') + afkEscTreinoHtml(E), afkEscBarraHtml(E), '', '');
+  }
+  function afkEscOponentesHtml(E) {
+    var g = E.aba, prog = ginProgresso(g);
+    return '<ul class="gin-lista exp-oponentes">' + GD.GYMS[g].etapas.map(function (et, i) {
+      var livre = i < prog;
+      return '<li><button type="button" class="gin-item' + (livre ? '' : ' gin-item--fechada') + '" data-acao="afk-esc-fase" data-id="' + esc(g + ':' + i) + '" aria-pressed="' + (E.gymId === g && E.etapa === i) + '"' + indisponivel(livre ? '' : 'Vença ' + et.nome + ' no ginásio primeiro.') + '>' +
+        treinadorBustoHtml(et.nome) + '<span><b>' + esc(et.nome) + '</b><small>' + esc(livre ? ginEtapaRotulo(et, i) + ' · ' + ginNivelTxt(et) : 'Vença no ginásio para treinar aqui') + '</small></span><span aria-hidden="true">' + (livre ? '›' : '') + '</span></button></li>';
+    }).join('') + '</ul>';
+  }
+  function afkEscTreinoHtml(E) {
+    var lib = AF.liberadas(state.ginasios, state.afk.vitorias), el = elementOf(GD.GYMS[E.gymId].element).name;
     var difs = GD.AFK.difs.map(function (d, k) {
-      var id = AF.faseId(E.gymId, E.etapa, d.id), f = AF.fase(id), livre = lib.indexOf(id) >= 0, motivo = '';
-      if (!livre) {
+      var id = AF.faseId(E.gymId, E.etapa, d.id), f = AF.fase(id), motivo = '';
+      if (lib.indexOf(id) < 0) {
         var ant = GD.AFK.difs[k - 1], tem = state.afk.vitorias[AF.faseId(E.gymId, E.etapa, ant.id)] || 0;
         motivo = lib.indexOf(AF.faseId(E.gymId, E.etapa, ant.id)) >= 0
           ? 'Faltam ' + fmt(GD.AFK.liberaApos - tem) + ' vitórias na ' + ant.name + ' deste oponente.' : 'Libere a ' + ant.name + ' primeiro.';
       }
-      return afkOpcao('afk-esc-dif', d.id, E.dif === d.id, d.name, 'Oponente nível ' + f.nivel + ' · prêmio ×' + d.mult + (livre ? '' : ' · ' + motivo), motivo);
+      return afkOpcao('afk-esc-dif', d.id, E.dif === d.id, d.name, motivo ? motivo.replace(' deste oponente', '') : 'Nível ' + f.nivel + ' · prêmio ×' + d.mult, motivo);
     }).join('');
-    var vagas = state.afk.vagas.map(function (v, i) {
-      var m = v.uid ? mountByUid(v.uid) : null;
-      return afkOpcao('afk-esc-vaga', String(i), E.vaga === i, 'Vaga ' + (i + 1), m ? 'Hoje: ' + m.name + ' contra ' + afkOponente(AF.fase(v.faseId)).nome : 'Livre');
-    }).join('');
-    var gEl = GD.GYMS[E.gymId].element;
     var cavalos = state.mounts.map(function (m) {
-      var onde = -1;
-      state.afk.vagas.forEach(function (v, i) { if (v.uid === m.uid) onde = i; });
-      var vt = ginVantTxt(m, E.gymId), preso = ginPreso(m);
-      var fim = (vt ? vt + ' contra ' + elementOf(gEl).name + '. ' : '') + (onde >= 0 && onde !== E.vaga ? 'Hoje na vaga ' + (onde + 1) + ': sai de lá. ' : '') +
-        (preso ? 'Na sala aberta: só treina depois da corrida valendo. ' : '') + (E.uid === m.uid ? 'Escolhido.' : 'Toque para escolher.');
-      return '<li>' + mountRowHtml(m, m.uid === state.activeId, { acao: 'afk-esc-cavalo', fim: fim, motivo: '', pressed: E.uid === m.uid,
-        meta: (vt ? '<span class="gin-vant gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') + '">' + esc(vt) + '</span>' : '') +
-          (onde >= 0 && onde !== E.vaga ? '<span class="gin-vant">' + esc('Vaga ' + (onde + 1)) + '</span>' : ''),
-        lado: '<span class="gin-pos" aria-hidden="true">' + (E.uid === m.uid ? '✓' : '') + '</span>' }) + '</li>';
+      var onde = afkVagaDe(m.uid), vt = ginVantTxt(m, E.gymId), fora = onde >= 0 && onde !== E.vaga, dentro = E.uid === m.uid;
+      var nota = (fora ? 'Hoje na vaga ' + (onde + 1) + ': sai de lá.' : '') + (ginPreso(m) ? (fora ? ' ' : '') + 'Na sala aberta: só treina depois da corrida valendo.' : '');
+      return '<li><button type="button" class="gin-linha" data-acao="afk-esc-cavalo" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '" aria-label="' +
+          esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + (vt ? vt + ' contra ' + el + '. ' : '') + (nota ? nota + ' ' : '') + (dentro ? 'Escolhido.' : 'Toque para escolher.')) + '">' +
+        '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' + ginLinhaMeioHtml(m, vt) +
+        '<span class="gin-pos" aria-hidden="true">' + (dentro ? '✓' : '') + '</span></button>' + (nota ? '<p class="nota">' + esc(nota) + '</p>' : '') + '</li>';
     }).join('');
-    var f = AF.fase(AF.faseId(E.gymId, E.etapa, E.dif)), et = afkOponente(f);
-    return '<section class="tela tela--afk" aria-labelledby="t-afk-escolha">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="afk-esc-voltar">Voltar</button>' +
-      '<header class="tela-cabeca placa"><span class="rotulo">Treino AFK</span>' +
-        '<h1 class="titulo titulo--tela" id="t-afk-escolha" tabindex="-1" data-foco>Escolher treino</h1></header>' +
-      '<section class="caixa" aria-labelledby="t-esc-op"><h2 class="titulo" id="t-esc-op">Oponente</h2>' +
-        '<p class="nota">Só os que você já venceu no ginásio. Cada corrida é um duelo na pista da casa, sem cansaço.</p>' + oponentes + '</section>' +
-      '<section class="caixa" aria-labelledby="t-esc-dif"><h2 class="titulo" id="t-esc-dif">Dificuldade</h2><div class="afk-opcoes">' + difs + '</div></section>' +
-      '<section class="caixa" aria-labelledby="t-esc-vaga"><h2 class="titulo" id="t-esc-vaga">Vaga</h2><div class="afk-opcoes">' + vagas + '</div></section>' +
-      '<section class="caixa" aria-labelledby="t-esc-cav"><h2 class="titulo" id="t-esc-cav">Cavalo</h2>' +
-        '<p class="ginasio-fraco">' + esc(ginFracoTxt(E.gymId)) + '</p><ul class="montarias item-escolha gin-time">' + cavalos + '</ul></section>' +
-      '<section class="caixa afk-comecar" aria-label="Começar">' + (E.msg ? '<p class="aviso" role="status">' + esc(E.msg) + '</p>' : '') +
-        '<p class="afk-escolhido">' + esc(mountByUid(E.uid).name + ' contra ' + et.nome + ' (' + afkDif(E.dif).name + ', nível ' + f.nivel + '), na vaga ' + (E.vaga + 1) + '.') + '</p>' +
-        '<div class="acoes"><button type="button" class="btn btn--ouro btn--grande" data-acao="afk-esc-comecar">Começar treino</button></div></section>' +
-      '</section>';
+    var vagas = E.vagaFixa || state.afk.vagas.length < 2 ? '' : expSecao('Em qual vaga', '<div class="exp-opcoes">' + state.afk.vagas.map(function (v, i) {
+      var m = v.uid ? mountByUid(v.uid) : null;
+      return afkOpcao('afk-esc-vaga', String(i), E.vaga === i, 'Vaga ' + (i + 1), !m ? 'Livre' : m.uid === E.uid ? m.name + ' está aqui' : m.name + ' sai de lá');
+    }).join('') + '</div>');
+    return expSecao('Quem treina', '<ul class="montarias item-escolha gin-time">' + cavalos + '</ul>') + expSecao('Dificuldade', '<div class="exp-opcoes">' + difs + '</div>') + vagas;
+  }
+  function expSecao(titulo, corpo) { return '<section class="exp-secao"><h2>' + esc(titulo) + '</h2>' + corpo + '</section>'; }
+  function afkVagaDe(uid) { var onde = -1; state.afk.vagas.forEach(function (v, i) { if (v.uid === uid) onde = i; }); return onde; }
+  // a barra: quem, contra quem, onde e, se for o caso, quem sai da vaga; o "Começar" sempre à vista
+  function afkEscBarraHtml(E) {
+    var f = AF.fase(AF.faseId(E.gymId, E.etapa, E.dif)), dono = state.afk.vagas[E.vaga].uid, sai = dono && dono !== E.uid ? mountByUid(dono) : null;
+    return '<div class="barra-acao haras-acao exp-acao">' + (E.msg ? '<p class="aviso" role="status">' + esc(E.msg) + '</p>' : '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="afk-esc-comecar">Começar o treino</button>' +
+      '<p class="nota afk-escolhido">' + esc(mountByUid(E.uid).name + ' contra ' + afkOponente(f).nome + ' (' + afkDif(E.dif).name + '), na vaga ' + (E.vaga + 1) + '.' + (sai ? ' ' + sai.name + ' sai dela.' : '')) + '</p></div>';
   }
   // grava a escolha: o cavalo na vaga, na fase; o relógio da vaga começa agora
   function afkComeca() {
@@ -6737,7 +6760,7 @@
     var vaga = E.vaga;
     U.vivo = {}; U.ult[vaga] = null; U.escolha = null; U.msg = null;
     go('afk');
-    focoNaLinha('afk-assistir', String(vaga));
+    focoNaLinha('gaveta-abrir', 'afk-vaga-' + vaga);
   }
 
   // ---- bestiário (ui.bestiario = { gym }) ----
@@ -11966,14 +11989,17 @@
         if (!state.afk.vagas[ve] || !afkEscolhe(null, null, ve)) { rerenderKeepScroll(); break; }
         go('afk'); break;
       }
+      case 'afk-esc-aba':
+        if (ui.screen !== 'afk' || !ui.afk || !ui.afk.escolha || !hasOwn(GD.GYMS, id)) break;
+        ui.afk.escolha.aba = id; rerenderKeepScroll(); break;
       case 'afk-esc-fase':
       case 'afk-esc-dif':
       case 'afk-esc-vaga':
       case 'afk-esc-cavalo': {
         var Es = ui.afk && ui.afk.escolha;
         if (ui.screen !== 'afk' || !Es) break;
-        if (acaoClicada === 'afk-esc-fase') { var pf = String(id).split(':'); if (AF.faseId(pf[0], Number(pf[1]), 'normal') && Number(pf[1]) < state.ginasios[pf[0]].etapa) { Es.gymId = pf[0]; Es.etapa = Number(pf[1]); } }
-        else if (acaoClicada === 'afk-esc-dif') { if (AF.liberada(AF.faseId(Es.gymId, Es.etapa, id), state.ginasios, state.afk.vitorias)) Es.dif = id; }
+        if (acaoClicada === 'afk-esc-fase') { var pf = String(id).split(':'); if (AF.faseId(pf[0], Number(pf[1]), 'normal') && Number(pf[1]) < state.ginasios[pf[0]].etapa) { Es.gymId = pf[0]; Es.etapa = Number(pf[1]); Es.passo = 2; Es.msg = null; afkEscolhaAjusta(); go('afk'); } break; }
+        if (acaoClicada === 'afk-esc-dif') { if (AF.liberada(AF.faseId(Es.gymId, Es.etapa, id), state.ginasios, state.afk.vitorias)) Es.dif = id; }
         else if (acaoClicada === 'afk-esc-vaga') { if (state.afk.vagas[Number(id)]) Es.vaga = Number(id); }
         else if (mountByUid(id)) Es.uid = id;
         Es.msg = null;
