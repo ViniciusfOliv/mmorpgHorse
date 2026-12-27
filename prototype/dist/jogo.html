@@ -1298,7 +1298,13 @@ span.barra { display: block; }
 .exp-opcao[aria-disabled="true"] > b { color: var(--texto-2); }
 .afk-cartao-bau { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
 /* bestiário */
-.afk-best-bonus p { margin: 0; }
+.afk-best-bonus { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-bonus > p { flex: 1 1 0; min-width: 0; margin: 0; }
+.afk-best-bonus > .btn { flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0; }
+.best-regra { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+/* a coluna da esquerda sem cena (Bestiário e Forja, no PC) rola por dentro */
+.exp-lisa.exp-tela--pc > .exp-esq:has(> .exp-cab) { overflow-y: auto; background: var(--noite); }
+.exp-lisa.exp-tela--pc .exp-cab, .exp-lisa.exp-tela--pc .exp-abas { flex: none; }
 .afk-best-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 2px 6px; }
 .afk-best-aba[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
 /* reforja de uma linha da peça (aba Equipamento) */
@@ -1319,13 +1325,22 @@ span.barra { display: block; }
 .forja-sai, .forja-custo { margin: 0 0 6px; }
 .forja-confirma { flex-wrap: wrap; }
 .forja-confirma .nota { flex: 1 0 100%; margin: 0 0 6px; }
-.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.afk-best-op { display: grid; grid-template-columns: calc(var(--px) * 64) minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 8px; background: var(--painel-2); }
-.afk-best-op .etapa-busto { grid-column: 1; grid-row: auto; }
-.afk-best-op-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.afk-marcos { display: flex; flex-wrap: wrap; gap: 6px; }
-.afk-marco { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); box-shadow: inset 0 0 0 2px var(--linha); }
-.afk-marco--feito { background: var(--ouro); color: var(--tinta); box-shadow: none; }
+.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
+.afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
+.afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.afk-best-ops > li { display: grid; }
+.afk-best-op { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 76px; padding: 6px; cursor: pointer; touch-action: manipulation; text-align: left; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 8px; background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.afk-best-op > .etapa-busto { grid-column: 1; grid-row: auto; width: 40px; height: 40px; background: var(--noite); }
+.afk-best-op > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.afk-best-op > .barra, .afk-best-op > small { grid-column: 1 / -1; }
+.afk-best-op > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-op--fechado { background: var(--noite-2); }
+.afk-best-op--fechado > b { color: var(--texto-2); }
+.afk-best-op--fechado > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.afk-marcos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.afk-marco { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; background: var(--painel); color: var(--texto-2); font-size: var(--t-s); line-height: 1.25; }
+.afk-marco > b { font-family: var(--fonte-display); font-weight: 400; }
+.afk-marco--feito { color: var(--texto); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 12px; }
 .afk-best-item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
 .afk-best-item .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-best-peca { flex: none; line-height: 0; }
@@ -1439,7 +1454,7 @@ span.barra { display: block; }
   .app-conteudo > .exp-lisa:first-child > .exp-cab.exp-cab:first-child { margin-top: 0; padding-inline: 8px 10px; }
   .exp-cab { min-height: 52px; padding-block: 4px; }
   .exp-lisa .exp-oponentes, .exp-lisa .gin-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .exp-tela > .gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
+  .exp-tela > .gaveta.gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
   .afk-pe--vaga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .afk-pe--vaga > .btn.btn--grande { grid-column: auto; min-height: 44px; font-size: var(--t-s); }
   .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: 0; }
@@ -29588,40 +29603,55 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (b.offlineMin) partes.push('+' + afkTempoTxt(b.offlineMin) + ' de treino fora da tela');
     return partes.length ? ginJunta(partes) : 'nenhum ainda';
   }
+  // o item como o bestiário o mostra: não visto é "???", na coleção e na gaveta do oponente
+  function bestItemHtml(x) {
+    var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
+    return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
+      (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
+      '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + (x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto') + '</span></li>';
+  }
+  function bestVitTxt(n) { return fmt(n) + (n === 1 ? ' vitória no treino' : ' vitórias no treino'); }
+  // o cartão do oponente: a barra vai até o próximo marco ("31 de 100 vitórias")
+  function bestOponenteHtml(gid, o) {
+    var livre = o.etapa < ginProgresso(gid), prox = GD.AFK.bestiario.marcos.filter(function (m, k) { return !o.marcos[k]; })[0];
+    var txt = !livre ? 'Vença no ginásio' : prox ? fmt(o.vitorias) + ' de ' + fmt(prox) + ' vitórias' : 'Completo';
+    return '<li><button type="button" class="afk-best-op' + (livre ? '' : ' afk-best-op--fechado') + '" data-acao="gaveta-abrir" data-id="best-' + esc(gid) + '-' + o.etapa + '" aria-haspopup="dialog">' +
+      treinadorBustoHtml(o.nome) + '<b>' + esc(o.nome) + '</b>' +
+      (livre ? '<span class="barra" aria-hidden="true"><i style="width:' + (prox ? Math.floor(Math.min(1, o.vitorias / prox) * 100) : 100) + '%"></i></span>' : '') +
+      '<small>' + esc(txt) + '</small></button></li>';
+  }
+  // as gavetas: a regra do bônus (best-regra) e a do oponente (best-<ginásio>-<etapa>)
+  function bestGavetaHtml(id, gid, pg) {
+    var B = GD.AFK.bestiario, o = { fixa: colunaFixa(), voltar: '‹ Coleção' }, m = /^best-([a-z]+)-(\d)$/.exec(id || '');
+    if (id === 'best-regra') {
+      return gavetaHtml(id, 'Bônus da conta', '<div class="afk-ficha"><p>' + esc('Agora: ' + afkBonusTxt() + '.') + '</p><ul class="best-regra">' +
+        ['Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro.', 'Cada oponente com ' + fmt(B.xp.vitorias) + ' vitórias: +' + Math.round(B.xp.por * 100) + '% de XP.',
+          'Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu.', 'Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.'].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
+        '</ul><p class="nota">Vale só no treino, nunca nas corridas valendo nem nos ginásios.</p></div>', o);
+    }
+    if (!m || m[1] !== gid || !pg.oponentes[m[2]]) return '';
+    var op = pg.oponentes[m[2]], et = GD.GYMS[gid].etapas[op.etapa], M = GD.AFK.materiais[gid], livre = op.etapa < ginProgresso(gid);
+    var marcos = B.marcos.map(function (n, k) {
+      var premio = [n === B.raro.vitorias ? '+' + Math.round(B.raro.por * 100) + '% de drop raro' : '', n === B.xp.vitorias ? '+' + Math.round(B.xp.por * 100) + '% de XP' : ''].filter(Boolean).join(' e ');
+      return '<li class="afk-marco' + (op.marcos[k] ? ' afk-marco--feito' : '') + '"><b>' + esc(fmt(n) + ' vitórias') + '</b><span>' + esc(premio || 'Primeira marca') + '</span><span class="sr">' + (op.marcos[k] ? 'Marco alcançado' : 'Falta') + '</span></li>';
+    }).join('');
+    var deixa = pg.itens.filter(function (x) { return x.tipo === 'item' && (x.id.indexOf('trofeu-') !== 0 || x.id === 'trofeu-' + gid + '-' + op.etapa); }).map(bestItemHtml).join('');
+    o.pe = livre ? '<div class="afk-pe"><button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="' + esc(op.id) + '">Treinar aqui</button></div>' : '';
+    return gavetaHtml(id, op.nome, '<div class="afk-ficha"><div class="afk-ficha-contra">' + treinadorBustoHtml(op.nome) + '<div><b>' + esc(ginEtapaRotulo(et, op.etapa) + ' · ' + GD.GYMS[gid].name) + '</b><p>' + esc(livre ? bestVitTxt(op.vitorias) : 'Vença no ginásio para treinar aqui.') + '</p></div></div>' +
+      '<section><h3>Marcos</h3><ul class="afk-marcos">' + marcos + '</ul></section>' +
+      '<section><h3>O que deixa</h3><ul class="afk-best-itens">' + deixa + '</ul><p class="nota">' + esc('E peças: soltas na Normal; do conjunto ' + GD.GEAR_SETS[M.conjunto].name + ' na Difícil e na Lendária.') + '</p></section></div>', o);
+  }
   function renderBestiario() {
-    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0];
-    var pg = AF.bestiarioPagina(state.afk.bestiario, gid);
-    var abas = GD.GYM_ORDER.map(function (g) {
-      return '<button type="button" class="btn btn--pequeno afk-best-aba" data-acao="bestiario-gym" data-id="' + esc(g) + '" aria-pressed="' + (g === gid) + '">' + esc(afkGinNome(g)) + '</button>';
-    }).join('');
-    var ops = pg.oponentes.map(function (o) {
-      var marcos = B.marcos.map(function (mk, k) {
-        return '<span class="afk-marco' + (o.marcos[k] ? ' afk-marco--feito' : '') + '">' + esc(fmt(mk)) + '<span class="sr">' + (o.marcos[k] ? ' vitórias: marco alcançado' : ' vitórias: falta') + '</span></span>';
-      }).join('');
-      return '<li class="afk-best-op">' + treinadorBustoHtml(o.nome) + '<div class="afk-best-op-info"><b>' + esc(o.nome) + '</b>' +
-        '<span class="nota">' + esc(fmt(o.vitorias) + (o.vitorias === 1 ? ' vitória no treino' : ' vitórias no treino')) + '</span>' +
-        '<span class="afk-marcos" aria-label="Marcos de vitórias">' + marcos + '</span></div></li>';
-    }).join('');
-    var itens = pg.itens.map(function (x) {
-      var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
-      var estado = x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto';
-      return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
-        (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
-        '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + estado + '</span></li>';
-    }).join('');
-    var feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
-    return '<section class="tela tela--afk" aria-labelledby="t-bestiario">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="bestiario-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-bestiario" tabindex="-1" data-foco>Bestiário</h1>' +
-      '<div class="caixa afk-best-bonus"><p><b>Bônus da conta (só no treino AFK):</b> ' + esc(afkBonusTxt()) + '.</p>' +
-        '<p class="nota">' + esc('Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro. Com ' + fmt(B.xp.vitorias) + ': +' + Math.round(B.xp.por * 100) +
-          '% de XP. Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu. Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.') + '</p></div>' +
-      '<div class="afk-best-abas" role="group" aria-label="Ginásio">' + abas + '</div>' +
-      '<section class="caixa" aria-labelledby="t-best-ops"><h2 class="titulo" id="t-best-ops">' + esc('Oponentes: ' + GD.GYMS[gid].name) + '</h2><ul class="afk-best-ops">' + ops + '</ul></section>' +
-      '<section class="caixa" aria-labelledby="t-best-itens"><h2 class="titulo" id="t-best-itens">Coleção <span class="nota">' + esc(feitos + ' de ' + pg.itens.length) + '</span></h2>' +
-        '<ul class="afk-best-itens">' + itens + '</ul>' +
-        '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>' +
-      '</section>';
+    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0], pc = colunaFixa();
+    var pg = AF.bestiarioPagina(state.afk.bestiario, gid), feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
+    var gav = ui.gaveta ? bestGavetaHtml(ui.gaveta.id, gid, pg) : '';
+    var topo = expCabHtml('t-bestiario', 'Bestiário', 'bestiario-voltar', '‹ Expedição') + expAbasHtml('bestiario-gym', gid) +
+      '<div class="afk-best-bonus"><p><b>Bônus da conta:</b> ' + esc(afkBonusTxt()) + '.</p><button type="button" class="btn btn--pequeno" data-acao="gaveta-abrir" data-id="best-regra" aria-haspopup="dialog"><i class="peca-i" aria-hidden="true"></i><span class="sr">Como funciona o bônus da conta</span></button></div>' +
+      expSecao('Oponentes', '<ul class="afk-best-ops">' + pg.oponentes.map(function (o) { return bestOponenteHtml(gid, o); }).join('') + '</ul>');
+    var colecao = '<section class="exp-secao" aria-labelledby="t-best-itens"><h2 id="t-best-itens">' + esc('Coleção: ' + feitos + ' de ' + pg.itens.length) + '</h2>' +
+      '<ul class="afk-best-itens">' + pg.itens.map(bestItemHtml).join('') + '</ul>' +
+      '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>';
+    return expTelaHtml('exp-lisa exp-bestiario', 't-bestiario', pc ? topo : '', pc ? gav || colecao : topo + colecao, '', '', pc ? '' : gav);
   }
 
   // ---- forja (ui.forja = { gym, slot, confirma: receita | null, msg: texto | null }) ----

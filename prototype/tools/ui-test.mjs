@@ -3091,6 +3091,11 @@ try {
   const afkDisco = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k)), AFK_DEVK)
   const afkAvanca = (pg, min) => pg.evaluate((m) => { window.__galope.state.devMin = (window.__galope.state.devMin || 0) + m; window.__galope.afkTick() }, min)
   const afkTxt = (pg, sel) => pg.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), sel)
+  // na trilha do ginásio já aberta: escolhe a parada (vencida) e toca em "Treinar aqui"
+  const afkTreinaAqui = async (pg, gym, etapa) => {
+    await pg.locator(`#tela [data-acao="ginasio-parada"][data-id="${etapa}"]`).first().click()
+    await pg.locator(`#tela [data-acao="afk-treinar"][data-id="${gym}:${etapa}"]`).click(); await pg.waitForSelector('#t-afk-escolha')
+  }
   const afkVaiTrilha = async (pg, gym) => {
     await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
     await pg.locator(`[data-acao="ginasio-abrir"][data-id="${gym}"]`).click(); await pg.waitForSelector('#t-ginasio')
@@ -3882,31 +3887,50 @@ try {
     const pg = await afkAbrePerfil(label, `g.afk.bestiario = { vitorias: { 'grama:0': 120, 'grama:1': 3 }, vistos: { fibra: true, 'trofeu-grama-0': true }, obtidos: { fibra: true, 'trofeu-grama-0': true } };`)
     try {
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
-      const cart = (await afkTxt(pg, '[data-acao="bestiario-abrir"]'))[0] || ''
-      if (!/\+1% de drop raro e \+2% de chance de troféu/.test(cart)) problems.push(`${label}: cartão na Expedição "${cart}"`)
       await pg.locator('[data-acao="bestiario-abrir"]').click(); await pg.waitForSelector('#t-bestiario')
       const b = await pg.evaluate(() => ({ foco: document.activeElement && document.activeElement.id,
-        ops: [...document.querySelectorAll('.afk-best-op')].map((li) => ({ txt: li.textContent.replace(/\s+/g, ' ').trim(), feitos: li.querySelectorAll('.afk-marco--feito').length })),
+        ops: [...document.querySelectorAll('.afk-best-op')].map((li) => ({ txt: li.textContent.replace(/\s+/g, ' ').trim(), barra: li.querySelector('.barra > i') ? li.querySelector('.barra > i').style.width : null, fim: li.getBoundingClientRect().bottom })), abas: document.querySelector('.app-abas').getBoundingClientRect().top, bonus: document.querySelector('.afk-best-bonus').textContent.replace(/\s+/g, ' ').trim(),
         itens: [...document.querySelectorAll('.afk-best-item')].map((li) => li.className.replace('afk-best-item ', '') + ':' + li.querySelector('.afk-best-nome').textContent) }))
-      if (b.foco !== 't-bestiario' || b.ops.length !== 5 || b.ops[0].feitos !== 2 || b.ops[1].feitos !== 0 || !/Recruta Broto ?120 vitórias no treino/.test(b.ops[0].txt)) problems.push(`${label}: oponentes ${JSON.stringify(b.ops.slice(0, 2))}`)
+      if (b.foco !== 't-bestiario' || b.ops.length !== 5 || b.ops[0].barra !== '12%' || b.ops[1].barra !== '30%' || !/Recruta Broto ?120 de 1\.000 vitórias/.test(b.ops[0].txt) || !/3 de 10 vitórias/.test(b.ops[1].txt)) problems.push(`${label}: oponentes ${JSON.stringify(b.ops.slice(0, 2))}`)
+      if (!/^Bônus da conta: \+1% de drop raro e \+2% de chance de troféu\./.test(b.bonus)) problems.push(`${label}: o bônus da conta "${b.bonus}"`)
+      if (!b.ops.every((o) => o.fim <= b.abas)) problems.push(`${label}: a grade dos oponentes não cabe na 1ª tela ${JSON.stringify([b.ops.map((o) => o.fim), b.abas])}`)
+      // a gaveta do oponente: as vitórias, os marcos com o prêmio e o que ele deixa, sem o nome do que não foi visto
+      const gav = () => pg.evaluate(() => { const g = document.querySelector('#tela .gaveta'); return g ? { t: g.textContent.replace(/\s+/g, ' ').trim(), feitos: g.querySelectorAll('.afk-marco--feito').length, treinar: g.querySelectorAll('[data-acao="afk-treinar"]').length, itens: [...g.querySelectorAll('.afk-best-nome')].map((e) => e.textContent) } : null })
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-0"]').click()
+      let v = await gav()
+      if (!v || v.feitos !== 2 || v.treinar !== 1 || !v.t.includes('120 vitórias no treino') || !v.t.includes('+1% de drop raro') || !v.t.includes('+2% de XP') || v.itens.join() !== 'Fibra,???,???,Regador do Recruta Broto') problems.push(`${label}: a gaveta do 1º oponente ${JSON.stringify(v)}`)
+      await checkOverflow(pg, label + ' gaveta')
+      await pg.keyboard.press('Escape')
+      if (await gav() || (await pg.evaluate(() => document.activeElement.getAttribute('data-id'))) !== 'best-grama-0' || !(await pg.locator('#t-bestiario').count())) problems.push(`${label}: o Esc devia fechar só a gaveta`)
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-1"]').click(); v = await gav()
+      if (v.feitos !== 0 || v.itens.join() !== 'Fibra,???,???,???' || /Seiva|Resina|Escova/.test(v.t)) problems.push(`${label}: a gaveta conta o que não foi visto ${JSON.stringify(v)}`)
+      await sleep(420); await pg.locator('#tela .gaveta-x').click()
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-regra"]').click(); v = await gav()
+      if (!/Cada oponente com 100 vitórias: \+1% de drop raro/.test(v.t) || !/com 1\.000 vitórias: \+2% de XP/.test(v.t) || !/Cada troféu: \+2% de chance de troféu/.test(v.t) || !/Página completa: \+1 h de treino fora da tela/.test(v.t)) problems.push(`${label}: a regra do bônus "${v.t}"`)
+      await pg.keyboard.press('Escape')
       if (b.itens.length !== 18 || b.itens[0] !== 'afk-best-item--obtido:Fibra' || b.itens[1] !== 'afk-best-item--oculto:???' || !b.itens.includes('afk-best-item--obtido:Regador do Recruta Broto')) problems.push(`${label}: coleção ${JSON.stringify(b.itens)}`)
       await checkOverflow(pg, label)
       await pg.locator('[data-acao="bestiario-gym"][data-id="agua"]').click()
-      const t2 = (await afkTxt(pg, '#t-best-ops'))[0] || ''
-      if (!/Ginásio da Água/.test(t2) || (await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-id'))) !== 'agua') problems.push(`${label}: troca de ginásio "${t2}"`)
+      const t2 = (await afkTxt(pg, '.afk-best-op'))[0] || ''
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-agua-0"]').click(); v = await gav()
+      if (v.treinar !== 0 || !v.t.includes('Vença no ginásio para treinar aqui.') || !v.t.includes('Ginásio da Água')) problems.push(`${label}: o oponente não vencido ${JSON.stringify(v)}`)
+      await pg.keyboard.press('Escape'); await pg.locator('[data-acao="bestiario-gym"][data-id="agua"]').click()
+      if (!/^Recruta Orvalho ?Vença no ginásio$/.test(t2) || (await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-id'))) !== 'agua') problems.push(`${label}: troca de ginásio "${t2}"`)
       // uma vitória no treino marca o oponente: a contagem do bestiário anda com a corrida gravada
       await pg.locator('[data-acao="bestiario-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
       if ((await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-acao'))) !== 'bestiario-abrir') problems.push(`${label}: o Voltar não devolveu o foco ao cartão do Bestiário`)
       await afkVaiTrilha(pg, 'grama')
-      await pg.locator('[data-acao="afk-treinar"][data-id="grama:1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkTreinaAqui(pg, 'grama', 1)
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       await afkEsperaMedida(pg, 0)
       await afkAvanca(pg, 60)
       const s = await afkEst(pg)
       if (!(s.afk.bestiario.vitorias['grama:1'] > 3 + 20) || s.afk.bestiario.vitorias['grama:1'] - 3 !== s.afk.vitorias['grama:1:normal']) problems.push(`${label}: vitórias no bestiário ${JSON.stringify([s.afk.bestiario.vitorias, s.afk.vitorias])}`)
       await pg.locator('[data-acao="bestiario-abrir"]').click(); await pg.waitForSelector('#t-bestiario')
-      const op1 = (await afkTxt(pg, '.afk-best-op'))[1] || ''
-      if (!new RegExp(`Cabo Carrapicho ?${s.afk.bestiario.vitorias["grama:1"]} vitórias no treino`).test(op1)) problems.push(`${label}: o oponente vencido não aparece marcado "${op1}"`)
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-1"]').click()
+      const op1 = (await gav()).t
+      await pg.keyboard.press('Escape')
+      if (!new RegExp(`Cabo Carrapicho.*Grama ?${s.afk.bestiario.vitorias["grama:1"]} vitórias no treino`).test(op1)) problems.push(`${label}: o oponente vencido não aparece marcado "${op1}"`)
       await pg.goBack(); await pg.waitForSelector('#t-expedicao', { timeout: 3000 }).catch(() => problems.push(`${label}: o voltar do aparelho não levou à Expedição`))
     } catch (e) {
       problems.push(`[${label}] ` + e.message)

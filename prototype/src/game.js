@@ -6772,40 +6772,55 @@
     if (b.offlineMin) partes.push('+' + afkTempoTxt(b.offlineMin) + ' de treino fora da tela');
     return partes.length ? ginJunta(partes) : 'nenhum ainda';
   }
+  // o item como o bestiário o mostra: não visto é "???", na coleção e na gaveta do oponente
+  function bestItemHtml(x) {
+    var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
+    return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
+      (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
+      '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + (x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto') + '</span></li>';
+  }
+  function bestVitTxt(n) { return fmt(n) + (n === 1 ? ' vitória no treino' : ' vitórias no treino'); }
+  // o cartão do oponente: a barra vai até o próximo marco ("31 de 100 vitórias")
+  function bestOponenteHtml(gid, o) {
+    var livre = o.etapa < ginProgresso(gid), prox = GD.AFK.bestiario.marcos.filter(function (m, k) { return !o.marcos[k]; })[0];
+    var txt = !livre ? 'Vença no ginásio' : prox ? fmt(o.vitorias) + ' de ' + fmt(prox) + ' vitórias' : 'Completo';
+    return '<li><button type="button" class="afk-best-op' + (livre ? '' : ' afk-best-op--fechado') + '" data-acao="gaveta-abrir" data-id="best-' + esc(gid) + '-' + o.etapa + '" aria-haspopup="dialog">' +
+      treinadorBustoHtml(o.nome) + '<b>' + esc(o.nome) + '</b>' +
+      (livre ? '<span class="barra" aria-hidden="true"><i style="width:' + (prox ? Math.floor(Math.min(1, o.vitorias / prox) * 100) : 100) + '%"></i></span>' : '') +
+      '<small>' + esc(txt) + '</small></button></li>';
+  }
+  // as gavetas: a regra do bônus (best-regra) e a do oponente (best-<ginásio>-<etapa>)
+  function bestGavetaHtml(id, gid, pg) {
+    var B = GD.AFK.bestiario, o = { fixa: colunaFixa(), voltar: '‹ Coleção' }, m = /^best-([a-z]+)-(\d)$/.exec(id || '');
+    if (id === 'best-regra') {
+      return gavetaHtml(id, 'Bônus da conta', '<div class="afk-ficha"><p>' + esc('Agora: ' + afkBonusTxt() + '.') + '</p><ul class="best-regra">' +
+        ['Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro.', 'Cada oponente com ' + fmt(B.xp.vitorias) + ' vitórias: +' + Math.round(B.xp.por * 100) + '% de XP.',
+          'Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu.', 'Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.'].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
+        '</ul><p class="nota">Vale só no treino, nunca nas corridas valendo nem nos ginásios.</p></div>', o);
+    }
+    if (!m || m[1] !== gid || !pg.oponentes[m[2]]) return '';
+    var op = pg.oponentes[m[2]], et = GD.GYMS[gid].etapas[op.etapa], M = GD.AFK.materiais[gid], livre = op.etapa < ginProgresso(gid);
+    var marcos = B.marcos.map(function (n, k) {
+      var premio = [n === B.raro.vitorias ? '+' + Math.round(B.raro.por * 100) + '% de drop raro' : '', n === B.xp.vitorias ? '+' + Math.round(B.xp.por * 100) + '% de XP' : ''].filter(Boolean).join(' e ');
+      return '<li class="afk-marco' + (op.marcos[k] ? ' afk-marco--feito' : '') + '"><b>' + esc(fmt(n) + ' vitórias') + '</b><span>' + esc(premio || 'Primeira marca') + '</span><span class="sr">' + (op.marcos[k] ? 'Marco alcançado' : 'Falta') + '</span></li>';
+    }).join('');
+    var deixa = pg.itens.filter(function (x) { return x.tipo === 'item' && (x.id.indexOf('trofeu-') !== 0 || x.id === 'trofeu-' + gid + '-' + op.etapa); }).map(bestItemHtml).join('');
+    o.pe = livre ? '<div class="afk-pe"><button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="' + esc(op.id) + '">Treinar aqui</button></div>' : '';
+    return gavetaHtml(id, op.nome, '<div class="afk-ficha"><div class="afk-ficha-contra">' + treinadorBustoHtml(op.nome) + '<div><b>' + esc(ginEtapaRotulo(et, op.etapa) + ' · ' + GD.GYMS[gid].name) + '</b><p>' + esc(livre ? bestVitTxt(op.vitorias) : 'Vença no ginásio para treinar aqui.') + '</p></div></div>' +
+      '<section><h3>Marcos</h3><ul class="afk-marcos">' + marcos + '</ul></section>' +
+      '<section><h3>O que deixa</h3><ul class="afk-best-itens">' + deixa + '</ul><p class="nota">' + esc('E peças: soltas na Normal; do conjunto ' + GD.GEAR_SETS[M.conjunto].name + ' na Difícil e na Lendária.') + '</p></section></div>', o);
+  }
   function renderBestiario() {
-    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0];
-    var pg = AF.bestiarioPagina(state.afk.bestiario, gid);
-    var abas = GD.GYM_ORDER.map(function (g) {
-      return '<button type="button" class="btn btn--pequeno afk-best-aba" data-acao="bestiario-gym" data-id="' + esc(g) + '" aria-pressed="' + (g === gid) + '">' + esc(afkGinNome(g)) + '</button>';
-    }).join('');
-    var ops = pg.oponentes.map(function (o) {
-      var marcos = B.marcos.map(function (mk, k) {
-        return '<span class="afk-marco' + (o.marcos[k] ? ' afk-marco--feito' : '') + '">' + esc(fmt(mk)) + '<span class="sr">' + (o.marcos[k] ? ' vitórias: marco alcançado' : ' vitórias: falta') + '</span></span>';
-      }).join('');
-      return '<li class="afk-best-op">' + treinadorBustoHtml(o.nome) + '<div class="afk-best-op-info"><b>' + esc(o.nome) + '</b>' +
-        '<span class="nota">' + esc(fmt(o.vitorias) + (o.vitorias === 1 ? ' vitória no treino' : ' vitórias no treino')) + '</span>' +
-        '<span class="afk-marcos" aria-label="Marcos de vitórias">' + marcos + '</span></div></li>';
-    }).join('');
-    var itens = pg.itens.map(function (x) {
-      var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
-      var estado = x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto';
-      return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
-        (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
-        '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + estado + '</span></li>';
-    }).join('');
-    var feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
-    return '<section class="tela tela--afk" aria-labelledby="t-bestiario">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="bestiario-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-bestiario" tabindex="-1" data-foco>Bestiário</h1>' +
-      '<div class="caixa afk-best-bonus"><p><b>Bônus da conta (só no treino AFK):</b> ' + esc(afkBonusTxt()) + '.</p>' +
-        '<p class="nota">' + esc('Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro. Com ' + fmt(B.xp.vitorias) + ': +' + Math.round(B.xp.por * 100) +
-          '% de XP. Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu. Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.') + '</p></div>' +
-      '<div class="afk-best-abas" role="group" aria-label="Ginásio">' + abas + '</div>' +
-      '<section class="caixa" aria-labelledby="t-best-ops"><h2 class="titulo" id="t-best-ops">' + esc('Oponentes: ' + GD.GYMS[gid].name) + '</h2><ul class="afk-best-ops">' + ops + '</ul></section>' +
-      '<section class="caixa" aria-labelledby="t-best-itens"><h2 class="titulo" id="t-best-itens">Coleção <span class="nota">' + esc(feitos + ' de ' + pg.itens.length) + '</span></h2>' +
-        '<ul class="afk-best-itens">' + itens + '</ul>' +
-        '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>' +
-      '</section>';
+    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0], pc = colunaFixa();
+    var pg = AF.bestiarioPagina(state.afk.bestiario, gid), feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
+    var gav = ui.gaveta ? bestGavetaHtml(ui.gaveta.id, gid, pg) : '';
+    var topo = expCabHtml('t-bestiario', 'Bestiário', 'bestiario-voltar', '‹ Expedição') + expAbasHtml('bestiario-gym', gid) +
+      '<div class="afk-best-bonus"><p><b>Bônus da conta:</b> ' + esc(afkBonusTxt()) + '.</p><button type="button" class="btn btn--pequeno" data-acao="gaveta-abrir" data-id="best-regra" aria-haspopup="dialog"><i class="peca-i" aria-hidden="true"></i><span class="sr">Como funciona o bônus da conta</span></button></div>' +
+      expSecao('Oponentes', '<ul class="afk-best-ops">' + pg.oponentes.map(function (o) { return bestOponenteHtml(gid, o); }).join('') + '</ul>');
+    var colecao = '<section class="exp-secao" aria-labelledby="t-best-itens"><h2 id="t-best-itens">' + esc('Coleção: ' + feitos + ' de ' + pg.itens.length) + '</h2>' +
+      '<ul class="afk-best-itens">' + pg.itens.map(bestItemHtml).join('') + '</ul>' +
+      '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>';
+    return expTelaHtml('exp-lisa exp-bestiario', 't-bestiario', pc ? topo : '', pc ? gav || colecao : topo + colecao, '', '', pc ? '' : gav);
   }
 
   // ---- forja (ui.forja = { gym, slot, confirma: receita | null, msg: texto | null }) ----

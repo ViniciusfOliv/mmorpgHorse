@@ -1302,7 +1302,13 @@ span.barra { display: block; }
 .exp-opcao[aria-disabled="true"] > b { color: var(--texto-2); }
 .afk-cartao-bau { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
 /* bestiário */
-.afk-best-bonus p { margin: 0; }
+.afk-best-bonus { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-bonus > p { flex: 1 1 0; min-width: 0; margin: 0; }
+.afk-best-bonus > .btn { flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0; }
+.best-regra { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+/* a coluna da esquerda sem cena (Bestiário e Forja, no PC) rola por dentro */
+.exp-lisa.exp-tela--pc > .exp-esq:has(> .exp-cab) { overflow-y: auto; background: var(--noite); }
+.exp-lisa.exp-tela--pc .exp-cab, .exp-lisa.exp-tela--pc .exp-abas { flex: none; }
 .afk-best-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 2px 6px; }
 .afk-best-aba[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
 /* reforja de uma linha da peça (aba Equipamento) */
@@ -1323,13 +1329,22 @@ span.barra { display: block; }
 .forja-sai, .forja-custo { margin: 0 0 6px; }
 .forja-confirma { flex-wrap: wrap; }
 .forja-confirma .nota { flex: 1 0 100%; margin: 0 0 6px; }
-.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.afk-best-op { display: grid; grid-template-columns: calc(var(--px) * 64) minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 8px; background: var(--painel-2); }
-.afk-best-op .etapa-busto { grid-column: 1; grid-row: auto; }
-.afk-best-op-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.afk-marcos { display: flex; flex-wrap: wrap; gap: 6px; }
-.afk-marco { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); box-shadow: inset 0 0 0 2px var(--linha); }
-.afk-marco--feito { background: var(--ouro); color: var(--tinta); box-shadow: none; }
+.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
+.afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
+.afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.afk-best-ops > li { display: grid; }
+.afk-best-op { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 76px; padding: 6px; cursor: pointer; touch-action: manipulation; text-align: left; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 8px; background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.afk-best-op > .etapa-busto { grid-column: 1; grid-row: auto; width: 40px; height: 40px; background: var(--noite); }
+.afk-best-op > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.afk-best-op > .barra, .afk-best-op > small { grid-column: 1 / -1; }
+.afk-best-op > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-op--fechado { background: var(--noite-2); }
+.afk-best-op--fechado > b { color: var(--texto-2); }
+.afk-best-op--fechado > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.afk-marcos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.afk-marco { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; background: var(--painel); color: var(--texto-2); font-size: var(--t-s); line-height: 1.25; }
+.afk-marco > b { font-family: var(--fonte-display); font-weight: 400; }
+.afk-marco--feito { color: var(--texto); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 12px; }
 .afk-best-item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
 .afk-best-item .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-best-peca { flex: none; line-height: 0; }
@@ -1443,7 +1458,7 @@ span.barra { display: block; }
   .app-conteudo > .exp-lisa:first-child > .exp-cab.exp-cab:first-child { margin-top: 0; padding-inline: 8px 10px; }
   .exp-cab { min-height: 52px; padding-block: 4px; }
   .exp-lisa .exp-oponentes, .exp-lisa .gin-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .exp-tela > .gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
+  .exp-tela > .gaveta.gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
   .afk-pe--vaga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .afk-pe--vaga > .btn.btn--grande { grid-column: auto; min-height: 44px; font-size: var(--t-s); }
   .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: 0; }
