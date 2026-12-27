@@ -1090,6 +1090,29 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-passos > i { width: 12px; height: 8px; background: var(--sombra); box-shadow: 0 0 0 1px var(--sombra); }
 .gin-passos > .ok { background: var(--ouro); }
 .gin-passos > .vez { background: var(--ganho); }
+.gin-item > .etapa-busto { width: 40px; height: 40px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); align-self: center; grid-row: auto; }
+.gin-item--fechada > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-acao[data-estado="fechada"] .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-cartao .ouro { vertical-align: middle; font-size: inherit; }
+.exp-acao--par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.exp-acao--par > .exp-cartao { grid-column: 1 / -1; }
+/* a placa do ginásio no canto do mapa (nome, progresso e ponto fraco) e, embaixo dela, o Bônus; no PC a placa encabeça a lista */
+.gin-placa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; padding: 4px 8px; background: var(--madeira); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+.gin-placa > h1 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.gin-placa > h1:focus { outline: none; }
+.gin-placa > p { grid-column: 1 / -1; margin: 0; color: var(--texto); font-size: var(--t-7); line-height: var(--lh-7); }
+.mapa-palco > .gin-placa, .mapa-palco > .gin-bonus-btn { position: absolute; z-index: 3; right: 6px; }
+.mapa-palco > .gin-placa { top: 6px; min-height: 44px; }
+.mapa-palco > .gin-bonus-btn { top: 58px; min-height: 44px; margin: 0; }
+.gin-topo { display: flex; justify-content: space-between; padding: 6px; background: var(--madeira); }
+.gin-topo > .exp-voltar { position: static; }
+.gin-topo > .btn { min-height: 44px; margin: 0; }
+.gin-bonus { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.gin-bonus > div { min-width: 0; }
+.gin-bonus b { font-family: var(--fonte-display); font-size: var(--t-s); }
+.gin-bonus p { margin: 2px 0 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-bonus--falta > img { filter: grayscale(1) brightness(.6); }
+.exp-rola > .gin-bonus { background: var(--madeira-2); }
 .gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
 .gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
 .gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
@@ -2872,6 +2895,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 @media (max-width: 519.98px) { .tela:not(.exp-tela) > .mapa-palco { width: auto; margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); } }
 /* o anel dourado do ginásio da vez (em volta do objeto, sem a placa) */
 .mapa-alvo--vez::after { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 50%; border-radius: 50%; border: calc(var(--px) * 2) solid var(--ouro); box-shadow: 0 0 0 var(--px) var(--sombra), inset 0 0 0 var(--px) var(--sombra); }
+.mapa-alvo--parada.mapa-alvo--vez::after { top: 72%; height: 28%; }
 .mapa-palco--viaja > .mapa-beira { visibility: hidden; }
 .mapa-palco--viaja { background: #2e222f; }
 .mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;
@@ -25490,7 +25514,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
-    if (ui.screen === 'expedicao') expMostraVez();
+    if (ui.screen === 'expedicao' || ui.screen === 'ginasio') expMostraVez();   // o mapa abre com o ginásio (ou a parada) da vez à vista
     var h = telaEl.querySelector('[data-foco]');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e2) { h.focus(); } }
     syncHistory(screen);
@@ -25519,14 +25543,12 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       var gym = ui.gym;
       if (gym.res && gym.passo) { gym.passo = null; go('ginasio'); return; }   // da insígnia, à vitória (como o "Receber")
       if (gym.res) {
-        gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null;
+        gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null; gym.sel = undefined;
         go('ginasio');
-        var vez = telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'), bVez = vez && vez.querySelector('[data-acao="ginasio-etapa"]');
-        if (bVez) focusAction('ginasio-etapa', bVez.getAttribute('data-id'));   // sem etapa a jogar hoje, o foco fica no título
-        mostraInteiro(vez);
+        if (telaEl.querySelector('[data-acao="ginasio-etapa"]')) focusAction('ginasio-etapa', null);   // sem etapa a jogar hoje, o foco fica no título
         return;
       }
-      if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; go('ginasio'); focoNaLinha('ginasio-etapa', String(ie)); return; }
+      if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; gym.sel = ie; go('ginasio'); focusAction('ginasio-etapa', String(ie)); return; }
       go(ui.tab);
       if (ui.screen === 'expedicao') { focoNaLinha('ginasio-abrir', gym.id); mostraInteiro(document.activeElement); }
       return;
@@ -26591,6 +26613,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     // o mesmo para a arena do preparo (e do duelo): trocar um cavalo do time não recria o canvas (data-arena diz qual é)
     var arenaV = telaEl.querySelector('canvas[data-arena]');
+    // e o dos mapas (com a beira): escolher um ginásio ou uma parada não recomeça a animação da ilha nem da trilha
+    var mapasV = telaEl.querySelectorAll('.mapa-palco > canvas');
     telaEl.innerHTML = ordFix(html);
     if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
@@ -26599,6 +26623,10 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (arenaN) {
       arenaV.setAttribute('data-cena', arenaN.getAttribute('data-cena')); arenaV.setAttribute('aria-label', arenaN.getAttribute('aria-label'));
       arenaN.parentNode.replaceChild(arenaV, arenaN);
+    }
+    var mapasN = mapasV.length ? telaEl.querySelectorAll('.mapa-palco > canvas') : [];
+    for (var im = 0; im < mapasN.length; im++) {
+      if (mapasV[im] && mapasV[im].className === mapasN[im].className && mapasV[im].getAttribute('data-mapa') === mapasN[im].getAttribute('data-mapa')) mapasN[im].parentNode.replaceChild(mapasV[im], mapasN[im]);
     }
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
@@ -27992,60 +28020,50 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     if (G0.etapa !== null && !ginModo(G0.id, G0.etapa).pode) G0.etapa = null;
     return G0.etapa === null ? trilhaTelaHtml(G0.id) : etapaDetalheHtml(G0.id, G0.etapa);
   }
-  // Uma etapa da trilha. Vencida: só texto (não se repete). Próxima: o único botão tocável (aria-current="step"), que abre
-  // o detalhe. Fechada: botão apagado (aria-disabled) com o motivo escrito. Com a insígnia, o líder mostra o ícone dela e
-  // vira a revanche (o módulo diz qual, ginModo): livre hoje, um botão como a próxima ("Revanche hoje", a entrada da revanche
-  // e o prêmio de hoje do rodízio); já tentada hoje, só texto ("Revanche de hoje feita. Volte amanhã.").
   // o estado da etapa i na trilha (o cartão e o mapa usam o mesmo)
-  var ETAPA_ESTADO_TXT = { vencida: 'Vencida', proxima: 'Próxima', fechada: 'Fechada', revanche: 'Revanche hoje', feita: 'Feita hoje' };
   function ginEtapaEstado(id, i) {
     var e = GD.GYMS[id].etapas[i], p = ginProgresso(id), modo = e.lider && ginTemInsignia(id) ? ginModo(id, i) : null;
     return modo && modo.revanche ? (modo.pode ? 'revanche' : 'feita') : i < p ? 'vencida' : i === p ? 'proxima' : 'fechada';
   }
-  function trilhaEstadoTxt(id, i) { return ETAPA_ESTADO_TXT[ginEtapaEstado(id, i)]; }
-  function trilhaEtapaHtml(id, e, i) {
-    var estado = ginEtapaEstado(id, i);
-    var MOTIVO = 'Vença a etapa anterior';
-    var estadoTxt = ETAPA_ESTADO_TXT[estado];
-    var rev = estado === 'revanche' || estado === 'feita';
-    var corpo = '<span class="etapa-rotulo">' + esc(ginEtapaRotulo(e, i)) + '</span>' +
-      '<span class="etapa-nome">' + esc(e.nome) + '</span>' +
-      '<span class="etapa-meta">' + esc(ginCavalosTxt(e.cavalos.length)) + ' · ' + esc(ginNivelTxt(e)) + ' · ' + esc(ginEntradaTxt({ entrada: ginEntrada(id, i, rev) })) + '</span>' +
-      '<span class="etapa-estado etapa-estado--' + estado + '">' + esc(estadoTxt) + '</span>' +
-      (estado === 'fechada' ? '<span class="etapa-motivo">' + esc(MOTIVO) + '</span>' : '') +
-      (estado === 'revanche' ? '<span class="etapa-motivo">' + esc('Prêmio de hoje: ' + ginRevPremioTxt(id)) + '</span>' : '') +
-      (estado === 'feita' ? '<span class="etapa-motivo">Revanche de hoje feita. Volte amanhã.</span>' : '') +
-      (e.lider && ginTemInsignia(id) ? '<span class="etapa-insignia">' + ginInsigniaIcone(id) + '</span>' : '') +
-      treinadorBustoHtml(e.nome);
-    var caixa = estado === 'vencida' || estado === 'feita'
-      ? '<div class="etapa-btn">' + corpo + '</div>'
-      : '<button type="button" class="etapa-btn" data-acao="ginasio-etapa" data-id="' + i + '"' +
-          (estado === 'proxima' || estado === 'revanche' ? ' aria-current="step"' : indisponivel(MOTIVO)) + '>' + corpo + '</button>';
-    // oponente já vencido no ginásio: o treino AFK contra ele (spec do AFK §5.1)
-    var treinar = i < ginProgresso(id)
-      ? '<div class="etapa-treinar"><button type="button" class="btn btn--pequeno" data-acao="afk-treinar" data-id="' + esc(id + ':' + i) + '">Treinar (AFK)<span class="sr"> contra ' + esc(e.nome) + '</span></button></div>' : '';
-    return '<li class="etapa etapa--' + estado + (e.lider ? ' etapa--lider' : '') + '" data-etapa="' + i + '" data-estado="' + estado + '">' + caixa + treinar + '</li>';
+  // ---- A trilha em tela cheia: cada parada do mapa é um botão que só escolhe (ui.gym.sel); quem age é o cartão dela, na
+  // barra presa: montar o time (a da vez e a revanche), treinar contra um vencido ou voltar à da vez. A placa do ginásio, no
+  // canto, tem o progresso, o ponto fraco e o bônus da insígnia (gaveta). No PC, a placa e a lista das cinco ficam ao lado.
+  function ginSelPadrao(id) { return Math.min(ginProgresso(id), ginEtapasTotal(id) - 1); }
+  function ginSel() { var g = ui.gym, i = g.sel; return i >= 0 && i < ginEtapasTotal(g.id) ? i : ginSelPadrao(g.id); }
+  var PARADA_ESTADO_TXT = { vencida: 'vencido', proxima: 'a vez', fechada: 'fechado', revanche: 'revanche hoje', feita: 'revanche amanhã' };
+  function ginParadaRotulo(id, i) { return GD.GYMS[id].etapas[i].nome + ', ' + PARADA_ESTADO_TXT[ginEtapaEstado(id, i)]; }
+  function ginParadaMeta(id, i) { var e = GD.GYMS[id].etapas[i]; return ginCavalosTxt(e.cavalos.length) + ' · ' + ginNivelTxt(e); }
+  function ginParadaHtml(id, i) {
+    var g = GD.GYMS[id], e = g.etapas[i], st = ginEtapaEstado(id, i), rev = st === 'revanche', joga = st === 'proxima' || rev;
+    var txt = joga ? esc(ginParadaMeta(id, i)) + ' · entrada ' + ouroHtml(ginEntrada(id, i, rev)) + '<br>' + esc((rev ? 'Prêmio de hoje: ' + ginRevPremioTxt(id) : 'Prêmio: ' + ginPremioTxt(id, e)) + '.')
+      : st === 'vencida' ? 'Vencido. Agora serve de treino para os seus cavalos.' : st === 'feita' ? 'A revanche de hoje já foi. Volte amanhã.' : esc('Fechado: vença ' + g.etapas[i - 1].nome + ' antes.');
+    var treina = i < ginProgresso(id) ? '<button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="' + esc(id + ':' + i) + '">Treinar aqui<span class="sr"> contra ' + esc(e.nome) + '</span></button>' : '';
+    var age = joga ? '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-etapa" data-id="' + i + '" aria-current="step">' + (rev ? 'Revanche ›' : 'Montar o time ›') + '</button>'
+      : st === 'fechada' ? '<button type="button" class="btn btn--grande" data-acao="ginasio-vez">Ir para a vez</button>' : '';
+    return '<div class="barra-acao haras-acao exp-acao' + (treina && age ? ' exp-acao--par' : '') + '" data-parada="' + i + '" data-estado="' + st + '">' +
+      expCartao(treinadorBustoHtml(e.nome), ginEtapaRotulo(e, i) + ' · ' + elementOf(g.element).name, e.nome, txt) + treina + age + '</div>';
   }
-  // A trilha: de baixo para cima (a 1ª etapa embaixo; o DOM vai da 1ª à 5ª, o CSS vira a coluna)
-  function trilhaHtml(id) {
-    var g = GD.GYMS[id];
-    return '<ol class="trilha">' + g.etapas.map(function (e, i) { return trilhaEtapaHtml(id, e, i); }).join('') + '</ol>';
+  function trilhaListaHtml(id) {
+    var sel = ginSel();
+    return '<ul class="gin-lista">' + GD.GYMS[id].etapas.map(function (e, i) {
+      var st = ginEtapaEstado(id, i);
+      return '<li><button type="button" class="gin-item gin-item--' + st + '" data-acao="ginasio-parada" data-id="' + i + '" data-estado="' + st + '" aria-pressed="' + (sel === i) + '">' + treinadorBustoHtml(e.nome) +
+        '<span><b>' + esc(e.nome) + '</b><small>' + esc(ginEtapaRotulo(e, i) + ' · ' + PARADA_ESTADO_TXT[st]) + '</small><small>' + esc(ginParadaMeta(id, i) + ' · entrada ' + fmt(ginEntrada(id, i, st === 'revanche' || st === 'feita'))) + '</small></span></button></li>';
+    }).join('') + '</ul>';
   }
-  // A tela da trilha: o elemento, o progresso, o ponto fraco escrito e, com a insígnia, o nome e o bônus dela; embaixo, a trilha
+  function ginBonusHtml(id) {
+    var g = GD.GYMS[id], tem = ginTemInsignia(id), lider = g.etapas[ginEtapasTotal(id) - 1].nome;
+    return '<div class="gin-bonus' + (tem ? '' : ' gin-bonus--falta') + '">' + ginInsigniaIcone(id) + '<div><b>' + esc(g.insignia.name) + '</b><p>' + esc(ginBonusTxt(id)) + '.</p><p class="nota">' +
+      esc(tem ? 'Já vale para a conta toda, para sempre.' : 'Começa a valer quando você vencer ' + lider + '.') + '</p></div></div>';
+  }
   function trilhaTelaHtml(id) {
-    var g = GD.GYMS[id];
-    return '<section class="tela" aria-labelledby="t-ginasio">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="ginasio-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-ginasio" tabindex="-1" data-foco>' + esc(g.name) + '</h1>' + noticeHtml() +
-      '<div class="caixa ginasio-topo">' +
-        '<div class="linha-meta">' + elementHtml(g.element) + '<span>' + esc(ginProgressoTxt(id)) + '</span></div>' +
-        '<p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '</p>' +
-        (ginTemInsignia(id) ? '<p class="ginasio-insignia">' + ginInsigniaIcone(id) + '<span><b>' + esc(g.insignia.name) + ':</b> ' + esc(ginBonusTxt(id)) + '.</span></p>' : '') +
-      '</div>' +
-      '<section class="caixa" aria-labelledby="t-trilha"><h2 class="titulo" id="t-trilha">Trilha</h2>' +
-        '<p class="nota">Vença as etapas em ordem, de baixo para cima.</p>' + trilhaMapaHtml(id) + trilhaHtml(id) +
-      '</section>' +
-      '</section>';
+    var g = GD.GYMS[id], mapa = trilhaMapaHtml(id), pc = colunaFixa() && !!mapa;
+    var placa = '<div class="gin-placa"><h1 id="t-ginasio" tabindex="-1" data-foco>' + esc(g.name) + '</h1>' + ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p>' + esc(ginFracoTxt(id)) + '</p></div>';
+    var volta = '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">‹ Ilha</button>';
+    var bonus = '<button type="button" class="btn btn--pequeno gin-bonus-btn" data-acao="gaveta-abrir" data-id="gin-insignia" aria-haspopup="dialog">Bônus<span class="peca-i" aria-hidden="true"></span></button>';
+    return expTelaHtml('exp-trilha', 't-ginasio', mapa && mapa.replace('</div>', volta + (pc ? '' : placa + bonus) + '</div>'),
+      (mapa ? '' : '<div class="gin-topo">' + volta + bonus + '</div>') + (pc || !mapa ? placa : '') + noticeHtml() + (pc ? ginBonusHtml(id) : '') + (pc || !mapa ? trilhaListaHtml(id) : ''),
+      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id)) : '');
   }
   // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
   // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
@@ -29501,8 +29519,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
-    var g = GD.GYMS[id], txt = g.etapas.map(function (e, i) { return ginEtapaRotulo(e, i) + ' ' + e.nome + ': ' + trilhaEstadoTxt(id, i); }).join('; ');
-    return mapaPalcoHtml('<canvas class="trilha-mapa" data-mapa="' + esc(id) + '" aria-hidden="true"></canvas>', 'Mapa da trilha, de baixo para cima. ' + txt + '.', '');
+    var g = GD.GYMS[id], sel = ginSel(), pc = colunaFixa();
+    return mapaPalcoHtml('<canvas class="trilha-mapa" data-mapa="' + esc(id) + '" aria-hidden="true"></canvas>', 'Mapa da trilha, de baixo para cima. ' + g.etapas.map(function (e, i) { return ginEtapaRotulo(e, i) + ' ' + ginParadaRotulo(id, i); }).join('; ') + '.',
+      g.etapas.map(function (e, i) {
+        return mapaAlvoHtml(MP.alvoParada(i), 'mapa-alvo--parada' + (i === sel ? ' mapa-alvo--vez' : ''), 'data-acao="ginasio-parada" data-id="' + i + '" data-estado="' + ginEtapaEstado(id, i) + '"' + (pc ? ' tabindex="-1" aria-hidden="true"' : ' aria-pressed="' + (i === sel) + '"'), ginParadaRotulo(id, i));
+      }).join(''));
   }
   // ---- O mapa-múndi da aba Expedição (spec 2026-11-24-mapa-ginasios §3.1): a ilha com os três ginásios, viva (água, lava,
   // nuvens, fumaça, névoa sobre o que não foi conquistado). Só desenho (prototype/src/mapa.js); o progresso vem do save e o
@@ -29577,11 +29598,23 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       return mapaAlvoHtml(MP.alvoGinasio(GD.GYMS[id].element), 'mapa-alvo--ginasio' + (id === vez ? ' mapa-alvo--vez' : ''), 'data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (pc ? ' tabindex="-1" aria-hidden="true"' : ''), ginRotulo(id));
     }).join(''));
   }
+  // o canvas de um mapa que passou para a tela redesenhada, do mesmo tamanho: continua no instante em que estava, só com o
+  // estado lido de novo
+  function mapaContinua(cv, L, dono) {
+    var it = cv.__mapa;
+    if (!it || it.W !== L.W || it.grade !== gradeS || it.dono !== dono) return false;
+    mapaCentra(cv); it.drawn = false; it.draw(it.t || 0);
+    telaItems.push(it); vivo(it, cv);
+    return true;
+  }
   function drawMapaMundo(cv) {
-    var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    var L = larguraTela(cv);
+    if (mapaContinua(cv, L, null)) return;
+    var s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
     mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
-    var item = {
+    var item = cv.__mapa = {
+      W: L.W, grade: gradeS, dono: null,
       drawn: false,
       draw: function (t) {
         var m = mapaMundo(), prog = null;
@@ -29651,11 +29684,14 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function drawMapaTrilha(cv) {
     var id = cv.getAttribute('data-mapa'), g = GD.GYMS[id];
     if (!g) return;
-    var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    var L = larguraTela(cv), h = playerHorse();
+    if (mapaContinua(cv, L, h)) return;
+    var s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
     mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
-    var h = playerHorse(), vis = h ? opcoesVisuais(h, joqueiDoJogador()) : null;
-    var item = {
+    var vis = h ? opcoesVisuais(h, joqueiDoJogador()) : null;
+    var item = cv.__mapa = {
+      W: L.W, grade: gradeS, dono: h,
       drawn: false,
       draw: function (t) {
         var tr = trilhaObj(id);
@@ -35474,12 +35510,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           rerenderKeepScroll(); focusAction('ginasio-abrir', id); break;
         }
         var abreGin = function () { ui.gym = { id: id, etapa: null, time: [], res: null, msg: null }; go('ginasio'); };
-        // exceção ao "go() volta ao topo" (Ruling 17): a etapa próxima é a única ação da trilha, então a tela rola o mínimo
-        // para ela aparecer inteira (depois da viagem, se houver); o foco fica no título
-        var mostraProx = function () { mostraInteiro(telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]')); };
-        // a rolagem vai junto com a troca de tela (como sem viagem): a etapa da vez aparece inteira logo que a trilha abre
-        if (MP && !reduced() && mapaArte.mundo && naTela(telaEl.querySelector('canvas[data-mapa-mundo]'))) { comecaViagem('entra', id, 'expedicao', function () { abreGin(); mostraProx(); }, null); break; }
-        abreGin(); mostraProx();
+        if (MP && !reduced() && mapaArte.mundo && naTela(telaEl.querySelector('canvas[data-mapa-mundo]'))) { comecaViagem('entra', id, 'expedicao', abreGin, null); break; }
+        abreGin();
         break;
       }
       // o cartão da ilha: "Ir para a vez" (sai do ginásio fechado) e "Montar o time" (o preparo do próximo desafio, direto)
@@ -35492,6 +35524,17 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         ui.gym = { id: pX.gymId, etapa: pX.etapa, time: [], res: null, msg: null };
         ginPoeTime(ui.gym, ginTimeSugerido(pX.gymId, pX.etapa));
         go('ginasio'); break;
+      }
+      // a parada tocada: só escolhe (o cartão dela muda); "Ir para a vez" volta à próxima
+      case 'ginasio-parada':
+      case 'ginasio-vez': {
+        var gPa = ui.gym, iPa = acaoClicada === 'ginasio-vez' ? -1 : Number(id);
+        if (ui.screen !== 'ginasio' || !gPa || gPa.etapa !== null || gPa.res || viagemSegura()) break;
+        gPa.sel = iPa >= 0 ? iPa : undefined;
+        rerenderKeepScroll();
+        expMostraVez();
+        if (iPa < 0) focusAction('ginasio-etapa', null); else motivoVivo(telaEl.querySelector('.exp-cartao').textContent);
+        break;
       }
       case 'ginasio-etapa': {
         // só abre o que o módulo deixa hoje (ginModo): a etapa próxima ou a revanche do líder livre hoje (o aria-disabled só

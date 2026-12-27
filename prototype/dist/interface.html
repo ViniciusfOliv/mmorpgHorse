@@ -1094,6 +1094,29 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-passos > i { width: 12px; height: 8px; background: var(--sombra); box-shadow: 0 0 0 1px var(--sombra); }
 .gin-passos > .ok { background: var(--ouro); }
 .gin-passos > .vez { background: var(--ganho); }
+.gin-item > .etapa-busto { width: 40px; height: 40px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); align-self: center; grid-row: auto; }
+.gin-item--fechada > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-acao[data-estado="fechada"] .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-cartao .ouro { vertical-align: middle; font-size: inherit; }
+.exp-acao--par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.exp-acao--par > .exp-cartao { grid-column: 1 / -1; }
+/* a placa do ginásio no canto do mapa (nome, progresso e ponto fraco) e, embaixo dela, o Bônus; no PC a placa encabeça a lista */
+.gin-placa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; padding: 4px 8px; background: var(--madeira); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+.gin-placa > h1 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.gin-placa > h1:focus { outline: none; }
+.gin-placa > p { grid-column: 1 / -1; margin: 0; color: var(--texto); font-size: var(--t-7); line-height: var(--lh-7); }
+.mapa-palco > .gin-placa, .mapa-palco > .gin-bonus-btn { position: absolute; z-index: 3; right: 6px; }
+.mapa-palco > .gin-placa { top: 6px; min-height: 44px; }
+.mapa-palco > .gin-bonus-btn { top: 58px; min-height: 44px; margin: 0; }
+.gin-topo { display: flex; justify-content: space-between; padding: 6px; background: var(--madeira); }
+.gin-topo > .exp-voltar { position: static; }
+.gin-topo > .btn { min-height: 44px; margin: 0; }
+.gin-bonus { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.gin-bonus > div { min-width: 0; }
+.gin-bonus b { font-family: var(--fonte-display); font-size: var(--t-s); }
+.gin-bonus p { margin: 2px 0 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-bonus--falta > img { filter: grayscale(1) brightness(.6); }
+.exp-rola > .gin-bonus { background: var(--madeira-2); }
 .gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
 .gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
 .gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
@@ -2770,6 +2793,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 @media (max-width: 519.98px) { .tela:not(.exp-tela) > .mapa-palco { width: auto; margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); } }
 /* o anel dourado do ginásio da vez (em volta do objeto, sem a placa) */
 .mapa-alvo--vez::after { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 50%; border-radius: 50%; border: calc(var(--px) * 2) solid var(--ouro); box-shadow: 0 0 0 var(--px) var(--sombra), inset 0 0 0 var(--px) var(--sombra); }
+.mapa-alvo--parada.mapa-alvo--vez::after { top: 72%; height: 28%; }
 .mapa-palco--viaja > .mapa-beira { visibility: hidden; }
 .mapa-palco--viaja { background: #2e222f; }
 .mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;
