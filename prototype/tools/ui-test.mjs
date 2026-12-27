@@ -9075,6 +9075,8 @@ try {
       for (const id of ['agua', 'fogo']) {
         const txt = `Abre quando você vencer o líder do ${G.GYMS[GN.anterior(id)].name}.`
         await pg.locator(`#tela .mapa-alvo[data-id="${id}"]`).click(); await sleep(150)
+        // o aviso para o leitor de tela sai 60 ms depois do toque: com a máquina ocupada, mais (a conferência embaixo é a mesma)
+        await pg.waitForFunction((t) => document.getElementById('motivo-vivo').textContent === t, txt, { timeout: 3000 }).catch(() => {})
         const v = await le(pg)
         q(`${id}: o cartão diz o motivo e a tela não muda`, v.tela === 'expedicao' && v.nome === G.GYMS[id].name && v.txt === txt && v.vivo === txt && v.vez === id && v.botoes[0] === 'exp-vez' && v.foco === 'ginasio-abrir' && v.visivel, v)
         q(`${id}: não viaja`, await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""])')), null)
