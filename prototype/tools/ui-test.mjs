@@ -159,6 +159,9 @@ async function newPage(browser, viewport, label, extra = {}) {
   page.on('pageerror', (e) => problems.push(`[${label}] pageerror: ${e.message}` + (process.env.UI_PILHA ? ' ' + e.stack : '')))
   for (const padrao of bloquear) await ctx.route(padrao, (r) => r.abort())   // sem rede para esses endereços
   if (!prepRelogio) await page.addInitScript({ content: 'window.__GALOPE_SEM_RELOGIO = true' })
+  // e a seed do save novo (a única coisa que o jogo sorteia com o crypto) sai fixa nas capturas oficiais: a sala, os rivais e
+  // as skills do cavalo de teste saem os mesmos a cada vez. Nos testes comuns ela continua sorteada
+  if (SHOTS_SAO_OFICIAIS && !vivo) await page.addInitScript({ content: 'try { let n = 0; crypto.getRandomValues = (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.imul(++n, 2654435761); return a } } catch {}' })
   if (init) await page.addInitScript(init)
   if (relogio) await page.clock.install({ time: relogio })
   await page.goto(BASE + pagina + query, { waitUntil: 'domcontentloaded' })
