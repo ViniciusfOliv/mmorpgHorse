@@ -3982,7 +3982,11 @@
   function expSel() { var s = ui.exp && ui.exp.sel; return s && hasOwn(GD.GYMS, s) && !ginAberto(s) ? s : null; }
   // o ginásio com o anel: o fechado que foi tocado ou o da vez
   function expVez() { var P = expProximo(); return expSel() || (P ? P.gymId : null); }
-  function expMostraVez() { mostraInteiro(telaEl.querySelector('.mapa-alvo--vez')); }
+  function expMostraVez() {
+    var linha = colunaFixa() && telaEl.querySelector('.exp-rola .gin-item[aria-pressed="true"]');
+    if (linha) linha.scrollIntoView({ block: 'nearest' });   // no PC, a linha escolhida sai de baixo do cartão
+    mostraInteiro(telaEl.querySelector('.mapa-alvo--vez'));
+  }
   function expCartao(img, sobre, nome, txt) {
     return '<div class="exp-cartao">' + img + '<div>' + (sobre ? '<p class="exp-sobre">' + esc(sobre) + '</p>' : '') + '<h2>' + esc(nome) + '</h2>' + (txt ? '<p>' + txt + '</p>' : '') + '</div></div>';
   }
@@ -4070,12 +4074,15 @@
   }
   function trilhaTelaHtml(id) {
     var g = GD.GYMS[id], mapa = trilhaMapaHtml(id), pc = colunaFixa() && !!mapa;
-    var placa = '<div class="gin-placa"><h1 id="t-ginasio" tabindex="-1" data-foco>' + esc(g.name) + '</h1>' + ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p>' + esc(ginFracoTxt(id)) + '</p></div>';
+    // sobre o mapa a placa é curta (nome e passos), para não tapar o cavalo ao lado do líder; o ponto fraco aparece na gaveta do Bônus
+    var curta = !pc && !!mapa;
+    var placa = '<div class="gin-placa' + (curta ? ' gin-placa--curta' : '') + '"><h1 id="t-ginasio" tabindex="-1" data-foco' + (curta ? ' class="sr"' : '') + '>' + esc(g.name) + '</h1>' + (curta ? '<b aria-hidden="true">' + esc(g.name.replace('Ginásio', 'Gin.')) + '</b>' : '') +
+      ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p' + (curta ? ' class="sr"' : '') + '>' + esc(ginFracoTxt(id)) + '</p></div>';
     var volta = '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">‹ Ilha</button>';
     var bonus = '<button type="button" class="btn btn--pequeno gin-bonus-btn" data-acao="gaveta-abrir" data-id="gin-insignia" aria-haspopup="dialog">Bônus<span class="peca-i" aria-hidden="true"></span></button>';
     return expTelaHtml('exp-trilha', 't-ginasio', mapa && mapa.replace('</div>', volta + (pc ? '' : placa + bonus) + '</div>'),
       (mapa ? '' : '<div class="gin-topo">' + volta + bonus + '</div>') + (pc || !mapa ? placa : '') + noticeHtml() + (pc ? ginBonusHtml(id) : '') + (pc || !mapa ? trilhaListaHtml(id) : ''),
-      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id)) : '');
+      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id) + (mapa ? '<p class="gin-fraco">' + esc(ginFracoTxt(id)) + '</p>' : '')) : '');
   }
   // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
   // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
@@ -5751,6 +5758,7 @@
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
         cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         // o custo (média móvel, para o ui-test): o desenho do quadro (data-ms) e a cópia ampliada para a tela (data-ms-copia)
         if (t0) {
           var t2 = performance.now(), ms = t1 - t0, mc = t2 - t1;
@@ -5844,6 +5852,7 @@
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
         cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         if (t0) {
           var ms = t1 - t0; item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.n = (item.n || 0) + 1;
           if (item.n > 3) cv.setAttribute('data-ms', item.ms.toFixed(3));
@@ -6536,7 +6545,7 @@
     var pe = U.confirmaPerda && perde
       ? '<div class="afk-pe afk-pe--par"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '<div class="afk-pe">' + AFK_COLETAR + '</div>';
+      : '<div class="afk-pe">' + AFK_COLETAR.replace('btn--pequeno', 'btn--grande') + '</div>';
     return afkGavetaHtml('afk-bau', 'Baú do treino', '<div class="afk-bau">' + avisos + '<ul class="afk-bau-lista">' + linhas.join('') + '</ul></div>', pe);
   }
   // as gavetas do Treino: a folha no celular; no PC, o painel da direita, com "‹ Vagas"
@@ -11689,6 +11698,8 @@
         if (ui.screen !== 'ginasio' || !gPa || gPa.etapa !== null || gPa.res || viagemSegura()) break;
         gPa.sel = iPa >= 0 ? iPa : undefined;
         rerenderKeepScroll();
+        // no celular volta ao topo antes: só rola a parada que precisa, e o "‹ Ilha" não fica cortado à toa
+        if (!colunaFixa() && telaEl.querySelector('.mapa-alvo--vez')) window.scrollTo(0, 0);
         expMostraVez();
         if (iPa < 0) focusAction('ginasio-etapa', null); else motivoVivo(telaEl.querySelector('.exp-cartao').textContent);
         break;

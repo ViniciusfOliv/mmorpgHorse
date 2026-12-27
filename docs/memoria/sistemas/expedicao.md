@@ -1,8 +1,7 @@
-# Expedição: o caminho do desafio (Entrega 1 da Ilha viva)
+# Expedição: a Ilha viva (o desafio, Entrega 1; o mapa, Entrega 2)
 
 Estudo: `docs/superpowers/specs/2026-12-23-expedicao-ginasios-estudo.md`; plano:
-`docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`. Só telas: nenhuma regra, preço ou campo do save mudou. O mapa, a
-trilha, o Treino, o Bestiário e a Forja são da Entrega 2 e continuam como eram.
+`docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`. Só telas: nenhuma regra, preço ou campo do save mudou.
 
 ## As telas (`game.js`)
 - **Molde comum:** `expTelaHtml(cls, título, arena, corpo, barra, quadro, gaveta)`. Em pé, um embaixo do outro, com a barra
@@ -39,3 +38,18 @@ trilha, o Treino, o Bestiário e a Forja são da Entrega 2 e continuam como eram
 ## Testes
 - `exp-preparo`, `exp-duelo`, `exp-resultado`, `exp-voltar`, `exp-pc` e o bloco `ginasio`. `EXP_SHOTS=<pasta>` grava as capturas
   de conferência dos `exp-*`.
+
+## Entrega 2: a ilha, a trilha e o Treino
+- **Botões sobre o mapa:** `mapaAlvoHtml`, `.mapa-alvo--ginasio` na ilha e `.mapa-alvo--parada` na trilha, no lugar do desenho em
+  qualquer densidade (1, 2 e 3 têm teste). O estado vai em `data-estado`: vencida, feita, proxima, revanche ou fechada.
+- **Um toque escolhe, a barra age:** tocar num ginásio ou numa parada só troca o cartão da barra presa (`.exp-acao`); o botão da barra
+  é o único que entra, desafia ou treina.
+- **PC (`colunaFixa`, 1180 px ou mais):** o mapa à esquerda e, à direita, a lista (`ginLinhasHtml`, `.gin-item`) com a barra no fim. A
+  gaveta vira a própria coluna, com o voltar no topo.
+- **Treino** (`treinoArenaHtml`): os cavalos das vagas no pasto, a linha do baú, as vagas; detalhe da vaga e do baú em gaveta
+  (`afk-vaga-N`, `afk-bau`). A escolha tem dois passos: oponente, depois cavalo e dificuldade.
+- **Bestiário** em grade, com a ficha do oponente em gaveta (`best-<ginásio>-<etapa>`); **Forja** com o que tem e o que falta por material.
+- **Custo:** `ambConta('expedicao')` mede a ilha (`ambienteMs()`), junto do Rancho, do Estábulo e do Haras.
+- A cena `CENAS.expedicao` do `ambiente.js` não é mais usada pelo jogo; ficou para a amostra da animação (`arte-animacao-build.mjs`).
+- **Testes:** `exp-telas`, `exp-treino`, `expedicao-mapa` (em série), `bestiario`, `forja`, `afk`, `entrada-treino`; peças novas na folha
+  (`interface.html`, 4.21 e 4.22).

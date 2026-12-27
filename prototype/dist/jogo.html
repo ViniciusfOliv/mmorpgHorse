@@ -984,7 +984,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-tela .aviso { margin: 8px 0; }
 .exp-acao > .nota { margin: 0; text-align: center; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 1.3; }
 .exp-acao > .btn > .ouro { vertical-align: middle; }
-.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
+.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { opacity: 1; background: #9babb2; color: var(--tinta); cursor: not-allowed;
   box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas a entrada continua legível */
 /* as telas do mapa (a ilha e a trilha): o mapa de borda a borda e, na barra presa, o cartão, o botão e os ladrilhos */
 .exp-tela > .mapa-palco { max-width: none; }
@@ -1000,14 +1000,15 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-ladrilhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 2px 2px; }
 .exp-lad { appearance: none; margin: 0; border: 0; border-radius: 0; padding: 4px; cursor: pointer; touch-action: manipulation; position: relative; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px;
   background: var(--madeira); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1.1; box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
-.exp-lad > img, .exp-lad > .item-icone { width: 24px; height: 24px; background-size: 24px 24px; margin: 0; }
+.exp-lad > img, .exp-lad > .item-icone { width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; margin: 0; }
 .exp-selo { position: absolute; right: -2px; top: -6px; padding: 1px 6px; background: #ae2334; color: #fff; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); box-shadow: 0 0 0 2px var(--sombra); }
 .exp-acao > .exp-fim-dia { padding: 6px 0; font-size: var(--t-s); line-height: var(--lh-s); }
 /* de baixo para cima, como no mapa: o DOM vai do 1º ao último (ordem de leitura e do Tab) e a coluna mostra o último no topo */
+.gin-item { scroll-margin: 10px; }
 .gin-lista { list-style: none; margin: 0; padding: 10px 12px; display: flex; flex-direction: column-reverse; gap: 10px; }
 .gin-item { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 60px; padding: 6px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
   text-align: left; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); box-shadow: 0 0 0 2px var(--sombra); }
-.gin-item:hover { background: var(--painel-2); }
+.gin-item:not([aria-disabled="true"]):hover { background: var(--painel-2); }
 .gin-item[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
 .gin-item b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.25; }
 .gin-item small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
@@ -1026,6 +1027,9 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .gin-placa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; padding: 4px 8px; background: var(--madeira); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
 .gin-placa > h1 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
 .gin-placa > h1:focus { outline: none; }
+.gin-placa--curta { grid-template-columns: auto; justify-items: end; }
+.gin-placa--curta > b { font-family: var(--fonte-display); font-weight: 400; font-size: var(--t-s); line-height: 1.2; }
+.gin-fraco { margin: 0; padding: 0 12px 12px; font-size: var(--t-s); line-height: var(--lh-s); }
 .gin-placa > p { grid-column: 1 / -1; margin: 0; color: var(--texto); font-size: var(--t-7); line-height: var(--lh-7); }
 .mapa-palco > .gin-placa, .mapa-palco > .gin-bonus-btn { position: absolute; z-index: 3; right: 6px; }
 .mapa-palco > .gin-placa { top: 6px; min-height: 44px; }
@@ -1152,7 +1156,7 @@ span.barra { display: block; }
 .afk-rende { color: var(--ganho); }
 /* Entrada P1 (D12): a linha do baú no topo do treino (44 px), com o único "Coletar tudo" */
 .afk-bau-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 -8px; padding: 3px 8px; min-height: 50px; background: var(--madeira-2); box-shadow: inset 0 -2px 0 0 var(--sombra); }
-.afk-bau-topo .item-icone { grid-row: auto; flex: none; align-self: center; width: 24px; height: 24px; background-size: 24px 24px; }
+.afk-bau-topo .item-icone { grid-row: auto; flex: none; align-self: center; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
 .afk-bau-topo-txt { flex: 1 1 0; min-width: 0; }
 .afk-bau-topo-txt:focus { outline: none; }
 .afk-bau-topo-txt > b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; }
@@ -1184,6 +1188,7 @@ span.barra { display: block; }
 .afk-bau > p { margin: 0; }
 .afk-pe { display: grid; gap: 8px; padding: 2px 2px 4px; }
 .afk-pe > .btn { width: 100%; min-height: 44px; margin: 0; }
+.afk-pe > .btn--grande { min-height: 48px; }
 .afk-pe--par, .afk-pe--vaga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .afk-pe--vaga > .btn--grande { grid-column: 1 / -1; }
 .afk-ficha { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
@@ -1256,6 +1261,7 @@ span.barra { display: block; }
 .afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
 .afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
 .afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+@media (min-width: 1180px) { .afk-best-ops { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }   /* "Carrapicho" e "Capineira" inteiros */
 .afk-best-ops > li { display: grid; }
 .afk-best-op { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 76px; padding: 6px; cursor: pointer; touch-action: manipulation; text-align: left; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 8px; background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
 .afk-best-op > .etapa-busto { grid-column: 1; grid-row: auto; width: 40px; height: 40px; background: var(--noite); }
@@ -1270,7 +1276,7 @@ span.barra { display: block; }
 .afk-marco > b { font-family: var(--fonte-display); font-weight: 400; }
 .afk-marco--feito { color: var(--texto); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 12px; }
 .afk-best-item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
-.afk-best-item .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
+.afk-best-item .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-best-peca { flex: none; line-height: 0; }
 .afk-best-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .afk-best-estado { margin-left: auto; white-space: nowrap; color: var(--texto-2); }
@@ -2789,6 +2795,7 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
 /* o anel dourado do ginásio da vez (em volta do objeto, sem a placa) */
 .mapa-alvo--vez::after { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 50%; border-radius: 50%; border: calc(var(--px) * 2) solid var(--ouro); box-shadow: 0 0 0 var(--px) var(--sombra), inset 0 0 0 var(--px) var(--sombra); }
 .mapa-alvo--parada.mapa-alvo--vez::after { top: 72%; height: 28%; }
+.mapa-palco--indo > .mapa-alvo--vez::after { content: none; }
 .mapa-palco--viaja > .mapa-beira { visibility: hidden; }
 .mapa-palco--viaja { background: #2e222f; }
 .mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;
@@ -26793,7 +26800,11 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   function expSel() { var s = ui.exp && ui.exp.sel; return s && hasOwn(GD.GYMS, s) && !ginAberto(s) ? s : null; }
   // o ginásio com o anel: o fechado que foi tocado ou o da vez
   function expVez() { var P = expProximo(); return expSel() || (P ? P.gymId : null); }
-  function expMostraVez() { mostraInteiro(telaEl.querySelector('.mapa-alvo--vez')); }
+  function expMostraVez() {
+    var linha = colunaFixa() && telaEl.querySelector('.exp-rola .gin-item[aria-pressed="true"]');
+    if (linha) linha.scrollIntoView({ block: 'nearest' });   // no PC, a linha escolhida sai de baixo do cartão
+    mostraInteiro(telaEl.querySelector('.mapa-alvo--vez'));
+  }
   function expCartao(img, sobre, nome, txt) {
     return '<div class="exp-cartao">' + img + '<div>' + (sobre ? '<p class="exp-sobre">' + esc(sobre) + '</p>' : '') + '<h2>' + esc(nome) + '</h2>' + (txt ? '<p>' + txt + '</p>' : '') + '</div></div>';
   }
@@ -26881,12 +26892,15 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   function trilhaTelaHtml(id) {
     var g = GD.GYMS[id], mapa = trilhaMapaHtml(id), pc = colunaFixa() && !!mapa;
-    var placa = '<div class="gin-placa"><h1 id="t-ginasio" tabindex="-1" data-foco>' + esc(g.name) + '</h1>' + ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p>' + esc(ginFracoTxt(id)) + '</p></div>';
+    // sobre o mapa a placa é curta (nome e passos), para não tapar o cavalo ao lado do líder; o ponto fraco aparece na gaveta do Bônus
+    var curta = !pc && !!mapa;
+    var placa = '<div class="gin-placa' + (curta ? ' gin-placa--curta' : '') + '"><h1 id="t-ginasio" tabindex="-1" data-foco' + (curta ? ' class="sr"' : '') + '>' + esc(g.name) + '</h1>' + (curta ? '<b aria-hidden="true">' + esc(g.name.replace('Ginásio', 'Gin.')) + '</b>' : '') +
+      ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p' + (curta ? ' class="sr"' : '') + '>' + esc(ginFracoTxt(id)) + '</p></div>';
     var volta = '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">‹ Ilha</button>';
     var bonus = '<button type="button" class="btn btn--pequeno gin-bonus-btn" data-acao="gaveta-abrir" data-id="gin-insignia" aria-haspopup="dialog">Bônus<span class="peca-i" aria-hidden="true"></span></button>';
     return expTelaHtml('exp-trilha', 't-ginasio', mapa && mapa.replace('</div>', volta + (pc ? '' : placa + bonus) + '</div>'),
       (mapa ? '' : '<div class="gin-topo">' + volta + bonus + '</div>') + (pc || !mapa ? placa : '') + noticeHtml() + (pc ? ginBonusHtml(id) : '') + (pc || !mapa ? trilhaListaHtml(id) : ''),
-      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id)) : '');
+      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id) + (mapa ? '<p class="gin-fraco">' + esc(ginFracoTxt(id)) + '</p>' : '')) : '');
   }
   // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
   // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
@@ -28535,6 +28549,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
         cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         // o custo (média móvel, para o ui-test): o desenho do quadro (data-ms) e a cópia ampliada para a tela (data-ms-copia)
         if (t0) {
           var t2 = performance.now(), ms = t1 - t0, mc = t2 - t1;
@@ -28628,6 +28643,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
         cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         if (t0) {
           var ms = t1 - t0; item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.n = (item.n || 0) + 1;
           if (item.n > 3) cv.setAttribute('data-ms', item.ms.toFixed(3));
@@ -29320,7 +29336,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     var pe = U.confirmaPerda && perde
       ? '<div class="afk-pe afk-pe--par"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '<div class="afk-pe">' + AFK_COLETAR + '</div>';
+      : '<div class="afk-pe">' + AFK_COLETAR.replace('btn--pequeno', 'btn--grande') + '</div>';
     return afkGavetaHtml('afk-bau', 'Baú do treino', '<div class="afk-bau">' + avisos + '<ul class="afk-bau-lista">' + linhas.join('') + '</ul></div>', pe);
   }
   // as gavetas do Treino: a folha no celular; no PC, o painel da direita, com "‹ Vagas"
@@ -34410,6 +34426,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (ui.screen !== 'ginasio' || !gPa || gPa.etapa !== null || gPa.res || viagemSegura()) break;
         gPa.sel = iPa >= 0 ? iPa : undefined;
         rerenderKeepScroll();
+        // no celular volta ao topo antes: só rola a parada que precisa, e o "‹ Ilha" não fica cortado à toa
+        if (!colunaFixa() && telaEl.querySelector('.mapa-alvo--vez')) window.scrollTo(0, 0);
         expMostraVez();
         if (iPa < 0) focusAction('ginasio-etapa', null); else motivoVivo(telaEl.querySelector('.exp-cartao').textContent);
         break;

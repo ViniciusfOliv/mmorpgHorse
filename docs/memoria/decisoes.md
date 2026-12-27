@@ -1811,3 +1811,10 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - **Revisão visual da Entrega 1 (Fable, pela coordenação):** o motivo do time cheio aparece uma vez só; o cavalo do jogador fica inteiro
   na cena em qualquer altura; a sobra de altura do duelo é repartida por igual. O caractere "ⓘ" saiu do botão da pista: não está nas
   fontes do jogo, e o navegador gastava ~11 ms na 1ª abertura procurando outra. No lugar, a peça de pixel (`.peca-i`).
+- **Entrega 2, como ficou (E8 a E10; 2026-12-27):** "Treino", sem "AFK", em tudo o que o jogador lê; os nomes internos e o modo DEV
+  ficam, e o selo das peças é "só no Treino" (E8). "Cavalos selvagens · em breve" saiu até existir (E9). A aba acende com a revanche
+  livre ou com o baú cheio, menos quando ela está aberta (E10).
+- **Capturas oficiais iguais a cada vez:** nelas, a seed do save novo é fixa (só no `ui-test`, só ao gravar em `prototype/screens/`), e
+  com `?quadro=` a ilha e a trilha não andam as brasas, a fumaça e as folhas. Era isso que mudava uns 3 pixels em `final-25-trilha`:
+  as partículas andavam pelo tempo real mesmo com o quadro parado. O que está em corrida ou em viagem ainda varia.
+- **`expedicao-mapa` roda em série** no `ui-test-paralelo`: mede tempo por quadro, e em paralelo falhava pela carga.
