@@ -8,9 +8,9 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 `docs/memoria/historico/ESTADO-ate-2026-12-15.md`. Decisões ficam em `decisoes.md`, com um índice no topo.
 
 ## Fase atual (conferido com o git em 2026-12-28)
-- Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. Na `main` (`c40b1d60`): V1 a V7,
+- Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. Na `main` (`c29664e9`): V1 a V7,
   o Estábulo em pasto, o Rancho (etapa 2), a Entrada P1, a ficha do cavalo (PR 1), o refino do Haras (PR 2) e a Expedição
-  "Ilha viva" (PR 3 e 4). Faltam da Fase 2: o refino da Loja e da Mochila, V8 (som) e V9 (tutorial).
+  "Ilha viva" (PR 3 e 4) e a Mochila (PR 5). Faltam da Fase 2: a vitrine da Loja (pronta num ramo), V8 (som) e V9 (tutorial).
 - Como cada sistema é por dentro: `docs/memoria/sistemas/` (rancho, haras, ficha, expedicao, galope, loja).
 - Se o CI falhar, o motivo sai como anotação pública (`scripts/anota-falha.sh`), sem login. Os blocos de tempo por quadro
   (`ambiente`, `expedicao-mapa`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) falham com a máquina ocupada:
@@ -18,12 +18,10 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Ramos que ficam no GitHub como referência: `claude/nifty-newton-e8u133` (arte paga, D6) e `claude/salas-economia`.
 
 ## Próximos passos, em ordem
-1. Loja e Mochila (**proposta B, vitrine e grade**; estudo `docs/superpowers/specs/2026-12-28-loja-mochila-estudo.md`, plano
-   `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`). Entrega 1 (a Mochila, Tarefas 1 a 8) pronta no ramo
-   `feat/mochila-grade`, sem push; sistema em `docs/memoria/sistemas/loja.md`. Falta: a revisão visual (coordenação), o Vinicius
-   testar num Android o "voltar" com a ficha aberta, e o sim dele para push, PR, merge e publicação.
-   Entrega 2 (a Loja, Tarefas 9 a 15) não começou. A L4 (confirmar compra de 1.000 de Ouro ou mais) foi aprovada em 2026-12-28:
-   a Tarefa 13 entra na Entrega 2.
+1. Loja e Mochila (**proposta B, vitrine e grade**; plano `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`,
+   sistema em `docs/memoria/sistemas/loja.md`). A Entrega 1 (a Mochila) está na `main` (PR 5). A Entrega 2 (a Loja, Tarefas 9 a 15,
+   com a L4) está pronta no ramo `feat/loja-vitrine`, sem push. Falta: a revisão visual (coordenação), o Vinicius testar num Android
+   o "voltar" com a ficha aberta, e o sim dele para push, PR, merge e publicação.
 2. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; a aba Correr em telas baixas ("Procurar corrida"
    fora da 1ª tela a 360 × 640); o estado "medindo" no Treinar; "Primeiros passos" do novato; a coluna "Prêmio" cortada na
    chegada a 360 px; o logo cortado no cabeçalho com Ouro de 4 dígitos.
@@ -32,7 +30,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
-- Num Android de verdade: o "voltar" com a gaveta aberta (ficha, Haras, Expedição e agora a Mochila) e a fluidez da ilha.
+- Num Android de verdade: o "voltar" com a gaveta aberta (ficha, Haras, Expedição, Mochila e Loja) e a fluidez da ilha.
 - Conferir se os dois artefatos (jogo e DEV) têm a `main` de hoje.
 - Testes instáveis no `check.sh` daqui (passam sozinhos): `fluxo` (espera de 60 s) e a chuva do `fx-test`.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos: a passada rápida demais; as pintas piscando; as

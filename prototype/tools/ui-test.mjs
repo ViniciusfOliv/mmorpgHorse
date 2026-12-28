@@ -9470,6 +9470,7 @@ try {
         // sem Ouro: o motivo curto no botão, por extenso na ficha; forçado, não compra
         await pg.evaluate(() => { window.__galope.state.gold = 90 }); await mochToca(pg, 'loja-tab', 'estribos')
         const c = await lojaCartao(pg, 'peca:estribos-comum'); q('sem Ouro', c.preco === 'Faltam 10' && c.apagado && /Faltam 10 de Ouro/.test(c.motivo), c)
+        await mochToca(pg, 'gaveta-abrir', 'peca:estribos-comum'); await sleep(450); v = await mochVe(pg); q('sem Ouro, a ficha com o preço e o motivo', /Custa 100 de Ouro\. Faltam 10 de Ouro/.test(v.txt), v.txt); await mochX(pg); await sleep(450)
         await pg.evaluate(() => { const b = document.querySelector('#tela [data-acao="comprar"][data-id="estribos-comum"]'); b.removeAttribute('aria-disabled'); b.click() }); q('a compra forçada', (await ginEstado(pg)).items.length === s.items.length, null)
         // Pedras: dois cartões, o total no topo e a soma certa
         await pg.evaluate(() => { window.__galope.state.gold = 1000 }); await mochToca(pg, 'loja-tab', 'pedras'); let l = await lojaVe(pg)

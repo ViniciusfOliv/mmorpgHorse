@@ -31397,7 +31397,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       else if (n && onde === 'pecas') pe = mochBotao('moch-ir', 'pecas', 'Ir para Peças ›', 'btn--ouro');
       else if (!n && !naLoja && (d.price || id === 'pedra')) pe = mochBotao('loja-parte', 'comprar', 'Comprar na Loja ›', 'btn--ouro');
       if (mot) corpo += '<p class="nota">' + esc(mot) + '</p>';
-      if (naLoja && d.price) { P = itemSituacao(id); antes = lojaPeAntes(pc, P); pe = lojaPrecoHtml('item-comprar', id, d.price, d.name, P, 'Comprar ·'); }
+      if (naLoja && d.price) { P = itemSituacao(id); antes = lojaPeAntes(pc, P, d.price); pe = lojaPrecoHtml('item-comprar', id, d.price, d.name, P, 'Comprar ·'); }
     } else if (F.passo === 'fim') {
       titulo = 'Pronto';
       corpo = '<div class="item-passo moch-passo"><div class="moch-topo">' + mochIcone(id) + '<div><p>' + esc(F.txt) + '</p><p class="nota">' + esc(n ? (n === 1 ? 'Sobra 1.' : 'Sobram ' + fmt(n) + '.') : 'Era o último.') + '</p></div></div></div>';
@@ -31410,8 +31410,9 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     }
     return gavetaHtml(ui.gaveta.id, titulo, noticeHtml() + corpo, { pe: pe ? antes + '<div class="acoes moch-pe">' + pe + '</div>' : '', fixa: pc, voltar: naLoja ? '‹ Loja' : '‹ Mochila' });
   }
-  // o que vem em cima do botão de comprar, no rodapé da ficha: o aviso da compra (na folha) e por que não pode agora
-  function lojaPeAntes(pc, sit) { return (pc ? '' : lojaBrindeHtml(true)) + (sit.ok ? '' : '<p class="nota">' + esc(sit.motivo) + '</p>'); }
+  // o que vem em cima do botão de comprar, no rodapé da ficha: o aviso da compra (na folha) e, sem poder comprar, o preço
+  // (o botão está com o motivo no lugar dele) e o porquê
+  function lojaPeAntes(pc, sit, price) { return (pc ? '' : lojaBrindeHtml(true)) + (sit.ok ? '' : '<p class="nota">Custa ' + fmt(price) + ' de Ouro. ' + esc(sit.motivo) + '</p>'); }
   // a gaveta da parte Comprar: a ficha da peça ou a do item (a mesma da Mochila)
   function lojaGavetaHtml(pc) {
     var gid = ui.gaveta ? String(ui.gaveta.id) : '';
@@ -31731,7 +31732,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
       '<dl class="moch-dados">' + linha('Dá', pecaMainTxt(def) + ' no treino') + linha('Em ' + activeMount().name, lojaDiffTxt(def)) +
         linha('Linhas de farm', nl ? nl + (nl === 1 ? ', sorteada ao comprar' : ', sorteadas ao comprar') : 'nenhuma') + linha('Vale', 'só no treino; não entra no Poder nem na corrida') + '</dl>' +
       '<p class="nota">Comprar não equipa. A peça fica guardada na ficha.</p>';
-    return gavetaHtml(ui.gaveta.id, def.name, noticeHtml() + corpo, { pe: lojaPeAntes(pc, sit) + '<div class="acoes moch-pe">' + lojaPrecoHtml('comprar', def.id, def.price, def.name, sit, 'Comprar ·') + '</div>', fixa: pc, voltar: '‹ Loja' });
+    return gavetaHtml(ui.gaveta.id, def.name, noticeHtml() + corpo, { pe: lojaPeAntes(pc, sit, def.price) + '<div class="acoes moch-pe">' + lojaPrecoHtml('comprar', def.id, def.price, def.name, sit, 'Comprar ·') + '</div>', fixa: pc, voltar: '‹ Loja' });
   }
 
   // ===========================================================================

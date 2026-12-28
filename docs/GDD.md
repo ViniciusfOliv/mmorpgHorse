@@ -330,6 +330,8 @@ volta. Na loja, a compra é de um toque; a de 1.000 de Ouro ou mais (hoje, só a
 - **Mochila:** até 99 de cada item; a Rédea nova tem o teto dela, 999. Fica na aba **Loja**, parte Mochila:
   uma grade com o que o jogador tem, com os filtros Tudo, Cavalo, Forja e Troféus, e o que falta recolhido em "Ainda não
   tem". Tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e o uso acontece ali; Torrão e Estrela também se usam na ficha do cavalo (seção Pontos), Manual e Cupom na seção Skills.
+- **Loja, parte Comprar:** três prateleiras (Do dia, com os itens; Peças; Pedras). Cada produto é um cartão: o preço é o botão da
+  compra e o resto abre a ficha. A Rédea nova não aparece, porque não se vende.
 - **Loja de itens:** só Ouro, e nunca gasta o Ouro guardado para a entrada da sala aberta. Ordem fixa: Torrão, Manual,
   Cupom, Estrela. O limite do dia volta a zero quando o dia muda; o da Estrela conta 7 dias desde a última compra.
 - **Pergaminho de técnica:** só se ganha jogando. Cai no pódio de corrida **valendo** (nunca em treino), sorteado pela
