@@ -4,6 +4,8 @@
 
 **Status:** esperando o sim do Vinicius. Ele escolheu a proposta B em 2026-12-28 ("B, Vitrine e grade", pela sessão de coordenação).
 As decisões L2 a L11 entram como recomendadas e precisam da confirmação dele junto com o plano. A L4 é decisão de regra à parte.
+**Aprovadas em 2026-12-28:** L2, L3 e L5 a L11 ("Sim, aprovo") e, depois, a L4 ("Sim, quero a confirmação nas compras caras"; recebida
+pela sessão de coordenação). A Tarefa 13 entra na Entrega 2.
 
 **Goal:** a Mochila vira uma grade de ícones com três filtros, e a Loja uma vitrine de cartões em três prateleiras. O texto de cada
 item sai da lista e vai para a ficha dele, numa gaveta, que também leva ao uso. Nenhuma regra, preço, limite, sorteio ou campo do save muda.
@@ -42,7 +44,7 @@ vêm na ficha (L5).
 | **L1** | **Proposta B, Vitrine e grade. Decidido.** | — |
 | **L2** | A Mochila continua dentro da aba Loja, na troca "Comprar \| Mochila". | Botão no topo de todas as telas: é a proposta C, outro plano, por cima deste. |
 | **L3** | O que ele ainda não tem fica recolhido em "Ainda não tem: N". | Sempre à vista: a Tarefa 2 abre a lista por padrão. |
-| **L4** | **Decisão de regra, à parte.** Compra de 1.000 de Ouro ou mais pede confirmação (hoje, só a Estrela de treino, 2.000). Muda o "um toque por compra" da spec de itens. | **Fica como hoje:** a Tarefa 13 não é feita. Nada mais depende dela. |
+| **L4** | **Decisão de regra, à parte.** Compra de 1.000 de Ouro ou mais pede confirmação (hoje, só a Estrela de treino, 2.000). Muda o "um toque por compra" da spec de itens. | **Aprovada em 2026-12-28:** a Tarefa 13 é feita. |
 | **L5** | Na ficha do item, os cavalos já vêm listados: usar custa os mesmos toques de hoje. | Botão "Usar" e depois a lista: um toque a mais; a Tarefa 4 troca a ordem. |
 | **L6** | A Pedra Negra e "Peças guardadas ›" aparecem na Mochila, só para ver e ir à ficha. | Ficam de fora: a Tarefa 2 perde um passo. |
 | **L7** | A Rédea nova sai da vitrine da Loja (não se vende). Continua na Mochila, com de onde vem. | Fica a linha de aviso: a Tarefa 10 a mantém embaixo dos cartões. |
@@ -56,7 +58,7 @@ vêm na ficha (L5).
 | Fluxo | Hoje | Depois |
 |---|---|---|
 | Comprar um item | 2 | 2 |
-| Comprar a Estrela de treino | 2 | 3 com a L4; 2 sem ela |
+| Comprar a Estrela de treino | 2 | 3 (com a L4) |
 | Comprar uma peça | 3, e rolar 1,5 tela | 4 (3 se for ferradura), sem rolar |
 | Comprar Pedra Negra | 3, e rolar 1,5 tela | 3, sem rolar |
 | Usar Torrão, Estrela ou Manual | 5 | 5 |
@@ -403,14 +405,14 @@ item ou da peça; sem escolha, "Toque num produto para ver o que ele faz." O pre
   escuro; em 1000 × 800, folha; em 780 × 360 e 320 × 568, o preço à vista e sem rolagem lateral.
 - [ ] **Step 2:** falha. **Step 3:** implementar. **Step 4:** passa, com `UI_SO=moch-pc,haras-pc`. **Step 5:** commit "arruma a loja em duas colunas no PC".
 
-### Task 13: (só com o sim da L4) Confirmar a compra cara
+### Task 13: Confirmar a compra cara (L4, aprovada em 2026-12-28)
 
 **Files:** Modify: `game.js` (constante `LOJA_CONFIRMA_DE = 1000`; os `case` de compra), `game.css`. Test: acréscimo ao `loja-compra`.
-Modify: `docs/superpowers/specs/2026-11-16-itens-loja-diaria-design.md` (uma nota na §6) e `docs/memoria/decisoes.md`.
+Modify: `docs/superpowers/specs/2026-11-16-itens-loja-diaria-design.md` (uma nota na §6), `docs/GDD.md` e `prototype/tools/wiki.mjs`
+(onde dizem "um toque por compra") e `docs/memoria/decisoes.md` (28/12/2026; motivo: compra cara, toque errado custa muito).
 
 **É decisão de regra separada:** muda o "um toque por compra" da spec de itens para compras de 1.000 de Ouro ou mais (hoje, só a
-Estrela de treino). Preço, limite e o que o item faz não mudam. **Se o Vinicius disser "fica como hoje", esta tarefa não é feita**
-e nenhuma outra muda.
+Estrela de treino). Preço, limite e o que o item faz não mudam.
 
 **Interfaces:** o toque no preço de um produto de 1.000 ou mais abre a gaveta `compra` ("Comprar Estrela de treino?", "Sobram N de
 Ouro", "Agora não" e o preço no botão); só o 2º toque chama a ação de compra de hoje. Abaixo de 1.000, um toque, como hoje.

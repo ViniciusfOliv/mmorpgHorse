@@ -22,7 +22,8 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`). Entrega 1 (a Mochila, Tarefas 1 a 8) pronta no ramo
    `feat/mochila-grade`, sem push; sistema em `docs/memoria/sistemas/loja.md`. Falta: a revisão visual (coordenação), o Vinicius
    testar num Android o "voltar" com a ficha aberta, e o sim dele para push, PR, merge e publicação.
-   Entrega 2 (a Loja, Tarefas 9 a 15) não começou. A L4 (confirmar compra de 1.000 de Ouro ou mais) é regra e **não tem resposta**.
+   Entrega 2 (a Loja, Tarefas 9 a 15) não começou. A L4 (confirmar compra de 1.000 de Ouro ou mais) foi aprovada em 2026-12-28:
+   a Tarefa 13 entra na Entrega 2.
 2. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; a aba Correr em telas baixas ("Procurar corrida"
    fora da 1ª tela a 360 × 640); o estado "medindo" no Treinar; "Primeiros passos" do novato; a coluna "Prêmio" cortada na
    chegada a 360 px; o logo cortado no cabeçalho com Ouro de 4 dígitos.
