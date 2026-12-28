@@ -8,6 +8,8 @@ ainda é a de antes (Entrega 2). Só interface: preços, limites, sorteios e uso
   que a arte, continua espelhada) e o par Comprar | Mochila.
 - **Grade:** `mochGradeHtml`. `MOCH_IDS` é a ordem; `itemFin(id)` diz o filtro (cavalo, forja, trofeu). Cada `.moch-cel` abre a gaveta
   `item:<id>`. A Pedra Negra é o id `pedra` (lê `state.pedras`, não é item do catálogo). Troféu que falta nunca aparece.
+  Os 5 troféus de um ginásio têm o mesmo ícone: a célula leva o nome curto do oponente (`mochNome`). Nenhum outro item repete ícone,
+  e o bloco `moch-grade` acusa se um novo repetir.
 - **Estado:** `ui.moch = { fin, falta, de }`; `de` é a célula que recebe o foco ao voltar da Forja ou da ficha. Nada vai para o save.
 - **Ficha e uso:** a mesma gaveta, desenhada por `mochGavetaHtml` conforme `ui.item.passo`: `cavalo` (a ficha), `skill` (Cupom),
   `confirma`, `fim`. `itemOnde(id)` decide a ação. As comidas usam no toque do cavalo, sem confirmar, como no Alimentar.

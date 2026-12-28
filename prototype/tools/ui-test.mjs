@@ -9089,6 +9089,26 @@ try {
       return { telas: document.documentElement.scrollHeight / innerHeight, cels: [...document.querySelectorAll('#tela .moch-cel')].map((e) => ({ id: e.dataset.id.slice(5), falta: e.classList.contains('moch-cel--falta'), cx: cx(e), n: e.querySelector('b').textContent, sai: e.scrollWidth > e.clientWidth + 1 })),
         fil: [...document.querySelectorAll('#tela .moch-filtros button')].map((e) => ({ id: e.dataset.id, n: +e.querySelector('small').textContent, cx: cx(e), corta: e.scrollWidth > e.clientWidth + 1 })) }
     })
+    // célula de ícone repetido (só os troféus: os 5 de um ginásio são a mesma taça): o nome curto do oponente, inteiro e à vista
+    const nomes = async (pg, q) => {
+      await mochToca(pg, 'moch-fin', 'tudo')
+      const cs = await pg.evaluate(() => [...document.querySelectorAll('#tela .moch-cel')].map((e) => {
+        const n = e.querySelector('.moch-nome'), ic = e.querySelector('.item-icone, .icone'), cs = getComputedStyle(ic), r = (x) => x.getBoundingClientRect(), c = r(e), a = n && r(n), k = r(e.querySelector('b')), i = r(ic)
+        return { id: e.dataset.id.slice(5), rot: e.getAttribute('aria-label'), nome: n ? n.textContent : '', icone: ic.className.replace(/item-icone--trofeu-(\w+)-\d/, 'item-icone--trofeu-$1') + cs.backgroundImage + cs.backgroundPosition,
+          ok: !n || (n.scrollWidth <= n.clientWidth && a.left >= c.left && a.right <= c.right && a.bottom <= c.bottom && a.top >= i.bottom - 1 && a.top >= k.bottom - 1 && parseFloat(getComputedStyle(n).fontSize) >= 11 && n.getAttribute('aria-hidden') === 'true') }
+      }))
+      const trof = cs.filter((c) => FIN(c.id) === 'trofeu')
+      const espera = (id) => { const [, g, e] = id.split('-'); return G.GYMS[g].etapas[+e].nome.split(' ').pop() }
+      q('o nome curto em cada troféu', trof.length === 15 && trof.every((c) => c.nome === espera(c.id) && c.rot.includes(c.nome)), trof.map((c) => [c.id, c.nome, c.rot]))
+      q('o nome cortado ou por cima do ícone ou do contador', cs.every((c) => c.ok), cs.filter((c) => !c.ok))
+      q('nome em célula de ícone único', cs.every((c) => !c.nome || FIN(c.id) === 'trofeu'), cs.filter((c) => c.nome).map((c) => c.id))
+      const chave = cs.map((c) => c.icone + '|' + c.nome)
+      q('duas células iguais à vista', new Set(chave).size === chave.length, cs.filter((c, i) => chave.indexOf(chave[i]) !== i).map((c) => c.id))
+    }
+    const largos = [[1280, 800], [320, 568]].map(async ([w, h]) => {
+      const label = `moch-grade nomes ${w}`, q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: w, height: h } })
+      try { await nomes(pg, q); await checkOverflow(pg, label) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    })
     await Promise.all([[360, 640], [360, 780], [390, 844]].map(async ([w, h]) => {
       for (const mom of ['vazia', 'media', 'cheia']) {
         const label = `moch-grade ${mom} ${w}x${h}`, q = expQ(label), save = mochSaves[mom](), pg = await mochAbre(label, save, { vp: { width: w, height: h } })
@@ -9109,11 +9129,12 @@ try {
             q('4 por linha, células de 44 px ou mais e o contador inteiro', m.cels.filter((c) => c.cx[1] === m.cels[0].cx[1]).length === 4 && m.cels.every((c) => c.cx[2] >= 44 && c.cx[3] >= 44 && !c.sai), m.cels.filter((c) => c.sai || c.cx[2] < 44).slice(0, 3))
             if (mom === 'cheia' && h === 780) q('a mochila cheia passa de 1,6 tela', m.telas <= 1.6, m.telas)
             for (const f of ['cavalo', 'forja', 'trofeu']) { await mochToca(pg, 'moch-fin', f); m = await mede(pg); q('o filtro ' + f, m.cels.every((c) => FIN(c.id) === f) && m.cels.length === tem.filter((id) => FIN(id) === f).length, m.cels.map((c) => c.id)) }
+            if (mom === 'cheia') await nomes(pg, q)
           }
           await checkOverflow(pg, label)
         } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
       }
-    }))
+    }).concat(largos))
   }
   // a ficha de um item de cada destino, com os textos do catálogo
   if (quer('moch-ficha')) {

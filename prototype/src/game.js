@@ -8358,11 +8358,17 @@
   }
 
   // ---- a grade ----
+  // o nome curto na célula de ícone repetido: os troféus de um ginásio são a mesma taça, e "Broto", "Tocha"… dizem de quem
+  // são (a patente fica na ficha e no aria-label); '' nos outros, que têm ícone próprio
+  function mochNome(id) {
+    var p = String(id).split('-'), g = p[0] === 'trofeu' ? GD.GYMS[p[1]] : null;
+    return g && g.etapas[+p[2]] ? g.etapas[+p[2]].nome.split(' ').pop() : '';
+  }
   function mochCelHtml(id, pc) {
-    var n = mochQtd(id), d = mochDef(id), g = 'item:' + id;
-    return '<button type="button" class="moch-cel' + (n ? '' : ' moch-cel--falta') + '" data-acao="gaveta-abrir" data-id="' + esc(g) + '"' +
+    var n = mochQtd(id), d = mochDef(id), g = 'item:' + id, nome = mochNome(id);
+    return '<button type="button" class="moch-cel' + (n ? '' : ' moch-cel--falta') + (nome ? ' moch-cel--nome' : '') + '" data-acao="gaveta-abrir" data-id="' + esc(g) + '"' +
       (pc ? ' aria-pressed="' + !!(ui.gaveta && ui.gaveta.id === g) + '"' : ' aria-haspopup="dialog"') + ' aria-label="' + esc(n ? fmt(n) + ' ' + (n === 1 ? d.name : d.plural || d.name) : d.name + ', você não tem') + '">' +
-      mochIcone(id) + '<b aria-hidden="true">' + (n ? fmt(n) : '?') + '</b></button>';
+      mochIcone(id) + '<b aria-hidden="true">' + (n ? fmt(n) : '?') + '</b>' + (nome ? '<span class="moch-nome" aria-hidden="true">' + esc(nome) + '</span>' : '') + '</button>';
   }
   function mochGradeHtml(pc) {
     var fin = ui.moch.fin, tem = MOCH_IDS.filter(function (id) { return mochQtd(id) > 0; });
