@@ -54,7 +54,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    https://claude.ai/artifact/CpaooDYmADFreQoFLAGJSM (ramo `claude/ficha-cavalo-cff779`, sem push). O Haras está em estudo em
    paralelo, com a mesma linguagem.
    Expedição e ginásios (**proposta A, Ilha viva**; plano `docs/superpowers/plans/2026-12-24-expedicao-ilha-viva.md`): Entrega 1 (o desafio) na `main` desde `180328e6`. Entrega 2 (o mapa, a trilha, o Treino, o Bestiário e a Forja; Tarefas 9 a 18) pronta no ramo `feat/expedicao-mundo`, sem push; sistema em `docs/memoria/sistemas/expedicao.md`. Falta o Vinicius: testar num Android de verdade (o "voltar" com a gaveta aberta; a fluidez da ilha) e o sim para push, PR, merge e publicação.
-   Loja e Mochila (refino): estudo pronto em `docs/superpowers/specs/2026-12-28-loja-mochila-estudo.md`, com a prévia em `anexos/2026-12-28-loja-mochila-previa/` (ramo `claude/estudo-loja-mochila-2f893a`, sem push). Três propostas (A arrumar, B vitrine e grade, C mochila no topo); recomendada a B. Falta o Vinicius escolher (decisões L1 a L11); depois, plano e implementação.
+   Loja e Mochila (refino): estudo pronto em `docs/superpowers/specs/2026-12-28-loja-mochila-estudo.md`, com a prévia em `anexos/2026-12-28-loja-mochila-previa/` (ramo `claude/estudo-loja-mochila-2f893a`, sem push). O Vinicius escolheu a proposta B (vitrine e grade, 2026-12-28). Plano em `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`: duas entregas (Mochila, Tarefas 1 a 8; Loja, 9 a 15). Falta o sim dele ao plano e às decisões L2 a L11 (a L4 é de regra, à parte); nada implementado.
 4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
 5. V9, o tutorial.
 
