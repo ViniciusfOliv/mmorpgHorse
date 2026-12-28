@@ -24866,8 +24866,10 @@ try {
     // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo.
     // A parada da trilha, o Treino e a gaveta da vaga (2026-12-27; mediana livre 11, 16 e 19): 2×
     // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
+    // A ficha do item na Mochila (2026-12-28; mediana livre 30, com 8 cavalos na lista): 2×. A Mochila passou a ser medida cheia
+    // (17 a 18 com a grade; o teto dela não mudou)
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
+      haras: 78, loja: 42, mochila: 44, 'moch-item': 60, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
     // a conta da CPU (comCpu, tools/fluidez.mjs): a tarefa minúscula sem `tdur` conta pela parede; a grande derruba a medida
     {
       const recusa = (xs) => { try { comCpu(xs, 'x'); return false } catch { return true } }

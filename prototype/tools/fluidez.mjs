@@ -9,7 +9,7 @@
 //                                             de um celular simples; a coluna de CPU só vale sem freio (ver abaixo)
 // Cenário: Chromium do Playwright sem freio de CPU (desde 2026-12-21; ver "cpu" abaixo), janela 360 × 780 com
 // deviceScaleFactor 3, dist/jogo-dev.html com o save DEV novo (cada rodada num contexto novo: localStorage vazio), e, por
-// cima dele, o "save de quem já joga": 8 montarias no estábulo (cópias da inicial), state.gold = 5000 e o Ginásio da Grama
+// cima dele, o "save de quem já joga": 8 montarias no estábulo (cópias da inicial), state.gold = 5000, a mochila cheia e o Ginásio da Grama
 // na etapa 2 (o Estábulo é desenhado de novo com elas antes de medir, como na carga de quem já as tem). A medição começa
 // depois de o aquecimento das telas acabar (game.js, aqueceTelas: uns 3 s depois da carga neste perfil; --sem-aquecer
 // mede sem esperar). As trocas, em ordem, estão em TROCAS. Dois tipos:
@@ -128,6 +128,7 @@ async function tocaEMede([sel, chega, tipo, marca]) {
 function preparaSave() {
   const g = window.__galope, st = g.state
   st.gold = 5000
+  Object.keys(st.mochila).forEach((id) => { st.mochila[id] = 5 })   // a mochila cheia: o caso pesado da grade (2026-12-28)
   Object.assign(st.ginasios.grama, { etapa: 2 })
   const nomes = ['Aurora', 'Trovão', 'Faísca', 'Neblina', 'Cometa', 'Jurema', 'Tição']
   for (let i = 0; st.mounts.length < 8; i++) {
