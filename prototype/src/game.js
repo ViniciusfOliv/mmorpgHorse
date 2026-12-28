@@ -1415,16 +1415,22 @@
   // a restaura por cima quando o history.back() do guarda volta à entrada da aba
   try { if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'; } catch (e) { /* ignora */ }
   function isRoot(screen) { return kindOf(screen) === 'aba' || screen === 'inicial' || screen === 'bloqueio'; }
+  // A folha aberta numa aba (a ficha do item na Mochila) também precisa da guarda: sem ela, o voltar do aparelho sairia do
+  // jogo. O history.back() que solta a guarda só anda depois: até o popstate dele (ignorePop), nada de novo entra no
+  // histórico (senão o back levaria a guarda nova); ao chegar, confere de novo o que a tela de agora pede
+  function folhaAberta() { return !!ui.gaveta && !!telaEl.querySelector('.gaveta-fundo'); }
   function syncHistory(screen) {
+    var quer = !isRoot(screen) || folhaAberta();
+    if (ignorePop) return;
     try {
-      if (!isRoot(screen) && !guardPushed) { window.history.pushState({ galope: 1 }, ''); guardPushed = true; }
-      else if (isRoot(screen) && guardPushed) { guardPushed = false; ignorePop = true; window.history.back(); }
-    } catch (e) { guardPushed = false; }
+      if (quer && !guardPushed) { window.history.pushState({ galope: 1 }, ''); guardPushed = true; }
+      else if (!quer && guardPushed) { guardPushed = false; ignorePop = true; window.history.back(); }
+    } catch (e) { guardPushed = false; ignorePop = false; }
   }
   window.addEventListener('popstate', function () {
-    if (ignorePop) { ignorePop = false; return; }
+    if (ignorePop) { ignorePop = false; syncHistory(ui.screen); return; }
     guardPushed = false;
-    if (ui.gaveta && telaEl.querySelector('.gaveta-fundo')) { gavetaFecha(); syncHistory(ui.screen); return; }   // o voltar fecha a folha e a tela fica (a guarda volta para o próximo); o painel fixo não é folha
+    if (folhaAberta()) { gavetaFecha(); syncHistory(ui.screen); return; }   // o voltar fecha a folha e a tela fica (a guarda volta para o próximo); o painel fixo não é folha
     if (ui.screen === 'corrida') corridaAtual().voltar();
     else if (ui.screen === 'desafio') ginPulaTudo();   // o duelo já está pago: vale como "Pular para o resultado" (Ruling 23)
     // a ficha: fecha a seção aberta pelo menu, sai ou, com rascunho, pergunta; se ficou na ficha, o guarda do histórico é reposto
@@ -2626,6 +2632,7 @@
     var mapasV = telaEl.querySelectorAll('.mapa-palco > canvas');
     telaEl.innerHTML = ordFix(html);
     if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
+    if (isRoot(ui.screen)) syncHistory(ui.screen);   // numa aba, a guarda do voltar existe só com a folha aberta
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     if (cenaNova) cenaNova.parentNode.replaceChild(cenaFicha, cenaNova);
     var arenaN = arenaV && telaEl.querySelector('canvas[data-arena="' + arenaV.getAttribute('data-arena') + '"]');
