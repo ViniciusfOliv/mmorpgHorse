@@ -326,8 +326,9 @@ volta. Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), p
 | Pergaminho de técnica (2026-11-19) | sobe o rank de uma skill, junto com Ouro (seção 3); não se usa pela mochila | jogando: pódio de corrida valendo e 1ª vitória em etapas dos ginásios (8.6); **nunca por Ouro** | não |
 | Acelerador de cruza · vaga extra de estábulo (2 por Gemas, além das 5 pelo Ouro; +1 do VIP) · redefinir cruzas · mudar aparência | — | não | sim |
 
-- **Mochila:** até 99 de cada item; a Rédea nova tem o teto dela, 999. Fica na aba **Loja**, parte Mochila, com o botão
-  Usar; Torrão e Estrela também se usam na ficha do cavalo (seção Pontos), Manual e Cupom na seção Skills.
+- **Mochila:** até 99 de cada item; a Rédea nova tem o teto dela, 999. Fica na aba **Loja**, parte Mochila:
+  uma grade com o que o jogador tem, com os filtros Tudo, Cavalo, Forja e Troféus, e o que falta recolhido em "Ainda não
+  tem". Tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e o uso acontece ali; Torrão e Estrela também se usam na ficha do cavalo (seção Pontos), Manual e Cupom na seção Skills.
 - **Loja de itens:** só Ouro, e nunca gasta o Ouro guardado para a entrada da sala aberta. Ordem fixa: Torrão, Manual,
   Cupom, Estrela. O limite do dia volta a zero quando o dia muda; o da Estrela conta 7 dias desde a última compra.
 - **Pergaminho de técnica:** só se ganha jogando. Cai no pódio de corrida **valendo** (nunca em treino), sorteado pela

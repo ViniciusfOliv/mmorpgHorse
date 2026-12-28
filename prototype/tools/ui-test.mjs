@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'moch-voltar', 'moch-grade', 'moch-ficha', 'moch-usar', 'moch-pc', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -3280,13 +3280,13 @@ try {
       // a Cenoura na Mochila
       await pg2.locator('[data-acao="aba"][data-id="loja"]').click(); await pg2.locator('[data-acao="loja-parte"][data-id="mochila"]').click()
       const m2a = (await afkEst(pg2)).mounts.find((m) => m.uid === 'm2')
-      await pg2.locator('[data-acao="comida-usar"][data-id="cenoura"]').click()
+      await pg2.locator('#tela [data-acao="gaveta-abrir"][data-id="item:cenoura"]').click()
       await pg2.locator('[data-acao="comida-dar"][data-id="m2"]').click()
       const a3 = await afkEst(pg2), m2b = a3.mounts.find((m) => m.uid === 'm2')
       let xp = 500, lv = m2a.level, resto = m2a.xp
       while (resto + xp >= G.ECONOMY.xpToLevel(lv)) { xp -= G.ECONOMY.xpToLevel(lv) - resto; resto = 0; lv++ }
       if (a3.mochila.cenoura !== 1 || m2b.level !== lv || m2b.xp !== resto + xp) problems.push(`${label}-cheia: a Cenoura deu ${JSON.stringify(m2b)} (esperado nível ${lv}, xp ${resto + xp}); sobraram ${a3.mochila.cenoura}`)
-      const avisoC = (await afkTxt(pg2, '[data-item="cenoura"] .item-aviso'))[0] || ''
+      const avisoC = (await afkTxt(pg2, '.gaveta .item-passo'))[0] || ''
       if (!/Dois ganhou 500 de XP/.test(avisoC)) problems.push(`${label}-cheia: aviso da Cenoura "${avisoC}"`)
       await checkOverflow(pg2, label + '-cheia mochila')
     } catch (e) {
@@ -3635,6 +3635,9 @@ try {
       const p4 = await newPage(browser, { width: 360, height: 780 }, label + '-m11', CEL)
       try {
         await escolheInicial(p4, 'Brasa'); await vaiEstabulo(p4)
+        // a seed do save novo é sorteada, e em 31 de 400 seeds os 8 páreos dão todos prêmio ou skill (a M11 falhava por azar, ~8%).
+        // A 22 dá 6 de 8 sem prêmio e sem skill, os cinco primeiros seguidos: folga para uma mudança de balanço (2026-12-28)
+        await p4.evaluate(() => { window.__galope.state.seedBase = 22 })
         let viu = null
         for (let k = 0; k < 8 && !viu; k++) {
           if (await p4.locator('#t-resultado').count()) { await p4.locator('[data-acao="voltar"]').click(); await p4.waitForSelector('#t-correr') }
@@ -4477,18 +4480,21 @@ try {
         if (focoParte !== 'loja-parte:mochila:true') problems.push(`${label}: o foco depois de abrir a Mochila ficou em ${focoParte}`)
         if ((await pg.evaluate(() => window.__galope.ui.lojaParte)) !== 'mochila') problems.push(`${label}: ui.lojaParte não é mochila`)
         if (await pg.locator('#tela [data-acao="item-comprar"]').count()) problems.push(`${label}: a Mochila mostra botão de compra`)
-        const bag = await pg.locator('#tela .item-linha--mochila').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-item')))
-        const bagAfk = bag.slice(G.ITENS_USO.length)
-        if (!igual(bag.slice(0, G.ITENS_USO.length), G.ITENS_USO) || bagAfk.length < 14 || bagAfk.some((id) => !(G.ITEMS[id] && G.ITEMS[id].grupo))) problems.push(`${label}: mochila ${bag.join(',')} (esperado a ordem do catálogo)`)
-        for (const [id, n, falado] of [['torrao', 3, '3 Torrões de açúcar'], ['estrela', 0, '0 Estrelas de treino'], ['redea', 2, '2 Rédeas novas'], ['cupom', 0, '0 Cupons de troca de skill'], ['manual', 1, '1 Manual de doma']]) {
-          const t = await txtLinha(id), a = await textoAcessivel(linha(id)), vazia = await linha(id).evaluate((l) => l.classList.contains('item-linha--vazia'))
-          if (!a.includes(falado) || /[x×]\s*\d/.test(a)) problems.push(`${label}: o leitor de tela lê a linha de ${id} como "${a}" (esperado "${falado}", sem "x${n}")`)
-          if (n === 0 && (!vazia || !a.includes(G.ITEMS[id].origem))) problems.push(`${label}: ${id} com 0 não está apagado com a origem: ${a}`)
-          if (n > 0 && (vazia || !a.includes(G.ITEMS[id].desc) || t.includes(G.ITEMS[id].origem))) problems.push(`${label}: ${id} com ${n} apagado ou sem o para que serve: ${a}`)
+        const bag = () => pg.locator('#tela .moch-cel:not(.moch-cel--falta)').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-id').slice(5)).filter((id) => id !== 'pedra'))
+        const tem = await bag(), cat = Object.keys(G.ITEMS), esperaBag = await pg.evaluate((ids) => { const s = window.__galope.state; return ids.filter((id) => (id === 'redea' ? s.redeas : s.mochila[id]) > 0) }, G.ITENS_USO.concat(cat.filter((id) => !G.ITENS_USO.includes(id))))
+        if (!igual(tem.filter((id) => G.ITENS_USO.includes(id)), esperaBag.filter((id) => G.ITENS_USO.includes(id))) || !igual([...tem].sort(), [...esperaBag].sort())) problems.push(`${label}: mochila ${tem.join(',')} (esperado o que ele tem, na ordem do catálogo: ${esperaBag.join(',')})`)
+        await pg.locator('#tela [data-acao="moch-falta"]').click()
+        for (const [id, n, falado] of [['torrao', 3, '3 Torrões de açúcar'], ['estrela', 0, 'Estrela de treino, você não tem'], ['redea', 2, '2 Rédeas novas'], ['cupom', 0, 'Cupom de troca de skill, você não tem'], ['manual', 1, '1 Manual de doma']]) {
+          const cel = pg.locator(`#tela .moch-cel[data-id="item:${id}"]`), fala = await cel.getAttribute('aria-label'), falta = await cel.evaluate((l) => l.classList.contains('moch-cel--falta'))
+          if (fala !== falado) problems.push(`${label}: o leitor de tela lê a célula de ${id} como "${fala}" (esperado "${falado}")`)
+          await cel.click()
+          const a = await textoAcessivel(pg.locator('#tela .gaveta'))
+          if (falta !== (n === 0) || !a.includes(G.ITEMS[id].origem) || !a.includes(G.ITEMS[id].desc) || !a.includes(n ? 'Você tem ' + n : 'Você não tem')) problems.push(`${label}: a ficha de ${id} com ${n} sem a origem, o para que serve ou a quantidade: ${a}`)
+          await pg.locator('#tela .gaveta-x').click()
         }
         // medidas: sem rolagem lateral (360x780, 360x640, 1280x800), botões e linhas ≥ 44 px, os rótulos das 5 abas inteiros
         const medir = () => pg.evaluate(() => ({
-          botoes: [...document.querySelectorAll('#tela .item-linha button, #tela .subabas .opcao')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          botoes: [...document.querySelectorAll('#tela .item-linha button, #tela .subabas .opcao, #tela .moch-cel, #tela .moch-filtros button, #tela .moch-linha, #tela .loja-faixa button')].map((b) => Math.round(b.getBoundingClientRect().height)),
           linhas: [...document.querySelectorAll('#tela .item-linha')].map((l) => l.getAttribute('data-item') + ':' + Math.round(l.getBoundingClientRect().height)),
           abas: [...document.querySelectorAll('.app-aba')].map((b) => { const r = b.querySelector('.app-aba-rotulo'); return b.getAttribute('data-id') + ':' + Math.round(b.getBoundingClientRect().width) + (r.scrollWidth > r.clientWidth ? ':cortado' : '') })
         }))
@@ -4568,12 +4574,12 @@ try {
             const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
             const borda = (e) => { const cs = getComputedStyle(e); return { w: cs.borderTopWidth, s: cs.borderTopStyle, c: cs.borderTopColor } }
             return { ativo: matchMedia('(forced-colors: active)').matches, hl: sonda('Highlight'), sis: ['CanvasText', 'ButtonText', 'GrayText'].map(sonda),
-              linhas: [...document.querySelectorAll('#tela .item-linha')].map(borda),
-              aberta: [...document.querySelectorAll('#tela .subabas [data-acao="loja-parte"][aria-pressed="true"]')].map(borda) }
+              linhas: [...document.querySelectorAll('#tela .item-linha, #tela .moch-filtros button, #tela .moch-linha')].map((e) => ({ ...borda(e), on: e.getAttribute('aria-pressed') === 'true' })).filter((b) => !b.on),
+              aberta: [...document.querySelectorAll('#tela [data-acao="loja-parte"][aria-pressed="true"], #tela .moch-filtros [aria-pressed="true"]')].map(borda) }
           })
           if (!fc.ativo) problems.push(`[${label}] a página não está em cores forçadas`)
-          if (fc.linhas.length < 5 || fc.linhas.some((b) => b.w !== '2px' || b.s !== 'solid' || !fc.sis.includes(b.c))) problems.push(`[${label}] ${parte}: linhas sem borda de 2 px em cor do sistema ${JSON.stringify(fc.linhas)} (${fc.sis.join(' / ')})`)
-          if (fc.aberta.length !== 1 || fc.aberta[0].c !== fc.hl) problems.push(`[${label}] ${parte}: a parte aberta sem Highlight ${JSON.stringify(fc.aberta)} (Highlight = ${fc.hl})`)
+          if (fc.linhas.length < (parte === 'mochila' ? 4 : 5) || fc.linhas.some((b) => b.w !== '2px' || b.s !== 'solid' || !fc.sis.includes(b.c))) problems.push(`[${label}] ${parte}: linhas sem borda de 2 px em cor do sistema ${JSON.stringify(fc.linhas)} (${fc.sis.join(' / ')})`)
+          if (fc.aberta.length !== (parte === 'mochila' ? 2 : 1) || fc.aberta.some((b) => b.c !== fc.hl)) problems.push(`[${label}] ${parte}: a parte aberta sem Highlight ${JSON.stringify(fc.aberta)} (Highlight = ${fc.hl})`)
         }
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -4610,15 +4616,21 @@ try {
       h.disco = async () => JSON.parse(await bruto(pg, DEVK))
       h.mount = async (uid) => (await estadoDe(pg)).mounts.find((m) => m.uid === uid)
       h.uiItem = () => pg.evaluate(() => JSON.stringify(window.__galope.ui.item))
+      h.fechaFolha = async () => { if (await pg.locator('#tela .gaveta-fundo').count()) { await pg.locator('#tela .gaveta-x').click(); await pg.waitForSelector('#tela .gaveta-fundo', { state: 'detached' }) } }
       h.irMochila = async () => {
+        await h.fechaFolha()
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         await pg.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
-        await pg.waitForSelector('#tela .item-linha--mochila')
+        await pg.waitForSelector('#tela .moch-filtros')
       }
-      h.usarMochila = (id) => pg.locator(`#tela .item-linha--mochila[data-item="${id}"] [data-acao="item-usar"]`)
+      h.celula = (id) => pg.locator(`#tela .moch-cel:not(.moch-cel--falta)[data-id="item:${id}"]`)
+      // abre a ficha do item, que já traz a escolha do cavalo (fecha a que estiver aberta)
+      h.abreItem = async (id) => { await h.fechaFolha(); await h.celula(id).click(); await pg.waitForSelector('#tela .gaveta-fundo')
+        await pg.waitForFunction(() => !document.querySelector('#tela .gaveta').getAnimations().some((a) => a.playState === 'running'), null, { timeout: 3000 }).catch(() => {}) }   // o toque forçado não espera a folha parar
       h.cavalo = (uid) => pg.locator(`#tela .item-escolha [data-acao="item-cavalo"][data-id="${uid}"]`)
       h.ficha = async (uid, aba = 'status') => {
+        await h.fechaFolha()
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await vaiEstabulo(pg)
         await fichaDe(pg, uid)
@@ -4667,7 +4679,11 @@ try {
       // cancela no passo em que está: nada muda e a tela volta à de origem
       h.cancela = async (tag, volta) => {
         const antes = await h.marca()
-        await h.cancelar().click()
+        if (volta === 'loja:mochila') {   // pela Mochila o Cancelar volta um passo, até a ficha do item; o ✕ sai dela
+          while (await h.cancelar().count()) await h.cancelar().click()
+          if (!/"passo":"cavalo"/.test(await h.uiItem())) problems.push(`${label} ${tag}: Cancelar não voltou à ficha do item ${await h.uiItem()}`)
+          await h.fechaFolha()
+        } else await h.cancelar().click()
         if ((await h.uiItem()) !== 'null') problems.push(`${label} ${tag}: Cancelar deixou ui.item ${await h.uiItem()}`)
         if ((await h.marca()) !== antes) problems.push(`${label} ${tag}: Cancelar mudou o save`)
         const onde = await pg.evaluate(() => { const u = window.__galope.ui; return u.screen + ':' + (u.screen === 'loja' ? u.lojaParte : u.montaria ? u.montaria.aba : '') })
@@ -4691,26 +4707,26 @@ try {
         await devFechar(pg)
         let s = await h.estado()
         if (!igual(soUso(s.mochila), { torrao: G.BAG_MAX, estrela: 2, cupom: 3, manual: 3, pergaminho: 0 }) || s.redeas !== 2 || s.seedBase !== 1006 || s.itemCounter !== 0) problems.push(`${label}: preparo ${JSON.stringify({ mochila: s.mochila, redeas: s.redeas, seed: s.seedBase, c: s.itemCounter })}`)
-        // a parte Mochila: cada item com quantidade tem o "Usar" (com o nome do item para o leitor de tela)
+        // a parte Mochila: cada item com quantidade tem a célula, com o nome para o leitor de tela
         await h.irMochila()
         for (const id of G.ITENS_USO) {
-          if (id === 'pergaminho') continue   // não se usa pela mochila: é gasto ao subir rank (bloco ranks)
-          const b = h.usarMochila(id), t = ((await b.textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim()
-          if ((await b.count()) !== 1 || !/^Usar/.test(t) || !t.includes(G.ITEMS[id].name)) problems.push(`${label}: a linha de ${id} sem o botão "Usar ${G.ITEMS[id].name}" (${t})`)
+          if (id === 'pergaminho') continue   // sem nenhum neste save (o uso dele: bloco ranks)
+          const b = h.celula(id), t = (await b.getAttribute('aria-label').catch(() => '')) || ''
+          if ((await b.count()) !== 1 || !(t.includes(G.ITEMS[id].name) || t.includes(G.ITEMS[id].plural))) problems.push(`${label}: ${id} sem a célula com o nome (${t})`)
         }
         // ---- Torrão pela mochila (Brasa): a escolha do cavalo com as linhas do Estábulo; Faísca (10 torrões) apagada ----
         const m1a = await h.mount('m1')
-        await h.usarMochila('torrao').click()
+        await h.abreItem('torrao')
         const rows = await pg.locator('#tela .item-escolha [data-acao="item-cavalo"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')))
         if (!igual(rows, ['m1', 'm2', 'm3', 'm4'])) problems.push(`${label}: a escolha do cavalo tem ${rows.join(',')} (esperado os 4, na ordem do estábulo)`)
         if ((await h.uiItem()) !== JSON.stringify({ id: 'torrao', mountUid: null, skillId: null, passo: 'cavalo', origem: 'mochila' })) problems.push(`${label}: ui.item na escolha do cavalo ${await h.uiItem()}`)
         await h.apagado(h.cavalo('m3'), /10/, 'Torrão em Faísca (10 torrões), pela mochila')
         await h.cancela('Torrão, na escolha do cavalo', 'loja:mochila')
-        await h.usarMochila('torrao').click()
+        await h.abreItem('torrao')
         await h.cavalo('m1').click()
         if (!/passo":"confirma"/.test(await h.uiItem()) || (await h.confirmar().count()) !== 1) problems.push(`${label}: Torrão em Brasa não foi à confirmação ${await h.uiItem()}`)
         await h.cancela('Torrão, na confirmação', 'loja:mochila')
-        await h.usarMochila('torrao').click()
+        await h.abreItem('torrao')
         await h.cavalo('m1').click()
         await h.confirmar().click()
         s = await h.estado()
@@ -4718,9 +4734,9 @@ try {
         if (m1.torroes !== 1 || s.mochila.torrao !== G.BAG_MAX - 1 || S.freePoints(m1) !== S.freePoints(m1a) + 1 || s.itemCounter !== 0) problems.push(`${label}: Torrão pela mochila: torroes ${m1.torroes}, mochila ${s.mochila.torrao}, pontos ${S.freePoints(m1a)} -> ${S.freePoints(m1)}, contador ${s.itemCounter}`)
         let d = await h.disco()
         if (d.mochila.torrao !== G.BAG_MAX - 1 || d.mounts.find((m) => m.uid === 'm1').torroes !== 1) problems.push(`${label}: o Torrão não foi gravado junto (mochila e cavalo)`)
-        const onde = await pg.evaluate(() => window.__galope.ui.screen + ':' + window.__galope.ui.lojaParte + ':' + JSON.stringify(window.__galope.ui.item))
-        if (onde !== 'loja:mochila:null') problems.push(`${label}: depois do Torrão a tela ficou em ${onde} (esperado a Mochila)`)
-        const avisoT = (await pg.locator('#tela .item-linha--mochila[data-item="torrao"] .item-aviso').textContent().catch(() => '')) || ''
+        const onde = await pg.evaluate(() => window.__galope.ui.screen + ':' + window.__galope.ui.lojaParte + ':' + (window.__galope.ui.item || {}).passo)
+        if (onde !== 'loja:mochila:fim') problems.push(`${label}: depois do Torrão a tela ficou em ${onde} (esperado a Mochila)`)
+        const avisoT = (await pg.locator('#tela .gaveta .item-passo').textContent().catch(() => '')) || ''
         if (!/Brasa ganhou 1 ponto para distribuir/.test(avisoT) || !/Torrões usados: 1 de 10/.test(avisoT)) problems.push(`${label}: o aviso do Torrão na linha: "${avisoT}"`)
         if (!(await h.vivo('Brasa ganhou 1 ponto')).includes('Brasa ganhou 1 ponto')) problems.push(`${label}: o aviso do Torrão não foi para a região viva`)
         // ---- pela ficha: os pontos para distribuir sobem 1 e o cavalo mostra quantos torrões já usou ----
@@ -4760,14 +4776,14 @@ try {
         if (!/Maré agora tem 3 estrelas/.test(await h.texto())) problems.push(`${label}: sem o aviso da Estrela`)
         await h.apagado(h.usarFicha('estrela'), /★★★/, 'Estrela em ★3, pela ficha')
         await h.irMochila()
-        await h.usarMochila('estrela').click()
+        await h.abreItem('estrela')
         await h.apagado(h.cavalo('m3'), /★★★/, 'Estrela em Faísca (★3), pela mochila')
         await h.cancela('Estrela, na escolha do cavalo', 'loja:mochila')
         // ---- Manual pela mochila (Maré, vaga livre): o resultado é o do Itens para o contador; a confirmação diz a chance,
         //      não o resultado; recarregar mostra o mesmo (Review Focus 1) ----
         let m2 = await h.mount('m2'), c0 = (await h.estado()).itemCounter
         const espera1 = IT.tentarDoma(m2, 1006, c0)
-        await h.usarMochila('manual').click()
+        await h.abreItem('manual')
         await h.apagado(h.cavalo('m1'), /cheias/, 'Manual em Brasa (vaga cheia), pela mochila')
         await h.cavalo('m2').click()
         const conf = await h.texto()
@@ -4826,12 +4842,12 @@ try {
         if (!igual((await h.mount('m1')).skills, espera3.skills) || (await h.estado()).itemCounter !== c1 + 1) problems.push(`${label}: depois de recarregar, o Cupom mudou`)
         // ---- Cupom pela mochila: Ipê sem skill nas vagas apagado; Faísca escolhe a skill que sai; cancelar na escolha da skill ----
         await h.irMochila()
-        await h.usarMochila('cupom').click()
+        await h.abreItem('cupom')
         await h.apagado(h.cavalo('m4'), /skill nas vagas/, 'Cupom em Ipê (sem skill nas vagas)')   // Ipê sem skill: o 2º Manual não ensinou (conferido acima)
         await h.cavalo('m3').click()
         if (!/"passo":"skill"/.test(await h.uiItem()) || (await pg.locator('#tela [data-acao="item-skill"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id')))).join() !== 'arranque') problems.push(`${label}: a escolha da skill de Faísca ${await h.uiItem()}`)
         await h.cancela('Cupom, na escolha da skill', 'loja:mochila')
-        await h.usarMochila('cupom').click()
+        await h.abreItem('cupom')
         await h.cavalo('m3').click()
         await pg.locator('#tela [data-acao="item-skill"][data-id="arranque"]').click()
         const m3 = await h.mount('m3'), c2 = (await h.estado()).itemCounter, espera4 = IT.trocarSkill(m3, 'arranque', 1006, c2)
@@ -4839,7 +4855,7 @@ try {
         s = await h.estado()
         if (!igual(s.mounts.find((m) => m.uid === 'm3').skills, espera4.skills) || s.itemCounter !== c2 + 1 || s.mochila.cupom !== 1) problems.push(`${label}: Cupom pela mochila: ${JSON.stringify(s.mounts.find((m) => m.uid === 'm3').skills)} (esperado ${JSON.stringify(espera4.skills)})`)
         // ---- Rédea nova pela mochila: vai à aba Status do cavalo, com o foco no Redistribuir; a grátis primeiro ----
-        await h.usarMochila('redea').click()
+        await h.abreItem('redea')
         await h.apagado(h.cavalo('m4'), /Nenhum ponto/, 'Rédea em Ipê (sem pontos distribuídos)')
         await h.cavalo('m2').click()
         await pg.waitForSelector('#t-montaria')
@@ -4851,7 +4867,7 @@ try {
         s = await h.estado()
         if (s.redeas !== 2 || s.mounts.find((m) => m.uid === 'm2').respecFree !== false || S.STAT_KEYS.some((k) => s.mounts.find((m) => m.uid === 'm2').alloc[k])) problems.push(`${label}: Rédea em Maré (com a grátis): redeas ${s.redeas}`)
         await h.irMochila()
-        await h.usarMochila('redea').click()
+        await h.abreItem('redea')
         await h.cavalo('m1').click()
         await pg.waitForSelector('#t-montaria')
         await pg.locator('#tela [data-acao="redistribuir"]').click()
@@ -4893,7 +4909,7 @@ try {
         await pg.waitForSelector('#t-correr')
         await h.irMochila()
         for (const [id, outro] of [['cupom', 'm3'], ['manual', 'm2']]) {
-          await h.usarMochila(id).click()
+          await h.abreItem(id)
           await h.apagado(h.cavalo('m1'), /páreo aberto/, `${id} no ativo com a sala aberta, pela mochila`)
           if (await indisp(h.cavalo(outro))) problems.push(`${label}: ${id} recusado em ${outro} (não é o ativo)`)
           await h.cancela(`${id} com a sala aberta`, 'loja:mochila')
@@ -4960,7 +4976,7 @@ try {
       try {
         await vaiEstabulo(pg)
         await h.irMochila()
-        await h.usarMochila('manual').click()
+        await h.abreItem('manual')
         await h.cavalo('m2').click()
         await outraAba("s.activeId = 'm2'; s.raceCounter += 1; s.pending = { counter: s.raceCounter, training: false, fee: 50, pr: 1, gear: null, alloc: s.mounts[1].alloc }")
         await sleep(200)
@@ -4971,7 +4987,7 @@ try {
         if ((await h.estado()).mochila.manual !== 2) problems.push(`${label}: a mochila mudou`)
         await h.cancela('depois da outra aba', 'loja:mochila')
         // o cavalo sai do save (Ipê) entre escolher e confirmar
-        await h.usarMochila('manual').click()
+        await h.abreItem('manual')
         await h.cavalo('m4').click()
         await outraAba("s.mounts = s.mounts.filter(function (m) { return m.uid !== 'm4' })")
         await sleep(200)
@@ -5002,25 +5018,28 @@ try {
         await hb.irMochila()
         // A usa o Manual em Maré; B ainda mostra o Manual
         const e1 = IT.tentarDoma(await ha.mount('m2'), 1006, 0)
-        await ha.usarMochila('manual').click()
+        await ha.abreItem('manual')
         await ha.cavalo('m2').click()
         await ha.confirmar().click()
-        if ((await hb.usarMochila('manual').count()) !== 1) problems.push(`${label}: a 2ª aba já não mostra o Manual (o teste não prova nada)`)
-        await hb.usarMochila('manual').click()
-        const avisoB = await avisoDaChegada(pb)
-        await vaiEstabulo(pb)
+        if ((await hb.celula('manual').count()) !== 1) problems.push(`${label}: a 2ª aba já não mostra o Manual (o teste não prova nada)`)
+        await hb.abreItem('manual')
+        await hb.cavalo('m2').click()   // o uso começa ao escolher o cavalo: é aí que a aba velha adota o save novo
+        const avisoB = await hb.texto()   // a ficha fica aberta, com o aviso dentro dela e "Você não tem"
+        if (!/Você não tem/.test(avisoB)) problems.push(`${label}: a ficha da 2ª aba não se redesenhou com o item gasto`)
+        await hb.fechaFolha()
         let sb = await hb.estado(), d = await hb.disco()
         if (sb.mochila.manual !== 0 || sb.itemCounter !== 1 || d.itemCounter !== 1 || d.mochila.manual !== 0 || !igual(sb.mounts.find((m) => m.uid === 'm2').skills, e1.skills)) problems.push(`${label}: o toque na 2ª aba gastou ou sorteou de novo ${JSON.stringify({ mochila: sb.mochila.manual, c: sb.itemCounter, disco: d.itemCounter })}`)
         if (!/outra aba/.test(avisoB)) problems.push(`${label}: a 2ª aba não avisa que o jogo mudou em outra aba`)
         // com a confirmação aberta na 2ª aba: A gasta o último Manual; o Confirmar de B recusa
+        await ha.fechaFolha()
         await devAbrir(pa); await pa.fill('#dev-mochila-manual', '1'); await pa.locator('.dev-gaveta [data-acao="dev-mochila"]').click(); await devFechar(pa)
         await pb.reload({ waitUntil: 'domcontentloaded' })
         await vaiEstabulo(pb)
         await hb.irMochila()
-        await hb.usarMochila('manual').click()
+        await hb.abreItem('manual')
         await hb.cavalo('m4').click()
         await ha.irMochila()
-        await ha.usarMochila('manual').click()
+        await ha.abreItem('manual')
         await ha.cavalo('m4').click()
         await ha.confirmar().click()
         const depoisA = await ha.marcaDisco()
@@ -5044,7 +5063,7 @@ try {
       try {
         await vaiEstabulo(pg)
         await h.irMochila()
-        await h.usarMochila('torrao').click()
+        await h.abreItem('torrao')
         await h.cavalo('m1').click()
         const d0 = await bruto(pg, DEVK)
         await pg.evaluate(() => { window.__setOrig = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('cheio', 'QuotaExceededError') } })
@@ -5091,7 +5110,7 @@ try {
         await h.ficha('m1', 'skills')
         await h.apagado(h.trocar('sprint'), /skill nova/, 'Trocar sem candidata')
         await h.irMochila()
-        await h.usarMochila('manual').click()
+        await h.abreItem('manual')
         await h.apagado(h.cavalo('m3'), /skill nova/, 'Manual sem candidata (Tição, vaga livre)')
         await h.cancela('Manual sem candidata', 'loja:mochila')
       } catch (e) {
@@ -5392,9 +5411,10 @@ try {
         if ((await h.marca()) !== antes || (await h.marcaDisco()) !== antes) problems.push(`${label}: o toque forçado no teto mudou o save: ${await h.marca()} / disco ${await h.marcaDisco()}`)
         if (id === 'torrao') {
           await u.irMochila()
-          await u.usarMochila('torrao').click()
+          await u.abreItem('torrao')
           await u.cavalo('m1').click()
           await u.confirmar().click()
+          await u.fechaFolha()
           await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
           await vaiEstabulo(pg)
         } else {
@@ -8983,6 +9003,252 @@ try {
   }
 
   // ---------------- Expedição, Entrega 1: PC, telas baixas e celular deitado (Tarefa 6) ----------------
+  // ---- a Mochila em grade (plano docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md) ----
+  const mochG = (id) => `item:${id}`
+  const mochMounts = (n) => Array.from({ length: n }, (_, i) => ginCav([ginBrasa, ginMare, expIpe][i % 3], { uid: 'm' + (i + 1), level: 10 + i }))
+  const mochAfk = Object.keys(G.ITEMS).filter((id) => G.ITEMS[id].grupo)
+  const mochSaves = {
+    vazia: () => ginSave(),
+    media: (o = {}) => ginSave({ mounts: mochMounts(3), nextUid: 4, pedras: 2, redeas: 1, mochila: { torrao: 3, estrela: 1, cupom: 1, manual: 1, pergaminho: 4, feno: 3, 'aveia-dourada': 1, carvao: 34, selo: 1, 'pergaminho-reforja': 1 }, ...o }),
+    cheia: (o = {}) => ginSave({ mounts: mochMounts(3), nextUid: 4, pedras: 999, redeas: 3, mochila: Object.assign({ torrao: 99, estrela: 2, cupom: 7, manual: 12, pergaminho: 38 }, Object.fromEntries(mochAfk.map((id) => [id, G.ITEMS[id].grupo === 'material' ? 999 : 5]))), ...o })
+  }
+  const mochAbre = async (label, save, o = {}) => {
+    const pg = await expAbre(label, { save, espera: '#t-rancho', ...o })
+    await pg.locator('.app-abas [data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+    await pg.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click(); await pg.waitForSelector('#tela .moch-filtros')
+    return pg
+  }
+  const mochToca = (pg, acao, id) => pg.locator(`#tela [data-acao="${acao}"]${id == null ? '' : `[data-id="${id}"]`}`).first().click({ timeout: 5000 })
+  const mochX = (pg) => pg.locator('#tela .gaveta-x').click({ timeout: 5000 })
+  const mochVe = (pg) => pg.evaluate(() => {
+    const a = document.activeElement, g = document.querySelector('#tela .gaveta'), x = g && g.querySelector('.gaveta-x'), rx = x && x.getBoundingClientRect(), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '')
+    return { h1: (document.querySelector('#tela h1') || {}).id, folha: !!document.querySelector('#tela .gaveta-fundo'), titulo: t(g && g.querySelector('.gaveta-titulo')), txt: t(g),
+      x: rx ? { w: rx.width, h: rx.height, ok: rx.top >= 0 && rx.left >= 0 && rx.bottom <= innerHeight && rx.right <= innerWidth } : null,
+      foco: !a || a === document.body ? 'body' : a.dataset && a.dataset.acao ? a.dataset.acao + ':' + (a.dataset.id || '') : a.id || a.tagName, focoNaGaveta: !!(g && a && g.contains(a)) }
+  })
+  // o voltar do aparelho, o Esc e o foco, uma camada por vez
+  if (quer('moch-voltar')) {
+    const volta = (pg) => pg.goBack({ timeout: 3000 }).catch(() => {})
+    const semFolha = (pg) => pg.waitForSelector('#tela .gaveta-fundo', { state: 'detached', timeout: 3000 }).catch(() => {})
+    await Promise.all(['preview.html', 'producao.html'].map(async (pagina) => {
+      const label = 'moch-voltar ' + pagina, q = expQ(label), pg = await mochAbre(label, mochSaves.media(), { pagina })
+      const hist = () => pg.evaluate(() => ({ n: history.length, g: !!(history.state && history.state.galope) }))
+      try {
+        const url = pg.url(), h0 = await hist(), disco = await ginDisco(pg, GIN_REAL)
+        q('há guarda sem folha aberta', !h0.g, h0)
+        await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await pg.waitForSelector('#tela .gaveta-fundo')
+        q('a folha aberta não pôs a guarda', (await hist()).g, await hist())
+        await volta(pg); await semFolha(pg)
+        let v = await mochVe(pg); q('o voltar não fechou só a folha', !v.folha && v.h1 === 't-loja' && pg.url() === url && v.foco === 'gaveta-abrir:item:torrao', v)
+        q('sobrou guarda', !(await hist()).g, await hist())
+        // no meio do uso, o voltar fecha tudo e nada é gasto
+        await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await mochToca(pg, 'item-cavalo', 'm1'); await pg.waitForSelector('#tela [data-acao="item-confirmar"]')
+        await volta(pg); await semFolha(pg); v = await mochVe(pg)
+        const mo = (r) => { const x = JSON.parse(r); return JSON.stringify([x.mochila.torrao, x.itemCounter, x.mounts.map((m) => m.torroes || 0)]) }
+        q('o voltar na confirmação', !v.folha && v.h1 === 't-loja' && mo(await ginDisco(pg, GIN_REAL)) === mo(disco), v)
+        // abrir e fechar (e reabrir logo, com o history.back() ainda a caminho) não acumula entradas
+        const n1 = (await hist()).n
+        for (let k = 0; k < 10; k++) { await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await mochX(pg) }
+        await sleep(200)
+        q('entradas acumuladas no histórico', (await hist()).n === n1 && !(await hist()).g, [n1, await hist()])
+        await pg.evaluate(() => { const c = document.querySelector('#tela .moch-cel[data-id="item:torrao"]'); c.click(); document.querySelector('#tela .gaveta-x').click(); document.querySelector('#tela .moch-cel[data-id="item:torrao"]').click() })
+        await sleep(200)
+        q('reabrir na hora ficou sem guarda', (await mochVe(pg)).folha && (await hist()).g, await hist())
+        await volta(pg); await semFolha(pg); v = await mochVe(pg); q('o voltar depois de reabrir', !v.folha && v.h1 === 't-loja' && pg.url() === url, v)
+        // outra aba do jogo com a folha aberta (o fundo cobre a barra: o clique vai direto no botão)
+        await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await pg.evaluate(() => document.querySelector('.app-abas [data-id="correr"]').click()); await sleep(250)
+        v = await mochVe(pg); q('trocar de aba com a folha aberta', v.h1 === 't-correr' && !(await hist()).g && pg.url() === url, v)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }))
+    const label = 'moch-voltar esc', q = expQ(label), pg = await mochAbre(label, mochSaves.media({ mochila: { torrao: 1, cupom: 1 } }))
+    try {
+      const esc = async () => { await pg.keyboard.press('Escape'); await sleep(60); return mochVe(pg) }
+      await mochToca(pg, 'gaveta-abrir', mochG('torrao')); let v = await mochVe(pg)
+      q('a folha abre sem o foco dentro', v.focoNaGaveta, v)
+      await mochToca(pg, 'item-cavalo', 'm1'); v = await mochVe(pg); q('a confirmação', v.titulo === 'Usar em Brasa?' && v.focoNaGaveta, v)
+      v = await esc(); q('Esc volta aos cavalos', v.folha && v.titulo === G.ITEMS.torrao.name && v.focoNaGaveta, v)
+      v = await esc(); q('Esc fecha a ficha', !v.folha && v.foco === 'gaveta-abrir:item:torrao', v)
+      v = await esc(); q('Esc na grade não faz nada', v.h1 === 't-loja' && !v.folha, v)
+      // o Esc segurado desce uma camada só
+      await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await mochToca(pg, 'item-cavalo', 'm1')
+      await pg.keyboard.down('Escape'); await pg.keyboard.down('Escape'); await pg.keyboard.down('Escape'); await pg.keyboard.up('Escape')
+      v = await mochVe(pg); q('Esc segurado', v.folha && v.titulo === G.ITEMS.torrao.name, v); await mochX(pg)
+      // Tab preso na folha
+      await mochToca(pg, 'gaveta-abrir', mochG('torrao'))
+      for (let k = 0; k < 8; k++) { await pg.keyboard.press('Tab'); v = await mochVe(pg); if (!v.focoNaGaveta) { q('o Tab saiu da folha', false, v); break } }
+      // o último Torrão: a célula some e o foco vai para o filtro aberto
+      await mochToca(pg, 'item-cavalo', 'm1'); await mochToca(pg, 'item-confirmar'); v = await mochVe(pg)
+      q('o resultado do último', v.titulo === 'Pronto' && /Era o último/.test(v.txt), v)
+      await mochX(pg); v = await mochVe(pg)
+      q('depois do último Torrão', v.foco === 'moch-fin:tudo' && !(await pg.locator('#tela .moch-cel[data-id="item:torrao"]').count()), v)
+      await pg.keyboard.press('ArrowRight'); v = await mochVe(pg); q('as setas nos filtros', v.foco === 'moch-fin:cavalo' && (await pg.evaluate(() => window.__galope.ui.moch.fin)) === 'cavalo', v)
+    } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+  }
+  // a grade e os filtros, com a mochila vazia, média e cheia
+  if (quer('moch-grade')) {
+    const FIN = (id) => (id === 'pedra' ? 'forja' : !G.ITEMS[id].grupo || G.ITEMS[id].grupo === 'comida' ? 'cavalo' : G.ITEMS[id].grupo === 'trofeu' ? 'trofeu' : 'forja')
+    const mede = (pg) => pg.evaluate(() => {
+      const cx = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round) }
+      return { telas: document.documentElement.scrollHeight / innerHeight, cels: [...document.querySelectorAll('#tela .moch-cel')].map((e) => ({ id: e.dataset.id.slice(5), falta: e.classList.contains('moch-cel--falta'), cx: cx(e), n: e.querySelector('b').textContent, sai: e.scrollWidth > e.clientWidth + 1 })),
+        fil: [...document.querySelectorAll('#tela .moch-filtros button')].map((e) => ({ id: e.dataset.id, n: +e.querySelector('small').textContent, cx: cx(e), corta: e.scrollWidth > e.clientWidth + 1 })) }
+    })
+    // célula de ícone repetido (só os troféus: os 5 de um ginásio são a mesma taça): o nome curto do oponente, inteiro e à vista
+    const nomes = async (pg, q) => {
+      await mochToca(pg, 'moch-fin', 'tudo')
+      const cs = await pg.evaluate(() => [...document.querySelectorAll('#tela .moch-cel')].map((e) => {
+        const n = e.querySelector('.moch-nome'), ic = e.querySelector('.item-icone, .icone'), cs = getComputedStyle(ic), r = (x) => x.getBoundingClientRect(), c = r(e), a = n && r(n), k = r(e.querySelector('b')), i = r(ic)
+        return { id: e.dataset.id.slice(5), rot: e.getAttribute('aria-label'), nome: n ? n.textContent : '', icone: ic.className.replace(/item-icone--trofeu-(\w+)-\d/, 'item-icone--trofeu-$1') + cs.backgroundImage + cs.backgroundPosition,
+          ok: !n || (n.scrollWidth <= n.clientWidth && a.left >= c.left && a.right <= c.right && a.bottom <= c.bottom && a.top >= i.bottom - 1 && a.top >= k.bottom - 1 && parseFloat(getComputedStyle(n).fontSize) >= 11 && n.getAttribute('aria-hidden') === 'true') }
+      }))
+      const trof = cs.filter((c) => FIN(c.id) === 'trofeu')
+      const espera = (id) => { const [, g, e] = id.split('-'); return G.GYMS[g].etapas[+e].nome.split(' ').pop() }
+      q('o nome curto em cada troféu', trof.length === 15 && trof.every((c) => c.nome === espera(c.id) && c.rot.includes(c.nome)), trof.map((c) => [c.id, c.nome, c.rot]))
+      q('o nome cortado ou por cima do ícone ou do contador', cs.every((c) => c.ok), cs.filter((c) => !c.ok))
+      q('nome em célula de ícone único', cs.every((c) => !c.nome || FIN(c.id) === 'trofeu'), cs.filter((c) => c.nome).map((c) => c.id))
+      const chave = cs.map((c) => c.icone + '|' + c.nome)
+      q('duas células iguais à vista', new Set(chave).size === chave.length, cs.filter((c, i) => chave.indexOf(chave[i]) !== i).map((c) => c.id))
+    }
+    const largos = [[1280, 800], [320, 568]].map(async ([w, h]) => {
+      const label = `moch-grade nomes ${w}`, q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: w, height: h } })
+      try { await nomes(pg, q); await checkOverflow(pg, label) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    })
+    await Promise.all([[360, 640], [360, 780], [390, 844]].map(async ([w, h]) => {
+      for (const mom of ['vazia', 'media', 'cheia']) {
+        const label = `moch-grade ${mom} ${w}x${h}`, q = expQ(label), save = mochSaves[mom](), pg = await mochAbre(label, save, { vp: { width: w, height: h } })
+        try {
+          const tem = [...Object.keys(save.mochila), 'redea', 'pedra'].filter((id) => (id === 'redea' ? save.redeas : id === 'pedra' ? save.pedras : save.mochila[id]) > 0)
+          let m = await mede(pg)
+          q('a grade não mostra o que ele tem', JSON.stringify(m.cels.map((c) => c.id).sort()) === JSON.stringify([...tem].sort()), m.cels.map((c) => c.id))
+          q('os números dos filtros', m.fil.length === 4 && m.fil.every((f) => f.n === tem.filter((id) => f.id === 'tudo' || FIN(id) === f.id).length), m.fil)
+          q('os filtros não cabem numa linha', m.fil.every((f) => f.cx[1] === m.fil[0].cx[1] && f.cx[3] >= 44 && !f.corta), m.fil)
+          if (mom === 'vazia') {
+            q('o texto da mochila vazia', /Mochila vazia/.test(await pg.locator('#tela .moch-vazia').innerText()))
+            await mochToca(pg, 'moch-falta'); m = await mede(pg)
+            q('"Ainda não tem"', m.cels.length > 15 && m.cels.every((c) => c.falta && c.n === '?' && FIN(c.id) !== 'trofeu'), m.cels.map((c) => c.id))
+            await mochToca(pg, 'moch-falta'); q('fechar "Ainda não tem"', (await mede(pg)).cels.length === 0)
+            await pg.locator('#tela .moch-vazia button').click(); q('"Ir às compras"', (await pg.evaluate(() => window.__galope.ui.lojaParte)) === 'comprar')
+          } else {
+            q('a 1ª célula começa abaixo de y = 200', m.cels[0].cx[1] < 200, m.cels[0])
+            q('4 por linha, células de 44 px ou mais e o contador inteiro', m.cels.filter((c) => c.cx[1] === m.cels[0].cx[1]).length === 4 && m.cels.every((c) => c.cx[2] >= 44 && c.cx[3] >= 44 && !c.sai), m.cels.filter((c) => c.sai || c.cx[2] < 44).slice(0, 3))
+            if (mom === 'cheia' && h === 780) q('a mochila cheia passa de 1,6 tela', m.telas <= 1.6, m.telas)
+            for (const f of ['cavalo', 'forja', 'trofeu']) { await mochToca(pg, 'moch-fin', f); m = await mede(pg); q('o filtro ' + f, m.cels.every((c) => FIN(c.id) === f) && m.cels.length === tem.filter((id) => FIN(id) === f).length, m.cels.map((c) => c.id)) }
+            if (mom === 'cheia') await nomes(pg, q)
+          }
+          await checkOverflow(pg, label)
+        } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+      }
+    }).concat(largos))
+  }
+  // a ficha de um item de cada destino, com os textos do catálogo
+  if (quer('moch-ficha')) {
+    const label = 'moch-ficha', q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: 360, height: 640 } })
+    try {
+      for (const [id, alvo] of [['torrao', 'item-cavalo'], ['feno', 'comida-dar'], ['redea', 'item-cavalo'], ['pergaminho', 'moch-ir'], ['aveia-dourada', 'comida-usar'], ['carvao', 'moch-ir'], ['trofeu-grama-0', 'moch-ir'], ['pergaminho-reforja', 'moch-ir'], ['selo', null], ['pedra', 'moch-ir']]) {
+        await mochToca(pg, 'gaveta-abrir', mochG(id)); const v = await mochVe(pg), it = G.ITEMS[id], junto = (s) => s.replace(/º/g, '').replace(/\s+/g, ' ')
+        const txt = junto(await pg.evaluate(() => { const c = document.querySelector('#tela .gaveta').cloneNode(true); c.querySelectorAll('.ord, .ord + .sr').forEach((e) => e.remove()); return c.textContent }))
+        if (it) q(id + ': a ficha sem o texto do catálogo', txt.includes(junto(it.desc)) && txt.includes(junto(it.origem)) && v.titulo === it.name, txt)
+        q(id + ': o ✕', v.x && v.x.w >= 44 && v.x.h >= 44 && v.x.ok, v.x)
+        q(id + ': a ação', alvo ? (await pg.locator(`#tela .gaveta [data-acao="${alvo}"]`).count()) > 0 : !(await pg.locator('#tela .gaveta :is([data-acao="moch-ir"], [data-acao="item-cavalo"])').count()))
+        if (id === 'torrao') { await pg.mouse.click(180, 20); q('o toque no fundo não fechou', !(await mochVe(pg)).folha) } else await mochX(pg)
+        const f = await mochVe(pg); q(id + ': o foco não voltou à célula', !f.folha && f.foco === 'gaveta-abrir:' + mochG(id), f)
+      }
+    } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    const l2 = 'moch-ficha falta', q2 = expQ(l2), p2 = await mochAbre(l2, mochSaves.vazia())
+    try {
+      await mochToca(p2, 'moch-falta')
+      for (const [id, vende] of [['manual', true], ['redea', false], ['pedra', true], ['carvao', false]]) {
+        await mochToca(p2, 'gaveta-abrir', mochG(id)); const v = await mochVe(p2)
+        q2(id, /Você não tem/.test(v.txt) && /Comprar na Loja/.test(v.txt) === vende && !(await p2.locator('#tela .gaveta :is([data-acao="item-cavalo"], [data-acao="moch-ir"], [data-acao="comida-dar"])').count()), v.txt)
+        await mochX(p2)
+      }
+      await mochToca(p2, 'gaveta-abrir', mochG('manual')); await p2.locator('#tela .gaveta [data-acao="loja-parte"]').click()
+      const v = await mochVe(p2); q2('"Comprar na Loja"', !v.folha && (await p2.evaluate(() => window.__galope.ui.lojaParte)) === 'comprar', v)
+    } catch (e) { problems.push(`[${l2}] ` + e.message) } finally { await p2.context().close() }
+  }
+  // o uso inteiro pela ficha (as regras de cada item: bloco itens); aqui, os toques, o toque duplo, os destinos e a lista cheia
+  if (quer('moch-usar')) {
+    const jogo = async (h) => {
+      const label = 'moch-usar 360x' + h, q = expQ(label), pg = await expAbre(label, { save: mochSaves.media(), espera: '#t-rancho', vp: { width: 360, height: h } })
+      const est = () => ginEstado(pg)
+      try {
+        let toques = 0; const t = async (a, id) => { toques++; await mochToca(pg, a, id) }
+        toques++; await pg.locator('.app-abas [data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+        await t('loja-parte', 'mochila'); await t('gaveta-abrir', mochG('torrao')); await t('item-cavalo', 'm1')
+        const a = await est()
+        const bt = await pg.locator('#tela [data-acao="item-confirmar"]').boundingBox(); toques++
+        await pg.mouse.dblclick(bt.x + bt.width / 2, bt.y + bt.height / 2)   // o toque duplo conta como um uso só
+        let s = await est(), v = await mochVe(pg)
+        q('o Torrão com toque duplo', s.mochila.torrao === a.mochila.torrao - 1 && s.mounts[0].torroes === (a.mounts[0].torroes || 0) + 1, s.mochila)
+        q('o resultado', v.titulo === 'Pronto' && /Brasa ganhou 1 ponto/.test(v.txt) && /Sobram 2\./.test(v.txt), v)
+        q('mais de 5 toques', toques === 5, toques)
+        await t('item-outro'); v = await mochVe(pg); q('"Usar outro"', v.titulo === G.ITEMS.torrao.name && /Você tem 2/.test(v.txt), v)
+        // toque duplo no cavalo: abre a confirmação, sem confirmar
+        const bc = await pg.locator('#tela [data-acao="item-cavalo"][data-id="m3"]').boundingBox()
+        await pg.mouse.dblclick(bc.x + 60, bc.y + 20); s = await est()
+        q('o toque duplo no cavalo gastou', s.mochila.torrao === a.mochila.torrao - 1 && (await pg.locator('#tela [data-acao="item-confirmar"]').count()) === 1, s.mochila); await mochX(pg)
+        // comida: o toque no cavalo já dá; Aveia: o Usar
+        await mochToca(pg, 'gaveta-abrir', mochG('feno')); await mochToca(pg, 'comida-dar', 'm2'); s = await est(); v = await mochVe(pg)
+        q('o Feno', s.mochila.feno === 2 && v.titulo === 'Pronto' && (s.mounts[1].level > a.mounts[1].level || s.mounts[1].xp > a.mounts[1].xp), v); await mochX(pg)
+        await mochToca(pg, 'gaveta-abrir', mochG('aveia-dourada')); await mochToca(pg, 'comida-usar'); s = await est()
+        q('a Aveia', s.mochila['aveia-dourada'] === 0 && !(await pg.locator('#tela [data-acao="comida-usar"]').count()), await mochVe(pg)); await mochX(pg)
+        // os destinos e a volta à Mochila, com o foco na célula
+        for (const [id, ir, h1] of [['carvao', null, 't-forja'], ['pergaminho-reforja', null, 't-montaria'], ['pergaminho', 'skills:m2', 't-montaria']]) {
+          await mochToca(pg, 'gaveta-abrir', mochG(id)); await pg.locator('#tela .gaveta [data-acao="moch-ir"]' + (ir ? `[data-id="${ir}"]` : '')).click(); await pg.waitForSelector('#' + h1, { timeout: 4000 })
+          if (id === 'carvao') q('a Forja no ginásio do material', (await pg.evaluate(() => window.__galope.ui.forja.gym)) === G.ITEMS.carvao.gymId)
+          if (ir) q('as Skills do cavalo', (await pg.evaluate(() => window.__galope.ui.montaria.uid + ':' + window.__galope.ui.montaria.aba)) === 'm2:skills')
+          await pg.goBack({ timeout: 3000 }).catch(() => {}); await pg.waitForSelector('#t-loja', { timeout: 4000 }).catch(() => {}); v = await mochVe(pg)
+          q(id + ': a volta à Mochila', v.h1 === 't-loja' && !v.folha && (await pg.evaluate(() => window.__galope.ui.lojaParte)) === 'mochila' && v.foco === 'gaveta-abrir:' + mochG(id), v)
+        }
+        // outra aba gasta o item com a ficha aberta: a ficha fica e se redesenha
+        await mochToca(pg, 'gaveta-abrir', mochG('manual'))
+        await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.mochila.manual = 0; x.rev += 10; const r = JSON.stringify(x); localStorage.setItem(k, r); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: r })) }, GIN_REAL)
+        await sleep(200); v = await mochVe(pg); q('outra aba gastou o item', v.folha && /Você não tem/.test(v.txt) && !(await pg.locator('#tela [data-acao="item-cavalo"]').count()), v)
+        await checkOverflow(pg, label)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const oito = async () => {
+      const label = 'moch-usar oito', q = expQ(label), pg = await mochAbre(label, mochSaves.media({ mounts: mochMounts(8), nextUid: 9, stableSlots: 8 }), { vp: { width: 360, height: 640 } })
+      try {
+        await mochToca(pg, 'gaveta-abrir', mochG('torrao')); await sleep(400)
+        const r = await pg.evaluate(() => { const c = document.querySelector('#tela .gaveta-corpo'); return { rola: c.scrollHeight > c.clientHeight + 1, n: document.querySelectorAll('#tela [data-acao="item-cavalo"]').length, h: Math.min(...[...document.querySelectorAll('#tela [data-acao="item-cavalo"]')].map((e) => e.getBoundingClientRect().height)) } })
+        const v = await mochVe(pg); q('a lista com 8 cavalos', r.rola && r.n === 8 && r.h >= 44 && v.x.ok, { r, x: v.x })
+        await pg.locator('#tela [data-acao="item-cavalo"][data-id="m8"]').click(); q('o 8º cavalo', (await mochVe(pg)).x.ok && (await pg.evaluate(() => window.__galope.ui.item.mountUid)) === 'm8')
+        await checkOverflow(pg, label)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([jogo(640), jogo(780), oito()])
+  }
+  // PC em duas colunas; abaixo disso, a folha, também deitado e em tela pequena
+  if (quer('moch-pc')) {
+    const pc = async () => {
+      const label = 'moch-pc 1280', q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: 1280, height: 800 } })
+      try {
+        const m = await pg.evaluate(() => { const r = document.querySelector('#tela .gaveta').getBoundingClientRect(), c = [...document.querySelectorAll('#tela .moch-cel')].map((e) => Math.round(e.getBoundingClientRect().top)); return { rola: document.documentElement.scrollHeight - innerHeight, painel: Math.round(r.width), porLinha: c.filter((y) => y === c[0]).length, txt: document.querySelector('#tela .gaveta').textContent } })
+        q('as duas colunas', m.rola <= 0 && m.painel === 440 && m.porLinha === 6 && /Toque num item/.test(m.txt), m)
+        await mochToca(pg, 'gaveta-abrir', mochG('torrao')); let v = await mochVe(pg)
+        q('o painel do item', !v.folha && v.titulo === G.ITEMS.torrao.name && (await pg.locator('#tela .moch-cel[aria-pressed="true"]').getAttribute('data-id')) === mochG('torrao') && !(await pg.evaluate(() => !!(history.state && history.state.galope))), v)
+        await mochToca(pg, 'item-cavalo', 'm1'); await pg.keyboard.press('Escape'); v = await mochVe(pg); q('o Esc no painel volta um passo', v.titulo === G.ITEMS.torrao.name, v)
+        await mochToca(pg, 'item-cavalo', 'm1'); await mochToca(pg, 'item-confirmar'); v = await mochVe(pg)
+        q('o uso no painel', v.titulo === 'Pronto' && (await ginEstado(pg)).mochila.torrao === 98, v)
+        // janela baixa: a grade rola por dentro e tocar num item não a joga de volta ao topo
+        await pg.setViewportSize({ width: 1280, height: 520 }); await sleep(200)
+        const rolou = await pg.evaluate(() => { const e = document.querySelector('#tela .loja-esq'); e.scrollTop = 1e4; const y = e.scrollTop; [...document.querySelectorAll('#tela .moch-cel')].pop().click(); return [y, document.querySelector('#tela .loja-esq').scrollTop] })
+        q('a grade perdeu a rolagem ao tocar num item', rolou[0] > 40 && rolou[1] === rolou[0], rolou)
+        await pg.setViewportSize({ width: 1280, height: 800 }); await mochToca(pg, 'gaveta-abrir', mochG('torrao'))
+        await pg.keyboard.press('Escape'); v = await mochVe(pg); q('o Esc fecha a ficha', /Toque num item/.test(v.txt) && v.foco === 'gaveta-abrir:' + mochG('torrao'), v)
+        await checkOverflow(pg, label)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const folha = async ([w, h]) => {
+      const label = `moch-pc ${w}x${h}`, q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: w, height: h } })
+      try {
+        await checkOverflow(pg, label); await mochToca(pg, 'gaveta-abrir', mochG('cupom')); await sleep(400)
+        let v = await mochVe(pg); q('a folha', v.folha && v.x.ok && v.x.h >= 44, v.x)
+        await mochToca(pg, 'item-cavalo', 'm1').catch(() => {}); await checkOverflow(pg, label + ' ficha')
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([pc(), ...[[1000, 800], [780, 360], [320, 568]].map(folha)])
+  }
   if (quer('exp-pc')) {
     const TPL = [ginBrasa, ginMare, expIpe]
     const muitos = (n, nivel) => Array.from({ length: n }, (_, k) => ginT6Cav(TPL[k % 3], { uid: 'm' + (k + 1), level: nivel }))
@@ -12883,7 +13149,7 @@ try {
       await cel.locator('[data-acao="aba"][data-id="loja"]').click()
       await cel.waitForSelector('#t-loja')
       await cel.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
-      await cel.locator('#tela .item-linha--mochila[data-item="cupom"] [data-acao="item-usar"]').click()
+      await cel.locator('#tela .moch-cel[data-id="item:cupom"]').click()
       await cel.locator('#tela .item-escolha [data-acao="item-cavalo"][data-id="m1"]').click()
       await cel.waitForSelector('#tela [data-acao="item-skill"]')
       const c0 = await ler(cel)
@@ -15155,8 +15421,8 @@ try {
                 return { rot: e.querySelector('.estado-rot').textContent, cls: a ? a.className : '', ...(a ? linha(a) : {}), limite: a && a.querySelector('.item-compra .item-preco .ouro + .item-limite') ? a.querySelector('.item-limite').textContent : null, botao: b ? botao(b) : null, aviso: a ? a.querySelectorAll(':scope > .aviso.item-aviso').length : 0 }
               }),
               mochila: est('4.19').map((e) => {
-                const a = e.querySelector('.item-linha'), b = a && a.querySelector('.item-compra--usar [data-acao="item-usar"]')
-                return { rot: e.querySelector('.estado-rot').textContent, cls: a ? a.className : '', ...(a ? linha(a) : {}), qtd: a ? a.querySelector('.item-qtd [aria-hidden="true"]').textContent : '', botao: b ? botao(b) : null }
+                const a = e.querySelector('.moch-grade > button.moch-cel'), r = a && a.getBoundingClientRect()
+                return { rot: e.querySelector('.estado-rot').textContent, falta: !!a && a.classList.contains('moch-cel--falta'), ok: !!a && !!a.querySelector('.item-icone') && !!a.getAttribute('aria-label') && r.width >= 44 && r.height >= 44, qtd: a ? a.querySelector('b').textContent : '' }
               }),
               diaria: est('4.20').map((e) => {
                 const d = e.querySelector('.diaria'), r = d && d.querySelector('[data-acao="diaria-resgatar"]'), v = d && d.querySelector('[data-acao="diaria-ver"]')
@@ -15188,15 +15454,9 @@ try {
             if (ruim.length) problems.push(`acabamento (folha ${larg}): produto "${x.rot}": ${ruim.join('; ')}`)
           }
           if (!it.produtos.some((x) => x.aviso === 1)) problems.push(`acabamento (folha ${larg}): o produto da loja sem o estado com o aviso da compra na linha`)
-          // mochila: com o item (×N e o Usar) e sem (apagada, sem o Usar)
-          const comItem = it.mochila.filter((x) => !/item-linha--vazia/.test(x.cls)), semItem = it.mochila.filter((x) => /item-linha--vazia/.test(x.cls))
-          if (!comItem.length || !semItem.length) problems.push(`acabamento (folha ${larg}): a linha da mochila sem os dois estados (com ${comItem.length}, sem ${semItem.length})`)
-          for (const x of it.mochila) {
-            const vazia = /item-linha--vazia/.test(x.cls), ruim = []
-            if (!/item-linha--mochila/.test(x.cls) || !estruturaOk(x)) ruim.push(`markup diferente do jogo (${x.cls}; ${x.inicio})`)
-            if (vazia ? x.botao || x.qtd !== '×0' : !x.botao || x.botao.h < 44 || x.botao.aria || x.botao.txt !== 'Usar' || !/^×[1-9]/.test(x.qtd)) ruim.push(`quantidade ${x.qtd} e botão ${JSON.stringify(x.botao)}`)
-            if (ruim.length) problems.push(`acabamento (folha ${larg}): mochila "${x.rot}": ${ruim.join('; ')}`)
-          }
+          // mochila: a célula com o item (o contador) e sem (a silhueta com "?")
+          if (!it.mochila.some((x) => x.falta) || !it.mochila.some((x) => !x.falta)) problems.push(`acabamento (folha ${larg}): a célula da mochila sem os dois estados`)
+          for (const x of it.mochila) if (!x.ok || (x.falta ? x.qtd !== '?' : !/^[1-9]\d*$/.test(x.qtd))) problems.push(`acabamento (folha ${larg}): mochila "${x.rot}": markup diferente do jogo ${JSON.stringify(x)}`)
           // diária: o cartão grande (título com o texto do leitor de tela, "N / 7" na linha do prêmio, "Ver os 7 dias" e Resgatar,
           // ambos de 44 px), os 7 dias abertos com o de hoje marcado, o resgate travado (aria-disabled com o motivo) e a linha
           const grandes = it.diaria.filter((x) => /diaria--grande/.test(x.cls)), linhas = it.diaria.filter((x) => /diaria--linha/.test(x.cls))
@@ -19453,7 +19713,7 @@ try {
       // 1. igual à Mochila: A pela Loja > Mochila (Usar e o cavalo m2), B pelo Estábulo (o m2 na cena, Alimentar e o Feno)
       await vaiAba(pA, 'loja', 't-loja')
       await pA.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
-      await pA.locator('#tela [data-acao="comida-usar"][data-id="feno"]').click()
+      await pA.locator('#tela .moch-cel[data-id="item:feno"]').click()
       await pA.locator('#tela [data-acao="comida-dar"][data-id="m2"]').click()
       await mostra(pB, 'm2')
       await pB.locator('#tela [data-acao="estb-alimentar"]').click()
@@ -19495,6 +19755,7 @@ try {
       for (const c of cont6) if (!c.solido || !c.fgA || c.razao < 4.5) problems.push(`${t6}: contraste de ${c.el}: ${c.razao.toFixed(2)}:1 (${c.cor} sobre ${c.fundo}; mínimo 4,5:1 sobre placa sólida)`)
       await checkOverflow(pB, t6 + ' painel')
       // 3. a Aveia: muda o aveiaMin como o Usar da Mochila e nenhum cavalo; a última unidade sai e o foco fica no painel
+      await pA.locator('#tela .gaveta-x').click(); await pA.locator('#tela .moch-cel[data-id="item:aveia-dourada"]').click()
       await pA.locator('#tela [data-acao="comida-usar"][data-id="aveia-dourada"]').click()
       const a3 = await est6(pA)
       await pB.locator('#tela [data-acao="estb-dar"][data-id="aveia-dourada"]').click()
@@ -24003,10 +24264,15 @@ try {
       await checkOverflow(it, 'itens-capturas-loja')
       await it.screenshot({ path: join(SHOTS, 'final-20-loja.png') })
       await it.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
-      await it.waitForSelector('#tela .item-linha--mochila')
+      await it.waitForSelector('#tela .moch-cel')
       await it.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
       await checkOverflow(it, 'itens-capturas-mochila')
       await it.screenshot({ path: join(SHOTS, 'final-21-mochila.png') })
+      await it.locator('#tela .moch-cel[data-id="item:torrao"]').click()
+      await it.waitForSelector('#tela .gaveta-fundo'); await sleep(400)
+      await checkOverflow(it, 'itens-capturas-mochila-ficha')
+      await it.screenshot({ path: join(SHOTS, 'final-21b-mochila-ficha.png') })
+      await it.locator('#tela .gaveta-x').click()
       await it.locator('[data-acao="aba"][data-id="estabulo"]').click()
       await fichaDe(it, 'm1')
       await it.waitForSelector('#t-montaria')
@@ -24624,8 +24890,10 @@ try {
     // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo.
     // A parada da trilha, o Treino e a gaveta da vaga (2026-12-27; mediana livre 11, 16 e 19): 2×
     // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
+    // A ficha do item na Mochila (2026-12-28; mediana livre 30, com 8 cavalos na lista): 2×. A Mochila passou a ser medida cheia
+    // (17 a 18 com a grade; o teto dela não mudou)
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
+      haras: 78, loja: 42, mochila: 44, 'moch-item': 60, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
     // a conta da CPU (comCpu, tools/fluidez.mjs): a tarefa minúscula sem `tdur` conta pela parede; a grande derruba a medida
     {
       const recusa = (xs) => { try { comCpu(xs, 'x'); return false } catch { return true } }

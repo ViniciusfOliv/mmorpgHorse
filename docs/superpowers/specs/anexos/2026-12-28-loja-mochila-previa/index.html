@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: refino da Loja e da Mochila</title>
+<meta name="claude:search" content="Prévia navegável de três propostas para as telas de Loja e Mochila (inventário) de um jogo de cavalos em pixel art, ao lado das telas de hoje, em tamanho de celular. Maquete de interface, mockup, protótipo de tela.">
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="previa.css">
+</head>
+<body>
+<main class="pagina">
+  <header class="cabeca">
+    <h1>Prévia: refino da Loja e da Mochila</h1>
+    <p>É um <b>desenho de tela</b>, não o jogo: nada aqui grava nem muda regra. Os itens, os textos, os preços, os limites do dia e as peças saíram do catálogo do jogo. As quantidades da mochila são de exemplo. Nada é sorteado aqui: onde o jogo sorteia (Cupom, Manual), a prévia só mostra onde o resultado aparece.</p>
+    <p>Caminho para testar em cada proposta: compre um Torrão, abra a Mochila, toque num item, use num cavalo. Depois troque o momento para ver a mochila vazia e a cheia.</p>
+  </header>
+  <section class="controles" aria-label="O que mostrar">
+    <div class="grupo" role="group" aria-label="Proposta"><span>Proposta</span><div>
+      <button type="button" data-ch="prop" data-v="lado">Todas lado a lado</button>
+      <button type="button" data-ch="prop" data-v="hoje">Hoje</button>
+      <button type="button" data-ch="prop" data-v="a">A · Arrumar</button>
+      <button type="button" data-ch="prop" data-v="b">B · Vitrine e grade</button>
+      <button type="button" data-ch="prop" data-v="c">C · Mochila no topo</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Momento do jogo"><span>Momento do jogo</span><div>
+      <button type="button" data-ch="mom" data-v="vazia">Começo · mochila vazia</button>
+      <button type="button" data-ch="mom" data-v="media">Meio · mochila média</button>
+      <button type="button" data-ch="mom" data-v="cheia">Fim · mochila cheia</button>
+    </div></div>
+  </section>
+  <div class="palanque" id="palanque"></div>
+</main>
+<script src="assets/dados.js"></script>
+<script src="previa.js"></script>
+</body>
+</html>
