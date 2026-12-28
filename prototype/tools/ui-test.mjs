@@ -3635,6 +3635,9 @@ try {
       const p4 = await newPage(browser, { width: 360, height: 780 }, label + '-m11', CEL)
       try {
         await escolheInicial(p4, 'Brasa'); await vaiEstabulo(p4)
+        // a seed do save novo é sorteada, e em 31 de 400 seeds os 8 páreos dão todos prêmio ou skill (a M11 falhava por azar, ~8%).
+        // A 22 dá 6 de 8 sem prêmio e sem skill, os cinco primeiros seguidos: folga para uma mudança de balanço (2026-12-28)
+        await p4.evaluate(() => { window.__galope.state.seedBase = 22 })
         let viu = null
         for (let k = 0; k < 8 && !viu; k++) {
           if (await p4.locator('#t-resultado').count()) { await p4.locator('[data-acao="voltar"]').click(); await p4.waitForSelector('#t-correr') }

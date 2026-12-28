@@ -34,7 +34,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Sim para o merge e o envio de cada ramo pronto.
 - Num Android de verdade: o "voltar" com a gaveta aberta (ficha, Haras, Expedição e agora a Mochila) e a fluidez da ilha.
 - Conferir se os dois artefatos (jogo e DEV) têm a `main` de hoje.
-- Testes instáveis no `check.sh` daqui (passam sozinhos): `entrada-metas` (M11), `fluxo` (espera de 60 s) e a chuva do `fx-test`.
+- Testes instáveis no `check.sh` daqui (passam sozinhos): `fluxo` (espera de 60 s) e a chuva do `fx-test`.
 - Achados das revisões A1 e A2 do Fable (2026-12-09), ainda abertos: a passada rápida demais; as pintas piscando; as
   variantes fracas do oveiro e do salpico; as auras; o enquadramento no PC; o `guia.md` duplicado.
 - A arte definitiva do Estábulo (sobra do E1) e o teste manual dele (a lista "O que olhar" está no histórico).
