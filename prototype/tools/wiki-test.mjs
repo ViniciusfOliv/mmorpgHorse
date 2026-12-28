@@ -342,7 +342,7 @@ for (const [nome, preco, compra] of [['Torrão de açúcar', '120', '2 por dia']
   confere(new RegExp(`\\| \\*\\*${nome}\\*\\* \\|[^\\n]*\\| ${preco} \\| ${compra} \\| [^|\\n]+ \\|`).test(a.md), `tabela de itens: ${nome} devia ter preço ${preco.replace(/\\/g, '')} e compra ${compra}`)
 }
 for (const id of G.ITENS_USO) confere(a.md.includes(G.ITEMS[id].desc) && a.md.includes(G.ITEMS[id].origem), `item ${id} sem a linha de para que serve ou de onde vem`)
-confere(a.md.includes(`São ${G.ITENS_USO.length} itens. ${G.ITENS_USO.length - 1} são de uso único`) && /em \*\*Mochila\*\*, os 6 itens[^\n]*o Pergaminho de técnica não tem Usar/.test(a.md), 'Itens: a contagem (6 itens, 5 de uso único) ou a Mochila sem o Pergaminho')
+confere(a.md.includes(`São ${G.ITENS_USO.length} itens. ${G.ITENS_USO.length - 1} são de uso único`) && /em \*\*Mochila\*\*, uma grade[^\n]*o Pergaminho de técnica não se usa ali/.test(a.md), 'Itens: a contagem (6 itens, 5 de uso único) ou a Mochila sem o Pergaminho')
 confere(/até 10 por cavalo/.test(a.md) && /35% de chance de aprender/.test(a.md), 'tabela de itens sem o teto do Torrão (10) ou a chance do Manual (35%)')
 for (const [dia, premio] of [['1º', '60 de Ouro'], ['2º', '1 Torrão de açúcar'], ['3º', '100 de Ouro'], ['4º', '1 Manual de doma'], ['5º', '150 de Ouro'], ['6º', '1 Cupom de troca de skill'], ['7º', '200 de Ouro e 1 Rédea nova; a cada 4 calendários completos, também 1 Estrela de treino']]) {
   confere(a.md.includes(`| ${dia} | ${premio} |`), `tabela da recompensa diária: ${dia} dia devia dar ${premio}`)

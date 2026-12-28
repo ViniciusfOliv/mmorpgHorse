@@ -40,17 +40,17 @@ const setaSvg = (cls = 'montaria-linha-seta') => {
   return `<svg class="${cls}" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
 };
 
-// ---- itens, loja e recompensa diária: o markup do itemLinhaHtml, lojaProdutoHtml, lojaMochilaHtml e diariaCartaoHtml do game.js ----
+// ---- itens, loja e recompensa diária: o markup do itemLinhaHtml, lojaProdutoHtml, mochCelHtml e diariaCartaoHtml do game.js ----
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 // o botão indisponível como o indisponivel(motivo) do game.js: aria-disabled, com o motivo em data-motivo e no title
 const indisp = motivo => motivo ? ` aria-disabled="true" data-motivo="${esc(motivo)}" title="${esc(motivo)}"` : '';
 const itemQtdTxt = (id, n) => `${fmt(n)} ${n === 1 ? G.ITEMS[id].name : G.ITEMS[id].plural}`;
 // a linha de um item (itemLinhaHtml): ícone, nome, quantidade (×3 ou "tem 3"), para que serve e o extra (preço e botão)
-function itemLinha(id, { qtd = null, forma = 'x', texto = null, apagada = false, classe = '', extra = '', aviso = '' } = {}) {
+function itemLinha(id, { qtd = null, forma = 'x', texto = null, classe = '', extra = '', aviso = '' } = {}) {
   const it = G.ITEMS[id], tem = forma === 'tem';
   const q = qtd == null ? '' : `<span class="item-qtd"><span aria-hidden="true">${tem ? 'tem ' : '×'}${fmt(qtd)}</span>` +
     `<span class="sr">${esc((tem ? 'Você tem ' : '') + itemQtdTxt(id, qtd))}</span></span>`;
-  return `<article class="item-linha${classe ? ' ' + classe : ''}${apagada ? ' item-linha--vazia' : ''}" data-item="${esc(id)}">` +
+  return `<article class="item-linha${classe ? ' ' + classe : ''}" data-item="${esc(id)}">` +
     `<span class="item-icone item-icone--${esc(id)}" aria-hidden="true"></span><h2 class="item-nome">${esc(it.name)}</h2>${q}` +
     `<p class="item-desc">${esc(texto != null ? texto : it.desc)}</p>${extra}${aviso ? `<p class="aviso item-aviso">${esc(aviso)}</p>` : ''}</article>`;
 }
@@ -61,10 +61,11 @@ function produto(id, { tem, limite, rotulo = 'Comprar', motivo = '', aviso = '' 
   return `<section class="caixa item-lista" aria-label="Itens à venda">` + itemLinha(id, { qtd: tem, forma: 'tem', classe: 'item-linha--produto', aviso,
     extra: `<div class="item-compra"><span class="item-preco">${moeda(fmt(it.price))}<span class="item-limite">${esc(limite)}</span></span>${botao}</div>` }) + '</section>';
 }
-// uma linha da mochila (lojaMochilaHtml): com o item, o Usar; com 0, apagada e com a frase de onde o item vem
-function mochila(id, n, aviso = '') {
-  const usar = n > 0 ? `<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="item-usar" data-id="${esc(id)}">Usar<span class="sr"> ${esc(G.ITEMS[id].name)}</span></button></div>` : '';
-  return `<section class="caixa item-lista" aria-label="Mochila">` + itemLinha(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? G.ITEMS[id].origem : null, extra: usar, aviso }) + '</section>';
+// uma célula da mochila (mochCelHtml): com o item, o contador; com 0, a silhueta com "?"
+function mochila(id, n) {
+  const it = G.ITEMS[id];
+  return `<div class="moch-grade"><button type="button" class="moch-cel${n ? '' : ' moch-cel--falta'}" data-acao="gaveta-abrir" data-id="item:${esc(id)}" aria-haspopup="dialog" aria-label="${esc(n ? itemQtdTxt(id, n) : it.name + ', você não tem')}">` +
+    `<span class="item-icone item-icone--${esc(id)}" aria-hidden="true"></span><b aria-hidden="true">${n ? fmt(n) : '?'}</b></button></div>`;
 }
 // o prêmio em texto (premioTxt): "200 de Ouro, 1 Rédea nova e 1 Estrela de treino"
 function premioTxt(prox, ciclos) {
@@ -177,7 +178,7 @@ function secoes() {
   // 4.2 Painel em destaque
   s.push(secao('4.2', 'Painel em destaque', 'Linha da montaria ativa no Estábulo (.montaria-linha.montaria--ativa) e opção escolhida (.opcao[aria-pressed="true"]).',
     estados([
-      // a linha do Estábulo, com o markup do mountRowHtml do game.js (selo "Ativa" na borda de cima, retrato pequeno, seta)
+      // a linha do Estábulo, com o markup que era do mountRowHtml (o jogo não a desenha mais) (selo "Ativa" na borda de cima, retrato pequeno, seta)
       ['montaria ativa', '<button type="button" class="montaria-linha montaria--ativa" aria-label="Brasa #1, macho, nível 20, ativa. Abrir ficha.">' +
         '<span class="montaria-linha-retrato" aria-hidden="true">' + retrato(96, 72) + '</span>' +
         '<span class="montaria-linha-nome">Brasa' + sexoIcone('m') + '<small>#1</small></span>' +
@@ -307,11 +308,11 @@ function secoes() {
       ['Mochila cheia', produto('torrao', { tem: G.BAG_MAX, limite: `Restam ${I.torrao.perDay} de ${I.torrao.perDay} hoje`, rotulo: 'Mochila cheia', motivo: `A mochila já tem ${itemQtdTxt('torrao', G.BAG_MAX)}, o máximo.` })],
       ['Rédea nova (não se vende)', '<section class="caixa item-lista" aria-label="Itens à venda">' + itemLinha('redea', { qtd: 0, forma: 'tem', classe: 'item-linha--fora', texto: I.redea.origem }) + '</section>']
     ])));
-  // 4.19 Linha da mochila (spec de itens §5)
-  s.push(secao('4.19', 'Linha da mochila', 'Loja, parte Mochila: .item-linha.item-linha--mochila. Com o item, a quantidade e o Usar; com 0, a linha apagada (.item-linha--vazia) diz de onde o item vem.',
+  // 4.19 Célula da mochila (plano 2026-12-28-loja-mochila-vitrine-e-grade)
+  s.push(secao('4.19', 'Célula da mochila', 'Loja, parte Mochila: .moch-grade com um botão .moch-cel por item, que abre a ficha dele numa gaveta. Com o item, o ícone e o contador; em "Ainda não tem", a silhueta com "?" (.moch-cel--falta).',
     estados([
       ['com o item', mochila('torrao', 3)],
-      ['com o item, depois de um uso', mochila('torrao', 2, 'Brasa ganhou 1 ponto para distribuir. Torrões usados: 1 de ' + I.torrao.cap + '.')],
+      ['com três dígitos', mochila('carvao', 999)],
       ['sem o item', mochila('cupom', 0)]
     ])));
   // 4.20 Cartão da recompensa diária (spec de itens §7, §8; Rulings 16 e 17)

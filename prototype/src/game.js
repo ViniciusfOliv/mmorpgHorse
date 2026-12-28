@@ -800,12 +800,16 @@
     perfilSobre: null,      // 'haras' quando o Perfil foi aberto de dentro do Haras (o Voltar dele volta ao Haras)
     montariaSobre: null,    // o mesmo para a ficha ("Ver a ficha" do potro que nasceu)
     lojaParte: 'comprar',   // parte aberta da aba Loja: 'comprar' | 'mochila'
+    // a Mochila: o filtro aberto (MOCH_FIN), se "Ainda não tem" está aberto e o botão que levou a outra tela (o foco volta a
+    // ele). Só interface; volta ao começo ao entrar na aba
+    moch: { fin: 'tudo', falta: false, de: null },
     // vitrine do Estábulo (V5): o cavalo mostrado na cena, { uid, ativo (a ativa na hora da escolha) } ou null (mostra a
     // ativa). Só interface: nunca entra no save; navegar não grava nada
     vit: null,
     lojaMsg: null,          // aviso da última compra da Loja de itens: { id, txt } (na linha do item)
-    // uso de um item (seção "Usar os itens"): { id, mountUid, skillId, passo: 'cavalo' | 'skill' | 'confirma', origem:
-    // 'mochila' | 'ficha' } ou null; itemMsg: o aviso do último uso, em duas formas: { id, uid, origem, txt } (o resultado,
+    // uso de um item (seção "Usar os itens"): { id, mountUid, skillId, passo: 'cavalo' | 'skill' | 'confirma' | 'fim', origem:
+    // 'mochila' | 'ficha' } ou null. Pela Mochila ele nasce com a ficha do item (a gaveta "item:<id>"), que é o passo 'cavalo',
+    // e vale para qualquer item dela; no 'fim', txt é o resultado, e aviso, o motivo do último toque que não deu certo; itemMsg: o aviso do último uso, em duas formas: { id, uid, origem, txt } (o resultado,
     // na linha do item ou na ficha) ou { passo: true, txt } (a gravação que falhou, no passo de confirmação). Zerados em
     // toda troca de tela
     item: null, itemMsg: null,
@@ -904,7 +908,7 @@
       return;
     }
     state = s;
-    ui.gaveta = null;   // a lista aberta era do save de antes
+    if (!(ui.screen === 'loja' && ui.item)) ui.gaveta = null;   // a lista aberta era do save de antes (a ficha do item fica e confere tudo de novo)
     ui.vit = null;   // a vitrine do Estábulo volta para a ativa do save adotado (o uid mostrado era do save de antes)
     if (ui.afk) { ui.afk.vivo = {}; ui.afk.ult = {}; ui.afk.coleta = null; ui.afk.confirmaPerda = false; }   // o treino AFK segue o save adotado
     // o resultado já mostrado continua válido (também os duelos de um desafio já gravado, a tela do duelo)
@@ -1468,7 +1472,7 @@
     /*@dev:fim*/
     ui.gaveta = null;   // a gaveta é da tela que a abriu
     ui.item = null; ui.itemMsg = null;   // o uso de item aberto e o aviso dele não passam para outra tela
-    ui.comida = null; ui.comidaMsg = null;   // nem a comida esperando o cavalo
+    ui.comidaMsg = null;   // nem o aviso da comida
     ui.estbComida = false;   // nem o painel do Alimentar (o Estábulo volta com ele fechado)
     ui.pasto = null;         // nem as trocas de lugar do pasto (spec do pasto §5.7: a cena recomeça do jeito inicial)
     ui.diariaAberta = false; // nem o painel da Diária
@@ -1511,7 +1515,7 @@
     // a Loja guarda o estado enquanto uma sub-tela aberta a partir dela está por cima
     if (screen !== 'loja' && !(kindOf(screen) === 'sub' && ui.tab === 'loja')) ui.loja = null;
     // entrar na aba Loja abre na parte Comprar (voltar de uma sub-tela aberta a partir dela mantém a parte)
-    if (screen === 'loja' && ui.screen !== 'loja' && !voltaMesmaAba) { ui.lojaParte = 'comprar'; ui.lojaMsg = null; }
+    if (screen === 'loja' && ui.screen !== 'loja' && !voltaMesmaAba) { ui.lojaParte = 'comprar'; ui.lojaMsg = null; ui.moch = { fin: 'tudo', falta: false, de: null }; }
     if (screen !== 'perfil') { ui.perfilVer = null; ui.licencaAberta = false; }   // os Créditos só vivem dentro do Perfil
     if (kindOf(screen) === 'aba') ui.tab = screen;   // a barra de abas lê ui.tab
     ui.screen = screen;
@@ -1571,6 +1575,7 @@
     }
     if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
     if (ui.screen === 'afk' && ui.tab === 'rancho') { go('rancho'); focoNoPredio('treino'); return; }
+    if (ui.screen === 'forja' && ui.tab === 'loja') { go('loja'); mochFocoVolta(); return; }   // a Forja aberta pela Mochila
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
       var volta = ui.screen === 'bestiario' ? 'bestiario-abrir' : ui.screen === 'forja' ? 'forja-abrir' : 'afk-abrir';
       go('expedicao');
@@ -1580,6 +1585,7 @@
     var uid = ui.screen === 'montaria' && ui.montaria ? ui.montaria.uid : null, entrada = uid && ui.montaria.entrada;
     if (uid && ui.tab === 'estabulo' && state) vitEscolhe(uid);   // a cena mostra o cavalo da ficha que fechou
     go(ui.tab);
+    if (ui.screen === 'loja') mochFocoVolta();
     if (!uid || ui.screen !== 'estabulo') return;
     // o botão do cartão que abriu a ficha: o Pontos, o Equipar ou o nome dele
     focoNaLinha(entrada === 'status' ? 'estb-pontos' : entrada === 'equip' ? 'estb-equipar' : 'montaria', uid);
@@ -1653,15 +1659,22 @@
   function gavetaFecha() {
     var de = ui.gaveta && ui.gaveta.de;
     ui.gaveta = null;
+    if (ui.screen === 'loja') { ui.item = null; ui.itemMsg = null; }   // a ficha do item e o uso dele são a mesma gaveta
     rerenderKeepScroll();
     if (de) focusAction(de.acao, de.id);
+    // o item acabou e a célula saiu da grade: o foco fica no filtro aberto
+    if (de && ui.screen === 'loja' && document.activeElement === document.body) focusAction('moch-fin', ui.moch.fin);
     gavetaFechou = performance.now();
   }
   // com a folha aberta: Esc fecha e o Tab dá a volta dentro dela
   document.addEventListener('keydown', function (e) {
     if (!ui.gaveta || !telaEl.querySelector('.gaveta-fundo')) return;
     if (e.target !== document.body && !telaEl.contains(e.target)) return;   // o foco está fora da tela do jogo (o painel DEV)
-    if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); gavetaFecha(); return; }
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      if (ui.screen === 'loja' && (e.repeat || mochEsc())) return;   // no uso de um item, o Esc volta um passo; segurado, não desce várias camadas
+      gavetaFecha(); return;
+    }
     if (e.key !== 'Tab') return;
     var g = gavetaEl(), a = document.activeElement;
     var els = g.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]');
@@ -3125,27 +3138,6 @@
   // #N, a raridade e as estrelas (e o selo "Ativa" na ativa), o tipo e o Poder (sem equipamento, spec 1b §7), e a seta.
   // Sexo, cruzas, Corcel e XP ficam na ficha; "Tornar ativa" fica no cartão do Estábulo e na ficha.
   var SETA_ROWS = ['..#.....', '..##....', '...##...', '....##..', '...##...', '..##....', '..#.....', '........'];
-  // o: a linha na escolha do cavalo de um item: { acao (no lugar de "montaria"), fim (no lugar de "Abrir ficha."), motivo
-  // (a linha apagada, no padrão indisponivel) } e, no time do ginásio, também pressed (aria-pressed), meta (html no fim da
-  // linha do elemento e do Poder) e lado (html no lugar da seta); no Estábulo (V5), atual: a linha do cavalo que está na
-  // vitrine (aria-current)
-  function mountRowHtml(m, isActive, o) {
-    var n = uidNum(m.uid);
-    var pq = pontosQueCabem(m);
-    var rotulo = m.name + ' #' + n + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (isActive ? ', ativa' : '') +
-      (pq > 0 ? ', ' + pq + (pq === 1 ? ' ponto' : ' pontos') + ' para distribuir' : '') + '. ' + (o ? o.fim : 'Abrir ficha.');
-    return '<button type="button" class="montaria-linha' + (isActive ? ' montaria--ativa' : '') + '" data-acao="' + (o ? o.acao : 'montaria') + '" data-id="' + esc(m.uid) +
-        '" aria-label="' + esc(rotulo) + '"' + (o ? indisponivel(o.motivo) : '') + (o && o.pressed != null ? ' aria-pressed="' + !!o.pressed + '"' : '') + (o && o.atual ? ' aria-current="true"' : '') + '>' +
-      '<span class="montaria-linha-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', selo: true, pontos: pq }) + '</span>' +
-      '<span class="montaria-linha-nome">' + esc(m.name) + sexoIconeHtml(m.sex) + '<small>#' + esc(n) + '</small></span>' +
-      '<span class="montaria-linha-meta">' + rarityHtml(m.rarity) + estrelasHtml(m.grau) +
-        (isActive ? '<span class="badge-ativa">Ativa</span>' : '') + '</span>' +
-      '<span class="montaria-linha-meta">' + elementHtml(m.element) +
-        '<span class="montaria-linha-poder">Poder <b>' + RS.powerRating(m) + '</b></span>' + (o && o.meta ? o.meta : '') + '</span>' +
-      (o && o.lado != null ? o.lado : pixelSvg(SETA_ROWS, 'montaria-linha-seta')) +
-    '</button>';
-  }
-
   // a placa de vaga do pasto (spec do pasto §5.5 e §5.8): "+ vaga · P" com o preço real (precoVaga) e a contagem N/S,
   // posta pelo pastoPoePlaca na cerca (geo.vaga); sem Ouro ou com a reserva do páreo, apagada com o motivo de sempre (o
   // toque só diz o porquê). Com o estábulo no máximo pelo Ouro (precoVaga() == null), só a plaquinha N/S
@@ -4618,9 +4610,17 @@
     // a palha do chão na frente dos cascos (Regra 7)
     if (chao) SP.drawTufosFrente(ctx, cx, base, 46, chao, k, Math.round(cx), palha !== false);
   }
+  // data-faixa (a cabeça da Loja): só uma tira da cena, da altura do palco; mais larga que a arte, continua espelhada dos lados
+  var FAIXA_Y = 44;   // a 1ª linha da cena que a faixa mostra (as prateleiras)
   function drawCenaAba(cv) {
-    var aba = cv.getAttribute('data-cena-aba'), L = larguraTela(cv), s = setupCanvasGrade(cv, L.W, CENA_ABA_H), k = s.k, ctx = s.ctx;
-    cv.setAttribute('data-arte', L.W + 'x' + CENA_ABA_H);
+    var aba = cv.getAttribute('data-cena-aba'), faixa = cv.hasAttribute('data-faixa'), L = larguraTela(cv), alt = CENA_ABA_H, y = 0;
+    if (faixa) {
+      var kf = gradeS || Math.max(1, Math.round(1.5 * dpr())), css = kf / dpr();
+      L = { W: Math.max(160, Math.ceil(larguraMiolo(cv.parentElement) / css)) }; L.ox = Math.floor((TELA_W - L.W) / 2);
+      alt = Math.ceil(cv.parentElement.clientHeight / css); y = -FAIXA_Y;
+    }
+    var s = setupCanvasGrade(cv, L.W, alt), k = s.k, ctx = s.ctx;
+    cv.setAttribute('data-arte', L.W + 'x' + alt);
     var item = {
       drawn: false,
       draw: function (t) {
@@ -4630,8 +4630,13 @@
         ctx.clearRect(0, 0, cv.width, cv.height);
         if (!img) return;
         var amb = reduced() ? null : ambienteDe(AMB_ABA[aba], img);
-        if (amb) desenhaAmbiente(amb, ctx, t, -L.ox * k, 0, k);
-        else ctx.drawImage(img, -L.ox * k, 0, TELA_W * k, CENA_ABA_H * k);
+        if (amb) desenhaAmbiente(amb, ctx, t, -L.ox * k, y * k, k);
+        else ctx.drawImage(img, -L.ox * k, y * k, TELA_W * k, CENA_ABA_H * k);
+        if (L.ox < 0) [-L.ox, -L.ox + 2 * TELA_W].forEach(function (x) {   // os lados, espelhados
+          ctx.save(); ctx.translate(x * k, y * k); ctx.scale(-1, 1);
+          ctx.drawImage(amb ? (t === 0 ? ambientePose0(amb) : amb.buffer) : img, 0, 0, TELA_W * k, CENA_ABA_H * k);
+          ctx.restore();
+        });
       }
     };
     item.draw(0);
@@ -6939,7 +6944,7 @@
   function renderForja() {
     var U = forjaUi(), g = U.gym, rec = U.rec, pc = colunaFixa(), conj = GD.GEAR_SETS[GD.AFK.materiais[g].conjunto];
     var p = forjaPode(rec, U), peca = FJ.ehPeca(rec), sai = forjaSaiTxt(rec, U), nl = peca ? GD.ECONOMY.gear.linhas[rec] : 0;
-    var topo = expCabHtml('t-forja', 'Forja', 'forja-voltar', '‹ Expedição') + expAbasHtml('forja-gym', g) +
+    var topo = expCabHtml('t-forja', 'Forja', 'forja-voltar', ui.tab === 'loja' ? '‹ Loja' : '‹ Expedição') + expAbasHtml('forja-gym', g) +
       expSecao('O que forjar', '<div class="exp-opcoes forja-receitas" role="group" aria-label="Receitas">' + FJ.RECEITAS.map(function (x) {
         var ok = forjaPode(x, U).ok;
         return '<button type="button" class="exp-opcao forja-receita' + (ok ? ' forja-receita--ok' : '') + '" data-acao="forja-receita" data-id="' + x + '" aria-pressed="' + (x === rec) + '" aria-label="' + esc(FORJA_ROT[x] + ': ' + forjaFaltaTxt(ok, FJ.precisa(x, g, state.mochila, ouroLivre()))) + '">' +
@@ -6975,7 +6980,7 @@
   var forjaPediu = -Infinity;   // quando a confirmação apareceu: o 2º toque de um toque duplo não confirma (a guarda do clique da tela)
 
   // ---- comidas (Mochila): Feno, Cenoura e Maçã dão XP a um cavalo; a Aveia dourada estica o próximo período fora ----
-  // ui.comida = { id } (a comida esperando a escolha do cavalo) | null; ui.comidaMsg = { id, txt } (o aviso do último uso)
+  // ui.comidaMsg = { id, txt } (o aviso do último uso)
   function comidaMotivo(id, m) {
     if (m && ginPreso(m)) return GIN_SALA_TXT;
     var r = AF.usarComida(id, m, state.afk, AF.bestiarioBonus(state.afk.bestiario).offlineMin, agoraMin());
@@ -7018,36 +7023,8 @@
     var gv = gravaGasto(s0, antes);
     if (gv === 'outra-aba') return false;
     ui.comidaMsg = { id: id, txt: gv === 'ok' ? txt : FALHA_SALVAR };
-    ui.comida = null;
     return gv === 'ok';
   }
-  // as linhas dos itens do AFK na Mochila, por grupo (as comidas com o Usar; troféus só os que você tem)
-  var AFK_GRUPOS = [['comida', 'Comidas'], ['material', 'Materiais de forja'], ['incomum', 'Materiais incomuns'], ['reforja', 'Reforja'], ['selo', 'Selo do campeão'], ['trofeu', 'Troféus']];
-  function mochilaAfkHtml() {
-    return AFK_GRUPOS.map(function (gr) {
-      var ids = AFK_IDS.filter(function (id) { return GD.ITEMS[id].grupo === gr[0] && (gr[0] !== 'trofeu' || itemQtd(id) > 0); });
-      var corpo = ids.map(function (id) {
-        var n = itemQtd(id), comida = gr[0] === 'comida', extra = '';
-        if (comida && n > 0) {
-          if (ui.comida && ui.comida.id === id) {
-            extra = '<div class="item-compra comida-cavalos"><p class="nota">Para qual cavalo?</p>' + state.mounts.map(function (m) {
-              return '<button type="button" class="btn btn--pequeno" data-acao="comida-dar" data-id="' + esc(m.uid) + '"' + indisponivel(comidaMotivo(id, m)) + '>' +
-                esc(m.name + ' (Nv ' + m.level + ')') + '</button>';
-            }).join('') + '<button type="button" class="btn btn--pequeno" data-acao="comida-cancelar" data-id="' + esc(id) + '">Cancelar</button></div>';
-          } else {
-            extra = '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="comida-usar" data-id="' + esc(id) + '"' +
-              indisponivel(GD.ITEMS[id].aveiaMin ? comidaMotivo(id, null) : '') + '>Usar<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button>' +
-              comidaFelHtml(id, 'comida-fel') + '</div>';
-          }
-        }
-        return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: extra,
-          aviso: ui.comidaMsg && ui.comidaMsg.id === id ? ui.comidaMsg.txt : null });
-      }).join('');
-      if (gr[0] === 'trofeu' && !ids.length) corpo = '<p class="nota">Nenhum troféu ainda. Cada oponente vencido no treino pode deixar o dele, raramente.</p>';
-      return '<section class="caixa item-lista item-lista--afk" aria-label="' + esc(gr[1]) + '"><h2 class="titulo">' + esc(gr[1]) + '</h2>' + corpo + '</section>';
-    }).join('');
-  }
-
   // o cartão do treino na aba Expedição
   // "Recomeçar com outro inicial" com confirmação (vai para o Perfil): apaga o save e volta à escolha do inicial. No modo
   // DEV faz o mesmo com o perfil de teste (desde 2026-11-18; antes voltava direto à Brasa, que segue no "Zerar" da gaveta).
@@ -8269,7 +8246,7 @@
   }
   // A linha de um item: ícone, nome, a quantidade e a linha de para que serve. Usada na loja, na mochila e na escolha
   // do uso. opções: { qtd: número (sem ele, não mostra a quantidade), forma: 'x' (×3, padrão) | 'tem' (tem 3), texto: a
-  // linha de baixo (padrão: o para que serve do catálogo), apagada: true (a linha de quantidade 0), classe: classe a mais,
+  // linha de baixo (padrão: o para que serve do catálogo), classe: classe a mais,
   // extra: html no fim da linha (preço, botões), aviso: texto de um aviso no fim da linha, nivel: 'h2' (padrão) | 'h3' }. O leitor de tela lê a quantidade como
   // "3 Torrões de açúcar" (o ×3 é aria-hidden).
   function itemLinhaHtml(id, o) {
@@ -8282,7 +8259,7 @@
         '<span class="sr">' + esc((tem ? 'Você tem ' : '') + itemQtdTxt(id, o.qtd)) + '</span></span>';
     }
     var aviso = o.aviso ? '<p class="aviso item-aviso">' + esc(o.aviso) + '</p>' : '';
-    return '<article class="item-linha' + (o.classe ? ' ' + o.classe : '') + (o.apagada ? ' item-linha--vazia' : '') + '" data-item="' + esc(id) + '">' +
+    return '<article class="item-linha' + (o.classe ? ' ' + o.classe : '') + '" data-item="' + esc(id) + '">' +
       itemIconeHtml(id) + '<' + h + ' class="item-nome">' + esc(it.name) + '</' + h + '>' + qtd +
       '<p class="item-desc">' + esc(o.texto != null ? o.texto : it.desc) + '</p>' + (o.extra || '') + aviso + '</article>';
   }
@@ -8322,28 +8299,171 @@
     return '<section class="caixa item-lista" aria-label="Itens à venda">' + LOJA_ITENS.map(lojaProdutoHtml).join('') +
       itemLinhaHtml('redea', { qtd: itemQtd('redea'), forma: 'tem', classe: 'item-linha--fora', texto: GD.ITEMS.redea.origem }) + '</section>';
   }
-  // todos os itens, na ordem do catálogo; com 0, a linha apagada diz de onde o item vem (sem "Usar"); o aviso do último uso
-  // pela Mochila fica na linha do item
-  function lojaMochilaHtml() {
-    var msg = ui.itemMsg && ui.itemMsg.origem === 'mochila' ? ui.itemMsg : null;
-    return '<section class="caixa item-lista" aria-label="Mochila">' + GD.ITENS_USO.map(function (id) {
-      var n = itemQtd(id), semUso = id === 'pergaminho';   // o Pergaminho é gasto ao subir rank, na seção Skills
-      var usar = n > 0 && !semUso ? '<div class="item-compra item-compra--usar"><button type="button" class="btn btn--pequeno" data-acao="item-usar" data-id="' + esc(id) + '">Usar' +
-        '<span class="sr"> ' + esc(GD.ITEMS[id].name) + '</span></button></div>' : '';
-      return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: usar + (n > 0 && semUso ? '<p class="nota item-nota-uso">Use em Subir rank, na seção Skills da ficha do cavalo.</p>' : ''),
-        aviso: msg && msg.id === id ? msg.txt : null });
-    }).join('') + '</section>' + mochilaAfkHtml();
+  function lojaPartesHtml(classe, opcao) {
+    return '<div class="' + classe + '" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
+      return '<button type="button"' + (opcao ? ' class="' + opcao + '"' : '') + ' data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
+    }).join('') + '</div>';
   }
   function renderLoja() {
     if (!LOJA_PARTES.some(function (a) { return a.id === ui.lojaParte; })) ui.lojaParte = 'comprar';
-    var head = cenaAbaHtml('loja', '<h1 class="titulo titulo--tela" id="t-loja" tabindex="-1" data-foco>Loja</h1>');
-    var partes = '<div class="subabas" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
-      return '<button type="button" class="btn opcao opcao--centro" data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
+    if (ui.lojaParte === 'mochila') return renderMochila();
+    return '<section class="tela" aria-labelledby="t-loja">' + cenaAbaHtml('loja', '<h1 class="titulo titulo--tela" id="t-loja" tabindex="-1" data-foco>Loja</h1>') +
+      lojaPartesHtml('subabas', 'btn opcao opcao--centro') + reservaHtml() + lojaComprarHtml() + (GEAR_ON ? lojaEquipHtml() : '') + '</section>';
+  }
+
+  // ===========================================================================
+  // A Mochila (plano 2026-12-28-loja-mochila-vitrine-e-grade): a grade do que o jogador tem, com três filtros, e a ficha de
+  // cada item numa gaveta (folha no celular, painel fixo no PC), de onde ele também se usa. O que falta fica recolhido em
+  // "Ainda não tem". A Pedra Negra (state.pedras) entra só para ver e ir a Peças: não é item do catálogo (MOCH_PEDRA).
+  // Os dois mapas daqui (a finalidade e onde usa) são texto de interface; as regras são do Itens, do AFK e da Forja.
+  // ===========================================================================
+  var MOCH_FIN = [{ id: 'tudo', rotulo: 'Tudo' }, { id: 'cavalo', rotulo: 'Cavalo' }, { id: 'forja', rotulo: 'Forja' }, { id: 'trofeu', rotulo: 'Troféus' }];
+  var MOCH_VAZIO = { cavalo: 'Nada para os cavalos ainda.', forja: 'Nenhum material ainda. Eles caem no treino.',
+    trofeu: 'Nenhum troféu ainda. Cada oponente vencido no treino pode deixar o dele, raramente.' };
+  var MOCH_PEDRA = { name: 'Pedra Negra', plural: 'Pedras Negras', desc: 'Melhora as peças de equipamento, na seção Peças da ficha.',
+    origem: 'Compre na loja, em Pedras. Também cai no treino e sai da Forja.' };
+  // a ordem da grade: os itens de uso, as comidas, a Pedra Negra, os da forja e os troféus
+  var MOCH_ORDEM = ['comida', 'pedra', 'material', 'incomum', 'reforja', 'selo', 'trofeu'];
+  function mochDef(id) { return id === 'pedra' ? (GEAR_ON ? MOCH_PEDRA : null) : hasOwn(GD.ITEMS, id) ? GD.ITEMS[id] : null; }
+  function mochQtd(id) { return id === 'pedra' ? state.pedras : itemQtd(id); }
+  function mochIcone(id) { return id === 'pedra' ? iconeHtml('pedra-negra', '🪨') : itemIconeHtml(id); }
+  function itemFin(id) { var g = id === 'pedra' ? 'pedra' : GD.ITEMS[id].grupo; return !g || g === 'comida' ? 'cavalo' : g === 'trofeu' ? 'trofeu' : 'forja'; }
+  var MOCH_IDS = GD.ITENS_USO.concat(MOCH_ORDEM.reduce(function (l, g) {
+    return l.concat(g === 'pedra' ? (GEAR_ON ? ['pedra'] : []) : AFK_IDS.filter(function (id) { return GD.ITEMS[id].grupo === g; }));
+  }, []));
+  // onde o item se usa: 'cavalo' (com confirmação), 'comida' (o toque no cavalo já dá), 'redea' (o Redistribuir da ficha),
+  // 'skills' (a seção Skills da ficha), 'direto' (a Aveia, sem cavalo), 'forja', 'pecas' e 'varios' (só o texto)
+  function itemOnde(id) {
+    if (id === 'pedra') return 'pecas';
+    var it = GD.ITEMS[id];
+    if (id === 'redea') return 'redea';
+    if (id === 'pergaminho') return 'skills';
+    if (!it.grupo) return 'cavalo';
+    if (it.grupo === 'comida') return it.aveiaMin ? 'direto' : 'comida';
+    return it.grupo === 'reforja' ? 'pecas' : it.grupo === 'selo' ? 'varios' : 'forja';
+  }
+  var ITEM_ONDE = { cavalo: 'Num cavalo, por aqui ou pela ficha dele.', comida: 'Num cavalo, por aqui ou em Alimentar, no Estábulo.',
+    redea: 'Em Redistribuir, na seção Pontos da ficha do cavalo.', skills: 'Em Subir rank, na seção Skills da ficha do cavalo.',
+    direto: 'Aqui mesmo, sem escolher cavalo.', forja: 'Na Forja, na Expedição.', pecas: 'Na seção Peças da ficha do cavalo.',
+    varios: 'Na Forja, na reforja de uma peça e no último rank de uma skill.' };
+  function mochGuardadas() {
+    var em = {};
+    state.mounts.forEach(function (m) { Object.keys(m.equip || {}).forEach(function (k) { if (m.equip[k]) em[m.equip[k]] = 1; }); });
+    return state.items.filter(function (p) { return !hasOwn(em, p.uid); }).length;
+  }
+  function mochFocoVolta() {
+    var de = ui.moch.de;
+    ui.moch.de = null;
+    if (de) focoNaLinha(de.acao, de.id);
+  }
+
+  // ---- a grade ----
+  function mochCelHtml(id, pc) {
+    var n = mochQtd(id), d = mochDef(id), g = 'item:' + id;
+    return '<button type="button" class="moch-cel' + (n ? '' : ' moch-cel--falta') + '" data-acao="gaveta-abrir" data-id="' + esc(g) + '"' +
+      (pc ? ' aria-pressed="' + !!(ui.gaveta && ui.gaveta.id === g) + '"' : ' aria-haspopup="dialog"') + ' aria-label="' + esc(n ? fmt(n) + ' ' + (n === 1 ? d.name : d.plural || d.name) : d.name + ', você não tem') + '">' +
+      mochIcone(id) + '<b aria-hidden="true">' + (n ? fmt(n) : '?') + '</b></button>';
+  }
+  function mochGradeHtml(pc) {
+    var fin = ui.moch.fin, tem = MOCH_IDS.filter(function (id) { return mochQtd(id) > 0; });
+    var falta = MOCH_IDS.filter(function (id) { return mochQtd(id) < 1 && itemFin(id) !== 'trofeu' && (fin === 'tudo' || itemFin(id) === fin); });
+    var daqui = tem.filter(function (id) { return fin === 'tudo' || itemFin(id) === fin; });
+    var grade = function (ids, rotulo) { return '<div class="moch-grade" role="group" aria-label="' + rotulo + '">' + ids.map(function (id) { return mochCelHtml(id, pc); }).join('') + '</div>'; };
+    var html = '<div class="moch-filtros" role="group" aria-label="Filtrar a mochila">' + MOCH_FIN.map(function (f) {
+      var n = tem.filter(function (id) { return f.id === 'tudo' || itemFin(id) === f.id; }).length;
+      return '<button type="button" data-acao="moch-fin" data-id="' + f.id + '" aria-pressed="' + (f.id === fin) + '">' + esc(f.rotulo) + ' <small>' + n + '</small></button>';
     }).join('') + '</div>';
-    // com o uso de um item aberto pela Mochila, o passo dele no lugar das partes
-    if (ui.item && ui.item.origem === 'mochila') return '<section class="tela" aria-labelledby="t-loja">' + head + itemPassoHtml() + '</section>';
-    var corpo = ui.lojaParte === 'mochila' ? lojaMochilaHtml() : reservaHtml() + lojaComprarHtml() + (GEAR_ON ? lojaEquipHtml() : '');
-    return '<section class="tela" aria-labelledby="t-loja">' + head + partes + corpo + '</section>';
+    if (daqui.length) html += grade(daqui, 'Itens que você tem');
+    else if (tem.length) html += '<p class="moch-vazia">' + esc(MOCH_VAZIO[fin]) + '</p>';
+    else html += '<div class="moch-vazia"><h2>Mochila vazia</h2><p>Itens vêm da Loja, da recompensa diária, dos ginásios e do treino.</p>' +
+      '<button type="button" class="btn btn--ouro" data-acao="loja-parte" data-id="comprar">Ir às compras</button></div>';
+    var g = GEAR_ON && (fin === 'tudo' || fin === 'forja') ? mochGuardadas() : 0;
+    if (g) html += '<button type="button" class="moch-linha" data-acao="moch-ir" data-id="pecas">' + iconeHtml('slot-sela', '') + 'Peças guardadas: ' + fmt(g) + ' <span aria-hidden="true">›</span></button>';
+    if (falta.length) html += '<button type="button" class="moch-linha" data-acao="moch-falta" aria-expanded="' + ui.moch.falta + '"><span aria-hidden="true">' + (ui.moch.falta ? '▾' : '▸') + '</span> Ainda não tem: ' + falta.length + '</button>' +
+      (ui.moch.falta ? grade(falta, 'Itens que você ainda não tem') : '');
+    return html;
+  }
+  function renderMochila() {
+    var pc = colunaFixa(), gav = mochGavetaHtml(pc);
+    var faixa = '<div class="loja-faixa">' + (temTela('cenas', 'loja') ? '<canvas data-cena-aba="loja" data-faixa aria-hidden="true"></canvas>' : '') +
+      '<h1 id="t-loja" tabindex="-1" data-foco>Loja</h1>' + lojaPartesHtml('haras-seg') + '</div>';
+    var corpo = faixa + noticeHtml() + mochGradeHtml(pc);   // (com a ficha aberta, o aviso já saiu dentro dela)
+    return pc ? '<section class="tela loja-tela loja-tela--pc" aria-labelledby="t-loja"><div class="loja-esq">' + corpo + '</div>' + gav + '</section>'
+      : '<section class="tela loja-tela" aria-labelledby="t-loja">' + corpo + gav + '</section>';
+  }
+
+  // ---- a ficha do item e o uso, na mesma gaveta (ui.gaveta.id = 'item:<id>', com ui.item) ----
+  function mochAbre(gid) {
+    var id = String(gid).slice(5);
+    if (ui.lojaParte !== 'mochila' || String(gid).indexOf('item:') !== 0 || !mochDef(id)) return;
+    ui.item = { id: id, mountUid: null, skillId: null, passo: 'cavalo', origem: 'mochila' }; ui.itemMsg = null;
+    gavetaAbre(gid, { acao: 'gaveta-abrir', id: gid });
+  }
+  // outro passo na mesma gaveta (ou o mesmo, conferido de novo): o foco no título dela; a guarda do toque duplo recomeça
+  function mochPasso() {
+    rerenderKeepScroll();
+    gavetaFoco();
+    gavetaAbriu = performance.now();
+  }
+  // o Esc e o Cancelar no meio do uso voltam um passo; false: não há passo a voltar (a gaveta fecha)
+  function mochEsc() {
+    var F = ui.item;
+    if (!F || F.origem !== 'mochila' || (F.passo !== 'skill' && F.passo !== 'confirma')) return false;
+    if (F.passo === 'confirma' && F.id === 'cupom') F.skillId = null; else F.mountUid = null;
+    F.passo = F.passo === 'confirma' && F.id === 'cupom' ? 'skill' : 'cavalo';
+    ui.itemMsg = null;
+    mochPasso();
+    return true;
+  }
+  // uma linha da lista de cavalos: o busto, o nome, o nível, a raridade e o elemento; quem não pode, com o motivo embaixo
+  function mochCavaloHtml(m, acao, id, mot, fim) {
+    var ativa = m.uid === state.activeId;
+    return '<li><button type="button" class="haras-linha moch-cavalo" data-acao="' + acao + '" data-id="' + esc(id) + '" aria-label="' +
+        esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (ativa ? ', ativa' : '') + '. ' + fim) + '"' + indisponivel(mot) + '>' +
+      portraitHtml(m, { selo: true, tamanho: 'pequeno', parado: true }) +
+      '<span class="haras-linha-meio"><span class="haras-linha-nome"><b>' + esc(m.name) + '</b>' + sexoIconeHtml(m.sex) + '</span>' +
+        '<span class="haras-linha-meta">' + rarityHtml(m.rarity) + iconHtml(m.element) + (ativa ? '<span class="badge-ativa">Ativa</span>' : '') + '</span></span>' +
+      '<span class="haras-linha-fim">' + pixelSvg(SETA_ROWS, 'moch-seta') + '</span></button>' + (mot ? '<p class="nota">' + esc(mot) + '</p>' : '') + '</li>';
+  }
+  function mochCavalosHtml(id, onde) {
+    var nome = GD.ITEMS[id].name;
+    return '<h3 class="moch-pergunta">' + (onde === 'skills' ? 'Skills de qual cavalo?' : 'Em qual cavalo?') + '</h3><ul class="montarias item-escolha moch-cavalos">' + state.mounts.map(function (m) {
+      if (onde === 'skills') return mochCavaloHtml(m, 'moch-ir', 'skills:' + m.uid, '', 'Abrir as skills.');
+      if (onde === 'comida') return mochCavaloHtml(m, 'comida-dar', m.uid, comidaMotivo(id, m), 'Dar ' + nome + '.');
+      return mochCavaloHtml(m, 'item-cavalo', m.uid, motivoUso(id, m), 'Usar ' + nome + ' neste cavalo.');
+    }).join('') + '</ul>';
+  }
+  function mochBotao(acao, id, txt, classe, mot) {
+    return '<button type="button" class="btn' + (classe ? ' ' + classe : '') + '" data-acao="' + acao + '"' + (id != null ? ' data-id="' + esc(id) + '"' : '') + indisponivel(mot) + '>' + txt + '</button>';
+  }
+  // a gaveta da Mochila: { titulo, corpo, pe } do passo aberto. No PC, sem item escolhido, o painel com a dica
+  function mochGavetaHtml(pc) {
+    var F = ui.item, id = ui.gaveta && String(ui.gaveta.id).slice(5), d = F && F.id === id ? mochDef(id) : null;
+    if (!d) return pc ? gavetaHtml('mochila', 'Mochila', '<p class="moch-dica">Toque num item para ver o que ele faz.</p>', { fixa: true }) : '';
+    var n = mochQtd(id), titulo = d.name, corpo, pe = '', P = null;
+    if (F.passo === 'cavalo') {
+      var onde = itemOnde(id), mot = '';
+      corpo = '<div class="moch-topo">' + mochIcone(id) + '<div><p class="moch-tem"><b>' + (n ? 'Você tem ' + fmt(n) : 'Você não tem') + '</b>' + (id === 'pedra' ? '' : comidaFelHtml(id, 'comida-fel')) + '</p><p>' + esc(d.desc) + '</p></div></div>' +
+        (F.aviso ? '<p class="aviso">' + esc(F.aviso) + '</p>' : '') +
+        '<dl class="moch-dados"><div><dt>De onde vem</dt><dd>' + esc(d.origem) + '</dd></div><div><dt>Onde usa</dt><dd>' + esc(ITEM_ONDE[onde]) + '</dd></div>' +
+        (d.price ? '<div><dt>Na loja</dt><dd>' + lojaLimiteHtml(id, hojeDia()) + '</dd></div>' : '') + '</dl>';
+      if (n && (onde === 'cavalo' || onde === 'comida' || onde === 'redea' || onde === 'skills')) corpo += mochCavalosHtml(id, onde);
+      else if (n && onde === 'direto') { mot = comidaMotivo(id, null); pe = mochBotao('comida-usar', id, 'Usar', 'btn--ouro', mot); }
+      else if (n && onde === 'forja') pe = mochBotao('moch-ir', 'forja:' + id, 'Ir para a Forja ›', 'btn--ouro');
+      else if (n && onde === 'pecas') pe = mochBotao('moch-ir', 'pecas', 'Ir para Peças ›', 'btn--ouro');
+      else if (!n && (d.price || id === 'pedra')) pe = mochBotao('loja-parte', 'comprar', 'Comprar na Loja ›', 'btn--ouro');
+      if (mot) corpo += '<p class="nota">' + esc(mot) + '</p>';
+    } else if (F.passo === 'fim') {
+      titulo = 'Pronto';
+      corpo = '<div class="item-passo moch-passo"><div class="moch-topo">' + mochIcone(id) + '<div><p>' + esc(F.txt) + '</p><p class="nota">' + esc(n ? (n === 1 ? 'Sobra 1.' : 'Sobram ' + fmt(n) + '.') : 'Era o último.') + '</p></div></div></div>';
+      pe = (n ? mochBotao('item-outro', id, 'Usar outro') : '') + mochBotao('gaveta-fechar', null, 'Fechar', 'btn--ouro');
+    } else {
+      P = itemPassoMiolo(F);
+      titulo = F.passo === 'skill' ? 'Qual skill sai?' : P.m ? 'Usar em ' + P.m.name + '?' : 'Usar ' + d.name;
+      corpo = '<div class="item-passo moch-passo"><p class="moch-qual">' + mochIcone(id) + '<b>' + esc(d.name) + '</b></p>' + P.corpo + '</div>';
+      pe = mochBotao('item-cancelar', null, 'Cancelar') + P.confirmar;
+    }
+    return gavetaHtml(ui.gaveta.id, titulo, noticeHtml() + corpo, { pe: pe ? '<div class="acoes moch-pe">' + pe + '</div>' : '', fixa: pc, voltar: '‹ Mochila' });
   }
 
   // ===========================================================================
@@ -8488,17 +8608,11 @@
       default: return m.name + ' tenta aprender uma skill nova na hora: ' + Math.round(GD.ITEMS.manual.chance * 100) + '% de chance. Aprendendo ou não, o manual é gasto e não tem volta.';
     }
   }
-  // o passo aberto do uso (ui.item): a escolha do cavalo (as linhas do Estábulo, apagadas com o motivo), a da skill que sai
-  // (Cupom) ou a confirmação. Desenhado a cada vez com o estado atual: o que mudou (outra aba) aparece apagado com o motivo.
-  function itemPassoHtml() {
-    var F = ui.item, it = GD.ITEMS[F.id], m = F.mountUid ? mountByUid(F.mountUid) : null, corpo = '', confirmar = '';
-    if (F.passo === 'cavalo') {
-      corpo = '<p class="nota">Escolha o cavalo.</p><ul class="montarias item-escolha">' + state.mounts.map(function (c) {
-        var mot = motivoUso(F.id, c);
-        return '<li>' + mountRowHtml(c, c.uid === state.activeId, { acao: 'item-cavalo', fim: 'Usar ' + it.name + ' neste cavalo.', motivo: mot }) +
-          (mot ? '<p class="nota">' + esc(mot) + '</p>' : '') + '</li>';
-      }).join('') + '</ul>';
-    } else if (F.passo === 'skill') {
+  // o miolo do passo aberto do uso (ui.item): a escolha da skill que sai (Cupom) ou a confirmação. Desenhado a cada vez com o
+  // estado atual: o que mudou (outra aba) aparece apagado com o motivo. Usado na seção da ficha do cavalo e na gaveta da Mochila
+  function itemPassoMiolo(F) {
+    var m = F.mountUid ? mountByUid(F.mountUid) : null, corpo = '', confirmar = '';
+    if (F.passo === 'skill') {
       var motS = motivoUso(F.id, m);
       if (m) {
         corpo = '<p>' + esc('Qual skill sai das vagas de ' + m.name + '? Entra outra, sorteada entre as que ele pode aprender.') + '</p>' +
@@ -8516,13 +8630,19 @@
         (falha ? '<p class="aviso" role="status">' + esc(falha) + '</p>' : '');
       confirmar = '<button type="button" class="btn btn--ouro" data-acao="item-confirmar"' + indisponivel(motC) + '>Confirmar</button>';
     }
-    return '<section class="' + (F.origem === 'ficha' ? '' : 'caixa ') + 'item-passo" aria-labelledby="t-item">' + noticeHtml() +
-      '<h2 class="titulo" id="t-item" tabindex="-1" data-foco-item>' + esc('Usar ' + it.name) + '</h2>' +
-      itemLinhaHtml(F.id, { qtd: itemQtd(F.id), forma: 'tem', nivel: 'h3' }) + corpo +
-      '<div class="acoes">' + confirmar + '<button type="button" class="btn" data-acao="item-cancelar">Cancelar</button></div></section>';
+    return { m: m, corpo: corpo, confirmar: confirmar };
+  }
+  // o passo dentro da seção da ficha do cavalo
+  function itemPassoHtml() {
+    var F = ui.item, P = itemPassoMiolo(F);
+    return '<section class="item-passo" aria-labelledby="t-item">' + noticeHtml() +
+      '<h2 class="titulo" id="t-item" tabindex="-1" data-foco-item>' + esc('Usar ' + GD.ITEMS[F.id].name) + '</h2>' +
+      itemLinhaHtml(F.id, { qtd: itemQtd(F.id), forma: 'tem', nivel: 'h3' }) + P.corpo +
+      '<div class="acoes">' + P.confirmar + '<button type="button" class="btn" data-acao="item-cancelar">Cancelar</button></div></section>';
   }
   // desenha o passo do uso (ou a tela de origem, sem ele) do topo, com o foco no título do passo
   function itemPasso() {
+    if (ui.item && ui.item.origem === 'mochila') { mochPasso(); return; }
     render();
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
     var h = telaEl.querySelector('[data-foco-item]') || telaEl.querySelector('[data-foco]');
@@ -8531,7 +8651,7 @@
   // de volta à tela de origem (depois de usar ou cancelar): o foco no botão de onde o uso começou, se ele continua lá
   function itemVolta(F) {
     render();
-    var el = telaEl.querySelector('[data-acao="item-usar"][data-id="' + F.id + '"]' + (F.origem === 'ficha' && F.skillId ? '[data-skill="' + F.skillId + '"]' : ''));
+    var el = telaEl.querySelector('[data-acao="item-usar"][data-id="' + F.id + '"]' + (F.skillId ? '[data-skill="' + F.skillId + '"]' : ''));
     if (!el) { itemPasso(); return; }
     try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
     if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
@@ -11314,7 +11434,9 @@
         if (state && hasOwn(SCREEN_KIND, id) && SCREEN_KIND[id] === 'aba' && abaVisivel(id)) go(id);
         break;
       // ---- a gaveta (peça comum): data-id = qual ----
-      case 'gaveta-abrir': gavetaAbre(id, { acao: acaoClicada, id: id }); break;
+      case 'gaveta-abrir':
+        if (ui.screen === 'loja') mochAbre(id); else gavetaAbre(id, { acao: acaoClicada, id: id });
+        break;
       case 'gaveta-fechar': gavetaFecha(); break;
       case 'rancho-proximo':
         if (state && ui.screen === 'rancho') ranchoProximoToque(id);
@@ -11333,8 +11455,27 @@
       // ---- Loja de itens (fora do portão do equipamento): a parte aberta e a compra de um toque ----
       case 'loja-parte':
         if (ui.screen !== 'loja' || !LOJA_PARTES.some(function (a) { return a.id === id; })) break;
-        ui.lojaParte = id; ui.lojaMsg = null; ui.item = null; ui.itemMsg = null;
+        ui.lojaParte = id; ui.lojaMsg = null; ui.item = null; ui.itemMsg = null; ui.gaveta = null;
         rerenderKeepScroll(); break;   // o foco volta ao botão da parte
+      // ---- a Mochila: o filtro, "Ainda não tem" e os atalhos para onde o item se usa ----
+      case 'moch-fin':
+        if (ui.screen !== 'loja' || !MOCH_FIN.some(function (f) { return f.id === id; })) break;
+        ui.moch.fin = id; rerenderKeepScroll(); break;
+      case 'moch-falta':
+        if (ui.screen !== 'loja') break;
+        ui.moch.falta = !ui.moch.falta; rerenderKeepScroll(); break;
+      case 'moch-ir': {
+        if (ui.screen !== 'loja' || !state) break;
+        var irP = String(id).split(':'), irDe = ui.gaveta ? ui.gaveta.de : { acao: 'moch-ir', id: id };
+        ui.moch.de = irDe;
+        if (irP[0] === 'forja') {
+          ui.forja = null;
+          var irI = mochDef(irP[1]);
+          if (irI && hasOwn(GD.GYMS, irI.gymId)) forjaUi().gym = irI.gymId;   // a Forja abre no ginásio do material
+          go('forja');
+        } else goMontaria(irP[0] === 'skills' ? irP[1] : state.activeId, irP[0] === 'skills' ? 'skills' : 'equip');
+        break;
+      }
       case 'item-comprar': {
         // nunca confia no botão: confere de novo pelas regras do Itens, depois de sincronizar com outras abas; um toque
         // recusado só diz o porquê (não grava nada, nem toca na sala aberta)
@@ -11406,37 +11547,42 @@
         rerenderKeepScroll(); break;   // o foco volta ao botão, agora com o aria-expanded novo
       // ---- Usar os itens (seção "Usar os itens"): nunca confia no botão; cada passo confere de novo com o estado atual ----
       case 'item-usar': {
-        // da Mochila abre a escolha do cavalo; da ficha (data-mount) vai direto à confirmação, ou à escolha da skill no
-        // Cupom ("Trocar" já traz a skill em data-skill)
-        var uidU = b.getAttribute('data-mount'), skU = b.getAttribute('data-skill'), naFicha = uidU != null;
-        if (!hasOwn(GD.ITEMS, id)) break;
-        if (naFicha ? ui.screen !== 'montaria' || !ui.montaria || ui.montaria.uid !== uidU || id === 'redea' : ui.screen !== 'loja') break;
+        // da ficha do cavalo (data-mount), direto à confirmação, ou à escolha da skill no Cupom ("Trocar" já traz a skill em
+        // data-skill). Pela Mochila o uso começa na ficha do item (mochAbre)
+        var uidU = b.getAttribute('data-mount'), skU = b.getAttribute('data-skill');
+        if (!hasOwn(GD.ITEMS, id) || id === 'redea' || uidU == null || ui.screen !== 'montaria' || !ui.montaria || ui.montaria.uid !== uidU) break;
         var sU = state;
         persist();                    // tela velha (outra aba): adota o save mais novo antes de abrir o uso
         if (state !== sU) break;
         ui.itemMsg = null;
-        var motU = itemQtd(id) < 1 ? 'Você não tem ' + GD.ITEMS[id].name + '.' : naFicha ? (skU ? motivoUsoSkill(id, mountByUid(uidU), skU) : motivoUso(id, mountByUid(uidU))) : '';
+        var motU = itemQtd(id) < 1 ? 'Você não tem ' + GD.ITEMS[id].name + '.' : skU ? motivoUsoSkill(id, mountByUid(uidU), skU) : motivoUso(id, mountByUid(uidU));
         if (motU) { recusaItem(seletorDe(b), motU); break; }
-        if (ui.montaria) ui.montaria.rank = null;
-        ui.item = { id: id, mountUid: naFicha ? uidU : null, skillId: null, passo: 'cavalo', origem: naFicha ? 'ficha' : 'mochila' };
-        if (naFicha && id === 'cupom' && skU) { ui.item.skillId = skU; ui.item.passo = 'confirma'; }
-        else if (naFicha) ui.item.passo = id === 'cupom' ? 'skill' : 'confirma';
+        ui.montaria.rank = null;
+        ui.item = { id: id, mountUid: uidU, skillId: skU || null, passo: id === 'cupom' && !skU ? 'skill' : 'confirma', origem: 'ficha' };
         itemPasso(); break;
       }
       case 'item-cavalo': {
         var FC = ui.item;
         if (!FC || FC.passo !== 'cavalo' || ui.screen !== 'loja') break;
+        var sC = state;
+        persist();                    // tela velha (outra aba): adota o save mais novo antes de abrir o uso
+        if (state !== sC) break;
         var motCv = motivoUso(FC.id, mountByUid(id));
         if (motCv) { recusaItem(seletorDe(b), motCv); break; }
         if (FC.id === 'redea') {   // a Rédea nova: a seção Pontos do cavalo, com o bloco aberto e o foco no Redistribuir (o custo é o de sempre)
+          ui.moch.de = ui.gaveta && ui.gaveta.de;
           goMontaria(id, 'status', true);
           var bRd = telaEl.querySelector('[data-acao="redistribuir"]');
           if (bRd) { try { bRd.focus({ preventScroll: true }); } catch (e1) { bRd.focus(); } if (bRd.scrollIntoView) bRd.scrollIntoView({ block: 'center' }); }
           break;
         }
-        FC.mountUid = id; FC.passo = FC.id === 'cupom' ? 'skill' : 'confirma';
+        FC.mountUid = id; FC.aviso = ''; FC.passo = FC.id === 'cupom' ? 'skill' : 'confirma';
         itemPasso(); break;
       }
+      case 'item-outro':   // "Usar outro": de volta à ficha do item, com os cavalos
+        if (ui.screen !== 'loja' || !ui.item || ui.item.passo !== 'fim') break;
+        ui.item = { id: ui.item.id, mountUid: null, skillId: null, passo: 'cavalo', origem: 'mochila' }; ui.itemMsg = null;
+        mochPasso(); break;
       case 'item-skill': {
         var FS = ui.item;
         if (!FS || FS.passo !== 'skill' || FS.id !== 'cupom') break;
@@ -11455,6 +11601,7 @@
           if (rU === FALHA_SALVAR) ui.itemMsg = { passo: true, txt: rU };
           recusaItem('[data-acao="item-confirmar"]', rU); break;
         }
+        if (FF.origem === 'mochila') { FF.passo = 'fim'; FF.txt = ui.itemMsg.txt; mochPasso(); motivoVivo(FF.txt); break; }
         ui.item = null;
         itemVolta(FF);
         motivoVivo(ui.itemMsg.txt);   // a região viva anuncia; o aviso fica na tela
@@ -11498,7 +11645,7 @@
       }
       case 'item-cancelar': {
         var FX = ui.item;
-        if (!FX) break;
+        if (!FX || mochEsc()) break;
         ui.item = null; ui.itemMsg = null;
         itemVolta(FX); break;
       }
@@ -12148,23 +12295,16 @@
       case 'bestiario-gym':
         if (ui.screen !== 'bestiario' || !hasOwn(GD.GYMS, id)) break;
         ui.bestiario = { gym: id }; rerenderKeepScroll(); break;
-      // ---- comidas (Mochila) ----
-      case 'comida-usar': {
-        if (ui.screen !== 'loja' || !hasOwn(GD.ITEMS, id) || GD.ITEMS[id].grupo !== 'comida') break;
-        ui.comidaMsg = null;
-        if (GD.ITEMS[id].aveiaMin) { comidaUsa(id, null); if (state) { rerenderKeepScroll(); focusAction('comida-usar', id); } break; }   // a Aveia não pede cavalo
-        ui.comida = { id: id };
-        rerenderKeepScroll(); focusAction('comida-cancelar', id); break;
-      }
-      case 'comida-cancelar':
-        if (ui.screen !== 'loja') break;
-        ui.comida = null; rerenderKeepScroll(); focusAction('comida-usar', id); break;
+      // ---- comidas (Mochila): o toque no cavalo já dá (a Aveia não pede cavalo), sem confirmação, como no Alimentar ----
+      case 'comida-usar':
       case 'comida-dar': {
-        if (ui.screen !== 'loja' || !ui.comida) break;
-        var idC = ui.comida.id;
-        comidaUsa(idC, id);
-        if (!state) break;
-        rerenderKeepScroll(); focusAction(ui.comida ? 'comida-cancelar' : 'comida-usar', idC); break;
+        var FM = ui.item;
+        if (ui.screen !== 'loja' || !FM || FM.passo !== 'cavalo' || !hasOwn(GD.ITEMS, FM.id) || GD.ITEMS[FM.id].grupo !== 'comida' || !!GD.ITEMS[FM.id].aveiaMin !== (acaoClicada === 'comida-usar')) break;
+        ui.comidaMsg = null;
+        var deu = comidaUsa(FM.id, acaoClicada === 'comida-dar' ? id : null), dito = ui.comidaMsg && ui.comidaMsg.txt;
+        if (!state || ui.item !== FM || !dito) break;   // o save de outra aba foi adotado e a tela já foi desenhada de novo
+        if (deu) { FM.passo = 'fim'; FM.txt = dito; } else FM.aviso = dito;
+        mochPasso(); motivoVivo(dito); break;
       }
       case 'pular':
         if (ui.afk && ui.afk.ver) { afkSai(); break; }   // treino AFK: "Voltar ao treino" (o tempo do treino é o do relógio, não se pula)
@@ -12488,6 +12628,24 @@
     /*@dev:fim*/
     e.preventDefault(); fichaSaida('montaria-fechar', null, true);
   });
+  // Esc na Mochila do PC, onde a ficha do item é o painel fixo: volta um passo do uso ou fecha a ficha; sem ficha, nada
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'Escape' && e.key !== 'Esc') || e.defaultPrevented || e.repeat || saveBloqueado || !state) return;
+    if (ui.screen !== 'loja' || !ui.gaveta || folhaAberta()) return;
+    /*@dev:inicio*/
+    if (devEl && devEl.contains(e.target)) return;
+    /*@dev:fim*/
+    e.preventDefault();
+    if (!mochEsc()) gavetaFecha();
+  });
+  // os filtros da Mochila andam com as setas
+  telaEl.addEventListener('keydown', function (e) {
+    if (!e.target || !e.target.getAttribute || e.target.getAttribute('data-acao') !== 'moch-fin' || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    e.preventDefault();
+    var k = MOCH_FIN.map(function (f) { return f.id; }).indexOf(ui.moch.fin) + (e.key === 'ArrowRight' ? 1 : -1);
+    ui.moch.fin = MOCH_FIN[(k + MOCH_FIN.length) % MOCH_FIN.length].id;
+    rerenderKeepScroll(); focusAction('moch-fin', ui.moch.fin);
+  });
   // Esc nas subtelas da Expedição: uma camada, como o voltar do aparelho (a gaveta e o ⓘ abertos fecham antes, sozinhos; no meio
   // da viagem, nada). A tecla segurada não desce várias camadas
   document.addEventListener('keydown', function (e) {
@@ -12524,7 +12682,7 @@
     return c ? { el: c, id: g.getAttribute('data-gaveta') + (c.querySelector('.item-passo') ? '|passo' : '') } : null;
   }
   function rerenderKeepScroll() {
-    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0, er = telaEl.querySelector('.exp-rola'), ey = er ? er.scrollTop : 0;
+    var y = window.scrollY, gv = gavetaCorpo(), gy = gv ? gv.el.scrollTop : 0, er = telaEl.querySelector('.exp-rola, .loja-esq'), ey = er ? er.scrollTop : 0;
     var active = document.activeElement;
     var acao = active && active.getAttribute && active.getAttribute('data-acao');
     var id = active && active.getAttribute && active.getAttribute('data-id');
@@ -12533,7 +12691,7 @@
     var noTitulo = !!active && active === gavetaTitulo();   // o foco no título da gaveta volta para ele
     render();
     window.scrollTo(0, y);
-    if (ey && (er = telaEl.querySelector('.exp-rola'))) er.scrollTop = ey;   // o painel do desafio no PC
+    if (ey && (er = telaEl.querySelector('.exp-rola, .loja-esq'))) er.scrollTop = ey;   // no PC, o painel do desafio e a grade da Mochila
     var gn = gavetaCorpo();
     if (gn && gy && gn.id === gv.id) gn.el.scrollTop = gy;
     if (gn && noTitulo) gavetaFoco();
