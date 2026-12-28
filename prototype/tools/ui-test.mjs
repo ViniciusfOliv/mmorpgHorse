@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'moch-voltar', 'moch-grade', 'moch-ficha', 'moch-usar', 'moch-pc', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'moch-voltar', 'moch-grade', 'moch-ficha', 'moch-usar', 'moch-pc', 'loja-vitrine', 'loja-compra', 'loja-pecas', 'loja-pc', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -82,6 +82,14 @@ const servidor = createServer(async (req, res) => {
       const frag = await readFile(join(DIST, 'jogo.html'), 'utf8')
       res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' })
       res.end('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n' + frag + '</body></html>\n')
+      return
+    }
+    // sem-equip.html: o preview com o equipamento suspenso (GEAR_ON = false), para conferir o que some com ele
+    if (caminho === '/sem-equip.html') {
+      const jogo = await readFile(join(DIST, 'preview.html'), 'utf8'), liga = 'GEAR_ON = true, GEAR_PVP = false'
+      if (jogo.split(liga).length !== 2) throw new Error('GEAR_ON não achado')
+      res.writeHead(200, { 'Content-Type': TIPOS['.html'], 'Cache-Control': 'no-store' })
+      res.end(jogo.replace(liga, 'GEAR_ON = false, GEAR_PVP = false'))
       return
     }
     const arq = resolve(DIST, '.' + caminho)
@@ -9248,6 +9256,238 @@ try {
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
     }
     await Promise.all([pc(), ...[[1000, 800], [780, 360], [320, 568]].map(folha)])
+  }
+  // ---- a Loja em vitrine (Entrega 2 do mesmo plano) ----
+  const lojaAbre = async (label, save, o = {}) => {
+    const pg = await expAbre(label, { save, espera: '#t-rancho', ...o })
+    await pg.locator('.app-abas [data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+    return pg
+  }
+  // o que está na parte Comprar: as prateleiras, os cartões (inteiros na 1ª tela?) e a página
+  const lojaVe = (pg) => pg.evaluate(() => {
+    const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : ''), y = scrollY, abas = document.querySelector('.app-abas').getBoundingClientRect(), fim = abas.top > innerHeight / 2 ? abas.top : innerHeight
+    const cs = [...document.querySelectorAll('#tela .loja-cartao')].map((e) => { const r = e.getBoundingClientRect(); return { id: e.dataset.produto, top: Math.round(r.top + y), inteiro: r.top >= 0 && r.bottom <= fim, largo: e.scrollWidth <= e.clientWidth } })
+    const bs = [...document.querySelectorAll('#tela .loja-prats > button')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.id, txt: t(b), on: b.getAttribute('aria-pressed') === 'true', top: Math.round(r.top), h: r.height, corta: b.scrollWidth > b.clientWidth || r.height > 60 } })
+    return { prat: window.__galope.ui.loja && window.__galope.ui.loja.prat, prats: bs, cartoes: cs, y, altura: document.documentElement.scrollHeight, reserva: t(document.querySelector('#tela .nota--reserva')), txt: t(document.querySelector('#tela')) }
+  })
+  if (quer('loja-vitrine')) {
+    const tela = async ([w, h]) => {
+      const label = `loja-vitrine ${w}x${h}`, q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { vp: { width: w, height: h } })
+      try {
+        let v = await lojaVe(pg)
+        q('as três prateleiras', v.prats.map((p) => p.txt).join() === 'Do dia,Peças,Pedras' && v.prats.map((p) => p.on).join() === 'true,false,false' && v.prats.every((p) => p.h >= 44 && !p.corta && p.top === v.prats[0].top), v.prats)
+        q('o 1º produto na 1ª tela', v.cartoes.length === 4 && v.cartoes[0].top < 200, v.cartoes[0])
+        await checkOverflow(pg, label)
+        for (const [id, n] of [['pecas', 5], ['pedras', 2], ['itens', 4]]) {
+          await mochToca(pg, 'loja-tab', id); v = await lojaVe(pg); await checkOverflow(pg, label + ' ' + id)
+          q('a prateleira ' + id, v.prat === id && v.cartoes.length === n && v.y === 0 && v.prats.filter((p) => p.on).map((p) => p.id).join() === id && v.cartoes.every((c) => c.largo), v)
+        }
+        // trocar de parte mantém a prateleira; sair e voltar pela barra abre em "Do dia"
+        await mochToca(pg, 'loja-tab', 'pedras'); await mochToca(pg, 'loja-parte', 'mochila'); await mochToca(pg, 'loja-parte', 'comprar'); v = await lojaVe(pg); q('voltar da Mochila', v.prat === 'pedras', v.prat)
+        await pg.locator('.app-abas [data-id="correr"]').click(); await pg.waitForSelector('#t-correr'); await pg.locator('.app-abas [data-id="loja"]').click(); await pg.waitForSelector('#t-loja'); v = await lojaVe(pg); q('entrar de novo na aba', v.prat === 'itens', v.prat)
+        // a Pedra Negra que falta na Mochila leva à prateleira dela
+        await pg.evaluate(() => { window.__galope.state.pedras = 0 }); await mochToca(pg, 'loja-parte', 'mochila'); await mochToca(pg, 'moch-falta'); await mochToca(pg, 'gaveta-abrir', mochG('pedra')); await pg.locator('#tela .gaveta [data-acao="loja-parte"]').click()
+        v = await lojaVe(pg); q('"Comprar na Loja" da Pedra Negra', v.prat === 'pedras' && v.cartoes.length === 2, v.prat)
+        // com a sala aberta, o aviso da reserva em cima da prateleira aberta, em todas
+        const sala = await abrirSala(pg, 50); await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr'); await pg.locator('.app-abas [data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+        for (const id of ['itens', 'pecas', 'pedras']) { await mochToca(pg, 'loja-tab', id); v = await lojaVe(pg); q('a reserva em ' + id, !!sala && /50 de Ouro reservados/.test(v.reserva), v.reserva) }
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const semEquip = async () => {
+      const label = 'loja-vitrine sem equipamento', q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { pagina: 'sem-equip.html' })
+      try {
+        const v = await lojaVe(pg), a = await ginEstado(pg)
+        q('só os itens do dia', !v.prats.length && v.cartoes.length === 4 && !(await pg.locator('#tela [data-acao="loja-tab"], #tela [data-acao="comprar"], #tela [data-acao="comprar-pedra"]').count()), v)
+        for (const [ac, id] of [['loja-tab', 'pecas'], ['comprar', 'sela-comum'], ['comprar-pedra', '1']]) await pg.evaluate(([ac, id]) => { const b = document.createElement('button'); b.dataset.acao = ac; b.dataset.id = id; document.querySelector('#tela section').append(b); b.click(); b.remove() }, [ac, id])
+        const d = await ginEstado(pg); q('ação de peça forçada', d.gold === a.gold && d.items.length === a.items.length && d.pedras === a.pedras && !(await lojaVe(pg)).prats.length, [a.gold, d.gold])
+        await mochToca(pg, 'item-comprar', 'torrao'); q('o item continua à venda', (await ginEstado(pg)).mochila.torrao === a.mochila.torrao + 1, null)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([...[[360, 640], [360, 780], [390, 844]].map(tela), semEquip()])
+  }
+  // um cartão da Loja como o jogador e o leitor de tela o veem
+  const lojaCartao = (pg, prod) => pg.evaluate((prod) => {
+    const c = document.querySelector(`#tela .loja-cartao[data-produto="${prod}"]`), t = (e) => { if (!e) return ''; const k = e.cloneNode(true); k.querySelectorAll('.sr').forEach((x) => x.remove()); return k.textContent.replace(/\s+/g, ' ').trim() }
+    if (!c) return null
+    const b = c.querySelector('.loja-preco'), pg = [...c.querySelectorAll('.loja-pingos > i')]
+    return { txt: t(c), nome: t(c.querySelector('.loja-nome')), lim: t(c.querySelector('.loja-lim')), diff: t(c.querySelector('.loja-diff')), preco: t(b), fala: b.textContent.replace(/\s+/g, ' ').trim(), apagado: b.getAttribute('aria-disabled') === 'true', nativo: b.disabled, motivo: b.dataset.motivo || '', h: b.getBoundingClientRect().height,
+      topoH: (c.querySelector('.loja-topo') || c).getBoundingClientRect().height, pingos: pg.length, cheios: pg.filter((x) => !x.classList.contains('gasto')).length }
+  }, prod)
+  const lojaBrinde = (pg) => pg.evaluate(async () => { const b0 = document.querySelector('#tela .loja-brinde'); if (b0) await Promise.all(b0.getAnimations().map((x) => x.finished.catch(() => {}))); const b = document.querySelector('#tela .loja-brinde'), a = document.querySelector('.app-abas').getBoundingClientRect(), r = b && b.getBoundingClientRect(); return b ? { txt: b.textContent.replace(/\s+/g, ' ').trim(), fixo: getComputedStyle(b).position, vista: r.top >= 0 && r.bottom <= (a.top > innerHeight / 2 ? a.top : innerHeight), altura: document.documentElement.scrollHeight, bt: [...b.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().height)) } : null })
+  const lojaPoe = (pg, o) => pg.evaluate((o) => { Object.assign(window.__galope.state, o); document.querySelector('#tela [data-acao="loja-parte"][data-id="comprar"]').click() }, o)
+  if (quer('loja-compra')) {
+    const LIM0 = { dia: null, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: null }, MOCH0 = { torrao: 3, estrela: 1, cupom: 1, manual: 1 }
+    const rotulos = async ([w, h]) => {
+      const label = `loja-compra rótulos ${w}x${h}`, q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { vp: { width: w, height: h } })
+      try {
+        const hoje = await ginHoje(pg), v = await lojaVe(pg)
+        q('os quatro cartões inteiros na 1ª tela', v.cartoes.map((c) => c.id).join() === G.SHOP_ORDER.map((id) => 'item:' + id).join() && v.cartoes.every((c) => c.inteiro && c.largo), v.cartoes)
+        q('a Rédea nova ou o Pergaminho na vitrine', !/Rédea|Pergaminho/.test(v.txt), v.txt)
+        const casos = [
+          ['de sobra', { gold: 5000 }, ['120', '200', '250', '2.000'], ['restam 2 hoje', 'resta 1 hoje', 'resta 1 hoje', '1 a cada 7 dias'], [2, 1, 1, 1]],
+          ['sem Ouro', { gold: 100 }, ['Faltam 20', 'Faltam 100', 'Faltam 150', 'Faltam 1.900'], ['restam 2 hoje', 'resta 1 hoje', 'resta 1 hoje', '1 a cada 7 dias'], [2, 1, 1, 1]],
+          ['um Torrão já comprado', { gold: 5000, lojaItens: { dia: hoje, comprados: { torrao: 1, manual: 0, cupom: 0 }, estrelaDia: null } }, ['120', '200', '250', '2.000'], ['resta 1 hoje', 'resta 1 hoje', 'resta 1 hoje', '1 a cada 7 dias'], [1, 1, 1, 1]],
+          ['no limite', { gold: 5000, lojaItens: { dia: hoje, comprados: { torrao: 2, manual: 1, cupom: 1 }, estrelaDia: hoje - 3 } }, ['Amanhã', 'Amanhã', 'Amanhã', 'Em 4 dias'], ['volta amanhã', 'volta amanhã', 'volta amanhã', 'volta em 4 dias'], [0, 0, 0, 0]],
+          ['Estrela volta amanhã', { gold: 5000, lojaItens: { dia: hoje, comprados: { torrao: 0, manual: 0, cupom: 0 }, estrelaDia: hoje - 6 } }, ['120', '200', '250', 'Amanhã'], ['restam 2 hoje', 'resta 1 hoje', 'resta 1 hoje', 'volta amanhã'], [2, 1, 1, 0]],
+          ['mochila cheia', { gold: 5000, mochila: { torrao: 99 } }, ['Mochila cheia', '200', '250', '2.000'], ['restam 2 hoje', 'resta 1 hoje', 'resta 1 hoje', '1 a cada 7 dias'], [2, 1, 1, 1]]
+        ]
+        for (const [nome, o, precos, lims, cheios] of casos) {
+          const base = (await ginEstado(pg)).mochila
+          await lojaPoe(pg, { lojaItens: LIM0, ...o, mochila: { ...base, ...MOCH0, ...(o.mochila || {}) } })
+          const s = await ginEstado(pg)
+          for (const [i, id] of G.SHOP_ORDER.entries()) {
+            const c = await lojaCartao(pg, 'item:' + id), p = IT.podeComprar(id, s.lojaItens, hoje, s.gold, s.gold, s.mochila[id])
+            q(`${nome}: ${id}`, c.preco === precos[i] && c.lim.startsWith(lims[i]) && c.lim.includes('tem ' + s.mochila[id]) && c.pingos === (G.ITEMS[id].perDay || 1) && c.cheios === cheios[i] && c.apagado === !p.ok && !c.nativo && !!c.motivo === !p.ok && c.h >= 44 && c.topoH >= 44 && c.fala.includes(G.ITEMS[id].name) && c.nome === G.ITEMS[id].name, { ...c, regra: p })
+          }
+          q(nome + ': a 1ª tela', (await lojaVe(pg)).cartoes.every((c) => c.inteiro && c.largo), (await lojaVe(pg)).cartoes); await checkOverflow(pg, label + ' ' + nome)
+        }
+        // o toque no preço apagado diz o motivo e não compra
+        const antes = await ginEstado(pg); await pg.locator('#tela .loja-cartao [data-acao="item-comprar"][data-id="torrao"]').click({ force: true })
+        q('o motivo do botão apagado', (await pg.locator('#tela .loja-cartao .motivo').textContent().catch(() => '')).includes('99') && (await ginEstado(pg)).gold === antes.gold, null)
+        // reservado: a sala de 50 aberta com 150 de Ouro
+        await lojaPoe(pg, { gold: 150, lojaItens: LIM0, mochila: { ...antes.mochila, ...MOCH0 } })
+        await abrirSala(pg, 50); await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr'); await pg.locator('.app-abas [data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+        const r = await lojaCartao(pg, 'item:torrao'); q('reservado', r.preco === 'Reservado' && r.apagado && /reservados/.test(r.motivo), r)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const compra = async () => {
+      const label = 'loja-compra um toque', q = expQ(label), pg = await lojaAbre(label, mochSaves.media())
+      const tem = async () => { const s = await ginEstado(pg), d = JSON.parse(await ginDisco(pg, GIN_REAL)); return { gold: s.gold, torrao: s.mochila.torrao, manual: s.mochila.manual, comprados: s.lojaItens.comprados.torrao, igual: d.gold === s.gold && JSON.stringify(d.mochila) === JSON.stringify(s.mochila) && JSON.stringify(d.lojaItens) === JSON.stringify(s.lojaItens) } }
+      try {
+        const alt0 = (await lojaVe(pg)).altura
+        // o toque duplo no preço compra um só (o limite do dia ainda deixaria outro)
+        await pg.locator('#tela [data-acao="item-comprar"][data-id="torrao"]').dblclick()
+        let t = await tem(); q('o toque duplo', t.gold === 5000 - 120 && t.torrao === 4 && t.comprados === 1 && t.igual, t)
+        let b = await lojaBrinde(pg); q('o aviso', b && b.txt.replace('Usar ›', '').trim() === '+1 Torrão de açúcar · agora tem 4' && b.fixo === 'fixed' && b.vista && b.altura === alt0 && b.bt.length === 1 && b.bt[0] >= 44, { b, alt0 })
+        q('a região viva', await pg.waitForFunction(() => /\+1 Torrão de açúcar/.test(document.getElementById('motivo-vivo').textContent), null, { timeout: 3000 }).then(() => true, () => false), null)
+        q('o foco no preço', (await mochVe(pg)).foco === 'item-comprar:torrao', await mochVe(pg))
+        // "Usar ›": a ficha, já com os cavalos; o aviso sai; usa dali
+        await pg.locator('#tela .loja-brinde button').click(); let v = await mochVe(pg)
+        q('"Usar ›" abre a ficha', v.folha && v.titulo === G.ITEMS.torrao.name && /Em qual cavalo\?/.test(v.txt) && /Você tem 4/.test(v.txt) && !(await lojaBrinde(pg)), v)
+        await mochToca(pg, 'item-cavalo', 'm1'); await mochToca(pg, 'item-confirmar'); t = await tem(); v = await mochVe(pg); q('usar a partir da Loja', t.torrao === 3 && v.titulo === 'Pronto', [t, v.titulo]); await mochX(pg)
+        await sleep(450); v = await mochVe(pg); q('fechar devolve o foco ao cartão', v.foco === 'gaveta-abrir:item:torrao' && v.h1 === 't-loja', v)
+        // o aviso some no próximo toque, mesmo num lugar sem botão
+        await mochToca(pg, 'item-comprar', 'torrao'); q('o 2º do dia', (await tem()).comprados === 2 && !!(await lojaBrinde(pg)), await tem())
+        await pg.locator('#t-loja').click(); q('o aviso ficou', !(await lojaBrinde(pg)), null)
+        // a ficha aberta pela Loja: o para que serve, o limite por extenso e o "Comprar" no rodapé
+        await mochToca(pg, 'gaveta-abrir', mochG('manual')); await sleep(450); v = await mochVe(pg)
+        const pe = pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]')
+        q('a ficha pela Loja', v.txt.includes(G.ITEMS.manual.desc) && v.txt.includes('Restam 1 de 1 hoje') && /Comprar/.test(await pe.textContent()) && /200/.test(await pe.textContent()) && /Em qual cavalo/.test(v.txt), v.txt)
+        await pe.dblclick(); t = await tem(); v = await mochVe(pg)
+        q('comprar pela ficha', t.manual === 2 && t.igual && v.folha && /Você tem 2/.test(v.txt) && /\+1 Manual de doma/.test(v.txt) && /Restam 0 de 1 hoje/.test(v.txt) && (await indisp(pe)), [t, v.txt])
+        q('o motivo por extenso na ficha', v.txt.includes(await pe.getAttribute('data-motivo')), v.txt)
+        await pg.goBack({ timeout: 3000 }).catch(() => {}); await sleep(100); v = await mochVe(pg); q('o voltar fecha a ficha', !v.folha && v.h1 === 't-loja', v)
+        // outra aba compra: o cartão se atualiza
+        const pg2 = await pg.context().newPage(); await pg2.goto(pg.url()); await pg2.waitForSelector('#t-rancho'); await pg2.locator('.app-abas [data-id="loja"]').click(); await pg2.locator('#tela [data-acao="item-comprar"][data-id="cupom"]').click(); await sleep(300)
+        const c = await lojaCartao(pg, 'item:cupom'); q('a compra da outra aba', c && c.preco === 'Amanhã' && c.cheios === 0 && c.lim.includes('tem 2'), c); await pg2.close()
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    // o dia vira com a tela aberta e com a ficha aberta
+    const virada = async () => {
+      const label = 'loja-compra virada', q = expQ(label), D = IT.diaLocal(2026, 10, 17)
+      const pg = await lojaAbre(label, mochSaves.media({ lojaItens: { dia: D, comprados: { torrao: 2, manual: 1, cupom: 1 }, estrelaDia: D - 3 } }), { timezoneId: 'America/Sao_Paulo', relogio: new Date('2026-11-17T23:58:00-03:00') })
+      const dia = async (d) => { await pg.clock.setSystemTime(new Date(`2026-11-${d}T00:01:00-03:00`)); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))) }
+      try {
+        let c = await lojaCartao(pg, 'item:torrao'); q('antes', c.preco === 'Amanhã' && c.cheios === 0, c)
+        await dia(18); c = await lojaCartao(pg, 'item:torrao'); const e = await lojaCartao(pg, 'item:estrela')
+        q('a tela no dia novo', c.preco === '120' && c.cheios === 2 && c.lim.startsWith('restam 2 hoje') && e.preco === 'Em 3 dias', [c, e])
+        await mochToca(pg, 'item-comprar', 'manual'); await mochToca(pg, 'gaveta-abrir', mochG('manual')); let v = await mochVe(pg); q('a ficha no limite', /Restam 0 de 1 hoje/.test(v.txt), v.txt)
+        await dia(19); v = await mochVe(pg); q('a ficha no dia novo', v.folha && /Restam 1 de 1 hoje/.test(v.txt) && !(await indisp(pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]'))), v.txt)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([...[[360, 640], [390, 844]].map(rotulos), compra(), virada()])
+  }
+  if (quer('loja-pecas')) {
+    const mods = (id, plus) => GR.resolve({ equip: { [G.GEAR[id].slot]: 'x' } }, { x: { uid: 'x', id, plus } }).mods, num = (v) => String(Math.round(v * 100) / 100).replace('.', ',')
+    // Brasa usa a ferradura Comum +0 e a sela Rara +5; os outros tipos, vazios
+    const save = () => { const s = mochSaves.media({ gold: 3000, items: [{ uid: 'i1', id: 'ferraduras-comum', plus: 0 }, { uid: 'i2', id: 'sela-sol-raro', plus: 5 }], nextItemUid: 3 }); s.mounts[0].equip = { ferraduras: 'i1', sela: 'i2' }; return s }
+    const tela = async ([w, h]) => {
+      const label = `loja-pecas ${w}x${h}`, q = expQ(label), pg = await lojaAbre(label, save(), { vp: { width: w, height: h } })
+      try {
+        await mochToca(pg, 'loja-tab', 'pecas')
+        const ts = await pg.evaluate(() => [...document.querySelectorAll('#tela .loja-tipos > button')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.id, rot: b.getAttribute('aria-label'), on: b.getAttribute('aria-pressed'), top: Math.round(r.top), w: r.width, h: r.height } }))
+        q('os cinco tipos numa linha', ts.map((t) => t.id).join() === GR.SLOTS.join() && ts.every((t) => t.top === ts[0].top && t.w >= 44 && t.h >= 44 && t.rot === G.GEAR_SLOT_INFO[t.id].name) && ts.map((t) => t.on).join() === 'true,false,false,false,false', ts)
+        for (const slot of GR.SLOTS) {
+          await mochToca(pg, 'loja-tab', slot)
+          const v = await lojaVe(pg), venda = Object.keys(G.GEAR).filter((id) => G.GEAR[id].shop && G.GEAR[id].slot === slot), main = G.GEAR_SLOT_INFO[slot].main, sh = G.STATS[main].short
+          q(slot + ': os cartões', v.prat === 'pecas' && v.cartoes.map((c) => c.id).join() === venda.map((id) => 'peca:' + id).join() && venda.length === 5 && v.cartoes.every((c) => c.largo) && !/Lendári/.test(v.txt), v.cartoes)
+          const usa = { ferraduras: ['ferraduras-comum', 0], sela: ['sela-sol-raro', 5] }[slot]
+          for (const id of venda) {
+            const c = await lojaCartao(pg, 'peca:' + id), d = usa ? mods(id, 0)[main] - mods(...usa)[main] : null
+            const curto = d == null ? 'slot vazio' : Math.abs(d) < 1e-9 ? 'igual à sua' : (d > 0 ? '▲ ' : '▼ ') + num(Math.abs(d))
+            q('o cartão de ' + id, c.nome === G.GEAR[id].name && c.preco === String(G.GEAR[id].price) && c.lim === '+' + num(G.GEAR[id].main) + ' ' + sh + ' · ' + curto && c.h >= 44 && c.topoH >= 44 && c.fala.includes(G.GEAR[id].name), c)
+          }
+          // palavra quebrada: nenhuma palavra do nome é mais larga que a caixa dela
+          q(slot + ': palavra quebrada', await pg.evaluate(() => [...document.querySelectorAll('#tela .loja-nome')].every((e) => { const cs = getComputedStyle(e), k = document.createElement('canvas').getContext('2d'); k.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return e.textContent.split(/\s+/).every((p) => k.measureText(p).width <= e.clientWidth + 1) })), null)
+          await checkOverflow(pg, label + ' ' + slot)
+        }
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const fluxo = async () => {
+      const label = 'loja-pecas fluxo', q = expQ(label), pg = await lojaAbre(label, save())
+      try {
+        await mochToca(pg, 'loja-tab', 'pecas'); await mochToca(pg, 'loja-tab', 'sela'); const a = await ginEstado(pg)
+        // a ficha: raridade, conjunto, bônus, a comparação por extenso, o farm, só no treino e que comprar não equipa
+        await mochToca(pg, 'gaveta-abrir', 'peca:sela-nevoa-raro'); await sleep(450); let v = await mochVe(pg)
+        const d = mods('sela-nevoa-raro', 0).est - mods('sela-sol-raro', 5).est
+        for (const t of ['Raro', 'Sela', G.GEAR_SETS.nevoa.name, '+1,25 ' + G.STATS.est.short, '−' + num(-d) + ' ' + G.STATS.est.short + ' em relação à equipada', 'sorteadas ao comprar', 'só no treino', 'não entra no Poder nem na corrida', 'Comprar não equipa', '600']) q('a ficha da peça sem "' + t + '"', v.folha && v.titulo === G.GEAR['sela-nevoa-raro'].name && v.txt.includes(t), v.txt)
+        await mochX(pg); await sleep(450); v = await mochVe(pg); q('fechar a ficha', v.foco === 'gaveta-abrir:peca:sela-nevoa-raro', v)
+        // comprar no cartão: uma vez com toque duplo, sem equipar, com as linhas da seed
+        await pg.locator('#tela .loja-cartao [data-acao="comprar"][data-id="sela-magico"]').dblclick()
+        let s = await ginEstado(pg), it = s.items[s.items.length - 1]
+        const lin = GR.linhasDaPeca({ uid: 'i3', id: 'sela-magico' }, s.seedBase)
+        q('a compra da peça', s.gold === a.gold - 250 && s.items.length === a.items.length + 1 && it.id === 'sela-magico' && it.uid === 'i3' && it.plus === 0 && JSON.stringify(it.linhas) === JSON.stringify(lin) && JSON.stringify(s.mounts.map((m) => m.equip)) === JSON.stringify(a.mounts.map((m) => m.equip)), { gold: s.gold, it, lin })
+        let b = await lojaBrinde(pg); q('o aviso da peça', b && b.txt.startsWith('Peça guardada: Sela Acolchoada') && /Equipar ›/.test(b.txt) && b.vista, b)
+        await pg.locator('#tela .loja-brinde button').click(); await pg.waitForSelector('#t-montaria')
+        q('"Equipar ›" abre Peças da ativa', await pg.evaluate(() => { const m = window.__galope.ui.montaria; return m.uid === window.__galope.state.activeId && m.aba === 'equip' }), null)
+        await pg.goBack({ timeout: 3000 }).catch(() => {}); await pg.waitForSelector('#t-loja', { timeout: 3000 }).catch(() => {})
+        q('o voltar retorna ao mesmo tipo', await pg.evaluate(() => { const l = window.__galope.ui.loja; return !!l && l.prat === 'pecas' && l.slot === 'sela' && document.querySelector('#tela .loja-tipos [aria-pressed="true"]').dataset.id === 'sela' }), await mochVe(pg))
+        // comprar pela ficha
+        await mochToca(pg, 'gaveta-abrir', 'peca:sela-comum'); await sleep(450); await pg.locator('#tela .gaveta-pe [data-acao="comprar"]').click(); s = await ginEstado(pg); v = await mochVe(pg)
+        q('comprar pela ficha da peça', s.items.length === a.items.length + 2 && s.gold === a.gold - 350 && v.folha && /Peça guardada: Sela de Couro Cru/.test(v.txt) && /Equipar ›/.test(v.txt), v.txt); await mochX(pg); await sleep(450)
+        // sem Ouro: o motivo curto no botão, por extenso na ficha; forçado, não compra
+        await pg.evaluate(() => { window.__galope.state.gold = 90 }); await mochToca(pg, 'loja-tab', 'estribos')
+        const c = await lojaCartao(pg, 'peca:estribos-comum'); q('sem Ouro', c.preco === 'Faltam 10' && c.apagado && /Faltam 10 de Ouro/.test(c.motivo), c)
+        await pg.evaluate(() => { const b = document.querySelector('#tela [data-acao="comprar"][data-id="estribos-comum"]'); b.removeAttribute('aria-disabled'); b.click() }); q('a compra forçada', (await ginEstado(pg)).items.length === s.items.length, null)
+        // Pedras: dois cartões, o total no topo e a soma certa
+        await pg.evaluate(() => { window.__galope.state.gold = 1000 }); await mochToca(pg, 'loja-tab', 'pedras'); let l = await lojaVe(pg)
+        q('as Pedras', l.cartoes.map((x) => x.id).join() === 'pedra:1,pedra:5' && /Você tem 2/.test(l.txt), l)
+        await pg.locator('#tela [data-acao="comprar-pedra"][data-id="5"]').dblclick(); s = await ginEstado(pg); b = await lojaBrinde(pg); l = await lojaVe(pg)
+        q('comprar 5', s.pedras === 7 && s.gold === 800 && b && b.txt === '+5 Pedras Negras · agora tem 7' && /Você tem 7/.test(l.txt), [s.pedras, s.gold, b])
+        await mochToca(pg, 'comprar-pedra', '1'); s = await ginEstado(pg); q('comprar 1', s.pedras === 8 && s.gold === 760, [s.pedras, s.gold])
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([...[[360, 780], [390, 844]].map(tela), fluxo()])
+  }
+  if (quer('loja-pc')) {
+    const pc = async () => {
+      const label = 'loja-pc 1280', q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { vp: { width: 1280, height: 800 } })
+      try {
+        for (const [id, n] of [['itens', 3], ['pecas', 3], ['pedras', 2]]) {
+          await mochToca(pg, 'loja-tab', id)
+          const v = await lojaVe(pg), m = await pg.evaluate(() => { const r = document.querySelector('#tela .gaveta').getBoundingClientRect(), e = document.querySelector('#tela .loja-esq'); return { rola: document.documentElement.scrollHeight - innerHeight, dentro: e.scrollHeight - e.clientHeight, painel: Math.round(r.width), txt: document.querySelector('#tela .gaveta').textContent } })
+          q('a prateleira ' + id, m.rola <= 0 && m.dentro <= 0 && m.painel === 440 && v.cartoes.filter((c) => c.top === v.cartoes[0].top).length === n && v.cartoes.every((c) => c.inteiro) && /Toque num produto para ver o que ele faz/.test(m.txt), { m, c: v.cartoes })
+        }
+        await mochToca(pg, 'loja-tab', 'itens'); await mochToca(pg, 'gaveta-abrir', mochG('torrao')); let v = await mochVe(pg)
+        q('a ficha no painel', !v.folha && v.titulo === G.ITEMS.torrao.name && /‹ Loja/.test(v.txt) && (await pg.locator('#tela .loja-topo[aria-pressed="true"]').getAttribute('data-id')) === mochG('torrao'), v)
+        // comprar no cartão com a ficha aberta: o aviso na coluna da vitrine, sem cobrir o painel
+        await mochToca(pg, 'item-comprar', 'torrao'); await lojaBrinde(pg); const b = await pg.evaluate(() => { const b = document.querySelector('#tela .loja-brinde').getBoundingClientRect(), p = document.querySelector('#tela .gaveta').getBoundingClientRect(), e = document.querySelector('#tela .loja-esq').getBoundingClientRect(); return { l: b.left - e.left, r: p.left - b.right, b: innerHeight - b.bottom } })
+        v = await mochVe(pg); q('a compra no PC', /Você tem 4/.test(v.txt) && b.l >= 0 && b.r >= 0 && b.b >= 0, [b, v.txt])
+        await mochToca(pg, 'loja-tab', 'pecas'); v = await mochVe(pg); q('trocar de prateleira fecha a ficha', /Toque num produto/.test(v.txt), v.txt)
+        await mochToca(pg, 'gaveta-abrir', 'peca:ferraduras-magico'); v = await mochVe(pg); q('a peça no painel', !v.folha && v.titulo === 'Ferradura com Cravos', v)
+        await pg.keyboard.press('Escape'); v = await mochVe(pg); q('o Esc fecha', /Toque num produto/.test(v.txt) && v.foco === 'gaveta-abrir:peca:ferraduras-magico', v)
+        await checkOverflow(pg, label)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const baixa = async ([w, h]) => {
+      const label = `loja-pc ${w}x${h}`, q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { vp: { width: w, height: h } })
+      try {
+        for (const id of ['itens', 'pecas', 'pedras']) { await mochToca(pg, 'loja-tab', id); await checkOverflow(pg, label + ' ' + id); if (h >= 500) q('o preço à vista em ' + id, (await lojaVe(pg)).cartoes[0].inteiro, (await lojaVe(pg)).cartoes[0]) }
+        await mochToca(pg, 'loja-tab', 'itens'); await mochToca(pg, 'gaveta-abrir', mochG('cupom')); await sleep(400); const v = await mochVe(pg), pe = await pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]').boundingBox()
+        q('a folha', v.folha && v.x.ok && pe && pe.y >= 0 && pe.y + pe.height <= h, [v.x, pe]); await checkOverflow(pg, label + ' ficha')
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([pc(), ...[[1000, 800], [780, 360], [320, 568]].map(baixa)])
   }
   if (quer('exp-pc')) {
     const TPL = [ginBrasa, ginMare, expIpe]
