@@ -9379,7 +9379,7 @@ try {
         await pg.goBack({ timeout: 3000 }).catch(() => {}); await sleep(100); v = await mochVe(pg); q('o voltar fecha a ficha', !v.folha && v.h1 === 't-loja', v)
         // outra aba compra: o cartão se atualiza
         const pg2 = await pg.context().newPage(); await pg2.goto(pg.url()); await pg2.waitForSelector('#t-rancho'); await pg2.locator('.app-abas [data-id="loja"]').click(); await pg2.locator('#tela [data-acao="item-comprar"][data-id="cupom"]').click(); await sleep(300)
-        const c = await lojaCartao(pg, 'item:cupom'); q('a compra da outra aba', c && c.preco === 'Amanhã' && c.cheios === 0 && c.lim.includes('tem 2'), c); await pg2.close()
+        const c = await lojaCartao(pg, 'item:cupom'); q('a compra da outra aba', c && c.preco === 'Amanhã' && c.cheios === 0 && c.lim.includes('tem 2') && /atualizado em outra aba/.test((await lojaVe(pg)).txt), [c, (await lojaVe(pg)).txt]); await pg2.close()
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
     }
     // o dia vira com a tela aberta e com a ficha aberta
@@ -21793,8 +21793,8 @@ try {
         await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
         await pg.evaluate(() => { window.__galope.ui.gym = null; window.__galope.go('desafio') })
         await cai(pg, 'recuo do go() sem tela de desafio', 't-rancho', 'rancho', 'rancho')
-        // 5. o save adotado de outra aba numa tela sem tratamento próprio (a Loja): o Rancho, com o aviso por cima da cena
-        await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
+        // 5. o save adotado de outra aba numa tela sem tratamento próprio (a Correr; a Loja se atualiza no lugar, bloco loja-compra): o Rancho, com o aviso por cima da cena
+        await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
         await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.rev += 10; x.gold += 1; const raw = JSON.stringify(x); localStorage.setItem(k, raw); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: raw })) }, 'galope-elemental:v1')
         await cai(pg, 'save adotado de outra aba', 't-rancho', 'rancho', 'rancho')
         if (!/atualizado em outra aba/.test(await avisoNoRancho(pg))) problems.push(`${label}: o save adotado não deixou o aviso no Rancho ("${await avisoNoRancho(pg)}")`)
