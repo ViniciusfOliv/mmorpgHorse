@@ -9054,9 +9054,14 @@ try {
         visivel: bs.length > 0 && bs.every((b) => R(b).top >= topo && R(b).bottom <= F + 0.5), rolou: scrollY, vez: vez ? vez.dataset.id : null, baixo: ((e) => e && { em: Math.round(R(e).bottom), topo: Math.round(R(e).top), barra: Math.round(rb.top), cab: Math.round(topo) })($('.mapa-alvo--ginasio[data-id="grama"]')), vezVisivel: !!rv && rv.top >= topo - 0.5 && rv.bottom <= rb.top + 0.5,
         treino: t($('[data-acao="afk-abrir"]')), lista: document.querySelectorAll('#tela .gin-item').length, tela: window.__galope.ui.screen, foco: (document.activeElement.dataset || {}).acao || document.activeElement.id, vivo: (document.getElementById('motivo-vivo') || {}).textContent }
     })
+    // no máximo 6 telas abertas ao mesmo tempo: com as 17 juntas a máquina engasgava, e no Windows a página às vezes nem abria
+    let livres = 6; const espera = []
     const cena = async (label, o, corpo) => {
-      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
-      try { await aba(pg); await sleep(150); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+      if (livres > 0) livres--; else await new Promise((ok) => espera.push(ok))
+      try {
+        const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+        try { await aba(pg); await sleep(150); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+      } finally { if (espera.length) espera.shift()(); else livres++ }
     }
     const BARRA = JSON.stringify(['exp-proximo', 'afk-abrir', 'bestiario-abrir', 'forja-abrir'])
     const e0 = G.GYMS.grama.etapas[0]
@@ -9123,13 +9128,24 @@ try {
     const parado = cena('exp-ilha movimento reduzido', { save: ginSave(), reducedMotion: 'reduce' }, async (pg, q) => {
       await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); q('abre na hora, sem viagem', await pg.evaluate(() => !!document.getElementById('t-ginasio')), null)
     })
-    const meio = cena('exp-ilha voltar na viagem', { save: ginSave() }, async (pg, q) => {
+    // o voltar do aparelho com a íris abrindo. A trilha entra aos 0,58 s do toque e a íris acaba aos 0,98 s: em tempo real a
+    // leitura chegava aos ~0,82 s com a máquina livre e, no CI, às vezes depois do fim (ou antes do 1º quadro da trilha). O
+    // relógio da página fica parado e só anda o pedido: logo depois da troca, no meio e perto do fim da íris. Os quadros da trilha
+    // só saem com o canvas à vista (__visivel, do IntersectionObserver, que não segue esse relógio): espera por ele antes de andar
+    const meio = cena('exp-ilha voltar na viagem', { save: ginSave(), relogio: new Date() }, async (pg, q) => {
       await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]')
-      await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); await pg.waitForSelector('#t-ginasio')   // a íris ainda está abrindo
-      q('o cenário precisa da viagem em curso', await pg.evaluate(() => !!document.querySelector('[data-viagem="entra"]')), null)
-      await pg.goBack(); await sleep(1500)
-      q('a íris ficou presa', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""]), .mapa-palco--viaja')), null)
-      const v = await le(pg); q('voltou à ilha', v.tela === 'expedicao' && v.visivel, v)
+      await pg.clock.pauseAt(await pg.evaluate(() => Date.now() + 60000))
+      const parado = (ms) => pg.evaluate(() => ({ tela: window.__galope.ui.screen, viagem: [...document.querySelectorAll('[data-viagem]')].map((c) => c.getAttribute('data-viagem')) })).then((v) => ({ ms, ...v }))
+      const aVista = (sel) => pg.waitForFunction((s) => { const c = document.querySelector(s); return c && c.__visivel }, sel, { polling: 50 })
+      for (const ms of [660, 800, 940]) {
+        await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); await pg.clock.runFor(620)
+        await aVista('canvas[data-mapa]'); await pg.clock.runFor(ms - 620)
+        const antes = await parado(ms); q('o cenário precisa da viagem em curso', antes.tela === 'ginasio' && antes.viagem.join() === 'entra', antes)
+        await pg.goBack(); await pg.waitForFunction(() => window.__galope.ui.screen === 'expedicao', null, { timeout: 5000 }).catch(() => {})
+        await pg.clock.runFor(50); await aVista('canvas[data-mapa-mundo]'); await pg.clock.runFor(1450)
+        q('a íris ficou presa', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""]), .mapa-palco--viaja')), await parado(ms))
+        const v = await le(pg); q('voltou à ilha', v.tela === 'expedicao' && v.visivel, v)
+      }
     })
     await Promise.all([...novato, ...baixo, fechado, revLivre, feitas, bau, semArte, parado, meio])
   }
