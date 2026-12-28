@@ -1818,3 +1818,14 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   com `?quadro=` a ilha e a trilha não andam as brasas, a fumaça e as folhas. Era isso que mudava uns 3 pixels em `final-25-trilha`:
   as partículas andavam pelo tempo real mesmo com o quadro parado. O que está em corrida ou em viagem ainda varia.
 - **`expedicao-mapa` roda em série** no `ui-test-paralelo`: mede tempo por quadro, e em paralelo falhava pela carga.
+
+## 2026-12-28 · Loja e Mochila: proposta B, vitrine e grade
+- **Direção (escolha do Vinicius):** a Mochila vira grade com três filtros e a Loja vira vitrine. Estudo e plano:
+  `docs/superpowers/specs/2026-12-28-loja-mochila-estudo.md` e `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`.
+- **Plano aprovado ("Sim, aprovo"):** L2, L3 e L5 a L11 como recomendadas. **L4 (confirmar compra de 1.000 de Ouro ou mais) não foi
+  respondida:** é regra, continua sem aprovação e só afeta a Entrega 2.
+- **L1 a L3, L5, L6, L10 e L11, no jogo (Entrega 1):** duas entregas, a Mochila primeiro; o que falta fica recolhido em "Ainda não tem"; o cavalo se
+  escolhe já na ficha do item; a Pedra Negra aparece na grade (só para ver e ir a Peças).
+- **O resultado do uso fica na ficha até fechar**, também no último item ("Era o último."). Motivo: fechando sozinha, o jogador não lia o
+  que o Cupom ou o Manual sortearam. O botão "Usar outro" poupa reabrir a ficha.
+- **O save de outra aba é adotado ao escolher o cavalo**, não ao abrir a ficha: olhar um item não grava nada.
