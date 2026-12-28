@@ -131,6 +131,7 @@ canvas { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 :focus-visible, .foco-demo { outline: 3px solid var(--foco); outline-offset: 3px; }   /* .foco-demo: só a folha da interface (interface.html) */
 [tabindex="-1"]:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+h1.sr { font-size: var(--t-s); }
 
 .app {
   min-height: 100%;
@@ -900,85 +901,10 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 }
 
 /* ---------- estábulo ---------- */
-/* os cavalos selvagens (ajustes 1): só o título, num bloco recolhido e desativado com o selo "em breve"; o botão
-   disabled não reage ao toque (sem hover, sem cursor de mão) e o texto fica apagado */
-.selvagens-bloco > h2.titulo { margin: 0; }
-.selvagens-abrir {
-  all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex: 1 1 auto; min-height: 44px;
-  font: inherit; color: var(--texto-2); cursor: default; pointer-events: none;
-}
-.selvagens-abrir > span:first-child { opacity: 0.75; }
-.selo-breve {
-  margin-left: auto; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1; text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--tinta); background: var(--texto-2); padding: 4px 6px 3px; box-shadow: 0 0 0 2px var(--sombra); text-shadow: none;
-}
 /* ---------- Expedição: ginásios e a trilha (spec 2026-11-17-ginasios §10) ---------- */
-/* cartão do ginásio e etapa tocável: a moldura do botão (§4.4), como a linha do Estábulo; avança 4px sobre o respiro do painel */
-.ginasios, .afk-cartoes, .trilha { list-style: none; margin: 0 -4px; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.ginasios > li, .afk-cartoes > li, .trilha > li { display: block; min-width: 0; }
-/* a trilha de baixo para cima: o DOM vai da 1ª etapa ao líder (ordem de leitura e de foco), a coluna mostra o líder no topo */
-.trilha { flex-direction: column-reverse; gap: 12px; }
-.ginasio-cartao, .afk-cartao, .etapa-btn {
-  appearance: none; border: 0; margin: 0; width: 100%; min-width: 0; min-height: 48px; position: relative;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px;
-  padding: 8px 10px; background: var(--painel-2); color: var(--texto); font: inherit; text-align: left;
-  touch-action: manipulation; -webkit-user-select: none; user-select: none;
-}
-.ginasio-cartao, .afk-cartao, .etapa--proxima .etapa-btn, .etapa--revanche .etapa-btn {
-  cursor: pointer;
-  box-shadow:
-    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
-    0 4px 0 0 var(--sombra),
-    inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
-    inset 0 2px 0 0 var(--linha-luz), inset 2px 0 0 0 var(--linha-luz);
-}
-.ginasio-cartao:hover, .afk-cartao:hover, .etapa--proxima .etapa-btn:hover, .etapa--revanche .etapa-btn:hover { background: var(--painel-3); }
-.ginasio-cartao:active, .afk-cartao:active, .etapa--proxima .etapa-btn:active, .etapa--revanche .etapa-btn:active {
-  transform: translateY(2px);
-  box-shadow:
-    0 -2px 0 0 var(--sombra), 0 2px 0 0 var(--sombra), -2px 0 0 0 var(--sombra), 2px 0 0 0 var(--sombra),
-    inset 0 -4px 0 0 var(--noite-2), inset -2px 0 0 0 var(--painel),
-    inset 0 2px 0 0 var(--linha-luz), inset 2px 0 0 0 var(--linha-luz);
-}
-.ginasio-cartao:focus-visible, .afk-cartao:focus-visible, .etapa-btn:focus-visible { outline-offset: 5px; }
-.ginasio-cartao-nome {
-  grid-column: 1; min-width: 0; overflow-wrap: anywhere;
-  font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.5; color: var(--texto); text-shadow: var(--px) var(--px) 0 var(--sombra);
-}
-.ginasio-cartao-meta { grid-column: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
-.ginasio-cartao-seta { grid-column: 2; grid-row: 1 / span 4; margin: 0 -2px 0 0; }
-/* ginásio que ainda não abriu na sequência (D4): apagado, sem a seta de abrir; o toque só mostra o motivo */
-.ginasio-cartao--fechado { opacity: 0.6; }
-.ginasio-cartao--fechado:hover { background: inherit; }
-.ginasio-cartao--fechado .ginasio-cartao-seta { visibility: hidden; }
-.ginasio-progresso { color: var(--texto-2); }
-.ginasio-insignia { display: flex; align-items: center; gap: 8px; margin: 0; }
-.ginasio-revanche { background: var(--ouro); color: var(--tinta); padding: 2px 6px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }
-.ginasio-revanche-amanha { color: var(--texto-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }   /* sem destaque (decisão 3) */
-.ginasio-topo { display: flex; flex-direction: column; gap: 8px; }
 .ginasio-fraco, .ginasio-pista { margin: 0; color: var(--texto); }
-/* etapa: rótulo e estado na 1ª linha, o nome (e a insígnia do líder) na 2ª, a meta e o motivo embaixo */
-.etapa-rotulo { grid-column: 1; color: var(--texto-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); }
-.etapa-estado { grid-column: 2; grid-row: 1; justify-self: end; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
-.etapa-estado--vencida { color: var(--ganho); }
-.etapa-estado--proxima, .etapa-estado--revanche { background: var(--ouro); color: var(--tinta); }
-.etapa-nome { grid-column: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--fonte-display); font-size: var(--t-l); line-height: var(--lh-s); color: var(--texto); }
-.etapa-insignia { grid-column: 2; grid-row: 2; justify-self: end; line-height: 0; }
-.etapa-meta, .etapa-motivo { grid-column: 1 / -1; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto-2); }
-.etapa-motivo { color: var(--texto); }
-/* etapa 5 da direção de arte: o busto do oponente (64×64, 1:1 na grade) numa coluna à esquerda do cartão */
+/* o busto do oponente (64×64, 1:1 na grade) */
 .etapa-busto { grid-column: 1; grid-row: 1 / span 5; align-self: start; width: calc(var(--px) * 64); height: calc(var(--px) * 64); image-rendering: pixelated; }
-.etapa-btn:has(.etapa-busto) { grid-template-columns: calc(var(--px) * 64) minmax(0, 1fr) auto; }
-.etapa-btn:has(.etapa-busto) .etapa-rotulo, .etapa-btn:has(.etapa-busto) .etapa-nome { grid-column: 2; }
-.etapa-btn:has(.etapa-busto) .etapa-estado, .etapa-btn:has(.etapa-busto) .etapa-insignia { grid-column: 3; }
-.etapa-btn:has(.etapa-busto) .etapa-meta, .etapa-btn:has(.etapa-busto) .etapa-motivo { grid-column: 2 / -1; }
-/* vencida: só texto, com o filete verde à esquerda; fechada: apagada (sem o bisel), com o motivo escrito */
-.etapa--vencida .etapa-btn { background: var(--painel); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 14px; }
-.etapa--proxima .etapa-btn, .etapa--revanche .etapa-btn { background: var(--painel-3); }
-/* a revanche já feita hoje: só texto, como a vencida, com o filete apagado */
-.etapa--feita .etapa-btn { background: var(--painel); box-shadow: inset 4px 0 0 0 var(--linha-luz); padding-left: 14px; }
-.etapa--fechada .etapa-btn { background: var(--painel); box-shadow: inset 0 0 0 2px var(--linha); cursor: not-allowed; }
-.etapa--fechada .etapa-nome { color: var(--texto-2); }
 /* Perfil: as três insígnias, uma por linha (ícone, nome e o bônus ou o que falta); a que falta, apagada por cor, com o motivo
    escrito e o ícone em cinza */
 .perfil-insignias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1008,8 +934,66 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .exp-tela .aviso { margin: 8px 0; }
 .exp-acao > .nota { margin: 0; text-align: center; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 1.3; }
 .exp-acao > .btn > .ouro { vertical-align: middle; }
-.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { background: #9babb2; color: var(--tinta); cursor: not-allowed;
+.exp-acao > .btn[aria-disabled="true"], .exp-acao > .btn[aria-disabled="true"]:hover { opacity: 1; background: #9babb2; color: var(--tinta); cursor: not-allowed;
   box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 0 var(--sombra), inset 0 -4px 0 0 #7f708a; }   /* apagado, mas a entrada continua legível */
+/* as telas do mapa (a ilha e a trilha): o mapa de borda a borda e, na barra presa, o cartão, o botão e os ladrilhos */
+.exp-tela > .mapa-palco { max-width: none; }
+.exp-tela .mapa-palco { flex: 1 0 auto; height: auto; min-height: calc(var(--px) * 384); }
+.app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: calc(-24px - var(--sat)); }
+.exp-cartao { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.exp-cartao > img { flex: none; }
+.exp-cartao > .etapa-busto { width: 48px; height: 48px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); align-self: center; }
+.exp-cartao > div { flex: 1 1 0; min-width: 0; }
+.exp-cartao p { margin: 0; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.exp-cartao .exp-sobre { color: var(--ouro); font-family: var(--fonte-7); }
+.exp-cartao h2 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.25; overflow-wrap: anywhere; }
+.exp-ladrilhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 2px 2px; }
+.exp-lad { appearance: none; margin: 0; border: 0; border-radius: 0; padding: 4px; cursor: pointer; touch-action: manipulation; position: relative; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px;
+  background: var(--madeira); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1.1; box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+.exp-lad > img, .exp-lad > .item-icone { width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; margin: 0; }
+.exp-selo { position: absolute; right: -2px; top: -6px; padding: 1px 6px; background: #ae2334; color: #fff; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-acao > .exp-fim-dia { padding: 6px 0; font-size: var(--t-s); line-height: var(--lh-s); }
+/* de baixo para cima, como no mapa: o DOM vai do 1º ao último (ordem de leitura e do Tab) e a coluna mostra o último no topo */
+.gin-item { scroll-margin: 10px; }
+.gin-lista { list-style: none; margin: 0; padding: 10px 12px; display: flex; flex-direction: column-reverse; gap: 10px; }
+.gin-item { appearance: none; margin: 0; border: 0; border-radius: 0; cursor: pointer; touch-action: manipulation; width: 100%; min-height: 60px; padding: 6px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  text-align: left; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); box-shadow: 0 0 0 2px var(--sombra); }
+.gin-item:not([aria-disabled="true"]):hover { background: var(--painel-2); }
+.gin-item[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.gin-item b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.25; }
+.gin-item small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-item--fechado > img { filter: grayscale(1) brightness(.6); }
+.gin-passos { display: inline-flex; gap: 3px; }
+.gin-passos > i { width: 12px; height: 8px; background: var(--sombra); box-shadow: 0 0 0 1px var(--sombra); }
+.gin-passos > .ok { background: var(--ouro); }
+.gin-passos > .vez { background: var(--ganho); }
+.gin-item > .etapa-busto { width: 40px; height: 40px; background: var(--noite-2); box-shadow: 0 0 0 2px var(--sombra); align-self: center; grid-row: auto; }
+.gin-item--fechada > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-acao[data-estado="fechada"] .etapa-busto { filter: grayscale(1) brightness(.5); }
+.exp-cartao .ouro { vertical-align: middle; font-size: inherit; }
+.exp-acao--par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.exp-acao--par > .exp-cartao { grid-column: 1 / -1; }
+/* a placa do ginásio no canto do mapa (nome, progresso e ponto fraco) e, embaixo dela, o Bônus; no PC a placa encabeça a lista */
+.gin-placa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; padding: 4px 8px; background: var(--madeira); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 var(--madeira-luz); }
+.gin-placa > h1 { margin: 0; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.gin-placa > h1:focus { outline: none; }
+.gin-placa--curta { grid-template-columns: auto; justify-items: end; }
+.gin-placa--curta > b { font-family: var(--fonte-display); font-weight: 400; font-size: var(--t-s); line-height: 1.2; }
+.gin-fraco { margin: 0; padding: 0 12px 12px; font-size: var(--t-s); line-height: var(--lh-s); }
+.gin-placa > p { grid-column: 1 / -1; margin: 0; color: var(--texto); font-size: var(--t-7); line-height: var(--lh-7); }
+.mapa-palco > .gin-placa, .mapa-palco > .gin-bonus-btn { position: absolute; z-index: 3; right: 6px; }
+.mapa-palco > .gin-placa { top: 6px; min-height: 44px; }
+.mapa-palco > .gin-bonus-btn { top: 58px; min-height: 44px; margin: 0; }
+.gin-topo { display: flex; justify-content: space-between; padding: 6px; background: var(--madeira); }
+.gin-topo > .exp-voltar { position: static; }
+.gin-topo > .btn { min-height: 44px; margin: 0; }
+.gin-bonus { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.gin-bonus > div { min-width: 0; }
+.gin-bonus b { font-family: var(--fonte-display); font-size: var(--t-s); }
+.gin-bonus p { margin: 2px 0 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.gin-bonus .nota { color: var(--texto); }   /* o apagado não chega a 4,5:1 sobre a madeira */
+.gin-bonus--falta > img { filter: grayscale(1) brightness(.6); }
+.exp-rola > .gin-bonus { background: var(--madeira-2); }
 .gin-rival { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--madeira-2); }
 .gin-rival .etapa-busto { width: 48px; height: 48px; align-self: center; box-shadow: 0 0 0 2px var(--sombra); }
 .gin-rival-quem { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
@@ -1087,22 +1071,30 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
    Vagas em cartões (o retrato pequeno, o oponente, a chance, a barra da corrida em curso, a última corrida e os botões);
    o baú em linhas; a escolha do treino em grupos de opções; o bestiário com os marcos e a coleção. Alturas pares; nada se
    move além da barra da corrida (largura em passos de 1%, sem transição). */
-.etapa-treinar { display: flex; justify-content: flex-end; margin-top: 6px; }
-.afk-vagas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.afk-vaga { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px 10px; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 14px; }
-.afk-vaga--livre, .afk-vaga--comprar { background: var(--painel); box-shadow: inset 0 0 0 2px var(--linha); padding-left: 10px; }
-.afk-vaga--sala { box-shadow: inset 4px 0 0 0 var(--ouro); }
-.afk-vaga-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.afk-vaga-num { font-family: var(--fonte-display); font-size: var(--t-m); line-height: var(--lh-s); }
-.afk-vaga-estado { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); }
-.afk-vaga:not(.afk-vaga--livre):not(.afk-vaga--comprar) .afk-vaga-estado { color: var(--ganho); }
-.afk-vaga--sala .afk-vaga-estado { background: var(--ouro); color: var(--tinta) !important; }
-.afk-vaga-corpo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.afk-vaga-retrato { line-height: 0; }
-.afk-vaga-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.afk-vagas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.afk-vaga { min-width: 0; }
+.afk-linha { appearance: none; border: 0; border-radius: 0; margin: 0; width: 100%; min-height: 64px; padding: 6px 10px 6px 6px; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--texto); background: var(--painel-2); font: inherit; box-shadow: 0 0 0 2px var(--sombra); }
+button.afk-linha { cursor: pointer; touch-action: manipulation; }
+button.afk-linha:hover { background: var(--painel-3); }
+button.afk-linha:active { transform: translateY(2px); }
+.afk-vaga--livre > .afk-linha, .afk-vaga--comprar > .afk-linha { background: var(--noite-2); box-shadow: 0 0 0 2px var(--linha); padding-left: 10px; }
+.afk-vaga--sala > .afk-linha { box-shadow: 0 0 0 2px var(--ouro); }
+.afk-linha .btn { flex: none; margin: 0; min-height: 44px; }
+.afk-linha-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.afk-linha-info > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.afk-linha-info > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha :is(.afk-prog-txt, .afk-estado) { font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha .afk-correndo { gap: 3px; }
+.afk-linha-chance { flex: none; max-width: 72px; text-align: right; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-linha-chance > b { display: block; color: var(--ouro); font-family: var(--fonte-display); font-size: var(--t-m); line-height: 1.1; font-weight: 400; }
+.afk-linha-mais { flex: none; padding: 4px 8px; background: #165a4c; color: #fff; font-family: var(--fonte-display); font-size: var(--t-7); line-height: 1.3; box-shadow: 0 0 0 2px var(--sombra); }
+.afk-linha[aria-disabled="true"] > .afk-linha-mais { background: var(--painel); color: var(--texto-2); }
+.afk-vaga-retrato { flex: none; position: relative; align-self: stretch; width: 64px; min-height: 52px; overflow: hidden; line-height: 0; }
+.afk-vaga-retrato > .retrato { position: absolute; right: calc(var(--px) * -4); top: calc(var(--px) * -4); }   /* o busto, como na .gin-linha */
 .afk-fase, .afk-chance, .afk-estado, .afk-ultima, .afk-prog-txt { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .afk-chance, .afk-estado, .afk-prog-txt { color: var(--texto-2); }
 .afk-correndo { display: flex; flex-direction: column; gap: 6px; }
+span.barra { display: block; }
 /* Entrada P1 (D11): a medição da chance na largura da vaga; a barra em azul-claro (nem a cor do Ouro nem a da XP) */
 .afk-medicao { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .afk-medicao p { margin: 0; }
@@ -1113,70 +1105,128 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .afk-medindo-barra > i { width: 0; background: var(--linha-luz); box-shadow: inset 0 2px 0 0 var(--brilho-33); }
 .afk-rende { color: var(--ganho); }
 /* Entrada P1 (D12): a linha do baú no topo do treino (44 px), com o único "Coletar tudo" */
-.afk-bau-topo { flex-direction: row; align-items: center; gap: 8px; padding: 0 0 0 12px; min-height: 44px; }
-.afk-bau-topo .item-icone { grid-row: auto; flex: none; }
-.afk-bau-topo-txt { flex: 1 1 auto; min-width: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; color: var(--texto); }
+.afk-bau-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 -8px; padding: 3px 8px; min-height: 50px; background: var(--madeira-2); box-shadow: inset 0 -2px 0 0 var(--sombra); }
+.afk-bau-topo .item-icone { grid-row: auto; flex: none; align-self: center; width: calc(var(--px) * 16); height: calc(var(--px) * 16); background-size: 100% 100%; }
+.afk-bau-topo-txt { flex: 1 1 0; min-width: 0; }
+.afk-bau-topo-txt:focus { outline: none; }
+.afk-bau-topo-txt > b { display: block; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; }
+.afk-bau-topo-txt > small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
 .afk-bau-topo .btn { flex: none; min-height: 44px; margin: 0; }
+.afk-bau-topo > .afk-coletado { flex: 1 0 100%; margin: 2px 0 4px; }
 .afk-prog { margin: 2px; }
 .afk-prog > i { width: 0; }
 .afk-ultima { padding: 4px 6px; background: var(--painel); }
 .afk-ultima--vitoria { box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 10px; }
 .afk-ultima--derrota { box-shadow: inset 4px 0 0 0 var(--perda); padding-left: 10px; }
-.afk-vaga-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-.afk-vaga-acoes .btn { flex: 1 1 auto; }
-.afk-vaga .acoes .btn { width: 100%; }
 /* o baú: uma linha por coisa (o ícone, o nome e a quantidade à direita) */
-.afk-bau > h2 { justify-content: flex-start; gap: 8px; }
-.afk-bau > h2 .item-icone { grid-row: auto; flex: none; }
 .afk-bau-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .afk-bau-linha { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
 .afk-bau-linha > span:not(.item-icone):not(.raridade) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .afk-bau-linha > b { margin-left: auto; white-space: nowrap; }
-.afk-bau-linha .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
+.afk-bau-linha .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-bau-linha img.icone { flex: none; }
-.afk-bau .acoes .btn, .afk-comecar .acoes .btn { width: 100%; }
-.afk-perda, .afk-coletado, .afk-resumo-txt, .afk-resumo-ganho, .afk-escolhido { margin: 0; }
+/* a tela do Treino: o pasto em cima (no PC, a coluna da esquerda inteira), as vagas embaixo; as gavetas do baú e da vaga */
+.gin-arena.treino-palco { height: auto; }
+.exp-tela > .gin-arena.treino-palco { height: auto; min-height: 0; }
+.gin-arena > canvas.treino-cena { position: static; margin: 0 auto; }
+.exp-tela--pc .gin-arena.treino-palco { flex: 1 1 0; aspect-ratio: auto; display: flex; flex-direction: column; justify-content: flex-end; }
+.treino-corpo { padding: 0 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.treino-corpo > .nota { margin: 0; }
+.exp-ladrilhos--dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.exp-rola > .gaveta--fixa.gaveta--fixa { min-height: 100%; box-shadow: none; }
+.afk-bau { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.afk-bau > p { margin: 0; }
+.afk-pe { display: grid; gap: 8px; padding: 2px 2px 4px; }
+.afk-pe > .btn { width: 100%; min-height: 44px; margin: 0; }
+.afk-pe > .btn--grande { min-height: 48px; }
+.afk-pe--par, .afk-pe--vaga { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.afk-pe--vaga > .btn--grande { grid-column: 1 / -1; }
+.afk-ficha { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.afk-ficha > section { display: flex; flex-direction: column; gap: 4px; }
+.afk-ficha h3 { margin: 0; color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); font-weight: 400; }
+.afk-ficha p { margin: 0; overflow-wrap: anywhere; }
+.afk-ficha-contra { display: flex; align-items: center; gap: 10px; }
+.afk-ficha-contra > .etapa-busto { width: 48px; height: 48px; background: var(--noite); box-shadow: 0 0 0 2px var(--sombra); }
+.afk-ficha-contra b { font-family: var(--fonte-display); font-size: var(--t-s); font-weight: 400; }
+.afk-ficha-contra p, .afk-vitorias, .afk-sorte { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-perda, .afk-coletado, .afk-resumo-txt, .afk-resumo-ganho { margin: 0; }
 .afk-resumo { box-shadow: inset 4px 0 0 0 var(--ouro); }
 .afk-resumo-ganho { color: var(--ganho); }
 /* a escolha do treino: opções lado a lado quando cabem (duas colunas a 360 px) */
-.afk-grupo { margin: 8px 0 4px; font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); color: var(--texto-2); font-weight: 400; }
-.afk-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 8px; margin: 2px; }
-.afk-opcao { min-height: 48px; text-align: left; }
-.afk-opcao[aria-disabled="true"] { cursor: not-allowed; }
-.afk-opcao[aria-disabled="true"] .opcao-nome { color: var(--texto-2); }
-/* o cartão do treino na Expedição */
-.afk-cartao-bau { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
+/* as telas sem cena (a escolha do treino, o Bestiário, a Forja): o cabeçalho de madeira, as abas dos ginásios, as seções e as opções */
+.exp-cab { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px 6px 8px; background: var(--madeira); }
+.exp-cab > .exp-voltar { position: static; flex: none; background: var(--madeira-2); }
+.exp-cab > h1 { flex: 1 1 0; min-width: 0; margin: 0; text-align: right; font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.exp-cab > h1:focus { outline: none; }
+@media (max-width: 899.98px) { .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .exp-cab:first-child { max-width: none; margin-top: calc(-24px - var(--sat)); padding-inline: max(8px, 50% - 252px); } }
+.exp-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 8px; background: var(--madeira); }
+.exp-aba { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 44px; padding: 4px; cursor: pointer; touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--madeira-2); color: var(--texto-2); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
+.exp-aba .icone { margin: 0; }
+.exp-aba[aria-pressed="true"] { background: var(--noite-2); color: var(--ouro); box-shadow: inset 0 3px 0 0 var(--ouro); }
+.exp-oponentes { flex-direction: column; }
+.exp-oponentes .gin-item[aria-disabled="true"] { cursor: not-allowed; }
+.exp-secao { padding: 10px 8px 2px; }
+.exp-secao > h2 { margin: 0 2px 6px; color: var(--ouro); font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); font-weight: 400; }
+.exp-secao > .gin-time { padding: 2px; margin: 0; }
+.exp-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 2px; }
+.exp-opcao { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 60px; padding: 6px 8px; cursor: pointer; touch-action: manipulation; text-align: left; display: flex; flex-direction: column; gap: 2px; background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.exp-opcao > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; }
+.exp-opcao > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); overflow-wrap: anywhere; }
+.exp-opcao[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px var(--sombra); }
+.exp-opcao[aria-pressed="true"] > small { color: var(--texto); }
+.exp-opcao[aria-disabled="true"] { cursor: not-allowed; background: var(--noite-2); }
+.exp-opcao[aria-disabled="true"] > b { color: var(--texto-2); }
 /* bestiário */
-.afk-best-bonus p { margin: 0; }
-.afk-best-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 2px 6px; }
-.afk-best-aba[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
+.afk-best-bonus { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-bonus > p { flex: 1 1 0; min-width: 0; margin: 0; }
+.afk-best-bonus > .btn { flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0; }
+.best-regra { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+/* a coluna da esquerda sem cena (Bestiário e Forja, no PC) rola por dentro */
+.exp-lisa.exp-tela--pc > .exp-esq:has(> .exp-cab) { overflow-y: auto; background: var(--noite); }
+.exp-lisa.exp-tela--pc .exp-cab, .exp-lisa.exp-tela--pc .exp-abas { flex: none; }
 /* reforja de uma linha da peça (aba Equipamento) */
 .reforja { margin-top: 8px; padding: 8px; background: var(--painel); box-shadow: 0 0 0 2px var(--sombra); display: grid; gap: 6px; }
 .reforja p { margin: 0; }
 .reforja-linhas { display: grid; gap: 6px; }
 .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
 .reforja-selo { display: flex; align-items: center; justify-content: center; gap: 8px; }
-/* forja: o que você tem, o tipo da peça e as receitas */
-.forja-estoque { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.forja-estoque li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.forja-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-.forja-slot { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.forja-slot[aria-pressed="true"] { background: var(--painel-3); box-shadow: 0 0 0 2px var(--sombra), inset 0 -4px 0 0 var(--ouro); }
-.forja-receitas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.forja-receita { padding: 10px; background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra); }
-.forja-nome { margin: 0 0 2px; font-size: 1em; }
-.forja-sai, .forja-custo { margin: 0 0 6px; }
-.forja-confirma { flex-wrap: wrap; }
-.forja-confirma .nota { flex: 1 0 100%; margin: 0 0 6px; }
-.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.afk-best-op { display: grid; grid-template-columns: calc(var(--px) * 64) minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 8px; background: var(--painel-2); }
-.afk-best-op .etapa-busto { grid-column: 1; grid-row: auto; }
-.afk-best-op-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.afk-marcos { display: flex; flex-wrap: wrap; gap: 6px; }
-.afk-marco { font-family: var(--fonte-9); font-size: var(--t-s); line-height: var(--lh-s); padding: 2px 6px; background: var(--painel); color: var(--texto-2); box-shadow: inset 0 0 0 2px var(--linha); }
-.afk-marco--feito { background: var(--ouro); color: var(--tinta); box-shadow: none; }
+/* forja: as receitas, o tipo da peça e o que ela gasta (tem / precisa) */
+.forja-receitas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.forja-receita { min-height: 56px; }
+.forja-receita--ok > small { color: var(--ganho); }
+.forja-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px; }
+.forja-slot { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 56px; padding: 6px 0 4px; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; background: var(--painel); color: var(--texto); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); box-shadow: 0 0 0 2px var(--sombra); }
+.forja-slot > :is(svg, img, .icone) { margin: 0; }
+.forja-slot[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); }
+.forja-ficha > p { margin: 0 2px 8px; }
+.forja-ficha > .forja-sai { font-size: var(--t-7); line-height: var(--lh-7); color: var(--texto-2); }
+.forja-gastos { list-style: none; margin: 0 2px 8px; padding: 0; display: grid; gap: 4px; }
+.forja-gasto { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; background: var(--painel); font-size: var(--t-s); line-height: 1.25; }
+.forja-gasto > .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
+.forja-gasto-nome { flex: 1 1 0; min-width: 0; }
+.forja-gasto-nome > small { display: block; color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.forja-gasto > b { flex: none; color: #ff8f8f; font-family: var(--fonte-display); font-weight: 400; }
+.forja-gasto--ok > b { color: var(--ganho); }
+.afk-best-ops, .afk-best-itens { list-style: none; margin: 0; padding: 0; }
+.afk-best-itens { display: flex; flex-direction: column; gap: 6px; }
+.afk-best-ops { margin: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+@media (min-width: 1180px) { .afk-best-ops { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }   /* "Carrapicho" e "Capineira" inteiros */
+.afk-best-ops > li { display: grid; }
+.afk-best-op { appearance: none; margin: 0; border: 0; border-radius: 0; min-height: 76px; padding: 6px; cursor: pointer; touch-action: manipulation; text-align: left; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 8px; background: var(--painel); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra); }
+.afk-best-op > .etapa-busto { grid-column: 1; grid-row: auto; width: 40px; height: 40px; background: var(--noite); }
+.afk-best-op > b { font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.afk-best-op > .barra, .afk-best-op > small { grid-column: 1 / -1; }
+.afk-best-op > small { color: var(--texto-2); font-size: var(--t-7); line-height: var(--lh-7); }
+.afk-best-op--fechado { background: var(--noite-2); }
+.afk-best-op--fechado > b { color: var(--texto-2); }
+.afk-best-op--fechado > .etapa-busto { filter: grayscale(1) brightness(.5); }
+.afk-marcos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.afk-marco { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; background: var(--painel); color: var(--texto-2); font-size: var(--t-s); line-height: 1.25; }
+.afk-marco > b { font-family: var(--fonte-display); font-weight: 400; }
+.afk-marco--feito { color: var(--texto); box-shadow: inset 4px 0 0 0 var(--ganho); padding-left: 12px; }
 .afk-best-item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; background: var(--painel-2); font-family: var(--fonte-9); font-size: var(--t-s); line-height: 1.25; }
-.afk-best-item .item-icone { grid-row: auto; flex: none; width: 16px; height: 16px; background-size: 16px 16px; }
+.afk-best-item .item-icone { grid-row: auto; flex: none; align-self: center; width: 16px; height: 16px; background-size: 16px 16px; }
 .afk-best-peca { flex: none; line-height: 0; }
 .afk-best-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .afk-best-estado { margin-left: auto; white-space: nowrap; color: var(--texto-2); }
@@ -1246,6 +1296,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .app-conteudo > .exp-tela--pc:first-child { margin-top: calc(-24px - var(--sat)); }
 .exp-tela--pc.exp-duelo { --exp-alt: calc(100vh - var(--haras-dev, 0px)); --exp-alt: calc(100dvh - var(--haras-dev, 0px)); margin-top: calc(-16px - var(--sat)); margin-bottom: -40px; }
 .exp-tela--pc .gin-arena { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 180px; }
+/* no PC o mapa enche a coluna; numa janela mais baixa que ele, a coluna rola por dentro (sem a barra, que comeria a beira) */
+.exp-tela--pc > .exp-esq:has(> .mapa-palco) { overflow-y: auto; scrollbar-width: none; background: var(--noite); }
 .exp-quadro { flex: 1 0 auto; padding: 10px 12px; background: var(--madeira) repeating-linear-gradient(0deg, transparent 0 21px, rgb(46 34 47 / 0.28) 21px 23px); box-shadow: inset 0 2px 0 0 var(--madeira-luz); }
 .exp-quadro > h2 { margin: 0 0 8px; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--ouro); }
 .exp-quadro .gin-pista { padding: 0; }
@@ -1265,7 +1317,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 /* celular deitado: a cena à esquerda, o texto e os botões à direita */
 @media (max-height: 500px) and (max-width: 1179.98px) {
   .exp-tela { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; align-content: start; }
-  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena)) { grid-column: 2; max-width: none; }
+  .exp-tela > :where(:not(.gaveta, .gaveta-fundo, .gin-arena, .mapa-palco)) { grid-column: 2; max-width: none; }
   .app-conteudo > .exp-tela:first-child { margin-top: calc(-24px - var(--sat)); }
   .app-conteudo > .exp-tela:first-child > .gin-arena { margin-top: 0; }
   .exp-duelo > .gin-recado, .exp-duelo > .gin-versus { justify-self: center; }
@@ -1278,6 +1330,20 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
   .exp-duelo > .exp-acao { grid-row: 2; align-self: start; margin-top: 0; }
   .exp-tela > .exp-acao { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); display: grid; gap: 6px; padding-block: 6px; }
   .exp-preparo > .exp-acao { grid-template-columns: minmax(0, 1fr); }
+  .exp-tela > .mapa-palco { grid-column: 1; grid-row: 1 / span 20; }
+  .exp-lisa { grid-template-columns: minmax(0, 1fr); }
+  :is(.exp-escolha, .exp-forja) > .exp-acao { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  :is(.exp-escolha, .exp-forja) > .exp-acao > .nota { grid-column: auto; }
+  .exp-tela.exp-lisa > :where(:not(.gaveta, .gaveta-fundo)) { grid-column: 1; }
+  .app-conteudo > .exp-lisa:first-child > .exp-cab.exp-cab:first-child { margin-top: 0; padding-inline: 8px 10px; }
+  .exp-cab { min-height: 52px; padding-block: 4px; }
+  .exp-lisa .exp-oponentes, .exp-lisa .gin-time { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .exp-tela > .gaveta.gaveta { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
+  .afk-pe--vaga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .afk-pe--vaga > .btn.btn--grande { grid-column: auto; min-height: 44px; font-size: var(--t-s); }
+  .app-conteudo > .exp-tela:not(.exp-tela--pc):first-child > .mapa-palco:first-child { margin-top: 0; }
+  .exp-ladrilhos { grid-column: 1 / -1; }
+  .exp-tela > .mapa-palco ~ .exp-acao { top: calc(48px + var(--sat) + var(--haras-dev, 0px)); margin-top: 0; align-self: start; }
   .exp-acao > .nota, .exp-acao > .aviso { grid-column: 1 / -1; }
   .barra-acao.haras-acao.exp-acao > .btn { min-height: 44px; font-size: var(--t-s); }
   .exp-insignia { grid-template-columns: auto minmax(0, 340px); justify-content: center; gap: 6px 24px; padding: 8px 16px; }
@@ -2229,21 +2295,21 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
    de destaque: aba ativa, opção marcada, a sua linha), todo texto apagado fica branco e o ouro vira o ouro claro */
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) { --texto-3: var(--texto-2); }
 :is(.btn, .programa li, .afk-vaga, .afk-best-op) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
-:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa,
+    .gin-linha[aria-pressed="true"], .gin-item[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt,
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) {
   --texto-2: var(--texto); --texto-3: var(--texto);
 }
-:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa,
+    .gin-linha[aria-pressed="true"], .gin-item[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt,
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) :is(.el--fogo, .el--agua, .el--grama, .el--geral) { color: var(--texto); }
-:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa, .etapa--proxima .etapa-btn,
-    .etapa--revanche .etapa-btn, .gin-linha[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
-    .diaria-dia[aria-current], .ajuda-txt, .afk-best-aba[aria-pressed="true"],
+:is(.opcao[aria-pressed="true"], .programa li.voce, .montaria-linha.montaria--ativa,
+    .gin-linha[aria-pressed="true"], .gin-item[aria-pressed="true"], .haras-linha[aria-pressed="true"], .vaga-tipo,
+    .diaria-dia[aria-current], .ajuda-txt,
     .reforja-linha[aria-pressed="true"], .reforja-selo[aria-pressed="true"], .forja-slot[aria-pressed="true"],
     .app-aba--ativa) .ouro { color: var(--ouro-claro); }
 
@@ -2261,18 +2327,16 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   /* indisponível por aria-disabled (o foco fica no botão): as mesmas cores do disabled nativo */
   .btn[aria-disabled="true"], .opcao[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
   .montaria-linha-seta { fill: ButtonText; }   /* o svg não ganha a cor do sistema sozinho */
-  /* ginásios: o cartão e a etapa tocável com borda de botão; a próxima em Highlight; a fechada em GrayText; a vencida (só
-     texto) e a plaquinha de estado e de revanche com borda da cor do texto */
-  .ginasio-cartao, .afk-cartao, .etapa-btn { border: 2px solid ButtonText; }
-  .etapa--vencida .etapa-btn { border-color: CanvasText; }
-  .etapa--proxima .etapa-btn, .etapa--revanche .etapa-btn { border-color: Highlight; }
-  .etapa--feita .etapa-btn { border-color: CanvasText; }
+  /* a ilha e a trilha: as linhas com borda de botão (os botões do mapa, junto do .mapa-alvo); o da vez em Highlight, o fechado em GrayText */
+  .gin-item, .exp-lad, .exp-opcao { border: 2px solid ButtonText; }
+  .gin-item--fechado, .gin-item--fechada, .exp-opcao[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .gin-item[aria-pressed="true"], .exp-opcao[aria-pressed="true"] { border-color: Highlight; }
+  .gin-passos > i { border: 1px solid CanvasText; }
+  .gin-passos > .ok { background: CanvasText; }
+  .gin-passos > .vez { background: Highlight; }
+  .gin-placa { border: 2px solid CanvasText; }
   .perfil-insignia { border: 2px solid CanvasText; }
   .perfil-insignia--falta { border-color: GrayText; color: GrayText; }
-  .ginasio-revanche-amanha { color: CanvasText; }
-  .etapa--fechada .etapa-btn { border-color: GrayText; color: GrayText; }
-  .etapa--fechada .etapa-nome, .etapa--fechada .etapa-meta, .etapa--fechada .etapa-motivo, .etapa--fechada .etapa-rotulo { color: GrayText; }
-  .etapa-estado, .ginasio-revanche { border: 2px solid CanvasText; }
   .adv-cavalo { border: 2px solid CanvasText; }
   /* o desafio: o cavalo escolhido em Highlight; as plaquinhas, os duelos e a etapa liberada com borda da cor do texto */
   .gin-linha[aria-pressed="true"] { border-color: Highlight; }
@@ -2779,10 +2843,27 @@ html.app-no-rancho:not(.app-rancho-rola) .app, html.app-no-rancho:not(.app-ranch
   .estb-painel { border: 2px solid CanvasText; }
   .estb-barra > i { background: CanvasText; }
 }
-.trilha-mapa-palco { display: flex; justify-content: center; margin: 0 0 12px; }
-.mapa-mundo-palco { display: flex; justify-content: center; margin: 0 0 12px; }
-.mapa-mundo { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }
-.trilha-mapa { display: block; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 2px var(--sombra); }
+/* os mapas da ilha e da trilha: o canvas no meio, a beira espelhada atrás e um botão sobre cada ginásio ou parada, na posição
+   e no tamanho da caixa dele em pixels de arte (--x a partir do meio, --y do topo) */
+.mapa-palco { position: relative; overflow: hidden; flex: none; width: 100%; height: calc(var(--px) * 384); background: var(--noite); }
+.mapa-palco > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+@media (max-width: 519.98px) { .tela:not(.exp-tela) > .mapa-palco { width: auto; margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); } }
+/* o anel dourado do ginásio da vez (em volta do objeto, sem a placa) */
+.mapa-alvo--vez::after { content: ""; position: absolute; left: 0; right: 0; top: 26%; height: 50%; border-radius: 50%; border: calc(var(--px) * 2) solid var(--ouro); box-shadow: 0 0 0 var(--px) var(--sombra), inset 0 0 0 var(--px) var(--sombra); }
+.mapa-alvo--parada.mapa-alvo--vez::after { top: 72%; height: 28%; }
+.mapa-palco--indo > .mapa-alvo--vez::after { content: none; }
+.mapa-palco--viaja > .mapa-beira { visibility: hidden; }
+.mapa-palco--viaja { background: #2e222f; }
+.mapa-alvo { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; position: absolute; z-index: 1;
+  left: calc(50% + var(--px) * var(--x)); top: calc(var(--px) * var(--y)); transform: translate(-50%, -50%);
+  width: max(44px, var(--px) * var(--w)); height: max(44px, var(--px) * var(--h)); }
+.mapa-alvo:focus-visible { outline: 3px solid var(--foco); outline-offset: -2px; box-shadow: 0 0 0 2px var(--sombra); }
+@media (forced-colors: active) {
+  .mapa-alvo { border: 2px solid ButtonText; }
+  .mapa-alvo[data-estado="vencida"], .mapa-alvo[data-estado="feita"] { border-color: CanvasText; }
+  .mapa-alvo[data-estado="fechada"] { border-color: GrayText; }
+  .mapa-alvo[data-estado="proxima"], .mapa-alvo[data-estado="revanche"] { border-color: Highlight; }
+}
 
 /* ---------- Créditos (etapa 8 da direção de arte), uma vista do Perfil ---------- */
 .creditos p { margin: 0 0 6px; }

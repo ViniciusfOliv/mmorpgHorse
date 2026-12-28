@@ -151,7 +151,7 @@ for (const id in G.SKILLS) confere(a.html.includes(`id="skill-${id}"`), `skill $
   confere(/A revanche não dá Pergaminhos de técnica/.test(secGin), 'Ginásios: a revanche sem "não dá Pergaminhos"')
   // cruzamento, itens, equipamento e DEV
   confere(/Rank: cada skill herdada nasce 1 rank abaixo do pai que a tem/.test(a.md.slice(a.md.indexOf('## Cruzamento'), a.md.indexOf('## Equipamento'))), 'Cruzamento: as skills do potro sem a regra do rank')
-  confere(/\*\*Só vale no treino AFK \(PVE\)\.\*\*/.test(a.md) && a.md.includes(`linhas de farm +${Math.round(G.ECONOMY.gear.setBonus.farm * 100)}%`) && !/no efeito das skills/.test(a.md.slice(a.md.indexOf('## Equipamento'), a.md.indexOf('## Economia'))), 'Equipamento: a seção devia dizer que só vale no treino AFK e que 3 peças dão +10% nas linhas de farm')
+  confere(/\*\*Só vale no treino \(PVE\)\.\*\*/.test(a.md) && a.md.includes(`linhas de farm +${Math.round(G.ECONOMY.gear.setBonus.farm * 100)}%`) && !/no efeito das skills/.test(a.md.slice(a.md.indexOf('## Equipamento'), a.md.indexOf('## Economia'))), 'Equipamento: a seção devia dizer que só vale no treino AFK e que 3 peças dão +10% nas linhas de farm')
   for (const t of Object.keys(G.ECONOMY.gear.faixas)) for (const r of ['magico', 'raro', 'lendario']) confere(a.md.includes(`${G.ECONOMY.gear.faixas[t][r][0]}–${G.ECONOMY.gear.faixas[t][r][1]}%`), `Equipamento: falta a faixa da linha ${t} ${r}`)
   const devCav = (a.md.match(/^- \*\*Cavalo:\*\* (.*)$/m) || [])[1] || ''
   confere(/cada uma com o seu rank \(seletor de I a V\)/.test(devCav), `o Modo DEV no wiki sem o seletor de rank por skill: ${devCav}`)
@@ -370,7 +370,7 @@ confere(!/recursos que vão usá-los \(Rédeas/.test(a.md), 'wiki ainda diz que 
   const exp = (a.md.match(/^- \*\*Expedição:\*\* (.*)$/m) || [])[1] || ''
   for (const id of G.GYM_ORDER) confere(exp.includes(G.GYMS[id].name), `a aba Expedição no wiki sem o ${G.GYMS[id].name}: ${exp}`)
   confere(exp.includes(`${G.GYMS[G.GYM_ORDER[0]].etapas.length} etapas`) && /trilha/.test(exp) && /de baixo para cima/.test(exp), `a aba Expedição no wiki sem a trilha de ${G.GYMS[G.GYM_ORDER[0]].etapas.length} etapas: ${exp}`)
-  confere(/Ponto fraco/.test(exp) && /revanche/.test(exp) && /"Cavalos selvagens", com o selo "em breve"/.test(exp), `a aba Expedição no wiki sem o ponto fraco, a revanche ou a vitrine: ${exp}`)
+  confere(/Ponto fraco/.test(exp) && /revanche/.test(exp) && /captura de cavalos selvagens ainda não existe no protótipo/.test(exp), `a aba Expedição no wiki sem o ponto fraco, a revanche ou a vitrine: ${exp}`)
   confere(!/Expedições e captura ainda não existem/.test(exp), 'a aba Expedição no wiki ainda é só a vitrine')
   // Tarefa 8: o desafio inteiro na aba (preparo, time, pagamento, duelos na tela de corrida, cartão, resumo e revanche), sem
   // a frase velha "chega nas próximas partes"; o Perfil com as insígnias; a gaveta DEV com o grupo Ginásios

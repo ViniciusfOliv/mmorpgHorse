@@ -21,7 +21,7 @@
 - [Economia](#economia)
 - [Itens e recompensa diária](#itens)
 - [Ginásios da Expedição](#ginasios)
-- [Corrida AFK](#afk)
+- [Treino](#afk)
 - [Ícones reservados](#icones-reservados)
 - [Modo DEV](#dev)
 
@@ -41,11 +41,11 @@
 
 ### Abas do jogo
 
-- **Rancho:** a 1ª aba: a cena do rancho, com um prédio para cada lugar do jogo. A Pista abre a aba Correr; o Estábulo, os seus cavalos; a Expedição, o mapa e os ginásios; o Treino, as vagas do treino AFK; a Loja, a aba Loja; e o Haras abre o Haras (cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca. O Haras também abre pelo Cruzar do Estábulo, com o cavalo mostrado já escolhido; o Voltar devolve ao lugar de onde ele foi aberto).
+- **Rancho:** a 1ª aba: a cena do rancho, com um prédio para cada lugar do jogo. A Pista abre a aba Correr; o Estábulo, os seus cavalos; a Expedição, o mapa e os ginásios; o Treino, as vagas do treino; a Loja, a aba Loja; e o Haras abre o Haras (cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca. O Haras também abre pelo Cruzar do Estábulo, com o cavalo mostrado já escolhido; o Voltar devolve ao lugar de onde ele foi aberto).
 - **Estábulo:** o pasto, no topo (a cena "Meu Estábulo" com todos os cavalos, até 8, em profundidade: o da frente é o mostrado, e tocar em outro o traz para a frente; de vez em quando eles baixam a cabeça para pastar); na cerca, a caixa de correio da recompensa do dia e a placa de vaga; o cartão de madeira com o nome, que abre a ficha, "Tornar ativa", nível, elemento, raridade, Poder e os 6 status; suas montarias (2 vagas no começo, até 5), status, skills (com o rank de cada uma) e equipamento; escolher a ativa.
 - **Correr:** escolher a entrada (50, 100 ou 250 de Ouro) e procurar corrida; sem Ouro para a menor entrada, treino gratuito.
-- **Expedição:** os 3 ginásios (Ginásio da Grama, Ginásio da Água e Ginásio do Fogo), cada um com quantas etapas já venceu ("N de 5 vencidos"), a insígnia conquistada e "Revanche hoje" quando a revanche do líder está livre (o ponto na aba avisa) ou "Revanche amanhã" depois de tentada a de hoje. Em cima, o mapa da ilha com os três ginásios no lugar deles, vivo (água, lava, nuvens, fumaça do vulcão), com névoa sobre o que ainda não tem a insígnia (só visual) e, em cada ginásio, o estandarte do líder, as etapas vencidas, a insígnia e "!" na revanche livre; tocar num ginásio do mapa é o mesmo que tocar no cartão dele, e a ida e a volta são uma viagem curta (aproximação e íris; direta com movimento reduzido). Tocar no ginásio abre a trilha: as 5 etapas de baixo para cima (Soldado 1, Soldado 2, Soldado 3, Soldado 4 e o Líder), cada uma vencida, próxima (a única que se toca) ou fechada ("Vença a etapa anterior"), e o ponto fraco escrito ("Ponto fraco: Fogo vence Grama"); ao abrir, a trilha rola o mínimo para a etapa que se pode tocar aparecer inteira. No mapa da trilha, a pista de terra está pintada até a etapa da vez e o seu cavalo ativo espera ao lado dela; depois de uma vitória, ao voltar para a trilha, a pista se pinta até a etapa nova e o cavalo trota até lá. **Preparo:** a etapa próxima abre numa tela só: a arena com o rival, os cavalos dele (elemento, nível e Poder), o ponto fraco e, no "ⓘ" (no PC, no quadro da esquerda), "Rival e pista", com as estrelas e a pista da casa. "Seu time" já abre com a sugestão (o maior Poder, contando a vantagem de elemento); você toca nos seus cavalos na ordem em que vão correr, até o tamanho do time do adversário (tocar de novo tira), e "Sugerir" refaz a sugestão. Cada linha diz "Vantagem" ou "Desvantagem" contra o elemento do ginásio (ou que não há nenhuma das duas); com uma sala de corrida aberta (valendo ou treino), o cavalo ativo fica de fora, com o motivo escrito. **Pagar:** "Desafiar" traz a entrada no botão e, embaixo, o que se ganha vencendo; o toque cobra a entrada e só então o desafio é simulado; sem time, sem Ouro (o reservado para a sala aberta não conta) ou com a mochila cheia do item do prêmio, o botão fica apagado com o motivo. **Duelos:** cada duelo tem a mesma tela antes de largar: "1º duelo", "2º duelo" (nunca quantos serão), um recado com o resultado do anterior e quem entra ("… venceu por menos de 1 m. Entra o 2º cavalo do rival."), e os dois lados com o nível, o fôlego, a faixa da vitória que cansou o cavalo ("Vitória apertada": larga com 75% do fôlego) e a vantagem de elemento; "Largar" começa e "Pular para o resultado" vai direto ao fim. O duelo passa na tela de corrida, com 2 raias: a placa diz "Duelo N" (nunca quantos serão), e uma linha diz a vantagem de elemento e o fôlego de quem larga cansado; "Pular" termina o duelo (depois da chegada ele diz "Continuar") e "Pular tudo" vai direto ao resultado. Os metros são truncados para baixo (7,6 m aparece como 7 m); abaixo de 1 m, "menos de 1 m". **Resultado:** a insígnia, quando vem, tem uma tela só dela ("Receber"). Na vitória: o saldo de Ouro (o prêmio menos a entrada), os itens e "Próximo", que abre o preparo da etapa liberada. Na derrota ("Não foi desta vez"): o que pesou no último duelo, uma dica do que mudar, a entrada perdida e "Trocar o time", que volta ao preparo com o mesmo time. Nas duas: o XP de cada cavalo (os níveis e as skills que aprendeu, ou "não correu") e cada duelo com "Você venceu" ou "Você perdeu", os metros e o fôlego de quem seguiu; sempre há "Voltar à trilha". **Revanche:** depois da insígnia, a etapa do líder vira a revanche, uma vez por dia: "Revanche hoje", com a entrada de 50 de Ouro e o prêmio de hoje do rodízio; tentada a de hoje, a etapa diz "Feita hoje" e "Revanche de hoje feita. Volte amanhã.", e a revanche perdida não tem "Trocar o time". **Treino AFK:** na trilha, cada oponente já vencido tem "Treinar (AFK)", que abre a escolha do treino (oponente, dificuldade, vaga e cavalo). O cartão "Treino AFK" da aba abre as vagas (o cavalo, o oponente, a chance de vitória medida, a corrida em curso e a última; Assistir, Trocar e Tirar; "Abrir vaga" com o preço) e o baú ("Coletar tudo"); o cartão "Bestiário" abre as páginas dos ginásios (ver Corrida AFK). Embaixo, o bloco recolhido "Cavalos selvagens", com o selo "em breve": a captura ainda não existe no protótipo (6 selvagens já estão separados para a vitrine dela).
-- **Loja:** em **Comprar**, os itens de uso (Torrão de açúcar, Manual de doma, Cupom de troca de skill e Estrela de treino) com Ouro, um toque por compra, dentro do limite do dia; em **Mochila**, os 6 itens, quantos você tem de cada e o botão Usar (o Pergaminho de técnica não tem Usar: é gasto ao subir rank, na seção Skills da ficha do cavalo) e, embaixo, os itens do treino AFK por grupo (comidas, com o Usar e a escolha do cavalo; materiais; Pergaminho de reforja; troféus); também peças de equipamento (menos as de raridade Lendário) e Pedras Negras.
+- **Expedição:** o mapa da ilha, vivo (água, lava, nuvens, fumaça do vulcão), com os 3 ginásios no lugar deles (Ginásio da Grama, Ginásio da Água e Ginásio do Fogo): o estandarte do líder, as etapas vencidas de 5, a insígnia conquistada e "!" na revanche livre; névoa sobre o que ainda não abriu. Tocar num ginásio fechado o escolhe e diz o que falta; tocar num aberto viaja até ele (aproximação e íris; direta com movimento reduzido). Embaixo, a barra diz o próximo desafio, com "Montar o time" (ou a revanche de hoje), e leva ao Treino (com o número de prêmios no baú), ao Bestiário e à Forja. O ponto na aba avisa a revanche livre ou o baú do treino com prêmio que não cabe mais na mochila. No PC, os ginásios ficam numa lista ao lado. **Trilha:** as 5 etapas de baixo para cima (Soldado 1, Soldado 2, Soldado 3, Soldado 4 e o Líder), com o oponente de cada uma no caminho. Tocar escolhe a etapa e a barra de baixo diz o que ela permite: a da vez, a entrada, o prêmio e "Montar o time"; a vencida, "Treinar aqui"; a fechada, quem vencer antes e "Ir para a vez". A placa do ginásio traz o progresso, o ponto fraco ("Ponto fraco: Fogo") e o bônus da insígnia. No mapa da trilha, a pista de terra está pintada até a etapa da vez e o seu cavalo ativo espera ao lado dela; depois de uma vitória, ao voltar para a trilha, a pista se pinta até a etapa nova e o cavalo trota até lá. **Preparo:** a etapa próxima abre numa tela só: a arena com o rival, os cavalos dele (elemento, nível e Poder), o ponto fraco e, no "ⓘ" (no PC, no quadro da esquerda), "Rival e pista", com as estrelas e a pista da casa. "Seu time" já abre com a sugestão (o maior Poder, contando a vantagem de elemento); você toca nos seus cavalos na ordem em que vão correr, até o tamanho do time do adversário (tocar de novo tira), e "Sugerir" refaz a sugestão. Cada linha diz "Vantagem" ou "Desvantagem" contra o elemento do ginásio (ou que não há nenhuma das duas); com uma sala de corrida aberta (valendo ou treino), o cavalo ativo fica de fora, com o motivo escrito. **Pagar:** "Desafiar" traz a entrada no botão e, embaixo, o que se ganha vencendo; o toque cobra a entrada e só então o desafio é simulado; sem time, sem Ouro (o reservado para a sala aberta não conta) ou com a mochila cheia do item do prêmio, o botão fica apagado com o motivo. **Duelos:** cada duelo tem a mesma tela antes de largar: "1º duelo", "2º duelo" (nunca quantos serão), um recado com o resultado do anterior e quem entra ("… venceu por menos de 1 m. Entra o 2º cavalo do rival."), e os dois lados com o nível, o fôlego, a faixa da vitória que cansou o cavalo ("Vitória apertada": larga com 75% do fôlego) e a vantagem de elemento; "Largar" começa e "Pular para o resultado" vai direto ao fim. O duelo passa na tela de corrida, com 2 raias: a placa diz "Duelo N" (nunca quantos serão), e uma linha diz a vantagem de elemento e o fôlego de quem larga cansado; "Pular" termina o duelo (depois da chegada ele diz "Continuar") e "Pular tudo" vai direto ao resultado. Os metros são truncados para baixo (7,6 m aparece como 7 m); abaixo de 1 m, "menos de 1 m". **Resultado:** a insígnia, quando vem, tem uma tela só dela ("Receber"). Na vitória: o saldo de Ouro (o prêmio menos a entrada), os itens e "Próximo", que abre o preparo da etapa liberada. Na derrota ("Não foi desta vez"): o que pesou no último duelo, uma dica do que mudar, a entrada perdida e "Trocar o time", que volta ao preparo com o mesmo time. Nas duas: o XP de cada cavalo (os níveis e as skills que aprendeu, ou "não correu") e cada duelo com "Você venceu" ou "Você perdeu", os metros e o fôlego de quem seguiu; sempre há "Voltar à trilha". **Revanche:** depois da insígnia, a etapa do líder vira a revanche, uma vez por dia: "Revanche hoje", com a entrada de 50 de Ouro e o prêmio de hoje do rodízio; tentada a de hoje, a etapa diz "Feita hoje" e "Revanche de hoje feita. Volte amanhã.", e a revanche perdida não tem "Trocar o time". **Treino:** o pasto com os cavalos que estão nas vagas. A placa do baú diz quantos prêmios há, com "Ver" e "Coletar tudo" (se algo não couber na mochila, pede confirmação antes de perder). Cada vaga é uma linha: o cavalo, contra quem, a corrida em curso e a chance de vitória; tocar nela abre os detalhes, com Assistir, Trocar e Tirar. A vaga à venda mostra o preço. Escolher um treino leva dois passos: contra quem (os oponentes já vencidos) e quem treina, com a dificuldade e, vindo da trilha, a vaga (ver Treino). **Bestiário:** os oponentes de cada ginásio com a barra até o próximo marco de vitórias e a coleção de itens; tocar num oponente mostra os marcos, o que ele deixa e "Treinar aqui". **Forja:** as receitas, o tipo da peça e cada material com o que você tem e o que precisa; peça pede confirmação antes do sorteio das linhas. A captura de cavalos selvagens ainda não existe no protótipo (6 já estão separados para ela).
+- **Loja:** em **Comprar**, os itens de uso (Torrão de açúcar, Manual de doma, Cupom de troca de skill e Estrela de treino) com Ouro, um toque por compra, dentro do limite do dia; em **Mochila**, os 6 itens, quantos você tem de cada e o botão Usar (o Pergaminho de técnica não tem Usar: é gasto ao subir rank, na seção Skills da ficha do cavalo) e, embaixo, os itens do treino por grupo (comidas, com o Usar e a escolha do cavalo; materiais; Pergaminho de reforja; troféus); também peças de equipamento (menos as de raridade Lendário) e Pedras Negras.
 - **Perfil (o botão do cabeçalho):** as estatísticas (corridas, vitórias, pódios e prêmios), o Ouro e quantas montarias você tem; as insígnias dos ginásios ("Insígnias (N de 3)", as 3 na ordem Insígnia da Grama, Insígnia da Água e Insígnia do Fogo: a conquistada com o ícone, o nome e o bônus; a que falta apagada, com "Vença o líder do …"); o seu jóquei (seda e capacete); as animações; a cópia do progresso ("Mostrar código do progresso": o save em texto, para guardar fora do jogo; "Restaurar de um código": confere o código, mostra o que vai entrar e, confirmado, guarda o progresso atual numa cópia e o substitui — também na escolha do 1º cavalo, em "Tenho um código de progresso"); e "Recomeçar com outro inicial".
 
 > Ainda não existem no protótipo: Gemas, passe, ovos, contas, servidor, as expedições fora os ginásios e a captura. A única moeda é o Ouro; as Pedras Negras são material de melhoria.
@@ -66,7 +66,7 @@ Cada montaria tem 7 status na escala de 1 a 150. Na corrida o motor usa n(x) = s
 | FOR | ![](../prototype/assets/arte/icones/st-forca.png) Força | Rendimento nas subidas, nos pisos pesados e para passar pelo pelotão. | Fator da subida = min(1, 0,824 + 0,11 × n(FOR)): de 87,9% (FOR 50) a 98,9% (FOR 150). Alivia o piso pesado (20% × n(FOR) da perda), o aperto do pelotão (60% × n(FOR), até zerar) e o gasto extra da subida (+30% × (1 − 0,5 × n(FOR))). |
 | EST | ![](../prototype/assets/arte/icones/st-est.png) Estamina | Fôlego para manter o ritmo até o fim; também deixa correr mais forte no meio e no sprint. | Tanque = 66 + 20 × n(EST) (EST 50 → 76). Também sobe o teto do ritmo: + 3,5% × (n(EST) − 0,5) no meio e + 6,5% × (n(EST) − 0,5) no sprint final, então rende mesmo com tanque de sobra. O clima não mexe na Estamina. |
 | GAR | ![](../prototype/assets/arte/icones/st-garra.png) Garra | Força média da arrancada final, que acontece sempre; com mais Garra ela começa mais cedo e empurra mais. | A arrancada começa em 80% − 14% × (n(GAR) − 0,5) da pista (GAR 50 → 80%; GAR 100 → 73%). Lá ela acontece **sempre**. A força média é F = 0 + 0,19 × n(GAR); a de cada corrida vai de 0% a 200% dela, pela seed, e o teto de velocidade vai a ×(1 + força) até a chegada. Mais Garra: começa antes e empurra mais. |
-| SOR | ![](../prototype/assets/arte/icones/st-sorte.png) Sorte | Vem do nascimento e não recebe pontos. Chance de jogar o Dado da Sorte duas vezes. | Vem do nascimento: não recebe pontos. No Dado da Sorte, a chance de rolar um 2º dado é (SOR − 40) / 40, presa entre 0% e 100% (SOR 40 → 0%; SOR 80 → 100%). Fora da corrida, a **genética** de Sorte melhora a cruza e o drop raro do treino AFK (ver Cruzamento e Treino AFK). Não entra no Poder, e as skills ativam sempre, sem sorteio. |
+| SOR | ![](../prototype/assets/arte/icones/st-sorte.png) Sorte | Vem do nascimento e não recebe pontos. Chance de jogar o Dado da Sorte duas vezes. | Vem do nascimento: não recebe pontos. No Dado da Sorte, a chance de rolar um 2º dado é (SOR − 40) / 40, presa entre 0% e 100% (SOR 40 → 0%; SOR 80 → 100%). Fora da corrida, a **genética** de Sorte melhora a cruza e o drop raro do treino (ver Cruzamento e Treino). Não entra no Poder, e as skills ativam sempre, sem sorteio. |
 
 ### Explicações do botão ⓘ
 
@@ -102,7 +102,7 @@ custo do i-ésimo ponto num mesmo status (i = 0, 1, …) = 1 + piso(i / 10)
 - **Torrões:** cada Torrão de açúcar usado no cavalo é 1 ponto a mais, somado depois do piso; até 10 por cavalo (ver Itens).
 - **Teto:** base + pontos ≤ 150 em cada status. Ninguém chega lá: o pior caso (Mítico ★★★ no Nv 50, genética 31, com os 10 torrões e todos os pontos num status) fica em 148.
 - **Sorte:** só de nascimento, não recebe pontos: fica na base, de 40 (Comum, genética 0) a 76 (Mítico, genética 31).
-- **Equipamento:** só vale no treino AFK; na corrida valendo e no Poder as peças não mexem nos status (ver Equipamento).
+- **Equipamento:** só vale no treino; na corrida valendo e no Poder as peças não mexem nos status (ver Equipamento).
 
 **Custo dos pontos num mesmo status**
 
@@ -1095,7 +1095,7 @@ As estrelas do potro multiplicam os pontos que ele ganha por level (ver Raridade
 
 ## Equipamento
 
-> **Só vale no treino AFK (PVE).** O equipamento nunca entra na corrida valendo, na sala, no Poder nem nos duelos de ginásio: lá todo cavalo corre sem peças.
+> **Só vale no treino (PVE).** O equipamento nunca entra na corrida valendo, na sala, no Poder nem nos duelos de ginásio: lá todo cavalo corre sem peças.
 
 Cada montaria tem 5 slots. Cada peça soma um **status principal de corrida** (o valor da raridade + a melhoria), definido pelo slot, e tem **linhas de farm** sorteadas pela seed quando a peça nasce. Peças Comum e Mágico são soltas; Raro e Lendário pertencem a um conjunto (Sol, Chuva e Névoa). O status da corrida é inteiro: a soma das peças de um slot é arredondada (2,25 vira +2).
 
@@ -1118,7 +1118,7 @@ Venda devolve 25% do preço. Peças Lendário nunca estão à venda. Equipamento
 
 ### Linhas de farm
 
-Cada linha tem um tipo (sem repetir na mesma peça) e um valor inteiro em pontos percentuais, sorteado na faixa da raridade (sorteio uniforme). Os percentuais das peças equipadas somam entre si e multiplicam o ganho do treino AFK daquele cavalo (com o bestiário). A melhoria sobe só o principal.
+Cada linha tem um tipo (sem repetir na mesma peça) e um valor inteiro em pontos percentuais, sorteado na faixa da raridade (sorteio uniforme). Os percentuais das peças equipadas somam entre si e multiplicam o ganho do treino daquele cavalo (com o bestiário). A melhoria sobe só o principal.
 
 | Tipo | Mágico | Raro | Lendário |
 | --- | ---: | ---: | ---: |
@@ -1175,7 +1175,7 @@ Cada linha tem um tipo (sem repetir na mesma peça) e um valor inteiro em pontos
 
 ### Melhoria (+1 a +10)
 
-Cada tentativa gasta Pedras Negras e tem uma chance de sucesso (sorteio pela seed do save). A partir de +6, a falha **derruba** a peça 1 nível. Cada + soma 0,2 no status principal (uma peça +10 soma +2). Pedra Negra: 40 de Ouro na loja (pacote de 5 = 200); também cai no treino AFK e sai da forja.
+Cada tentativa gasta Pedras Negras e tem uma chance de sucesso (sorteio pela seed do save). A partir de +6, a falha **derruba** a peça 1 nível. Cada + soma 0,2 no status principal (uma peça +10 soma +2). Pedra Negra: 40 de Ouro na loja (pacote de 5 = 200); também cai no treino e sai da forja.
 
 | Passo | Chance | Custo (pedras) | Se falhar | Pedras esperadas no passo | Pedras esperadas desde +0 |
 | --- | ---: | ---: | --- | ---: | ---: |
@@ -1190,7 +1190,7 @@ Cada tentativa gasta Pedras Negras e tem uma chance de sucesso (sorteio pela see
 | +8 → +9 | 30% | 2 | cai para +7 | 54,7 | 91,7 |
 | +9 → +10 | 25% | 2 | cai para +8 | 172 | 263,7 |
 
-**Pedra Negra do pódio:** desligada (a corrida valendo dá o Pergaminho de técnica); a Pedra vem da loja, do treino AFK e da forja.
+**Pedra Negra do pódio:** desligada (a corrida valendo dá o Pergaminho de técnica); a Pedra vem da loja, do treino e da forja.
 
 ### Conjuntos
 
@@ -1200,7 +1200,7 @@ Cada tentativa gasta Pedras Negras e tem uma chance de sucesso (sorteio pela see
 | Chuva | Chuva | Água | Ferraduras da Chuva (Raro), Ferraduras da Chuva (Lendário), Sela da Chuva (Raro), Sela da Chuva (Lendário), Estribos da Chuva (Raro), Estribos da Chuva (Lendário), Testeira da Chuva (Raro), Testeira da Chuva (Lendário), Armadura da Chuva (Raro), Armadura da Chuva (Lendário) |
 | Névoa | Névoa | Grama | Ferraduras da Névoa (Raro), Ferraduras da Névoa (Lendário), Sela da Névoa (Raro), Sela da Névoa (Lendário), Estribos da Névoa (Raro), Estribos da Névoa (Lendário), Testeira da Névoa (Raro), Testeira da Névoa (Lendário), Armadura da Névoa (Raro), Armadura da Névoa (Lendário) |
 
-**Bônus total por número de peças do mesmo conjunto (cada linha já é o total; só no treino AFK)**
+**Bônus total por número de peças do mesmo conjunto (cada linha já é o total; só no treino)**
 
 | Peças | Bônus |
 | ---: | --- |
@@ -1210,7 +1210,7 @@ Cada tentativa gasta Pedras Negras e tem uma chance de sucesso (sorteio pela see
 
 Cada linha é o total daquele patamar, não soma com as de cima. Vale o conjunto com mais peças equipadas (empate: Sol, Chuva e Névoa, nessa ordem).
 
-### Peças dos oponentes do treino AFK
+### Peças dos oponentes do treino
 
 | Dificuldade | Peças do oponente |
 | --- | --- |
@@ -1415,15 +1415,15 @@ O time do jogador tem no máximo o tamanho do time do adversário (pode levar me
 
 <a id="afk"></a>
 
-## Corrida AFK
+## Treino
 
-Os cavalos treinam sozinhos nas fases dos ginásios: cada corrida AFK é um duelo nas regras do ginásio (vantagem de elemento, largada Nublado, pista da casa, Dado da Sorte), sem cansaço, contra um cavalo da etapa em rodízio fixo. Uma fase só libera depois de a etapa ser vencida no ginásio de verdade. O treino nunca dá insígnia, Rédea nova, os itens da 1ª vitória nem o prêmio da revanche, e nunca dá Torrão de açúcar, Estrela de treino, Manual de doma, Cupom de troca de skill e Pergaminho de técnica.
+Os cavalos treinam sozinhos nas fases dos ginásios: cada corrida é um duelo nas regras do ginásio (vantagem de elemento, largada Nublado, pista da casa, Dado da Sorte), sem cansaço, contra um cavalo da etapa em rodízio fixo. Uma fase só libera depois de a etapa ser vencida no ginásio de verdade. O treino nunca dá insígnia, Rédea nova, os itens da 1ª vitória nem o prêmio da revanche, e nunca dá Torrão de açúcar, Estrela de treino, Manual de doma, Cupom de troca de skill e Pergaminho de técnica.
 
 | Dificuldade | Nível do oponente | Rank das skills do oponente | Multiplicador de prêmio | Libera com |
 | --- | --- | ---: | ---: | --- |
 | **Normal** | o da etapa | o da etapa | ×1 | a etapa vencida no ginásio |
-| **Difícil** | o da etapa + 12 (até 45) | III | ×2 | 50 vitórias AFK na Normal da mesma fase |
-| **Lendária** | o da etapa + 25 (até 45) | V | ×4 | 50 vitórias AFK na Difícil da mesma fase |
+| **Difícil** | o da etapa + 12 (até 45) | III | ×2 | 50 vitórias no treino na Normal da mesma fase |
+| **Lendária** | o da etapa + 25 (até 45) | V | ×4 | 50 vitórias no treino na Difícil da mesma fase |
 
 **Vagas:** até 5; cada cavalo ocupa no máximo uma. Preço em Ouro: 1ª grátis · 2ª 1.000 · 3ª 3.000 · 4ª 8.000 · 5ª 20.000. O Ouro reservado para a entrada da sala aberta nunca é gasto.
 
@@ -1445,7 +1445,7 @@ Todo drop sai da seed da corrida. Os materiais e o incomum de cada ginásio só 
 
 Tudo o que as vagas rendem cai num **baú único**; "Coletar tudo" passa de uma vez (o XP vai para cada cavalo ao coletar; o do cavalo ativo fica no baú enquanto a sala estiver aberta). O que passa do teto da mochila se perde: a tela avisa antes e pede confirmação.
 
-**Ao vivo** (com a tela "Treino AFK" aberta): cada vaga corre de verdade, uma corrida atrás da outra, no tempo do duelo; o resultado sai da seed do save (vaga e contador) e é gravado antes de aparecer. "Assistir" mostra a corrida da vaga. **Offline** (outra tela ou jogo fechado): o jogo mede a chance de vitória do cavalo naquela fase com 2.400 duelos simulados aos poucos, guardados até o cavalo ou a fase mudar; as corridas do tempo fora (minutos ÷ duração média medida × 70%: **fora da tela o treino corre em 70% do ritmo**, e tudo rende nessa proporção) são decididas pela seed contra essa chance, e cada vitória rola os mesmos drops. Limite: 8 h, até 12 h com a Aveia dourada e o bestiário. O relógio é o do aparelho; relógio para trás não rende. O cavalo ativo para de treinar enquanto a sala do PVP está aberta.
+**Ao vivo** (com a tela "Treino" aberta): cada vaga corre de verdade, uma corrida atrás da outra, no tempo do duelo; o resultado sai da seed do save (vaga e contador) e é gravado antes de aparecer. "Assistir" mostra a corrida da vaga. **Offline** (outra tela ou jogo fechado): o jogo mede a chance de vitória do cavalo naquela fase com 2.400 duelos simulados aos poucos, guardados até o cavalo ou a fase mudar; as corridas do tempo fora (minutos ÷ duração média medida × 70%: **fora da tela o treino corre em 70% do ritmo**, e tudo rende nessa proporção) são decididas pela seed contra essa chance, e cada vitória rola os mesmos drops. Limite: 8 h, até 12 h com a Aveia dourada e o bestiário. O relógio é o do aparelho; relógio para trás não rende. O cavalo ativo para de treinar enquanto a sala do PVP está aberta.
 
 ### Forja
 
@@ -1462,42 +1462,42 @@ Na aba Expedição. Receitas fixas, **sem chance de falhar**: o jogador escolhe 
 
 ### Bestiário
 
-Uma página por ginásio: os oponentes (marcos de 10, 100 e 1.000 vitórias no treino), os materiais, as peças do conjunto e os troféus (vistos e obtidos). Bônus da conta, só no AFK: 1% de drop raro por oponente com 100 vitórias (até 15%); 2% de XP por oponente com 1.000 (até 30%); 2% de chance de troféu por troféu (até 30%); 1 h de limite offline por página completa (até 3 h). "Drop raro" vale para material incomum, Pedra Negra, peça e comida.
+Uma página por ginásio: os oponentes (marcos de 10, 100 e 1.000 vitórias no treino), os materiais, as peças do conjunto e os troféus (vistos e obtidos). Bônus da conta, só no treino: 1% de drop raro por oponente com 100 vitórias (até 15%); 2% de XP por oponente com 1.000 (até 30%); 2% de chance de troféu por troféu (até 30%); 1 h de limite offline por página completa (até 3 h). "Drop raro" vale para material incomum, Pedra Negra, peça e comida.
 
 **Sorte do cavalo:** a vaga soma 15% × genética de Sorte ÷ 31 ao drop raro (genética 16: +7,7%; 31: +15%), junto das peças e do bestiário, ao vivo e no offline.
 
 | Item | Tipo | Para que serve | Teto na mochila | De onde vem |
 | --- | --- | --- | ---: | --- |
-| **Fibra** | Material do ginásio | Material de forja da Grama. | 999 | Cai em toda vitória no treino AFK da Grama. |
-| **Resina** | Material do ginásio | Material de forja da Grama. | 999 | Cai em toda vitória no treino AFK da Grama. |
-| **Junco** | Material do ginásio | Material de forja da Água. | 999 | Cai em toda vitória no treino AFK da Água. |
-| **Concha** | Material do ginásio | Material de forja da Água. | 999 | Cai em toda vitória no treino AFK da Água. |
-| **Carvão** | Material do ginásio | Material de forja do Fogo. | 999 | Cai em toda vitória no treino AFK do Fogo. |
-| **Ferro bruto** | Material do ginásio | Material de forja do Fogo. | 999 | Cai em toda vitória no treino AFK do Fogo. |
-| **Seiva antiga** | Material incomum | Material incomum da Grama, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK da Grama. |
-| **Pérola de rio** | Material incomum | Material incomum da Água, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK da Água. |
-| **Brasa viva** | Material incomum | Material incomum do Fogo, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino AFK do Fogo. |
-| **Feno** | Comida | Dá 200 de XP e +10 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
-| **Cenoura** | Comida | Dá 500 de XP e +20 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
-| **Maçã** | Comida | Dá 1.200 de XP e +40 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino AFK. |
-| **Aveia dourada** | Comida | O próximo período fora rende 1 hora a mais no treino AFK. | 999 | Cai às vezes nas vitórias do treino AFK. |
+| **Fibra** | Material do ginásio | Material de forja da Grama. | 999 | Cai em toda vitória no treino da Grama. |
+| **Resina** | Material do ginásio | Material de forja da Grama. | 999 | Cai em toda vitória no treino da Grama. |
+| **Junco** | Material do ginásio | Material de forja da Água. | 999 | Cai em toda vitória no treino da Água. |
+| **Concha** | Material do ginásio | Material de forja da Água. | 999 | Cai em toda vitória no treino da Água. |
+| **Carvão** | Material do ginásio | Material de forja do Fogo. | 999 | Cai em toda vitória no treino do Fogo. |
+| **Ferro bruto** | Material do ginásio | Material de forja do Fogo. | 999 | Cai em toda vitória no treino do Fogo. |
+| **Seiva antiga** | Material incomum | Material incomum da Grama, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino da Grama. |
+| **Pérola de rio** | Material incomum | Material incomum da Água, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino da Água. |
+| **Brasa viva** | Material incomum | Material incomum do Fogo, para forjar peças melhores. | 999 | Cai às vezes nas vitórias do treino do Fogo. |
+| **Feno** | Comida | Dá 200 de XP e +10 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino. |
+| **Cenoura** | Comida | Dá 500 de XP e +20 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino. |
+| **Maçã** | Comida | Dá 1.200 de XP e +40 de felicidade a um cavalo. | 999 | Cai às vezes nas vitórias do treino. |
+| **Aveia dourada** | Comida | O próximo período fora rende 1 hora a mais no treino. | 999 | Cai às vezes nas vitórias do treino. |
 | **Selo do campeão** | Selo | Prova de vitória no PVP. Entra na forja das peças Lendárias de conjunto. | 99 | Cai às vezes para o 1º lugar das corridas valendo; não está à venda. |
-| **Pergaminho de reforja** | Reforja | Sorteia de novo uma linha de uma peça de equipamento, junto com Ouro. | 99 | Cai às vezes nas vitórias do treino AFK ou sai da forja. |
-| **Regador do Recruta Broto** | Troféu | Troféu de Recruta Broto. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Recruta Broto no treino AFK. |
-| **Escova do Cabo Carrapicho** | Troféu | Troféu de Cabo Carrapicho. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Cabo Carrapicho no treino AFK. |
-| **Cajado do Sargento Juazeiro** | Troféu | Troféu de Sargento Juazeiro. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Sargento Juazeiro no treino AFK. |
-| **Facão do Tenente Aroeira** | Troféu | Troféu de Tenente Aroeira. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Tenente Aroeira no treino AFK. |
-| **Foice da Dona Capineira** | Troféu | Troféu de Dona Capineira. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Dona Capineira no treino AFK. |
-| **Cantil do Recruta Orvalho** | Troféu | Troféu de Recruta Orvalho. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Recruta Orvalho no treino AFK. |
-| **Balde do Cabo Goteira** | Troféu | Troféu de Cabo Goteira. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Cabo Goteira no treino AFK. |
-| **Remo do Sargento Correnteza** | Troféu | Troféu de Sargento Correnteza. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Sargento Correnteza no treino AFK. |
-| **Moringa do Tenente Cacimba** | Troféu | Troféu de Tenente Cacimba. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Tenente Cacimba no treino AFK. |
-| **Capa do Mestre Aguaceiro** | Troféu | Troféu de Mestre Aguaceiro. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Mestre Aguaceiro no treino AFK. |
-| **Pederneira do Recruta Fagulha** | Troféu | Troféu de Recruta Fagulha. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Recruta Fagulha no treino AFK. |
-| **Archote do Cabo Tocha** | Troféu | Troféu de Cabo Tocha. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Cabo Tocha no treino AFK. |
-| **Lanterna do Sargento Candeeiro** | Troféu | Troféu de Sargento Candeeiro. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Sargento Candeeiro no treino AFK. |
-| **Braseiro do Tenente Coivara** | Troféu | Troféu de Tenente Coivara. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Tenente Coivara no treino AFK. |
-| **Elmo da Capitã Labareda** | Troféu | Troféu de Capitã Labareda. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Capitã Labareda no treino AFK. |
+| **Pergaminho de reforja** | Reforja | Sorteia de novo uma linha de uma peça de equipamento, junto com Ouro. | 99 | Cai às vezes nas vitórias do treino ou sai da forja. |
+| **Regador do Recruta Broto** | Troféu | Troféu de Recruta Broto. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Recruta Broto no treino. |
+| **Escova do Cabo Carrapicho** | Troféu | Troféu de Cabo Carrapicho. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Cabo Carrapicho no treino. |
+| **Cajado do Sargento Juazeiro** | Troféu | Troféu de Sargento Juazeiro. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Sargento Juazeiro no treino. |
+| **Facão do Tenente Aroeira** | Troféu | Troféu de Tenente Aroeira. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Tenente Aroeira no treino. |
+| **Foice da Dona Capineira** | Troféu | Troféu de Dona Capineira. Conta no bestiário e entra na forja das peças de conjunto da Grama. | 99 | Cai raramente ao vencer Dona Capineira no treino. |
+| **Cantil do Recruta Orvalho** | Troféu | Troféu de Recruta Orvalho. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Recruta Orvalho no treino. |
+| **Balde do Cabo Goteira** | Troféu | Troféu de Cabo Goteira. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Cabo Goteira no treino. |
+| **Remo do Sargento Correnteza** | Troféu | Troféu de Sargento Correnteza. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Sargento Correnteza no treino. |
+| **Moringa do Tenente Cacimba** | Troféu | Troféu de Tenente Cacimba. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Tenente Cacimba no treino. |
+| **Capa do Mestre Aguaceiro** | Troféu | Troféu de Mestre Aguaceiro. Conta no bestiário e entra na forja das peças de conjunto da Água. | 99 | Cai raramente ao vencer Mestre Aguaceiro no treino. |
+| **Pederneira do Recruta Fagulha** | Troféu | Troféu de Recruta Fagulha. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Recruta Fagulha no treino. |
+| **Archote do Cabo Tocha** | Troféu | Troféu de Cabo Tocha. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Cabo Tocha no treino. |
+| **Lanterna do Sargento Candeeiro** | Troféu | Troféu de Sargento Candeeiro. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Sargento Candeeiro no treino. |
+| **Braseiro do Tenente Coivara** | Troféu | Troféu de Tenente Coivara. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Tenente Coivara no treino. |
+| **Elmo da Capitã Labareda** | Troféu | Troféu de Capitã Labareda. Conta no bestiário e entra na forja das peças de conjunto do Fogo. | 99 | Cai raramente ao vencer Capitã Labareda no treino. |
 
 <a id="icones-reservados"></a>
 

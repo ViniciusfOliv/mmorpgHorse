@@ -205,7 +205,7 @@ else {
   }
 }
 
-// o cache das cenas assadas (Pasto.assa): cinco guardadas (o Estábulo, a ficha fechada, a ficha aberta, o Haras e uma de folga). O
+// o cache das cenas assadas (Pasto.assa): seis guardadas (o Estábulo, a ficha fechada, a ficha aberta, o Haras, o Treino e uma de folga). O
 // Node não tem canvas: um de mentira, que aceita todo desenho e devolve pixels vazios (aqui só o cache interessa)
 function semTela() {
   const ctx = new Proxy({}, {
@@ -216,9 +216,9 @@ function semTela() {
   return { width: 0, height: 0, getContext: () => ctx }
 }
 globalThis.document = { createElement: semTela }
-const MEDIDAS = [[240, 190], [240, 250], [270, 300], [270, 150], [260, 340], [300, 260]], assa = ([W, H]) => Pasto.assa({ W, H, g: 1, cheio: false })
+const MEDIDAS = [[240, 190], [240, 250], [270, 300], [270, 150], [260, 340], [300, 260], [280, 200]], assa = ([W, H]) => Pasto.assa({ W, H, g: 1, cheio: false })
 for (const m of MEDIDAS) assa(m)
-if (Pasto.guardados() !== 5) falhas.push(`cache: ${Pasto.guardados()} cenas guardadas depois de assar ${MEDIDAS.length} medidas (esperado 5)`)
+if (Pasto.guardados() !== 6) falhas.push(`cache: ${Pasto.guardados()} cenas guardadas depois de assar ${MEDIDAS.length} medidas (esperado 6)`)
 const assadas = Pasto.assadas()
 if (assadas !== MEDIDAS.length) falhas.push(`cache: ${assadas} assadas contadas para ${MEDIDAS.length} medidas`)
 assa(MEDIDAS[1])

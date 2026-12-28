@@ -191,11 +191,11 @@ A base é a menor raridade entre os pais. **Estrelas do potro:** se a raridade s
 > **nunca** entram no Poder, no pareamento, na sala nem na corrida do PVP ou dos ginásios, e os bots não têm peças.
 > Por isso não há trava com páreo aberto: equipar, tirar, melhorar e reforjar ficam liberados sempre. No `game.js`,
 > `GEAR_ON` liga as telas e `GEAR_PVP` (desligado) guarda o caminho antigo. Spec:
-> `docs/superpowers/specs/2026-11-23-afk-drops-design.md` (§5.6, §5.7 e §5.9); números no wiki (Equipamento, Corrida AFK).
+> `docs/superpowers/specs/2026-11-23-afk-drops-design.md` (§5.6, §5.7 e §5.9); números no wiki (Equipamento, Treino).
 
 Cada montaria usa um **set de 5 peças**, de um **inventário compartilhado**. As peças vêm da **Loja** (Ouro), dos
 **drops do treino AFK** e da **Forja**; melhoram de +0 a +10 com **Pedras Negras**. Sem durabilidade e sem limite de
-vagas (por enquanto). Na ficha do cavalo, a seção **Peças** traz o selo "só AFK", o total que as peças somam no treino e as
+vagas (por enquanto). Na ficha do cavalo, a seção **Peças** traz o selo "só no Treino", o total que as peças somam no treino e as
 linhas de cada peça.
 
 **Principal de corrida (só no duelo do AFK), pelo slot:** Ferraduras: Velocidade · Sela: Estamina · Estribos: Manobra ·
@@ -372,12 +372,12 @@ Gemas também caem de graça, em pouca quantidade, por missões.
 
 ### 8.3a Treino AFK (implementado em 2026-11-23: vagas, drops, baú, offline, bestiário, forja e equipamento de PVE)
 Spec: `docs/superpowers/specs/2026-11-23-afk-drops-design.md`; regras em `prototype/src/afk.js`; números em
-`GameData.AFK` (`prototype/src/data.js`) e no wiki (seção "Corrida AFK"); medições em `docs/exemplos.md` §5b.
+`GameData.AFK` (`prototype/src/data.js`) e no wiki (seção "Treino"); medições em `docs/exemplos.md` §5b.
 - **O que é:** os cavalos correm sozinhos, um duelo atrás do outro, contra oponentes de ginásio **já vencidos**, e
   rendem XP, um pouco de Ouro e drops. O jogador assiste (as corridas são reais, ao vivo) ou coleta depois (offline).
   O PVP valendo continua sendo o centro: o Ouro do AFK por hora fica abaixo de 25% do do PVP (meta E1).
-- **Caminho:** Expedição → ginásio → na trilha, cada oponente vencido tem "Treinar (AFK)" → oponente, dificuldade,
-  vaga e cavalo. A tela "Treino AFK" (vagas e baú) e o Bestiário também ficam na Expedição.
+- **Caminho (refeito em 2026-12-27; na tela o nome é só "Treino"):** Expedição → Treino (vagas e baú) → oponente → cavalo e
+  dificuldade; ou, na trilha do ginásio, a parada de um oponente vencido traz "Treinar aqui". O Bestiário e a Forja ficam ao lado.
 - **Fases e dificuldades:** as 15 etapas dos ginásios × Normal, Difícil (oponente 12 níveis acima, prêmio ×2) e
   Lendária (25 acima, até o nível 45, prêmio ×4). A Difícil libera com 50 vitórias AFK na Normal da mesma etapa; a
   Lendária, com 50 na Difícil. A corrida é um duelo nas regras do ginásio (vantagem de elemento, largada Nublada, pista
@@ -512,7 +512,7 @@ ninguém jogou ainda.
   50 de Ouro. O prêmio de cada vitória segue um rodízio fixo, sem sorteio, contado por ginásio: 100 de Ouro · 1 Torrão de
   açúcar · 100 de Ouro · 1 Manual de doma · 100 de Ouro · 1 Cupom de troca de skill, e recomeça. A primeira já fica livre
   no dia em que a insígnia é conquistada. Relógio para trás não libera; dia estragado no save conta como "já tentou hoje".
-  O ponto na aba Expedição avisa quando há revanche livre.
+  O ponto na aba Expedição avisa quando há revanche livre ou quando o baú do Treino está cheio (coletar agora já perderia item).
 - **Insígnias:** cada líder dá uma, para sempre. O bônus é da conta e não entra na simulação da corrida:
   - Insígnia do Fogo: +3% de Ouro nos prêmios das corridas valendo (arredondado para baixo; o prêmio do ginásio não
     leva esse bônus);

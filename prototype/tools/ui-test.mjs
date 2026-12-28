@@ -47,7 +47,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
 const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
-  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'redimensiona', 'escala', 'teto', 'ambiente',
+  'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
   'corrida-faixa-lugar-pular-antes', 'corrida-dado-reduzido', 'corrida-cabecalho', 'placas-curva', 'clima-camadas', 'corrida-dado-voce',
@@ -159,6 +159,9 @@ async function newPage(browser, viewport, label, extra = {}) {
   page.on('pageerror', (e) => problems.push(`[${label}] pageerror: ${e.message}` + (process.env.UI_PILHA ? ' ' + e.stack : '')))
   for (const padrao of bloquear) await ctx.route(padrao, (r) => r.abort())   // sem rede para esses endereços
   if (!prepRelogio) await page.addInitScript({ content: 'window.__GALOPE_SEM_RELOGIO = true' })
+  // e a seed do save novo (a única coisa que o jogo sorteia com o crypto) sai fixa nas capturas oficiais: a sala, os rivais e
+  // as skills do cavalo de teste saem os mesmos a cada vez. Nos testes comuns ela continua sorteada
+  if (SHOTS_SAO_OFICIAIS && !vivo) await page.addInitScript({ content: 'try { let n = 0; crypto.getRandomValues = (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.imul(++n, 2654435761); return a } } catch {}' })
   if (init) await page.addInitScript(init)
   if (relogio) await page.clock.install({ time: relogio })
   await page.goto(BASE + pagina + query, { waitUntil: 'domcontentloaded' })
@@ -3091,6 +3094,15 @@ try {
   const afkDisco = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k)), AFK_DEVK)
   const afkAvanca = (pg, min) => pg.evaluate((m) => { window.__galope.state.devMin = (window.__galope.state.devMin || 0) + m; window.__galope.afkTick() }, min)
   const afkTxt = (pg, sel) => pg.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), sel)
+  // a gaveta de uma vaga do Treino (abre pela linha dela) e um botão de dentro dela
+  const afkAbreVaga = async (pg, i) => { if (!(await pg.locator(`#tela .gaveta[data-gaveta="afk-vaga-${i}"]`).count())) { await pg.locator(`#tela [data-acao="gaveta-abrir"][data-id="afk-vaga-${i}"]`).click(); await sleep(420) } }
+  const afkNaVaga = async (pg, acao, i) => { await afkAbreVaga(pg, i); await pg.locator(`#tela .gaveta [data-acao="${acao}"][data-id="${i}"]`).click() }
+  const afkFechaGaveta = async (pg) => { if (await pg.locator('#tela .gaveta').count()) { await pg.keyboard.press('Escape'); await sleep(30) } }
+  // na trilha do ginásio já aberta: escolhe a parada (vencida) e toca em "Treinar aqui"
+  const afkTreinaAqui = async (pg, gym, etapa) => {
+    await pg.locator(`#tela [data-acao="ginasio-parada"][data-id="${etapa}"]`).first().click()
+    await pg.locator(`#tela [data-acao="afk-treinar"][data-id="${gym}:${etapa}"]`).click(); await pg.waitForSelector('#t-afk-escolha')
+  }
   const afkVaiTrilha = async (pg, gym) => {
     await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
     await pg.locator(`[data-acao="ginasio-abrir"][data-id="${gym}"]`).click(); await pg.waitForSelector('#t-ginasio')
@@ -3100,21 +3112,29 @@ try {
     const label = 'afk'
     const pg = await afkAbrePerfil(label)
     try {
-      // 1. na trilha, só os oponentes vencidos mostram "Treinar (AFK)"
+      // 1. na trilha, só os oponentes vencidos mostram "Treinar aqui" (cada parada escolhida, a barra diz o que ela permite)
       await afkVaiTrilha(pg, 'grama')
-      const tr = await pg.evaluate(() => [...document.querySelectorAll('#tela .etapa')].map((li) => ({ e: li.getAttribute('data-etapa'), estado: li.getAttribute('data-estado'), treinar: !!li.querySelector('[data-acao="afk-treinar"]') })))
-      if (JSON.stringify(tr.map((x) => x.treinar)) !== JSON.stringify([true, true, false, false, false])) problems.push(`${label}: "Treinar (AFK)" na trilha ${JSON.stringify(tr)} (esperado só nas 2 vencidas)`)
+      const tr = []
+      for (let e = 0; e < 5; e++) {
+        await pg.locator(`#tela [data-acao="ginasio-parada"][data-id="${e}"]`).first().click()
+        tr.push(await pg.evaluate(() => { const b = document.querySelector('#tela .exp-acao'); return { e: b.getAttribute('data-parada'), estado: b.getAttribute('data-estado'), treinar: !!b.querySelector('[data-acao="afk-treinar"]') } }))
+      }
+      if (JSON.stringify(tr.map((x) => x.treinar)) !== JSON.stringify([true, true, false, false, false])) problems.push(`${label}: "Treinar aqui" na trilha ${JSON.stringify(tr)} (esperado só nas 2 vencidas)`)
       await checkOverflow(pg, label + ' trilha')
       // 2. a escolha: o oponente tocado vem marcado, a Difícil apagada com o que falta, a vaga 1 livre; começar põe o cavalo
-      await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
-      const esc = await pg.evaluate(() => ({ fase: [...document.querySelectorAll('[data-acao="afk-esc-fase"][aria-pressed="true"]')].map((b) => b.getAttribute('data-id')),
-        fases: document.querySelectorAll('[data-acao="afk-esc-fase"]').length, dif: document.querySelector('[data-acao="afk-esc-dif"][aria-pressed="true"]').getAttribute('data-id'),
+      await afkTreinaAqui(pg, 'grama', 0)
+      const esc = await pg.evaluate(() => ({ fase: [window.__galope.ui.afk.escolha.gymId + ':' + window.__galope.ui.afk.escolha.etapa], titulo: document.getElementById('t-afk-escolha').textContent, dif: document.querySelector('[data-acao="afk-esc-dif"][aria-pressed="true"]').getAttribute('data-id'),
         dificil: document.querySelector('[data-acao="afk-esc-dif"][data-id="dificil"]').getAttribute('data-motivo'), foco: document.activeElement && document.activeElement.id }))
-      if (esc.fase.join() !== 'grama:0' || esc.fases !== 2 || esc.dif !== 'normal' || !/Faltam 50 vitórias na Normal/.test(esc.dificil || '') || esc.foco !== 't-afk-escolha') problems.push(`${label}: escolha ${JSON.stringify(esc)}`)
+      if (esc.fase.join() !== 'grama:0' || esc.titulo !== 'Treinar contra Recruta Broto' || esc.dif !== 'normal' || !/Faltam 50 vitórias na Normal/.test(esc.dificil || '') || esc.foco !== 't-afk-escolha') problems.push(`${label}: escolha ${JSON.stringify(esc)}`)
       await pg.locator('[data-acao="afk-esc-dif"][data-id="dificil"]').click({ force: true })   // apagada: só diz o porquê
       await pg.evaluate(() => { const b = document.querySelector('[data-acao="afk-esc-dif"][data-id="dificil"]'); b.removeAttribute('aria-disabled'); b.click() })   // e nem o botão forçado escolhe
       if ((await pg.evaluate(() => window.__galope.ui.afk.escolha.dif)) !== 'normal') problems.push(`${label}: a Difícil sem as 50 vitórias foi escolhida`)
       await checkOverflow(pg, label + ' escolha')
+      // o passo 1: só os 2 vencidos entram, com o tocado marcado
+      await pg.locator('[data-acao="afk-esc-voltar"]').click()
+      const p1 = await pg.evaluate(() => [...document.querySelectorAll('[data-acao="afk-esc-fase"]')].map((b) => [b.getAttribute('data-id'), b.getAttribute('aria-disabled') !== 'true', b.getAttribute('aria-pressed') === 'true'].join()))
+      if (p1.join('|') !== 'grama:0,true,true|grama:1,true,false|grama:2,false,false|grama:3,false,false|grama:4,false,false') problems.push(`${label}: os oponentes da escolha ${p1.join('|')}`)
+      await pg.locator('[data-acao="afk-esc-fase"][data-id="grama:0"]').click()
       const antes = await afkEst(pg)
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       // 3. uma corrida ao vivo larga logo: o contador e o ganho gravados antes de aparecer; o baú enche
@@ -3124,8 +3144,11 @@ try {
       if (!(s1.afk.bau.xp.m1 > 0)) problems.push(`${label}: o baú não recebeu o XP da corrida ao vivo ${JSON.stringify(s1.afk.bau)}`)
       if (JSON.stringify(d1.afk.bau) !== JSON.stringify(s1.afk.bau) || d1.afk.vagas[0].contador !== s1.afk.vagas[0].contador) problems.push(`${label}: o disco não tem a corrida (contador e baú gravados juntos)`)
       if (!(s1.afk.vagas[0].inicioMin > antes.afk.vagas[0].inicioMin)) problems.push(`${label}: o relógio da vaga não foi para o fim da corrida`)
-      const cartao = (await afkTxt(pg, '.afk-vaga[data-vaga="0"]'))[0] || ''
-      if (!/Brasa/.test(cartao) || !/Contra Recruta Broto · Grama · Normal/.test(cartao) || !/em curso: faltam/.test(cartao) || !/(Medindo a chance|Chance de vitória)/.test(cartao)) problems.push(`${label}: cartão da vaga "${cartao}"`)
+      const linha0 = (await afkTxt(pg, '.afk-vaga[data-vaga="0"]'))[0] || ''
+      await afkAbreVaga(pg, 0); const cartao = (await afkTxt(pg, '#tela .gaveta'))[0] || ''
+      if (!/^Brasa ?contra Recruta Broto/.test(linha0) || !/em curso: faltam/.test(linha0)) problems.push(`${label}: linha da vaga "${linha0}"`)
+      await checkOverflow(pg, label + ' gaveta da vaga')
+      if (!/Brasa/.test(cartao) || !/Contra Recruta Broto ?Ginásio da Grama · Normal, nível 2/.test(cartao) || !/em curso: faltam/.test(cartao) || !/(Medindo a chance|Chance de vitória)/.test(cartao)) problems.push(`${label}: cartão da vaga "${cartao}"`)
       // recarregar no meio da corrida não repete a seed nem dá a corrida de novo
       await pg.reload(); await vaiEstabulo(pg)
       if ((await afkEst(pg)).afk.vagas[0].contador !== s1.afk.vagas[0].contador) problems.push(`${label}: recarregar mudou o contador da vaga`)
@@ -3149,7 +3172,7 @@ try {
       // 5. coletar o baú: o XP vai para os cavalos, o baú esvazia, o aviso diz o que veio
       await afkEsperaMedida(pg, 0); await afkEsperaMedida(pg, 1)
       const antesCol = await afkEst(pg)
-      await pg.locator('[data-acao="afk-coletar"]').click()
+      await pg.locator('.afk-bau-topo [data-acao="afk-coletar"]').click()
       const s4 = await afkEst(pg)
       const xpAntes = antesCol.afk.bau.xp.m1 || 0
       if (Object.keys(s4.afk.bau.xp).length || s4.afk.bau.ouro !== 0 || Object.keys(s4.afk.bau.itens).length) problems.push(`${label}: o baú não esvaziou ${JSON.stringify(s4.afk.bau)}`)
@@ -3178,7 +3201,7 @@ try {
       if (c6[0] - c5[0] > 1 || c6[1] - c5[1] > 1) problems.push(`${label}: um tique sem o relógio andar deu corridas a mais ${JSON.stringify([c5, c6])}`)
       // 7. assistir: a tela de corrida com o cabeçalho do treino; "Voltar ao treino" volta às vagas
       await pg.waitForFunction(() => !!window.__galope.ui.afk.vivo[0], null, { timeout: 5000 }).catch(() => {})
-      await pg.locator('[data-acao="afk-assistir"][data-id="0"]').click(); await pg.waitForSelector('#t-corrida')
+      await afkNaVaga(pg, 'afk-assistir', 0); await pg.waitForSelector('#t-corrida')
       const cab = await pg.evaluate(() => ({ t: document.getElementById('t-corrida').textContent, linha: (document.getElementById('corrida-duelo') || {}).textContent, pular: document.getElementById('btn-pular').textContent, outra: !!document.querySelector('[data-acao="afk-outra"]') }))
       if (cab.t !== 'Treino: Recruta Broto' || !/^Normal · corrida \d+ · /.test(cab.linha || '') || cab.pular !== 'Voltar ao treino' || !cab.outra) problems.push(`${label}: tela de assistir ${JSON.stringify(cab)}`)
       const cAss = (await afkEst(pg)).afk.vagas[0].contador
@@ -3188,7 +3211,7 @@ try {
       await pg.waitForFunction(() => { const g = window.__galope, v = g.state.afk.vagas[0]; return !!v.uid && v.inicioMin > g.agoraMin() + 0.3 }, null, { timeout: 8000 }).catch(() => problems.push(`${label}: a vaga 1 não está com uma corrida em curso para o teste do relógio`))
       const antesTroca = (await afkEst(pg)).afk.vagas[0]
       for (let k = 0; k < 5; k++) {
-        await pg.locator('[data-acao="afk-tirar"][data-id="0"]').click()
+        await afkNaVaga(pg, 'afk-tirar', 0)
         const vazia = (await afkEst(pg)).afk.vagas[0]
         if (vazia.uid !== null || vazia.inicioMin !== antesTroca.inicioMin) problems.push(`${label}: "Tirar" não guardou o relógio da vaga ${JSON.stringify(vazia)}`)
         await pg.locator('[data-acao="afk-escolher"][data-id="0"]').click(); await pg.waitForSelector('#t-afk-escolha')
@@ -3203,7 +3226,7 @@ try {
       await afkEsperaMedida(pg, 0)
       await afkAvanca(pg, 2)
       await pg.waitForFunction(() => !!window.__galope.ui.afk.vivo[0], null, { timeout: 8000 }).catch(() => {})
-      await pg.locator('[data-acao="afk-assistir"][data-id="0"]').click(); await pg.waitForSelector('#t-corrida')
+      await afkNaVaga(pg, 'afk-assistir', 0); await pg.waitForSelector('#t-corrida')
       const cVer = (await afkEst(pg)).afk.vagas[0].contador
       await pg.evaluate(() => { const g = window.__galope; g.state.devMin = (g.state.devMin || 0) + 30; g.afkVoltou(); g.afkTick() })
       await pg.waitForSelector('#t-afk')
@@ -3219,14 +3242,16 @@ try {
       await afkAvanca(pg, 60)
       await pg.waitForFunction((c) => window.__galope.state.afk.vagas[1].contador > c, c7[1], { timeout: 5000 }).catch(() => problems.push(`${label}: a vaga 2 não correu com a sala do ativo aberta`))
       const s8 = await afkEst(pg), sala = (await afkTxt(pg, '.afk-vaga[data-vaga="0"]'))[0] || ''
+      await afkAbreVaga(pg, 0)
       if (s8.afk.vagas[0].contador !== c7[0]) problems.push(`${label}: o cavalo ativo correu no treino com a sala aberta (${c7[0]} -> ${s8.afk.vagas[0].contador})`)
       if (!/Na sala/.test(sala) || (await pg.locator('[data-acao="afk-assistir"][data-id="0"]').getAttribute('aria-disabled')) !== 'true') problems.push(`${label}: vaga do ativo com a sala aberta "${sala}"`)
       // o XP do ativo fica no baú ao coletar
+      await afkFechaGaveta(pg)
       const xpPreso = s8.afk.bau.xp.m1 || 0
-      await pg.locator('[data-acao="afk-coletar"]').click()
+      await pg.locator('.afk-bau-topo [data-acao="afk-coletar"]').click()
       if (((await afkEst(pg)).afk.bau.xp.m1 || 0) !== xpPreso) problems.push(`${label}: o XP do ativo saiu do baú com a sala aberta`)
       // 9. tirar o cavalo: a vaga fica livre e o contador fica
-      await pg.locator('[data-acao="afk-tirar"][data-id="1"]').click()
+      await afkNaVaga(pg, 'afk-tirar', 1)
       const s9 = await afkEst(pg)
       if (s9.afk.vagas[1].uid !== null || !(s9.afk.vagas[1].contador >= s8.afk.vagas[1].contador)) problems.push(`${label}: tirar ${JSON.stringify(s9.afk.vagas[1])}`)
       await checkOverflow(pg, label + ' fim')
@@ -3238,14 +3263,16 @@ try {
       g.afk.bau = { ouro: 3, xp: { m1: 40, m9: 25 }, itens: { carvao: 5, 'ferro-bruto': 2 }, pedras: 1, pecas: [] };`)
     try {
       await pg2.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg2.locator('[data-acao="afk-abrir"]').click(); await pg2.waitForSelector('#t-afk')
+      await pg2.locator('[data-acao="gaveta-abrir"][data-id="afk-bau"]').click(); await sleep(420)   // "Ver": os avisos moram na gaveta do baú
       const perdas = (await afkTxt(pg2, '.afk-perda')).join(' | ')
+      await afkFechaGaveta(pg2)
       if (!/ao coletar, 4 Carvões se perdem/.test(perdas) || !/25 de XP eram de um cavalo que saiu do estábulo/.test(perdas)) problems.push(`${label}-cheia: avisos de perda "${perdas}"`)
-      await pg2.locator('[data-acao="afk-coletar"]').click()
+      await pg2.locator('.afk-bau-topo [data-acao="afk-coletar"]').click()
       const a1 = await afkEst(pg2)
       if (a1.mochila.carvao !== 998 || !(await pg2.locator('[data-acao="afk-coletar-sim"]').count())) problems.push(`${label}-cheia: o 1º toque coletou sem confirmar`)
-      await pg2.locator('[data-acao="afk-coletar-nao"]').click()
+      await pg2.locator('[data-acao="afk-coletar-nao"]').click(); await sleep(420)
       if ((await afkEst(pg2)).afk.bau.itens.carvao !== 5) problems.push(`${label}-cheia: cancelar mexeu no baú`)
-      await pg2.locator('[data-acao="afk-coletar"]').click(); await pg2.locator('[data-acao="afk-coletar-sim"]').click()
+      await pg2.locator('.afk-bau-topo [data-acao="afk-coletar"]').click(); await pg2.locator('[data-acao="afk-coletar-sim"]').click()
       const a2 = await afkEst(pg2), col = (await afkTxt(pg2, '.afk-coletado'))[0] || ''
       if (a2.mochila.carvao !== 999 || a2.mochila['ferro-bruto'] !== 2 || Object.keys(a2.afk.bau.itens).length || Object.keys(a2.afk.bau.xp).length) problems.push(`${label}-cheia: coleta ${JSON.stringify({ m: [a2.mochila.carvao, a2.mochila['ferro-bruto']], bau: a2.afk.bau })}`)
       if (!/Não coube na mochila: 4 Carvões/.test(col) || !/25 de XP de um cavalo que saiu do estábulo se perderam/.test(col)) problems.push(`${label}-cheia: aviso da coleta "${col}"`)
@@ -3290,8 +3317,10 @@ try {
     const RESSALVA = 'Antes disso, esta vaga não rende com o jogo fechado.'
     const REND = 'Já rende com o jogo fechado (até 8 h).'
     const FIM = ': o jogo fechou antes de terminar de medir a chance de vitória. A medição termina agora, em alguns segundos, com o jogo aberto.'
-    const vaga = (pg, i) => pg.evaluate((k) => {
-      const li = document.querySelector(`#tela .afk-vaga[data-vaga="${k}"]`); if (!li) return null
+    // a medição e a chance por extenso moram na gaveta da vaga: vaga() a abre, lê e fecha; vagaLe() lê a que está aberta
+    const vaga = async (pg, i) => { await afkAbreVaga(pg, i); const v = await vagaLe(pg, i); await afkFechaGaveta(pg); return v }
+    const vagaLe = (pg, i) => pg.evaluate((k) => {
+      const li = document.querySelector(`#tela .gaveta [data-vaga="${k}"]`); if (!li) return null
       const md = li.querySelector('.afk-medindo'), pb = li.querySelector('[role="progressbar"]'), ch = li.querySelector('.afk-chance'), rd = li.querySelector('.afk-rende')
       return { medindo: md ? md.textContent.replace(/\s+/g, ' ').trim() : null, agora: pb ? Number(pb.getAttribute('aria-valuenow')) : null, max: pb ? Number(pb.getAttribute('aria-valuemax')) : null,
         chance: ch ? ch.textContent.replace(/\s+/g, ' ').trim() : null, rende: rd ? rd.textContent.replace(/\s+/g, ' ').trim() : null }
@@ -3299,23 +3328,25 @@ try {
     const pg = await afkAbrePerfil(label)
     try {
       const chaves0 = await pg.evaluate(() => JSON.stringify([Object.keys(window.__galope.state).sort(), Object.keys(window.__galope.state.afk).sort()]))
-      // 7. baú vazio, sem vaga: a linha do baú não existe
+      // 7. baú vazio, sem vaga: a placa diz que está vazio e o que o enche, sem nada para ver nem coletar
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
-      if (await pg.locator('#tela .afk-bau-topo').count()) problems.push(`${label}: a linha do baú com o baú vazio`)
+      const vz = await pg.evaluate(() => { const l = document.querySelector('#tela .afk-bau-topo'); return l && [l.textContent.replace(/\s+/g, ' ').trim(), l.querySelectorAll('button').length] })
+      if (!vz || !/^Baú vazio ?Enche enquanto os cavalos treinam$/.test(vz[0]) || vz[1] !== 0) problems.push(`${label}: a placa do baú com o baú vazio ${JSON.stringify(vz)}`)
       // 1. logo depois de começar: o pedido, a barra e a ressalva; sem "%"; a barra anda sem a tela ser redesenhada
       await pg.locator('[data-acao="afk-escolher"][data-id="0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await pg.locator('[data-acao="afk-esc-fase"][data-id="grama:0"]').click()
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       const v1 = await vaga(pg, 0)
       if (!v1 || !v1.medindo || !v1.medindo.includes(PEDE) || !v1.medindo.includes(RESSALVA) || /%/.test(v1.medindo) || !(v1.max > 0) || v1.chance) problems.push(`${label}: a vaga medindo ${JSON.stringify(v1)}`)
       await sleep(1200)   // a 1ª corrida ao vivo larga logo e redesenha a tela uma vez: a marca vai depois dela
-      const v1a = await vaga(pg, 0)
-      await pg.evaluate(() => { const b = document.querySelector('#tela .afk-vaga[data-vaga="0"] [role="progressbar"]'); if (b) b.setAttribute('data-marca', '1') })
+      await afkAbreVaga(pg, 0); const v1a = await vagaLe(pg, 0)
+      await pg.evaluate(() => { const b = document.querySelector('#tela .gaveta [role="progressbar"]'); if (b) b.setAttribute('data-marca', '1') })
       await sleep(1500)
-      const v1b = await vaga(pg, 0), marca = await pg.evaluate(() => !!document.querySelector('#tela [data-marca="1"]'))
+      const v1b = await vagaLe(pg, 0), marca = await pg.evaluate(() => !!document.querySelector('#tela [data-marca="1"]'))
       if (!(v1b.agora > v1a.agora) || !marca) problems.push(`${label}: a barra não andou sozinha (${v1a.agora} → ${v1b && v1b.agora}; nó mantido: ${marca})`)
       // 3. sair para a Expedição durante a medição e voltar: a medição andou
       const feitos = () => pg.evaluate(() => { const m = window.__galope.state.afk.vagas[0].medida; return m ? m.feitos : 0 })
-      await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
+      await afkFechaGaveta(pg); await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
       const f0 = await feitos(); await sleep(2000); const f1 = await feitos()
       if (!(f1 > f0)) problems.push(`${label}: a medição parou fora da tela do treino (${f0} → ${f1})`)
       await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
@@ -3326,6 +3357,7 @@ try {
       // 5. duas vagas, uma medida e outra não
       await pg.locator('[data-acao="afk-comprar"]').click()
       await pg.locator('[data-acao="afk-escolher"][data-id="1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await pg.locator('[data-acao="afk-esc-fase"][data-id="grama:0"]').click()
       await pg.locator('[data-acao="afk-esc-cavalo"][data-id="m2"]').click()
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       const d0 = await vaga(pg, 0), d1 = await vaga(pg, 1)
@@ -3336,15 +3368,18 @@ try {
         const l = document.querySelector('#tela .afk-bau-topo'), v = document.querySelector('#tela .afk-vaga[data-vaga="0"]'), b = l && l.querySelector('[data-acao="afk-coletar"]'), a = document.querySelector('.app-abas')
         return l && { h: Math.round(l.getBoundingClientRect().height), antes: !!(l.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING), txt: l.textContent.replace(/\s+/g, ' ').trim(),
           bBaixo: b ? Math.round(b.getBoundingClientRect().bottom) : null, abas: a ? Math.round(a.getBoundingClientRect().top) : innerHeight, vTopo: Math.round(v.getBoundingClientRect().top), vh: innerHeight,
-          n: document.querySelectorAll('#tela [data-acao="afk-coletar"]').length, linhas: document.querySelectorAll('#tela .afk-bau-lista > li').length }
+          n: document.querySelectorAll('#tela [data-acao="afk-coletar"]').length }
       })
-      if (!bt || bt.h > 50 || !bt.antes || !/^Baú: \d+ prêmios? ?Coletar tudo$/.test(bt.txt) || !(bt.bBaixo <= bt.abas) || !(bt.vTopo < bt.vh) || bt.n !== 1) problems.push(`${label}: a linha do baú ${JSON.stringify(bt)}`)
-      if (bt && Number((bt.txt.match(/Baú: (\d+)/) || [])[1]) !== bt.linhas) problems.push(`${label}: a linha do baú conta ${bt.txt} e a lista tem ${bt.linhas}`)
-      for (const sel of ['#tela .afk-bau-topo', '#tela .afk-medindo', '#tela .afk-rende']) { const c = await contrasteMin(pg, sel); if (!contrasteOk(c)) problems.push(`${label}: contraste de ${sel} ${JSON.stringify(c)}`) }
-      await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').click()
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="afk-bau"]').click()   // a lista mora na gaveta: a placa e ela lidas no mesmo instante
+      const lst = await pg.evaluate(() => [Number((document.querySelector('#tela .afk-bau-topo').textContent.match(/Baú: (\d+)/) || [])[1]), document.querySelectorAll('#tela .gaveta .afk-bau-lista > li').length])
+      await sleep(420); await afkFechaGaveta(pg)
+      if (!bt || bt.h > 50 || !bt.antes || !/^Baú: \d+ prêmios? ?Ver o baú ?Coletar tudo$/.test(bt.txt) || !(bt.bBaixo <= bt.abas) || !(bt.vTopo < bt.vh) || bt.n !== 1) problems.push(`${label}: a linha do baú ${JSON.stringify(bt)}`)
+      if (!(lst[0] > 0) || lst[0] !== lst[1]) problems.push(`${label}: a linha do baú conta ${lst[0]} e a lista tem ${lst[1]}`)
+      for (const [sel, qual] of [['#tela .afk-bau-topo'], ['#tela .gaveta .afk-medindo', 1], ['#tela .gaveta .afk-rende', 0]]) { await afkFechaGaveta(pg); if (qual != null) await afkAbreVaga(pg, qual); const c = await contrasteMin(pg, sel); if (!contrasteOk(c)) problems.push(`${label}: contraste de ${sel} ${JSON.stringify(c)}`) }
+      await afkFechaGaveta(pg); await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').click()
       if (!/Coletado:/.test((await afkTxt(pg, '.afk-coletado'))[0] || '')) problems.push(`${label}: coletar pela linha do topo não coletou`)
       // 4. trocar a fase da vaga medida: a medição volta
-      await pg.locator('[data-acao="afk-escolher"][data-id="0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkNaVaga(pg, 'afk-escolher', 0); await pg.waitForSelector('#t-afk-escolha')
       await pg.locator('[data-acao="afk-esc-fase"][data-id="grama:1"]').click()
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       const v4 = await vaga(pg, 0)
@@ -3386,12 +3421,12 @@ try {
         await pg.keyboard.press('Enter')
         await sleep(300)
         const v = await pg.evaluate(() => {
-          const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom) } }
-          const topo = document.querySelector('.app-topo'), abas = document.querySelector('.app-abas')
-          return { sim: r('[data-acao="afk-coletar-sim"]'), nao: r('[data-acao="afk-coletar-nao"]'), aviso: r('.afk-bau .afk-perda'), cab: topo ? Math.round(topo.getBoundingClientRect().bottom) : 0, abas: abas ? Math.round(abas.getBoundingClientRect().top) : innerHeight, foco: document.activeElement && document.activeElement.getAttribute('data-acao') }
+          const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); const c = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { t: Math.round(b.top), b: Math.round(b.bottom), toca: !!c && e.contains(c) } }
+          const topo = document.querySelector('.app-topo')
+          return { sim: r('[data-acao="afk-coletar-sim"]'), nao: r('[data-acao="afk-coletar-nao"]'), aviso: r('.afk-bau .afk-perda'), cab: topo ? Math.round(topo.getBoundingClientRect().bottom) : 0, vh: innerHeight, foco: document.activeElement && document.activeElement.getAttribute('data-acao') }
         })
         await capEntrada(pg, 't13-treino-coletar-perda-360')
-        const ve = (x) => x && x.t >= v.cab && x.b <= v.abas
+        const ve = (x) => x && x.t >= v.cab && x.b <= v.vh && x.toca   // a gaveta cobre a barra de abas
         if (!ve(v.sim) || !ve(v.nao) || !ve(v.aviso) || v.foco !== 'afk-coletar-nao') problems.push(`${label}: A4 a confirmação da perda fora da tela depois de "Coletar tudo" ${JSON.stringify(v)}`)
         await pg.locator('[data-acao="afk-coletar-sim"]').focus()
         await pg.keyboard.press('Enter')
@@ -3407,14 +3442,14 @@ try {
       const pg = await afkAbrePerfil(label + '-prazo')
       try {
         await afkVaiTrilha(pg, 'grama')
-        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await afkTreinaAqui(pg, 'grama', 0)
         await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
         await pg.evaluate(() => { window.__galope.state.activeId = 'm2' })
         await abrirSala(pg)
         await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).first().click(); await pg.waitForSelector('#t-correr')
         await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
         await pg.waitForFunction(() => !!window.__galope.ui.afk.vivo[0], null, { timeout: 5000 }).catch(() => {})
-        await pg.locator('[data-acao="afk-assistir"][data-id="0"]').click(); await pg.waitForSelector('#t-corrida')
+        await afkNaVaga(pg, 'afk-assistir', 0); await pg.waitForSelector('#t-corrida')
         await pg.evaluate(() => { const g = window.__galope; g.state.pending.prazo = Date.now() - 1; g.relogio(true) })
         await sleep(2500)
         const durante = await pg.evaluate(() => ({ tela: window.__galope.ui.screen, sala: !!window.__galope.state.pending, pronto: !!window.__galope.ui.pareoPronto }))
@@ -3535,7 +3570,7 @@ try {
         await aba('expedicao'); await pg.waitForSelector('#t-expedicao'); await sleep(500)
         await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk')
       })
-      await passo('bestiario', async () => { await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(500) })
+      await passo('bestiario', async () => { await aba('expedicao'); await pg.waitForSelector('#t-expedicao'); await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(500) })
       await passo('ginasio', async () => { await aba('expedicao'); await pg.waitForSelector('#t-expedicao'); await sleep(400); await pg.locator('[data-acao="ginasio-abrir"]').first().click(); await sleep(600) })
       await passo('ginasio-etapa', async () => { await pg.locator('#tela [data-acao="ginasio-etapa"]:not([aria-disabled="true"])').last().click(); await sleep(500) })
       await passo('ficha', async () => { await aba('estabulo'); await pg.waitForSelector('#t-estabulo'); await sleep(500); await fichaDe(pg, 'm1'); await pg.waitForSelector('#t-montaria') })
@@ -3646,7 +3681,7 @@ try {
       if (!GEAR_ON || GEAR_PVP) problems.push(`${label}: o equipamento deveria estar ligado só para o PVE (GEAR_ON ${GEAR_ON}, GEAR_PVP ${GEAR_PVP})`)
       // 1. o cavalo sem peças vai treinar; a chance medida é a das regras
       await afkVaiTrilha(pg, 'fogo')
-      await pg.locator('[data-acao="afk-treinar"][data-id="fogo:1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkTreinaAqui(pg, 'fogo', 1)
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       await afkEsperaMedida(pg, 0)
       let s = await pveEst(pg)
@@ -3663,7 +3698,7 @@ try {
       if (GR.SLOTS.some((sl, i) => s.mounts[0].equip[sl] !== 'i' + (11 + i))) problems.push(`${label}: as 5 peças não equiparam ${JSON.stringify(s.mounts[0].equip)}`)
       if ((await pvePoderCabeca(pg)) !== poder0 || S.powerRating(s.mounts[0]) !== poder0) problems.push(`${label}: equipar 5 Raras +5 mudou o Poder (${poder0} -> ${await pvePoderCabeca(pg)})`)
       const telaEq = (await pg.locator('#tela').textContent()) || ''
-      if (!/só AFK/.test(telaEq) || !/Sol ×5/.test(telaEq) || !/No treino AFK:/.test(telaEq) || !/\+8% material/.test(telaEq)) problems.push(`${label}: a sub-aba Peças sem o selo "só AFK", o conjunto, o total do treino ou as linhas de farm`)
+      if (!/só no Treino/.test(telaEq) || !/Sol ×5/.test(telaEq) || !/No treino:/.test(telaEq) || !/\+8% material/.test(telaEq)) problems.push(`${label}: a sub-aba Peças sem o selo "só AFK", o conjunto, o total do treino ou as linhas de farm`)
       await checkOverflow(pg, label + ' peças')
       // 3. a chance estimada da vaga muda (medida de novo, com as peças) e é a das regras
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('[data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk')
@@ -3671,12 +3706,16 @@ try {
       s = await pveEst(pg)
       const p1 = s.afk.vagas[0].ultima.p, p1Regra = pveChance(s, 'm1', 'fogo:1:normal')
       if (p1 !== p1Regra || !(p1 > p0 + 0.1)) problems.push(`${label}: chance com as peças ${p1} (regra: ${p1Regra}; sem peças ${p0})`)
-      const chTxt = (await afkTxt(pg, '.afk-vaga[data-vaga="0"] .afk-chance'))[0] || ''
+      const naLinha = (await afkTxt(pg, '.afk-vaga[data-vaga="0"] .afk-linha-chance'))[0] || ''
+      if (!naLinha.includes(Math.round(p1 * 100) + '%')) problems.push(`${label}: a linha da vaga mostra "${naLinha}" (esperado ${Math.round(p1 * 100)}%)`)
+      await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="afk-vaga-0"]').click()   // a chance e a Sorte por extenso ficam na gaveta da vaga
+      const chTxt = (await afkTxt(pg, '.gaveta .afk-chance'))[0] || ''
       if (chTxt !== 'Chance de vitória: ' + Math.round(p1 * 100) + '%') problems.push(`${label}: a vaga mostra "${chTxt}" (esperado ${Math.round(p1 * 100)}%)`)
       // D8: a Sorte do cavalo no drop raro, com o número da regra (Afk.sorteRaro)
-      const sorteTxt = (await afkTxt(pg, '.afk-vaga[data-vaga="0"] .afk-sorte'))[0] || '', sr = AFK.sorteRaro(s.mounts.find((m) => m.uid === 'm1'))
-      if (sorteTxt !== 'Sorte: +' + String(Math.round(sr * 10000) / 100).replace('.', ',') + '% de drop raro') problems.push(`${label}: a vaga mostra a Sorte "${sorteTxt}" (regra: ${sr})`)
+      const sorteTxt = (await afkTxt(pg, '.gaveta .afk-sorte'))[0] || '', sr = AFK.sorteRaro(s.mounts.find((m) => m.uid === 'm1'))
+      if (sorteTxt !== 'Sorte de ' + s.mounts.find((m) => m.uid === 'm1').name + ': +' + String(Math.round(sr * 10000) / 100).replace('.', ',') + '% de drop raro.') problems.push(`${label}: a vaga mostra a Sorte "${sorteTxt}" (regra: ${sr})`)
       notes.equipamentoPveChance = { semPecas: p0, comPecas: p1, poder: poder0 }
+      await pg.keyboard.press('Escape')
       // 4. loja: comprar uma peça (250) e uma Pedra Negra (40); a peça comprada ganha a linha de farm pela seed
       await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
       await pg.locator('[data-acao="loja-tab"][data-id="estribos"]').click()
@@ -3726,30 +3765,49 @@ try {
     // Ferro bruto, Brasa viva, conjunto do Sol)
     const pg = await afkAbrePerfil(label, `g.mochila.fibra = 100; g.mochila.resina = 60; g.mochila['seiva-antiga'] = 14; g.mochila['trofeu-grama-0'] = 1; g.mochila['trofeu-grama-1'] = 2;
       g.mochila.selo = 2; g.pedras = 0; g.gold = 5000;`)
-    const receita = (rec) => pg.evaluate((r) => {
-      const li = document.querySelector('.forja-receita[data-receita="' + r + '"]'), b = li && li.querySelector('[data-acao="forja-fazer"], [data-acao="forja-confirmar"]')
-      return li ? { txt: li.textContent.replace(/\s+/g, ' ').trim(), off: b ? b.getAttribute('aria-disabled') === 'true' : null, motivo: b ? b.getAttribute('data-motivo') : null } : null
-    }, rec)
+    // escolhe a receita e lê o botão da barra, a nota dele, o estado no cartão e as linhas "tem / precisa"
+    const escolhe = (rec) => pg.locator(`[data-acao="forja-receita"][data-id="${rec}"]`).click()
+    const receita = async (rec) => {
+      await escolhe(rec)
+      return pg.evaluate((r) => {
+        const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), b = document.querySelector('[data-acao="forja-fazer"][data-id="' + r + '"], [data-acao="forja-confirmar"][data-id="' + r + '"]'), c = document.querySelector('[data-acao="forja-receita"][data-id="' + r + '"]')
+        return b ? { txt: t(document.querySelector('.forja-ficha')), off: b.getAttribute('aria-disabled') === 'true', motivo: b.getAttribute('data-motivo'), nota: t(document.querySelector('.forja-motivo')), cartao: t(c.querySelector('small')), on: c.getAttribute('aria-pressed'), linhas: [...document.querySelectorAll('.forja-gasto')].map((e) => [e.dataset.id, t(e.querySelector('b')).replace(/^Tem |, falta$/g, '').replace(/ ?\/ ?(de )?/, ' / '), e.classList.contains('forja-gasto--ok')].join(' ')) } : null
+      }, rec)
+    }
     try {
       // 1. a Forja abre pela Expedição: 6 receitas, o estoque do ginásio e o tipo da peça
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
       await pg.locator('[data-acao="forja-abrir"]').click(); await pg.waitForSelector('#t-forja')
       if ((await pg.evaluate(() => document.activeElement && document.activeElement.id)) !== 't-forja') problems.push(`${label}: o foco não foi para o título`)
-      const nomes = await afkTxt(pg, '.forja-receita .forja-nome')
+      const nomes = (await pg.evaluate(() => [...document.querySelectorAll('[data-acao="forja-receita"]')].map((e) => e.getAttribute('aria-label').split(':')[0])))
       if (JSON.stringify(nomes) !== JSON.stringify(['Peça Comum', 'Peça Mágica', 'Peça Rara de conjunto', 'Peça Lendária de conjunto', 'Pedra Negra', 'Pergaminho de reforja'])) problems.push(`${label}: receitas ${JSON.stringify(nomes)}`)
-      const estoque = (await afkTxt(pg, '.forja-estoque'))[0] || ''
-      for (const t of ['100 Fibras', '60 Resinas', '14 Seivas antigas', '3 troféus', '2 Selos do campeão']) if (!estoque.includes(t)) problems.push(`${label}: o estoque não diz "${t}": ${estoque}`)
-      let r = await receita('raro')
-      if (!r || r.off || !/Custa 60 materiais \(Fibra \+ Resina\), 10 Seivas antigas, 1 troféu da Grama e 800 de Ouro\./.test(r.txt) || !/Sai: Ferraduras da Névoa \(Raro\), com 2 linhas de farm sorteadas/.test(r.txt)) problems.push(`${label}: receita Rara ${JSON.stringify(r)}`)
+      // o que se tem de cada coisa, na receita que gasta de tudo
+      let r = await receita('lendario')
+      const txtFicha = r ? r.txt : ''
+      for (const t of ['100 Fibras e 60 Resinas', 'Seiva antiga', 'Troféu da Grama', 'Selo do campeão']) if (!txtFicha.includes(t)) problems.push(`${label}: a Lendária não diz "${t}": ${txtFicha}`)
+      if (!r || r.linhas.join('|') !== 'material 160 / 120 true|incomum 14 / 20 false|trofeu 3 / 3 true|selo 2 / 2 true|ouro 5.000 / 3.000 true' || r.cartao !== 'Falta material' || r.on !== 'true') problems.push(`${label}: tem / precisa da Lendária ${JSON.stringify(r)}`)
+      r = await receita('raro')
+      if (!r || r.off || r.linhas.join('|') !== 'material 160 / 60 true|incomum 14 / 10 true|trofeu 3 / 1 true|ouro 5.000 / 800 true' || r.cartao !== 'Dá para fazer' || !/^Ferraduras da Névoa \(Raro\) ?Sai com 2 linhas de farm sorteadas/.test(r.txt)) problems.push(`${label}: receita Rara ${JSON.stringify(r)}`)
       r = await receita('lendario')
       if (!r || !r.off || r.motivo !== 'Falta Seiva antiga (precisa de 20, tem 14)') problems.push(`${label}: a Lendária deveria estar apagada por faltar Seiva ${JSON.stringify(r)}`)
       await checkOverflow(pg, label + ' receitas')
       // 2. forjar a Sela Rara: pede confirmação; antes de confirmar nada muda; ao confirmar, gasta e sorteia as linhas pela seed
+      await escolhe('raro'); await pg.locator('[data-acao="forja-slot"][data-id="sela"]').click()
+      // toque duplo em "Forjar": só abre a confirmação; trocar de peça, receita ou ginásio a cancela
+      const pede = async () => { await sleep(420); await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').click() }, aberta = async () => (await pg.locator('[data-acao="forja-confirmar"]').count()) > 0
+      const antesD = await pveEst(pg)
+      await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').dblclick(); await sleep(450)
+      if (!(await aberta()) || (await pveEst(pg)).items.length !== antesD.items.length) problems.push(`${label}: o toque duplo em Forjar confirmou sozinho`)
+      await checkOverflow(pg, label + ' confirma')
+      await pg.locator('[data-acao="forja-slot"][data-id="estribos"]').click(); if (await aberta()) problems.push(`${label}: trocar a peça não cancelou a confirmação`)
       await pg.locator('[data-acao="forja-slot"][data-id="sela"]').click()
+      await pede(); await escolhe('comum'); await escolhe('raro'); if (await aberta()) problems.push(`${label}: trocar a receita não cancelou a confirmação`)
+      await pede(); await pg.locator('[data-acao="forja-gym"][data-id="agua"]').click(); await pg.locator('[data-acao="forja-gym"][data-id="grama"]').click(); if (await aberta()) problems.push(`${label}: trocar o ginásio não cancelou a confirmação`)
+      await sleep(420)
       const s0 = await pveEst(pg)
       await pg.locator('[data-acao="forja-fazer"][data-id="raro"]').click()
       const conf = (await afkTxt(pg, '.forja-confirma'))[0] || ''
-      if (!/Forjar Sela da Névoa \(Raro\)\?/.test(conf) || !/As 2 linhas de farm são sorteadas ao confirmar/.test(conf)) problems.push(`${label}: confirmação "${conf}"`)
+      if (!/Forjar Sela da Névoa \(Raro\)\? Gasta 60 materiais \(Fibra \+ Resina\), 10 Seivas antigas, 1 troféu da Grama e 800 de Ouro\./.test(conf) || !/As 2 linhas de farm são sorteadas ao confirmar/.test(conf)) problems.push(`${label}: confirmação "${conf}"`)
       let s = await pveEst(pg)
       if (JSON.stringify([s.gold, s.mochila, s.items, s.forjaCounter]) !== JSON.stringify([s0.gold, s0.mochila, s0.items, s0.forjaCounter])) problems.push(`${label}: abrir a confirmação já gastou ou sorteou`)
       await pg.locator('[data-acao="forja-cancelar"][data-id="raro"]').click()
@@ -3764,6 +3822,8 @@ try {
       if (JSON.stringify(d.items) !== JSON.stringify(s.items) || d.gold !== s.gold || d.forjaCounter !== s.forjaCounter) problems.push(`${label}: a forja não foi gravada numa gravação só`)
       const msg = (await afkTxt(pg, '.forja-msg'))[0] || ''
       if (!/^Forjou Sela da Névoa \(Raro\): \+\d+% .+, \+\d+% .+\. Está no inventário/.test(msg)) problems.push(`${label}: aviso da forja "${msg}"`)
+      const vm = await pg.evaluate(() => { const e = document.querySelector('.forja-msg').getBoundingClientRect(), a = document.querySelector('.exp-acao').getBoundingClientRect(), t = document.querySelector('.app-topo').getBoundingClientRect(); return [e.top >= t.bottom - 1, e.bottom <= a.top + 1, document.activeElement.getAttribute('data-acao')] })
+      if (vm.join() !== 'true,true,forja-fazer') problems.push(`${label}: o resultado devia ficar à vista e o foco no Forjar ${vm}`)
       if (!s.afk.bestiario.obtidos['sela-nevoa-raro']) problems.push(`${label}: a peça forjada não entrou no bestiário como obtida`)
       // 3. sem material: a Rara de novo fica apagada com o motivo, e o botão forçado não forja
       r = await receita('raro')
@@ -3773,14 +3833,15 @@ try {
       const s1 = await pveEst(pg)
       if (s1.items.length !== s.items.length || s1.gold !== s.gold || s1.forjaCounter !== s.forjaCounter) problems.push(`${label}: o botão forçado forjou sem material`)
       // 4. Pedra Negra e Pergaminho de reforja: sem confirmação, sem sorteio
-      await pg.locator('[data-acao="forja-fazer"][data-id="pedra"]').click()
+      await escolhe('pedra'); if (await pg.locator('.forja-slot').count()) problems.push(`${label}: a Pedra Negra não usa o tipo da peça`)
+      await pg.locator('[data-acao="forja-fazer"][data-id="pedra"]').click(); await escolhe('reforja')
       await pg.locator('[data-acao="forja-fazer"][data-id="reforja"]').click()
       s = await pveEst(pg)
       if (s.pedras !== 1 || s.mochila['pergaminho-reforja'] !== 1 || s.gold !== s1.gold - 30 - 150 || s.forjaCounter !== s1.forjaCounter || s.mochila['seiva-antiga'] !== 3) problems.push(`${label}: Pedra e Pergaminho ${JSON.stringify({ pedras: s.pedras, perg: s.mochila['pergaminho-reforja'], gold: [s1.gold, s.gold], c: s.forjaCounter, seiva: s.mochila['seiva-antiga'] })}`)
       // 5. outro ginásio: os materiais são os dele (nenhum aqui), a receita fica apagada
       await pg.locator('[data-acao="forja-gym"][data-id="agua"]').click()
       r = await receita('comum')
-      if (!r.off || r.motivo !== 'Faltam materiais: Junco e Concha (precisa de 10, tem 0)' || !/Rara e Lendária saem do conjunto Chuva/.test((await pg.locator('#tela').textContent()) || '')) problems.push(`${label}: Remanso sem materiais ${JSON.stringify(r)}`)
+      if (!r.off || r.motivo !== 'Faltam materiais: Junco e Concha (precisa de 10, tem 0)' || r.nota !== r.motivo + '.' || !/Rara e Lendária saem do conjunto Chuva/.test((await receita('raro')).txt)) problems.push(`${label}: Remanso sem materiais ${JSON.stringify(r)}`)
       await checkOverflow(pg, label + ' remanso')
       // 6. a peça forjada está no inventário (sub-aba Peças), com as linhas e só "Descartar"; recarregar não muda as linhas
       await pg.locator('[data-acao="forja-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
@@ -3882,31 +3943,50 @@ try {
     const pg = await afkAbrePerfil(label, `g.afk.bestiario = { vitorias: { 'grama:0': 120, 'grama:1': 3 }, vistos: { fibra: true, 'trofeu-grama-0': true }, obtidos: { fibra: true, 'trofeu-grama-0': true } };`)
     try {
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
-      const cart = (await afkTxt(pg, '[data-acao="bestiario-abrir"]'))[0] || ''
-      if (!/\+1% de drop raro e \+2% de chance de troféu/.test(cart)) problems.push(`${label}: cartão na Expedição "${cart}"`)
       await pg.locator('[data-acao="bestiario-abrir"]').click(); await pg.waitForSelector('#t-bestiario')
       const b = await pg.evaluate(() => ({ foco: document.activeElement && document.activeElement.id,
-        ops: [...document.querySelectorAll('.afk-best-op')].map((li) => ({ txt: li.textContent.replace(/\s+/g, ' ').trim(), feitos: li.querySelectorAll('.afk-marco--feito').length })),
+        ops: [...document.querySelectorAll('.afk-best-op')].map((li) => ({ txt: li.textContent.replace(/\s+/g, ' ').trim(), barra: li.querySelector('.barra > i') ? li.querySelector('.barra > i').style.width : null, fim: li.getBoundingClientRect().bottom })), abas: document.querySelector('.app-abas').getBoundingClientRect().top, bonus: document.querySelector('.afk-best-bonus').textContent.replace(/\s+/g, ' ').trim(),
         itens: [...document.querySelectorAll('.afk-best-item')].map((li) => li.className.replace('afk-best-item ', '') + ':' + li.querySelector('.afk-best-nome').textContent) }))
-      if (b.foco !== 't-bestiario' || b.ops.length !== 5 || b.ops[0].feitos !== 2 || b.ops[1].feitos !== 0 || !/Recruta Broto ?120 vitórias no treino/.test(b.ops[0].txt)) problems.push(`${label}: oponentes ${JSON.stringify(b.ops.slice(0, 2))}`)
+      if (b.foco !== 't-bestiario' || b.ops.length !== 5 || b.ops[0].barra !== '12%' || b.ops[1].barra !== '30%' || !/Recruta Broto ?120 de 1\.000 vitórias/.test(b.ops[0].txt) || !/3 de 10 vitórias/.test(b.ops[1].txt)) problems.push(`${label}: oponentes ${JSON.stringify(b.ops.slice(0, 2))}`)
+      if (!/^Bônus da conta: \+1% de drop raro e \+2% de chance de troféu\./.test(b.bonus)) problems.push(`${label}: o bônus da conta "${b.bonus}"`)
+      if (!b.ops.every((o) => o.fim <= b.abas)) problems.push(`${label}: a grade dos oponentes não cabe na 1ª tela ${JSON.stringify([b.ops.map((o) => o.fim), b.abas])}`)
+      // a gaveta do oponente: as vitórias, os marcos com o prêmio e o que ele deixa, sem o nome do que não foi visto
+      const gav = () => pg.evaluate(() => { const g = document.querySelector('#tela .gaveta'); return g ? { t: g.textContent.replace(/\s+/g, ' ').trim(), feitos: g.querySelectorAll('.afk-marco--feito').length, treinar: g.querySelectorAll('[data-acao="afk-treinar"]').length, itens: [...g.querySelectorAll('.afk-best-nome')].map((e) => e.textContent) } : null })
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-0"]').click()
+      let v = await gav()
+      if (!v || v.feitos !== 2 || v.treinar !== 1 || !v.t.includes('120 vitórias no treino') || !v.t.includes('+1% de drop raro') || !v.t.includes('+2% de XP') || v.itens.join() !== 'Fibra,???,???,Regador do Recruta Broto') problems.push(`${label}: a gaveta do 1º oponente ${JSON.stringify(v)}`)
+      await checkOverflow(pg, label + ' gaveta')
+      await pg.keyboard.press('Escape')
+      if (await gav() || (await pg.evaluate(() => document.activeElement.getAttribute('data-id'))) !== 'best-grama-0' || !(await pg.locator('#t-bestiario').count())) problems.push(`${label}: o Esc devia fechar só a gaveta`)
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-1"]').click(); v = await gav()
+      if (v.feitos !== 0 || v.itens.join() !== 'Fibra,???,???,???' || /Seiva|Resina|Escova/.test(v.t)) problems.push(`${label}: a gaveta conta o que não foi visto ${JSON.stringify(v)}`)
+      await sleep(420); await pg.locator('#tela .gaveta-x').click()
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-regra"]').click(); v = await gav()
+      if (!/Cada oponente com 100 vitórias: \+1% de drop raro/.test(v.t) || !/com 1\.000 vitórias: \+2% de XP/.test(v.t) || !/Cada troféu: \+2% de chance de troféu/.test(v.t) || !/Página completa: \+1 h de treino fora da tela/.test(v.t)) problems.push(`${label}: a regra do bônus "${v.t}"`)
+      await pg.keyboard.press('Escape')
       if (b.itens.length !== 18 || b.itens[0] !== 'afk-best-item--obtido:Fibra' || b.itens[1] !== 'afk-best-item--oculto:???' || !b.itens.includes('afk-best-item--obtido:Regador do Recruta Broto')) problems.push(`${label}: coleção ${JSON.stringify(b.itens)}`)
       await checkOverflow(pg, label)
       await pg.locator('[data-acao="bestiario-gym"][data-id="agua"]').click()
-      const t2 = (await afkTxt(pg, '#t-best-ops'))[0] || ''
-      if (!/Ginásio da Água/.test(t2) || (await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-id'))) !== 'agua') problems.push(`${label}: troca de ginásio "${t2}"`)
+      const t2 = (await afkTxt(pg, '.afk-best-op'))[0] || ''
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-agua-0"]').click(); v = await gav()
+      if (v.treinar !== 0 || !v.t.includes('Vença no ginásio para treinar aqui.') || !v.t.includes('Ginásio da Água')) problems.push(`${label}: o oponente não vencido ${JSON.stringify(v)}`)
+      await pg.keyboard.press('Escape'); await pg.locator('[data-acao="bestiario-gym"][data-id="agua"]').click()
+      if (!/^Recruta Orvalho ?Vença no ginásio$/.test(t2) || (await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-id'))) !== 'agua') problems.push(`${label}: troca de ginásio "${t2}"`)
       // uma vitória no treino marca o oponente: a contagem do bestiário anda com a corrida gravada
       await pg.locator('[data-acao="bestiario-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
       if ((await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-acao'))) !== 'bestiario-abrir') problems.push(`${label}: o Voltar não devolveu o foco ao cartão do Bestiário`)
       await afkVaiTrilha(pg, 'grama')
-      await pg.locator('[data-acao="afk-treinar"][data-id="grama:1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      await afkTreinaAqui(pg, 'grama', 1)
       await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
       await afkEsperaMedida(pg, 0)
       await afkAvanca(pg, 60)
       const s = await afkEst(pg)
       if (!(s.afk.bestiario.vitorias['grama:1'] > 3 + 20) || s.afk.bestiario.vitorias['grama:1'] - 3 !== s.afk.vitorias['grama:1:normal']) problems.push(`${label}: vitórias no bestiário ${JSON.stringify([s.afk.bestiario.vitorias, s.afk.vitorias])}`)
       await pg.locator('[data-acao="bestiario-abrir"]').click(); await pg.waitForSelector('#t-bestiario')
-      const op1 = (await afkTxt(pg, '.afk-best-op'))[1] || ''
-      if (!new RegExp(`Cabo Carrapicho ?${s.afk.bestiario.vitorias["grama:1"]} vitórias no treino`).test(op1)) problems.push(`${label}: o oponente vencido não aparece marcado "${op1}"`)
+      await pg.locator('[data-acao="gaveta-abrir"][data-id="best-grama-1"]').click()
+      const op1 = (await gav()).t
+      await pg.keyboard.press('Escape')
+      if (!new RegExp(`Cabo Carrapicho.*Grama ?${s.afk.bestiario.vitorias["grama:1"]} vitórias no treino`).test(op1)) problems.push(`${label}: o oponente vencido não aparece marcado "${op1}"`)
       await pg.goBack(); await pg.waitForSelector('#t-expedicao', { timeout: 3000 }).catch(() => problems.push(`${label}: o voltar do aparelho não levou à Expedição`))
     } catch (e) {
       problems.push(`[${label}] ` + e.message)
@@ -5827,7 +5907,7 @@ try {
   const expVai = async (pg, id, i) => {
     await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
     await pg.waitForSelector('#t-expedicao')
-    await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).click()
+    await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).first().click()   // no PC, o ginásio está no mapa e na lista
     await pg.waitForSelector('#t-ginasio', { timeout: 6000 })
     await pg.waitForFunction(() => !document.querySelector('[data-viagem]:not([data-viagem=""])'), null, { timeout: 6000 }).catch(() => {})
     await pg.locator(`#tela [data-acao="ginasio-etapa"][data-id="${i}"]`).click()
@@ -6185,93 +6265,110 @@ try {
     const ginFraco = (id) => `Ponto fraco: ${G.ELEMENTS[G.GYMS[id].fraco].name} vence ${G.ELEMENTS[id].name}`
     const ginTotal = (id) => G.GYMS[id].etapas.length
     const ginLimpa = (s) => String(s || '').replace(/\s+/g, ' ').trim()
-    // a aba Expedição: os cartões (na ordem da tela), o ponto da aba, a vitrine e as posições
+    // a aba Expedição (2026-12, a ilha viva): os botões sobre os ginásios do mapa, na ordem do DOM (o nome lido pelo leitor de
+    // tela), e, no PC, a linha de cada um na lista ao lado; o anel (vez), o cartão de baixo e o que sobrou das telas antigas
     const ginAba = (pg) => pg.evaluate(() => {
-      const r = (e) => e.getBoundingClientRect()
-      const cartoes = [...document.querySelectorAll('#tela .ginasio-cartao')].map((b) => ({
-        tag: b.tagName, acao: b.getAttribute('data-acao'), id: b.getAttribute('data-id'), txt: b.textContent.replace(/\s+/g, ' ').trim(),
-        dis: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo'), fechado: b.classList.contains('ginasio-cartao--fechado'),
-        h: r(b).height, w: r(b).width, top: r(b).top + window.scrollY, ins: [...b.querySelectorAll('img.icone')].map((i) => i.className) }))
-      const sel = document.getElementById('t-selvagens')
-      const selB = sel && sel.querySelector('button')
-      return { cartoes, ponto: !!document.querySelector('.app-aba--ponto[data-id="expedicao"]'),
-        pontos: [...document.querySelectorAll('.app-aba--ponto')].map((b) => b.getAttribute('data-id')).join(','),
-        selvagens: document.querySelectorAll('#tela .selvagem').length, selvagensTxt: sel ? sel.textContent.replace(/\s+/g, ' ').trim() : null,
-        selvagensBtn: selB ? { dis: selB.disabled, exp: selB.getAttribute('aria-expanded'), acao: selB.getAttribute('data-acao'), h: r(sel.closest('section')).height } : null,
-        selvagensTop: sel ? r(sel).top + window.scrollY : null, abertura: (document.querySelector('#tela .tela > .nota') || {}).textContent || '' }
+      const r = (e) => e.getBoundingClientRect(), tx = (e) => e ? e.textContent.replace(/\s+/g, ' ').trim() : null
+      const cartoes = [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map((b) => { const id = b.getAttribute('data-id'), li = document.querySelector(`#tela .gin-item[data-id="${id}"]`); return {
+        tag: b.tagName, acao: b.getAttribute('data-acao'), id, txt: b.getAttribute('aria-label') || '', vez: b.classList.contains('mapa-alvo--vez'), h: r(b).height, w: r(b).width,
+        lista: li && { txt: tx(li), h: r(li).height, acao: li.getAttribute('data-acao'), fechado: li.classList.contains('gin-item--fechado'), ok: li.querySelectorAll('.gin-passos > .ok').length, ins: [...li.querySelectorAll('img.icone')].map((i) => i.className) } } })
+      return { cartoes, pc: !!document.querySelector('#tela .exp-tela--pc'), cartao: tx(document.querySelector('#tela .exp-acao .exp-cartao')), txt: tx(document.getElementById('tela')),
+        ladrilhos: [...document.querySelectorAll('#tela .exp-lad')].map((b) => b.getAttribute('data-acao')).join(), selvagens: document.querySelectorAll('#tela .selvagem, #t-selvagens').length }
     })
-    // a trilha aberta: as etapas na ordem do DOM (0 a 4), com o estado, o botão e a posição na tela
-    const ginTrilha = (pg) => pg.evaluate(() => {
-      const r = (e) => e.getBoundingClientRect()
-      return { titulo: (document.getElementById('t-ginasio') || {}).textContent || null, txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '),
-        etapas: [...document.querySelectorAll('#tela .etapa')].map((li) => {
-          const b = li.querySelector('.etapa-btn')
-          return { n: li.getAttribute('data-etapa'), estado: li.getAttribute('data-estado'), txt: li.textContent.replace(/\s+/g, ' ').trim(), top: r(li).top,
-            tag: b && b.tagName, acao: b && b.getAttribute('data-acao'), id: b && b.getAttribute('data-id'), dis: b && b.getAttribute('aria-disabled'),
-            motivo: b && b.getAttribute('data-motivo'), cur: b && b.getAttribute('aria-current'), h: b ? r(b).height : 0,
-            ins: [...li.querySelectorAll('img.icone')].map((i) => i.className) }
-        }),
-        botoes: [...document.querySelectorAll('#tela button')].map((b) => b.getAttribute('data-acao')) }
-    })
+    // a trilha aberta: as paradas do mapa (0 a 4), cada uma escolhida com o toque para ler a barra de baixo (o que ela permite),
+    // e, no PC, a linha dela na lista; no fim volta à parada escolhida antes
+    const ginTrilha = async (pg) => {
+      const antes = await pg.evaluate(() => (document.querySelector('#tela .exp-acao') || { getAttribute: () => null }).getAttribute('data-parada'))
+      const toca = async (i) => { const l = pg.locator(`#tela .gin-lista [data-acao="ginasio-parada"][data-id="${i}"]`); await ((await l.count()) ? l : pg.locator(`#tela .mapa-alvo--parada[data-id="${i}"]`)).click() }
+      const etapas = []
+      for (let i = 0; i < 5; i++) {
+        await toca(i)
+        etapas.push(await pg.evaluate((i) => {
+          const r = (e) => e.getBoundingClientRect(), tx = (e) => e ? e.textContent.replace(/\s+/g, ' ').trim() : null
+          const m = document.querySelector(`#tela .mapa-alvo--parada[data-id="${i}"]`), bar = document.querySelector('#tela .exp-acao'), b = bar.querySelector('[data-acao="ginasio-etapa"]'), li = document.querySelector(`#tela .gin-lista [data-id="${i}"]`)
+          return { n: bar.getAttribute('data-parada'), estado: bar.getAttribute('data-estado'), txt: tx(bar), mapa: { estado: m.getAttribute('data-estado'), rot: m.getAttribute('aria-label'), top: r(m).top - r(m.parentElement).top, h: r(m).height, vez: m.classList.contains('mapa-alvo--vez') },
+            lista: li && { estado: li.getAttribute('data-estado'), txt: tx(li), h: r(li).height, sel: li.getAttribute('aria-pressed') }, tag: b && b.tagName, id: b && b.getAttribute('data-id'), dis: b && b.getAttribute('aria-disabled'), cur: b && b.getAttribute('aria-current'), h: b ? r(b).height : 0,
+            treina: !!bar.querySelector('[data-acao="afk-treinar"]'), vaiVez: !!bar.querySelector('[data-acao="ginasio-vez"]') }
+        }, i))
+      }
+      if (antes !== null) await toca(antes)
+      return { etapas, ...await pg.evaluate(() => ({ titulo: (document.getElementById('t-ginasio') || {}).textContent || null, txt: document.getElementById('tela').textContent.replace(/\s+/g, ' '), pc: !!document.querySelector('#tela .exp-tela--pc'),
+        placa: ((p) => p && { txt: p.textContent.replace(/\s+/g, ' '), ok: p.querySelectorAll('.gin-passos > .ok').length, n: p.querySelectorAll('.gin-passos > i').length })(document.querySelector('#tela .gin-placa')), botoes: [...document.querySelectorAll('#tela button')].map((b) => b.getAttribute('data-acao')) })) }
+    }
+    // o ponto da aba Expedição, visto de fora: com a própria aba aberta ele fica apagado, então o teste confere que está
+    // apagado, passa pelo Correr, lê e volta à mesma tela (a ilha ou a trilha)
+    const GIN_PONTO = '.app-aba--ponto[data-id="expedicao"]'
+    const ginPonto = async (pg) => {
+      const onde = await pg.evaluate(() => { const g = window.__galope.ui; return g.screen === 'ginasio' && g.gym ? { gym: g.gym.id } : g.screen === 'expedicao' ? {} : null })
+      if (!onde) return (await pg.locator(GIN_PONTO).count()) > 0
+      if (await pg.locator(GIN_PONTO).count()) problems.push('ginasio: o ponto da Expedição aceso com a própria aba aberta')
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      const tem = (await pg.locator(GIN_PONTO).count()) > 0
+      await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao, #t-ginasio')
+      if (onde.gym && !(await pg.locator('#t-ginasio').count())) await ginAbreTrilha(pg, onde.gym)
+      return tem
+    }
     const ginAbreAba = async (pg) => { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao') }
     const ginAbreTrilha = async (pg, id) => {
-      await pg.locator(`[data-acao="ginasio-abrir"][data-id="${id}"]`).click()
+      await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).last().click()   // no PC há dois: o do mapa e o da lista (o que o jogador lê)
       await pg.waitForFunction((n) => { const h = document.getElementById('t-ginasio'); return !!h && h.textContent.includes(n) }, G.GYMS[id].name, { timeout: 4000 })
     }
-    // o cartão do ginásio: nome, elemento, "N de 5 vencidos", a insígnia (ícone e nome) só com as cinco, "Revanche hoje"
-    // só quando a revanche está livre; é um botão de 44 px ou mais que abre a trilha.
-    // 2026-11-26 (D4, sequência): fechado = true para o ginásio que ainda não abriu: o mesmo botão, apagado (aria-disabled,
-    // .ginasio-cartao--fechado) com o motivo (o líder do anterior) e "Fechado" no lugar de "N de 5 vencidos"
+    // o ginásio no mapa: um botão de 44 px ou mais com o nome, "N de 5 vencidos" (ou "fechado") e "revanche hoje" só com ela
+    // livre. No PC, a linha da lista diz o mesmo por escrito, com o progresso em quadradinhos, a insígnia (ícone sempre, nome só
+    // com as cinco) e a revanche de hoje ou de amanhã. O motivo do fechado aparece ao tocar (ginMotivoFechado)
     const ginFechadoTxt = (id) => `Abre quando você vencer o líder do ${G.GYMS[GN.anterior(id)].name}.`
     const ginConfereCartao = (label, c, id, etapa, revanche, fechado = false) => {
       const g = G.GYMS[id]
       if (!c) { problems.push(`${label}: sem o cartão de ${id}`); return }
-      if (c.tag !== 'BUTTON' || c.acao !== 'ginasio-abrir' || c.h < 44) problems.push(`${label}: o cartão de ${id} não é um botão de 44 px que abre a trilha ${JSON.stringify(c)}`)
-      if (fechado) {
-        if (c.dis !== 'true' || !c.fechado || c.motivo !== ginFechadoTxt(id) || !c.txt.includes('Fechado') || / de \d+ vencidos/.test(c.txt)) problems.push(`${label}: o cartão de ${id} devia estar fechado com "${ginFechadoTxt(id)}" ${JSON.stringify(c)}`)
-      } else if (c.dis !== null || c.fechado || c.motivo !== null || c.txt.includes('Fechado')) problems.push(`${label}: o cartão de ${id} devia estar aberto ${JSON.stringify(c)}`)
-      for (const t of [g.name, G.ELEMENTS[g.element].name, ...(fechado ? [] : [`${etapa} de ${ginTotal(id)} vencidos`])]) if (!c.txt.includes(t)) problems.push(`${label}: o cartão de ${id} sem "${t}": ${c.txt}`)
-      const temIns = etapa === ginTotal(id)
-      if (temIns !== c.txt.includes(g.insignia.name) || temIns !== c.ins.some((k) => k.includes('icone--' + g.insignia.icone))) problems.push(`${label}: a insígnia de ${id} (etapa ${etapa}) ${JSON.stringify(c)}`)
-      if (revanche !== c.txt.includes('Revanche hoje')) problems.push(`${label}: "Revanche hoje" no cartão de ${id} devia ser ${revanche}: ${c.txt}`)
+      if (c.tag !== 'BUTTON' || c.acao !== 'ginasio-abrir' || c.h < 44 || c.w < 44) problems.push(`${label}: o ginásio ${id} do mapa não é um botão de 44 px que abre a trilha ${JSON.stringify(c)}`)
+      const rot = `${g.name}: ${fechado ? 'fechado' : `${etapa} de ${ginTotal(id)} vencidos`}${revanche ? ', revanche hoje' : ''}`
+      if (c.txt !== rot) problems.push(`${label}: o ginásio ${id} do mapa é lido "${c.txt}" (esperado "${rot}")`)
+      const l = c.lista, temIns = etapa === ginTotal(id)
+      if (!l) return   // no celular só o mapa
+      const esp = g.name + (fechado ? 'Fechado' : temIns ? `${g.insignia.name} · Revanche ${revanche ? 'hoje' : 'amanhã'}` : `${etapa} de ${ginTotal(id)} vencidos`)
+      if (l.txt !== esp || l.acao !== 'ginasio-abrir' || l.h < 44 || l.fechado !== fechado || l.ok !== etapa || !l.ins.some((k) => k.includes('icone--' + g.insignia.icone))) problems.push(`${label}: a linha de ${id} (esperado "${esp}", ${etapa} vencidas) ${JSON.stringify(l)}`)
+    }
+    // tocar num ginásio fechado: o cartão de baixo diz "Fechado", o nome e o motivo; nada abre
+    const ginMotivoFechado = async (label, pg, id) => {
+      const c = (await ginAba(pg)).cartao || ''
+      if (c !== `Fechado${G.GYMS[id].name}${ginFechadoTxt(id)}`) problems.push(`${label}: o cartão de baixo com o ${id} fechado diz "${c}"`)
     }
     // Tarefa 7: "Prêmio de hoje: …" da revanche com n revanches vencidas, montado do catálogo (o rodízio de GameData.GYM)
     const ginPremioHojeTxt = (n) => {
       const C = G.GYM.revanche.ciclo, p = C[n % C.length]
       return 'Prêmio de hoje: ' + (p.ouro ? ginFmt(p.ouro) + ' de Ouro' : '1 ' + G.ITEMS[p.item].name)
     }
-    const GIN_FEITA_TXT = 'Revanche de hoje feita. Volte amanhã.'
-    // a trilha: cinco etapas de baixo para cima (a 1ª embaixo), cada uma com o nome, os cavalos e o nível, a entrada e o
-    // estado; vencida: sem botão; próxima: o único botão tocável (aria-current); fechada: aria-disabled com o motivo escrito.
+    const GIN_FEITA_TXT = 'A revanche de hoje já foi. Volte amanhã.'
+    // a trilha: cinco paradas de baixo para cima (a 1ª embaixo), cada uma com o nome e o estado; a barra da escolhida diz o que
+    // ela permite. A da vez: os cavalos, o nível, a entrada, o prêmio e o único botão que abre o preparo (aria-current); a
+    // vencida: treinar; a fechada: o motivo e "Ir para a vez". No PC, a lista mostra os cavalos, o nível e a entrada das cinco.
     // Tarefa 7 (decisão 1): com a insígnia (etapa 5) a etapa do líder é a revanche, e rev diz o estado esperado dela:
-    // { livre: true, vit: revanches vencidas } (o botão "Revanche hoje", a entrada da revanche e o prêmio de hoje) ou
-    // { livre: false } ("Revanche de hoje feita. Volte amanhã.", sem botão)
+    // { livre: true, vit: revanches vencidas } (o botão "Revanche", a entrada da revanche e o prêmio de hoje) ou
+    // { livre: false } ("A revanche de hoje já foi. Volte amanhã.", sem o botão)
+    const GIN_ESTADO_TXT = { vencida: 'vencido', proxima: 'a vez', fechada: 'fechado', revanche: 'revanche hoje', feita: 'revanche amanhã' }
     const ginConfereTrilha = (label, t, id, etapa, rev = null) => {
       const g = G.GYMS[id]
       if (!t.titulo || !t.titulo.includes(g.name)) problems.push(`${label}: trilha sem o nome ${g.name} (${t.titulo})`)
-      if (!t.txt.includes(ginFraco(id))) problems.push(`${label}: trilha sem "${ginFraco(id)}"`)
-      if (t.etapas.length !== ginTotal(id)) { problems.push(`${label}: ${t.etapas.length} etapas na trilha`); return }
+      if (!t.placa || !t.placa.txt.includes(ginFraco(id)) || !t.placa.txt.includes(`${etapa} de ${ginTotal(id)} vencidos`) || t.placa.ok !== etapa || t.placa.n !== ginTotal(id)) problems.push(`${label}: a placa da trilha (esperado ${etapa} vencidos e "${ginFraco(id)}") ${JSON.stringify(t.placa)}`)
       if (etapa === ginTotal(id) && !rev) problems.push(`${label}: o teste não disse o estado esperado da revanche`)
       t.etapas.forEach((e, i) => {
-        const def = g.etapas[i], revanche = def.lider && etapa === ginTotal(id) && !!rev
-        const esp = revanche ? (rev.livre ? 'revanche' : 'feita') : i < etapa ? 'vencida' : i === etapa ? 'proxima' : 'fechada'
-        if (e.n !== String(i)) problems.push(`${label}: etapa ${i} fora de ordem no DOM (${e.n})`)
+        const def = g.etapas[i], revanche = def.lider && etapa === ginTotal(id) && !!rev, L = t.pc ? e.lista : null
+        const esp = revanche ? (rev.livre ? 'revanche' : 'feita') : i < etapa ? 'vencida' : i === etapa ? 'proxima' : 'fechada', joga = esp === 'proxima' || esp === 'revanche'
         const entrada = revanche ? G.GYM.revanche.entrada : def.entrada
-        for (const txt of [def.nome, ginCavTxt(def.cavalos.length), 'Nível ' + def.cavalos[0].level, `Entrada: ${ginFmt(entrada)} de Ouro`]) if (!e.txt.includes(txt)) problems.push(`${label}: etapa ${i} sem "${txt}": ${e.txt}`)
-        if (e.estado !== esp) problems.push(`${label}: etapa ${i} ${e.estado} (esperado ${esp})`)
-        if (revanche && rev.livre && (e.tag !== 'BUTTON' || e.acao !== 'ginasio-etapa' || e.id !== String(i) || e.dis !== null || e.cur !== 'step' || e.h < 44 ||
-          !e.txt.includes('Revanche hoje') || !e.txt.includes(ginPremioHojeTxt(rev.vit)) || e.txt.includes('Vencida') || e.txt.includes(GIN_FEITA_TXT))) problems.push(`${label}: a revanche livre do líder (esperado o botão com "Revanche hoje" e "${ginPremioHojeTxt(rev.vit)}") ${JSON.stringify(e)}`)
-        if (revanche && !rev.livre && (e.tag === 'BUTTON' || !e.txt.includes(GIN_FEITA_TXT) || e.txt.includes('Revanche hoje') || e.txt.includes('Prêmio de hoje'))) problems.push(`${label}: a revanche já feita do líder (esperado só "${GIN_FEITA_TXT}", sem botão) ${JSON.stringify(e)}`)
-        if (i > 0 && !(e.top < t.etapas[i - 1].top)) problems.push(`${label}: a etapa ${i} não fica acima da ${i - 1} (${e.top} >= ${t.etapas[i - 1].top})`)
-        if (esp === 'vencida' && (e.tag === 'BUTTON' || !e.txt.includes('Vencida'))) problems.push(`${label}: etapa ${i} vencida tocável ou sem "Vencida" ${JSON.stringify(e)}`)
-        if (esp === 'proxima' && (e.tag !== 'BUTTON' || e.acao !== 'ginasio-etapa' || e.id !== String(i) || e.dis !== null || e.cur !== 'step' || e.h < 44 || !e.txt.includes('Próxima'))) problems.push(`${label}: etapa ${i} próxima ${JSON.stringify(e)}`)
-        if (esp === 'fechada' && (e.tag !== 'BUTTON' || e.dis !== 'true' || e.motivo !== 'Vença a etapa anterior' || !e.txt.includes('Vença a etapa anterior') || e.cur !== null || e.h < 44)) problems.push(`${label}: etapa ${i} fechada ${JSON.stringify(e)}`)
-        if (def.lider && (etapa === ginTotal(id)) !== e.ins.some((k) => k.includes('icone--' + g.insignia.icone))) problems.push(`${label}: a etapa do líder com a insígnia devia ser ${etapa === ginTotal(id)}`)
+        if (e.n !== String(i) || !e.mapa.vez) problems.push(`${label}: tocar na parada ${i} não a escolheu ${JSON.stringify(e)}`)
+        if (e.estado !== esp || e.mapa.estado !== esp || e.mapa.rot !== `${def.nome}, ${GIN_ESTADO_TXT[esp]}` || e.mapa.h < 44) problems.push(`${label}: parada ${i} (esperado ${esp}) ${JSON.stringify(e)}`)
+        if (i > 0 && !(e.mapa.top < t.etapas[i - 1].mapa.top)) problems.push(`${label}: a parada ${i} não fica acima da ${i - 1}`)
+        if (t.pc && (!L || L.estado !== esp || L.h < 44 || L.sel !== 'true' || [def.nome, GIN_ESTADO_TXT[esp], ginCavTxt(def.cavalos.length), 'Nível ' + def.cavalos[0].level, `entrada ${ginFmt(entrada)}`].some((x) => !L.txt.includes(x)))) problems.push(`${label}: a linha da parada ${i} ${JSON.stringify(L)}`)
+        const quer = [def.nome, def.lider ? 'Líder' : 'Soldado ' + (i + 1)].concat(joga ? [ginCavTxt(def.cavalos.length), 'Nível ' + def.cavalos[0].level, 'entrada ' + ginFmt(entrada), ...(revanche ? [ginPremioHojeTxt(rev.vit), 'Revanche ›'] : [`Prêmio: ${ginFmt(def.premio.ouro)} de Ouro`, 'Montar o time ›', ...(def.lider ? [g.insignia.name] : [])])]
+          : esp === 'vencida' ? ['Vencido.'] : esp === 'feita' ? [GIN_FEITA_TXT] : [`Fechado: vença ${g.etapas[i - 1].nome} antes.`, 'Ir para a vez'])
+        for (const x of quer) if (!e.txt.includes(x)) problems.push(`${label}: a barra da parada ${i} sem "${x}": ${e.txt}`)
+        if (joga ? e.tag !== 'BUTTON' || e.id !== String(i) || e.dis !== null || e.cur !== 'step' || e.h < 44 : e.tag !== null) problems.push(`${label}: parada ${i} (${esp}) ${joga ? 'sem o botão do preparo' : 'com o botão do preparo'} ${JSON.stringify(e)}`)
+        if (e.treina !== (i < etapa) || e.vaiVez !== (esp === 'fechada')) problems.push(`${label}: parada ${i} (${esp}): treinar ${e.treina}, ir para a vez ${e.vaiVez}`)
+        if (esp === 'feita' && /Prêmio de hoje|Revanche ›/.test(e.txt)) problems.push(`${label}: a revanche já feita ainda oferece o desafio: ${e.txt}`)
       })
-      if (etapa === ginTotal(id) && !t.txt.includes(g.insignia.name)) problems.push(`${label}: trilha com a insígnia sem o nome dela`)
-      // Tarefa 7 (decisão 18): com a insígnia, a etapa do líder é tocável só com a revanche de hoje livre (era "nenhuma")
+      // Tarefa 7 (decisão 18): com a insígnia, a etapa do líder abre o preparo só com a revanche de hoje livre
       const tocaveis = t.etapas.filter((e) => e.tag === 'BUTTON' && e.dis === null).length, tocEsp = etapa < ginTotal(id) || (rev && rev.livre) ? 1 : 0
-      if (tocaveis !== tocEsp) problems.push(`${label}: ${tocaveis} etapas tocáveis (esperado ${tocEsp})`)
+      if (tocaveis !== tocEsp) problems.push(`${label}: ${tocaveis} paradas abrem o preparo (esperado ${tocEsp})`)
       if (t.botoes.some((a) => !a)) problems.push(`${label}: botão sem ação na trilha ${t.botoes.join(',')}`)
     }
     // o "Desafiar · 40" (a entrada com a moeda desenhada; "Ouro" só no texto do leitor de tela)
@@ -6331,30 +6428,23 @@ try {
         if (a.cartoes.map((c) => c.id).join() !== G.GYM_ORDER.join()) problems.push(`${label}: cartões ${a.cartoes.map((c) => c.id).join()} (esperado ${G.GYM_ORDER.join()})`)
         G.GYM_ORDER.forEach((id) => ginConfereCartao(label, a.cartoes.find((c) => c.id === id), id, 0, false, !GN.aberto(id, GIN_ZERO)))
         if (G.GYM_ORDER.filter((id) => GN.aberto(id, GIN_ZERO)).join() !== 'grama') problems.push(`${label}: num save novo só a Capoeira devia estar aberta`)
-        if (a.ponto) problems.push(`${label}: ponto na aba Expedição num save novo`)
-        // os cavalos selvagens (ajustes 1, 2026-11-23): abaixo dos ginásios, só o título num bloco recolhido e desativado,
-        // com o selo "em breve"; nenhum retrato na tela, e o toque não abre nada
-        if (a.selvagens !== 0 || a.selvagensTxt !== 'Cavalos selvagens em breve' || !(a.selvagensTop > Math.max(...a.cartoes.map((c) => c.top)))) problems.push(`${label}: o bloco dos selvagens não está recolhido abaixo dos ginásios ${JSON.stringify({ n: a.selvagens, txt: a.selvagensTxt, t: a.selvagensTop, c: a.cartoes.map((c) => c.top) })}`)
-        if (!a.selvagensBtn || a.selvagensBtn.dis !== true || a.selvagensBtn.exp !== 'false' || a.selvagensBtn.acao || !(a.selvagensBtn.h < 100)) problems.push(`${label}: o bloco dos selvagens não é um botão desativado e recolhido ${JSON.stringify(a.selvagensBtn)}`)
-        await pg.locator('#t-selvagens button').click({ force: true })
-        await pg.locator('#t-selvagens').tap({ force: true }).catch(() => {})
-        await sleep(150)
-        const a2 = await ginAba(pg)
-        if (a2.selvagens !== 0 || !a2.selvagensBtn || a2.selvagensBtn.exp !== 'false' || a2.selvagensBtn.h !== a.selvagensBtn.h) problems.push(`${label}: o toque no bloco dos selvagens mudou a tela ${JSON.stringify(a2.selvagensBtn)}`)
-        if (/Em breve/.test(a.abertura) || !/ginásio/i.test(a.abertura)) problems.push(`${label}: a abertura da aba não fala dos ginásios ou ainda diz "Em breve": ${a.abertura}`)
+        if (await ginPonto(pg)) problems.push(`${label}: ponto na aba Expedição num save novo`)
+        if (a.cartoes.filter((c) => c.vez).map((c) => c.id).join() !== 'grama') problems.push(`${label}: o anel da vez em ${a.cartoes.filter((c) => c.vez).map((c) => c.id).join()}`)
+        if (a.ladrilhos !== 'afk-abrir,bestiario-abrir,forja-abrir') problems.push(`${label}: os ladrilhos ${a.ladrilhos}`)
+        // os cavalos selvagens saíram da Expedição com a ilha viva: nenhum aviso de "em breve" na tela
+        if (a.selvagens !== 0 || /selvage|em breve/i.test(a.txt)) problems.push(`${label}: a Expedição ainda fala dos cavalos selvagens`)
         for (const id of G.GYM_ORDER.filter((x) => GN.aberto(x, GIN_ZERO))) {
           await ginAbreTrilha(pg, id)
           await checkOverflow(pg, label + ' trilha ' + id)
           ginConfereTrilha(label + ' ' + id, await ginTrilha(pg), id, 0)
           if (id === G.GYM_ORDER[0]) {   // 2026-11-26 (D4): era a Fornalha; num save novo só o 1º da sequência abre
-            // tocar numa etapa fechada: fica na trilha e diz o motivo (região viva); nada abre
-            await pg.locator('[data-acao="ginasio-etapa"][data-id="2"]').click({ force: true })   // o toque real (aria-disabled: o Playwright não clica sem force)
-            await pg.waitForFunction(() => (document.getElementById('motivo-vivo') || {}).textContent === 'Vença a etapa anterior', null, { timeout: 2000 })
-              .catch(() => problems.push(`${label}: tocar na etapa fechada não anunciou o motivo`))
-            if (await pg.locator('#t-etapa').count()) problems.push(`${label}: a etapa fechada abriu o detalhe`)
-            // forçar o toque (sem o aria-disabled) também não abre
-            await pg.evaluate(() => { const b = document.querySelector('[data-acao="ginasio-etapa"][data-id="3"]'); b.removeAttribute('aria-disabled'); b.click() })
+            // tocar numa parada fechada: fica na trilha e diz o motivo (conferido em ginConfereTrilha); um botão do preparo posto
+            // à mão também não abre, e "Ir para a vez" volta à da vez
+            await pg.locator('#tela .mapa-alvo--parada[data-id="3"]').click()
+            await pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-acao', 'ginasio-etapa'); b.setAttribute('data-id', '3'); b.id = 'forcado'; document.querySelector('#tela .tela').appendChild(b); b.click(); b.remove() })
             if (await pg.locator('#t-etapa').count()) problems.push(`${label}: a etapa fechada forçada abriu o detalhe`)
+            await pg.locator('#tela [data-acao="ginasio-vez"]').click()
+            if ((await pg.locator('#tela .exp-acao').getAttribute('data-parada')) !== '0') problems.push(`${label}: "Ir para a vez" não voltou à parada da vez`)
             // a próxima: o detalhe
             await pg.locator('[data-acao="ginasio-etapa"][data-id="0"]').click()
             await pg.waitForSelector('#t-etapa')
@@ -6412,7 +6502,7 @@ try {
         ginConfereCartao(label, a.cartoes.find((c) => c.id === 'fogo'), 'fogo', 2, false)
         ginConfereCartao(label, a.cartoes.find((c) => c.id === 'agua'), 'agua', 5, true)
         ginConfereCartao(label, a.cartoes.find((c) => c.id === 'grama'), 'grama', 0, false)
-        if (!a.ponto) problems.push(`${label}: sem o ponto na aba com a revanche livre (${a.pontos})`)
+        if (!(await ginPonto(pg))) problems.push(`${label}: sem o ponto na aba com a revanche livre`)
         await ginAbreTrilha(pg, 'fogo')
         ginConfereTrilha(label + ' fogo', await ginTrilha(pg), 'fogo', 2)
         await pg.locator('[data-acao="ginasio-etapa"][data-id="2"]').click()
@@ -6433,7 +6523,6 @@ try {
         await ginDevEtapas(pg, {})   // grava pela gaveta (devGrava redesenha a tela)
         a = await ginAba(pg)
         ginConfereCartao(label + ' tentou hoje', a.cartoes.find((c) => c.id === 'agua'), 'agua', 5, false)
-        if (a.ponto) problems.push(`${label}: ponto na aba com a revanche de hoje já tentada`)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await vaiEstabulo(pg)
         if (await pg.locator('.app-aba--ponto[data-id="expedicao"]').count()) problems.push(`${label}: ponto na Expedição (no Estábulo) com a revanche já tentada`)
@@ -6445,7 +6534,9 @@ try {
           .catch(() => problems.push(`${label}: o dia virou e o ponto da Expedição não voltou`))
         await ginAbreAba(pg)
         ginConfereCartao(label + ' dia seguinte', (await ginAba(pg)).cartoes.find((c) => c.id === 'agua'), 'agua', 5, true)
-        // de volta ao dia de hoje (já tentou): sem ponto; "Liberar revanche" o traz de volta
+        // de volta ao dia de hoje (já tentou): sem ponto; "Liberar revanche" o traz de volta (visto do Estábulo: na própria aba ele não acende)
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
+        await vaiEstabulo(pg)
         await devAbrir(pg)
         await pg.locator('[data-acao="dev-dia-menos"]').click()
         await devFechar(pg)
@@ -6463,9 +6554,9 @@ try {
         a = await ginAba(pg)
         ginConfereCartao(label + ' fogo', a.cartoes.find((c) => c.id === 'fogo'), 'fogo', 5, true)
         ginConfereCartao(label + ' fogo', a.cartoes.find((c) => c.id === 'agua'), 'agua', 4, false)
-        if (!a.ponto) problems.push(`${label}: sem o ponto com a revanche de Fogo livre`)
+        if (!(await ginPonto(pg))) problems.push(`${label}: sem o ponto com a revanche de Fogo livre`)
         await ginDevAcao(pg, 'zerar')
-        if ((await ginAba(pg)).ponto) problems.push(`${label}: ponto depois de zerar os ginásios`)
+        if (await ginPonto(pg)) problems.push(`${label}: ponto depois de zerar os ginásios`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -6480,24 +6571,23 @@ try {
     // abas) que passa na mesma faixa horizontal da etapa tira a parte de cima (se está acima do meio dela) ou a de baixo;
     // uma barra que não cruza a etapa na horizontal (a coluna de abas a 1280) não tira nada. Não usa o critério do jogo.
     // sel: a etapa medida (padrão: a próxima; a Tarefa 7 mede a revanche do líder)
-    const ginVisivel = (pg, sel = '#tela .etapa[data-estado="proxima"]') => pg.evaluate((sel) => {
+    // 2026-12 (a trilha em tela cheia): a etapa é a parada do mapa; a barra presa (.exp-acao) também tapa, e no PC o mapa rola
+    // dentro da coluna da esquerda (.exp-esq), que corta
+    const ginVisivel = (pg, sel = '#tela .mapa-alvo--parada[data-estado="proxima"]') => pg.evaluate((sel) => {
       const li = document.querySelector(sel), r = li ? li.getBoundingClientRect() : null
       let topo = 0, base = window.innerHeight
-      for (const e of document.querySelectorAll('.dev-faixa, .app-topo, .app-abas')) {
+      for (const e of document.querySelectorAll('.dev-faixa, .app-topo, .app-abas, #tela .exp-acao')) {
         const b = e.getBoundingClientRect()
-        if (getComputedStyle(e).position !== 'fixed' || !b.width || !b.height || !r || b.right <= r.left || b.left >= r.right) continue
+        if (!['fixed', 'sticky'].includes(getComputedStyle(e).position) || !b.width || !b.height || !r || b.right <= r.left || b.left >= r.right) continue
         if ((b.top + b.bottom) / 2 < (r.top + r.bottom) / 2) topo = Math.max(topo, b.bottom); else base = Math.min(base, b.top)
       }
-      const ab = document.querySelector('.app-abas').getBoundingClientRect()
+      const ab = document.querySelector('.app-abas').getBoundingClientRect(), esq = li && li.closest('.exp-esq'), q = esq && esq.getBoundingClientRect()
+      if (q) { topo = Math.max(topo, q.top); base = Math.min(base, q.bottom) }
       return { topo, base, r: r && { top: r.top, bottom: r.bottom }, y: window.scrollY, foco: document.activeElement && document.activeElement.id,
         abas: { w: ab.width, top: ab.top }, ok: !!r && r.top >= topo - 0.5 && r.bottom <= base + 0.5 }
     }, sel)
-    // Ruling 27: com a insígnia, a única etapa tocável é a revanche livre hoje (o caso 'agua', 5, com revDia null). Medido: a
-    // 360×780 ela já cabe no topo (scrollY 0); a 360×640 a base dela passa da barra de abas (a etapa do líder começa em ~485 px
-    // e tem ~118 px), então rola o mínimo. Com a revanche de hoje já feita (caso 'agua-feita'), nenhuma etapa tocável: no topo.
-    // 2026-11-22 (etapa 5 da direção de arte): com o busto do oponente no cartão, a revanche a 360×780 também passa da
-    // barra (por 6 px) e rola o mínimo
-    const GIN_REV_ROLA = { 780: true, 640: true }
+    // a rolagem até a parada escolhida é a mínima: ou a página nem saiu do topo, ou a parada ficou rente à beira que a tapava
+    const ginRolouPouco = (v) => v.y === 0 || Math.abs(v.r.bottom - v.base) <= 1 || Math.abs(v.r.top - v.topo) <= 1
     for (const vp of [{ width: 360, height: 780 }, { width: 360, height: 640 }]) {
       for (const [id, etapa, feita] of [['grama', 0], ['fogo', 2], ['agua', 5], ['agua', 5, true]]) {
         const label = `ginasio-rola-${vp.width}x${vp.height}-${id}-${etapa}${feita ? '-feita' : ''}`
@@ -6511,31 +6601,11 @@ try {
           await ginAbreAba(pg)
           await pg.locator(`[data-acao="ginasio-abrir"][data-id="${id}"]`).scrollIntoViewIfNeeded()
           await ginAbreTrilha(pg, id)
-          if (etapa < 5) {
-            await pg.waitForFunction(() => {
-              const li = document.querySelector('#tela .etapa[data-estado="proxima"]'), ab = document.querySelector('.app-abas'), tp = document.querySelector('.app-topo')
-              if (!li || !ab || !tp) return false
-              const r = li.getBoundingClientRect()
-              return r.top >= tp.getBoundingClientRect().bottom - 0.5 && r.bottom <= ab.getBoundingClientRect().top + 0.5
-            }, null, { timeout: 2000 }).catch(() => {})
-            const v = await ginVisivel(pg)
-            if (!v.ok) problems.push(`${label}: a etapa próxima não está inteira na tela ${JSON.stringify(v)}`)
-            // em todos estes casos ela começa abaixo da barra de abas (medido: no topo, a base dela passa da barra), então
-            // rola, e o mínimo: a base dela fica rente à barra de abas
-            if (!(v.y > 0) || Math.abs(v.r.bottom - v.base) > 1) problems.push(`${label}: a rolagem não foi a mínima ${JSON.stringify(v)}`)
-            if (v.foco !== 't-ginasio') problems.push(`${label}: abrir a trilha mudou o foco (${v.foco})`)
-          } else if (!feita) {
-            // a revanche livre (Ruling 27): inteira na tela, com a rolagem mínima do caso medido
-            const v = await ginVisivel(pg, '#tela .etapa[data-estado="revanche"]')
-            if (!v.ok || v.r === null) problems.push(`${label}: a revanche livre não está inteira na tela ${JSON.stringify(v)}`)
-            if (GIN_REV_ROLA[vp.height] ? !(v.y > 0) || Math.abs(v.r.bottom - v.base) > 1 : v.y !== 0) problems.push(`${label}: a rolagem até a revanche não foi a mínima (esperado ${GIN_REV_ROLA[vp.height] ? 'rente à barra' : 'scrollY 0'}) ${JSON.stringify(v)}`)
-            if (v.foco !== 't-ginasio') problems.push(`${label}: abrir a trilha mudou o foco (${v.foco})`)
-          } else {
-            // a revanche de hoje já feita: nenhuma etapa tocável, e a trilha abre no topo (a asserção de antes, agora neste caso)
-            const v = await ginVisivel(pg)
-            const toc = await pg.locator('#tela .etapa button.etapa-btn:not([aria-disabled="true"])').count()
-            if (v.y !== 0 || v.r !== null || toc !== 0) problems.push(`${label}: com a revanche de hoje feita a trilha devia abrir no topo, sem etapa tocável ${JSON.stringify({ ...v, toc })}`)
-          }
+          const v = await ginVisivel(pg, feita ? '#tela .mapa-alvo--parada[data-estado="feita"]' : etapa < 5 ? undefined : '#tela .mapa-alvo--parada[data-estado="revanche"]')
+          if (!v.ok || !ginRolouPouco(v)) problems.push(`${label}: a parada escolhida ao abrir não está inteira na tela, ou a rolagem não foi a mínima ${JSON.stringify(v)}`)
+          if (v.foco !== 't-ginasio') problems.push(`${label}: abrir a trilha mudou o foco (${v.foco})`)
+          const toc = await pg.evaluate(() => [document.querySelector('#tela .exp-acao').getAttribute('data-parada'), document.querySelectorAll('#tela [data-acao="ginasio-etapa"]').length].join())
+          if (toc !== `${Math.min(etapa, 4)},${feita ? 0 : 1}`) problems.push(`${label}: a parada escolhida ao abrir e os botões do preparo: ${toc}`)
         } catch (e) {
           problems.push(`[${label}] ` + e.message)
         } finally {
@@ -6554,8 +6624,8 @@ try {
         await ginAbreAba(pg)
         await ginAbreTrilha(pg, 'grama')
         const v = await ginVisivel(pg)
-        if (!(v.abas.w < 360 && v.base === v.abas.top)) problems.push(`${label}: a simulação da barra clássica não pegou ${JSON.stringify(v)}`)
-        if (!v.ok || Math.abs(v.r.bottom - v.base) > 1) problems.push(`${label}: a etapa próxima ficou por baixo da barra de abas ${JSON.stringify(v)}`)
+        if (!(v.abas.w < 360 && v.base <= v.abas.top)) problems.push(`${label}: a simulação da barra clássica não pegou ${JSON.stringify(v)}`)
+        if (!v.ok || !ginRolouPouco(v)) problems.push(`${label}: a etapa próxima ficou por baixo da barra de abas ${JSON.stringify(v)}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -6563,15 +6633,14 @@ try {
       }
     }
     {
-      // com 4 vencidas a próxima é o líder, no topo da lista; desde a etapa 6 da direção de arte o mapa da trilha fica antes
-      // da lista, então a tela rola o mínimo para o líder ficar inteiro, rente à barra de abas
+      // com 4 vencidas a próxima é o líder, no topo do mapa
       const label = 'ginasio-rola-cabe-360x780'
       const pg = await ginAbre(label, { save: ginSave({ ginasios: Object.assign(JSON.parse(JSON.stringify(GIN_ZERO)), { fogo: { etapa: 4, revDia: null, revVitorias: 0 } }) }), chave: GIN_DEV })
       try {
         await ginAbreAba(pg)
         await ginAbreTrilha(pg, 'fogo')
         const v = await ginVisivel(pg)
-        if (!v.ok || !(v.y > 0) || Math.abs(v.r.bottom - v.base) > 1) problems.push(`${label}: a rolagem até a etapa próxima não foi a mínima (ou ela não está inteira) ${JSON.stringify(v)}`)
+        if (!v.ok || !ginRolouPouco(v)) problems.push(`${label}: a rolagem até a etapa próxima não foi a mínima (ou ela não está inteira) ${JSON.stringify(v)}`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -6579,8 +6648,7 @@ try {
       }
     }
     {
-      // 1280×800, 0 vencidas: medido nesta tela, no topo a etapa próxima NÃO cabe (a base dela fica em ~1.028 px numa
-      // janela de 800), então vale a regra das 360: inteira na tela, com a rolagem mínima (base rente ao fim da janela).
+      // 1280×800, 0 vencidas: a 1ª parada fica no pé do mapa, que rola dentro da coluna da esquerda até ela ficar inteira
       // 2026-11-26 (D4): a Capoeira, a única aberta num save novo (era a Fornalha)
       const label = 'ginasio-rola-1280x800'
       const pg = await ginAbre(label, { save: ginSave(), chave: GIN_DEV, vp: { width: 1280, height: 800 } })
@@ -6588,8 +6656,7 @@ try {
         await ginAbreAba(pg)
         await ginAbreTrilha(pg, 'grama')
         const v = await ginVisivel(pg)
-        if (!(v.r.bottom + v.y > v.base)) problems.push(`${label}: a etapa próxima já caberia sem rolar; reveja o caso ${JSON.stringify(v)}`)
-        if (!v.ok || Math.abs(v.r.bottom - v.base) > 1) problems.push(`${label}: a etapa próxima não ficou inteira com a rolagem mínima ${JSON.stringify(v)}`)
+        if (!v.ok) problems.push(`${label}: a etapa próxima não ficou inteira com a rolagem mínima ${JSON.stringify(v)}`)
         if (v.foco !== 't-ginasio') problems.push(`${label}: abrir a trilha mudou o foco (${v.foco})`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -6610,8 +6677,8 @@ try {
           const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
           const b = (e) => { const cs = getComputedStyle(e); return { w: cs.borderTopWidth, s: cs.borderTopStyle, c: cs.borderTopColor } }
           return { ativo: matchMedia('(forced-colors: active)').matches, hl: sonda('Highlight'), gray: sonda('GrayText'), sis: ['CanvasText', 'ButtonText', 'GrayText', 'Highlight'].map(sonda),
-            cartoes: [...document.querySelectorAll('#tela .ginasio-cartao')].map(b),
-            etapas: [...document.querySelectorAll('#tela .etapa')].map((li) => ({ estado: li.getAttribute('data-estado'), ...b(li.querySelector('.etapa-btn')) })) }
+            cartoes: [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map(b),
+            etapas: [...document.querySelectorAll('#tela .mapa-alvo--parada')].map((li) => ({ estado: li.getAttribute('data-estado'), ...b(li) })) }
         })
         let f = await borda()
         if (!f.ativo) problems.push(`[${label}] a página não está em cores forçadas`)
@@ -6887,14 +6954,14 @@ try {
         ginConfereCartao(label, a.cartoes.find((c) => c.id === 'agua'), 'agua', 0, false, true)
         ginConfereCartao(label, a.cartoes.find((c) => c.id === 'fogo'), 'fogo', 0, false, true)
         if (ginFechadoTxt('agua') !== 'Abre quando você vencer o líder do Ginásio da Grama.' || ginFechadoTxt('fogo') !== 'Abre quando você vencer o líder do Ginásio da Água.') problems.push(`${label}: os motivos do catálogo mudaram (${ginFechadoTxt('agua')} / ${ginFechadoTxt('fogo')})`)
-        const aria = await pg.waitForSelector('canvas[data-mapa-mundo]', { timeout: 4000 }).then((c) => c.getAttribute('aria-label'), () => null)
+        const aria = await pg.waitForSelector('canvas[data-mapa-mundo]', { timeout: 4000 }).then((c) => c.evaluate((x) => x.closest('.mapa-palco').querySelector('p.sr').textContent), () => null)
         if (!aria || !aria.includes(`${G.GYMS.grama.name}: 0 de 5 vencidos`) || !aria.includes(`${G.GYMS.agua.name}: fechado`) || !aria.includes(`${G.GYMS.fogo.name}: fechado`)) problems.push(`${label}: a descrição do mapa-múndi "${aria}"`)
         // o toque no cartão fechado: só o motivo, nada abre, nada é cobrado nem gravado
         const st0 = await ginEstado(pg), d0 = await ginDisco(pg)
         await ginEspiaSorteio(pg)
         for (const id of ['agua', 'fogo']) {
-          await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).click({ force: true })   // o toque real (aria-disabled: o Playwright só clica com force)
-          await ginVivo(pg, ginFechadoTxt(id), `${label} toque em ${id}`)
+          await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).last().click()
+          await ginMotivoFechado(`${label} toque em ${id}`, pg, id)
           await sleep(300)
           const abriu = async () => (await pg.locator('#t-ginasio').count()) > 0 || !(await pg.locator('#t-expedicao').count()) || !(await pg.evaluate(() => window.__galope.ui.gym === null))
           if (await abriu()) problems.push(`${label}: tocar no cartão fechado de ${id} abriu a trilha`)
@@ -8050,13 +8117,13 @@ try {
       await pg.locator('[data-acao="ginasio-etapa"][data-id="4"]').click()
       await pg.waitForSelector('#t-etapa')
     }
-    // o cartão diz "Revanche amanhã" só com a revanche de hoje já feita (decisão 3), sem o destaque de "Revanche hoje"
+    // com a revanche de hoje já feita, a ilha não a oferece mais (nem no nome do ginásio, nem no cartão de baixo); no PC, a linha
+    // diz "Revanche amanhã". No celular quem diz é a parada do líder na trilha (GIN_ESTADO_TXT, em ginConfereTrilha)
     const ginConfereAmanha = async (label, pg, id, amanha) => {
-      const c = (await ginAba(pg)).cartoes.find((x) => x.id === id)
-      const destaque = await pg.evaluate((i) => !!document.querySelector(`#tela [data-acao="ginasio-abrir"][data-id="${i}"] .ginasio-revanche`), id)
-      if (!c || amanha !== c.txt.includes('Revanche amanhã') || (amanha && (c.txt.includes('Revanche hoje') || destaque))) problems.push(`${label}: "Revanche amanhã" no cartão de ${id} devia ser ${amanha} ${JSON.stringify(c && c.txt)}`)
+      const a = await ginAba(pg), c = a.cartoes.find((x) => x.id === id), hoje = /, revanche hoje$/.test((c && c.txt) || '')
+      const no = (a.cartao || '').includes('Revanche de hoje') && a.cartao.includes(G.GYMS[id].name)
+      if (!c || hoje === amanha || (amanha && no) || (c.lista && amanha !== c.lista.txt.includes('Revanche amanhã'))) problems.push(`${label}: a revanche de ${id} na ilha (amanhã: ${amanha}) ${JSON.stringify({ c, cartao: a.cartao })}`)
     }
-    const ginPonto = (pg) => pg.locator('.app-aba--ponto[data-id="expedicao"]').count().then((n) => n > 0)
     // o preparo da revanche (decisão 5): "Revanche" no título, o adversário do líder, a entrada da revanche, o prêmio de hoje no
     // lugar do da 1ª vitória, o time até o tamanho do do líder, o número do "Desafiar" igual à entrada da revanche
     const ginConfereRevPreparo = async (label, pg, id, vit) => {
@@ -8077,7 +8144,7 @@ try {
     const ginNumDesafiar = async (pg) => { const m = /^Desafiar · ([\d.]+)Ouro$/.exec((await ginTimeDom(pg)).desafiar.txt); return m ? Number(m[1].replace(/\./g, '')) : NaN }
     const ginDiaDev = async (pg, mais) => { await devAbrir(pg); await pg.locator(`[data-acao="dev-dia-${mais ? 'mais' : 'menos'}"]`).click(); await devFechar(pg) }
     const ginVisib = (pg, v) => pg.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')) }, v)
-    const GIN_REV_SEL = '#tela .etapa[data-estado="revanche"]'
+    const GIN_REV_SEL = '#tela .mapa-alvo--parada[data-estado="revanche"]'
 
     // 29. o rodízio (decisões 1, 2, 5, 6, 15, 20; Ruling 26): seis vitórias em seis dias dão os seis prêmios na ordem do catálogo e
     //     a sétima recomeça. Em cada dia: "Revanche hoje" e o ponto; a trilha abre com a revanche inteira na tela e mostra o
@@ -8098,10 +8165,10 @@ try {
           if (!(await ginPonto(pg))) problems.push(`${L}: sem o ponto na aba com a revanche livre`)
           await ginAbreTrilha(pg, 'agua')
           await checkOverflow(pg, L + ' trilha')
-          ginConfereTrilha(L, await ginTrilha(pg), 'agua', 5, { livre: true, vit: k })
           // decisão 2: a revanche (no topo da trilha) aparece inteira ao abrir
           const v = await ginVisivel(pg, GIN_REV_SEL)
           if (!v.ok || v.foco !== 't-ginasio') problems.push(`${L}: a revanche não aparece inteira ao abrir a trilha ${JSON.stringify(v)}`)
+          ginConfereTrilha(L, await ginTrilha(pg), 'agua', 5, { livre: true, vit: k })
           await pg.locator('[data-acao="ginasio-etapa"][data-id="4"]').click()
           await pg.waitForSelector('#t-etapa')
           await checkOverflow(pg, L + ' preparo')
@@ -8136,8 +8203,7 @@ try {
           if (await ginPonto(pg)) problems.push(`${L}: o ponto ficou depois da revanche de hoje`)
           // o dia seguinte pela gaveta: a revanche volta, com o ponto, sem recarregar
           await ginDiaDev(pg, true)
-          await pg.waitForFunction(() => !!document.querySelector('.app-aba--ponto[data-id="expedicao"]'), null, { timeout: 3000 })
-            .catch(() => problems.push(`${L}: "Avançar 1 dia" não trouxe o ponto de volta`))
+          if (!(await ginPonto(pg))) problems.push(`${L}: "Avançar 1 dia" não trouxe o ponto de volta`)
           if ((await ginHoje(pg)) !== hoje + 1) problems.push(`${L}: "Avançar 1 dia" não andou o dia`)
         }
         if (dias > 1 && (await ginEstado(pg)).ginasios.agua.revVitorias !== dias) problems.push(`${label}: ${dias} revanches vencidas e revVitorias ${(await ginEstado(pg)).ginasios.agua.revVitorias}`)
@@ -8338,12 +8404,15 @@ try {
         txt: li.textContent.replace(/\s+/g, ' ').trim(), ins: [...li.querySelectorAll('img.icone')].map((i) => i.className) }))
     }))
     const ginAbrePerfil = async (pg) => { await pg.locator('[data-acao="perfil"]').click(); await pg.waitForSelector('#t-perfil') }
-    // o texto do bônus como a trilha o mostra ("Insígnia da Fornalha: +3% … ." → "+3% … .")
+    // o texto do bônus como a trilha o mostra ("+3% … .")
     const ginBonusTrilha = async (pg, id) => {
       await ginAbreAba(pg); await ginAbreTrilha(pg, id)
-      const t = await pg.evaluate(() => ((document.querySelector('#tela .ginasio-topo .ginasio-insignia') || {}).textContent || '').replace(/\s+/g, ' ').trim())
+      const bt = pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-insignia"]'), cel = (await bt.count()) > 0   // no celular o bônus mora na gaveta; no PC, à direita
+      if (cel) { await bt.click(); await pg.waitForSelector('#tela .gaveta .gin-bonus') }
+      const t = await pg.evaluate(() => ((document.querySelector('#tela .gin-bonus:not(.gin-bonus--falta) p') || {}).textContent || '').replace(/\s+/g, ' ').trim())
+      if (cel) { await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('#tela .gaveta')) }
       await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
-      return t.slice(t.indexOf(':') + 1).trim()
+      return t
     }
     const ginConferePerfil = (label, d, tem, bonus) => {
       const n = G.GYM_ORDER.filter((id) => tem.includes(id)).length
@@ -8972,6 +9041,400 @@ try {
     await Promise.all([0, 1, 2].map(async () => { while (fila.length) await um(fila.shift()) }))
   }
 
+  // ---------------- Expedição, Entrega 2: a ilha é a tela da aba (Tarefa 10) ----------------
+  if (quer('exp-ilha')) {
+    const hoje = Math.floor((Date.now() - 3 * 3600e3) / 864e5)
+    const aba = async (pg) => { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao') }
+    // a tela lida: o cartão, os botões da barra, o anel do mapa e se a barra inteira está à vista (acima das abas, sem rolar)
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), R = (e) => e.getBoundingClientRect()
+      const abas = document.querySelector('.app-abas'), ra = R(abas), F = ra.top > innerHeight / 2 ? ra.top : innerHeight, topo = R(document.querySelector('.app-topo')).bottom
+      const bs = [...document.querySelectorAll('#tela .exp-acao button')], vez = $('.mapa-alvo--vez'), rv = vez && R(vez), rb = $('.exp-acao') && R($('.exp-acao'))
+      return { sobre: t($('.exp-sobre')), nome: t($('.exp-cartao h2')), txt: t($('.exp-cartao p:not(.exp-sobre)')), fim: t($('.exp-fim-dia')), botoes: bs.map((b) => b.dataset.acao), alturas: bs.map((b) => Math.round(R(b).height)),
+        visivel: bs.length > 0 && bs.every((b) => R(b).top >= topo && R(b).bottom <= F + 0.5), rolou: scrollY, vez: vez ? vez.dataset.id : null, baixo: ((e) => e && { em: Math.round(R(e).bottom), topo: Math.round(R(e).top), barra: Math.round(rb.top), cab: Math.round(topo) })($('.mapa-alvo--ginasio[data-id="grama"]')), vezVisivel: !!rv && rv.top >= topo - 0.5 && rv.bottom <= rb.top + 0.5,
+        treino: t($('[data-acao="afk-abrir"]')), lista: document.querySelectorAll('#tela .gin-item').length, tela: window.__galope.ui.screen, foco: (document.activeElement.dataset || {}).acao || document.activeElement.id, vivo: (document.getElementById('motivo-vivo') || {}).textContent }
+    })
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await aba(pg); await sleep(150); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const BARRA = JSON.stringify(['exp-proximo', 'afk-abrir', 'bestiario-abrir', 'forja-abrir'])
+    const e0 = G.GYMS.grama.etapas[0]
+    const novato = [[360, 780], [390, 844], [360, 640]].map(([width, height]) => cena(`exp-ilha novato ${width}x${height}`, { save: ginSave(), vp: { width, height } }, async (pg, q) => {
+      const v = await le(pg)
+      q('o cartão', v.sobre === 'Próximo desafio · 1 de 5' && v.nome === e0.nome && v.txt === G.GYMS.grama.name, v)
+      q('a barra inteira à vista ao abrir', v.visivel && JSON.stringify(v.botoes) === BARRA && v.alturas[0] >= 48 && v.alturas.every((h) => h >= 44), v)
+      q('o ginásio da vez à vista, com o anel', v.vez === 'grama' && v.vezVisivel, v); q('no celular, com o mapa, não há lista', v.lista === 0, v.lista)
+      await checkOverflow(pg, `exp-ilha ${width}`); await expFoto(pg, `ilha-novato-${width}x${height}`)
+      await pg.locator('#tela [data-acao="exp-proximo"]').dblclick(); await pg.waitForSelector('#t-etapa')
+      const u = await pg.evaluate(() => ({ g: window.__galope.ui.gym.id, e: window.__galope.ui.gym.etapa, t: window.__galope.ui.gym.time.length, ouro: window.__galope.state.gold }))
+      q('um toque leva ao preparo com o time feito', u.g === 'grama' && u.e === 0 && u.t === Math.min(2, e0.cavalos.length) && u.ouro === 5000, u)
+      await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-ginasio')
+    }))
+    // o ginásio de baixo inteiro (arena e placa, que estão na caixa do botão) entre o cabeçalho e o cartão ao abrir, com o da
+    // vez também à vista. A 360 × 640 com o Fogo na vez os dois não cabem: fica o da vez, sem corte
+    const baixo = [[360, 640], [360, 780], [390, 844]].flatMap(([width, height]) => [{ grama: 3 }, { grama: 5, agua: 2 }, { grama: 5, agua: 5, fogo: 1 }].map((prog) =>
+      cena(`exp-ilha placa de baixo ${width}x${height} ${Object.keys(prog).pop()}`, { save: ginSave({ ginasios: expProg(prog) }), vp: { width, height } }, async (pg, q) => {
+        const v = await le(pg), vez = Object.keys(prog).pop()
+        q('o ginásio da vez à vista', v.vez === vez && v.vezVisivel && v.visivel, v)
+        if (!(height === 640 && vez === 'fogo')) q('a placa do ginásio de baixo inteira acima do cartão', v.baixo && v.baixo.topo >= v.baixo.cab && v.baixo.em <= v.baixo.barra, v)
+        await expFoto(pg, `ilha-baixo-${width}x${height}-${vez}`)
+      })))
+    const fechado = cena('exp-ilha fechado', { save: ginSave() }, async (pg, q) => {
+      for (const id of ['agua', 'fogo']) {
+        const txt = `Abre quando você vencer o líder do ${G.GYMS[GN.anterior(id)].name}.`
+        await pg.locator(`#tela .mapa-alvo[data-id="${id}"]`).click(); await sleep(150)
+        // o aviso para o leitor de tela sai 60 ms depois do toque: com a máquina ocupada, mais (a conferência embaixo é a mesma)
+        await pg.waitForFunction((t) => document.getElementById('motivo-vivo').textContent === t, txt, { timeout: 3000 }).catch(() => {})
+        const v = await le(pg)
+        q(`${id}: o cartão diz o motivo e a tela não muda`, v.tela === 'expedicao' && v.nome === G.GYMS[id].name && v.txt === txt && v.vivo === txt && v.vez === id && v.botoes[0] === 'exp-vez' && v.foco === 'ginasio-abrir' && v.visivel, v)
+        q(`${id}: não viaja`, await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""])')), null)
+      }
+      await expFoto(pg, 'ilha-fechado')
+      await pg.locator('#tela [data-acao="exp-vez"]').click(); let v = await le(pg)
+      q('"Ir para a vez" volta ao próximo', v.nome === e0.nome && v.vez === 'grama' && v.vezVisivel && v.foco === 'exp-proximo', v)
+      await pg.locator('#tela .mapa-alvo[data-id="agua"]').click(); await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await aba(pg); v = await le(pg)
+      q('trocar de aba esquece o ginásio fechado', v.nome === e0.nome, v)
+    })
+    const revLivre = cena('exp-ilha revanche', { save: ginSave({ ginasios: expProg({ grama: 5, agua: 5, fogo: 5 }) }) }, async (pg, q) => {
+      const v = await le(pg); q('tudo vencido: a revanche', v.sobre === 'Revanche de hoje' && v.nome === G.GYMS.grama.etapas[4].nome && v.botoes[0] === 'exp-proximo', v)
+      await pg.locator('#tela [data-acao="exp-proximo"]').click(); await pg.waitForSelector('#t-etapa'); q('abre a revanche', (await pg.locator('#t-etapa').textContent()).startsWith('Revanche: '), null)
+    })
+    const feitas = cena('exp-ilha feitas', { save: ginSave({ ginasios: Object.fromEntries(G.GYM_ORDER.map((id) => [id, { etapa: 5, revDia: hoje, revVitorias: 1 }])) }) }, async (pg, q) => {
+      const v = await le(pg); q('tudo feito hoje', v.fim === 'Tudo vencido por hoje. As revanches voltam amanhã.' && v.nome === null && v.vez === null && v.botoes.length === 3 && v.visivel, [v, hoje])
+      await expFoto(pg, 'ilha-feitas')
+    })
+    const bau = cena('exp-ilha baú', { save: ginSave({ ginasios: expProg({ grama: 3 }) }) }, async (pg, q) => {
+      q('baú vazio: sem número', (await le(pg)).treino === 'Treino', await le(pg))
+      await pg.evaluate(() => { const b = window.__galope.state.afk.bau; b.ouro = 10; b.pedras = 1; b.xp = { m1: 5, m2: 6 }; b.itens['fibra'] = 2; window.__galope.go('rancho') })
+      await aba(pg); const v = await le(pg); q('5 linhas no baú', v.treino === 'Treino, no baú: 5 prêmios', v.treino)
+      await expFoto(pg, 'ilha-bau')
+      for (const [acao, h1] of [['afk-abrir', 't-afk'], ['bestiario-abrir', 't-bestiario'], ['forja-abrir', 't-forja']]) {
+        await pg.locator(`#tela [data-acao="${acao}"]`).click(); await pg.waitForSelector('#' + h1); await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-expedicao')
+        const w = await le(pg); q(`${acao}: volta com o foco no ladrilho`, w.foco === acao && w.visivel, w)
+      }
+    })
+    const semArte = cena('exp-ilha sem a arte', { save: ginSave({ ginasios: expProg({ grama: 5, agua: 2 }) }), init: { content: `localStorage.setItem(${JSON.stringify(GIN_REAL)}, ${JSON.stringify(JSON.stringify(ginSave({ ginasios: expProg({ grama: 5, agua: 2 }) })))});Object.defineProperty(window, '__MAPA_MUNDO', { get: () => undefined, set: () => {} })` } }, async (pg, q) => {
+      const v = await le(pg); q('a lista aparece', v.lista === 3 && v.vez === null && v.visivel && v.nome === G.GYMS.agua.etapas[2].nome, v)
+      await expFoto(pg, 'ilha-sem-arte')
+      await pg.locator('#tela .gin-item[data-id="fogo"]').click(); const f = await le(pg); q('o fechado', f.nome === G.GYMS.fogo.name && f.tela === 'expedicao', f)
+      await pg.locator('#tela .gin-item[data-id="agua"]').click(); await pg.waitForSelector('#t-ginasio')
+    })
+    const parado = cena('exp-ilha movimento reduzido', { save: ginSave(), reducedMotion: 'reduce' }, async (pg, q) => {
+      await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); q('abre na hora, sem viagem', await pg.evaluate(() => !!document.getElementById('t-ginasio')), null)
+    })
+    const meio = cena('exp-ilha voltar na viagem', { save: ginSave() }, async (pg, q) => {
+      await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]')
+      await pg.locator('#tela .mapa-alvo[data-id="grama"]').click(); await pg.waitForSelector('#t-ginasio')   // a íris ainda está abrindo
+      q('o cenário precisa da viagem em curso', await pg.evaluate(() => !!document.querySelector('[data-viagem="entra"]')), null)
+      await pg.goBack(); await sleep(1500)
+      q('a íris ficou presa', await pg.evaluate(() => !document.querySelector('[data-viagem]:not([data-viagem=""]), .mapa-palco--viaja')), null)
+      const v = await le(pg); q('voltou à ilha', v.tela === 'expedicao' && v.visivel, v)
+    })
+    await Promise.all([...novato, ...baixo, fechado, revLivre, feitas, bau, semArte, parado, meio])
+  }
+
+  // ---------------- Expedição, Entrega 2: a trilha em tela cheia (Tarefa 11) ----------------
+  if (quer('exp-trilha')) {
+    const hoje = Math.floor((Date.now() - 3 * 3600e3) / 864e5), etA = G.GYMS.agua.etapas
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height, w: b.width } }
+      const abas = R(document.querySelector('.app-abas')), F = abas.t > innerHeight / 2 ? abas.t : innerHeight, topo = R(document.querySelector('.app-topo')).b, bar = $('.exp-acao'), rb = bar && R(bar), v = $('.mapa-alvo--vez'), rv = v && R(v)
+      return { h1: t($('h1')), placa: t($('.gin-placa')), passos: [...document.querySelectorAll('#tela .gin-placa .gin-passos > i')].map((i) => i.className || '-').join(' '), parada: bar && bar.dataset.parada, estado: bar && bar.dataset.estado, sobre: t($('.exp-sobre')), nome: t($('.exp-cartao h2')), txt: t($('.exp-cartao p:not(.exp-sobre)')),
+        botoes: bar ? [...bar.querySelectorAll('button')].map((b) => ({ a: b.dataset.acao, id: b.dataset.id || null, t: t(b), h: R(b).h, cur: b.getAttribute('aria-current'), ok: R(b).t >= topo && R(b).b <= F + 0.5 })) : [],
+        alvos: [...document.querySelectorAll('#tela .mapa-alvo--parada')].map((b) => ({ id: b.dataset.id, st: b.dataset.estado, rot: b.getAttribute('aria-label'), pr: b.getAttribute('aria-pressed'), w: R(b).w, h: R(b).h })),
+        sel: v ? v.dataset.id : null, selVisivel: !!rv && rv.t >= topo - 0.5 && rv.b <= rb.t + 0.5, tela: window.__galope.ui.screen, foco: (document.activeElement.dataset || {}).acao || document.activeElement.id, gaveta: t($('.gaveta')) }
+    })
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao'); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    const abre = async (pg, id) => {
+      await pg.locator(`#tela .mapa-alvo--ginasio[data-id="${id}"]`).click(); await pg.waitForSelector('#t-ginasio')
+      await pg.waitForFunction(() => { const c = document.querySelector('canvas[data-mapa]'); return !c || c.getAttribute('data-viagem') === '' }, null, { timeout: 4000 }).catch(() => {})
+    }
+    const toca = async (pg, i) => { await pg.locator(`#tela .mapa-alvo--parada[data-id="${i}"]`).click(); await sleep(80) }
+    const sAgua = (o = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 5, agua: 2 }) }, o)) })
+    const meio = [[360, 780], [390, 844], [360, 640]].map(([width, height]) => cena(`exp-trilha ${width}x${height}`, { ...sAgua(), vp: { width, height } }, async (pg, q) => {
+      await abre(pg, 'agua'); let v = await le(pg)
+      q('a placa', v.h1 === G.GYMS.agua.name && v.placa.includes('2 de 5 vencidos') && v.placa.includes('Ponto fraco: Grama vence Água') && v.passos === 'ok ok vez - -', v)
+      q('abre na parada da vez, inteira', v.sel === '2' && v.selVisivel && v.estado === 'proxima' && v.sobre === 'Soldado 3 · Água' && v.nome === etA[2].nome, v)
+      q('a linha: entrada, prêmio, cavalos e nível', [`${etA[2].cavalos.length} cavalos`, 'Nível ' + etA[2].cavalos[0].level, 'entrada ' + etA[2].entrada, `Prêmio: ${etA[2].premio.ouro} de Ouro`].every((x) => v.txt.includes(x)), v.txt)
+      q('um botão só, à vista', v.botoes.length === 1 && v.botoes[0].a === 'ginasio-etapa' && v.botoes[0].id === '2' && v.botoes[0].cur === 'step' && v.botoes[0].h >= 48 && v.botoes[0].ok, v.botoes)
+      q('as cinco paradas', v.alvos.length === 5 && v.alvos.every((a, i) => a.id === String(i) && a.w >= 44 && a.h >= 44 && a.pr === String(i === 2) && a.st === ['vencida', 'vencida', 'proxima', 'fechada', 'fechada'][i] && a.rot === etA[i].nome + ', ' + ['vencido', 'vencido', 'a vez', 'fechado', 'fechado'][i]), v.alvos)
+      await checkOverflow(pg, `exp-trilha ${width}`); await expFoto(pg, `trilha-${width}x${height}`)
+      await toca(pg, 4); v = await le(pg)
+      q('a fechada', v.sel === '4' && v.selVisivel && v.txt === `Fechado: vença ${etA[3].nome} antes.` && v.botoes.length === 1 && v.botoes[0].a === 'ginasio-vez' && v.botoes[0].ok && v.foco === 'ginasio-parada' && v.tela === 'ginasio', v)
+      await pg.locator('#tela [data-acao="ginasio-vez"]').click(); v = await le(pg); q('"Ir para a vez"', v.sel === '2' && v.selVisivel && v.foco === 'ginasio-etapa', v)
+      await toca(pg, 0); v = await le(pg)
+      q('a vencida', v.sel === '0' && v.selVisivel && v.txt === 'Vencido. Agora serve de treino para os seus cavalos.' && v.botoes.length === 1 && v.botoes[0].a === 'afk-treinar' && v.botoes[0].id === 'agua:0' && v.botoes[0].ok, v)
+      await expFoto(pg, `trilha-vencida-${width}x${height}`)
+      await pg.locator('#tela [data-acao="afk-treinar"]').click(); await pg.waitForFunction(() => window.__galope.ui.screen === 'afk')
+      const e = await pg.evaluate(() => { const x = window.__galope.ui.afk.escolha; return x && [x.gymId, x.etapa] }); q('"Treinar aqui" leva ao oponente certo', JSON.stringify(e) === '["agua",0]', e)
+    }))
+    const gaveta = cena('exp-trilha gaveta e Esc', sAgua(), async (pg, q) => {
+      await abre(pg, 'agua'); await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-insignia"]').click(); let v = await le(pg)
+      q('o bônus', v.gaveta && v.gaveta.includes(G.GYMS.agua.insignia.name) && /\+3% de XP/.test(v.gaveta) && v.gaveta.includes(`Começa a valer quando você vencer ${etA[4].nome}.`), v.gaveta)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc fecha a gaveta', !v.gaveta && v.tela === 'ginasio' && v.foco === 'gaveta-abrir', v)
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-expedicao')
+      await abre(pg, 'grama'); await pg.locator('#tela [data-acao="gaveta-abrir"][data-id="gin-insignia"]').click(); v = await le(pg); q('com a insígnia', v.gaveta.includes('Já vale para a conta toda'), v.gaveta)
+    })
+    const revanche = cena('exp-trilha revanche', sAgua({ ginasios: { grama: { etapa: 5, revDia: hoje, revVitorias: 1 }, agua: { etapa: 5, revDia: null, revVitorias: 0 }, fogo: { etapa: 0, revDia: null, revVitorias: 0 } } }), async (pg, q) => {
+      await abre(pg, 'agua'); let v = await le(pg)
+      q('livre', v.sel === '4' && v.estado === 'revanche' && v.txt.includes('entrada ' + G.GYM.revanche.entrada) && v.txt.includes('Prêmio de hoje: ') && v.botoes.map((b) => b.a).join() === 'afk-treinar,ginasio-etapa' && v.botoes[1].t === 'Revanche ›' && v.botoes.every((b) => b.ok && b.h >= 48), v)
+      await expFoto(pg, 'trilha-revanche')
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-expedicao'); await sleep(1200)
+      await abre(pg, 'grama'); v = await le(pg); q('feita', v.estado === 'feita' && v.txt === 'A revanche de hoje já foi. Volte amanhã.' && v.botoes.map((b) => b.a).join() === 'afk-treinar', v)
+    })
+    const depois = cena('exp-trilha depois de vencer', { save: ginSave({ mounts: [ginT6Cav(ginBrasa, { uid: 'm1', level: 50 }), ginT6Cav(ginMare, { uid: 'm2', level: 50 })], ginasios: expProg({ grama: 1 }) }) }, async (pg, q) => {
+      await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]')
+      const g = pg.locator('#tela .mapa-alvo--ginasio[data-id="grama"]'), c = await g.boundingBox()
+      await pg.mouse.click(c.x + c.width / 2, c.y + c.height / 2); await sleep(200); await pg.mouse.click(c.x + c.width / 2, c.y + c.height / 2)
+      await pg.waitForSelector('#t-ginasio'); await sleep(900); let v = await le(pg)
+      q('o 2º toque na viagem não abre outra tela', v.tela === 'ginasio' && v.sel === '1', v)
+      await pg.waitForSelector('canvas[data-mapa][data-anda="0"]')
+      await pg.locator('#tela [data-acao="ginasio-etapa"]').click(); await pg.waitForSelector('#t-etapa'); await pg.locator('#tela [data-acao="ginasio-desafiar"]').click(); await pg.waitForSelector('#t-desafio')
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-resumo'); await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-ginasio')
+      await pg.waitForSelector('canvas[data-mapa][data-anda="1"]', { timeout: 2000 }); v = await le(pg)
+      q('volta na parada nova, com o foco nela', v.sel === '2' && v.selVisivel && v.foco === 'ginasio-etapa' && v.estado === 'proxima', v)
+      // escolher outra parada não recomeça a trilha: o mesmo canvas, e a pista termina de se pintar
+      await pg.evaluate(() => { document.querySelector('canvas[data-mapa]').__meu = 1 }); await toca(pg, 1)
+      q('o canvas continua', await pg.evaluate(() => document.querySelector('canvas[data-mapa]').__meu === 1), null)
+      await pg.waitForSelector('canvas[data-mapa][data-anda="0"]', { timeout: 6000 })
+    })
+    const semMapa = cena('exp-trilha sem a arte', { save: null, init: { content: `localStorage.setItem(${JSON.stringify(GIN_REAL)}, ${JSON.stringify(JSON.stringify(sAgua().save))});let T;Object.defineProperty(window, '__TELAS', { get: () => T, set: (x) => { T = Object.assign({}, x, { mapas: {} }) } })` } }, async (pg, q) => {
+      await pg.locator('#tela .mapa-alvo--ginasio[data-id="agua"]').click(); await pg.waitForSelector('#t-ginasio'); await sleep(1200)
+      const n = await pg.locator('#tela .gin-item').count(); q('a lista no lugar do mapa', n === 5, n)
+      await pg.locator('#tela .gin-item[data-id="0"]').click(); const v = await le(pg); q('a lista escolhe', v.nome === etA[0].nome && v.placa.includes('Ponto fraco'), v); await expFoto(pg, 'trilha-sem-arte')
+    })
+    await Promise.all([...meio, gaveta, revanche, depois, semMapa])
+  }
+
+  // ---------------- Expedição, Entrega 2: o Treino no pasto (Tarefa 12) ----------------
+  if (quer('exp-treino')) {
+    const agora = () => Date.now() / 60000, V = (uid, faseId, o = {}) => ({ uid, faseId, inicioMin: agora(), contador: 7, medida: null, ultima: null, ...o }), LIVRE = V(null, null, { contador: 0 })
+    const BAU = { ouro: 320, xp: { m1: 40 }, itens: { carvao: 5, 'ferro-bruto': 2 }, pedras: 1, pecas: [] }, VAZIO = { ouro: 0, xp: {}, itens: {}, pedras: 0, pecas: [] }
+    const cinco = () => [[ginBrasa, 'm1'], [ginMare, 'm2'], [expIpe, 'm3'], [ginBrasa, 'm4'], [ginMare, 'm5']].map(([t, uid]) => ginT6Cav(t, { uid, level: 20 }))
+    const sav = (vagas, bau, o = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 2 }), afk: { vagas, bau: { ...VAZIO, ...bau } } }, o)) })
+    const est = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
+    const le = (pg) => pg.evaluate(() => {
+      const $ = (s) => document.querySelector('#tela ' + s), t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, h: b.height } }
+      const abas = R(document.querySelector('.app-abas')), F = abas.t > innerHeight / 2 ? abas.t : innerHeight, bar = $('.exp-acao'), fim = Math.min(F, bar ? R(bar).t : F), a = document.activeElement, cv = $('canvas[data-treino]'), g = $('.gaveta')
+      return { tela: window.__galope.ui.screen, voltar: t($('.exp-voltar')), topo: t($('.afk-bau-topo-txt')), coletado: t($('.afk-coletado')), linhas: [...document.querySelectorAll('#tela .afk-vaga')].map(t), alturas: [...document.querySelectorAll('#tela .afk-linha')].map((e) => R(e).h),
+        visiveis: [...document.querySelectorAll('#tela .afk-vaga')].map((e) => R(e).b <= fim + 0.5), coberta: (() => { const b = $('.exp-voltar') && R($('.exp-voltar')), p = cv && cv.dataset.pasto && JSON.parse(cv.dataset.pasto), c = cv && R(cv); if (!p || !b || !p.uids.length) return 0; const u = (c.r - c.l) / p.W; return Math.max(...p.lugares.map((l) => { const h = l.cabeca, x = c.l + h.x * u, y = c.t + h.y * u; return Math.max(0, Math.min(b.r, x + h.w * u) - Math.max(b.l, x)) * Math.max(0, Math.min(b.b, y + h.h * u) - Math.max(b.t, y)) / (h.w * h.h * u * u) })) })(), coletar: document.querySelectorAll('#tela [data-acao="afk-coletar"]').length, coletarVisivel: !!$('.afk-bau-topo .btn--ouro') && R($('.afk-bau-topo .btn--ouro')).b <= fim,
+        gaveta: g && g.dataset.gaveta, gTxt: t(g), gRola: g ? g.querySelector('.gaveta-corpo').scrollTop : null, foco: (a.dataset || {}).acao || a.id, focoId: (a.dataset || {}).id || null, fora: t($('.afk-resumo')),
+        pasto: cv && cv.dataset.pasto ? JSON.parse(cv.dataset.pasto) : null, cv: cv && R(cv), palco: cv && R(cv.parentElement), arte: cv && cv.dataset.arte }
+    })
+    const cena = async (label, o, corpo, entra) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try {
+        if (entra) await entra(pg); else { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.locator('#tela [data-acao="afk-abrir"]').click() }
+        await pg.waitForSelector('#t-afk'); await corpo(pg, expQ(label))
+      } catch (e) { problems.push(`[${label}] ` + e.message.split('\n')[0]) } finally { await pg.context().close() }
+    }
+    const abreGav = (pg, id) => pg.locator(`#tela [data-acao="gaveta-abrir"][data-id="${id}"]`).click()
+    const largou = (pg, i) => pg.waitForFunction((k) => !!window.__galope.ui.afk.vivo[k], i, { timeout: 5000 })
+    const acaba = (pg, i) => pg.evaluate((k) => { const g = window.__galope, v = g.ui.afk.vivo[k], n = g.agoraMin(); v.fim = n; g.state.afk.vagas[k].inicioMin = n; g.afkTick() }, i)
+    const duas = cena('exp-treino duas vagas', sav([V('m1', 'grama:0:normal'), V('m2', 'grama:1:normal')], BAU), async (pg, q) => {
+      await largou(pg, 1); let v = await le(pg)
+      q('a placa do baú', /^Baú: ([5-9]|1\d) prêmios$/.test(v.topo) && v.coletar === 1 && v.coletarVisivel, v)
+      q('as duas vagas e a compra', v.linhas.length === 3 && /^Brasa ?contra Recruta Broto ?Corrida 8 em curso: faltam/.test(v.linhas[0]) && v.linhas[1].includes('contra Cabo Capim'.slice(0, 7)) && v.visiveis[0] && v.alturas.every((h) => h >= 60), v)
+      q('os dois cavalos no pasto', v.pasto && v.pasto.uids.join() === 'm1,m2' && v.pasto.lugares.every((l) => l.caixa.x >= -0.5 && l.caixa.y >= -0.5 && l.caixa.x + l.caixa.w <= v.pasto.W + 0.5), v.pasto)
+      q('o voltar não tapa a cabeça de nenhum', v.coberta < 0.2, [v.coberta, v.pasto.lugares.map((l) => l.cabeca)])
+      q('o título para o leitor de tela', (await pg.locator('#tela #t-afk').textContent()) === 'Treino', null)
+      await checkOverflow(pg, 'exp-treino'); await expFoto(pg, 'treino-duas')
+      const txt = await pg.locator('#tela').textContent(); q('sem "AFK"', !/AFK/.test(txt), txt.match(/.{20}AFK/))
+      await abreGav(pg, 'afk-vaga-0'); v = await le(pg)
+      q('a gaveta da vaga', v.gaveta === 'afk-vaga-0' && v.gTxt.includes('Brasa no treino') && v.gTxt.includes('Contra Recruta Broto') && /Medindo a chance de vitória|Chance de vitória: \d+%/.test(v.gTxt) && /(0 nesta dificuldade \(faltam 50|1 nesta dificuldade \(faltam 49) para liberar a Difícil\)\./.test(v.gTxt) && v.gTxt.includes('% de drop raro'), v.gTxt)
+      // o redesenho no meio (a corrida acaba): a mesma gaveta, a rolagem e o foco no ✕
+      await pg.setViewportSize({ width: 360, height: 360 }); await sleep(250)
+      await pg.locator('#tela .gaveta-x').focus(); await pg.evaluate(() => { document.querySelector('#tela .gaveta-corpo').scrollTop = 60; document.querySelector('canvas[data-treino]').__meu = 1 })
+      const a = await le(pg); await acaba(pg, 0); v = await le(pg)
+      q('a corrida acaba com a gaveta aberta', v.gaveta === 'afk-vaga-0' && a.gRola > 0 && v.gRola === a.gRola && v.foco === 'gaveta-fechar' && /Última corrida ?(Venceu|Perdeu) por .+: \+\d/.test(v.gTxt), { a: a.gRola, v })
+      q('o foco fica no ✕, não no fundo', await pg.evaluate(() => document.activeElement.classList.contains('gaveta-x')), null)
+      q('o pasto não recomeça', await pg.evaluate(() => document.querySelector('canvas[data-treino]').__meu === 1), null)
+      await pg.setViewportSize({ width: 360, height: 780 }); await sleep(250)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc fecha a gaveta', !v.gaveta && v.tela === 'afk' && v.foco === 'gaveta-abrir' && v.focoId === 'afk-vaga-0', v)
+      // assistir e voltar; trocar; tirar
+      await largou(pg, 0); await abreGav(pg, 'afk-vaga-0'); await sleep(420); await pg.locator('#tela [data-acao="afk-assistir"]').click(); await pg.waitForSelector('#t-corrida')
+      await pg.locator('#btn-pular').click(); await pg.waitForSelector('#t-afk')
+      await abreGav(pg, 'afk-vaga-1'); await sleep(420); await pg.locator('#tela [data-acao="afk-escolher"][data-id="1"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      const e = await pg.evaluate(() => ({ ...window.__galope.ui.afk.escolha })); q('"Trocar" abre a escolha com o de hoje', e.vaga === 1 && e.uid === 'm2' && e.etapa === 1, e)
+      await pg.keyboard.press('Escape'); await pg.waitForSelector('#t-afk')
+      const s0 = await est(pg); await abreGav(pg, 'afk-vaga-1'); await sleep(420); await pg.locator('#tela [data-acao="afk-tirar"]').click(); v = await le(pg); const s1 = await est(pg)
+      q('"Tirar" esvazia a vaga e põe o foco nela', s1.afk.vagas[1].uid === null && s1.afk.vagas[1].contador === s0.afk.vagas[1].contador && !v.gaveta && v.foco === 'afk-escolher' && v.focoId === '1' && v.pasto.uids.join() === 'm1', v)
+      await pg.locator('#tela [data-acao="afk-comprar"]').click(); const s2 = await est(pg)
+      q('comprar a vaga', s2.afk.vagas.length === 3 && s2.gold === s1.gold - G.AFK.vagaPreco[2], [s1.gold, s2.gold, s2.afk.vagas.length])
+      // a vaga esvazia por fora: a gaveta fecha
+      await abreGav(pg, 'afk-vaga-0'); await pg.evaluate(() => { const g = window.__galope; g.state.afk.vagas[0].uid = null; g.state.afk.vagas[0].faseId = null; g.afkTick() }); v = await le(pg); q('a vaga vazia fecha a gaveta', !v.gaveta && v.pasto.uids.length === 0, v)
+    })
+    const coleta = cena('exp-treino coleta', sav([LIVRE], BAU), async (pg, q) => {
+      const s0 = await est(pg); await abreGav(pg, 'afk-bau'); let v = await le(pg)
+      q('a gaveta do baú', v.gaveta === 'afk-bau' && ['Ouro320', 'XP de Brasa+40', 'Carvão×5', 'Ferro bruto×2', 'Pedra Negra×1'].every((x) => v.gTxt.replace(/ (?=[+×\d])/g, '').includes(x)) && v.coletar === 1, v)
+      await expFoto(pg, 'treino-bau'); await sleep(420)
+      await pg.locator('#tela .gaveta [data-acao="afk-coletar"]').click(); v = await le(pg); const s1 = await est(pg)
+      q('coletar pela gaveta', !v.gaveta && s1.gold === s0.gold + 320 && s1.mochila.carvao === 5 && s1.pedras === 1 && /^Coletado: \+320 de Ouro/.test(v.coletado) && /^Baú vazio ?Enche enquanto/.test(v.topo) && v.foco === 't-afk-bau', v)
+      q('a vaga livre', /^Vaga 1 livre/.test(v.linhas[0]) && v.pasto.uids.length === 0, v); await expFoto(pg, 'treino-vazio')
+    })
+    const perda = cena('exp-treino perda', sav([LIVRE], { ...BAU, xp: { m1: 40, m9: 25 } }, { mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0, carvao: 998 } }), async (pg, q) => {
+      const col = '#tela .afk-bau-topo [data-acao="afk-coletar"]'
+      await pg.locator(col).click(); let v = await le(pg), s = await est(pg)
+      q('com perda, a gaveta pede a confirmação', v.gaveta === 'afk-bau' && v.foco === 'afk-coletar-nao' && s.mochila.carvao === 998 && /4 Carvões se perdem/.test(v.gTxt) && /25 de XP eram de um cavalo que saiu/.test(v.gTxt), v)
+      const ok = await pg.evaluate(() => [...document.querySelectorAll('#tela .afk-perda, #tela .gaveta-pe button')].every((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight })); q('o aviso e os botões à vista', ok, ok)
+      await expFoto(pg, 'treino-perda')
+      await pg.locator('#tela [data-acao="afk-coletar-nao"]').click(); v = await le(pg); q('cancelar volta ao botão', !v.gaveta && v.foco === 'afk-coletar' && v.topo === 'Baú: 6 prêmios', v)
+      await sleep(420); await pg.locator(col).click(); await sleep(420); await pg.keyboard.press('Escape'); await abreGav(pg, 'afk-bau'); q('fechar desarma a confirmação', (await pg.locator('#tela [data-acao="afk-coletar-sim"]').count()) === 0, null)
+      await sleep(420); await pg.locator('#tela .gaveta [data-acao="afk-coletar"]').click(); await pg.locator('#tela [data-acao="afk-coletar-sim"]').click(); v = await le(pg); s = await est(pg)
+      q('confirmar coleta', s.mochila.carvao === 999 && !v.gaveta && /Não coube na mochila: 4 Carvões/.test(v.coletado) && /25 de XP de um cavalo que saiu/.test(v.coletado), v)
+    })
+    // o 2º toque de um toque duplo não cai na confirmação nem fecha a gaveta
+    const duplo = cena('exp-treino toque duplo', sav([LIVRE], BAU, { mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0, carvao: 998 } }), async (pg, q) => {
+      await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').dblclick(); await sleep(450); const v = await le(pg), s = await est(pg)
+      q('só abre a confirmação', v.gaveta === 'afk-bau' && s.mochila.carvao === 998 && (await pg.locator('#tela [data-acao="afk-coletar-sim"]').count()) === 1, v)
+    })
+    const fora = cena('exp-treino volta', { espera: '#t-afk-fora', ...sav([V('m1', 'grama:0:normal', { inicioMin: agora() - 180, ultima: { p: 0.9, duracaoS: 80 } })], {}) }, async (pg, q) => {
+      const v = await le(pg); q('o resumo de fora', /^Enquanto você estava fora ?Em 3 h, 1 vaga correu/.test(v.fora || ''), v.fora); await expFoto(pg, 'treino-fora')
+      await pg.locator('#tela [data-acao="afk-resumo-ok"]').click(); q('"Entendi"', !(await le(pg)).fora, null)
+    }, async () => {})
+    // aberto pelo Rancho e pelo Estábulo: o voltar diz e leva para lá
+    const de = [['rancho', '‹ Rancho', '.rancho-predio[data-id="treino"]'], ['estabulo', '‹ Estábulo', '[data-acao="estb-treinar"]']].map(([tela, txt, sel]) => cena('exp-treino pelo ' + tela, sav([V('m1', 'grama:0:normal')], {}), async (pg, q) => {
+      if (await pg.locator('#t-afk-escolha').count()) await pg.keyboard.press('Escape')
+      const v = await le(pg); q('o voltar', v.voltar === txt, v.voltar); await pg.locator('#tela [data-acao="afk-voltar"]').click(); await sleep(200)
+      q('leva para lá', (await pg.evaluate(() => window.__galope.ui.screen)) === tela, null)
+    }, async (pg) => { await pg.locator(`[data-acao="aba"][data-id="${tela}"]`).click(); await pg.locator('#tela ' + sel).first().click() }))
+    // cinco vagas: ninguém cortado, em 360 e 390; no PC, o painel da direita troca o conteúdo
+    const cincoV = [[360, 780, 2], [390, 844, 3], [1280, 800, 1]].map(([width, height, dpr]) => cena(`exp-treino cinco ${width}`, { ...sav(['m1', 'm2', 'm3', 'm4', 'm5'].map((u, i) => V(u, `grama:${i % 2}:normal`)), BAU, { mounts: cinco(), stableSlots: 5 }), vp: { width, height }, dpr }, async (pg, q) => {
+      await sleep(400); let v = await le(pg)
+      q('os cinco no pasto, inteiros', v.pasto.uids.length === 5 && v.pasto.lugares.every((l) => l.caixa.x >= -0.5 && l.caixa.y >= -0.5 && l.caixa.x + l.caixa.w <= v.pasto.W + 0.5 && l.caixa.y + l.caixa.h <= v.pasto.H + 0.5), v.pasto)
+      q('o voltar não tapa as cabeças', v.coberta < 0.3, v.coberta); q('a cena inteira no palco', v.cv.l >= v.palco.l - 0.5 && v.cv.r <= v.palco.r + 0.5 && v.cv.b <= v.palco.b + 0.5, [v.cv, v.palco]); q('sem vaga à venda', v.linhas.length === 5, v.linhas.length)
+      await checkOverflow(pg, `exp-treino cinco ${width}`); await expFoto(pg, `treino-cinco-${width}`)
+      if (width < 900) return
+      await abreGav(pg, 'afk-vaga-2'); v = await le(pg); q('no PC a vaga abre no painel', v.gaveta === 'afk-vaga-2' && v.linhas.length === 0 && (await pg.locator('#tela .gaveta-fundo').count()) === 0, v)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc volta às vagas', !v.gaveta && v.tela === 'afk' && v.foco === 'gaveta-abrir', v)
+      await abreGav(pg, 'afk-bau'); await pg.locator('#tela .gaveta-volta').click(); v = await le(pg); q('"‹ Vagas"', !v.gaveta && v.linhas.length === 5, v)
+    }))
+    // movimento reduzido: o pasto parado e a barra andando
+    const parado = cena('exp-treino movimento reduzido', { ...sav([V('m1', 'grama:0:normal')], {}, { settings: { motion: 'reduzidas' } }) }, async (pg, q) => {
+      await largou(pg, 0); await sleep(600)
+      const f = () => pg.evaluate(() => { const c = document.querySelector('canvas[data-treino]'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) >>> 0; return [h, document.querySelector('.afk-prog > i').style.width] })
+      const a = await f(); await sleep(2200); const b = await f(); q('o pasto parado, a barra andando', a[0] === b[0] && a[1] !== b[1], [a, b])
+    })
+    await Promise.all([duas, coleta, perda, duplo, fora, ...de]); await Promise.all([...cincoV, parado])
+  }
+
+  // ---------------- Expedição, Entrega 2: a escolha do treino em dois passos (Tarefa 13) ----------------
+  if (quer('exp-treino-escolha')) {
+    const V = (uid, faseId) => ({ uid, faseId, inicioMin: Date.now() / 60000, contador: 7, medida: null, ultima: null }), LIVRE = { ...V(null, null), contador: 0 }
+    const sav = (vagas, o = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 5, agua: 2 }), afk: { vagas, bau: { ouro: 0, xp: {}, itens: {}, pedras: 0, pecas: [] } } }, o)) })
+    const est = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state.afk)))
+    const le = (pg) => pg.evaluate(() => {
+      const t = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : null), L = (s) => [...document.querySelectorAll('#tela ' + s)].map((e) => ({ id: e.dataset.id, t: t(e), on: e.getAttribute('aria-pressed') === 'true', off: e.getAttribute('aria-disabled') === 'true', rot: e.getAttribute('aria-label') })), a = document.activeElement
+      const b = document.querySelector('#tela [data-acao="afk-esc-comecar"]'), r = b && b.getBoundingClientRect(), ab = document.querySelector('.app-abas').getBoundingClientRect(), pe = ab.top > innerHeight / 2 ? ab.top : innerHeight
+      return { h1: t(document.querySelector('#tela h1')), voltar: t(document.querySelector('#tela .exp-voltar')), abas: L('[data-acao="afk-esc-aba"]'), ops: L('[data-acao="afk-esc-fase"]'), cav: L('[data-acao="afk-esc-cavalo"]'), notas: [...document.querySelectorAll('#tela .gin-time .nota')].map(t), difs: L('[data-acao="afk-esc-dif"]'), vagas: L('[data-acao="afk-esc-vaga"]'),
+        resumo: t(document.querySelector('#tela .afk-escolhido')), comecar: !!r && r.top >= 0 && r.bottom <= pe + 0.5, foco: (a.dataset || {}).acao || a.id, focoId: (a.dataset || {}).id || null, motivo: t(document.querySelector('.motivo-vivo, #motivo-vivo')), rola: document.documentElement.scrollHeight - innerHeight }
+    })
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message.split('\n')[0]) } finally { await pg.context().close() }
+    }
+    const treino = async (pg) => { await pg.locator('#tela [data-acao="afk-abrir"]').click(); await pg.waitForSelector('#t-afk') }
+    const clica = (pg, ac, id) => pg.locator(`#tela [data-acao="${ac}"][data-id="${id}"]`).click()
+    // da vaga 2 livre: dois toques e "Começar"; dificuldade e oponente fechados não entram; o voltar desce um passo por vez
+    const daVaga = cena('exp-treino-escolha da vaga', sav([V('m1', 'agua:1:normal'), LIVRE]), async (pg, q) => {
+      await treino(pg); await clica(pg, 'afk-escolher', 1); await pg.waitForSelector('#t-afk-escolha'); let v = await le(pg)
+      q('o passo 1', v.h1 === 'Contra quem treinar?' && v.voltar === '‹ Treino' && v.abas.length === 3 && v.ops.length === 5 && v.cav.length === 0 && v.difs.length === 0, v)
+      await clica(pg, 'afk-esc-aba', 'agua'); v = await le(pg)
+      q('a aba troca os oponentes', v.abas.find((x) => x.on).id === 'agua' && v.ops.map((x) => x.off).join() === 'false,false,true,true,true' && v.ops[2].t.includes('Vença no ginásio para treinar aqui') && v.foco === 'afk-esc-aba', v)
+      await expFoto(pg, 'escolha-1'); await checkOverflow(pg, 'exp-treino-escolha 1')
+      await pg.locator('#tela [data-acao="afk-esc-fase"][data-id="agua:2"]').click({ force: true }); v = await le(pg); q('o não vencido não entra', v.h1 === 'Contra quem treinar?', v.h1)
+      await clica(pg, 'afk-esc-fase', 'agua:0'); v = await le(pg)
+      q('o passo 2', v.h1 === 'Treinar contra ' + G.GYMS.agua.etapas[0].nome && v.voltar === '‹ Oponentes' && v.ops.length === 0 && v.cav.length === ginT6Mounts().length && v.vagas.length === 0 && v.comecar, v)
+      q('o cavalo já marcado é o 1º solto', v.cav.filter((x) => x.on).map((x) => x.id).join() === 'm2' && v.notas.includes('Hoje na vaga 1: sai de lá.'), v)
+      q('as dificuldades', v.difs.map((x) => [x.on, x.off].join()).join('|') === 'true,false|false,true|false,true' && /Faltam 50 vitórias/.test(v.difs[1].t) && /Libere a Difícil primeiro/.test(v.difs[2].t), v.difs)
+      await expFoto(pg, 'escolha-2'); await checkOverflow(pg, 'exp-treino-escolha 2')
+      await pg.locator('#tela [data-acao="afk-esc-dif"][data-id="dificil"]').click({ force: true }); await pg.evaluate(() => document.querySelector('#tela [data-acao="afk-esc-dif"][data-id="lendaria"]').click()); v = await le(pg)
+      q('a fechada não entra nem com clique forçado', v.difs[0].on && !v.difs[1].on && !v.difs[2].on, v.difs)
+      await pg.keyboard.press('Escape'); v = await le(pg); q('o Esc volta ao passo 1, no oponente', v.h1 === 'Contra quem treinar?' && v.foco === 'afk-esc-fase' && v.focoId === 'agua:0', v)
+      await pg.locator('#tela .exp-voltar').click(); await pg.waitForSelector('#t-afk'); v = await le(pg); q('e depois ao Treino, na vaga', v.foco === 'afk-escolher' && v.focoId === '1', [v.foco, v.focoId])
+      await clica(pg, 'afk-escolher', 1); await clica(pg, 'afk-esc-aba', 'agua'); await clica(pg, 'afk-esc-fase', 'agua:0'); await pg.locator('#tela [data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
+      const a = await est(pg); v = await le(pg); q('grava a vaga, a fase e o cavalo', a.vagas[1].uid === 'm2' && a.vagas[1].faseId === 'agua:0:normal' && a.vagas[0].uid === 'm1' && a.vagas[0].faseId === 'agua:1:normal' && v.foco === 'gaveta-abrir' && v.focoId === 'afk-vaga-1', [a.vagas, v.foco, v.focoId])
+      const d = JSON.parse(await ginDisco(pg, GIN_REAL)).afk.vagas[1]; q('no disco também', d.uid === 'm2' && d.faseId === 'agua:0:normal', d)
+    })
+    // da trilha com todas as vagas ocupadas: direto no passo 2, a vaga à escolha, dizendo quem sai; o cavalo de outra vaga muda de vaga
+    const daTrilha = cena('exp-treino-escolha da trilha', { ...sav([V('m1', 'agua:1:normal'), V('m2', 'grama:0:normal')]), vp: { width: 360, height: 640 } }, async (pg, q) => {
+      await pg.locator('#tela .mapa-alvo[data-id="agua"]').click(); await pg.locator('#tela .mapa-alvo[data-id="0"]').click(); await pg.locator('#tela [data-acao="afk-treinar"]').click(); await pg.waitForSelector('#t-afk-escolha')
+      let v = await le(pg)
+      q('direto no passo 2, com a vaga à escolha', v.h1 === 'Treinar contra ' + G.GYMS.agua.etapas[0].nome && v.vagas.length === 2 && v.comecar, v)
+      const alvo = v.vagas.find((x) => x.on), dono = alvo && alvo.id === '0' ? 'm1' : 'm2', outro = dono === 'm1' ? 'm2' : 'm1'
+      await clica(pg, 'afk-esc-cavalo', outro); v = await le(pg)
+      const sai = v.vagas.find((x) => x.id === alvo.id); q('diz quem sai antes de gravar', / sai de lá$/.test(sai.t) && / sai dela\.$/.test(v.resumo) && (await est(pg)).vagas[Number(alvo.id)].uid === dono, [sai, v.resumo])
+      await expFoto(pg, 'escolha-trilha'); await pg.locator('#tela [data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk'); const a = await est(pg)
+      q('o cavalo muda de vaga', a.vagas[Number(alvo.id)].uid === outro && a.vagas[Number(alvo.id)].faseId === 'agua:0:normal' && a.vagas[1 - Number(alvo.id)].uid === null, a.vagas)
+    })
+    // nenhum oponente vencido: a vaga diz o motivo e não abre a escolha
+    const nenhum = cena('exp-treino-escolha sem vencido', sav([LIVRE], { ginasios: expProg({}) }), async (pg, q) => {
+      await treino(pg); const b = pg.locator('#tela [data-acao="afk-escolher"]').first(); const off = await b.getAttribute('aria-disabled'); await b.click({ force: true }); await sleep(150)
+      q('o motivo', off === 'true' && (await pg.locator('#t-afk').count()) === 1 && /Vença|vença/.test(await pg.locator('body').textContent()), off)
+    })
+    // deitado, em 320 e no PC: o "Começar" à vista e nada passa da largura
+    const medidas = [[780, 360], [320, 568], [1280, 800]].map(([width, height]) => cena(`exp-treino-escolha ${width}`, { ...sav([V('m1', 'agua:1:normal'), LIVRE]), vp: { width, height }, dpr: width > 900 ? 1 : 2 }, async (pg, q) => {
+      await treino(pg); await clica(pg, 'afk-escolher', 1); await checkOverflow(pg, `exp-treino-escolha 1 ${width}`); await expFoto(pg, `escolha-1-${width}`)
+      const cab = await pg.evaluate(() => { const a = document.querySelector('.exp-cab').getBoundingClientRect(), t = document.querySelector('.topo, .app-topo, header').getBoundingClientRect(); return [a.left, a.top, a.width, t.bottom] })
+      q('o cabeçalho inteiro abaixo do topo', cab[1] >= cab[3] - 6, cab)
+      await clica(pg, 'afk-esc-aba', 'grama'); await clica(pg, 'afk-esc-fase', 'grama:0'); const v = await le(pg); q('"Começar" à vista', v.comecar, v); if (width > 900) q('sem rolagem da página', v.rola <= 1, v.rola)
+      await checkOverflow(pg, `exp-treino-escolha 2 ${width}`); await expFoto(pg, `escolha-2-${width}`)
+    }))
+    await Promise.all([daVaga, daTrilha, nenhum]); await Promise.all(medidas)
+  }
+
+  // ---------------- Expedição, Entrega 2: o aviso da aba (E10), as seis telas em cada tamanho e "Treino" no lugar de "Treino AFK" (Tarefa 16) ----------------
+  if (quer('exp-telas')) {
+    const V = (uid, faseId) => ({ uid, faseId, inicioMin: Date.now() / 60000, contador: 7, medida: null, ultima: null }), LIVRE = { ...V(null, null), contador: 0 }
+    const sav = (o = {}, itens = {}, xp = {}) => ({ save: ginSave(Object.assign({ mounts: ginT6Mounts(), ginasios: expProg({ grama: 4 }), afk: { vagas: [V('m1', 'grama:0:normal'), LIVRE], bau: { ouro: 0, xp, itens, pedras: 0, pecas: [] } } }, o)) })
+    const ponto = (pg) => pg.evaluate(() => document.querySelector('.app-aba[data-id="expedicao"]').classList.contains('app-aba--ponto'))
+    const cena = async (label, o, corpo) => {
+      const pg = await expAbre(label, { vp: { width: 360, height: 780 }, ...o })
+      try { await corpo(pg, expQ(label)) } catch (e) { problems.push(`[${label}] ` + e.message.split('\n')[0]) } finally { await pg.context().close() }
+    }
+    // E10: revanche; prêmio que ainda cabe; um item acima do teto; os dois; nenhum; XP de cavalo que saiu; e sempre apagado com a aba aberta
+    const teto = { mochila: { torrao: 0, estrela: 0, cupom: 0, manual: 0, carvao: 998 } }, rev = { ginasios: expProg({ grama: 5 }) }
+    const casos = [['nenhum', sav(), false], ['cabe', sav(teto, { carvao: 1 }), false], ['cheio', sav(teto, { carvao: 2 }), true], ['revanche', sav(rev), true], ['os dois', sav({ ...teto, ...rev }, { carvao: 2 }), true], ['XP de quem saiu', sav({}, {}, { m9: 25 }), false]]
+    await Promise.all(casos.map(([nome, o, quer1]) => cena('exp-telas ponto ' + nome, o, async (pg, q) => {
+      q('no Estábulo', (await ponto(pg)) === quer1, quer1); await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); q('com a aba aberta, apagado', !(await ponto(pg)), null)
+      if (nome !== 'cheio') return
+      await pg.locator('#tela [data-acao="afk-abrir"]').click(); await pg.locator('#tela .afk-bau-topo [data-acao="afk-coletar"]').click(); await pg.locator('#tela [data-acao="afk-coletar-sim"]').click()
+      await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); q('coletar apaga', !(await ponto(pg)), null)
+    })))
+    // com o Rancho aberto, o baú que enche acende o ponto sem trocar de tela
+    await cena('exp-telas ponto ao vivo', sav(teto, { carvao: 1 }), async (pg, q) => {
+      await pg.locator('[data-acao="aba"][data-id="rancho"]').click(); await pg.waitForSelector('#t-rancho'); const a = await ponto(pg); q('antes, apagado', !a, a)
+      await pg.waitForFunction(() => !!window.__galope.ui.afk.vivo[0], null, { timeout: 5000 })
+      // os materiais da Grama já no teto e o baú sem nenhum: a primeira vitória seguinte traz o que não cabe
+      await pg.evaluate(() => { const s = window.__galope.state; s.mochila.fibra = 999; s.mochila.resina = 999; s.afk.bau.itens = {} })
+      for (let i = 0; i < 12 && !(await ponto(pg)); i++) await pg.evaluate(() => { const g = window.__galope, v = g.ui.afk.vivo[0]; if (v) { const n = g.agoraMin(); v.fim = n; g.state.afk.vagas[0].inicioMin = n } g.afkTick() })
+      q('o baú enche e o ponto acende', await ponto(pg), null)
+    })
+    // as seis telas: sem rolagem lateral, o botão principal alcançável, "AFK" em nenhum texto; no PC, duas colunas e a página parada
+    const TELAS = [['ilha', [], '.exp-acao .btn'], ['trilha', ['.mapa-alvo[data-id="grama"]'], '.exp-acao .btn'], ['treino', ['[data-acao="afk-abrir"]'], '.afk-bau-topo .btn--ouro'], ['escolha', ['[data-acao="afk-abrir"]', '[data-acao="afk-escolher"]', '[data-acao="afk-esc-fase"]'], '[data-acao="afk-esc-comecar"]'],
+      ['bestiario', ['[data-acao="bestiario-abrir"]'], '.afk-best-op'], ['forja', ['[data-acao="forja-abrir"]'], '[data-acao="forja-fazer"]']]
+    const tamanho = ([width, height]) => cena(`exp-telas ${width}x${height}`, { ...sav({}, { carvao: 5 }), vp: { width, height }, dpr: 1 }, async (pg, q) => {
+      for (const [nome, passos, sel] of TELAS) {
+        await pg.locator('[data-acao="aba"][data-id="estabulo"]').click(); await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
+        for (const p of passos) await pg.locator('#tela ' + p).first().click()
+        if (nome === 'trilha') { await pg.waitForSelector('#t-ginasio'); await pg.waitForFunction(() => !document.querySelector('[data-viagem]:not([data-viagem=""])'), null, { timeout: 6000 }).catch(() => {}) }
+        await sleep(300); await checkOverflow(pg, `exp-telas ${width}x${height} ${nome}`)
+        const v = await pg.evaluate((s) => {
+          const t = document.querySelector('#tela > .exp-tela, #tela .exp-tela'), b = document.querySelector('#tela ' + s); b.scrollIntoView({ block: 'nearest' })
+          const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, alvo = document.elementFromPoint(x, y), esq = document.querySelector('.exp-esq'), dir = document.querySelector('.exp-dir')
+          return { pc: t.classList.contains('exp-tela--pc'), cols: esq && dir ? dir.getBoundingClientRect().left >= esq.getBoundingClientRect().right - 1 : null, rola: document.documentElement.scrollHeight - innerHeight, toca: !!alvo && (alvo === b || b.contains(alvo)), afk: (document.getElementById('app') || document.body).innerText.match(/.{0,20}AFK.{0,20}/) }
+        }, sel)
+        q(nome + ': as colunas', width >= 1180 ? v.pc && v.cols && v.rola <= 1 : !v.pc, v); q(nome + ': o botão alcançável', v.toca, v); q(nome + ': sem "AFK"', !v.afk, v.afk)
+        await expFoto(pg, `telas-${width}-${nome}`)
+      }
+    })
+    await Promise.all([[1280, 800], [1000, 800], [780, 360], [320, 568]].map(tamanho))
+  }
+
   // ---------------- corrida redimensionada: continua cabendo na altura da janela ----------------
   // no meio da corrida a janela encolhe 100 a 110 px só na altura (abaixo do limite que ignora a barra do
   // navegador crescendo): o layout tem de ser refeito, sem rolagem e com os controles visíveis
@@ -9237,8 +9700,8 @@ try {
   }
 
   // ---------------- animação ambiente nas abas e no desafio (plano da animação ambiente, etapa 3) ----------------
-  // As cenas animadas por código no topo das abas — as do motor do ambiente (prototype/src/ambiente.js) na Expedição e na
-  // Loja, e o pasto (prototype/src/pasto.js) no Estábulo e no Haras (saíram do motor; o custo deles continua em
+  // As cenas animadas por código no topo das abas — a do motor do ambiente (prototype/src/ambiente.js) na
+  // Loja, a ilha viva (mapa.js) na Expedição, e o pasto (prototype/src/pasto.js) no Estábulo e no Haras (saíram do motor; o custo deles continua em
   // ambienteMs(), .estabulo e .haras) — e a cena do desafio (mapa.js, com o idle dos cavalos de frente e de costas): a tela anima (o
   // canvas muda), o custo equivalente por quadro a 60 q/s das abas fica abaixo de 1,5 × o teto da spec §2.4 (0,35 ms; no
   // contêiner), e em "Reduzidas" (movimento reduzido) cada tela fica parada, sem o motor e sem medida de custo.
@@ -9260,7 +9723,7 @@ try {
       const pg = await newPage(browser, { width: 1000, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
         await vaiEstabulo(pg)
-        const vistos = {}, ms = {}, CANVAS = { estabulo: 'canvas.vit-cena', rancho: 'canvas[data-rancho]', haras: 'canvas[data-haras-cena]' }
+        const vistos = {}, ms = {}, CANVAS = { expedicao: 'canvas[data-mapa-mundo]', estabulo: 'canvas.vit-cena', rancho: 'canvas[data-rancho]', haras: 'canvas[data-haras-cena]' }
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'rancho', 'haras']) {
           if (aba === 'haras') await abreHaras(pg); else await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click()   // o Haras é subtela do Rancho (A4)
@@ -14739,15 +15202,10 @@ try {
             const alt = (e) => Math.round(e.getBoundingClientRect().height)
             const txt = (e, sel) => (e.querySelector(sel) || {}).textContent || ''
             return {
-              cartoes: [...col('4.21').querySelectorAll('.ginasio-cartao')].map((b) => ({ tag: b.tagName, h: alt(b), prog: txt(b, '.ginasio-progresso'),
-                ins: [...b.querySelectorAll('.ginasio-insignia img.icone--32')].map((i) => i.naturalWidth), rev: !!b.querySelector('.ginasio-revanche'),
-                amanha: !!b.querySelector('.ginasio-revanche-amanha'), seta: !!b.querySelector('svg.ginasio-cartao-seta') })),
-              trilhas: [...col('4.22').querySelectorAll('.trilha')].map((ol) => [...ol.children].map((li) => {
-                const b = li.querySelector('.etapa-btn'), r = b.getBoundingClientRect()
-                return { estado: li.getAttribute('data-estado'), lider: li.classList.contains('etapa--lider'), tag: b.tagName, h: Math.round(r.height), top: Math.round(r.top),
-                  acao: b.getAttribute('data-acao'), atual: b.getAttribute('aria-current'), aria: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo') || '',
-                  escrito: txt(li, '.etapa-motivo'), estadoTxt: txt(li, '.etapa-estado'), ins: [...li.querySelectorAll('.etapa-insignia img')].map((i) => i.naturalWidth) }
-              })),
+              linhas: [...col('4.21').querySelectorAll('.gin-item')].map((b) => ({ tag: b.tagName, acao: b.getAttribute('data-acao'), h: alt(b), txt: txt(b, 'small'), fechado: b.classList.contains('gin-item--fechado'),
+                ins: [...b.querySelectorAll('img.icone--32')].map((i) => i.naturalWidth), ok: b.querySelectorAll('.gin-passos > .ok').length, vez: b.querySelectorAll('.gin-passos > .vez').length, n: b.querySelectorAll('.gin-passos > i').length })),
+              paradas: [...col('4.22').querySelectorAll('.exp-acao')].map((d) => ({ estado: d.getAttribute('data-estado'), txt: txt(d, '.exp-cartao'), busto: (d.querySelector('.etapa-busto') || {}).naturalWidth,
+                botoes: [...d.querySelectorAll('button')].map((b) => [b.getAttribute('data-acao'), alt(b) >= 44, b.getAttribute('aria-current')].join()).join('|') })),
               time: [...col('4.23').querySelectorAll('.gin-time > li')].map((li) => {
                 const b = li.querySelector('.gin-linha')
                 return { h: alt(b), pressed: b.getAttribute('aria-pressed'), aria: b.getAttribute('aria-disabled'), motivo: b.getAttribute('data-motivo') || '',
@@ -14762,32 +15220,15 @@ try {
           })
           const ginF = (msg) => problems.push(`acabamento (folha ${larg}): ${msg}`)
           const nEt = G.GYMS[G.GYM_ORDER[0]].etapas.length
-          // 4.21: os quatro estados do cartão (0, no meio, com a insígnia e a revanche livre, com a revanche de hoje feita)
-          if (gy.cartoes.length !== 4 || !gy.cartoes.some((c) => c.rev) || !gy.cartoes.some((c) => c.amanha)) ginF(`cartão de ginásio sem os 4 estados (${JSON.stringify(gy.cartoes.map((c) => [c.prog, c.rev, c.amanha]))})`)
-          for (const c of gy.cartoes) {
-            const ins = c.prog === `${nEt} de ${nEt} vencidos`
-            if (c.tag !== 'BUTTON' || c.h < 44 || !c.seta || !new RegExp(`^\\d de ${nEt} vencidos$`).test(c.prog)) ginF(`cartão de ginásio fora do jogo ${JSON.stringify(c)}`)
-            if (ins ? !(c.ins.length === 1 && c.ins[0] > 0) : c.ins.length) ginF(`cartão "${c.prog}" com a insígnia ${JSON.stringify(c.ins)}`)
-            if ((c.rev || c.amanha) && !ins) ginF(`cartão "${c.prog}" com a revanche sem a insígnia`)
-          }
-          // 4.22: a trilha no meio (2 vencidas, a próxima, as fechadas, o líder no topo) e o líder com a revanche livre e feita
-          const ESTADO_TXT = { vencida: 'Vencida', proxima: 'Próxima', fechada: 'Fechada', revanche: 'Revanche hoje', feita: 'Feita hoje' }
-          const meio = gy.trilhas.find((t) => t.length === nEt), rev = gy.trilhas.flat().find((e) => e.estado === 'revanche'), feita = gy.trilhas.flat().find((e) => e.estado === 'feita')
-          if (!meio || meio.map((e) => e.estado).join() !== 'vencida,vencida,proxima,fechada,fechada' || !meio[nEt - 1].lider || meio.slice(0, -1).some((e) => e.lider)) ginF(`a trilha no meio fora do esperado ${JSON.stringify(meio && meio.map((e) => [e.estado, e.lider]))}`)
-          else for (let i = 1; i < nEt; i++) if (!(meio[i].top < meio[i - 1].top)) ginF(`na trilha a etapa ${i + 1} não fica acima da ${i}`)
-          for (const e of gy.trilhas.flat()) {
-            const ruim = []
-            if (e.estadoTxt !== ESTADO_TXT[e.estado]) ruim.push(`estado escrito "${e.estadoTxt}"`)
-            if (e.estado === 'vencida' || e.estado === 'feita') { if (e.tag !== 'DIV' || e.acao) ruim.push('tocável (devia ser só texto)') }
-            else if (e.tag !== 'BUTTON' || e.acao !== 'ginasio-etapa' || e.h < 44) ruim.push(`botão ${e.tag} ${e.acao} de ${e.h} px`)
-            if ((e.estado === 'proxima' || e.estado === 'revanche') && (e.atual !== 'step' || e.aria)) ruim.push(`aria-current ${e.atual}, aria-disabled ${e.aria}`)
-            if (e.estado === 'fechada' && (e.aria !== 'true' || e.motivo !== 'Vença a etapa anterior' || e.escrito !== e.motivo || e.atual)) ruim.push(`apagada sem o motivo escrito (${e.motivo} / ${e.escrito})`)
-            if (e.estado === 'revanche' && !/^Prêmio de hoje: /.test(e.escrito)) ruim.push(`sem o prêmio de hoje ("${e.escrito}")`)
-            if (e.estado === 'feita' && e.escrito !== 'Revanche de hoje feita. Volte amanhã.') ruim.push(`texto "${e.escrito}"`)
-            if ((e.estado === 'revanche' || e.estado === 'feita') !== (e.ins.length === 1 && e.ins[0] > 0)) ruim.push(`insígnia ${JSON.stringify(e.ins)}`)
-            if (ruim.length) ginF(`etapa "${e.estado}": ${ruim.join('; ')}`)
-          }
-          if (!rev || !feita) ginF('a trilha sem o líder com a revanche livre e a revanche feita')
+          // 4.21: os cinco estados da linha (0, no meio, com a insígnia e a revanche livre, com a de hoje feita, fechado)
+          const ins21 = G.GYMS.agua.insignia.name
+          if (gy.linhas.map((c) => c.txt).join('|') !== `0 de ${nEt} vencidos|1 de ${nEt} vencidos|${ins21} · Revanche hoje|${ins21} · Revanche amanhã|Fechado`) ginF(`a linha de ginásio sem os 5 estados (${JSON.stringify(gy.linhas.map((c) => c.txt))})`)
+          gy.linhas.forEach((c, i) => { if (c.tag !== 'BUTTON' || c.acao !== 'ginasio-abrir' || c.h < 44 || !(c.ins.length === 1 && c.ins[0] > 0) || c.n !== nEt || c.ok !== [0, 1, nEt, nEt, 0][i] || c.vez !== [1, 1, 0, 0, 0][i] || c.fechado !== (i === 4)) ginF(`linha de ginásio fora do jogo ${JSON.stringify(c)}`) })
+          // 4.22: a barra de cada estado da parada, com o que ela permite e o motivo escrito
+          const treina22 = 'afk-treinar,true,', faz22 = 'ginasio-etapa,true,step'
+          const ESPERA22 = { vencida: [treina22, /Vencido\./], proxima: [faz22, /entrada .*Prêmio: /], fechada: ['ginasio-vez,true,', /Fechado: vença .* antes\./], revanche: [treina22 + '|' + faz22, /^Líder.*Prêmio de hoje: /], feita: [treina22, /^Líder.*A revanche de hoje já foi\. Volte amanhã\./] }
+          if (gy.paradas.map((e) => e.estado).join() !== Object.keys(ESPERA22).join()) ginF(`a barra da parada sem os 5 estados (${gy.paradas.map((e) => e.estado).join()})`)
+          else for (const e of gy.paradas) if (e.botoes !== ESPERA22[e.estado][0] || !ESPERA22[e.estado][1].test(e.txt) || !(e.busto > 0)) ginF(`barra da parada "${e.estado}" ${JSON.stringify(e)}`)
           // 4.23: a escolhida com a posição, a vantagem escrita, a apagada com o motivo escrito embaixo, sem seta
           if (!gy.time.some((x) => x.pressed === 'true') || !gy.time.some((x) => x.aria === 'true') || !gy.time.some((x) => x.vant === 'Vantagem') || !gy.time.some((x) => x.vant === 'Desvantagem') ||
             !gy.time.some((x) => x.pressed === 'false' && x.aria !== 'true')) ginF(`a linha do time sem os estados escolhida, livre, apagada, Vantagem e Desvantagem (${JSON.stringify(gy.time.map((x) => [x.pressed, x.aria, x.vant]))})`)
@@ -14828,7 +15269,7 @@ try {
           }
           return [...document.querySelectorAll(s)].map(sig)
         }, sel)
-        const SEL = { cartao: ['4.21', '.ginasio-cartao'], etapa: ['4.22', '.trilha > li'], time: ['4.23', '.gin-time > li'], duelo: ['4.24', '.exp-duelo'] }
+        const SEL = { cartao: ['4.21', '.gin-item'], etapa: ['4.22', '.exp-acao'], time: ['4.23', '.gin-time > li'], duelo: ['4.24', '.exp-duelo'] }
         const daFolha = {}, doJogo = { cartao: new Set(), etapa: new Set(), time: new Set(), duelo: new Set() }
         const fo = await newPage(browser, { width: 360, height: 780 }, label + '-folha', { pagina: 'interface.html', moldes: false })
         try {
@@ -14849,16 +15290,19 @@ try {
           ginasios: ginT6Progresso({ grama: { etapa: 0, revDia: null, revVitorias: 0 } }) })
         const pg = await ginAbre(label, { save, chave: GIN_REAL, pagina: 'preview.html' })
         const junta = async (k, sel) => { for (const x of await sigs(pg, sel)) doJogo[k].add(x) }
-        const trilha = async (id) => { await pg.locator(`[data-acao="ginasio-abrir"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-ginasio'); await junta('etapa', '#tela .trilha > li') }
-        const aba = async () => { await pg.locator('[data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-expedicao'); await junta('cartao', '#tela .ginasio-cartao') }
+        const trilha = async (id) => {
+          await pg.locator(`#tela [data-acao="ginasio-abrir"][data-id="${id}"]`).click(); await pg.waitForSelector('#t-ginasio')
+          for (const i of [0, 1, 2, 3, 4]) { await pg.locator(`#tela .mapa-alvo--parada[data-id="${i}"]`).click(); await junta('etapa', '#tela .exp-acao') }
+        }
+        const aba = async () => { await pg.locator('[data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-expedicao') }
         try {
           await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
-          await junta('cartao', '#tela .ginasio-cartao')
           await trilha('agua'); await aba()
-          // a revanche de hoje feita (o dia do save; a tela lê o state ao desenhar): a trilha "feita" e o cartão "Revanche amanhã"
+          // a revanche de hoje feita (o dia do save; a tela lê o state ao desenhar): a parada "feita"
           await pg.evaluate(() => { const g = window.__galope; g.state.ginasios.agua.revDia = g.hojeDia() })
           await trilha('agua'); await aba()
           await trilha(GIN_T6.id)
+          await pg.locator(`#tela .mapa-alvo--parada[data-id="${GIN_T6.i}"]`).click()
           await pg.locator(`#tela [data-acao="ginasio-etapa"][data-id="${GIN_T6.i}"]`).click(); await pg.waitForSelector('#t-etapa')
           await ginEscala(pg, [])   // o preparo abre com o time sugerido
           await junta('time', '#tela .gin-time > li')
@@ -14879,6 +15323,19 @@ try {
           problems.push(`${label} (jogo): ` + e.message)
         } finally {
           await pg.context().close()
+        }
+        // a lista dos ginásios só existe no PC: o mesmo save, com a revanche livre, a já feita e a Fornalha fechada (o Remanso sem a insígnia)
+        const pc = await ginAbre(label + '-pc', { save, chave: GIN_REAL, pagina: 'preview.html', vp: { width: 1280, height: 800 } })
+        try {
+          for (const muda of ['', 'g.state.ginasios.agua.revDia = g.hojeDia()', 'g.state.ginasios.agua.etapa = 4; g.state.ginasios.fogo.etapa = 0']) {
+            await pc.evaluate((m) => { const g = window.__galope; new Function('g', m)(g) }, muda)
+            await pc.locator('[data-acao="aba"][data-id="loja"]').click(); await pc.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pc.waitForSelector('#t-expedicao')
+            for (const x of await sigs(pc, '#tela .gin-item')) doJogo.cartao.add(x)
+          }
+        } catch (e) {
+          problems.push(`${label} (PC): ` + e.message)
+        } finally {
+          await pc.context().close()
         }
         // a linha da ativa presa na sala aberta: o mesmo estábulo com uma sala valendo aberta (a Brasa é a ativa)
         const pend = { counter: 3, training: false, fee: 50, pr: 600, gear: [], alloc: { vel: 0, acel: 0, man: 0, forca: 0, est: 0, garra: 0, sorte: 0 } }
@@ -15131,7 +15588,8 @@ try {
           await fichaDe(pg, 'm1', { menu: true }); await pg.waitForSelector('#t-montaria'); await mede('ficha-menu')
           await pg.locator('#tela [data-acao="montaria-aba"][data-id="status"]').click(); await gavetaPousa(pg); await mede('ficha')
           await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao')
-          await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk')
+          await pg.locator('[data-acao="afk-abrir"]').first().click(); await pg.waitForSelector('#t-afk'); await mede('treino')
+          await pg.locator('[data-acao="afk-voltar"]').click(); await pg.waitForSelector('#t-expedicao')
           await pg.locator('[data-acao="bestiario-abrir"]').first().click(); await sleep(300); await mede('bestiario')
         } catch (e) { problems.push(`acabamento-contraste-${perfil}: ` + e.message.split('\n')[0]) }
         notes['acabamento-contraste-' + perfil] = falhas
@@ -17395,7 +17853,7 @@ try {
           o.fundo3 = Pasto.assaFundo(P, Pasto.lugares({ W, H, k, n: 3 }), k, bloco)
           out.casos.push(o)
         }
-        // 4. cache: no máximo 5 guardados (o Estábulo, a ficha fechada e aberta, o Haras e uma de folga); os mesmos argumentos devolvem o mesmo objeto
+        // 4. cache: no máximo 6 guardados (o Estábulo, a ficha fechada e aberta, o Haras, o Treino e uma de folga); os mesmos argumentos devolvem o mesmo objeto
         const A = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false })
         out.mesmo = Pasto.assa({ W: 240, H: 240, g: 1, cheio: false }) === A
         Pasto.assa({ W: 300, H: 260, g: 1, cheio: false }); Pasto.assa({ W: 320, H: 280, g: 1, cheio: false }); Pasto.assa({ W: 340, H: 280, g: 1, cheio: false })
@@ -17447,7 +17905,7 @@ try {
           if (o.fundo3 !== null) problems.push(`${tag} 6: com 3 cavalos (nenhum no fundo) o assaFundo não devolveu null`)
         }
         if (!r.mesmo) problems.push(`${label} 4: os mesmos argumentos do Pasto.assa não devolveram o mesmo objeto`)
-        if (r.guardados !== 5) problems.push(`${label} 4: ${r.guardados} cenas no cache (esperado o teto, 5)`)
+        if (r.guardados !== 6) problems.push(`${label} 4: ${r.guardados} cenas no cache (esperado o teto, 6)`)
         if (!r.mural.outro || !r.mural.difere || JSON.stringify(r.mural.m1) !== '[true,false,true]' || JSON.stringify(r.mural.m0) !== '[false,false,false]') problems.push(`${label} G3: o mural do celeiro não segue as insígnias (${JSON.stringify(r.mural)})`)
         if (!r.parado) problems.push(`${label} 7: parado, dois quadros diferentes`)
         if (!r.vivo) problems.push(`${label} 7: vivo, o céu não mudou entre t = 1 e t = 2`)
@@ -18232,7 +18690,7 @@ try {
       e = await le(pg); confere(t + ' confirmação', e)
       const [a, b] = [nivel('m1'), nivel('m2')]
       q('a confirmação', e.conf && !e.b && !e.motivo && JSON.stringify(e.conf.fortes) === JSON.stringify([a.name + ' (Nv 20)', b.name + ' (Nv 12)']) &&
-        e.conf.txt === a.name + ' (Nv 20) e ' + b.name + ' (Nv 12) saem do estábulo para sempre e viram um potro de nível 1. O treino AFK deles para; o que renderam fica no baú. O potro passa a ser a sua montaria ativa.' &&
+        e.conf.txt === a.name + ' (Nv 20) e ' + b.name + ' (Nv 12) saem do estábulo para sempre e viram um potro de nível 1. O treino deles para; o que renderam fica no baú. O potro passa a ser a sua montaria ativa.' &&
         JSON.stringify(e.conf.bts) === JSON.stringify([['Sim, trocar', 'troca-sim', true, true], ['Cancelar', 'troca-nao', false, true]]) && e.foco[0] === 'troca-nao', [e.conf, e.foco])
       await vermelho(q, pg, '[data-acao="troca-sim"]')
       await capHaras(pg, 'acao-troca-confirma')
@@ -18635,7 +19093,7 @@ try {
       await pg.evaluate(() => { window.__galope.state.afk.vagas[0].uid = 'm1' })   // o pai em treino: mais uma frase
       await pg.locator('#tela [data-acao="troca"]').click(); await pg.waitForSelector('#tela .haras-acao > .confirma')
       const e = await le(pg), txt = await pg.locator('#tela .haras-acao > .confirma > p').innerText()
-      q('o texto mais comprido', /treino AFK/.test(txt) && /montaria ativa/.test(txt), txt)
+      q('o texto mais comprido', /O treino deles? para/.test(txt) && /montaria ativa/.test(txt), txt)
       q('a página rola', e.alto <= 0 && e.larg <= 0, [e.alto, e.larg])
       q('o cartão atrás da barra ou do palco', e.previsto.b <= e.barra.t + 0.5 && e.previsto.t >= e.palco.b - 0.5, [e.palco, e.previsto, e.barra])
       q('os botões da confirmação', e.bts.length === 2 && e.bts.every((b) => !b.corta && b.h >= 43.99 && b.b <= e.fundo), e.bts)
@@ -20011,7 +20469,7 @@ try {
     for (const [width, height] of [[360, 780], [1280, 800]]) {
       const t = `ajustes ${width}x${height}`
       const pg = await newPage(browser, { width, height }, `${label} peças ${t}`, comSave(SAVE_LAY))
-      const TEXTOS = ['só AFK As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.', 'Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).']
+      const TEXTOS = ['só no Treino As peças só valem no treino. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.', 'Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).']
       const como = () => pg.evaluate(() => {
         const b = document.querySelector('#tela [data-acao="ficha-recolhe"]'), c = b && document.getElementById(b.getAttribute('aria-controls')), corpo = document.querySelector('#tela .gaveta-corpo').getBoundingClientRect(), vis = (s) => { const x = document.querySelector('#tela ' + s); return !!x && x.getClientRects().length > 0 && !x.closest('.ficha-recolhe') }
         const slots = [...document.querySelectorAll('#tela .slot-botao')].map((x) => x.getBoundingClientRect())
@@ -20842,7 +21300,7 @@ try {
       const pg = await afkAbrePerfil(label + '-treino')
       try {
         await afkVaiTrilha(pg, 'grama')
-        await pg.locator('[data-acao="afk-treinar"][data-id="grama:0"]').click(); await pg.waitForSelector('#t-afk-escolha')
+        await afkTreinaAqui(pg, 'grama', 0)
         await pg.locator('[data-acao="afk-esc-comecar"]').click(); await pg.waitForSelector('#t-afk')
         await afkEsperaMedida(pg, 0)
         await pg.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.devMin = (x.devMin || 0) + 120; x.rev += 1; localStorage.setItem(k, JSON.stringify(x)) }, AFK_DEVK)
@@ -22370,9 +22828,9 @@ try {
       const estTxt = await mn.locator('#tela').textContent()
       if (/Preparar corrida|Cavalos selvagens|Recomeçar/.test(estTxt)) problems.push('menu: estábulo ainda tem conteúdo das outras abas')
       if ((await mn.locator('button[data-acao="montaria"][data-id="m1"]').count()) !== 1) problems.push('menu: o Estábulo sem o botão que abre a ficha (o nome da m1 no cartão de madeira)')
-      // 7. expedição: os selvagens só como bloco recolhido e desativado, com "em breve" (ajustes 1)
+      // 7. expedição: a ilha viva, sem nada dos cavalos selvagens (o "em breve" saiu em 2026-12)
       await mn.locator('[data-acao="aba"][data-id="expedicao"]').click()
-      if ((await mn.locator('.selvagem').count()) !== 0 || !/em breve/.test((await mn.locator('#t-selvagens').textContent()) || '')) problems.push('menu: expedição com a vitrine dos selvagens aberta ou sem o "em breve"')
+      if ((await mn.locator('.selvagem, #t-selvagens').count()) !== 0 || /selvage|em breve/i.test((await mn.locator('#tela').textContent()) || '')) problems.push('menu: a Expedição ainda fala dos cavalos selvagens')
       // 8. tela da Montaria: estado de guarda, captura, as seções (Pontos, Skills, Dados, Mais e, com o equipamento, Peças),
       //    Renomear e Liberar (na seção Mais)
       await mn.locator('[data-acao="aba"][data-id="estabulo"]').click()
@@ -22691,7 +23149,7 @@ try {
           if (sP.pending.pr !== pr) problems.push(`equipamento: equipar a Lendária mudou o Poder da sala (${pr} -> ${sP.pending.pr})`)
           const poderFicha = await eq.evaluate((sel) => { const b = document.querySelector(sel); return b ? Number(b.textContent) : null }, PODER_FICHA)
           if (poderFicha !== semPecas) problems.push(`equipamento: Poder na ficha ${poderFicha} com 5 Lendárias (sem as peças: ${semPecas})`)
-          if (!/só AFK/.test(await txt())) problems.push('equipamento: a sub-aba sem o selo "só AFK"')
+          if (!/só no Treino/.test(await txt())) problems.push('equipamento: a sub-aba sem o selo "só AFK"')
           await eq.locator('[data-acao="tirar"][data-id="sela"]').click()
           if ((await st()).mounts[0].equip.sela !== null) problems.push('equipamento: tirar bloqueado com páreo aberto')
           await eq.locator('[data-acao="equipar"][data-id="i1"]').click()
@@ -23549,7 +24007,7 @@ try {
     }
   }
 
-  // ---------------- capturas dos ginásios (spec dos ginásios §17): a aba Expedição com os três cartões, a trilha como ela abre (no topo: a etapa próxima já cabe na primeira tela),
+  // ---------------- capturas dos ginásios (spec dos ginásios §17): a aba Expedição com a ilha, a trilha como ela abre (com a parada da vez escolhida),
   // o preparo com o time escolhido, um duelo no meio da corrida e o resumo. O jogo (preview.html, sem a faixa DEV) abre com o
   // save posto antes de carregar: o progresso da Tarefa 6 (Capoeira e Remanso com a insígnia e a revanche livre, Fornalha com
   // 1 etapa vencida); no estábulo a Brasa 33 (a ativa), a Maré 34 e o Ipê 33. O desafio do Cabo Tocha com Maré e Brasa é o da
@@ -23563,18 +24021,18 @@ try {
     try {
       await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
       await pg.waitForSelector('#t-expedicao')
-      const cartoes = await pg.locator('#tela .ginasio-cartao').evaluateAll((bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()))
-      if (cartoes.length !== 3 || !/Revanche hoje/.test(cartoes[1] || '')) problems.push(`${label}: os cartões da Expedição ${JSON.stringify(cartoes)}`)
+      const cartoes = await pg.locator('#tela .mapa-alvo--ginasio').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))
+      if (cartoes.length !== 3 || !/, revanche hoje$/.test(cartoes[1] || '')) problems.push(`${label}: os ginásios da Expedição ${JSON.stringify(cartoes)}`)
       await pg.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
       await checkOverflow(pg, label + '-expedicao')
       await pg.screenshot({ path: join(SHOTS, 'final-24-expedicao-ginasios.png') })
-      // a trilha da Fornalha como ela abre: a 390×844 a etapa próxima (Cabo Tocha) já cabe inteira, então fica no topo
+      // a trilha da Fornalha como ela abre, com a parada da vez (Cabo Tocha) escolhida
       await pg.locator('[data-acao="ginasio-abrir"][data-id="fogo"]').click()
       await pg.waitForSelector('#t-ginasio')
       // a ida é uma viagem (zoom e íris, plano do mapa A4): a captura espera ela terminar e a tela rolar até a etapa próxima
       await pg.waitForFunction(() => { const c = document.querySelector('canvas[data-mapa]'); return c && c.getAttribute('data-viagem') === '' }, null, { timeout: 3000 }).catch(() => {})
       await sleep(400)
-      const prox = await pg.locator('#tela .etapa--proxima .etapa-nome').textContent()
+      const prox = await pg.locator('#tela .exp-acao[data-estado="proxima"] h2').textContent()
       if (prox !== G.GYMS.fogo.etapas[GIN_T6.i].nome) problems.push(`${label}: a etapa próxima da trilha é "${prox}"`)
       await checkOverflow(pg, label + '-trilha')
       await pg.screenshot({ path: join(SHOTS, 'final-25-trilha.png') })
@@ -23653,9 +24111,9 @@ try {
       const abreAba = async () => { await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('#t-expedicao') }
       await abreAba()
       await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]', { timeout: 6000 }).catch(() => problems.push(`${label}: o mapa-múndi não foi desenhado`))
-      const info = await pg.locator('canvas[data-mapa-mundo]').evaluate((c) => ({ aria: c.getAttribute('aria-label'), arte: c.getAttribute('data-arte'), cartoes: document.querySelectorAll('#tela .ginasio-cartao').length }))
+      const info = await pg.locator('canvas[data-mapa-mundo]').evaluate((c) => ({ aria: c.parentElement.querySelector('p.sr').textContent, escondido: c.getAttribute('aria-hidden'), alvos: [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map((b) => b.dataset.id + '|' + b.getAttribute('aria-label')) }))
       if (!info.aria.includes(G.GYMS.agua.name + ': 5 de 5 vencidos, revanche hoje') || !info.aria.includes(G.GYMS.fogo.name + ': 2 de 5 vencidos')) problems.push(`${label}: a descrição do mapa "${info.aria}"`)
-      if (info.cartoes !== 3) problems.push(`${label}: ${info.cartoes} cartões de ginásio embaixo do mapa`)
+      if (info.escondido !== 'true' || JSON.stringify(info.alvos) !== JSON.stringify([`grama|${G.GYMS.grama.name}: 0 de 5 vencidos`, `agua|${G.GYMS.agua.name}: 5 de 5 vencidos, revanche hoje`, `fogo|${G.GYMS.fogo.name}: 2 de 5 vencidos`])) problems.push(`${label}: os botões do mapa ${JSON.stringify(info)}`)
       await checkOverflow(pg, label)
       // o custo: a média móvel do desenho (data-ms), depois de alguns segundos de animação
       await sleep(3000)
@@ -23677,7 +24135,7 @@ try {
           if (!viu) problems.push(`${label}: tocar no mapa não começou a viagem`)
           // quadros da ida, para conferir (fora das capturas oficiais): zoom com a íris fechando e a íris abrindo na trilha
           for (const [n, ms] of [[1, 220], [2, 420]]) { await sleep(ms === 220 ? 150 : 200); await pg.screenshot({ path: join(SHOTS, `viagem-entra-${n}.png`) }) }
-          await pg.locator('#tela [data-acao="ginasio-abrir"][data-id="grama"]').click({ force: true }).catch(() => {})
+          await pg.locator('#tela .mapa-alvo--ginasio[data-id="grama"]').evaluate((b) => b.click()).catch(() => {})
           await sleep(250); await pg.screenshot({ path: join(SHOTS, 'viagem-entra-3.png') })
         }
         await pg.waitForSelector('#t-ginasio', { timeout: 3000 }).catch(() => {})
@@ -23692,7 +24150,7 @@ try {
       // depois de vencer (o save em memória passa a etapa da Fornalha de 2 para 3): ao abrir a trilha de novo, a pista se
       // pinta até o Tenente e o cavalo trota (data-anda 1), e termina parada (data-anda 0); com movimento reduzido, pronta
       const abreFogo = async () => {
-        await pg.locator('#tela [data-acao="ginasio-abrir"][data-id="fogo"]').click(); await pg.waitForSelector('#t-ginasio')
+        await pg.locator('#tela .mapa-alvo--ginasio[data-id="fogo"]').click(); await pg.waitForSelector('#t-ginasio')
         await pg.waitForSelector('canvas[data-mapa][data-anda]', { timeout: 6000 })
       }
       await pg.evaluate(() => { window.__galope.state.ginasios.fogo.etapa = 3 })
@@ -23711,7 +24169,7 @@ try {
       await volta()
       await pg.emulateMedia({ reducedMotion: 'no-preference' })
       // fora dos ginásios (o mar no canto) não abre nada
-      await toca(130, 380)
+      await toca(20, 150)   // (era 130, 380: ali agora fica a barra presa)
       await sleep(200)
       if (!(await pg.locator('#t-expedicao').count())) problems.push(`${label}: tocar no mar abriu outra tela`)
     } catch (e) {
@@ -23719,6 +24177,48 @@ try {
     } finally {
       await pg.context().close()
     }
+    // os alvos e a beira em cada tamanho e densidade (Review Focus 5: com 256 pixels de arte, a densidade 3 não cobre 360 nem 390)
+    const tamanhos = async ([w, h, d]) => {
+      const L2 = `${label} ${w}x${h}@${d}`, q = expQ(L2)
+      const conta = { content: `for (const n of ['drawImage', 'putImageData']) { const f = CanvasRenderingContext2D.prototype[n]; CanvasRenderingContext2D.prototype[n] = function () { const c = this.canvas; c.__n = (c.__n || 0) + 1; return f.apply(this, arguments) } }` }
+      const pg = await newPage(browser, { width: w, height: h }, L2, { pagina: 'preview.html', deviceScaleFactor: d, init: { content: conta.content + `;localStorage.setItem(${JSON.stringify(GIN_REAL)}, ${JSON.stringify(JSON.stringify(save))})` } })
+      const beira = () => pg.evaluate(() => {
+        const p = document.querySelector('#tela .mapa-palco'), a = p.getBoundingClientRect(), cv = p.querySelector('canvas:not(.mapa-beira)'), b = p.querySelector('.mapa-beira'), R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
+        const cobre = (r) => r.l <= a.left + 0.5 && r.r >= a.right - 0.5 && r.t <= a.top + 0.5 && r.b >= a.bottom - 0.5
+        let buracos = 0
+        if (!b.hidden) { const x = b.getContext('2d'); for (const X of [0, b.width - 1]) { const px = x.getImageData(X, 0, 1, b.height).data; for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) buracos++ } }
+        return { usa: !b.hidden, cobre: cobre(R(b.hidden ? cv : b)), buracos, largo: a.width, vezes: b.__n || 0, mapa: cv.__n || 0 }
+      })
+      try {
+        await pg.waitForSelector('[data-acao="aba"][data-id="expedicao"]'); await pg.locator('[data-acao="aba"][data-id="expedicao"]').click(); await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]', { timeout: 8000 })
+        const alvos = await pg.evaluate(() => {
+          const c = document.querySelector('canvas[data-mapa-mundo]'), r = c.getBoundingClientRect(), W = c.width, k = r.width / W, ox = Math.floor((256 - W) / 2)
+          return [...document.querySelectorAll('#tela .mapa-alvo--ginasio')].map((b) => { const a = window.Mapa.alvoGinasio(window.GameData.GYMS[b.dataset.id].element), v = b.getBoundingClientRect(); const x = r.left + (a.x - ox) * k, y = r.top + a.y * k
+            return { id: b.dataset.id, w: v.width, h: v.height, erro: Math.max(v.left - x, x + a.w * k - v.right, v.top - y, y + a.h * k - v.bottom) } })
+        })
+        q('os alvos', alvos.length === 3 && alvos.every((a) => a.w >= 44 && a.h >= 44 && a.erro <= 2), alvos)
+        const b0 = await beira(); await sleep(3000); const b1 = await beira()
+        q('a beira cobre o palco', b0.cobre && !b0.buracos, b0); q('a beira foi redesenhada', b1.vezes === b0.vezes && b1.mapa > b0.mapa, [b0, b1])
+        if (d === 3) q('com densidade 3, sem a beira', b0.usa, b0)
+        await checkOverflow(pg, L2); await expFoto(pg, `mapa-ilha-${w}@${d}`)
+        // o teclado passa pelos três na ordem da sequência, e o Enter abre
+        if (w < 1180) {
+          await pg.locator('#t-expedicao').focus()
+          const ordem = []
+          for (let i = 0; i < 8 && ordem.length < 3; i++) { await pg.keyboard.press('Tab'); const id = await pg.evaluate(() => (document.activeElement.classList.contains('mapa-alvo') ? document.activeElement.dataset.id : null)); if (id) ordem.push(id) }
+          q('a ordem do Tab', JSON.stringify(ordem) === JSON.stringify(G.GYM_ORDER), ordem)
+          await pg.keyboard.press('Enter')
+        } else await pg.locator('#tela .mapa-alvo--ginasio[data-id="fogo"]').click()
+        await pg.waitForSelector('#t-ginasio', { timeout: 4000 }); await pg.waitForSelector('canvas[data-mapa][data-ms]', { timeout: 6000 })
+        q('o Enter abriu', (await pg.locator('#t-ginasio').textContent()) === G.GYMS.fogo.name, null)
+        await pg.waitForFunction(() => document.querySelector('canvas[data-mapa]').getAttribute('data-viagem') === '', null, { timeout: 4000 })
+        const t = await beira(); q('a beira da trilha', t.cobre && !t.buracos, t)
+        // movimento reduzido: um desenho só
+        await pg.emulateMedia({ reducedMotion: 'reduce' }); await pg.locator('#tela [data-acao="ginasio-voltar"]').click(); await pg.waitForSelector('#t-expedicao'); await sleep(300)
+        const m0 = await beira(); await sleep(700); const m1 = await beira(); q('com movimento reduzido o mapa anima', m0.mapa === m1.mapa && m0.mapa > 0, [m0, m1])
+      } catch (e) { problems.push(`[${L2}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([[360, 780, 1], [360, 780, 2], [360, 780, 3], [390, 844, 1], [390, 844, 2], [390, 844, 3], [1280, 800, 1]].map(tamanhos))
   }
 
   // ---------------- loja: abas, comprar (com recusa sem Ouro), Pedras Negras e resumo na largada ----------------
@@ -24106,9 +24606,10 @@ try {
     // desafio 39, resumo 8, trilha 10, volta-mapa 8, haras 39, loja 21, mochila 22, estabulo 29, ficha 21, ficha-voltar 28,
     // perfil 16, perfil-voltar 26, expedicao2 15), ou o teto antigo ÷ 4 quando é maior (viagem, resumo, trilha, volta-mapa).
     // A aba Rancho (Rancho A4, Tarefa 10; mediana livre de 29 ms em 2026-12-20, 2 × 9 rodadas): 2 × 29 = 58, o teto do Estábulo.
+    // A parada da trilha, o Treino e a gaveta da vaga (2026-12-27; mediana livre 11, 16 e 19): 2×
     // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30 }
+      haras: 78, loja: 42, mochila: 44, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
     // a conta da CPU (comCpu, tools/fluidez.mjs): a tarefa minúscula sem `tdur` conta pela parede; a grande derruba a medida
     {
       const recusa = (xs) => { try { comCpu(xs, 'x'); return false } catch { return true } }
@@ -24184,16 +24685,16 @@ try {
         await vai('[data-acao="aba"][data-id="correr"]', '#t-correr')
         const c1 = await pg.evaluate(() => window.Sprites._cacheMoldes())
         if (!(c0 > 0) || c1 < c0) problems.push(`${label}: o cache dos moldes não ficou entre os menus (${c0} → ${c1})`)
-        // a Expedição depois do aquecimento: o mapa-múndi e a cena da aba já pintados no 1º quadro
+        // a Expedição depois do aquecimento: o mapa-múndi já pintado no 1º quadro
         await pg.locator('[data-acao="aba"][data-id="expedicao"]').click()
-        const exp = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => ok(['canvas[data-mapa-mundo]', 'canvas[data-cena-aba]'].map((s) => {
+        const exp = await pg.evaluate(() => new Promise((ok) => requestAnimationFrame(() => ok(['canvas[data-mapa-mundo]'].map((s) => {
           const c = document.querySelector('#tela ' + s)
           if (!c) return -1
           const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0
           for (let i = 3; i < d.length; i += 4) if (d[i]) n++
           return n / (c.width * c.height)
         })))))
-        if (exp.some((x) => !(x > 0.9))) problems.push(`${label}: o mapa-múndi ou a cena da Expedição sem desenho no 1º quadro depois do aquecimento ${JSON.stringify(exp)}`)
+        if (exp.some((x) => !(x > 0.9))) problems.push(`${label}: o mapa-múndi sem desenho no 1º quadro depois do aquecimento ${JSON.stringify(exp)}`)
         // e seguem vivos: o laço desenha de novo (o mapa ganha a medição de custo depois de alguns quadros)
         await pg.waitForSelector('canvas[data-mapa-mundo][data-ms]', { timeout: 6000 }).catch(() => problems.push(`${label}: o mapa-múndi não seguiu animando depois do quadro guardado`))
         // a trilha: o canvas na resolução de arte, do mesmo tamanho na tela que a grade daria

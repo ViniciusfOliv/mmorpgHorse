@@ -146,7 +146,7 @@ async function jornada(perfil) {
       await med(`${prefixo}-${i}`)
     }
   }
-  await passo('bestiario', async () => { await page.locator('[data-acao="bestiario-abrir"]').first().click(); await page.waitForTimeout(500) })
+  await passo('bestiario', async () => { await aba('expedicao'); await page.waitForSelector('#t-expedicao'); await page.locator('[data-acao="bestiario-abrir"]').first().click(); await page.waitForTimeout(500) })
   await med('bestiario')
   await passo('ginasio', async () => {
     await aba('expedicao'); await page.waitForSelector('#t-expedicao'); await page.waitForTimeout(500)
@@ -219,6 +219,7 @@ async function sustoTreino() {
     const antes = await texto(page)
     await page.locator('[data-acao="afk-escolher"]').first().click(); await page.waitForSelector('#t-afk-escolha')
     const escolha = await texto(page)
+    await page.locator('[data-acao="afk-esc-fase"]:not([aria-disabled="true"])').first().click()   // a escolha tem dois passos: o oponente e o cavalo
     await page.locator('[data-acao="afk-esc-comecar"]').click(); await page.waitForSelector('#t-afk')
     return { antes, escolha }
   }

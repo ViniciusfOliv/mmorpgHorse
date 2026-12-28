@@ -387,7 +387,7 @@
     return ' aria-disabled="true" data-motivo="' + esc(motivo) + '" title="' + esc(motivo) + '"';
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
-  var MOTIVO_ONDE = [['.ginasios > li', 'in'], ['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.etapa', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
+  var MOTIVO_ONDE = [['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
     ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
@@ -793,7 +793,7 @@
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
     salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha
     pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória
-    confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, tab: 'rancho',
+    confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, exp: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
     // a gaveta aberta (peça comum: ver gavetaHtml): { id, de: { acao, id } }, de = o botão que a abriu (o foco volta a ele), ou null
     gaveta: null,
@@ -1139,6 +1139,8 @@
     for (var wr = 0; wr < ranchos.length; wr++) drawRancho(ranchos[wr]);
     var casais = root.querySelectorAll('canvas[data-haras-cena]');
     for (var wh = 0; wh < casais.length; wh++) drawHaras(casais[wh]);
+    var treinos = root.querySelectorAll('canvas[data-treino]');
+    for (var wt = 0; wt < treinos.length; wt++) drawTreino(treinos[wt]);
     var barras = root.querySelectorAll('canvas[data-barra]');
     for (var wf = 0; wf < barras.length; wf++) drawPastoBarra(barras[wf]);
     var mundos = root.querySelectorAll('canvas[data-mapa-mundo]');
@@ -1496,6 +1498,7 @@
     // tela do duelo e na de corrida, e saem ao ir a qualquer outra tela
     var assiste = !!(ui.gym && ui.gym.ver) && (screen === 'corrida' || screen === 'desafio');
     if (screen !== 'bestiario') ui.bestiario = null;
+    ui.exp = null;
     if (screen !== 'forja') ui.forja = null;
     if (screen !== 'ginasio' && !assiste) ui.gym = null;
     else if (!assiste && ui.gym) ui.gym.ver = null;
@@ -1511,6 +1514,7 @@
     if (ui.screen === 'desafio' || ui.screen === 'ginasio') ginTelaDesde = performance.now();
     if (abreCorrida && ui.screen === 'corrida') corridaDesde = performance.now();   // a tela da corrida já desenhada (guarda do Pular)
     try { window.scrollTo(0, 0); } catch (e) { /* ignora */ }
+    if (ui.screen === 'expedicao' || ui.screen === 'ginasio') expEnquadra();   // o mapa abre com o ginásio (ou a parada) da vez à vista
     var h = telaEl.querySelector('[data-foco]');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e2) { h.focus(); } }
     syncHistory(screen);
@@ -1539,21 +1543,26 @@
       var gym = ui.gym;
       if (gym.res && gym.passo) { gym.passo = null; go('ginasio'); return; }   // da insígnia, à vitória (como o "Receber")
       if (gym.res) {
-        gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null;
+        gym.res = null; gym.etapa = null; gym.time = []; gym.msg = null; gym.sel = undefined;
         go('ginasio');
-        var vez = telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]'), bVez = vez && vez.querySelector('[data-acao="ginasio-etapa"]');
-        if (bVez) focusAction('ginasio-etapa', bVez.getAttribute('data-id'));   // sem etapa a jogar hoje, o foco fica no título
-        mostraInteiro(vez);
+        if (telaEl.querySelector('[data-acao="ginasio-etapa"]')) focusAction('ginasio-etapa', null);   // sem etapa a jogar hoje, o foco fica no título
         return;
       }
-      if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; go('ginasio'); focoNaLinha('ginasio-etapa', String(ie)); return; }
+      if (gym.etapa !== null) { var ie = gym.etapa; gym.etapa = null; gym.sel = ie; go('ginasio'); focusAction('ginasio-etapa', String(ie)); return; }
       go(ui.tab);
-      if (ui.screen === 'expedicao') focoNaLinha('ginasio-abrir', gym.id);
+      if (ui.screen === 'expedicao') { focoNaLinha('ginasio-abrir', gym.id); mostraInteiro(document.activeElement); }
       return;
     }
     // treino AFK: da escolha do treino volta às vagas; das vagas e do bestiário, à Expedição (as vagas abertas pelo
     // "Treinar" do Estábulo voltam ao Estábulo, com o foco no "Treinar")
-    if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) { ui.afk.escolha = null; go('afk'); return; }
+    if (ui.screen === 'afk' && ui.afk && ui.afk.escolha) {
+      var Ev = ui.afk.escolha;
+      if (Ev.passo === 2) { Ev.passo = 1; Ev.aba = Ev.gymId; Ev.msg = null; go('afk'); focoNaLinha('afk-esc-fase', Ev.gymId + ':' + Ev.etapa); return; }
+      ui.afk.escolha = null; go('afk');
+      if (!Ev.vagaFixa) return;
+      if (state.afk.vagas[Ev.vaga].uid) focoNaLinha('gaveta-abrir', 'afk-vaga-' + Ev.vaga); else focoNaLinha('afk-escolher', String(Ev.vaga));
+      return;
+    }
     if (ui.screen === 'afk' && ui.tab === 'estabulo') { go('estabulo'); focoNaLinha('estb-treinar', vitMostrado().uid); return; }
     if (ui.screen === 'afk' && ui.tab === 'rancho') { go('rancho'); focoNoPredio('treino'); return; }
     if (ui.screen === 'afk' || ui.screen === 'bestiario' || ui.screen === 'forja') {
@@ -1578,6 +1587,10 @@
     var topoEl = document.querySelector('.app-topo'), abasEl = document.querySelector('.app-abas');
     var topo = topoEl ? topoEl.getBoundingClientRect().bottom : 0, base = window.innerHeight;
     if (abasEl) { var ab = abasEl.getBoundingClientRect(); if (ab.top > window.innerHeight / 2) base = ab.top; }
+    if (el.closest('.exp-esq')) { el.scrollIntoView({ block: 'nearest' }); return; }   // no PC o mapa rola dentro da coluna dele
+    // nas telas do mapa e nas sem cena (.exp-lisa), a barra presa embaixo também tapa (deitado ela fica ao lado do mapa, e não conta)
+    var bar = el.closest('.mapa-palco, .exp-lisa:not(.exp-tela--pc)') && !el.closest('.exp-acao') && telaEl.querySelector('.exp-acao'), rb = bar && bar.getBoundingClientRect();
+    if (rb && rb.left <= el.getBoundingClientRect().left && rb.top > topo) base = Math.min(base, rb.top);
     var r = el.getBoundingClientRect(), dy = 0;
     if (r.bottom > base) dy = r.bottom - base;
     if (r.top - dy < topo) dy = r.top - topo;   // mais alto que o espaço: o topo dele fica à vista
@@ -2568,7 +2581,7 @@
     if (ui.screen === 'montaria' && !(ui.montaria && mountByUid(ui.montaria.uid))) { ui.montaria = null; ui.item = null; ui.screen = ui.tab; syncHistory(ui.tab); }
     if (ui.screen !== 'estabulo') pastoConfere();
     fichaConfere();
-    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha e o Haras usam as mesmas)
+    if (ui.screen !== 'estabulo' && ui.screen !== 'montaria' && ui.screen !== 'haras' && ui.screen !== 'afk' && window.Pasto) window.Pasto.solta();   // as camadas do aparelho saem com a tela (a ficha, o Haras e o Treino usam as mesmas)
     if (ui.screen !== 'rancho') { ranchoConfere(); if (window.Rancho && window.Rancho.solta) window.Rancho.solta(); }
     if (state && ui.ranchoVistos && ui.ranchoVistos.length) ranchoVistosLimpa();   // D11: o visto sai quando a condição apaga
     var html;
@@ -2607,6 +2620,10 @@
     var cenaFicha = ui.screen === 'montaria' ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
     // o mesmo para a arena do preparo (e do duelo): trocar um cavalo do time não recria o canvas (data-arena diz qual é)
     var arenaV = telaEl.querySelector('canvas[data-arena]');
+    // e o do pasto do Treino: o redesenho a cada corrida que acaba não recomeça a cena
+    var treinoV = telaEl.querySelector('canvas[data-treino]');
+    // e o dos mapas (com a beira): escolher um ginásio ou uma parada não recomeça a animação da ilha nem da trilha
+    var mapasV = telaEl.querySelectorAll('.mapa-palco > canvas');
     telaEl.innerHTML = ordFix(html);
     if (ui.gaveta && !gavetaEl()) ui.gaveta = null;   // a tela não a desenhou (não há mais o que mostrar)
     var cenaNova = cenaFicha && cenaFicha.__ficha ? telaEl.querySelector('canvas[data-ficha-cena]') : null;
@@ -2615,6 +2632,12 @@
     if (arenaN) {
       arenaV.setAttribute('data-cena', arenaN.getAttribute('data-cena')); arenaV.setAttribute('aria-label', arenaN.getAttribute('aria-label'));
       arenaN.parentNode.replaceChild(arenaV, arenaN);
+    }
+    var treinoN = treinoV && treinoV.__treino && telaEl.querySelector('canvas[data-treino]');
+    if (treinoN) treinoN.parentNode.replaceChild(treinoV, treinoN);
+    var mapasN = mapasV.length ? telaEl.querySelectorAll('.mapa-palco > canvas') : [];
+    for (var im = 0; im < mapasN.length; im++) {
+      if (mapasV[im] && mapasV[im].className === mapasN[im].className && mapasV[im].getAttribute('data-mapa') === mapasN[im].getAttribute('data-mapa')) mapasN[im].parentNode.replaceChild(mapasV[im], mapasN[im]);
     }
     barraPontosChegou(telaEl.querySelector('.barra-acao--pontos'));
     hydrate(telaEl);
@@ -2664,9 +2687,9 @@
       var ativa = ui.tab === a.id;
       // o ponto: na aba Correr com o páreo aberto; na aba Rancho com a recompensa do dia para resgatar (menos com o Rancho
       // aberto, que já a mostra); na aba Estábulo com pontos livres; na Expedição com a revanche de algum líder livre hoje (o
-      // dia é lido agora)
+      // dia é lido agora) ou com o baú do treino cheio (algum prêmio não cabe mais na mochila), menos com ela aberta (E10)
       var ponto = a.id === 'correr' ? !!state.pending || corridaPronta() : a.id === 'rancho' ? ui.screen !== 'rancho' && IT.diariaEstado(state.diaria, hojeDia()).pode :
-        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && ginAlgumaRevanche();
+        a.id === 'estabulo' ? ranchoPontosTotal() > 0 : a.id === 'expedicao' && !ativa && (ginAlgumaRevanche() || afkBauCheio());
       var cls = 'app-aba' + (ativa ? ' app-aba--ativa' : '') + (ponto ? ' app-aba--ponto' : '');
       return '<button type="button" class="' + cls + '" data-acao="aba" data-id="' + esc(a.id) + '"' + (ativa ? ' aria-current="page"' : '') + '>' +
         '<span class="app-aba-icone" aria-hidden="true">' + iconeHtml('aba-' + a.id, a.icone, 32) + '</span><span class="app-aba-rotulo">' + esc(a.rotulo) + '</span></button>';
@@ -3886,7 +3909,7 @@
   }
 
   // ===========================================================================
-  // Aba Expedição: os ginásios (spec 2026-11-17-ginasios §4, §8–§10) e, embaixo, a vitrine dos cavalos selvagens
+  // Aba Expedição: os ginásios (spec 2026-11-17-ginasios §4, §8–§10) na ilha viva (plano 2026-12-24)
   // ===========================================================================
   // Os textos saem do catálogo (GameData.GYMS, ELEMENTS, SURFACES, BLOCK_TYPES, ITEMS, GYM): nada de nome ou número
   // escrito aqui. O progresso é state.ginasios[id].etapa (0–5: quantas vencidas; 5 é a insígnia).
@@ -3943,41 +3966,76 @@
       ginJunta(p.blocks.map(function (b) { return GD.BLOCK_TYPES[b.type].name.toLowerCase() + ' ' + fmt(b.to - b.from) + ' m'; })) + '.';
   }
 
-  // Cartão do ginásio na aba (um botão que abre a trilha): nome, elemento, "N de 5 vencidos", a insígnia conquistada e
-  // "Revanche hoje" quando a revanche do líder está livre (ou "Revanche amanhã", sem destaque, com a de hoje já tentada)
-  // Ginásio fechado (D4, sequência): o cartão fica apagado com "Fechado" e o toque só diz o motivo (aria-disabled)
+  // Ginásio fechado (D4, sequência): tocar nele só diz o motivo
   function ginAberto(id) { return GN.aberto(id, state.ginasios); }
   function ginFechadoTxt(id) { var a = GN.anterior(id); return a ? 'Abre quando você vencer o líder do ' + GD.GYMS[a].name + '.' : ''; }
-  function ginasioCartaoHtml(id) {
-    var g = GD.GYMS[id], ins = ginTemInsignia(id), aberto = ginAberto(id);
-    return '<li><button type="button" class="ginasio-cartao ginasio-cartao--' + esc(g.element) + (aberto ? '' : ' ginasio-cartao--fechado') + '" data-acao="ginasio-abrir" data-id="' + esc(id) + '"' +
-      (aberto ? '' : indisponivel(ginFechadoTxt(id))) + '>' +
-      '<span class="ginasio-cartao-nome">' + esc(g.name) + '</span>' +
-      '<span class="ginasio-cartao-meta">' + elementHtml(g.element) + '<span class="ginasio-progresso">' + esc(aberto ? ginProgressoTxt(id) : 'Fechado') + '</span></span>' +
-      (ins ? '<span class="ginasio-cartao-meta ginasio-insignia">' + ginInsigniaIcone(id) + '<span>' + esc(g.insignia.name) + '</span></span>' : '') +
-      (ginRevancheHoje(id) ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche">Revanche hoje</span></span>'
-        : ginRevancheFeita(id) ? '<span class="ginasio-cartao-meta"><span class="ginasio-revanche-amanha">Revanche amanhã</span></span>' : '') +
-      pixelSvg(SETA_ROWS, 'montaria-linha-seta ginasio-cartao-seta') +
-    '</button></li>';
+  // o progresso em cinco quadradinhos: vencida, a da vez (só com o ginásio aberto) e a que falta
+  function ginPassosHtml(id) {
+    var p = ginProgresso(id), o = '';
+    for (var i = 0; i < ginEtapasTotal(id); i++) o += '<i class="' + (i < p ? 'ok' : i === p && ginAberto(id) ? 'vez' : '') + '"></i>';
+    return '<span class="gin-passos" aria-hidden="true">' + o + '</span>';
   }
-  // Os cavalos selvagens (ajustes 1, 2026-11-23, pedido do Vinicius): só o título, num bloco recolhido e desativado com o
-  // selo "em breve" (o botão disabled não abre, não pega foco nem reage ao toque). A vitrine de retratos saiu até a captura
-  // existir; nada da regra muda.
-  function selvagensBlocoHtml() {
-    return '<section class="caixa selvagens-bloco" aria-labelledby="t-selvagens">' +
-      '<h2 class="titulo selvagens-titulo" id="t-selvagens"><button type="button" class="selvagens-abrir" disabled aria-expanded="false">' +
-        '<span>Cavalos selvagens</span> <span class="selo-breve">em breve</span></button></h2></section>';
+  // ---- A tela da Expedição: a ilha de borda a borda, com um botão em cada ginásio, e embaixo, presos, o cartão do próximo
+  // desafio e os três ladrilhos. ui.exp = { sel }: o ginásio fechado que foi tocado (o cartão diz o motivo). Tela raiz: nunca
+  // abre uma folha, porque o "voltar" do Android sairia do jogo.
+  function expProximo() { return GN.proximo(state.ginasios, hojeDia()); }
+  function expSel() { var s = ui.exp && ui.exp.sel; return s && hasOwn(GD.GYMS, s) && !ginAberto(s) ? s : null; }
+  // o ginásio com o anel: o fechado que foi tocado ou o da vez
+  function expVez() { var P = expProximo(); return expSel() || (P ? P.gymId : null); }
+  function expMostraVez() {
+    var linha = colunaFixa() && telaEl.querySelector('.exp-rola .gin-item[aria-pressed="true"]');
+    if (linha) linha.scrollIntoView({ block: 'nearest' });   // no PC, a linha escolhida sai de baixo do cartão
+    mostraInteiro(telaEl.querySelector('.mapa-alvo--vez'));
+  }
+  // ao abrir a ilha no celular, a página rola o que falta para o ginásio de baixo sair inteiro (com a placa) de trás do cartão;
+  // o da vez manda: se os dois não couberem na tela (baixa, com o Fogo na vez), fica o da vez e o alto do mapa
+  function expEnquadra() {
+    var baixo = !colunaFixa() && ui.screen === 'expedicao' && telaEl.querySelector('.mapa-alvo--ginasio[data-id="' + GD.GYM_ORDER[0] + '"]');
+    if (baixo) {
+      mostraInteiro(baixo);
+      var y = window.scrollY;
+      expMostraVez();
+      if (window.scrollY === y) return;
+      window.scrollTo(0, 0);
+    }
+    expMostraVez();
+  }
+  function expCartao(img, sobre, nome, txt) {
+    return '<div class="exp-cartao">' + img + '<div>' + (sobre ? '<p class="exp-sobre">' + esc(sobre) + '</p>' : '') + '<h2>' + esc(nome) + '</h2>' + (txt ? '<p>' + txt + '</p>' : '') + '</div></div>';
+  }
+  function expCartaoHtml() {
+    var sel = expSel(), P = expProximo();
+    if (sel) return expCartao(ginInsigniaIcone(sel), 'Fechado', GD.GYMS[sel].name, esc(ginFechadoTxt(sel))) + '<button type="button" class="btn btn--grande" data-acao="exp-vez">Ir para a vez</button>';
+    if (!P) return '<p class="nota exp-fim-dia">Tudo vencido por hoje. As revanches voltam amanhã.</p>';
+    var e = GD.GYMS[P.gymId].etapas[P.etapa];
+    return expCartao(treinadorBustoHtml(e.nome), P.revanche ? 'Revanche de hoje' : 'Próximo desafio · ' + (P.etapa + 1) + ' de ' + ginEtapasTotal(P.gymId), e.nome,
+      esc(GD.GYMS[P.gymId].name + (e.lider && !P.revanche ? ' · vale a insígnia' : ''))) +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="exp-proximo">Montar o time ›</button>';
+  }
+  function expLadrilho(acao, icone, nome, extra) { return '<button type="button" class="exp-lad" data-acao="' + acao + '">' + icone + '<span>' + nome + '</span>' + (extra || '') + '</button>'; }
+  function expLadrilhosHtml() {
+    var n = AF.bauVazioE(state.afk.bau) ? 0 : afkBauLinhasN(state.afk.bau);
+    return '<div class="exp-ladrilhos">' +
+      expLadrilho('afk-abrir', '<span class="item-icone item-icone--bau" aria-hidden="true"></span>', 'Treino', n ? '<span class="exp-selo"><span class="sr">, no baú: </span>' + fmt(n) + '<span class="sr">' + (n === 1 ? ' prêmio' : ' prêmios') + '</span></span>' : '') +
+      expLadBestiario() + expLadForja() + '</div>';
+  }
+  function expLadBestiario() { return expLadrilho('bestiario-abrir', '<span class="item-icone item-icone--trofeu-grama" aria-hidden="true"></span>', 'Bestiário'); }
+  function expLadForja() { return expLadrilho('forja-abrir', iconeHtml('pedra-negra', '', 24), 'Forja'); }
+  // os três ginásios em linhas: no PC, ao lado da ilha; no celular, só sem a arte do mapa
+  function ginLinhasHtml() {
+    var sel = expSel();
+    return '<ul class="gin-lista">' + GD.GYM_ORDER.map(function (id) {
+      var ins = ginTemInsignia(id), aberto = ginAberto(id);
+      return '<li><button type="button" class="gin-item' + (aberto ? '' : ' gin-item--fechado') + '" data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (aberto ? '' : ' aria-pressed="' + (sel === id) + '"') + '>' + ginInsigniaIcone(id) +
+        '<span><b>' + esc(GD.GYMS[id].name) + '</b><small>' + esc(!aberto ? 'Fechado' : ins ? GD.GYMS[id].insignia.name + ' · ' + (ginRevancheHoje(id) ? 'Revanche hoje' : 'Revanche amanhã') : ginProgressoTxt(id)) + '</small></span>' + ginPassosHtml(id) + '</button></li>';
+    }).join('') + '</ul>';
   }
   function renderExpedicao() {
-    return '<section class="tela" aria-labelledby="t-expedicao">' +
-      cenaAbaHtml('expedicao', '<h1 class="titulo titulo--tela" id="t-expedicao" tabindex="-1" data-foco>Expedição</h1>') +
-      '<p class="nota">Cada ginásio tem soldados e um líder. Vença um por um, em ordem, para ganhar Ouro, itens e a insígnia.</p>' +
-      mapaMundoHtml() +
-      '<section class="caixa" aria-labelledby="t-ginasios"><h2 class="titulo" id="t-ginasios">Ginásios</h2>' +
-        '<ul class="ginasios">' + GD.GYM_ORDER.map(ginasioCartaoHtml).join('') + '</ul>' +
-      '</section>' + afkCartaoHtml() + selvagensBlocoHtml() +
-      '</section>';
+    var mapa = mapaMundoHtml(), lista = colunaFixa() || !mapa;
+    return expTelaHtml('exp-ilha', 't-expedicao', mapa, (mapa ? '' : EXP_H1) + (lista ? ginLinhasHtml() : ''),
+      '<div class="barra-acao haras-acao exp-acao">' + expCartaoHtml() + expLadrilhosHtml() + '</div>', '', '');
   }
+  var EXP_H1 = '<h1 class="sr" id="t-expedicao" tabindex="-1" data-foco>Expedição</h1>';
 
   // Subtela "ginasio" (ui.gym = { id, etapa }): a trilha do ginásio (etapa null) ou o detalhe da etapa próxima (etapa
   // 0–4) ou da revanche do líder. O detalhe só fica aberto enquanto o módulo deixa (ginModo: a etapa próxima, ou a revanche
@@ -3991,60 +4049,53 @@
     if (G0.etapa !== null && !ginModo(G0.id, G0.etapa).pode) G0.etapa = null;
     return G0.etapa === null ? trilhaTelaHtml(G0.id) : etapaDetalheHtml(G0.id, G0.etapa);
   }
-  // Uma etapa da trilha. Vencida: só texto (não se repete). Próxima: o único botão tocável (aria-current="step"), que abre
-  // o detalhe. Fechada: botão apagado (aria-disabled) com o motivo escrito. Com a insígnia, o líder mostra o ícone dela e
-  // vira a revanche (o módulo diz qual, ginModo): livre hoje, um botão como a próxima ("Revanche hoje", a entrada da revanche
-  // e o prêmio de hoje do rodízio); já tentada hoje, só texto ("Revanche de hoje feita. Volte amanhã.").
   // o estado da etapa i na trilha (o cartão e o mapa usam o mesmo)
-  var ETAPA_ESTADO_TXT = { vencida: 'Vencida', proxima: 'Próxima', fechada: 'Fechada', revanche: 'Revanche hoje', feita: 'Feita hoje' };
   function ginEtapaEstado(id, i) {
     var e = GD.GYMS[id].etapas[i], p = ginProgresso(id), modo = e.lider && ginTemInsignia(id) ? ginModo(id, i) : null;
     return modo && modo.revanche ? (modo.pode ? 'revanche' : 'feita') : i < p ? 'vencida' : i === p ? 'proxima' : 'fechada';
   }
-  function trilhaEstadoTxt(id, i) { return ETAPA_ESTADO_TXT[ginEtapaEstado(id, i)]; }
-  function trilhaEtapaHtml(id, e, i) {
-    var estado = ginEtapaEstado(id, i);
-    var MOTIVO = 'Vença a etapa anterior';
-    var estadoTxt = ETAPA_ESTADO_TXT[estado];
-    var rev = estado === 'revanche' || estado === 'feita';
-    var corpo = '<span class="etapa-rotulo">' + esc(ginEtapaRotulo(e, i)) + '</span>' +
-      '<span class="etapa-nome">' + esc(e.nome) + '</span>' +
-      '<span class="etapa-meta">' + esc(ginCavalosTxt(e.cavalos.length)) + ' · ' + esc(ginNivelTxt(e)) + ' · ' + esc(ginEntradaTxt({ entrada: ginEntrada(id, i, rev) })) + '</span>' +
-      '<span class="etapa-estado etapa-estado--' + estado + '">' + esc(estadoTxt) + '</span>' +
-      (estado === 'fechada' ? '<span class="etapa-motivo">' + esc(MOTIVO) + '</span>' : '') +
-      (estado === 'revanche' ? '<span class="etapa-motivo">' + esc('Prêmio de hoje: ' + ginRevPremioTxt(id)) + '</span>' : '') +
-      (estado === 'feita' ? '<span class="etapa-motivo">Revanche de hoje feita. Volte amanhã.</span>' : '') +
-      (e.lider && ginTemInsignia(id) ? '<span class="etapa-insignia">' + ginInsigniaIcone(id) + '</span>' : '') +
-      treinadorBustoHtml(e.nome);
-    var caixa = estado === 'vencida' || estado === 'feita'
-      ? '<div class="etapa-btn">' + corpo + '</div>'
-      : '<button type="button" class="etapa-btn" data-acao="ginasio-etapa" data-id="' + i + '"' +
-          (estado === 'proxima' || estado === 'revanche' ? ' aria-current="step"' : indisponivel(MOTIVO)) + '>' + corpo + '</button>';
-    // oponente já vencido no ginásio: o treino AFK contra ele (spec do AFK §5.1)
-    var treinar = i < ginProgresso(id)
-      ? '<div class="etapa-treinar"><button type="button" class="btn btn--pequeno" data-acao="afk-treinar" data-id="' + esc(id + ':' + i) + '">Treinar (AFK)<span class="sr"> contra ' + esc(e.nome) + '</span></button></div>' : '';
-    return '<li class="etapa etapa--' + estado + (e.lider ? ' etapa--lider' : '') + '" data-etapa="' + i + '" data-estado="' + estado + '">' + caixa + treinar + '</li>';
+  // ---- A trilha em tela cheia: cada parada do mapa é um botão que só escolhe (ui.gym.sel); quem age é o cartão dela, na
+  // barra presa: montar o time (a da vez e a revanche), treinar contra um vencido ou voltar à da vez. A placa do ginásio, no
+  // canto, tem o progresso, o ponto fraco e o bônus da insígnia (gaveta). No PC, a placa e a lista das cinco ficam ao lado.
+  function ginSelPadrao(id) { return Math.min(ginProgresso(id), ginEtapasTotal(id) - 1); }
+  function ginSel() { var g = ui.gym, i = g.sel; return i >= 0 && i < ginEtapasTotal(g.id) ? i : ginSelPadrao(g.id); }
+  var PARADA_ESTADO_TXT = { vencida: 'vencido', proxima: 'a vez', fechada: 'fechado', revanche: 'revanche hoje', feita: 'revanche amanhã' };
+  function ginParadaRotulo(id, i) { return GD.GYMS[id].etapas[i].nome + ', ' + PARADA_ESTADO_TXT[ginEtapaEstado(id, i)]; }
+  function ginParadaMeta(id, i) { var e = GD.GYMS[id].etapas[i]; return ginCavalosTxt(e.cavalos.length) + ' · ' + ginNivelTxt(e); }
+  function ginParadaHtml(id, i) {
+    var g = GD.GYMS[id], e = g.etapas[i], st = ginEtapaEstado(id, i), rev = st === 'revanche', joga = st === 'proxima' || rev;
+    var txt = joga ? esc(ginParadaMeta(id, i)) + ' · entrada ' + ouroHtml(ginEntrada(id, i, rev)) + '<br>' + esc((rev ? 'Prêmio de hoje: ' + ginRevPremioTxt(id) : 'Prêmio: ' + ginPremioTxt(id, e)) + '.')
+      : st === 'vencida' ? 'Vencido. Agora serve de treino para os seus cavalos.' : st === 'feita' ? 'A revanche de hoje já foi. Volte amanhã.' : esc('Fechado: vença ' + g.etapas[i - 1].nome + ' antes.');
+    var treina = i < ginProgresso(id) ? '<button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="' + esc(id + ':' + i) + '">Treinar aqui<span class="sr"> contra ' + esc(e.nome) + '</span></button>' : '';
+    var age = joga ? '<button type="button" class="btn btn--grande estb-verde" data-acao="ginasio-etapa" data-id="' + i + '" aria-current="step">' + (rev ? 'Revanche ›' : 'Montar o time ›') + '</button>'
+      : st === 'fechada' ? '<button type="button" class="btn btn--grande" data-acao="ginasio-vez">Ir para a vez</button>' : '';
+    return '<div class="barra-acao haras-acao exp-acao' + (treina && age ? ' exp-acao--par' : '') + '" data-parada="' + i + '" data-estado="' + st + '">' +
+      expCartao(treinadorBustoHtml(e.nome), ginEtapaRotulo(e, i) + ' · ' + elementOf(g.element).name, e.nome, txt) + treina + age + '</div>';
   }
-  // A trilha: de baixo para cima (a 1ª etapa embaixo; o DOM vai da 1ª à 5ª, o CSS vira a coluna)
-  function trilhaHtml(id) {
-    var g = GD.GYMS[id];
-    return '<ol class="trilha">' + g.etapas.map(function (e, i) { return trilhaEtapaHtml(id, e, i); }).join('') + '</ol>';
+  function trilhaListaHtml(id) {
+    var sel = ginSel();
+    return '<ul class="gin-lista">' + GD.GYMS[id].etapas.map(function (e, i) {
+      var st = ginEtapaEstado(id, i);
+      return '<li><button type="button" class="gin-item gin-item--' + st + '" data-acao="ginasio-parada" data-id="' + i + '" data-estado="' + st + '" aria-pressed="' + (sel === i) + '">' + treinadorBustoHtml(e.nome) +
+        '<span><b>' + esc(e.nome) + '</b><small>' + esc(ginEtapaRotulo(e, i) + ' · ' + PARADA_ESTADO_TXT[st]) + '</small><small>' + esc(ginParadaMeta(id, i) + ' · entrada ' + fmt(ginEntrada(id, i, st === 'revanche' || st === 'feita'))) + '</small></span></button></li>';
+    }).join('') + '</ul>';
   }
-  // A tela da trilha: o elemento, o progresso, o ponto fraco escrito e, com a insígnia, o nome e o bônus dela; embaixo, a trilha
+  function ginBonusHtml(id) {
+    var g = GD.GYMS[id], tem = ginTemInsignia(id), lider = g.etapas[ginEtapasTotal(id) - 1].nome;
+    return '<div class="gin-bonus' + (tem ? '' : ' gin-bonus--falta') + '">' + ginInsigniaIcone(id) + '<div><b>' + esc(g.insignia.name) + '</b><p>' + esc(ginBonusTxt(id)) + '.</p><p class="nota">' +
+      esc(tem ? 'Já vale para a conta toda, para sempre.' : 'Começa a valer quando você vencer ' + lider + '.') + '</p></div></div>';
+  }
   function trilhaTelaHtml(id) {
-    var g = GD.GYMS[id];
-    return '<section class="tela" aria-labelledby="t-ginasio">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="ginasio-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-ginasio" tabindex="-1" data-foco>' + esc(g.name) + '</h1>' + noticeHtml() +
-      '<div class="caixa ginasio-topo">' +
-        '<div class="linha-meta">' + elementHtml(g.element) + '<span>' + esc(ginProgressoTxt(id)) + '</span></div>' +
-        '<p class="ginasio-fraco">' + esc(ginFracoTxt(id)) + '</p>' +
-        (ginTemInsignia(id) ? '<p class="ginasio-insignia">' + ginInsigniaIcone(id) + '<span><b>' + esc(g.insignia.name) + ':</b> ' + esc(ginBonusTxt(id)) + '.</span></p>' : '') +
-      '</div>' +
-      '<section class="caixa" aria-labelledby="t-trilha"><h2 class="titulo" id="t-trilha">Trilha</h2>' +
-        '<p class="nota">Vença as etapas em ordem, de baixo para cima.</p>' + trilhaMapaHtml(id) + trilhaHtml(id) +
-      '</section>' +
-      '</section>';
+    var g = GD.GYMS[id], mapa = trilhaMapaHtml(id), pc = colunaFixa() && !!mapa;
+    // sobre o mapa a placa é curta (nome e passos), para não tapar o cavalo ao lado do líder; o ponto fraco aparece na gaveta do Bônus
+    var curta = !pc && !!mapa;
+    var placa = '<div class="gin-placa' + (curta ? ' gin-placa--curta' : '') + '"><h1 id="t-ginasio" tabindex="-1" data-foco' + (curta ? ' class="sr"' : '') + '>' + esc(g.name) + '</h1>' + (curta ? '<b aria-hidden="true">' + esc(g.name.replace('Ginásio', 'Gin.')) + '</b>' : '') +
+      ginPassosHtml(id) + '<span class="sr">' + esc(ginProgressoTxt(id)) + '.</span><p' + (curta ? ' class="sr"' : '') + '>' + esc(ginFracoTxt(id)) + '</p></div>';
+    var volta = '<button type="button" class="haras-voltar exp-voltar" data-acao="ginasio-voltar">‹ Ilha</button>';
+    var bonus = '<button type="button" class="btn btn--pequeno gin-bonus-btn" data-acao="gaveta-abrir" data-id="gin-insignia" aria-haspopup="dialog">Bônus<span class="peca-i" aria-hidden="true"></span></button>';
+    return expTelaHtml('exp-trilha', 't-ginasio', mapa && mapa.replace('</div>', volta + (pc ? '' : placa + bonus) + '</div>'),
+      (mapa ? '' : '<div class="gin-topo">' + volta + bonus + '</div>') + (pc || !mapa ? placa : '') + noticeHtml() + (pc ? ginBonusHtml(id) : '') + (pc || !mapa ? trilhaListaHtml(id) : ''),
+      ginParadaHtml(id, ginSel()), '', !pc && ui.gaveta && ui.gaveta.id === 'gin-insignia' ? gavetaHtml('gin-insignia', 'Bônus da insígnia', ginBonusHtml(id) + (mapa ? '<p class="gin-fraco">' + esc(ginFracoTxt(id)) + '</p>' : '')) : '');
   }
   // O preparo do desafio numa tela (refino da Expedição, proposta A; medidas da prévia, .cena, .rival, .lh e .acao): a arena com
   // o rival e o 1º do seu time, a faixa do rival, o time (já com a sugestão) e o "Desafiar" preso acima das abas. A pista, os
@@ -4062,9 +4113,9 @@
   // (colunaFixa), duas colunas do tamanho da janela, como o Haras: à esquerda a arena e o quadro (a pista, ou os duelos no
   // resultado); à direita o corpo, que rola por dentro, e a barra no fim
   function expTelaHtml(cls, titulo, arena, corpo, barra, quadro, gaveta) {
-    var pc = colunaFixa();
+    var pc = colunaFixa() && !!arena;
     return '<section class="tela tela--larga exp-tela ' + cls + (pc ? ' exp-tela--pc' : '') + '" aria-labelledby="' + titulo + '">' +
-      (pc ? '<div class="exp-esq">' + arena + '<div class="exp-quadro">' + quadro + '</div></div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
+      (pc ? '<div class="exp-esq">' + arena + (quadro ? '<div class="exp-quadro">' + quadro + '</div>' : '') + '</div><div class="exp-dir"><div class="exp-rola">' + corpo + '</div>' + barra + '</div>' : arena + corpo + barra) + (gaveta || '') + '</section>';
   }
   // a cena do preparo sai do catálogo e do time, nunca de um resultado: o 1º cavalo do rival e, se houver, o 1º do seu time
   function ginArenaCanvasHtml(id, i, uid) {
@@ -4188,6 +4239,12 @@
     g.time = time;
     g.ordem = time.concat(state.mounts.map(function (m) { return m.uid; }).filter(function (u) { return time.indexOf(u) < 0; }));
   }
+  // o meio da linha: o nome, o Poder, o nível, o elemento e a vantagem (também na escolha do treino)
+  function ginLinhaMeioHtml(m, vt) {
+    return '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
+      '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
+      '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>';
+  }
   function ginLinhaHtml(m, o) {
     var vt = o.vant, dentro = o.pos >= 0;
     // a linha apagada diz o motivo no lugar da instrução (o toque nela não põe no time)
@@ -4195,9 +4252,7 @@
     return '<li><button type="button" class="gin-linha" data-acao="ginasio-time" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '"' + indisponivel(o.motivo) + (o.guia ? ' aria-describedby="gin-guia"' : '') +
         ' aria-label="' + esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + fim) + '">' +
       '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' +
-      '<span class="gin-linha-meio"><span class="gin-linha-nome"><b>' + esc(m.name) + '</b><span> · <span class="sr">Poder </span>' + RS.powerRating(m) + '</span></span>' +
-        '<span class="gin-linha-meta">' + esc('Nível ' + m.level + ' · ' + elementOf(m.element).name) + '</span>' +
-        '<span class="gin-vant' + (vt ? ' gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') : '') + '">' + (vt === 'Vantagem' ? '▲ ' : vt ? '▼ ' : '') + (vt || 'Neutro') + '</span></span>' +
+      ginLinhaMeioHtml(m, vt) +
       '<span class="gin-pos" aria-hidden="true">' + (dentro ? (o.pos + 1) + 'º' : '') + '</span></button>' +
       (o.nota ? '<p class="nota">' + esc(o.nota) + '</p>' : '') + '</li>';
   }
@@ -4469,8 +4524,8 @@
   // o laço "vivo" (~14 q/s) chama. Só apresentação: a RNG é a cosmética do motor, nada da seed. Movimento reduzido ou
   // sem o motor: a imagem parada de sempre. ambMs: o custo de cada cena (o ui-test confere o equivalente por quadro a
   // 60 q/s, o do orçamento da spec §2.4: o tempo gasto por segundo ÷ 60). O Estábulo e o Haras saíram daqui: a cena deles é
-  // o pasto do pasto.js (drawVitrine, drawHaras), e o custo dela também entra em ambMs ('estabulo', 'haras').
-  var AMB_ABA = { expedicao: ['expedicao', 'telas/expedicao'], loja: ['loja', 'telas/loja'] };
+  // o pasto do pasto.js (drawVitrine, drawHaras, drawTreino), e o custo dela também entra em ambMs ('estabulo', 'haras', 'treino').
+  var AMB_ABA = { loja: ['loja', 'telas/loja'] };   // (a Expedição saiu com a ilha viva: a cena dela é o mapa.js)
   var ambCenas = {}, ambMs = {};
   // soma em ambMs[id] o custo de um quadro que começou em t0 (voltar à tela depois de 2 s recomeça a medida)
   function ambConta(id, t0) {
@@ -4573,7 +4628,7 @@
       }
     };
     item.draw(0);
-    if (AMB_ABA[aba]) vivo(item, cv);   // a cena animada (Expedição, Loja)
+    if (AMB_ABA[aba]) vivo(item, cv);   // a cena animada (Loja)
     telaItems.push(item);
   }
   // A cena do Estábulo: o pasto P1 (Estábulo em pasto, 2026-12-15; spec docs/superpowers/specs/2026-12-15-estabulo-pasto-design.md
@@ -4592,7 +4647,7 @@
   // builds de teste, os lugares (data-pasto), o cavalo da frente (data-uid), as marcas (data-marcas) e o item.cavalo que o
   // gancho vitrineOcupa usa. O cv.__vit fica na produção: é por ele que o vitTroca troca os cavalos.
   var pastoUlt = null;   // as medidas da última cena desenhada (e o n do último aquecimento): o aquecimento assa nelas
-  var pastoFundoMem = null;   // { chave, F }: os cavalos do fundo assados por último
+  var pastoFundoMem = [];   // [{ chave, F }]: os cavalos do fundo assados por último (o Estábulo e o Treino)
   // a largura do palco em pixels de arte (de 240 a 580; abaixo de 900 px o palco vai de uma borda à outra da tela), a
   // altura da cena (pastoAltura), a escala k (pixels do aparelho por pixel de arte) e a grade do cenário (Pasto.grade)
   function pastoLargura(palco, css) { return Math.max(240, Math.min(580, Math.floor(larguraMiolo(palco) / css + 1e-6) || 240)); }
@@ -4909,14 +4964,15 @@
     L.lugares.forEach(function (l, i) { if (l.plano === 'fundo') idx.push(i); });
     if (!idx.length) return null;
     // com os moldes (sem eles, os cavalos de código; quando chegam, o fundo é assado de novo)
-    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
-    if (pastoFundoMem && pastoFundoMem.chave === chave) return pastoFundoMem.F;
+    var chave = [M.W, M.H, M.k, P.g, !!SP.moldsReady].concat(idx.map(function (i) { return L.lugares[i].cx + JSON.stringify(mountByUid(A[i]), semXp); })).join('|');
+    var tem = pastoFundoMem.filter(function (e) { return e.chave === chave; })[0];
+    if (tem) return tem.F;
     var F = window.Pasto.assaFundo(P, L, M.k, function (c, l, i, u) {
       var cav = pastoCavalo(P, l, A[i], i);
       cav.vis.reduzido = true;
       pastoDesenha(c, M.k, l, cav, 0.5, cav.vis, 0, u && SP.moldsReady ? { u: 1, m: 0 } : null, true);
     });
-    pastoFundoMem = { chave: chave, F: F };
+    pastoFundoMem = pastoFundoMem.slice(-1).concat({ chave: chave, F: F });
     return F;
   }
   // o passo do aquecimento: a cena na tela é refeita (se o cenário dela mudou), senão o pasto é assado nas medidas da
@@ -4927,7 +4983,7 @@
     if (!pastoUlt && state) pastoUlt = pastoMedidasFora();
     if (!pastoUlt || !state) return true;
     if (pastoRegiaoFalta()) return false;
-    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.haras && !it.ficha; }), n = state.mounts.length;
+    var naTela = telaItems.filter(function (it) { return it.refaz && !it.rancho && !it.haras && !it.ficha && !it.treino; }), n = state.mounts.length;
     if (naTela.length) naTela.forEach(function (it) { it.refaz(); });
     else {
       var M = pastoUlt, P = window.Pasto.assa(pastoOpcoes(M, n)), L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.min(n, PASTO_MAX) });
@@ -4970,6 +5026,7 @@
     aqueceFila.push(pastoPasso);
     if (aqueceFila.length === 1) aqueceAgenda(20);
     aqueceFila.push(harasPasso);   // o mural é o mesmo no pasto do Haras (se nada dele mudou, já está guardado)
+    aqueceFila.push(treinoPasso);
   }
   // o Cerrado chegou: a cena na tela (o Estábulo, o Haras ou a ficha) é refeita agora (fora de qualquer troca de tela); as que
   // estão fora dela são assadas com a região num passo do aquecimento (o aquecimento já pronto ganha esse passo de volta)
@@ -4978,7 +5035,8 @@
     naTela.forEach(function (it) { it.refaz(); });
     if (!aqueceFila || !pastoUlt) return;   // o aquecimento ainda não montou a fila: o passo dele já assa com a região
     var parada = !aqueceFila.length;   // com passos na fila, ela já está andando
-    if (!naTela.some(function (it) { return !it.haras && !it.ficha; })) aqueceFila.push(pastoPasso);
+    if (!naTela.some(function (it) { return !it.haras && !it.ficha && !it.treino; })) aqueceFila.push(pastoPasso);
+    if (!naTela.some(function (it) { return it.treino; })) aqueceFila.push(treinoPasso);
     if (!naTela.some(function (it) { return it.haras; })) aqueceFila.push(harasPasso);
     if (aqueceFila.indexOf(fichaPasso) < 0) aqueceFila.push(fichaPasso);   // também com a ficha na tela: falta a outra altura dela
     if (parada) aqueceAgenda(20);
@@ -5280,6 +5338,98 @@
     if (v && SP.moldsReady) harasVulto(v, opcoesVisuais(v, null), harasLugares(M).z);
     return true;
   }
+  // ---- A cena do Treino (plano 2026-12-24-expedicao-ilha-viva, Tarefa 12): o pasto do Estábulo com os cavalos que estão nas
+  // vagas (sem o anel: nenhum está em foco); sem nenhum, o pasto vazio. No celular, a altura menor do Haras: as vagas ficam na
+  // 1ª tela; no PC, a coluna da esquerda inteira
+  var TREINO_COL = 520;
+  function treinoAltura(css) {
+    if (colunaFixa()) return clamp(Math.floor(((window.innerHeight || 0) - HARAS_CABECA) / css + 1e-6), HARAS_H_PC[0], PASTO_H_PC[1]);
+    return Math.max(HARAS_H[0][0], Math.round(HARAS_H[0][1] / css));
+  }
+  function treinoMedidas(palco) {
+    var k = harasGrade(), css = k / dpr();
+    return { W: pastoLargura(palco, css), H: treinoAltura(css), g: window.Pasto.grade(k), k: k };
+  }
+  // com outra tela aberta (o aquecimento): a largura das telas da Expedição (game.css, .exp-tela): de borda a borda no celular,
+  // 2/5 dela deitado, a coluna do meio de 900 px até as duas colunas do PC
+  function treinoMedidasFora() {
+    var M = harasMedidasFora();
+    if (!M) return null;
+    var css = M.k / dpr(), larg = window.innerWidth || 0, m = telaEl.querySelector('.app-conteudo'), tudo = larguraMiolo(m);
+    if (!colunaFixa()) {
+      if (larg < 900) tudo += m.closest('.app').getBoundingClientRect().width - larguraMiolo(m.closest('.app'));
+      if ((window.innerHeight || 0) <= 500) tudo *= 0.4; else if (larg >= 900) tudo = Math.min(TREINO_COL, tudo);
+      M.W = Math.max(240, Math.min(580, Math.floor(tudo / css + 1e-6)));
+    }
+    M.H = treinoAltura(css);
+    return M;
+  }
+  // os lugares do Pasto.lugares, ou eles no espelho se assim o botão de voltar (o canto de cima, à esquerda; px de CSS) tapa menos
+  // as cabeças
+  var TREINO_VOLTAR = { x: 0, y: 0, w: 100, h: 52 };
+  function treinoLugares(M, n) {
+    var L = window.Pasto.lugares({ W: M.W, H: M.H, k: M.k, n: Math.max(1, n) }), r = dpr() / M.k, b = { w: TREINO_VOLTAR.w * r, h: TREINO_VOLTAR.h * r };
+    function vira(c) { return { x: M.W - c.x - c.w, y: c.y, w: c.w, h: c.h }; }
+    function tapa(f) { return L.lugares.reduce(function (t, l) { var c = f ? vira(l.cabeca) : l.cabeca; return Math.max(t, Math.max(0, Math.min(b.w, c.x + c.w) - Math.max(0, c.x)) * Math.max(0, Math.min(b.h, c.y + c.h) - Math.max(0, c.y)) / (c.w * c.h)); }, 0); }
+    if (tapa(true) < tapa(false)) L.lugares.forEach(function (l) { l.cx = M.W - l.cx; l.espelha = !l.espelha; l.caixa = vira(l.caixa); l.cabeca = vira(l.cabeca); });
+    return L;
+  }
+  function treinoNaCena() { return state.afk.vagas.map(function (v) { return v.uid; }).filter(function (u) { return !!u && !!mountByUid(u); }).slice(0, PASTO_MAX); }
+  // o passo do aquecimento: o cenário e o fundo do Treino nas medidas que ele terá e, um por vez, os quadros do pastar
+  function treinoPasso() {
+    if (!state || !window.Pasto || ui.screen === 'afk') return true;
+    if (pastoRegiaoFalta()) return false;
+    var M = treinoMedidasFora();
+    if (!M) return true;
+    var P = window.Pasto.assa(pastoOpcoes(M, 1)), A = treinoNaCena();
+    if (!A.length || !SP.moldsReady) return true;
+    var L = treinoLugares(M, A.length);
+    pastoFundoDe(M, P, L, A);
+    if (!reduced() && A.some(function (u, i) { return pastoPoseFalta(M.k, L.lugares[i], u); }) && aqueceFila) aqueceFila.splice(1, 0, treinoPasso);
+    return true;
+  }
+  // cv.__treino: o render passa o canvas de um desenho da tela para o seguinte; aqui só muda o que mudou (a janela, os cavalos)
+  function drawTreino(cv) {
+    var item = cv.__treino;
+    if (!item) item = cv.__treino = treinoItem(cv);
+    item.troca();
+    vivo(item, cv);
+    telaItems.push(item);
+  }
+  function treinoItem(cv) {
+    var M = null, ctx = null, P = null, A = [], cav = [], chave = null, op = { semAnel: true };
+    function cavalos(c2, t) { pastoCavalos(c2, M.k, op.L, cav, t, 0, null); }
+    function monta() {
+      P = window.Pasto.assa(pastoOpcoes(M, A.length));
+      cav = A.map(function (u, i) { return pastoCavalo(P, op.L.lugares[i], u, i); });
+      op.fundo = A.length ? pastoFundoDe(M, P, op.L, A) : null;
+      op.cavalos = A.length ? cavalos : null;
+      /*@teste:inicio*/
+      pastoAnota(cv, M, A, P, op.L, []);
+      /*@teste:fim*/
+      item.drawn = false;
+      item.draw(0);
+    }
+    var item = {
+      treino: true, drawn: false,
+      troca: function () {
+        var N = treinoMedidas(cv.parentElement), B = treinoNaCena();
+        var ch = [N.W, N.H, N.k, pastoMural(), !!SP.moldsReady, reduced()].join('|') + '|' + JSON.stringify(B.map(mountByUid), semXp);
+        if (ch === chave) return;
+        chave = ch;
+        if (!M || M.W !== N.W || M.H !== N.H || M.k !== N.k) {
+          ctx = setupCanvasGrade(cv, N.W, N.H).ctx; op.k = N.k;
+          cv.setAttribute('data-arte', N.W + 'x' + N.H + ' z' + N.k);
+        }
+        M = N; A = B;
+        op.L = treinoLugares(M, A.length);
+        monta();
+      },
+      refaz: function () { if (window.Pasto.assa(pastoOpcoes(M, A.length)) !== P) monta(); },   // as imagens do Cerrado chegaram
+      draw: function (t) { if (!pastoPula(item, t, false)) pastoPinta(ctx, P, t, op, 'treino'); }
+    };
+    return item;
+  }
   // ---- A cena da ficha do cavalo (plano 2026-12-21-ficha-cavalo-pasto-gaveta, Tarefa 2): o mesmo pasto do Estábulo, só com
   // o cavalo da ficha, sem plaquinha, sem botões de cavalo e sem marcas. A altura vem em degraus (fichaAlturas), que não
   // dependem do que está na página: o aquecimento (fichaPasso) assa a cena fechada (o menu) e a aberta (uma seção) antes.
@@ -5456,15 +5606,60 @@
     };
     return item;
   }
+  // O palco dos dois mapas (a ilha e a trilha): o canvas no meio, só imagem (aria-hidden, com a descrição ao lado), a beira
+  // atrás (mapaBeira) e, por cima, um botão de verdade em cada ginásio ou parada
+  function mapaPalcoHtml(canvas, txt, alvos) {
+    return '<div class="mapa-palco"><p class="sr">' + esc(txt) + '</p><canvas class="mapa-beira" aria-hidden="true"></canvas>' + canvas + alvos + '</div>';
+  }
+  // o botão sobre a caixa `alvo` (Mapa.alvoGinasio, Mapa.alvoParada): o CSS o põe a partir do meio do palco, em pixels de
+  // arte, então ele já está no lugar antes de a imagem chegar e continua nele quando a janela muda
+  function mapaAlvoHtml(alvo, cls, attrs, rotulo) {
+    return '<button type="button" class="mapa-alvo ' + cls + '" style="--x:' + (alvo.x + alvo.w / 2 - TELA_W / 2) + ';--y:' + (alvo.y + alvo.h / 2) + ';--w:' + alvo.w + ';--h:' + alvo.h + '" ' +
+      attrs + ' aria-label="' + esc(rotulo) + '"></button>';
+  }
+  // A beira: o palco maior que a arte (dos lados, no celular de densidade 3, no tablet e no PC; embaixo, numa tela alta) mostra
+  // ali a borda da imagem espelhada e um degrau mais escura. Desenhada uma vez por tamanho e imagem, nunca por quadro.
+  // ceu: as linhas do alto (o céu da ilha) seguem na cor da arte, senão o céu claro vira um retângulo no meio do palco
+  function mapaBeira(palco, img, ceu) {
+    var cv = palco && palco.querySelector('.mapa-beira');
+    if (!cv || !img || !MP) return;
+    var kG = (gradeS || Math.max(1, Math.round(1.5 * dpr()))) / dpr(), W = Math.max(TELA_W, Math.ceil(larguraMiolo(palco) / kG - 1e-3)), H = Math.max(MAPA_H, Math.ceil(palco.clientHeight / kG - 1e-3));
+    if (W === TELA_W && H === MAPA_H) { cv.hidden = true; return; }
+    W += W % 2;
+    var ch = W + 'x' + H + '|' + img.src.length;
+    if (cv.__beira === ch) return;
+    cv.__beira = ch; cv.hidden = false;
+    var ctx = setupCanvasArte(cv, W, H).ctx, p = (W - TELA_W) / 2;
+    mapaCentra(cv);
+    ctx.drawImage(img, p, 0);
+    var fonte = new Uint32Array(ctx.getImageData(p, 0, TELA_W, MAPA_H).data.buffer), im = ctx.createImageData(W, H), d = new Uint32Array(im.data.buffer);
+    // o espelho: 0..n-1 e, fora, de volta para dentro (e de novo, se o palco passar de três vezes a arte)
+    var espelha = function (v, n) { var m = ((v % (2 * n)) + 2 * n) % (2 * n); return m < n ? m : 2 * n - 1 - m; };
+    for (var x = 0; x < W; x++) {
+      var fx = espelha(x - p, TELA_W), ladoX = x < p || x >= p + TELA_W;
+      for (var y = 0; y < H; y++) {
+        var c = fonte[espelha(y, MAPA_H) * TELA_W + fx];
+        d[y * W + x] = (ladoX && y >= (ceu || 0)) || y >= MAPA_H ? MP.escurecer(c) : c;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+  // o canvas no meio do palco, num pixel inteiro do aparelho (meio pixel borraria a arte); a beira usa a mesma conta
+  function mapaCentra(cv) {
+    var r = dpr();
+    cv.style.left = Math.floor((larguraMiolo(cv.parentElement) * r - parseFloat(cv.style.width) * r) / 2 + 1e-6) / r + 'px';
+  }
   function trilhaMapaHtml(id) {
     if (!temTela('mapas', id) || !MP) return '';
-    var g = GD.GYMS[id], txt = g.etapas.map(function (e, i) { return ginEtapaRotulo(e, i) + ' ' + e.nome + ': ' + trilhaEstadoTxt(id, i); }).join('; ');
-    return '<div class="trilha-mapa-palco"><canvas class="trilha-mapa" data-mapa="' + esc(id) + '" role="img" aria-label="' +
-      esc('Mapa da trilha, de baixo para cima. ' + txt + '.') + '"></canvas></div>';
+    var g = GD.GYMS[id], sel = ginSel(), pc = colunaFixa();
+    return mapaPalcoHtml('<canvas class="trilha-mapa" data-mapa="' + esc(id) + '" aria-hidden="true"></canvas>', 'Mapa da trilha, de baixo para cima. ' + g.etapas.map(function (e, i) { return ginEtapaRotulo(e, i) + ' ' + ginParadaRotulo(id, i); }).join('; ') + '.',
+      g.etapas.map(function (e, i) {
+        return mapaAlvoHtml(MP.alvoParada(i), 'mapa-alvo--parada' + (i === sel ? ' mapa-alvo--vez' : ''), 'data-acao="ginasio-parada" data-id="' + i + '" data-estado="' + ginEtapaEstado(id, i) + '"' + (pc ? ' tabindex="-1" aria-hidden="true"' : ' aria-pressed="' + (i === sel) + '"'), ginParadaRotulo(id, i));
+      }).join(''));
   }
   // ---- O mapa-múndi da aba Expedição (spec 2026-11-24-mapa-ginasios §3.1): a ilha com os três ginásios, viva (água, lava,
   // nuvens, fumaça, névoa sobre o que não foi conquistado). Só desenho (prototype/src/mapa.js); o progresso vem do save e o
-  // toque num ginásio é o toque no cartão dele (a lista de cartões continua embaixo, com o controle completo).
+  // toque num ginásio é um botão sobre ele (mapaAlvoHtml).
   var mapaArte = { imgs: {}, mundo: null, falhou: false };
   function mapaImg(chave, src) {
     var im = mapaArte.imgs[chave];
@@ -5498,11 +5693,8 @@
     });
     return out;
   }
-  function mapaMundoTxt() {
-    return 'Mapa da ilha dos ginásios. ' + GD.GYM_ORDER.map(function (id) {
-      return GD.GYMS[id].name + ': ' + (ginAberto(id) ? ginProgressoTxt(id) : 'fechado') + (ginRevancheHoje(id) ? ', revanche hoje' : '');
-    }).join('; ') + '.';
-  }
+  function ginRotulo(id) { return GD.GYMS[id].name + ': ' + (ginAberto(id) ? ginProgressoTxt(id) : 'fechado') + (ginRevancheHoje(id) ? ', revanche hoje' : ''); }
+  function mapaMundoTxt() { return 'Mapa da ilha dos ginásios. ' + GD.GYM_ORDER.map(ginRotulo).join('; ') + '.'; }
   // ---- A viagem entre o mapa e a trilha (spec §3.2, plano A4): zoom e íris ao entrar num ginásio, o inverso ao voltar.
   // As trocas de tela vão por relógio (não dependem de o canvas estar sendo desenhado); os canvas só mostram o passo da
   // hora (Mapa.passoViagem). Com movimento reduzido, ou com o mapa fora da tela, a troca é direta, como antes.
@@ -5533,18 +5725,34 @@
   }
   function mapaMundoHtml() {
     if (!temMapaMundo()) return '';
-    return '<div class="mapa-mundo-palco"><canvas class="mapa-mundo" data-mapa-mundo="1" role="img" aria-label="' + esc(mapaMundoTxt()) + '"></canvas></div>';
+    var vez = expVez(), pc = colunaFixa();   // no PC quem o teclado e o leitor de tela usam é a lista ao lado
+    return mapaPalcoHtml(EXP_H1 + '<canvas class="mapa-mundo" data-mapa-mundo="1" aria-hidden="true"></canvas>', mapaMundoTxt(), GD.GYM_ORDER.map(function (id) {
+      return mapaAlvoHtml(MP.alvoGinasio(GD.GYMS[id].element), 'mapa-alvo--ginasio' + (id === vez ? ' mapa-alvo--vez' : ''), 'data-acao="ginasio-abrir" data-id="' + esc(id) + '"' + (pc ? ' tabindex="-1" aria-hidden="true"' : ''), ginRotulo(id));
+    }).join(''));
+  }
+  // o canvas de um mapa que passou para a tela redesenhada, do mesmo tamanho: continua no instante em que estava, só com o
+  // estado lido de novo
+  function mapaContinua(cv, L, dono) {
+    var it = cv.__mapa;
+    if (!it || it.W !== L.W || it.grade !== gradeS || it.dono !== dono) return false;
+    mapaCentra(cv); it.drawn = false; it.draw(it.t || 0);
+    telaItems.push(it); vivo(it, cv);
+    return true;
   }
   function drawMapaMundo(cv) {
-    var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    var L = larguraTela(cv);
+    if (mapaContinua(cv, L, null)) return;
+    var s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
-    var item = {
+    var item = cv.__mapa = {
+      W: L.W, grade: gradeS, dono: null,
       drawn: false,
       draw: function (t) {
         var m = mapaMundo(), prog = null;
         item.t = t;
         if (!m) return;
-        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); }
+        if (!item.drawn) { prog = mapaProgresso(); m.estado(prog); mapaBeira(cv.parentElement, mapaArte.imgs.terreno, MP.CEU); }
         // com ?quadro= (capturas) o t fica parado no instante pedido, mas o que anda por dt (a pista que se pinta, o trote,
         // a viagem) anda no relógio
         var tr0 = QUADRO_FIXO != null ? performance.now() / 1000 : t;
@@ -5563,32 +5771,26 @@
         if (V) { var pg = MP.POS[viagem.el], f = [pg[0], pg[1] - 8]; MP.desenhaViagem(ctx, k, ox, L.W, fonte, f, V.z, V.r, f, viagem.el); }
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
+        cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         // o custo (média móvel, para o ui-test): o desenho do quadro (data-ms) e a cópia ampliada para a tela (data-ms-copia)
         if (t0) {
           var t2 = performance.now(), ms = t1 - t0, mc = t2 - t1;
           item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.mc = item.n ? item.mc * 0.9 + mc * 0.1 : mc; item.n = (item.n || 0) + 1;
           if (item.n > 3) { cv.setAttribute('data-ms', item.ms.toFixed(3)); cv.setAttribute('data-ms-copia', item.mc.toFixed(3)); }
+          if (!r) ambConta('expedicao', t0);
         }
       }
     };
     item.draw(0);
     telaItems.push(item);
     vivo(item, cv);
-    // tocar num ginásio do mapa é tocar no cartão dele
-    cv.addEventListener('click', function (ev) {
-      var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * L.W + ox, y = (ev.clientY - r.top) / r.height * MAPA_H;
-      var el = MP.ginasioEm(x, y), id = null;
-      if (!el) return;
-      GD.GYM_ORDER.forEach(function (g) { if (GD.GYMS[g].element === el) id = g; });
-      var b = id && document.querySelector('#tela [data-acao="ginasio-abrir"][data-id="' + id + '"]');
-      if (b) b.click();
-    });
   }
   // ---- A trilha de um ginásio (spec 2026-11-24-mapa-ginasios §3.3): o mapa de hoje, a pista de terra que se pinta até a
   // etapa da vez, as bases de pedra com os oponentes e o estado de cada um, e o cavalo ativo ao lado da próxima parada.
   // Depois de vencer, ao voltar para a trilha, a pista se pinta do ponto que a tela mostrou até o novo e o cavalo trota
   // (a memória é da sessão: recarregar mostra a trilha pronta). O fundo animado é da frente 1 (window.Ambiente), quando
-  // existir; sem ele, a imagem parada. Tocar numa parada é tocar no cartão dela (só as tocáveis têm botão).
+  // existir; sem ele, a imagem parada.
   mapaArte.trilhas = {};
   function trilhaObj(id) {
     var g = GD.GYMS[id], tr = mapaArte.trilhas[id];
@@ -5616,10 +5818,14 @@
   function drawMapaTrilha(cv) {
     var id = cv.getAttribute('data-mapa'), g = GD.GYMS[id];
     if (!g) return;
-    var L = larguraTela(cv), s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    var L = larguraTela(cv), h = playerHorse();
+    if (mapaContinua(cv, L, h)) return;
+    var s = setupCanvasArte(cv, L.W, MAPA_H), k = s.k, ctx = s.ctx, ox = L.ox, tAnt = 0;
+    mapaCentra(cv);
     cv.setAttribute('data-arte', L.W + 'x' + MAPA_H);
-    var h = playerHorse(), vis = h ? opcoesVisuais(h, joqueiDoJogador()) : null;
-    var item = {
+    var vis = h ? opcoesVisuais(h, joqueiDoJogador()) : null;
+    var item = cv.__mapa = {
+      W: L.W, grade: gradeS, dono: h,
       drawn: false,
       draw: function (t) {
         var tr = trilhaObj(id);
@@ -5634,6 +5840,7 @@
           var p = Math.min(ginProgresso(id), ginEtapasTotal(id) - 1);
           tr.estados(g.etapas.map(function (e, i) { return ginEtapaEstado(id, i); }));
           if (tr.p !== p) { tr.posiciona(p, { de: tr.p != null && tr.p < p ? tr.p : null, reduzido: r }); tr.p = p; }
+          mapaBeira(cv.parentElement, telaImg('mapas', id));
           tr.op.cavalo = h ? comVisuais({ palette: h.palette, element: h.element, jockey: true, silks: PLAYER_SILKS }, vis) : null;
         }
         if (item.drawn && r) return;
@@ -5658,6 +5865,8 @@
         if (V) { var hp = tr.posCavalo(); MP.desenhaViagem(ctx, k, ox, L.W, fonte, [128, 192], 1, V.r, [hp[0], hp[1] - 20], viagem.el); }
         else ctx.drawImage(fonte, -ox * k, 0, TELA_W * k, MAPA_H * k);
         cv.setAttribute('data-viagem', V ? viagem.tipo : '');
+        cv.parentElement.classList.toggle('mapa-palco--viaja', !!V && V.r != null);   // a íris escurece também a beira
+        cv.parentElement.classList.toggle('mapa-palco--indo', !!V);   // o anel da vez não acompanha o zoom: some até chegar
         if (t0) {
           var ms = t1 - t0; item.ms = item.n ? item.ms * 0.9 + ms * 0.1 : ms; item.n = (item.n || 0) + 1;
           if (item.n > 3) cv.setAttribute('data-ms', item.ms.toFixed(3));
@@ -5668,17 +5877,6 @@
     item.draw(0);
     telaItems.push(item);
     vivo(item, cv);
-    cv.addEventListener('click', function (ev) {
-      var rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * L.W + ox, y = (ev.clientY - rc.top) / rc.height * MAPA_H;
-      for (var i = 0; i < MP.PARADAS.length; i++) {
-        var pp = MP.PARADAS[i];
-        if (Math.abs(x - pp[0]) <= 20 && y >= pp[1] - 50 && y <= pp[1] + 8) {
-          var b = document.querySelector('#tela .trilha .etapa[data-etapa="' + i + '"] button.etapa-btn');
-          if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') b.click();
-          return;
-        }
-      }
-    });
   }
   var cenaQueue = [];   // as cenas da tela atual (como o portraitQueue): { gymId, dono, a, b }
   var cenaItems = [];   // os desenhos dessas cenas (para redesenhar só o canvas quando a arte do oponente chega)
@@ -5802,7 +6000,7 @@
     var passos = [];
     // 1. as imagens (decodificam fora da linha principal; os passos seguintes esperam por elas)
     passos.push(function () {
-      ['correr', 'expedicao', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
+      ['correr', 'loja'].forEach(function (a) { if (temTela('cenas', a)) telaImg('cenas', a); });
       GD.GYM_ORDER.forEach(function (id) {
         if (temTela('mapas', id)) telaImg('mapas', id);
         arenaImg(id);
@@ -5829,6 +6027,7 @@
     // fundo: assar leva centenas de ms (celular simples) e não pode cair dentro da troca para o Estábulo
     passos.push(pastoPasso);
     passos.push(harasPasso);
+    passos.push(treinoPasso);
     passos.push(fichaPasso);   // as duas alturas da cena da ficha e o pastar do cavalo dela
     passos.push(ranchoPasso);
     // 2c. os quadros do pastar dos cavalos da frente e do meio (um por passo)
@@ -6085,7 +6284,7 @@
   // terminaram e larga as seguintes. A vaga assistida larga pela tela de corrida (afkFimDaCorrida).
   function afkTick() {
     if (!state || saveBloqueado || !(afkNaTela() || afkNoRancho()) || document.visibilityState === 'hidden') return;
-    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau);
+    var U = afkUi(), agora = agoraMin(), ver = U.ver ? U.ver.idx : -1, mudou = false, bau0 = AF.bauVazioE(state.afk.bau), cheio0 = afkBauCheio();
     if (state.afk.vagas.some(function (v, i) { return !!v.uid && i !== ver && !afkPresa(v) && agora - v.inicioMin >= AFK_PARADA_MIN; })) {
       var R = afkAcerto();
       if (R && R.corridas && R.minutos >= AFK_RESUMO_MIN) U.resumo = R;
@@ -6100,7 +6299,7 @@
       if (!afkPresa(v) && agora >= v.inicioMin && afkLarga(i)) mudou = true;
       if (!state) return;
     }
-    if (ui.screen === 'rancho') { if (state && AF.bauVazioE(state.afk.bau) !== bau0) rerenderKeepScroll(); return; }
+    if (ui.screen === 'rancho') { if (state && (AF.bauVazioE(state.afk.bau) !== bau0 || afkBauCheio() !== cheio0)) rerenderKeepScroll(); return; }
     if (ui.screen !== 'afk') return;
     if (mudou && !U.escolha) rerenderKeepScroll(); else afkPinta();
   }
@@ -6114,13 +6313,14 @@
   // as barras e os textos que andam sem redesenhar a tela: o progresso da corrida em curso e a medição da chance
   function afkPinta() {
     var U = afkUi(), agora = agoraMin();
-    var els = telaEl.querySelectorAll('.afk-vaga[data-vaga]');
+    var els = telaEl.querySelectorAll('[data-vaga]');   // a linha da vaga e a gaveta dela
     for (var k = 0; k < els.length; k++) {
       var i = Number(els[k].getAttribute('data-vaga')), v = state.afk.vagas[i], viv = U.vivo[i];
-      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao');
+      var bar = els[k].querySelector('.afk-prog > i'), txt = els[k].querySelector('.afk-prog-txt'), md = els[k].querySelector('.afk-medicao'), ch = els[k].querySelector('.afk-linha-chance');
       if (bar && viv) bar.style.width = Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%';
       if (txt && viv) txt.textContent = afkCorrendoTxt(viv, agora);
       if (md && v && v.uid) afkMedicaoPinta(md, v);
+      if (ch && v && v.uid && ch.getAttribute('data-estado') !== afkMedicaoEstado(afkMedicao(v))) ch.outerHTML = afkLinhaChanceHtml(v);
     }
   }
   function afkCorrendoTxt(viv, agora) {
@@ -6133,6 +6333,11 @@
   function afkMedicao(v) {
     var m = mountByUid(v.uid), cav = m ? afkCavalo(m) : null, ch = m ? AF.chaveConfig(cav, v.faseId) : null, pronta = !!m && AF.medidaPronta(v.medida) && v.medida.chave === ch;
     return { pronta: pronta, p: pronta ? v.ultima.p : 0, feitos: m && v.medida && v.medida.chave === ch ? v.medida.feitos : 0, rendeFora: !!m && !!AF.chanceOffline(v, cav) };
+  }
+  // a mesma medição no canto da linha da vaga
+  function afkLinhaChanceHtml(v) {
+    var M = afkMedicao(v);
+    return '<span class="afk-linha-chance" data-estado="' + afkMedicaoEstado(M) + '">' + (M.pronta ? '<b>' + Math.round(M.p * 100) + '%</b> chance' : 'Medindo a chance') + '</span>';
   }
   // o bloco da medição na largura da vaga: medindo (o pedido, a barra e, se ainda não rende fora, a ressalva) ou medida (a
   // chance e o "já rende"). data-estado: o afkPinta troca só este nó quando o estado muda
@@ -6212,7 +6417,7 @@
         playerIdx: 0, sim: sim, dev: null
       },
       cab: {
-        titulo: 'Treino: ' + dono, aria: 'Treino AFK da vaga ' + (i + 1) + ': ' + a.name + ' contra ' + b.name + ' (' + dono + ')',
+        titulo: 'Treino: ' + dono, aria: 'Treino da vaga ' + (i + 1) + ': ' + a.name + ' contra ' + b.name + ' (' + dono + ')',
         linha: afkDif(f.dif).name + ' · corrida ' + fmt(viv.n) + ' · ' + vant, pular: 'Voltar ao treino', pularFim: 'Voltar ao treino',
         placa: '<span class="rotulo">' + esc('Vaga ' + (i + 1)) + '</span>',
         extra: outras ? '<button type="button" class="btn btn--pequeno" data-acao="afk-outra">Outra vaga</button>' : ''
@@ -6285,6 +6490,8 @@
   // ---- o baú ----
   function afkPresos() { return state.pending ? [state.activeId] : []; }
   function afkPrevia() { return AF.bauColetar(state.afk.bau, state.mochila, state.mounts.map(function (m) { return m.uid; }), afkPresos()); }
+  // o baú tem prêmio que se perderia agora: a mochila não guarda mais dele. O XP de cavalo que saiu não conta (esperar não muda nada)
+  function afkBauCheio() { return Object.keys(afkPrevia().perdidos).length > 0; }
   // Coleta o baú inteiro numa gravação: itens até o teto (o resto se perde), Ouro, Pedras, peças e o XP de cada cavalo (o
   // do cavalo preso na sala aberta fica no baú). -> 'ok' | 'outra-aba' | 'falhou'
   function afkColeta() {
@@ -6314,17 +6521,21 @@
   function afkBauLinhasN(b) {
     return (b.ouro ? 1 : 0) + Object.keys(b.xp).length + AFK_IDS.filter(function (id) { return !!b.itens[id]; }).length + (b.pedras ? 1 : 0) + b.pecas.length;
   }
-  // Entrada P1 (D12): com o baú não vazio, uma linha de 44 px acima das vagas com o único "Coletar tudo" da tela
+  // A placa do baú, acima das vagas: o que há nele, "Ver" (a gaveta) e o "Coletar tudo"; vazio, a frase e, depois de uma
+  // coleta, o resultado dela. O "Coletar tudo" é um só na tela: com a folha do baú aberta, ele está nela
   function afkBauTopoHtml() {
-    var b = state.afk.bau;
-    if (AF.bauVazioE(b)) return '';
-    var n = afkBauLinhasN(b);
-    return '<section class="caixa afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
-      '<span class="afk-bau-topo-txt">' + esc('Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</span>' +
-      '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button></section>';
+    var b = state.afk.bau, vazio = AF.bauVazioE(b), n = afkBauLinhasN(b), c = afkUi().coleta, naFolha = ui.gaveta && ui.gaveta.id === 'afk-bau';
+    return '<section class="afk-bau-topo" aria-label="Baú do treino"><span class="item-icone item-icone--bau" aria-hidden="true"></span>' +
+      '<div class="afk-bau-topo-txt" id="t-afk-bau" tabindex="-1"><b>' + esc(vazio ? 'Baú vazio' : 'Baú: ' + fmt(n) + (n === 1 ? ' prêmio' : ' prêmios')) + '</b>' + (vazio ? '<small>Enche enquanto os cavalos treinam</small>' : '') + '</div>' +
+      (vazio ? '' : '<button type="button" class="btn btn--pequeno" data-acao="gaveta-abrir" data-id="afk-bau" aria-haspopup="dialog">Ver<span class="sr"> o baú</span></button>' +
+        (naFolha ? '<span class="btn btn--ouro btn--pequeno" aria-hidden="true">Coletar tudo</span>' : AFK_COLETAR)) +
+      (c ? afkColetaHtml(c) : '') + '</section>';
   }
+  var AFK_COLETAR = '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="afk-coletar">Coletar tudo</button>';
+  // a gaveta do baú: o resultado da coleta não cabe aqui (fica na placa); a lista, os avisos do que se perde e, no pé, o
+  // "Coletar tudo" ou a confirmação da perda
   function afkBauHtml() {
-    var U = afkUi(), b = state.afk.bau, vazio = AF.bauVazioE(b), c = afkPrevia(), linhas = [];
+    var U = afkUi(), b = state.afk.bau, c = afkPrevia(), linhas = [];
     var perde = Object.keys(c.perdidos).length > 0 || c.xpDescartado > 0;
     if (b.ouro) linhas.push('<li class="afk-bau-linha"><span>Ouro</span><b>' + ouroHtml(b.ouro) + '</b></li>');
     Object.keys(b.xp).forEach(function (uid) {
@@ -6345,28 +6556,14 @@
     }
     if (c.xpDescartado) avisos += '<p class="aviso aviso--perda afk-perda">' + esc(fmt(c.xpDescartado) + ' de XP eram de um cavalo que saiu do estábulo: esse XP se perde ao coletar.') + '</p>';
     if (Object.keys(c.xpRetido).length) avisos += '<p class="nota">' + esc('O XP de ' + mountByUid(state.activeId).name + ' fica no baú enquanto a sala estiver aberta. ' + GIN_CORRA_TXT) + '</p>';
-    // o "Coletar tudo" fica na linha do topo (afkBauTopoHtml); aqui só a confirmação da perda, perto do aviso dela
-    var botoes = U.confirmaPerda && perde
-      ? '<div class="acoes acoes--linha"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
+    var pe = U.confirmaPerda && perde
+      ? '<div class="afk-pe afk-pe--par"><button type="button" class="btn btn--perigo" data-acao="afk-coletar-sim">Coletar e perder</button>' +
         '<button type="button" class="btn" data-acao="afk-coletar-nao">Cancelar</button></div>'
-      : '';
-    return '<section class="caixa afk-bau" aria-labelledby="t-afk-bau"><h2 class="titulo" id="t-afk-bau" tabindex="-1"><span class="item-icone item-icone--bau" aria-hidden="true"></span>Baú</h2>' +
-      (U.coleta ? afkColetaHtml(U.coleta) : '') +
-      (vazio ? '<p class="nota afk-bau-vazio">O baú está vazio. Tudo o que as vagas rendem cai aqui.</p>' : '<ul class="afk-bau-lista">' + linhas.join('') + '</ul>') +
-      avisos + botoes + '</section>';
+      : '<div class="afk-pe">' + AFK_COLETAR.replace('btn--pequeno', 'btn--grande') + '</div>';
+    return afkGavetaHtml('afk-bau', 'Baú do treino', '<div class="afk-bau">' + avisos + '<ul class="afk-bau-lista">' + linhas.join('') + '</ul></div>', pe);
   }
-  // A4: leva a tela até o aviso da perda e a confirmação (entre o cabeçalho e a barra de abas)
-  function afkMostraPerda() {
-    var av = telaEl.querySelector('.afk-bau .afk-perda'), bt = telaEl.querySelector('[data-acao="afk-coletar-nao"]');
-    if (!av || !bt) return;
-    var topo = telaEl.querySelector('.app-topo'), abas = document.querySelector('.app-abas');
-    var cima = topo ? topo.getBoundingClientRect().bottom : 0, baixo = abas ? abas.getBoundingClientRect().top : window.innerHeight;
-    var t = av.getBoundingClientRect().top, b = bt.getBoundingClientRect().bottom;
-    if (t >= cima && b <= baixo) return;
-    // o aviso e os botões centralizados no espaço livre; se não couberem, o aviso logo abaixo do cabeçalho
-    var livre = baixo - cima, alto = b - t, alvo = alto <= livre ? cima + (livre - alto) / 2 : cima + 8;
-    window.scrollBy(0, Math.round(t - alvo));
-  }
+  // as gavetas do Treino: a folha no celular; no PC, o painel da direita, com "‹ Vagas"
+  function afkGavetaHtml(id, titulo, corpo, pe) { return gavetaHtml(id, titulo, corpo, { pe: pe, fixa: colunaFixa(), voltar: '‹ Vagas' }); }
   function afkColetaHtml(c) {
     var partes = [];
     if (c.ouro) partes.push('+' + fmt(c.ouro) + ' de Ouro');
@@ -6381,48 +6578,56 @@
   }
 
   // ---- as vagas ----
+  // A linha da vaga: o cavalo, contra quem, a corrida em curso e a chance; tocada, abre a gaveta dela (afkVagaGavetaHtml)
   function afkVagaHtml(v, i) {
-    var U = afkUi(), agora = agoraMin();
     if (!v.uid) {
-      var temFase = AF.liberadas(state.ginasios, state.afk.vitorias).length > 0;
-      return '<li class="afk-vaga afk-vaga--livre" data-vaga="' + i + '"><div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (i + 1)) + '</span><span class="afk-vaga-estado">Livre</span></div>' +
-        '<p class="nota">Escolha um oponente que você já venceu num ginásio.</p>' +
-        '<div class="acoes"><button type="button" class="btn" data-acao="afk-escolher" data-id="' + i + '"' +
-          indisponivel(temFase ? '' : 'Vença um oponente num ginásio primeiro.') + '>Escolher treino</button></div></li>';
+      var temFase = AF.liberadas(state.ginasios, state.afk.vitorias).length > 0, motivo = temFase ? '' : 'Vença um oponente num ginásio primeiro.';
+      return '<li class="afk-vaga afk-vaga--livre" data-vaga="' + i + '"><button type="button" class="afk-linha" data-acao="afk-escolher" data-id="' + i + '"' + indisponivel(motivo) + '>' +
+        '<span class="afk-linha-info"><b>' + esc('Vaga ' + (i + 1) + ' livre') + '</b><small>' + esc(motivo || 'Ponha um cavalo para ganhar XP e materiais') + '</small></span><span class="afk-linha-mais">+ Treinar</span></button></li>';
     }
-    var m = mountByUid(v.uid), f = AF.fase(v.faseId), viv = U.vivo[i], ult = U.ult[i], presa = afkPresa(v);
+    var m = mountByUid(v.uid), f = AF.fase(v.faseId);
+    return '<li class="afk-vaga' + (afkPresa(v) ? ' afk-vaga--sala' : '') + '" data-vaga="' + i + '"><button type="button" class="afk-linha" data-acao="gaveta-abrir" data-id="afk-vaga-' + i + '" aria-haspopup="dialog">' +
+      '<span class="afk-vaga-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno' }) + '</span>' +
+      '<span class="afk-linha-info"><b>' + esc(m.name) + '</b><small>' + esc('contra ' + afkOponente(f).nome) + '</small>' + afkEstadoHtml(v, i, true) + '</span>' +
+      afkLinhaChanceHtml(v) + '</button></li>';
+  }
+  // o que a vaga faz agora: a corrida em curso com a barra, na sala, parada ou pronta (curto: na linha)
+  function afkEstadoHtml(v, i, curto) {
+    var viv = afkUi().vivo[i], agora = agoraMin();
+    if (afkPresa(v)) return '<span class="afk-estado afk-estado--sala">' + (curto ? 'Na sala aberta' : 'Na sala aberta: volta ao treino quando a corrida valendo terminar.') + '</span>';
+    if (viv && agora < viv.fim) {
+      return '<span class="afk-correndo"><span class="afk-prog-txt">' + esc(afkCorrendoTxt(viv, agora)) + '</span>' +
+        '<span class="barra afk-prog" aria-hidden="true"><i style="width:' + Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%"></i></span></span>';
+    }
+    if (v.inicioMin - agora > 5) return '<span class="afk-estado">' + (curto ? 'Parado: relógio atrasado' : 'Parado até o relógio do aparelho passar da última corrida contada.') + '</span>';
+    return '<span class="afk-estado">Pronto para a próxima corrida.</span>';
+  }
+  // a gaveta da vaga i, ou '' com ela vazia (a gaveta fecha sozinha: render)
+  function afkVagaGavetaHtml(i) {
+    var U = afkUi(), v = state.afk.vagas[i];
+    if (!v || !v.uid) return '';
+    var m = mountByUid(v.uid), f = AF.fase(v.faseId), ult = U.ult[i], et = afkOponente(f);
     var vit = state.afk.vitorias[v.faseId] || 0, di = GD.AFK.difs.map(function (d) { return d.id; }).indexOf(f.dif), prox = GD.AFK.difs[di + 1];
     var falta = prox ? GD.AFK.liberaApos - vit : 0;
-    var estado;
-    if (presa) estado = '<p class="afk-estado afk-estado--sala">Na sala aberta: volta ao treino quando a corrida valendo terminar.</p>';
-    else if (viv && agora < viv.fim) {
-      estado = '<div class="afk-correndo"><span class="afk-prog-txt">' + esc(afkCorrendoTxt(viv, agora)) + '</span>' +
-        '<div class="barra afk-prog" aria-hidden="true"><i style="width:' + Math.round(100 * clamp((agora - viv.ini) / Math.max(1e-6, viv.fim - viv.ini), 0, 1)) + '%"></i></div></div>';
-    } else if (v.inicioMin - agora > 5) estado = '<p class="afk-estado">Parado até o relógio do aparelho passar da última corrida contada.</p>';
-    else estado = '<p class="afk-estado">Pronto para a próxima corrida.</p>';
-    return '<li class="afk-vaga' + (presa ? ' afk-vaga--sala' : '') + '" data-vaga="' + i + '">' +
-      '<div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (i + 1)) + '</span>' +
-        '<span class="afk-vaga-estado">' + (presa ? 'Na sala' : 'Treinando') + '</span></div>' +
-      '<div class="afk-vaga-corpo"><span class="afk-vaga-retrato" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno' }) + '</span>' +
-        '<div class="afk-vaga-info"><b class="cavalo-nome">' + esc(m.name) + '</b>' +
-          '<span class="linha-meta"><span>Nível ' + esc(m.level) + '</span>' + elementHtml(m.element) + '</span>' +
-          '<span class="afk-fase">' + esc('Contra ' + afkFaseTxt(f)) + '</span>' +
-          (AF.sorteRaro(m) > 0 ? '<span class="nota afk-sorte">' + esc('Sorte: +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro') + '</span>' : '') + '</div></div>' +
-      afkMedicaoHtml(v) +
-      estado +
-      (ult ? '<p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc('Última corrida. ' + afkUltimaTxt(ult)) + '</p>' : '') +
-      '<p class="nota afk-vitorias">' + esc('Vitórias nesta dificuldade: ' + fmt(vit) + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
-      '<div class="afk-vaga-acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-assistir" data-id="' + i + '"' + indisponivel(presa ? GIN_SALA_TXT : '') + '>Assistir</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="afk-escolher" data-id="' + i + '">Trocar</button>' +
-        '<button type="button" class="btn btn--pequeno" data-acao="afk-tirar" data-id="' + i + '">Tirar</button></div></li>';
+    var corpo = '<div class="afk-ficha" data-vaga="' + i + '">' +
+      '<div class="afk-ficha-contra">' + treinadorBustoHtml(et.nome) + '<div><b>' + esc('Contra ' + et.nome) + '</b><p>' + esc(GD.GYMS[f.gymId].name + ' · ' + afkDif(f.dif).name + ', nível ' + f.nivel) + '</p></div></div>' +
+      '<section><h3>Agora</h3>' + afkEstadoHtml(v, i, false) + '</section>' +
+      '<section><h3>Chance</h3>' + afkMedicaoHtml(v) + '</section>' +
+      (ult ? '<section><h3>Última corrida</h3><p class="afk-ultima afk-ultima--' + (ult.venceu ? 'vitoria' : 'derrota') + '">' + esc(afkUltimaTxt(ult)) + '</p></section>' : '') +
+      '<section><h3>Vitórias</h3><p class="afk-vitorias">' + esc(fmt(vit) + ' nesta dificuldade' + (falta > 0 ? ' (faltam ' + fmt(falta) + ' para liberar a ' + prox.name + ')' : '') + '.') + '</p>' +
+      (AF.sorteRaro(m) > 0 ? '<p class="afk-sorte">' + esc('Sorte de ' + m.name + ': +' + statNum2(AF.sorteRaro(m) * 100) + '% de drop raro.') + '</p>' : '') + '</section></div>';
+    return afkGavetaHtml('afk-vaga-' + i, m.name + ' no treino', corpo, '<div class="afk-pe afk-pe--vaga"><button type="button" class="btn btn--grande" data-acao="afk-assistir" data-id="' + i + '"' + indisponivel(afkPresa(v) ? GIN_SALA_TXT : '') + '>Assistir à corrida</button>' +
+      '<button type="button" class="btn" data-acao="afk-escolher" data-id="' + i + '">Trocar treino</button>' +
+      '<button type="button" class="btn" data-acao="afk-tirar" data-id="' + i + '">Tirar da vaga</button></div>');
   }
+  // a vaga à venda: só o botão com o preço compra (a linha não é um botão)
   function afkComprarHtml() {
     var n = state.afk.vagas.length;
     if (n >= GD.AFK.vagaPreco.length) return '';
     var p = AF.podeComprarVaga(n, ouroLivre());
     var motivo = p.ok ? '' : (state.gold >= p.preco && ouroReservado() ? reservaTxt() + '.' : p.motivo + '.');
-    return '<li class="afk-vaga afk-vaga--comprar"><div class="afk-vaga-cab"><span class="afk-vaga-num">' + esc('Vaga ' + (n + 1)) + '</span><span class="afk-vaga-estado">Fechada</span></div>' +
-      '<div class="acoes"><button type="button" class="btn" data-acao="afk-comprar"' + indisponivel(motivo) + '>' + esc('Abrir vaga (' + fmt(p.preco) + ' de Ouro)') + '</button></div></li>';
+    return '<li class="afk-vaga afk-vaga--comprar"><div class="afk-linha"><span class="afk-linha-info"><b>' + esc((n + 1) + 'ª vaga') + '</b><small>' + esc(motivo || 'Mais um cavalo treinando ao mesmo tempo') + '</small></span>' +
+      '<button type="button" class="btn btn--pequeno" data-acao="afk-comprar"' + indisponivel(motivo) + '>Abrir · ' + ouroHtml(p.preco) + '</button></div></li>';
   }
   function afkResumoHtml(R) {
     var partes = [];
@@ -6448,26 +6653,25 @@
       (R.semMedida && R.corridas ? '<p class="afk-resumo-txt afk-resumo-sem">' + esc(semTxt) + '</p>' : '') +
       '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="afk-resumo-ok">Entendi</button></div></section>';
   }
+  function afkVoltarTxt() { return ui.tab === 'rancho' ? '‹ Rancho' : ui.tab === 'estabulo' ? '‹ Estábulo' : '‹ Expedição'; }
   function renderAfk() {
-    var U = afkUi();
+    var U = afkUi(), gid = ui.gaveta && ui.gaveta.id, mv = /^afk-vaga-(\d+)$/.exec(gid || '');
     if (U.escolha) return afkEscolhaHtml();
-    var ocupadas = state.afk.vagas.filter(function (v) { return !!v.uid; }).length;
-    return '<section class="tela tela--afk" aria-labelledby="t-afk">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="afk-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-afk" tabindex="-1" data-foco>Treino AFK</h1>' + noticeHtml() +
-      (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
-      '<p class="nota">' + esc('Seus cavalos treinam sozinhos contra oponentes que você já venceu. Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' +
-        afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p>' +
+    if (gid !== 'afk-bau') U.confirmaPerda = false;
+    var gav = mv ? afkVagaGavetaHtml(Number(mv[1])) : gid === 'afk-bau' && !AF.bauVazioE(state.afk.bau) ? afkBauHtml() : '';
+    var arena = treinoArenaHtml('<h1 class="sr" id="t-afk" tabindex="-1" data-foco>Treino</h1><button type="button" class="haras-voltar exp-voltar" data-acao="afk-voltar">' + afkVoltarTxt() + '</button>');
+    var corpo = '<div class="treino-corpo">' + noticeHtml() + (U.msg ? '<p class="aviso" role="status">' + esc(U.msg) + '</p>' : '') +
       (U.resumo ? afkResumoHtml(U.resumo) : '') + afkBauTopoHtml() +
-      '<section class="caixa" aria-labelledby="t-afk-vagas"><h2 class="titulo" id="t-afk-vagas">Vagas <span class="nota">' + esc(ocupadas + ' de ' + state.afk.vagas.length + ' em treino') + '</span></h2>' +
-        '<ul class="afk-vagas">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul></section>' +
-      afkBauHtml() +
-      '<div class="acoes"><button type="button" class="btn" data-acao="bestiario-abrir">Bestiário</button></div>' +
-      '</section>';
+      '<ul class="afk-vagas" aria-label="Vagas de treino">' + state.afk.vagas.map(afkVagaHtml).join('') + afkComprarHtml() + '</ul>' +
+      '<p class="nota">' + esc('Com esta tela aberta as corridas são ao vivo; fora dela o treino continua (até ' + afkTempoTxt(afkLimite()) + ') e tudo cai no baú.') + '</p></div>';
+    return expTelaHtml('exp-treino', 't-afk', arena, colunaFixa() && gav ? gav : corpo,
+      '<div class="barra-acao haras-acao exp-acao"><div class="exp-ladrilhos exp-ladrilhos--dois">' + expLadBestiario() + expLadForja() + '</div></div>', '', colunaFixa() ? '' : gav);
   }
 
   // ---- a escolha do treino: oponente (os vencidos), dificuldade, vaga e cavalo ----
-  // ui.afk.escolha = { gymId, etapa, dif, vaga, uid, msg }
+  // ui.afk.escolha = { gymId, etapa, dif, vaga, uid, msg, passo, aba, vagaFixa }. Dois passos numa tela: 1, contra quem (as
+  // abas dos ginásios, em aba); 2, quem treina, a dificuldade e, sem a vaga já dita (vagaFixa: veio de uma vaga), a vaga. O
+  // "Treinar aqui" da trilha e do Bestiário abre direto no 2
   function afkVencidos() {
     var out = [];
     GD.GYM_ORDER.forEach(function (g) { for (var e = 0; e < Math.min(5, state.ginasios[g].etapa); e++) out.push({ gymId: g, etapa: e }); });
@@ -6489,7 +6693,8 @@
     state.afk.vagas.forEach(function (v) { if (v.uid) emVaga[v.uid] = true; });
     var solto = state.mounts.filter(function (m) { return !emVaga[m.uid]; })[0];
     U.escolha = { gymId: alvo.gymId, etapa: alvo.etapa, dif: fa && fa.gymId === alvo.gymId && fa.etapa === alvo.etapa ? fa.dif : 'normal', vaga: vg,
-      uid: ocupante || (solto ? solto.uid : state.mounts[0].uid), msg: null };
+      uid: ocupante || (solto ? solto.uid : state.mounts[0].uid), msg: null,
+      passo: gymId != null ? 2 : 1, aba: alvo.gymId, vagaFixa: vaga != null };
     afkEscolhaAjusta();
     return true;
   }
@@ -6501,59 +6706,69 @@
     }
   }
   function afkOpcao(acao, id, marcada, nome, desc, motivo) {
-    return '<button type="button" class="opcao afk-opcao" data-acao="' + acao + '" data-id="' + esc(id) + '" aria-pressed="' + !!marcada + '"' + indisponivel(motivo || '') + '>' +
-      '<span class="opcao-nome">' + esc(nome) + '</span>' + (desc ? '<span class="opcao-desc">' + esc(desc) + '</span>' : '') + '</button>';
+    return '<button type="button" class="exp-opcao" data-acao="' + acao + '" data-id="' + esc(id) + '" aria-pressed="' + !!marcada + '"' + indisponivel(motivo || '') + '>' +
+      '<b>' + esc(nome) + '</b><small>' + esc(desc) + '</small></button>';
   }
+  // o cabeçalho das telas sem cena (a escolha do treino, o Bestiário, a Forja): o voltar e o título
+  function expCabHtml(id, titulo, acao, volta) {
+    return '<header class="exp-cab"><button type="button" class="haras-voltar exp-voltar" data-acao="' + acao + '">' + volta + '</button><h1 id="' + id + '" tabindex="-1" data-foco>' + esc(titulo) + '</h1></header>';
+  }
+  // as abas dos três ginásios
+  function expAbasHtml(acao, gid) {
+    return '<div class="exp-abas" role="group" aria-label="Ginásio">' + GD.GYM_ORDER.map(function (g) {
+      return '<button type="button" class="exp-aba" data-acao="' + acao + '" data-id="' + esc(g) + '" aria-pressed="' + (g === gid) + '">' + iconHtml(GD.GYMS[g].element) + '<span>' + esc(afkGinNome(g)) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  // no PC, a escolha fica no painel da direita, com o pasto do Treino ao lado
+  function treinoArenaHtml(dentro) { return '<div class="gin-arena treino-palco"><canvas class="treino-cena" data-treino aria-hidden="true"></canvas>' + dentro + '</div>'; }
   function afkEscolhaHtml() {
-    var E = afkUi().escolha, lib = AF.liberadas(state.ginasios, state.afk.vitorias), venc = afkVencidos();
-    var oponentes = GD.GYM_ORDER.map(function (g) {
-      var meus = venc.filter(function (x) { return x.gymId === g; });
-      if (!meus.length) return '';
-      return '<h3 class="afk-grupo">' + esc(GD.GYMS[g].name) + '</h3><div class="afk-opcoes">' + meus.map(function (x) {
-        var et = GD.GYMS[g].etapas[x.etapa];
-        return afkOpcao('afk-esc-fase', g + ':' + x.etapa, E.gymId === g && E.etapa === x.etapa, et.nome, ginEtapaRotulo(et, x.etapa) + ' · ' + ginNivelTxt(et));
-      }).join('') + '</div>';
-    }).join('');
+    var E = afkUi().escolha, arena = colunaFixa() ? treinoArenaHtml('') : '';
+    if (E.passo === 1) {
+      return expTelaHtml('exp-lisa exp-escolha', 't-afk-escolha', arena, expCabHtml('t-afk-escolha', 'Contra quem treinar?', 'afk-esc-voltar', '‹ Treino') + expAbasHtml('afk-esc-aba', E.aba) + afkEscOponentesHtml(E), '', '', '');
+    }
+    return expTelaHtml('exp-lisa exp-escolha', 't-afk-escolha', arena, expCabHtml('t-afk-escolha', 'Treinar contra ' + GD.GYMS[E.gymId].etapas[E.etapa].nome, 'afk-esc-voltar', '‹ Oponentes') + afkEscTreinoHtml(E), afkEscBarraHtml(E), '', '');
+  }
+  function afkEscOponentesHtml(E) {
+    var g = E.aba, prog = ginProgresso(g);
+    return '<ul class="gin-lista exp-oponentes">' + GD.GYMS[g].etapas.map(function (et, i) {
+      var livre = i < prog;
+      return '<li><button type="button" class="gin-item' + (livre ? '' : ' gin-item--fechada') + '" data-acao="afk-esc-fase" data-id="' + esc(g + ':' + i) + '" aria-pressed="' + (E.gymId === g && E.etapa === i) + '"' + indisponivel(livre ? '' : 'Vença ' + et.nome + ' no ginásio primeiro.') + '>' +
+        treinadorBustoHtml(et.nome) + '<span><b>' + esc(et.nome) + '</b><small>' + esc(livre ? ginEtapaRotulo(et, i) + ' · ' + ginNivelTxt(et) : 'Vença no ginásio para treinar aqui') + '</small></span><span aria-hidden="true">' + (livre ? '›' : '') + '</span></button></li>';
+    }).join('') + '</ul>';
+  }
+  function afkEscTreinoHtml(E) {
+    var lib = AF.liberadas(state.ginasios, state.afk.vitorias), el = elementOf(GD.GYMS[E.gymId].element).name;
     var difs = GD.AFK.difs.map(function (d, k) {
-      var id = AF.faseId(E.gymId, E.etapa, d.id), f = AF.fase(id), livre = lib.indexOf(id) >= 0, motivo = '';
-      if (!livre) {
+      var id = AF.faseId(E.gymId, E.etapa, d.id), f = AF.fase(id), motivo = '';
+      if (lib.indexOf(id) < 0) {
         var ant = GD.AFK.difs[k - 1], tem = state.afk.vitorias[AF.faseId(E.gymId, E.etapa, ant.id)] || 0;
         motivo = lib.indexOf(AF.faseId(E.gymId, E.etapa, ant.id)) >= 0
           ? 'Faltam ' + fmt(GD.AFK.liberaApos - tem) + ' vitórias na ' + ant.name + ' deste oponente.' : 'Libere a ' + ant.name + ' primeiro.';
       }
-      return afkOpcao('afk-esc-dif', d.id, E.dif === d.id, d.name, 'Oponente nível ' + f.nivel + ' · prêmio ×' + d.mult + (livre ? '' : ' · ' + motivo), motivo);
+      return afkOpcao('afk-esc-dif', d.id, E.dif === d.id, d.name, motivo ? motivo.replace(' deste oponente', '') : 'Nível ' + f.nivel + ' · prêmio ×' + d.mult, motivo);
     }).join('');
-    var vagas = state.afk.vagas.map(function (v, i) {
-      var m = v.uid ? mountByUid(v.uid) : null;
-      return afkOpcao('afk-esc-vaga', String(i), E.vaga === i, 'Vaga ' + (i + 1), m ? 'Hoje: ' + m.name + ' contra ' + afkOponente(AF.fase(v.faseId)).nome : 'Livre');
-    }).join('');
-    var gEl = GD.GYMS[E.gymId].element;
     var cavalos = state.mounts.map(function (m) {
-      var onde = -1;
-      state.afk.vagas.forEach(function (v, i) { if (v.uid === m.uid) onde = i; });
-      var vt = ginVantTxt(m, E.gymId), preso = ginPreso(m);
-      var fim = (vt ? vt + ' contra ' + elementOf(gEl).name + '. ' : '') + (onde >= 0 && onde !== E.vaga ? 'Hoje na vaga ' + (onde + 1) + ': sai de lá. ' : '') +
-        (preso ? 'Na sala aberta: só treina depois da corrida valendo. ' : '') + (E.uid === m.uid ? 'Escolhido.' : 'Toque para escolher.');
-      return '<li>' + mountRowHtml(m, m.uid === state.activeId, { acao: 'afk-esc-cavalo', fim: fim, motivo: '', pressed: E.uid === m.uid,
-        meta: (vt ? '<span class="gin-vant gin-vant--' + (vt === 'Vantagem' ? 'mais' : 'menos') + '">' + esc(vt) + '</span>' : '') +
-          (onde >= 0 && onde !== E.vaga ? '<span class="gin-vant">' + esc('Vaga ' + (onde + 1)) + '</span>' : ''),
-        lado: '<span class="gin-pos" aria-hidden="true">' + (E.uid === m.uid ? '✓' : '') + '</span>' }) + '</li>';
+      var onde = afkVagaDe(m.uid), vt = ginVantTxt(m, E.gymId), fora = onde >= 0 && onde !== E.vaga, dentro = E.uid === m.uid;
+      var nota = (fora ? 'Hoje na vaga ' + (onde + 1) + ': sai de lá.' : '') + (ginPreso(m) ? (fora ? ' ' : '') + 'Na sala aberta: só treina depois da corrida valendo.' : '');
+      return '<li><button type="button" class="gin-linha" data-acao="afk-esc-cavalo" data-id="' + esc(m.uid) + '" aria-pressed="' + dentro + '" aria-label="' +
+          esc(m.name + ' #' + uidNum(m.uid) + ', ' + sexoNomeTxt(m.sex) + ', nível ' + m.level + (m.uid === state.activeId ? ', ativa' : '') + '. Poder ' + RS.powerRating(m) + '. ' + (vt ? vt + ' contra ' + el + '. ' : '') + (nota ? nota + ' ' : '') + (dentro ? 'Escolhido.' : 'Toque para escolher.')) + '">' +
+        '<span class="retrato-moldura" aria-hidden="true">' + portraitHtml(m, { tamanho: 'pequeno', parado: true }) + '</span>' + ginLinhaMeioHtml(m, vt) +
+        '<span class="gin-pos" aria-hidden="true">' + (dentro ? '✓' : '') + '</span></button>' + (nota ? '<p class="nota">' + esc(nota) + '</p>' : '') + '</li>';
     }).join('');
-    var f = AF.fase(AF.faseId(E.gymId, E.etapa, E.dif)), et = afkOponente(f);
-    return '<section class="tela tela--afk" aria-labelledby="t-afk-escolha">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="afk-esc-voltar">Voltar</button>' +
-      '<header class="tela-cabeca placa"><span class="rotulo">Treino AFK</span>' +
-        '<h1 class="titulo titulo--tela" id="t-afk-escolha" tabindex="-1" data-foco>Escolher treino</h1></header>' +
-      '<section class="caixa" aria-labelledby="t-esc-op"><h2 class="titulo" id="t-esc-op">Oponente</h2>' +
-        '<p class="nota">Só os que você já venceu no ginásio. Cada corrida é um duelo na pista da casa, sem cansaço.</p>' + oponentes + '</section>' +
-      '<section class="caixa" aria-labelledby="t-esc-dif"><h2 class="titulo" id="t-esc-dif">Dificuldade</h2><div class="afk-opcoes">' + difs + '</div></section>' +
-      '<section class="caixa" aria-labelledby="t-esc-vaga"><h2 class="titulo" id="t-esc-vaga">Vaga</h2><div class="afk-opcoes">' + vagas + '</div></section>' +
-      '<section class="caixa" aria-labelledby="t-esc-cav"><h2 class="titulo" id="t-esc-cav">Cavalo</h2>' +
-        '<p class="ginasio-fraco">' + esc(ginFracoTxt(E.gymId)) + '</p><ul class="montarias item-escolha gin-time">' + cavalos + '</ul></section>' +
-      '<section class="caixa afk-comecar" aria-label="Começar">' + (E.msg ? '<p class="aviso" role="status">' + esc(E.msg) + '</p>' : '') +
-        '<p class="afk-escolhido">' + esc(mountByUid(E.uid).name + ' contra ' + et.nome + ' (' + afkDif(E.dif).name + ', nível ' + f.nivel + '), na vaga ' + (E.vaga + 1) + '.') + '</p>' +
-        '<div class="acoes"><button type="button" class="btn btn--ouro btn--grande" data-acao="afk-esc-comecar">Começar treino</button></div></section>' +
-      '</section>';
+    var vagas = E.vagaFixa || state.afk.vagas.length < 2 ? '' : expSecao('Em qual vaga', '<div class="exp-opcoes">' + state.afk.vagas.map(function (v, i) {
+      var m = v.uid ? mountByUid(v.uid) : null;
+      return afkOpcao('afk-esc-vaga', String(i), E.vaga === i, 'Vaga ' + (i + 1), !m ? 'Livre' : m.uid === E.uid ? m.name + ' está aqui' : m.name + ' sai de lá');
+    }).join('') + '</div>');
+    return expSecao('Quem treina', '<ul class="montarias item-escolha gin-time">' + cavalos + '</ul>') + expSecao('Dificuldade', '<div class="exp-opcoes">' + difs + '</div>') + vagas;
+  }
+  function expSecao(titulo, corpo) { return '<section class="exp-secao"><h2>' + esc(titulo) + '</h2>' + corpo + '</section>'; }
+  function afkVagaDe(uid) { var onde = -1; state.afk.vagas.forEach(function (v, i) { if (v.uid === uid) onde = i; }); return onde; }
+  // a barra: quem, contra quem, onde e, se for o caso, quem sai da vaga; o "Começar" sempre à vista
+  function afkEscBarraHtml(E) {
+    var f = AF.fase(AF.faseId(E.gymId, E.etapa, E.dif)), dono = state.afk.vagas[E.vaga].uid, sai = dono && dono !== E.uid ? mountByUid(dono) : null;
+    return '<div class="barra-acao haras-acao exp-acao">' + (E.msg ? '<p class="aviso" role="status">' + esc(E.msg) + '</p>' : '') +
+      '<button type="button" class="btn btn--grande estb-verde" data-acao="afk-esc-comecar">Começar o treino</button>' +
+      '<p class="nota afk-escolhido">' + esc(mountByUid(E.uid).name + ' contra ' + afkOponente(f).nome + ' (' + afkDif(E.dif).name + '), na vaga ' + (E.vaga + 1) + '.' + (sai ? ' ' + sai.name + ' sai dela.' : '')) + '</p></div>';
   }
   // grava a escolha: o cavalo na vaga, na fase; o relógio da vaga começa agora
   function afkComeca() {
@@ -6571,7 +6786,7 @@
     var vaga = E.vaga;
     U.vivo = {}; U.ult[vaga] = null; U.escolha = null; U.msg = null;
     go('afk');
-    focoNaLinha('afk-assistir', String(vaga));
+    focoNaLinha('gaveta-abrir', 'afk-vaga-' + vaga);
   }
 
   // ---- bestiário (ui.bestiario = { gym }) ----
@@ -6583,48 +6798,63 @@
     if (b.offlineMin) partes.push('+' + afkTempoTxt(b.offlineMin) + ' de treino fora da tela');
     return partes.length ? ginJunta(partes) : 'nenhum ainda';
   }
+  // o item como o bestiário o mostra: não visto é "???", na coleção e na gaveta do oponente
+  function bestItemHtml(x) {
+    var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
+    return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
+      (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
+      '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + (x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto') + '</span></li>';
+  }
+  function bestVitTxt(n) { return fmt(n) + (n === 1 ? ' vitória no treino' : ' vitórias no treino'); }
+  // o cartão do oponente: a barra vai até o próximo marco ("31 de 100 vitórias")
+  function bestOponenteHtml(gid, o) {
+    var livre = o.etapa < ginProgresso(gid), prox = GD.AFK.bestiario.marcos.filter(function (m, k) { return !o.marcos[k]; })[0];
+    var txt = !livre ? 'Vença no ginásio' : prox ? fmt(o.vitorias) + ' de ' + fmt(prox) + ' vitórias' : 'Completo';
+    return '<li><button type="button" class="afk-best-op' + (livre ? '' : ' afk-best-op--fechado') + '" data-acao="gaveta-abrir" data-id="best-' + esc(gid) + '-' + o.etapa + '" aria-haspopup="dialog">' +
+      treinadorBustoHtml(o.nome) + '<b>' + esc(o.nome) + '</b>' +
+      (livre ? '<span class="barra" aria-hidden="true"><i style="width:' + (prox ? Math.floor(Math.min(1, o.vitorias / prox) * 100) : 100) + '%"></i></span>' : '') +
+      '<small>' + esc(txt) + '</small></button></li>';
+  }
+  // as gavetas: a regra do bônus (best-regra) e a do oponente (best-<ginásio>-<etapa>)
+  function bestGavetaHtml(id, gid, pg) {
+    var B = GD.AFK.bestiario, o = { fixa: colunaFixa(), voltar: '‹ Coleção' }, m = /^best-([a-z]+)-(\d)$/.exec(id || '');
+    if (id === 'best-regra') {
+      return gavetaHtml(id, 'Bônus da conta', '<div class="afk-ficha"><p>' + esc('Agora: ' + afkBonusTxt() + '.') + '</p><ul class="best-regra">' +
+        ['Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro.', 'Cada oponente com ' + fmt(B.xp.vitorias) + ' vitórias: +' + Math.round(B.xp.por * 100) + '% de XP.',
+          'Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu.', 'Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.'].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
+        '</ul><p class="nota">Vale só no treino, nunca nas corridas valendo nem nos ginásios.</p></div>', o);
+    }
+    if (!m || m[1] !== gid || !pg.oponentes[m[2]]) return '';
+    var op = pg.oponentes[m[2]], et = GD.GYMS[gid].etapas[op.etapa], M = GD.AFK.materiais[gid], livre = op.etapa < ginProgresso(gid);
+    var marcos = B.marcos.map(function (n, k) {
+      var premio = [n === B.raro.vitorias ? '+' + Math.round(B.raro.por * 100) + '% de drop raro' : '', n === B.xp.vitorias ? '+' + Math.round(B.xp.por * 100) + '% de XP' : ''].filter(Boolean).join(' e ');
+      return '<li class="afk-marco' + (op.marcos[k] ? ' afk-marco--feito' : '') + '"><b>' + esc(fmt(n) + ' vitórias') + '</b><span>' + esc(premio || 'Primeira marca') + '</span><span class="sr">' + (op.marcos[k] ? 'Marco alcançado' : 'Falta') + '</span></li>';
+    }).join('');
+    var deixa = pg.itens.filter(function (x) { return x.tipo === 'item' && (x.id.indexOf('trofeu-') !== 0 || x.id === 'trofeu-' + gid + '-' + op.etapa); }).map(bestItemHtml).join('');
+    o.pe = livre ? '<div class="afk-pe"><button type="button" class="btn btn--grande" data-acao="afk-treinar" data-id="' + esc(op.id) + '">Treinar aqui</button></div>' : '';
+    return gavetaHtml(id, op.nome, '<div class="afk-ficha"><div class="afk-ficha-contra">' + treinadorBustoHtml(op.nome) + '<div><b>' + esc(ginEtapaRotulo(et, op.etapa) + ' · ' + GD.GYMS[gid].name) + '</b><p>' + esc(livre ? bestVitTxt(op.vitorias) : 'Vença no ginásio para treinar aqui.') + '</p></div></div>' +
+      '<section><h3>Marcos</h3><ul class="afk-marcos">' + marcos + '</ul></section>' +
+      '<section><h3>O que deixa</h3><ul class="afk-best-itens">' + deixa + '</ul><p class="nota">' + esc('E peças: soltas na Normal; do conjunto ' + GD.GEAR_SETS[M.conjunto].name + ' na Difícil e na Lendária.') + '</p></section></div>', o);
+  }
   function renderBestiario() {
-    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0];
-    var pg = AF.bestiarioPagina(state.afk.bestiario, gid);
-    var abas = GD.GYM_ORDER.map(function (g) {
-      return '<button type="button" class="btn btn--pequeno afk-best-aba" data-acao="bestiario-gym" data-id="' + esc(g) + '" aria-pressed="' + (g === gid) + '">' + esc(afkGinNome(g)) + '</button>';
-    }).join('');
-    var ops = pg.oponentes.map(function (o) {
-      var marcos = B.marcos.map(function (mk, k) {
-        return '<span class="afk-marco' + (o.marcos[k] ? ' afk-marco--feito' : '') + '">' + esc(fmt(mk)) + '<span class="sr">' + (o.marcos[k] ? ' vitórias: marco alcançado' : ' vitórias: falta') + '</span></span>';
-      }).join('');
-      return '<li class="afk-best-op">' + treinadorBustoHtml(o.nome) + '<div class="afk-best-op-info"><b>' + esc(o.nome) + '</b>' +
-        '<span class="nota">' + esc(fmt(o.vitorias) + (o.vitorias === 1 ? ' vitória no treino' : ' vitórias no treino')) + '</span>' +
-        '<span class="afk-marcos" aria-label="Marcos de vitórias">' + marcos + '</span></div></li>';
-    }).join('');
-    var itens = pg.itens.map(function (x) {
-      var nome = x.tipo === 'peca' ? GD.GEAR[x.id].name + ' (' + GD.RARITIES[GD.GEAR[x.id].rarity].name + ')' : GD.ITEMS[x.id].name;
-      var estado = x.obtido ? 'Obtido' : x.visto ? 'Visto' : 'Não visto';
-      return '<li class="afk-best-item afk-best-item--' + (x.obtido ? 'obtido' : x.visto ? 'visto' : 'oculto') + '">' +
-        (x.tipo === 'item' ? itemIconeHtml(x.id) : '<span class="afk-best-peca" aria-hidden="true">' + iconeHtml('slot-' + GD.GEAR[x.id].slot, '◆', 16) + '</span>') +
-        '<span class="afk-best-nome">' + esc(x.visto ? nome : '???') + '</span><span class="afk-best-estado">' + estado + '</span></li>';
-    }).join('');
-    var feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
-    return '<section class="tela tela--afk" aria-labelledby="t-bestiario">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="bestiario-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-bestiario" tabindex="-1" data-foco>Bestiário</h1>' +
-      '<div class="caixa afk-best-bonus"><p><b>Bônus da conta (só no treino AFK):</b> ' + esc(afkBonusTxt()) + '.</p>' +
-        '<p class="nota">' + esc('Cada oponente com ' + fmt(B.raro.vitorias) + ' vitórias: +' + Math.round(B.raro.por * 100) + '% de drop raro. Com ' + fmt(B.xp.vitorias) + ': +' + Math.round(B.xp.por * 100) +
-          '% de XP. Cada troféu: +' + Math.round(B.trofeu.por * 100) + '% de chance de troféu. Página completa: +' + afkTempoTxt(B.pagina.min) + ' de treino fora da tela.') + '</p></div>' +
-      '<div class="afk-best-abas" role="group" aria-label="Ginásio">' + abas + '</div>' +
-      '<section class="caixa" aria-labelledby="t-best-ops"><h2 class="titulo" id="t-best-ops">' + esc('Oponentes: ' + GD.GYMS[gid].name) + '</h2><ul class="afk-best-ops">' + ops + '</ul></section>' +
-      '<section class="caixa" aria-labelledby="t-best-itens"><h2 class="titulo" id="t-best-itens">Coleção <span class="nota">' + esc(feitos + ' de ' + pg.itens.length) + '</span></h2>' +
-        '<ul class="afk-best-itens">' + itens + '</ul>' +
-        '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>' +
-      '</section>';
+    var B = GD.AFK.bestiario, gid = ui.bestiario && hasOwn(GD.GYMS, ui.bestiario.gym) ? ui.bestiario.gym : GD.GYM_ORDER[0], pc = colunaFixa();
+    var pg = AF.bestiarioPagina(state.afk.bestiario, gid), feitos = pg.itens.filter(function (x) { return x.obtido; }).length;
+    var gav = ui.gaveta ? bestGavetaHtml(ui.gaveta.id, gid, pg) : '';
+    var topo = expCabHtml('t-bestiario', 'Bestiário', 'bestiario-voltar', '‹ Expedição') + expAbasHtml('bestiario-gym', gid) +
+      '<div class="afk-best-bonus"><p><b>Bônus da conta:</b> ' + esc(afkBonusTxt()) + '.</p><button type="button" class="btn btn--pequeno" data-acao="gaveta-abrir" data-id="best-regra" aria-haspopup="dialog"><i class="peca-i" aria-hidden="true"></i><span class="sr">Como funciona o bônus da conta</span></button></div>' +
+      expSecao('Oponentes', '<ul class="afk-best-ops">' + pg.oponentes.map(function (o) { return bestOponenteHtml(gid, o); }).join('') + '</ul>');
+    var colecao = '<section class="exp-secao" aria-labelledby="t-best-itens"><h2 id="t-best-itens">' + esc('Coleção: ' + feitos + ' de ' + pg.itens.length) + '</h2>' +
+      '<ul class="afk-best-itens">' + pg.itens.map(bestItemHtml).join('') + '</ul>' +
+      '<p class="nota">' + esc(pg.completa ? 'Página completa.' : 'Página completa: tudo obtido e ' + fmt(B.marcos[B.marcos.length - 1]) + ' vitórias em cada oponente.') + '</p></section>';
+    return expTelaHtml('exp-lisa exp-bestiario', 't-bestiario', pc ? topo : '', pc ? gav || colecao : topo + colecao, '', '', pc ? '' : gav);
   }
 
-  // ---- forja (ui.forja = { gym, slot, confirma: receita | null, msg: texto | null }) ----
+  // ---- forja (ui.forja = { gym, slot, rec: a receita escolhida, confirma: receita | null, msg: texto | null }) ----
   // Receitas fixas (Forja.pode / Forja.forjar): o jogador escolhe o ginásio (os materiais e o conjunto) e o tipo da peça.
   // Só as linhas de farm são sorteadas, pela seed do save e pelo contador de forjas, depois de confirmar.
   var FORJA_ROT = { comum: 'Peça Comum', magico: 'Peça Mágica', raro: 'Peça Rara de conjunto', lendario: 'Peça Lendária de conjunto', pedra: 'Pedra Negra', reforja: 'Pergaminho de reforja' };
   function forjaUi() {
-    if (!ui.forja) ui.forja = { gym: GD.GYM_ORDER[0], slot: GD.GEAR_SLOTS[0], confirma: null, msg: null };
+    if (!ui.forja) ui.forja = { gym: GD.GYM_ORDER[0], slot: GD.GEAR_SLOTS[0], rec: 'comum', confirma: null, msg: null };
     return ui.forja;
   }
   function forjaTrofeus(g) {
@@ -6682,48 +6912,60 @@
     U.msg = gv === 'ok' ? txt : FALHA_SALVAR;
     return gv === 'ok';
   }
-  function renderForja() {
-    var U = forjaUi(), g = U.gym, M = GD.AFK.materiais[g], conj = GD.GEAR_SETS[M.conjunto];
-    var abas = GD.GYM_ORDER.map(function (x) {
-      return '<button type="button" class="btn btn--pequeno afk-best-aba" data-acao="forja-gym" data-id="' + esc(x) + '" aria-pressed="' + (x === g) + '">' + esc(afkGinNome(x)) + '</button>';
-    }).join('');
-    var slots = GD.GEAR_SLOTS.map(function (sl) {
-      return '<button type="button" class="btn btn--pequeno forja-slot" data-acao="forja-slot" data-id="' + esc(sl) + '" aria-pressed="' + (sl === U.slot) + '">' +
-        iconeHtml('slot-' + sl, '◆', 16) + ' ' + esc(GD.GEAR_SLOT_INFO[sl].name) + '</button>';
-    }).join('');
-    function tem(id) { return '<li>' + itemIconeHtml(id) + '<span>' + esc(itemQtdTxt(id, itemQtd(id))) + '</span></li>'; }
-    var estoque = '<ul class="forja-estoque" aria-label="O que você tem">' + tem(M.comuns[0]) + tem(M.comuns[1]) + tem(M.incomum) +
-      '<li><span class="item-icone item-icone--trofeu-' + esc(g) + '" aria-hidden="true"></span><span>' + esc(forjaTrofeus(g) + (forjaTrofeus(g) === 1 ? ' troféu' : ' troféus')) + '</span></li>' +
-      tem('selo') + '</ul>';
-    var linhas = FJ.RECEITAS.map(function (rec) {
-      var p = forjaPode(rec, U), peca = FJ.ehPeca(rec), sai = forjaSaiTxt(rec, U), nl = peca ? GD.ECONOMY.gear.linhas[rec] : 0, corpo;
-      if (U.confirma === rec) {
-        corpo = '<div class="acoes forja-confirma"><p class="nota">' + esc('Forjar ' + sai + '? Gasta ' + forjaCustoTxt(rec, g) + '.' +
-            (nl ? ' ' + (nl === 1 ? 'A linha de farm é sorteada' : 'As ' + nl + ' linhas de farm são sorteadas') + ' ao confirmar.' : '')) + '</p>' +
-          '<button type="button" class="btn btn--ouro" data-acao="forja-confirmar" data-id="' + esc(rec) + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Confirmar</button>' +
-          '<button type="button" class="btn" data-acao="forja-cancelar" data-id="' + esc(rec) + '">Cancelar</button></div>';
-      } else {
-        corpo = '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="forja-fazer" data-id="' + esc(rec) + '"' + indisponivel(p.ok ? '' : p.motivo) +
-          '>Forjar<span class="sr"> ' + esc(sai) + '</span></button></div>';
-      }
-      return '<li class="forja-receita" data-receita="' + esc(rec) + '"><h3 class="forja-nome">' + esc(FORJA_ROT[rec]) + '</h3>' +
-        '<p class="forja-sai">' + esc(peca ? 'Sai: ' + sai + (nl ? ', com ' + nl + (nl === 1 ? ' linha de farm sorteada' : ' linhas de farm sorteadas') : ', sem linha de farm') : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha.' : 'Sorteia de novo uma linha de uma peça.') + '</p>' +
-        '<p class="nota forja-custo">' + esc('Custa ' + forjaCustoTxt(rec, g) + '.') + '</p>' + corpo + '</li>';
-    }).join('');
-    return '<section class="tela tela--afk" aria-labelledby="t-forja">' +
-      '<button type="button" class="btn btn--pequeno" data-acao="forja-voltar">Voltar</button>' +
-      '<h1 class="titulo titulo--tela" id="t-forja" tabindex="-1" data-foco>Forja</h1>' +
-      '<p class="nota">Receitas fixas, sem chance de falhar. Os materiais caem no treino AFK de cada ginásio; as peças só valem no treino AFK.</p>' +
-      '<div class="afk-best-abas" role="group" aria-label="Materiais de qual ginásio">' + abas + '</div>' +
-      '<section class="caixa" aria-labelledby="t-forja-tem"><h2 class="titulo" id="t-forja-tem">' + esc('Você tem (' + afkGinNome(g) + ')') + '</h2>' + estoque +
-        '<p class="nota">' + esc(pedrasTxt(state.pedras) + ' · ' + fmt(ouroLivre()) + ' de Ouro para gastar' + (ouroReservado() ? ' (' + reservaTxt() + ')' : '') + '.') + '</p></section>' +
-      '<section class="caixa" aria-labelledby="t-forja-slot"><h2 class="titulo" id="t-forja-slot">Tipo da peça</h2>' +
-        '<div class="forja-slots" role="group" aria-label="Tipo da peça">' + slots + '</div>' +
-        '<p class="nota">' + esc('Rara e Lendária saem do conjunto ' + conj.name + ', o ' + GD.GYMS[g].name.replace(/^Ginásio /, '') + '.') + '</p></section>' +
-      (U.msg ? '<p class="aviso forja-msg" role="status">' + esc(U.msg) + '</p>' : '') +
-      '<section class="caixa" aria-labelledby="t-forja-rec"><h2 class="titulo" id="t-forja-rec">Receitas</h2><ul class="forja-receitas">' + linhas + '</ul></section>' +
-      '</section>';
+  var FORJA_CURTO = { comum: 'Comum', magico: 'Mágica', raro: 'Rara', lendario: 'Lendária', pedra: 'Pedra Negra', reforja: 'Perg. de reforja' };
+  function forjaFaltaTxt(ok, linhas) {
+    if (ok) return 'Dá para fazer';
+    var f = linhas.filter(function (x) { return x.tem < x.precisa; });
+    return !f.length ? 'Mochila cheia' : f[0].id === 'ouro' ? 'Falta Ouro' : 'Falta material';
   }
+  // uma linha do que a receita gasta: o ícone, o nome, do que é feita a soma e "tem / precisa"
+  function forjaPrecisaHtml(x, g) {
+    var M = GD.AFK.materiais[g], c = M.comuns, nome, sub = '', icone = itemIconeHtml(x.id === 'material' ? c[0] : x.id === 'incomum' ? M.incomum : 'selo');
+    if (x.id === 'material') { nome = x.qualquer ? 'Materiais de qualquer ginásio' : GD.ITEMS[c[0]].name + ' ou ' + GD.ITEMS[c[1]].name; if (!x.qualquer) sub = itemQtdTxt(c[0], itemQtd(c[0])) + ' e ' + itemQtdTxt(c[1], itemQtd(c[1])); }
+    else if (x.id === 'incomum') nome = x.qualquer ? 'Material incomum de qualquer ginásio' : GD.ITEMS[M.incomum].name;
+    else if (x.id === 'trofeu') { nome = 'Troféu ' + GD.GYMS[g].name.replace(/^Ginásio /, ''); icone = '<span class="item-icone item-icone--trofeu-' + esc(g) + '" aria-hidden="true"></span>'; }
+    else if (x.id === 'selo') nome = GD.ITEMS.selo.name;
+    else { nome = 'Ouro'; icone = iconeHtml('moeda-ouro', COIN); if (ouroReservado()) sub = reservaTxt(); }
+    return '<li class="forja-gasto' + (x.tem >= x.precisa ? ' forja-gasto--ok' : '') + '" data-id="' + x.id + '">' + icone + '<span class="forja-gasto-nome">' + esc(nome) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      '<b><span class="sr">Tem </span>' + fmt(x.tem) + '<span aria-hidden="true"> / </span><span class="sr"> de </span>' + fmt(x.precisa) + '<span class="sr">' + (x.tem >= x.precisa ? '' : ', falta') + '</span></b></li>';
+  }
+  function renderForja() {
+    var U = forjaUi(), g = U.gym, rec = U.rec, pc = colunaFixa(), conj = GD.GEAR_SETS[GD.AFK.materiais[g].conjunto];
+    var p = forjaPode(rec, U), peca = FJ.ehPeca(rec), sai = forjaSaiTxt(rec, U), nl = peca ? GD.ECONOMY.gear.linhas[rec] : 0;
+    var topo = expCabHtml('t-forja', 'Forja', 'forja-voltar', '‹ Expedição') + expAbasHtml('forja-gym', g) +
+      expSecao('O que forjar', '<div class="exp-opcoes forja-receitas" role="group" aria-label="Receitas">' + FJ.RECEITAS.map(function (x) {
+        var ok = forjaPode(x, U).ok;
+        return '<button type="button" class="exp-opcao forja-receita' + (ok ? ' forja-receita--ok' : '') + '" data-acao="forja-receita" data-id="' + x + '" aria-pressed="' + (x === rec) + '" aria-label="' + esc(FORJA_ROT[x] + ': ' + forjaFaltaTxt(ok, FJ.precisa(x, g, state.mochila, ouroLivre()))) + '">' +
+          '<b>' + esc(FORJA_CURTO[x]) + '</b><small>' + esc(forjaFaltaTxt(ok, FJ.precisa(x, g, state.mochila, ouroLivre()))) + '</small></button>';
+      }).join('') + '</div>') +
+      (peca ? expSecao('Peça', '<div class="forja-slots" role="group" aria-label="Tipo da peça">' + GD.GEAR_SLOTS.map(function (sl) {
+        return '<button type="button" class="forja-slot" data-acao="forja-slot" data-id="' + esc(sl) + '" aria-pressed="' + (sl === U.slot) + '">' + iconeHtml('slot-' + sl, '◆', 24) + '<span>' + esc(GD.GEAR_SLOT_INFO[sl].name) + '</span></button>';
+      }).join('') + '</div>') : '');
+    var corpo = '<section class="exp-secao forja-ficha" aria-labelledby="t-forja-sai">' + (U.msg ? '<p class="aviso forja-msg">' + esc(U.msg) + '</p>' : '') +
+      '<h2 id="t-forja-sai">' + esc(sai) + '</h2>' +
+      '<p class="forja-sai">' + esc(peca ? (nl ? 'Sai com ' + nl + (nl === 1 ? ' linha de farm sorteada.' : ' linhas de farm sorteadas.') : 'Sai sem linha de farm.') + (rec === 'raro' || rec === 'lendario' ? ' Rara e Lendária saem do conjunto ' + conj.name + ', o ' + GD.GYMS[g].name.replace(/^Ginásio /, '') + '.' : '')
+        : rec === 'pedra' ? 'Melhora peças na seção Peças da ficha. Você tem ' + pedrasTxt(state.pedras) + '.' : 'Sorteia de novo uma linha de uma peça. Você tem ' + fmt(itemQtd('pergaminho-reforja')) + '.') + '</p>' +
+      '<ul class="forja-gastos" aria-label="O que gasta: o que você tem e o que precisa">' + FJ.precisa(rec, g, state.mochila, ouroLivre()).map(function (x) { return forjaPrecisaHtml(x, g); }).join('') + '</ul>' +
+      '<p class="nota">Receitas fixas, sem chance de falhar. Os materiais caem no treino de cada ginásio; as peças só valem no treino.</p></section>';
+    var barra;
+    if (U.confirma === rec) {
+      barra = '<div class="barra-acao haras-acao exp-acao forja-confirma"><p class="nota">' + esc('Forjar ' + sai + '? Gasta ' + forjaCustoTxt(rec, g) + '.' + (nl ? ' ' + (nl === 1 ? 'A linha de farm é sorteada' : 'As ' + nl + ' linhas de farm são sorteadas') + ' ao confirmar.' : '')) + '</p>' +
+        '<div class="afk-pe afk-pe--par"><button type="button" class="btn" data-acao="forja-cancelar" data-id="' + rec + '">Cancelar</button>' +
+        '<button type="button" class="btn btn--ouro" data-acao="forja-confirmar" data-id="' + rec + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Confirmar</button></div></div>';
+    } else {
+      barra = '<div class="barra-acao haras-acao exp-acao"><button type="button" class="btn btn--grande estb-verde" data-acao="forja-fazer" data-id="' + rec + '"' + indisponivel(p.ok ? '' : p.motivo) + '>Forjar<span class="sr"> ' + esc(sai) + '</span> · ' + ouroHtml(GD.FORJA[rec].ouro) + '</button>' +
+        '<p class="nota forja-motivo">' + esc(!p.ok ? p.motivo + '.' : nl ? 'O sorteio só acontece depois de confirmar.' : peca ? 'Pede confirmação antes de gastar.' : 'Sem sorteio: sai na hora.') + '</p></div>';
+    }
+    return expTelaHtml('exp-lisa exp-forja', 't-forja', pc ? topo : '', pc ? corpo : topo + corpo, barra, '', '');
+  }
+  // o resultado (ou o motivo) da forja: na tela, à vista, e na região viva
+  function forjaMostra(rec) {
+    if (!state || ui.screen !== 'forja') return;
+    rerenderKeepScroll(); focusAction('forja-fazer', rec);
+    var el = telaEl.querySelector('.forja-msg');
+    if (el) { mostraInteiro(el); motivoVivo(el.textContent); }
+  }
+  var forjaPediu = -Infinity;   // quando a confirmação apareceu: o 2º toque de um toque duplo não confirma (a guarda do clique da tela)
 
   // ---- comidas (Mochila): Feno, Cenoura e Maçã dão XP a um cavalo; a Aveia dourada estica o próximo período fora ----
   // ui.comida = { id } (a comida esperando a escolha do cavalo) | null; ui.comidaMsg = { id, txt } (o aviso do último uso)
@@ -6794,30 +7036,12 @@
         return itemLinhaHtml(id, { qtd: n, classe: 'item-linha--mochila', apagada: n === 0, texto: n === 0 ? GD.ITEMS[id].origem : null, extra: extra,
           aviso: ui.comidaMsg && ui.comidaMsg.id === id ? ui.comidaMsg.txt : null });
       }).join('');
-      if (gr[0] === 'trofeu' && !ids.length) corpo = '<p class="nota">Nenhum troféu ainda. Cada oponente vencido no treino AFK pode deixar o dele, raramente.</p>';
+      if (gr[0] === 'trofeu' && !ids.length) corpo = '<p class="nota">Nenhum troféu ainda. Cada oponente vencido no treino pode deixar o dele, raramente.</p>';
       return '<section class="caixa item-lista item-lista--afk" aria-label="' + esc(gr[1]) + '"><h2 class="titulo">' + esc(gr[1]) + '</h2>' + corpo + '</section>';
     }).join('');
   }
 
   // o cartão do treino na aba Expedição
-  function afkCartaoHtml() {
-    var ocupadas = state.afk.vagas.filter(function (v) { return !!v.uid; }).length, vazio = AF.bauVazioE(state.afk.bau);
-    return '<section class="caixa" aria-labelledby="t-afk-cartao"><h2 class="titulo" id="t-afk-cartao">Treino AFK</h2>' +
-      '<p class="nota">Seus cavalos correm sozinhos contra oponentes já vencidos e rendem XP, materiais e peças.</p>' +
-      '<ul class="afk-cartoes"><li><button type="button" class="afk-cartao" data-acao="afk-abrir">' +
-        '<span class="ginasio-cartao-nome">' + esc(ocupadas ? ocupadas + ' de ' + state.afk.vagas.length + ' vagas em treino' : 'Nenhum cavalo em treino') + '</span>' +
-        '<span class="ginasio-cartao-meta"><span class="item-icone item-icone--bau afk-cartao-bau" aria-hidden="true"></span><span>' + (vazio ? 'Baú vazio' : 'Baú com prêmios para coletar') + '</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li>' +
-      '<li><button type="button" class="afk-cartao" data-acao="bestiario-abrir">' +
-        '<span class="ginasio-cartao-nome">Bestiário</span>' +
-        '<span class="ginasio-cartao-meta"><span>' + esc('Bônus: ' + afkBonusTxt()) + '</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li>' +
-      '<li><button type="button" class="afk-cartao" data-acao="forja-abrir">' +
-        '<span class="ginasio-cartao-nome">Forja</span>' +
-        '<span class="ginasio-cartao-meta"><span>Peças, Pedras Negras e Pergaminhos com os materiais do treino</span></span>' +
-        pixelSvg(SETA_ROWS, 'ginasio-cartao-seta') + '</button></li></ul></section>';
-  }
-
   // "Recomeçar com outro inicial" com confirmação (vai para o Perfil): apaga o save e volta à escolha do inicial. No modo
   // DEV faz o mesmo com o perfil de teste (desde 2026-11-18; antes voltava direto à Brasa, que segue no "Zerar" da gaveta).
   function resetHtml() {
@@ -7258,7 +7482,7 @@
     return '<div class="confirma" role="group" aria-label="Confirmar a troca"><p>' +
       dois.map(function (h) { return '<b>' + esc(h.name) + ' (Nv ' + esc(h.level) + ')</b>'; }).join(' e ') +
       ' saem do estábulo para sempre e viram um potro de nível 1.' +
-      (treina ? ' O treino AFK deles para; o que renderam fica no baú.' : '') +
+      (treina ? ' O treino deles para; o que renderam fica no baú.' : '') +
       (uids.indexOf(state.activeId) >= 0 ? ' O potro passa a ser a sua montaria ativa.' : '') + '</p>' +
       '<button type="button" class="btn btn--pequeno btn--perigo" data-acao="troca-sim">Sim, trocar</button>' +
       '<button type="button" class="btn btn--pequeno" data-acao="troca-nao">Cancelar</button></div>';
@@ -7398,7 +7622,7 @@
     var st = GD.STAT_KEYS.filter(function (k) { return gear.mods[k] > 0; }).map(function (k) { return '+' + statNum2(gear.mods[k]) + ' ' + GD.STATS[k].short; });
     var fm = Object.keys(FARM_ROT).filter(function (t) { return gear.farm[t] > 0; }).map(function (t) { return '+' + statNum2(gear.farm[t] * 100) + '% ' + FARM_ROT[t]; });
     if (!st.length && !fm.length) return 'Nenhuma peça equipada.';
-    return 'No treino AFK: ' + (st.length ? st.join(', ') : 'sem status') + (fm.length ? ' · farm: ' + fm.join(', ') : '') + '.';
+    return 'No treino: ' + (st.length ? st.join(', ') : 'sem status') + (fm.length ? ' · farm: ' + fm.join(', ') : '') + '.';
   }
   // o que a peça vale na venda: só a comprada na loja devolve Ouro; a que caiu no treino ou saiu da forja não tem preço
   // (senão o treino AFK viraria Ouro por fora do teto da meta E1)
@@ -7526,7 +7750,7 @@
     return avisos + '<div class="slot-linhas">' + linhas + '</div>' +
       '<p class="equip-total">' + esc(gearTotalTxt(gear)) + '</p>' + setLineHtml(gear) +
       recolheHtml('ficha-como-corpo', 'Como funciona', ui.montaria.como,
-      '<p class="nota equip-so-afk"><span class="selo-afk">só AFK</span> As peças só valem no treino AFK. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
+      '<p class="nota equip-so-afk"><span class="selo-afk">só no Treino</span> As peças só valem no treino. Na corrida valendo, na sala e no Poder, todo cavalo corre sem elas.</p>' +
       '<p class="nota">Toque num slot para ver as peças do inventário. Melhorar gasta Pedras Negras; só peça comprada na loja tem preço de venda (25%).</p>');
   }
 
@@ -8369,7 +8593,7 @@
   function lojaStatsTxt(def) {
     var info = GD.GEAR_SLOT_INFO[def.slot];
     var nl = GE.linhas[def.rarity] || 0;
-    return '+' + statNum2(def.main) + ' ' + GD.STATS[info.main].short + ' · ' + (nl ? nl + (nl === 1 ? ' linha de farm' : ' linhas de farm') + ' (sorteio ao comprar)' : 'sem linha de farm') + ' · só no treino AFK';
+    return '+' + statNum2(def.main) + ' ' + GD.STATS[info.main].short + ' · ' + (nl ? nl + (nl === 1 ? ' linha de farm' : ' linhas de farm') + ' (sorteio ao comprar)' : 'sem linha de farm') + ' · só no treino';
   }
   // diferença do principal para a peça que a montaria ativa usa no slot (com o +N dela)
   function lojaDiffTxt(def) {
@@ -11051,6 +11275,7 @@
     // o 2º toque de um toque duplo que fechou a gaveta não cai no que estava atrás dela (o Cruzar, que gasta Ouro)
     if (e.detail >= 2 && horaDoToque(e) - gavetaFechou < GAVETA_GUARDA_MS) return;
     // nem o de um toque duplo que a abriu a fecha (no fundo) ou escolhe uma linha dela
+    if (e.detail >= 2 && horaDoToque(e) - forjaPediu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.forja-confirma')) return;
     if (e.detail >= 2 && horaDoToque(e) - gavetaAbriu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.gaveta, .gaveta-fundo')) return;
     // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
@@ -11459,14 +11684,38 @@
       }
       // ---- Ginásios (aba Expedição): abrir a trilha, abrir o detalhe da etapa próxima, voltar ----
       case 'ginasio-abrir': {
-        if (!state || ui.screen !== 'expedicao' || !hasOwn(GD.GYMS, id) || !ginAberto(id) || viagemSegura()) break;
+        if (!state || ui.screen !== 'expedicao' || !hasOwn(GD.GYMS, id) || viagemSegura()) break;
+        if (!ginAberto(id)) {   // fechado: não viaja; o cartão embaixo diz o motivo
+          ui.exp = { sel: id }; motivoVivo(ginFechadoTxt(id));
+          rerenderKeepScroll(); focusAction('ginasio-abrir', id); break;
+        }
         var abreGin = function () { ui.gym = { id: id, etapa: null, time: [], res: null, msg: null }; go('ginasio'); };
-        // exceção ao "go() volta ao topo" (Ruling 17): a etapa próxima é a única ação da trilha, então a tela rola o mínimo
-        // para ela aparecer inteira (depois da viagem, se houver); o foco fica no título
-        var mostraProx = function () { mostraInteiro(telaEl.querySelector('.etapa[data-estado="proxima"], .etapa[data-estado="revanche"]')); };
-        // a rolagem vai junto com a troca de tela (como sem viagem): a etapa da vez aparece inteira logo que a trilha abre
-        if (MP && !reduced() && mapaArte.mundo && naTela(telaEl.querySelector('canvas[data-mapa-mundo]'))) { comecaViagem('entra', id, 'expedicao', function () { abreGin(); mostraProx(); }, null); break; }
-        abreGin(); mostraProx();
+        if (MP && !reduced() && mapaArte.mundo && naTela(telaEl.querySelector('canvas[data-mapa-mundo]'))) { comecaViagem('entra', id, 'expedicao', abreGin, null); break; }
+        abreGin();
+        break;
+      }
+      // o cartão da ilha: "Ir para a vez" (sai do ginásio fechado) e "Montar o time" (o preparo do próximo desafio, direto)
+      case 'exp-vez':
+        if (ui.screen !== 'expedicao' || viagemSegura()) break;
+        ui.exp = null; rerenderKeepScroll(); expMostraVez(); focusAction('exp-proximo', null); break;
+      case 'exp-proximo': {
+        var pX = state && ui.screen === 'expedicao' && !viagemSegura() ? expProximo() : null;
+        if (!pX || !ginModo(pX.gymId, pX.etapa).pode) break;
+        ui.gym = { id: pX.gymId, etapa: pX.etapa, time: [], res: null, msg: null };
+        ginPoeTime(ui.gym, ginTimeSugerido(pX.gymId, pX.etapa));
+        go('ginasio'); break;
+      }
+      // a parada tocada: só escolhe (o cartão dela muda); "Ir para a vez" volta à próxima
+      case 'ginasio-parada':
+      case 'ginasio-vez': {
+        var gPa = ui.gym, iPa = acaoClicada === 'ginasio-vez' ? -1 : Number(id);
+        if (ui.screen !== 'ginasio' || !gPa || gPa.etapa !== null || gPa.res || viagemSegura()) break;
+        gPa.sel = iPa >= 0 ? iPa : undefined;
+        rerenderKeepScroll();
+        // no celular volta ao topo antes: só rola a parada que precisa, e o "‹ Ilha" não fica cortado à toa
+        if (!colunaFixa() && telaEl.querySelector('.mapa-alvo--vez')) window.scrollTo(0, 0);
+        expMostraVez();
+        if (iPa < 0) focusAction('ginasio-etapa', null); else motivoVivo(telaEl.querySelector('.exp-cartao').textContent);
         break;
       }
       case 'ginasio-etapa': {
@@ -11766,17 +12015,19 @@
         if (ui.screen !== 'forja' || GD.GEAR_SLOTS.indexOf(id) < 0) break;
         forjaUi().slot = id; ui.forja.confirma = null; ui.forja.msg = null;
         rerenderKeepScroll(); focusAction('forja-slot', id); break;
-      case 'forja-fazer':
+      case 'forja-receita':
         if (ui.screen !== 'forja' || FJ.RECEITAS.indexOf(id) < 0) break;
-        forjaUi().msg = null;
-        if (FJ.ehPeca(id)) { ui.forja.confirma = id; rerenderKeepScroll(); focusAction('forja-confirmar', id); break; }   // a peça sorteia as linhas: pede confirmação
-        forjaFaz(id);
-        if (state && ui.screen === 'forja') { rerenderKeepScroll(); focusAction('forja-fazer', id); }
+        forjaUi().rec = id; ui.forja.confirma = null; ui.forja.msg = null;
+        rerenderKeepScroll(); focusAction('forja-receita', id); break;
+      case 'forja-fazer':
+        if (ui.screen !== 'forja' || FJ.RECEITAS.indexOf(id) < 0 || forjaUi().rec !== id) break;
+        ui.forja.msg = null;
+        if (FJ.ehPeca(id)) { ui.forja.confirma = id; rerenderKeepScroll(); focusAction('forja-confirmar', id); forjaPediu = performance.now(); break; }   // a peça sorteia as linhas: pede confirmação
+        forjaFaz(id); forjaMostra(id);
         break;
       case 'forja-confirmar':
         if (ui.screen !== 'forja' || !FJ.ehPeca(id) || forjaUi().confirma !== id) break;
-        forjaFaz(id);
-        if (state && ui.screen === 'forja') { rerenderKeepScroll(); focusAction('forja-fazer', id); }
+        forjaFaz(id); forjaMostra(id);
         break;
       case 'forja-cancelar':
         if (ui.screen !== 'forja') break;
@@ -11796,14 +12047,17 @@
         if (!state.afk.vagas[ve] || !afkEscolhe(null, null, ve)) { rerenderKeepScroll(); break; }
         go('afk'); break;
       }
+      case 'afk-esc-aba':
+        if (ui.screen !== 'afk' || !ui.afk || !ui.afk.escolha || !hasOwn(GD.GYMS, id)) break;
+        ui.afk.escolha.aba = id; rerenderKeepScroll(); break;
       case 'afk-esc-fase':
       case 'afk-esc-dif':
       case 'afk-esc-vaga':
       case 'afk-esc-cavalo': {
         var Es = ui.afk && ui.afk.escolha;
         if (ui.screen !== 'afk' || !Es) break;
-        if (acaoClicada === 'afk-esc-fase') { var pf = String(id).split(':'); if (AF.faseId(pf[0], Number(pf[1]), 'normal') && Number(pf[1]) < state.ginasios[pf[0]].etapa) { Es.gymId = pf[0]; Es.etapa = Number(pf[1]); } }
-        else if (acaoClicada === 'afk-esc-dif') { if (AF.liberada(AF.faseId(Es.gymId, Es.etapa, id), state.ginasios, state.afk.vitorias)) Es.dif = id; }
+        if (acaoClicada === 'afk-esc-fase') { var pf = String(id).split(':'); if (AF.faseId(pf[0], Number(pf[1]), 'normal') && Number(pf[1]) < state.ginasios[pf[0]].etapa) { Es.gymId = pf[0]; Es.etapa = Number(pf[1]); Es.passo = 2; Es.msg = null; afkEscolhaAjusta(); go('afk'); } break; }
+        if (acaoClicada === 'afk-esc-dif') { if (AF.liberada(AF.faseId(Es.gymId, Es.etapa, id), state.ginasios, state.afk.vitorias)) Es.dif = id; }
         else if (acaoClicada === 'afk-esc-vaga') { if (state.afk.vagas[Number(id)]) Es.vaga = Number(id); }
         else if (mountByUid(id)) Es.uid = id;
         Es.msg = null;
@@ -11831,6 +12085,7 @@
         if (gTi === 'outra-aba') break;
         delete afkUi().vivo[Number(id)]; afkUi().ult[Number(id)] = null;
         afkUi().msg = gTi === 'ok' ? null : FALHA_SALVAR;
+        ui.gaveta = null;
         rerenderKeepScroll();
         if (gTi === 'ok') focusAction('afk-escolher', id);
         break;
@@ -11859,22 +12114,26 @@
         if (AF.bauVazioE(state.afk.bau)) break;
         // com perdas, o 1º toque só pede a confirmação
         if (acaoClicada === 'afk-coletar' && (Object.keys(prev.perdidos).length || prev.xpDescartado)) {
+          // a confirmação fica na gaveta do baú, com o foco em "Cancelar"
+          if (!ui.gaveta || ui.gaveta.id !== 'afk-bau') gavetaAbre('afk-bau', { acao: 'afk-coletar', id: null });
           Uc.confirmaPerda = true; Uc.coleta = null; rerenderKeepScroll(); focusAction('afk-coletar-nao', null);
-          afkMostraPerda();   // A4: o "Coletar tudo" fica no topo e a confirmação no fim do Baú: a tela vai até ela
           break;
         }
         var rc = afkColeta();
         if (rc === 'outra-aba') break;
         if (rc !== 'ok') Uc.msg = FALHA_SALVAR;
+        ui.gaveta = null;   // o resultado aparece na placa do baú
         rerenderKeepScroll();
-        // A5: com o baú vazio o botão do topo some junto com a linha; o foco vai ao título do Baú (com o resumo da coleta)
+        // A5: com o baú vazio o botão some; o foco vai ao título do Baú (com o resumo da coleta)
         if (telaEl.querySelector('[data-acao="afk-coletar"]')) focusAction('afk-coletar', null);
         else { var tBau = telaEl.querySelector('#t-afk-bau'); if (tBau) { try { tBau.focus({ preventScroll: true }); } catch (e) { tBau.focus(); } } }
         break;
       }
       case 'afk-coletar-nao':   // o foco volta ao "Coletar tudo" do topo, como estava antes do 1º toque
         if (ui.screen !== 'afk') break;
-        afkUi().confirmaPerda = false; rerenderKeepScroll(); focusAction('afk-coletar', null); break;
+        afkUi().confirmaPerda = false;
+        if (ui.gaveta && ui.gaveta.de && ui.gaveta.de.acao === 'afk-coletar') { gavetaFecha(); break; }
+        rerenderKeepScroll(); focusAction('afk-coletar', null); break;
       case 'bestiario-abrir':
         if (!state) break;
         ui.tab = 'expedicao'; ui.bestiario = { gym: GD.GYM_ORDER[0] };
@@ -12231,7 +12490,7 @@
     if (devEl && devEl.contains(e.target)) return;
     /*@dev:fim*/
     e.preventDefault();
-    if (ui.screen === 'desafio') ginPulaTudo(); else voltaDaSubtela();
+    if (ui.screen === 'desafio') ginPulaTudo(); else if (ui.gaveta) gavetaFecha(); else voltaDaSubtela();   // no PC a gaveta é o painel fixo, sem fundo
   });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
@@ -12239,7 +12498,10 @@
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
     // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
     var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
-    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { el = todos[iv]; break; }
+    // (e, dos visíveis, o que o Tab alcança: no PC o botão do mapa sai do Tab e a lista fica com ele; o fundo da gaveta também não é um botão)
+    var visto = null;
+    for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { visto = visto || todos[iv]; if (todos[iv].tabIndex >= 0) { visto = todos[iv]; break; } }
+    if (visto) el = visto;
     if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
     focoNoCorpo(el);
   }
@@ -12426,7 +12688,7 @@
       aplicaGrade();
       if (ui.screen === 'corrida') { lastH = window.innerHeight; return; }
       var soAltura = window.innerWidth === lastW && dpr() === lastDpr;
-      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
+      if (soAltura && (window.innerWidth < 900 || !(comMouse && comMouse.matches) || window.innerHeight === lastH || !telaEl.querySelector('canvas[data-vitrine], canvas[data-ficha-cena], canvas[data-rancho], canvas[data-haras-cena], canvas[data-treino], canvas[data-cena]'))) { lastH = window.innerHeight; return; }
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
         if (ui.screen === 'corrida') return;

@@ -103,6 +103,10 @@
     return null;
   }
 
+  // as caixas de toque, em pixels de arte: a do ginásio (a mesma do ginasioEm) e a da parada i da trilha (o oponente na base)
+  function alvoGinasio(el) { var p = ILHA.pos[el]; return p ? { x: p[0] - 30, y: p[1] - 52, w: 60, h: 52 + MARCA.placa + 16 } : null; }
+  function alvoParada(i) { var p = PARADAS[i]; return p ? { x: p[0] - 20, y: p[1] - 50, w: 40, h: 58 } : null; }
+
   // ------------------------------------------------------------------ desenho (navegador)
   function tela(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   // um buffer de pixels (Uint32, RGBA little-endian) com um canvas para desenhar
@@ -313,6 +317,7 @@
     var NP = 60, pX = new Float32Array(NP), pY = new Float32Array(NP), pVX = new Float32Array(NP), pVY = new Float32Array(NP), pV = new Float32Array(NP), pT = new Uint8Array(NP), pVida = new Float32Array(NP);
     var rP = rng(55), proxErupcao = 3, proxFumaca = 0, C0 = ILHA.cratera;
     function solta(tp, x, y, vx, vy, vida) { for (var j = 0; j < NP; j++) if (pV[j] <= 0) { pT[j] = tp; pX[j] = x; pY[j] = y; pVX[j] = vx; pVY[j] = vy; pV[j] = vida; pVida[j] = vida; return; } }
+    var tQ = null;
     function particulas(t, dt) {
       if (t > proxFumaca) { proxFumaca = t + 0.22; solta(0, C0[0] + (rP() - 0.5) * 8, C0[1] - 1, 0, -6 - rP() * 4, 3.2 + rP()); }
       if (t > proxErupcao) {
@@ -415,6 +420,8 @@
       estado: function (progresso) { est = progresso || {}; mkEst = marcadores(est); },
       // desenha o quadro do instante t (segundos), com dt desde o anterior; reduzido = movimento reduzido (quadro parado)
       quadro: function (t, dt, reduzido) {
+        if (t === tQ) dt = 0;   // o mesmo instante de novo (capturas com ?quadro=): as brasas e a fumaça não andam
+        tQ = t;
         if (reduzido) t = 0;
         if (!reduzido) ciclo(t); else if (cicloT !== -2) { vivo.d.set(base.d); vivo.poe(); cicloT = -2; }
         D(vivo.c, 0, 0);
@@ -676,9 +683,10 @@
       // anda: true enquanto a pista se pinta ou o cavalo trota (o game.js desenha a cada quadro nesse tempo)
       anda: function () { return !!this._depois || pintaAlvo > pintado + 0.01 || Math.abs(cav.alvo - cav.s) > 0.5 || !!explosao; },
       quadro: function (t, dt, reduzido, vis) {
+        var dtA = t === tUlt ? 0 : Math.min(0.1, dt || 0);   // o mesmo instante de novo (?quadro=): só a pista e o trote andam
         tUlt = t; dt = Math.min(0.1, dt || 0);
         if (this._depois && t >= esperaPinta) { this._depois(); this._depois = null; }
-        if (AMB) { if (reduzido) AMB.parada(g); else { AMB.atualiza(t, dt); AMB.desenha(g, vis || { x0: 0, x1: W, y0: 0, y1: H }); } }
+        if (AMB) { if (reduzido) AMB.parada(g); else { AMB.atualiza(t, dtA); AMB.desenha(g, vis || { x0: 0, x1: W, y0: 0, y1: H }); } }
         else D(base.c, 0, 0);
         if (pintaAlvo > pintado) {
           var antes = Math.floor(pintado / TILE);
@@ -923,10 +931,10 @@
   }
 
   return {
-    W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, R64: R64, PARADAS: PARADAS,
+    W: W, H: H, ORDEM: ORDEM, NOMES: NOMES, COR_EL: COR_EL, POS: ILHA.pos, CEU: 50, R64: R64, PARADAS: PARADAS,
     cena: cena, ARENAS: ARENAS, pisoNosso: pisoNosso,
     passoViagem: passoViagem, VIAGEM: VIAGEM, desenhaViagem: desenhaViagem,
-    rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, escurecer: escurecer,
+    rng: rng, nevoaDe: nevoaDe, marcadores: marcadores, ginasioEm: ginasioEm, alvoGinasio: alvoGinasio, alvoParada: alvoParada, escurecer: escurecer,
     curvaTrilha: function () { return CURVA_T; }, pontoTrilha: function (s) { return ponto(CURVA_T, s); }, arcoParada: function (i) { return ARCO_PARADA[i]; },
     posCavaloTrilha: function (i) { var q = posCavalo(arcoDoCavalo(i)); return q; }, mascaraCaminho: mascaraCaminho,
     mundo: mundo, trilha: trilha
