@@ -9439,8 +9439,17 @@ try {
             const curto = d == null ? 'slot vazio' : Math.abs(d) < 1e-9 ? 'igual à sua' : (d > 0 ? '▲ ' : '▼ ') + num(Math.abs(d))
             q('o cartão de ' + id, c.nome === G.GEAR[id].name && c.preco === String(G.GEAR[id].price) && c.lim === '+' + num(G.GEAR[id].main) + ' ' + sh + ' · ' + curto && c.h >= 44 && c.topoH >= 44 && c.fala.includes(G.GEAR[id].name), c)
           }
-          // palavra quebrada: nenhuma palavra do nome é mais larga que a caixa dela
-          q(slot + ': palavra quebrada', await pg.evaluate(() => [...document.querySelectorAll('#tela .loja-nome')].every((e) => { const cs = getComputedStyle(e), k = document.createElement('canvas').getContext('2d'); k.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return e.textContent.split(/\s+/).every((p) => k.measureText(p).width <= e.clientWidth + 1) })), null)
+          // cada palavra do nome cabe na caixa com 4 px de folga (a largura da letra muda um pouco entre sistemas: no CI, o
+          // Linux passou da caixa onde o Windows ficava no limite)
+          const justas = await pg.evaluate(async () => {
+            await document.fonts.ready
+            return [...document.querySelectorAll('#tela .loja-nome')].flatMap((e) => {
+              const cs = getComputedStyle(e), k = document.createElement('canvas').getContext('2d'), caixa = +e.getBoundingClientRect().width.toFixed(1)
+              k.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily
+              return e.textContent.split(/\s+/).map((palavra) => ({ palavra, largura: +k.measureText(palavra).width.toFixed(1), caixa, fonte: k.font })).filter((x) => x.largura > x.caixa - 4)
+            })
+          })
+          q(slot + ': palavra sem folga na caixa do nome', !justas.length, justas)
           await checkOverflow(pg, label + ' ' + slot)
         }
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
@@ -9480,7 +9489,7 @@ try {
         await mochToca(pg, 'comprar-pedra', '1'); s = await ginEstado(pg); q('comprar 1', s.pedras === 8 && s.gold === 760, [s.pedras, s.gold])
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
     }
-    await Promise.all([...[[360, 780], [390, 844]].map(tela), fluxo()])
+    await Promise.all([...[[320, 568], [360, 780], [390, 844]].map(tela), fluxo()])
   }
   if (quer('loja-pc')) {
     const pc = async () => {

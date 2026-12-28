@@ -2673,7 +2673,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .loja-topo { appearance: none; border: 0; border-radius: 0; margin: -8px -8px 0; padding: 8px 8px 0; background: none; color: var(--texto); cursor: pointer; touch-action: manipulation; flex: 1 0 auto; min-height: 56px; display: flex; align-items: flex-start; gap: 8px; text-align: left; }
 .loja-topo > :is(.item-icone, .icone) { flex: none; width: 48px; height: 48px; margin: 0; background-size: 48px 48px; image-rendering: pixelated; }
 .loja-topo[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ouro); }
-.loja-nome { flex: 1; min-width: 0; font-family: var(--fonte-ui); font-size: var(--t-s); font-weight: 800; line-height: 1.15; }
+.loja-nome { flex: 1; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); font-weight: 400; line-height: 1.15; }   /* a ExtraBold embutida: o peso 800 sobre a --fonte-ui era engrossado pelo navegador, com largura diferente em cada sistema */
 .loja-lim { margin: 0; min-height: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 20px; }
 .loja-tem { margin-left: auto; color: var(--texto); }
 .loja-pingos { display: inline-flex; gap: 3px; margin-right: 2px; }
@@ -2745,8 +2745,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .loja-tela > .loja-faixa { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding-inline: var(--gl) var(--gr); }
 }
 @media (max-width: 899.98px) { .app-conteudo > .loja-tela:first-child > .loja-faixa { margin-top: calc(-24px - var(--sat)); } }
-/* na tela estreita, a palavra mais comprida ("Impermeável") ainda cabe ao lado do ícone */
-@media (max-width: 379.98px) { .loja-topo { gap: 5px; } }
+/* no celular mais estreito, menos margem: a palavra mais comprida ("Impermeável") cabe ao lado do ícone com uns 5 px de folga em
+   qualquer densidade (a letra cresce com o --px, até largura / 24) */
+@media (max-width: 409.98px) { .loja-vitrine { gap: 10px 6px; } .loja-cartao { padding-left: 6px; padding-right: 6px; } .loja-topo { gap: 5px; margin: -8px -6px 0; padding: 8px 2px 0 6px; } }
 @media (min-width: 600px) { .loja-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 420px) { .moch-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
 @media (max-height: 500px) { .loja-tela > .gaveta:not(.gaveta--fixa) { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); } }
