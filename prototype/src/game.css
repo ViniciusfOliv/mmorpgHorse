@@ -367,19 +367,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .acoes-peca { display: flex; flex-wrap: wrap; gap: 8px; }
 .acoes-peca .btn { flex: 1 1 auto; }
 
-/* tela da Loja: abas por slot + pedras e cartões de produto */
-.abas.abas--loja { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
-.abas--loja .opcao { min-height: 44px; min-width: 0; padding-left: 4px; padding-right: 4px; overflow-wrap: anywhere; }
-.loja-grade { display: grid; grid-template-columns: 1fr; gap: 10px; }
-@media (min-width: 601px) { .loja-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.produto { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha); min-width: 0; }
-.produto-nome { margin: 0; font-family: var(--fonte-ui); font-size: var(--t-m); overflow-wrap: anywhere; }
-.produto-stats { margin: 0; font-weight: 700; }
-.produto-diff { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
-.produto-preco { display: flex; justify-content: flex-end; }
-/* ---------- Loja de itens e mochila (spec de itens §5, §6, §13): a linha de um item — o ícone (peça de 16x16 pixels de
-   arte em 32px), o nome, a quantidade e a linha de para que serve; no produto, o preço, o limite do dia e o botão ---------- */
-.item-lista { gap: 10px; }
+/* ---------- Itens (spec de itens §5, §13): a linha de um item, na escolha do uso pela ficha do cavalo — o ícone (peça de
+   16x16 pixels de arte em 32px), o nome, a quantidade e para que serve ---------- */
 .item-linha {
   display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; align-items: center;
   padding: 8px 10px 8px 12px; min-width: 0; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha);
@@ -417,11 +406,6 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .item-nome { grid-column: 2; margin: 0; font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 24px; overflow-wrap: anywhere; }
 .item-qtd { grid-column: 3; grid-row: 1; justify-self: end; font-weight: 700; line-height: 24px; white-space: nowrap; }
 .item-desc { grid-column: 2 / -1; margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 22px; color: var(--texto-2); }
-.item-compra { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
-.item-preco { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }   /* o preço e, embaixo, o limite do dia */
-.item-compra .btn { margin-left: auto; }   /* sem espaço na linha, o botão desce para a direita */
-.item-limite { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 22px; color: var(--texto-2); }
-.item-linha > .aviso, .item-linha > .motivo { grid-column: 1 / -1; margin: 4px 0 0; }
 /* quantidade 0 (mochila): a linha apagada, com a frase de onde o item vem */
 /* ---------- recompensa diária (spec de itens §7, §8, §13): o cartão no topo do Estábulo. Grande com prêmio para resgatar (o
    título; o dia e o prêmio na largura inteira, em linhas de 24 px; o "Ver os 7 dias" e o Resgatar na mesma linha; os sete dias
@@ -2306,7 +2290,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 
 @media (forced-colors: active) {
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
-  .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
+  .item-linha { border: 2px solid CanvasText; }
   .ficha-cruzas i { border: 2px solid CanvasText; }   /* o que resta: cheio (sem o fundo do tema, a borda e o Highlight dizem) */
   .ficha-cruzas i.on { background: Highlight; }
   .diaria-dia { border: 2px solid CanvasText; }   /* os 7 dias da recompensa: o de hoje em Highlight (o cartão: .caixa) */
@@ -2349,13 +2333,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   }
 }
 
-/* ---------- Etapa 6 da direção de arte: cena no topo das abas e mapa da trilha ---------- */
-/* a cena (256×160 em pixels de arte, 1:1 na grade; o canvas tem o tamanho certo) com a placa do título por cima das
-   últimas 40 linhas (as 24 de baixo já somem em pontilhado), as duas num painel com a moldura das caixas (refino de
-   2026-11-23): 4 px de friso em volta, e onde a cena não chega à largura do painel, o --noite-2 */
+/* o painel de uma cena com a moldura das caixas (refino de 2026-11-23): 4 px de friso em volta, e onde a cena não chega à
+   largura do painel, o --noite-2 */
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
-.cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
-.cena-aba + .titulo--tela { position: relative; margin: 0; }
 /* ---------- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5) ---------- */
 /* o palco é o pai do canvas do pasto (Estábulo em pasto, 2026-12-15; o pastoMedidas mede a largura dele e, no celular, o
    que sobra da 1ª tela); o h1 da tela fica só para o leitor de tela (.sr), a plaquinha do nome e os botões dos cavalos
@@ -2642,7 +2622,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .loja-topo { appearance: none; border: 0; border-radius: 0; margin: -8px -8px 0; padding: 8px 8px 0; background: none; color: var(--texto); cursor: pointer; touch-action: manipulation; flex: 1 0 auto; min-height: 56px; display: flex; align-items: flex-start; gap: 8px; text-align: left; }
 .loja-topo > :is(.item-icone, .icone) { flex: none; width: 48px; height: 48px; margin: 0; background-size: 48px 48px; image-rendering: pixelated; }
 .loja-topo[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ouro); }
-.loja-nome { flex: 1; min-width: 0; font-family: var(--fonte-ui); font-size: 16px; font-weight: 800; line-height: 1.15; }
+.loja-nome { flex: 1; min-width: 0; font-family: var(--fonte-ui); font-size: var(--t-s); font-weight: 800; line-height: 1.15; }
 .loja-lim { margin: 0; min-height: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 20px; }
 .loja-tem { margin-left: auto; color: var(--texto); }
 .loja-pingos { display: inline-flex; gap: 3px; margin-right: 2px; }
@@ -2699,7 +2679,6 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .moch-dados > div { display: grid; grid-template-columns: calc(var(--t-7) * 6.4) minmax(0, 1fr); gap: 8px; }
 .moch-dados dt { color: var(--texto-3); }
 .moch-dados dd { margin: 0; }
-.moch-dados .item-limite { font: inherit; }
 .moch-dados .ord { vertical-align: 0.35em; line-height: 0; }
 .moch-pergunta { font-family: var(--fonte-display); font-size: var(--t-s); }
 .montarias.moch-cavalos { margin: 0; gap: 8px; }
@@ -2716,7 +2695,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 }
 @media (max-width: 899.98px) { .app-conteudo > .loja-tela:first-child > .loja-faixa { margin-top: calc(-24px - var(--sat)); } }
 /* na tela estreita, a palavra mais comprida ("Impermeável") ainda cabe ao lado do ícone */
-@media (max-width: 379.98px) { .loja-nome { font-size: 14px; } }
+@media (max-width: 379.98px) { .loja-topo { gap: 5px; } }
 @media (min-width: 600px) { .loja-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 420px) { .moch-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
 @media (max-height: 500px) { .loja-tela > .gaveta:not(.gaveta--fixa) { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); } }

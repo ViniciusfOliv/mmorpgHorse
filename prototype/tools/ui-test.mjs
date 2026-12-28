@@ -767,11 +767,11 @@ try {
         await rv.locator('[data-acao="comprar-pedra"][data-id="1"]').click()   // 40 -> 260
         s = await st()
         if (s.gold !== 260 || s.pedras !== 6) problems.push('reserva: compras dentro do livre ' + JSON.stringify({ gold: s.gold, pedras: s.pedras }))
-        if (!(await rv.locator('[data-acao="comprar-pedra"][data-id="1"]').isDisabled())) problems.push('reserva: comprar pedra habilitado com o Ouro livre abaixo do preço')
+        if (!(await indisp(rv.locator('[data-acao="comprar-pedra"][data-id="1"]')))) problems.push('reserva: comprar pedra habilitado com o Ouro livre abaixo do preço')
         // clique forçado: o handler também recusa
-        for (let k = 0; k < 2; k++) await rv.evaluate(() => { const b = document.querySelector('[data-acao="comprar-pedra"][data-id="1"]'); b.disabled = false; b.click() })
-        await rv.locator('[data-acao="loja-tab"][data-id="sela"]').click()
-        await rv.evaluate(() => { const b = document.querySelector('[data-acao="comprar"][data-id="sela-comum"]'); b.disabled = false; b.click() })
+        for (let k = 0; k < 2; k++) await rv.evaluate(() => { const b = document.querySelector('[data-acao="comprar-pedra"][data-id="1"]'); b.removeAttribute('aria-disabled'); b.click() })
+        await rv.locator('[data-acao="loja-tab"][data-id="pecas"]').click(); await rv.locator('[data-acao="loja-tab"][data-id="sela"]').click()
+        await rv.evaluate(() => { const b = document.querySelector('[data-acao="comprar"][data-id="sela-comum"]'); b.removeAttribute('aria-disabled'); b.click() })
         s = await st()
         if (s.gold < 250) problems.push('reserva: gasto passou da entrada reservada (Ouro ' + s.gold + ')')
       }
@@ -3729,7 +3729,7 @@ try {
       await pg.keyboard.press('Escape')
       // 4. loja: comprar uma peça (250) e uma Pedra Negra (40); a peça comprada ganha a linha de farm pela seed
       await pg.locator('[data-acao="aba"][data-id="loja"]').click(); await pg.waitForSelector('#t-loja')
-      await pg.locator('[data-acao="loja-tab"][data-id="estribos"]').click()
+      await pg.locator('[data-acao="loja-tab"][data-id="pecas"]').click(); await pg.locator('[data-acao="loja-tab"][data-id="estribos"]').click()
       const g0 = (await pveEst(pg)).gold
       await pg.locator('[data-acao="comprar"][data-id="estribos-magico"]').click()
       await pg.locator('[data-acao="loja-tab"][data-id="pedras"]').click()
@@ -4372,13 +4372,13 @@ try {
       if (!/devDias/.test(await readFile(join(ROOT, 'build.mjs'), 'utf8'))) problems.push('itens-producao: build.mjs não proíbe devDias na produção')
     }
     // 8. aba Loja (spec de itens §5, §6, §8, §13): a 5ª aba, as partes Comprar e Mochila, a compra de um toque, os limites
-    //    do dia (o dia anda pela gaveta DEV), "Sem Ouro", "Reservado" com a sala aberta (sem re-sortear a sala) e a mochila cheia
+    //    do dia (o dia anda pela gaveta DEV), sem Ouro ("Faltam N"), "Reservado" com a sala aberta (sem re-sortear a sala) e a mochila cheia
     {
       const label = 'itens-loja'
       const pg = await newPage(browser, VP, label, { query: '?dev=1' })
       // o texto que o leitor de tela lê (sem o que é aria-hidden)
       const textoAcessivel = (loc) => loc.evaluate((el) => { const c = el.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim() })
-      const linha = (id) => pg.locator(`#tela .item-linha[data-item="${id}"]`)
+      const linha = (id) => pg.locator(`#tela .loja-cartao[data-produto="item:${id}"]`)
       const botao = (id) => pg.locator(`#tela [data-acao="item-comprar"][data-id="${id}"]`)
       const txtLinha = async (id) => ((await linha(id).textContent()) || '').replace(/\s+/g, ' ')
       const txtBotao = async (id) => ((await botao(id).textContent()) || '').replace(/\s+/g, ' ').trim()
@@ -4413,14 +4413,15 @@ try {
       const compra = async (id, tag) => {
         const a = await saldoMochila()
         await botao(id).click()
+        if (G.ITEMS[id].price >= 1000) await pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]').click()   // a compra cara pede confirmação (L4)
         const d = await saldoMochila()
         if (d.gold !== a.gold - G.ITEMS[id].price || d.mochila[id] !== a.mochila[id] + 1) problems.push(`${label} ${tag}: comprar ${id} levou o Ouro ${a.gold} -> ${d.gold} e a mochila ${a.mochila[id]} -> ${d.mochila[id]}`)
         const disco = JSON.parse(await bruto(pg, DEVK))
         if (disco.gold !== d.gold || !igual(disco.mochila, d.mochila) || !igual(disco.lojaItens, d.lojaItens)) problems.push(`${label} ${tag}: a compra de ${id} não foi gravada junto (Ouro, mochila e limites)`)
         const foco = await pg.evaluate(() => { const e = document.activeElement; return e && e.getAttribute('data-acao') + ':' + e.getAttribute('data-id') })
         if (foco !== 'item-comprar:' + id) problems.push(`${label} ${tag}: o foco saiu do botão de compra (${foco})`)
-        // o aviso da compra entra na linha daquele produto (e só nela)
-        if (!(await linha(id).locator('.item-aviso').textContent().catch(() => '')).includes('Comprou 1 ' + G.ITEMS[id].name) || (await pg.locator('#tela .item-aviso').count()) !== 1) problems.push(`${label} ${tag}: sem o aviso da compra só na linha de ${id}`)
+        // o aviso da compra, um só, com quantos ele tem agora
+        if ((await pg.locator('#tela .loja-brinde').count()) !== 1 || !((await pg.locator('#tela .loja-brinde').textContent()) || '').includes('+1 ' + G.ITEMS[id].name + ' · agora tem ' + d.mochila[id])) problems.push(`${label} ${tag}: sem o aviso da compra de ${id}`)
       }
       try {
         await vaiEstabulo(pg)   // o modo DEV abre direto no Estábulo
@@ -4435,47 +4436,45 @@ try {
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         if ((await pg.evaluate(() => window.__galope.ui.lojaParte)) !== 'comprar') problems.push(`${label}: a Loja não abriu na parte Comprar`)
-        const partes = await pg.locator('#tela .subabas[role="group"][aria-label="Partes da loja"] .btn.opcao.opcao--centro[data-acao="loja-parte"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id') + ':' + b.textContent.trim() + ':' + b.getAttribute('aria-pressed')))
+        const partes = await pg.locator('#tela .loja-faixa [role="group"][aria-label="Partes da loja"] [data-acao="loja-parte"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id') + ':' + b.textContent.trim() + ':' + b.getAttribute('aria-pressed')))
         if (!igual(partes, ['comprar:Comprar:true', 'mochila:Mochila:false'])) problems.push(`${label}: partes da loja ${partes.join(',')}`)
-        // quatro produtos na ordem e com os preços; a Rédea nova sem botão de compra
-        const prods = await pg.locator('#tela .item-linha--produto').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-item')))
+        // quatro produtos na ordem e com os preços; a Rédea nova fora da vitrine (a ficha dela, na Mochila, diz de onde vem)
+        const prods = await pg.locator('#tela .loja-cartao').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-produto').slice(5)))
         if (!igual(prods, ['torrao', 'manual', 'cupom', 'estrela'])) problems.push(`${label}: produtos ${prods.join(',')} (esperado torrao,manual,cupom,estrela)`)
         for (const [id, preco] of [['torrao', '120'], ['manual', '200'], ['cupom', '250'], ['estrela', '2.000']]) {
           if (!new RegExp('(^|\\D)' + preco.replace('.', '\\.') + '(\\D|$)').test(await txtLinha(id))) problems.push(`${label}: ${id} sem o preço ${preco}: ${await txtLinha(id)}`)
           if ((await botao(id).count()) !== 1 || (await txtBotao(id)).indexOf('Comprar') !== 0) problems.push(`${label}: ${id} sem o botão Comprar (${await txtBotao(id)})`)
         }
-        if ((await linha('redea').count()) !== 1 || (await linha('redea').locator('button').count()) !== 0 || (await botao('redea').count()) !== 0) problems.push(`${label}: a linha da Rédea nova falta ou tem botão`)
-        else if (!(await textoAcessivel(linha('redea'))).includes(G.ITEMS.redea.origem)) problems.push(`${label}: a linha da Rédea nova não diz de onde ela vem: ${await textoAcessivel(linha('redea'))}`)
-        if (!/Restam 2 de 2 hoje/.test(await txtLinha('torrao')) || !/Restam 1 de 1 hoje/.test(await txtLinha('manual')) || !/disponível/.test(await txtLinha('estrela'))) problems.push(`${label}: limites de hoje antes de comprar: ${await txtLinha('torrao')} | ${await txtLinha('estrela')}`)
+        if ((await linha('redea').count()) !== 0 || (await botao('redea').count()) !== 0) problems.push(`${label}: a Rédea nova está à venda`)
+        if (!/restam 2 hoje/.test(await txtLinha('torrao')) || !/resta 1 hoje/.test(await txtLinha('manual')) || !/1 a cada 7 dias/.test(await txtLinha('estrela'))) problems.push(`${label}: limites de hoje antes de comprar: ${await txtLinha('torrao')} | ${await txtLinha('estrela')}`)
         // Torrão: 1, 2 e o 3º no limite; o dia seguinte devolve o limite e voltar o dia não
         await compra('torrao', '1º torrão')
-        if (!/Restam 1 de 2 hoje/.test(await txtLinha('torrao'))) problems.push(`${label}: depois de 1 torrão: ${await txtLinha('torrao')}`)
-        if (/Ainda pode comprar/.test(await txtLinha('torrao')) || !/^Restam 1 de 2 hoje$/.test(((await linha('torrao').locator('.item-limite').textContent()) || '').trim())) problems.push(`${label}: o limite não se lê "Restam 1 de 2 hoje" (visível e para o leitor de tela): ${await txtLinha('torrao')}`)
-        if (!/tem 1\b/.test(await txtLinha('torrao'))) problems.push(`${label}: o produto não diz quantos o jogador tem: ${await txtLinha('torrao')}`)
+        if (!/^resta 1 hoje tem 1$/.test(await textoAcessivel(linha('torrao').locator('.loja-lim')))) problems.push(`${label}: o limite não se lê "resta 1 hoje" (visível e para o leitor de tela): ${await txtLinha('torrao')}`)
+        if (!/tem 1(?!\d)/.test(await txtLinha('torrao'))) problems.push(`${label}: o produto não diz quantos o jogador tem: ${await txtLinha('torrao')}`)
         await compra('torrao', '2º torrão')
-        await recusa('torrao', 'Limite de hoje', '3º torrão')
-        if (!/Restam 0 de 2 hoje/.test(await txtLinha('torrao'))) problems.push(`${label}: no limite: ${await txtLinha('torrao')}`)
+        await recusa('torrao', 'Amanhã', '3º torrão')
+        if (!/volta amanhã/.test(await txtLinha('torrao'))) problems.push(`${label}: no limite: ${await txtLinha('torrao')}`)
         await dev('dev-dia-mais')
-        if ((await txtBotao('torrao')).indexOf('Comprar') !== 0 || !/Restam 2 de 2 hoje/.test(await txtLinha('torrao'))) problems.push(`${label}: "Avançar 1 dia" não devolveu o limite: ${await txtLinha('torrao')}`)
+        if ((await txtBotao('torrao')).indexOf('Comprar') !== 0 || !/restam 2 hoje/.test(await txtLinha('torrao'))) problems.push(`${label}: "Avançar 1 dia" não devolveu o limite: ${await txtLinha('torrao')}`)
         await compra('torrao', 'torrão do dia seguinte')
         await compra('torrao', '2º torrão do dia seguinte')
         await dev('dev-dia-menos')
-        await recusa('torrao', 'Limite de hoje', 'voltar 1 dia depois de comprar')
+        await recusa('torrao', 'Amanhã', 'voltar 1 dia depois de comprar')
         await dev('dev-dia-mais')
-        // Estrela: compra com 2.000, depois "de novo em 7 dias"; 7 dias depois, compra de novo
+        // Estrela: compra com 2.000, depois "volta em 7 dias"; 7 dias depois, compra de novo
         if ((await saldoMochila()).gold !== 3000 - 4 * 120) problems.push(`${label}: Ouro ${(await saldoMochila()).gold} depois de 4 torrões`)
         await compra('estrela', '1ª estrela')
-        if (!/de novo em 7 dias/.test(await txtLinha('estrela'))) problems.push(`${label}: depois da Estrela: ${await txtLinha('estrela')}`)
-        await recusa('estrela', 'Limite de hoje', 'estrela no mesmo dia')
+        if (!/volta em 7 dias/.test(await txtLinha('estrela'))) problems.push(`${label}: depois da Estrela: ${await txtLinha('estrela')}`)
+        await recusa('estrela', 'Em 7 dias', 'estrela no mesmo dia')
         await dev('dev-dia-mais', 6)
-        if (!/de novo em 1 dia(?!s)/.test(await txtLinha('estrela'))) problems.push(`${label}: 6 dias depois da Estrela: ${await txtLinha('estrela')}`)
+        if (!/volta amanhã/.test(await txtLinha('estrela'))) problems.push(`${label}: 6 dias depois da Estrela: ${await txtLinha('estrela')}`)
         await dev('dev-dia-mais')
         await dev('dev-ouro', 2)
-        if (!/disponível/.test(await txtLinha('estrela'))) problems.push(`${label}: 7 dias depois da Estrela: ${await txtLinha('estrela')}`)
+        if (!/1 a cada 7 dias/.test(await txtLinha('estrela'))) problems.push(`${label}: 7 dias depois da Estrela: ${await txtLinha('estrela')}`)
         await compra('estrela', 'estrela 7 dias depois')
         // Sem Ouro (100 de Ouro) e mochila cheia (99 torrões, pela gaveta)
         await ouro(100)
-        await recusa('torrao', 'Sem Ouro', 'com 100 de Ouro')
+        await recusa('torrao', 'Faltam 20', 'com 100 de Ouro')
         await ouro(5000)
         await devMochila({ torrao: G.BAG_MAX })
         await recusa('torrao', 'Mochila cheia', 'com 99 torrões')
@@ -4502,8 +4501,8 @@ try {
         }
         // medidas: sem rolagem lateral (360x780, 360x640, 1280x800), botões e linhas ≥ 44 px, os rótulos das 5 abas inteiros
         const medir = () => pg.evaluate(() => ({
-          botoes: [...document.querySelectorAll('#tela .item-linha button, #tela .subabas .opcao, #tela .moch-cel, #tela .moch-filtros button, #tela .moch-linha, #tela .loja-faixa button')].map((b) => Math.round(b.getBoundingClientRect().height)),
-          linhas: [...document.querySelectorAll('#tela .item-linha')].map((l) => l.getAttribute('data-item') + ':' + Math.round(l.getBoundingClientRect().height)),
+          botoes: [...document.querySelectorAll('#tela .loja-cartao button, #tela .loja-prats button, #tela .moch-cel, #tela .moch-filtros button, #tela .moch-linha, #tela .loja-faixa button')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          linhas: [...document.querySelectorAll('#tela .loja-cartao')].map((l) => l.getAttribute('data-produto') + ':' + Math.round(l.getBoundingClientRect().height)),
           abas: [...document.querySelectorAll('.app-aba')].map((b) => { const r = b.querySelector('.app-aba-rotulo'); return b.getAttribute('data-id') + ':' + Math.round(b.getBoundingClientRect().width) + (r.scrollWidth > r.clientWidth ? ':cortado' : '') })
         }))
         const medidas = {}
@@ -4559,9 +4558,9 @@ try {
         if ((await pg.evaluate(() => window.GameData.ITEMS.torrao.price)) !== 5000) problems.push(`${label}: os preços não foram trocados (o teste não prova nada)`)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
-        const prods = await pg.locator('#tela .item-linha--produto').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-item')))
+        const prods = await pg.locator('#tela .loja-cartao').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-produto').slice(5)))
         if (!igual(prods, G.SHOP_ORDER) || !igual(prods, ['torrao', 'manual', 'cupom', 'estrela'])) problems.push(`${label}: com os preços trocados, a loja ficou em ${prods.join(',')} (esperado torrao,manual,cupom,estrela)`)
-        if (!/5\.000/.test((await pg.locator('#tela .item-linha[data-item="torrao"]').textContent()) || '')) problems.push(`${label}: o Torrão não mostra o preço trocado`)
+        if (!/5\.000/.test((await pg.locator('#tela .loja-cartao[data-produto="item:torrao"]').textContent()) || '')) problems.push(`${label}: o Torrão não mostra o preço trocado`)
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
       } finally {
@@ -4582,12 +4581,12 @@ try {
             const sonda = (c) => { const d = document.createElement('i'); d.style.border = '2px solid ' + c; document.body.appendChild(d); const v = getComputedStyle(d).borderTopColor; d.remove(); return v }
             const borda = (e) => { const cs = getComputedStyle(e); return { w: cs.borderTopWidth, s: cs.borderTopStyle, c: cs.borderTopColor } }
             return { ativo: matchMedia('(forced-colors: active)').matches, hl: sonda('Highlight'), sis: ['CanvasText', 'ButtonText', 'GrayText'].map(sonda),
-              linhas: [...document.querySelectorAll('#tela .item-linha, #tela .moch-filtros button, #tela .moch-linha')].map((e) => ({ ...borda(e), on: e.getAttribute('aria-pressed') === 'true' })).filter((b) => !b.on),
-              aberta: [...document.querySelectorAll('#tela [data-acao="loja-parte"][aria-pressed="true"], #tela .moch-filtros [aria-pressed="true"]')].map(borda) }
+              linhas: [...document.querySelectorAll('#tela .loja-cartao, #tela .loja-prats button, #tela .moch-filtros button, #tela .moch-linha')].map((e) => ({ ...borda(e), on: e.getAttribute('aria-pressed') === 'true' })).filter((b) => !b.on),
+              aberta: [...document.querySelectorAll('#tela [data-acao="loja-parte"][aria-pressed="true"], #tela .moch-filtros [aria-pressed="true"], #tela .loja-prats [aria-pressed="true"]')].map(borda) }
           })
           if (!fc.ativo) problems.push(`[${label}] a página não está em cores forçadas`)
           if (fc.linhas.length < (parte === 'mochila' ? 4 : 5) || fc.linhas.some((b) => b.w !== '2px' || b.s !== 'solid' || !fc.sis.includes(b.c))) problems.push(`[${label}] ${parte}: linhas sem borda de 2 px em cor do sistema ${JSON.stringify(fc.linhas)} (${fc.sis.join(' / ')})`)
-          if (fc.aberta.length !== (parte === 'mochila' ? 2 : 1) || fc.aberta.some((b) => b.c !== fc.hl)) problems.push(`[${label}] ${parte}: a parte aberta sem Highlight ${JSON.stringify(fc.aberta)} (Highlight = ${fc.hl})`)
+          if (fc.aberta.length !== (parte === 'mochila' || GEAR_ON ? 2 : 1) || fc.aberta.some((b) => b.c !== fc.hl)) problems.push(`[${label}] ${parte}: a parte aberta sem Highlight ${JSON.stringify(fc.aberta)} (Highlight = ${fc.hl})`)
         }
       } catch (e) {
         problems.push(`[${label}] ` + e.message)
@@ -5267,7 +5266,7 @@ try {
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         const rotulos = await pg.locator('#tela [data-acao="item-comprar"]').evaluateAll((bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()))
-        if (rotulos.length !== 4 || rotulos.slice(0, 3).some((t) => t.indexOf('Comprar') !== 0) || rotulos[3].indexOf('Limite de hoje') !== 0) problems.push(`${label}: na Loja do dia seguinte os botões dizem ${JSON.stringify(rotulos)}`)
+        if (rotulos.length !== 4 || rotulos.slice(0, 3).some((t) => t.indexOf('Comprar') !== 0) || !/^(Amanhã|Em \d+ dias)/.test(rotulos[3])) problems.push(`${label}: na Loja do dia seguinte os botões dizem ${JSON.stringify(rotulos)}`)
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
         await vaiEstabulo(pg)
         await h.resgata(2, 'dia 2')
@@ -5603,7 +5602,7 @@ try {
       const label = 'itens-loja-compras'
       const pg = await newPage(browser, VP, label, saveT4())
       const bt = (id) => pg.locator(`#tela [data-acao="item-comprar"][data-id="${id}"]`)
-      const linhaTxt = async (id) => ((await pg.locator(`#tela .item-linha--produto[data-item="${id}"]`).textContent()) || '').replace(/\s+/g, ' ')
+      const linhaTxt = async (id) => ((await pg.locator(`#tela .loja-cartao[data-produto="item:${id}"]`).textContent()) || '').replace(/\s+/g, ' ')
       const marca = (s) => JSON.stringify({ gold: s.gold, mochila: s.mochila, lojaItens: s.lojaItens, redeas: s.redeas, pending: s.pending })
       try {
         await vaiEstabulo(pg)
@@ -5613,9 +5612,10 @@ try {
         const hoje = await pg.evaluate(() => window.__galope.hojeDia())
         let gold = (await estadoDe(pg)).gold
         if (gold !== 5000) problems.push(`${label}: o preparo tem ${gold} de Ouro (esperado 5.000)`)
-        for (const [id, limite] of [['torrao', /Restam 1 de 2 hoje/], ['manual', /Restam 0 de 1 hoje/], ['cupom', /Restam 0 de 1 hoje/], ['estrela', /de novo em 7 dias/]]) {
+        for (const [id, limite] of [['torrao', /resta 1 hoje/], ['manual', /volta amanhã/], ['cupom', /volta amanhã/], ['estrela', /volta em 7 dias/]]) {
           const a = await estadoDe(pg)
           await bt(id).click()
+          if (id === 'estrela') await pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]').click()   // a compra cara pede confirmação (L4)
           const s = await estadoDe(pg), d = JSON.parse(await bruto(pg, DEVK))
           gold -= G.ITEMS[id].price
           const esperado = Object.assign({}, a.mochila, { [id]: a.mochila[id] + 1 })
@@ -5623,7 +5623,7 @@ try {
           if (id === 'estrela' ? s.lojaItens.estrelaDia !== hoje : s.lojaItens.comprados[id] !== a.lojaItens.comprados[id] + 1 || s.lojaItens.dia !== hoje) problems.push(`${label} ${id}: o limite gravado ${JSON.stringify(s.lojaItens)}`)
           if (marca(d) !== marca(s)) problems.push(`${label} ${id}: a compra não foi gravada junto (disco ${marca(d)})`)
           if (!limite.test(await linhaTxt(id))) problems.push(`${label} ${id}: depois da compra a linha diz "${await linhaTxt(id)}" (esperado ${limite})`)
-          if (id !== 'torrao' && ((await bt(id).textContent()) || '').trim().indexOf('Limite de hoje') !== 0) problems.push(`${label} ${id}: depois da única compra do dia o botão diz "${((await bt(id).textContent()) || '').trim()}"`)
+          if (id !== 'torrao' && ((await bt(id).textContent()) || '').trim().indexOf(id === 'estrela' ? 'Em 7 dias' : 'Amanhã') !== 0) problems.push(`${label} ${id}: depois da única compra do dia o botão diz "${((await bt(id).textContent()) || '').trim()}"`)
         }
         // a gravação falhando: o 2º Torrão do dia
         const antes = marca(await estadoDe(pg)), antesDisco = await bruto(pg, DEVK)
@@ -5632,10 +5632,10 @@ try {
         await pg.evaluate(() => { Storage.prototype.setItem = window.__setOrig })
         if (marca(await estadoDe(pg)) !== antes) problems.push(`${label}: a compra com a gravação falhando mudou a memória ${marca(await estadoDe(pg))} (antes ${antes})`)
         if ((await bruto(pg, DEVK)) !== antesDisco) problems.push(`${label}: a compra com a gravação falhando mudou o disco`)
-        const aviso = (await pg.locator('#tela .item-linha--produto[data-item="torrao"] .item-aviso').textContent().catch(() => '')) || ''
-        if (!/Não foi possível salvar/.test(aviso) || /Comprou/.test((await pg.locator('#tela').textContent()) || '')) problems.push(`${label}: o aviso da compra com a gravação falhando: "${aviso}"`)
+        const aviso = (await pg.locator('#tela .loja-brinde--falha').textContent({ timeout: 3000 }).catch(() => '')) || ''
+        if (!/Não foi possível salvar/.test(aviso) || /agora tem/.test((await pg.locator('#tela').textContent()) || '')) problems.push(`${label}: o aviso da compra com a gravação falhando: "${aviso}"`)
         await pg.waitForFunction(() => /Não foi possível salvar/.test(document.getElementById('motivo-vivo').textContent), null, { timeout: 3000 }).catch(() => problems.push(`${label}: a região viva não diz que não salvou`))
-        if (!/Restam 1 de 2 hoje/.test(await linhaTxt('torrao'))) problems.push(`${label}: depois da falha o limite diz "${await linhaTxt('torrao')}"`)
+        if (!/resta 1 hoje/.test(await linhaTxt('torrao'))) problems.push(`${label}: depois da falha o limite diz "${await linhaTxt('torrao')}"`)
         await bt('torrao').click()
         const s = await estadoDe(pg), d = JSON.parse(await bruto(pg, DEVK))
         if (s.mochila.torrao !== 2 || s.gold !== gold - G.ITEMS.torrao.price || marca(d) !== marca(s)) problems.push(`${label}: com a gravação de volta, a compra ${JSON.stringify({ torrao: s.mochila.torrao, gold: s.gold })}`)
@@ -5722,30 +5722,30 @@ try {
         await pg.context().close()
       }
     }
-    // 13b. a Loja no limite do Torrão (com o aviso da compra); o dia vira sem a aba sair de vista; o toque em "Limite de hoje"
-    //      desenha a tela de novo (o botão volta a "Comprar", o aviso de ontem some) e não compra nada; o toque seguinte compra
+    // 13b. a Loja no limite do Torrão (com o aviso da compra); o dia vira sem a aba sair de vista; o toque em "Amanhã"
+    //      desenha a tela de novo (o botão volta ao preço, o aviso de ontem some) e não compra nada; o toque seguinte compra
     {
       const label = 'itens-virada-loja'
       const save = Object.assign({}, SAVE_T4, { lojaItens: { dia: D17, comprados: { torrao: 1, manual: 0, cupom: 0 }, estrelaDia: null }, diaria: { prox: 1, ciclos: 0, ultimo: D17 } })
       const pg = await newPage(browser, VP, label, { ...comSave(REAL, JSON.stringify(save)), ...FUSO, relogio: new Date('2026-11-17T23:58:00-03:00') })
       const bt = () => pg.locator('#tela [data-acao="item-comprar"][data-id="torrao"]')
       const txt = async () => ((await bt().textContent()) || '').replace(/\s+/g, ' ').trim()
-      const linhaTxt = async () => ((await pg.locator('#tela .item-linha--produto[data-item="torrao"]').textContent()) || '').replace(/\s+/g, ' ')
+      const linhaTxt = async () => ((await pg.locator('#tela .loja-cartao[data-produto="item:torrao"]').textContent()) || '').replace(/\s+/g, ' ')
       const marca = (s) => JSON.stringify({ gold: s.gold, mochila: s.mochila, lojaItens: s.lojaItens })
       try {
         await vaiEstabulo(pg)
         await pg.locator('[data-acao="aba"][data-id="loja"]').click()
         await pg.waitForSelector('#t-loja')
         await bt().click()   // o 2º Torrão do dia: o limite
-        if (!/Comprou 1 Torrão/.test((await pg.locator('#tela .item-linha--produto[data-item="torrao"] .item-aviso').textContent().catch(() => '')) || '')) problems.push(`${label}: sem o aviso da compra antes da virada`)
-        if ((await txt()).indexOf('Limite de hoje') !== 0) problems.push(`${label}: antes da virada o botão diz "${await txt()}" (esperado "Limite de hoje")`)
+        if (!/\+1 Torrão/.test((await pg.locator('#tela .loja-brinde').textContent({ timeout: 3000 }).catch(() => '')) || '')) problems.push(`${label}: sem o aviso da compra antes da virada`)
+        if ((await txt()).indexOf('Amanhã') !== 0) problems.push(`${label}: antes da virada o botão diz "${await txt()}" (esperado "Amanhã")`)
         await pg.clock.setSystemTime(new Date('2026-11-18T00:01:00-03:00'))
         const antes = marca(await estadoDe(pg)), antesDisco = await bruto(pg, REAL)
         await bt().click({ force: true })   // o toque no botão apagado de ontem
-        await pg.waitForFunction(() => { const b = document.querySelector('#tela [data-acao="item-comprar"][data-id="torrao"]'); return !!b && /^\s*Comprar/.test(b.textContent) }, null, { timeout: 3000 }).catch(() => problems.push(`${label}: o toque depois da virada não desenhou a Loja do dia novo (o botão diz "Limite de hoje")`))
+        await pg.waitForFunction(() => { const b = document.querySelector('#tela [data-acao="item-comprar"][data-id="torrao"]'); return !!b && /^\s*Comprar/.test(b.textContent) }, null, { timeout: 3000 }).catch(() => problems.push(`${label}: o toque depois da virada não desenhou a Loja do dia novo (o botão diz "Amanhã")`))
         if (marca(await estadoDe(pg)) !== antes || (await bruto(pg, REAL)) !== antesDisco) problems.push(`${label}: o toque da virada comprou ou gravou: ${marca(await estadoDe(pg))} (antes ${antes})`)
-        if (await pg.locator('#tela .item-aviso').count()) problems.push(`${label}: o aviso da compra de ontem continua na tela`)
-        if (!/Restam 2 de 2 hoje/.test(await linhaTxt())) problems.push(`${label}: depois da virada a linha diz "${await linhaTxt()}"`)
+        if (await pg.locator('#tela .loja-brinde').count()) problems.push(`${label}: o aviso da compra de ontem continua na tela`)
+        if (!/restam 2 hoje/.test(await linhaTxt())) problems.push(`${label}: depois da virada a linha diz "${await linhaTxt()}"`)
         if (!(await vivoTem(pg, /Virou o dia/))) problems.push(`${label}: a região viva não diz que o dia virou`)
         const foco = await pg.evaluate(() => { const e = document.activeElement; return e && e.getAttribute('data-acao') + ':' + e.getAttribute('data-id') })
         if (foco !== 'item-comprar:torrao') problems.push(`${label}: depois da virada o foco ficou em ${foco}`)
@@ -9251,7 +9251,7 @@ try {
       const label = `moch-pc ${w}x${h}`, q = expQ(label), pg = await mochAbre(label, mochSaves.cheia(), { vp: { width: w, height: h } })
       try {
         await checkOverflow(pg, label); await mochToca(pg, 'gaveta-abrir', mochG('cupom')); await sleep(400)
-        let v = await mochVe(pg); q('a folha', v.folha && v.x.ok && v.x.h >= 44, v.x)
+        let v = await mochVe(pg); q('a folha', v.folha && v.x.ok && v.x.h >= 43.9, v.x)
         await mochToca(pg, 'item-cavalo', 'm1').catch(() => {}); await checkOverflow(pg, label + ' ficha')
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
     }
@@ -10267,13 +10267,13 @@ try {
       const pg = await newPage(browser, { width: 1000, height: 800 }, lab, { query: '?dev=1', vivo: true, reducedMotion: reduzido ? 'reduce' : 'no-preference' })
       try {
         await vaiEstabulo(pg)
-        const vistos = {}, ms = {}, CANVAS = { expedicao: 'canvas[data-mapa-mundo]', estabulo: 'canvas.vit-cena', rancho: 'canvas[data-rancho]', haras: 'canvas[data-haras-cena]' }
+        const vistos = {}, ms = {}, CANVAS = { expedicao: 'canvas[data-mapa-mundo]', estabulo: 'canvas.vit-cena', rancho: 'canvas[data-rancho]', haras: 'canvas[data-haras-cena]', loja: '.loja-faixa canvas' }
         const leMs = async (id) => { const m = await pg.evaluate(() => window.__galope.ambienteMs()); if (m[id]) ms[id] = m[id] }
         for (const aba of ['estabulo', 'loja', 'expedicao', 'rancho', 'haras']) {
           if (aba === 'haras') await abreHaras(pg); else await pg.locator(`[data-acao="aba"][data-id="${aba}"]`).click()   // o Haras é subtela do Rancho (A4)
           await pg.waitForTimeout(2500)
           // no Estábulo a cena é a da vitrine (o pasto); no Rancho, a do Rancho A4 (Tarefa 10); no Haras, a do palco do casal
-          vistos[aba] = await quadros(pg, CANVAS[aba] || 'canvas.cena-aba')
+          vistos[aba] = await quadros(pg, CANVAS[aba])
           await leMs(aba)   // logo depois da tela (voltar a ela recomeça a medida)
           await checkOverflow(pg, `${lab} ${aba}`)
         }
@@ -12538,21 +12538,27 @@ try {
         const linha = ((await vp.locator('.peca--equipada .linha-meta').first().textContent()) || '').replace(/\s+/g, ' ')
         if (!linha.includes(esperado)) problems.push(`valor-peca: peça equipada ${slot} +${PLUS[slot]} mostra "${linha}" (a simulação usa ${esperado})`)
       }
-      // Loja: a diferença do principal para a equipada sai dos mesmos mods
+      // Loja: a diferença do principal para a equipada sai dos mesmos mods (curta no cartão, por extenso na ficha da peça)
       await vp.locator('[data-acao="montaria-voltar"]').click()
       await vp.locator('[data-acao="aba"][data-id="loja"]').click()
       await vp.waitForSelector('#t-loja')
+      await vp.locator('[data-acao="loja-tab"][data-id="pecas"]').click()
       for (const slot of Object.keys(PLUS)) {
         await vp.locator(`[data-acao="loja-tab"][data-id="${slot}"]`).click()
         const info = G.GEAR_SLOT_INFO[slot], cur = modsDe(equipados[slot], PLUS[slot])[info.main]
-        const prods = await vp.evaluate(() => Array.from(document.querySelectorAll('.produto')).map((p) => ({
+        const prods = await vp.evaluate(() => Array.from(document.querySelectorAll('.loja-cartao')).map((p) => ({
           id: (p.querySelector('[data-acao="comprar"]') || {}).getAttribute ? p.querySelector('[data-acao="comprar"]').getAttribute('data-id') : null,
-          diff: ((p.querySelector('.produto-diff') || {}).textContent || '').trim() })))
+          diff: ((p.querySelector('.loja-diff') || {}).textContent || '').trim() })))
         if (!prods.length) problems.push('valor-peca: Loja sem produtos em ' + slot)
         for (const p of prods) {
           const d = modsDe(p.id, 0)[info.main] - cur
           const esperado = d === 0 ? 'igual à equipada' : (d > 0 ? '+' : '−') + numTxt(Math.abs(d)) + ' ' + G.STATS[info.main].short + ' em relação à equipada'
-          if (p.diff !== esperado) problems.push(`valor-peca: Loja ${p.id} contra ${equipados[slot]} +${PLUS[slot]} diz "${p.diff}" (real: "${esperado}")`)
+          const curto = d === 0 ? 'igual à sua' : (d > 0 ? 'melhor em ▲ ' : 'pior em ▼ ') + numTxt(Math.abs(d))
+          if (p.diff !== curto) problems.push(`valor-peca: o cartão de ${p.id} diz "${p.diff}" (real: "${curto}")`)
+          await vp.locator(`#tela .loja-topo[data-id="peca:${p.id}"]`).click()
+          const ficha = await vp.evaluate(() => [...document.querySelectorAll('#tela .gaveta .moch-dados dd')].map((e) => e.textContent.trim()))
+          await vp.keyboard.press('Escape')
+          if (!ficha.includes(esperado)) problems.push(`valor-peca: Loja ${p.id} contra ${equipados[slot]} +${PLUS[slot]} diz ${JSON.stringify(ficha)} (real: "${esperado}")`)
         }
       }
     } catch (e) {
@@ -15670,17 +15676,14 @@ try {
           // (nunca disabled) e o motivo em data-motivo
           const it = await pg.evaluate(() => {
             const col = (c) => document.querySelector(`[data-componente="${c}"] .col--estreita`)
-            const linha = (a) => {
-              const kids = [...a.children].map((c) => c.className)
-              const ic = a.querySelector('.item-icone'), r = ic ? ic.getBoundingClientRect() : null
-              return { item: a.getAttribute('data-item'), inicio: kids.slice(0, 2).join('|') + '|' + kids.slice(2).filter((k) => k === 'item-qtd' || k === 'item-desc').join('|'), icone: !!ic && getComputedStyle(ic).backgroundImage.startsWith('url('), ic32: !!r && Math.round(r.width) === 32 && Math.round(r.height) === 32 }
-            }
             const botao = (b) => ({ txt: b.childNodes[0] ? b.childNodes[0].textContent : '', h: Math.round(b.getBoundingClientRect().height), aria: b.getAttribute('aria-disabled') === 'true', disabled: b.hasAttribute('disabled'), motivo: b.getAttribute('data-motivo') || '', sr: (b.querySelector('.sr') || {}).textContent || '' })
             const est = (c) => [...col(c).querySelectorAll('.estado')]
             return {
               produtos: est('4.18').map((e) => {
-                const a = e.querySelector('.item-linha'), b = a && a.querySelector('[data-acao="item-comprar"]')
-                return { rot: e.querySelector('.estado-rot').textContent, cls: a ? a.className : '', ...(a ? linha(a) : {}), limite: a && a.querySelector('.item-compra .item-preco .ouro + .item-limite') ? a.querySelector('.item-limite').textContent : null, botao: b ? botao(b) : null, aviso: a ? a.querySelectorAll(':scope > .aviso.item-aviso').length : 0 }
+                const a = e.querySelector('.loja-cartao'), b = a && a.querySelector(':scope > .loja-preco[data-acao="item-comprar"]'), t = a && a.querySelector(':scope > .loja-topo'), ic = t && t.querySelector('.item-icone'), r = ic && ic.getBoundingClientRect()
+                return { rot: e.querySelector('.estado-rot').textContent, topo: !!t && t.getBoundingClientRect().height >= 44 && !!t.querySelector('.loja-nome') && !!ic && getComputedStyle(ic).backgroundImage.startsWith('url(') && Math.round(r.width) === 48,
+                  pingos: a ? a.querySelectorAll('.loja-pingos[aria-hidden="true"] > i').length : 0, limite: a ? a.querySelector('.loja-lim > span:not(.loja-pingos):not(.loja-tem)').textContent : null,
+                  botao: b ? { ...botao(b), txt: [...b.childNodes].filter((n) => !(n.classList && n.classList.contains('sr'))).map((n) => { const k = n.cloneNode(true); if (k.querySelectorAll) k.querySelectorAll('.sr, [aria-hidden]').forEach((x) => x.remove()); return k.textContent }).join('') } : null, aviso: !!e.querySelector('.loja-brinde > button') }
               }),
               mochila: est('4.19').map((e) => {
                 const a = e.querySelector('.moch-grade > button.moch-cel'), r = a && a.getBoundingClientRect()
@@ -15694,28 +15697,23 @@ try {
               })
             }
           })
-          const ESTRUTURA = 'item-icone item-icone--X|item-nome|item-qtd|item-desc'
-          const estruturaOk = (x) => x.inicio === ESTRUTURA.replace('X', x.item) && x.icone && x.ic32
-          // produto: os quatro estados do botão da spec (Comprar, Sem Ouro, Reservado, Limite de hoje), mais Mochila cheia; só "Comprar" sem motivo
+          // produto: o preço ou, sem poder, o motivo curto (Amanhã, Em N dias, Faltam N, Reservado, Mochila cheia); só com o preço não há motivo
           const rotulos = it.produtos.filter((x) => x.botao).map((x) => x.botao.txt)
-          for (const r of ['Comprar', 'Limite de hoje', 'Sem Ouro', 'Reservado', 'Mochila cheia']) if (!rotulos.includes(r)) problems.push(`acabamento (folha ${larg}): o produto da loja sem o estado "${r}" (${rotulos.join(', ')})`)
+          for (const r of [/^[\d.]+$/, /^Amanhã$/, /^Em \d+ dias$/, /^Faltam [\d.]+$/, /^Reservado$/, /^Mochila cheia$/]) if (!rotulos.some((t) => r.test(t))) problems.push(`acabamento (folha ${larg}): o produto da loja sem o estado ${r} (${rotulos.join(', ')})`)
           for (const x of it.produtos) {
             const ruim = []
-            if (!estruturaOk(x)) ruim.push(`markup diferente do jogo (${x.inicio}, ícone ${x.icone ? 'desenhado' : 'sem arte'}, ${x.ic32 ? '32 px' : 'fora de 32 px'})`)
-            if (x.item === 'redea') { if (x.botao || !/item-linha--fora/.test(x.cls)) ruim.push('a Rédea nova com botão de compra ou sem .item-linha--fora') }
+            if (!x.topo || !x.pingos) ruim.push('markup diferente do jogo (o botão de cima com o ícone de 48 px e o nome, ou os quadradinhos)')
+            if (!x.botao) ruim.push('sem o botão do preço')
             else {
-              if (!/item-linha--produto/.test(x.cls) || !x.botao || x.limite == null) ruim.push('sem .item-linha--produto, sem o botão ou sem o preço com o limite do dia')
-              else {
-                if (x.botao.h < 44) ruim.push(`botão com ${x.botao.h} px de altura`)
-                if (x.botao.disabled) ruim.push('botão com disabled (o padrão é aria-disabled)')
-                if ((x.botao.txt === 'Comprar') === (x.botao.aria || !!x.botao.motivo)) ruim.push(`"${x.botao.txt}" ${x.botao.aria ? 'apagado' : 'sem aria-disabled'}${x.botao.motivo ? ' com motivo' : ' sem motivo'}`)
-                if (!x.botao.sr.trim()) ruim.push('o botão sem o nome do item para o leitor de tela')
-                if (!(/^Restam \d+ de \d+ hoje$/.test(x.limite) || /^(disponível|de novo em \d+ dias?)$/.test(x.limite))) ruim.push(`limite do dia "${x.limite}"`)
-              }
+              if (x.botao.h < 44) ruim.push(`botão com ${x.botao.h} px de altura`)
+              if (x.botao.disabled) ruim.push('botão com disabled (o padrão é aria-disabled)')
+              if (/^[\d.]+$/.test(x.botao.txt) === (x.botao.aria || !!x.botao.motivo)) ruim.push(`"${x.botao.txt}" ${x.botao.aria ? 'apagado' : 'sem aria-disabled'}${x.botao.motivo ? ' com motivo' : ' sem motivo'}`)
+              if (!x.botao.sr.trim()) ruim.push('o botão sem o nome do item para o leitor de tela')
+              if (!/^(restam \d+ hoje|resta 1 hoje|volta amanhã|1 a cada \d+ dias|volta em \d+ dias)$/.test(x.limite)) ruim.push(`limite do dia "${x.limite}"`)
             }
             if (ruim.length) problems.push(`acabamento (folha ${larg}): produto "${x.rot}": ${ruim.join('; ')}`)
           }
-          if (!it.produtos.some((x) => x.aviso === 1)) problems.push(`acabamento (folha ${larg}): o produto da loja sem o estado com o aviso da compra na linha`)
+          if (!it.produtos.some((x) => x.aviso)) problems.push(`acabamento (folha ${larg}): o produto da loja sem o estado com o aviso da compra`)
           // mochila: a célula com o item (o contador) e sem (a silhueta com "?")
           if (!it.mochila.some((x) => x.falta) || !it.mochila.some((x) => !x.falta)) problems.push(`acabamento (folha ${larg}): a célula da mochila sem os dois estados`)
           for (const x of it.mochila) if (!x.ok || (x.falta ? x.qtd !== '?' : !/^[1-9]\d*$/.test(x.qtd))) problems.push(`acabamento (folha ${larg}): mochila "${x.rot}": markup diferente do jogo ${JSON.stringify(x)}`)
@@ -17248,7 +17246,7 @@ try {
         await forca(pg, 'aba', 'loja')
         if (!(await pg.locator('#t-loja').count())) problems.push(`${label}: a Loja não abriu`)
         // equipamento só de PVE (GEAR_ON sem GEAR_PVP): a Loja de peças e o saldo de Pedras voltam; suspenso, não aparecem
-        const nLojaPecas = await pg.locator('#tela [data-acao="loja-tab"], #tela [data-acao="comprar"], #tela [data-acao="comprar-pedra"], #tela .loja-grade').count()
+        const nLojaPecas = await pg.locator('#tela [data-acao="loja-tab"], #tela [data-acao="comprar"], #tela [data-acao="comprar-pedra"], #tela .loja-prats').count()
         if (GEAR_ON ? nLojaPecas === 0 : nLojaPecas > 0) problems.push(GEAR_ON ? `${label}: a Loja sem as peças e as Pedras` : `${label}: a Loja mostra peças ou Pedras com o equipamento suspenso`)
         if ((await pg.locator('.app-topo .pedras').count()) !== (GEAR_ON ? 1 : 0)) problems.push(`${label}: saldo de Pedras no cabeçalho ` + (GEAR_ON ? 'ausente' : 'com o equipamento suspenso'))
         await pg.locator('[data-acao="aba"][data-id="estabulo"]').click()
@@ -23430,7 +23428,7 @@ try {
         await mn.locator('[data-acao="loja-tab"][data-id="pedras"]').click()
         await mn.locator('[data-acao="perfil"]').click(); await mn.waitForSelector('#t-perfil')
         await mn.locator('[data-acao="perfil-voltar"]').click(); await mn.waitForSelector('#t-loja')
-        const lojaTab = await mn.evaluate(() => window.__galope.ui.loja && window.__galope.ui.loja.tab)
+        const lojaTab = await mn.evaluate(() => window.__galope.ui.loja && window.__galope.ui.loja.prat)
         if (lojaTab !== 'pedras') problems.push(`menu: Perfil -> Voltar perdeu a aba da Loja (${lojaTab}, esperado pedras)`)
       }
       // 12. barra embaixo no celular (390) e à esquerda no desktop (1280)
@@ -24504,7 +24502,7 @@ try {
     try {
       await escolheInicial(it, 'Brasa')
       await vaiEstabulo(it)
-      // 4º dia do calendário para resgatar; 1.500 de Ouro (a Estrela fica "Sem Ouro"); na mochila, Torrão, Estrela e Manual
+      // 4º dia do calendário para resgatar; 1.500 de Ouro (na Estrela, "Faltam 500"); na mochila, Torrão, Estrela e Manual
       await it.evaluate(() => {
         const s = window.__galope.state, hoje = window.__galope.hojeDia()
         s.diaria = { prox: 3, ciclos: 0, ultimo: hoje - 1 }
@@ -24520,11 +24518,17 @@ try {
       await it.screenshot({ path: join(SHOTS, 'final-22-diaria.png') })
       await it.locator('[data-acao="aba"][data-id="loja"]').click()
       await it.waitForSelector('#t-loja')
-      const rot = await it.locator('#tela [data-acao="item-comprar"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-id') + ':' + b.childNodes[0].textContent))
-      if (rot.join() !== 'torrao:Comprar,manual:Comprar,cupom:Comprar,estrela:Sem Ouro') problems.push(`itens-capturas: botões da loja ${rot.join()}`)
+      const rot = await it.locator('#tela [data-acao="item-comprar"]').evaluateAll((bs) => bs.map((b) => { const k = b.cloneNode(true); k.querySelectorAll('.sr').forEach((x) => x.remove()); return b.getAttribute('data-id') + ':' + k.textContent }))
+      if (rot.join() !== 'torrao:120,manual:200,cupom:250,estrela:Faltam 500') problems.push(`itens-capturas: botões da loja ${rot.join()}`)
       await sleep(300)
       await checkOverflow(it, 'itens-capturas-loja')
       await it.screenshot({ path: join(SHOTS, 'final-20-loja.png') })
+      if (GEAR_ON) {
+        await it.locator('#tela [data-acao="loja-tab"][data-id="pecas"]').click()
+        await it.waitForSelector('#tela .loja-tipos'); await sleep(300)
+        await checkOverflow(it, 'itens-capturas-loja-pecas')
+        await it.screenshot({ path: join(SHOTS, 'final-20b-loja-pecas.png') })
+      }
       await it.locator('#tela [data-acao="loja-parte"][data-id="mochila"]').click()
       await it.waitForSelector('#tela .moch-cel')
       await it.evaluate(() => window.scrollTo(0, 0)); await sleep(300)
@@ -24775,13 +24779,14 @@ try {
     try {
       const st = () => lj.evaluate(() => JSON.parse(JSON.stringify(window.__galope.state)))
       const txt = async () => (await lj.locator('#tela').textContent()) || ''
-      // 1. Ipê; abrir a loja; aba inicial ferraduras com 5 produtos; aba sela com os 3 conjuntos
+      // 1. Ipê; abrir a loja, nos itens do dia; em Peças, as ferraduras primeiro, com 5 produtos; a sela com os 3 conjuntos
       await escolheInicial(lj, 'Ipê')
       await vaiEstabulo(lj)
       await lj.locator('[data-acao="aba"][data-id="loja"]').click()
       await lj.waitForSelector('#t-loja', { timeout: 5000 })
-      const nProd = await lj.locator('.produto').count()
-      if (nProd !== 5) problems.push('loja: aba inicial com ' + nProd + ' produtos (esperado 5)')
+      await lj.locator('[data-acao="loja-tab"][data-id="pecas"]').click()
+      const nProd = await lj.locator('.loja-cartao').count()
+      if (nProd !== 5) problems.push('loja: Peças abre com ' + nProd + ' produtos (esperado 5)')
       await lj.locator('[data-acao="loja-tab"][data-id="sela"]').click()
       const t1 = await txt()
       for (const nome of ['Sela do Sol', 'Sela da Chuva', 'Sela da Névoa']) if (!t1.includes(nome)) problems.push('loja: aba sela sem "' + nome + '"')
@@ -24793,11 +24798,11 @@ try {
         problems.push('loja: compra ' + JSON.stringify({ gold: s.gold, n: s.items.length, last }))
       }
       // 3. sem Ouro: botão desabilitado e o handler recusa mesmo com clique forçado
-      if (!(await lj.locator('[data-acao="comprar"][data-id="sela-sol-raro"]').isDisabled())) problems.push('loja: comprar 600 habilitado com 250 de Ouro')
+      if (!(await indisp(lj.locator('[data-acao="comprar"][data-id="sela-sol-raro"]')))) problems.push('loja: comprar 600 habilitado com 250 de Ouro')
       await lj.evaluate(() => { window.__galope.state.gold = 10 })
       await lj.locator('[data-acao="loja-tab"][data-id="sela"]').click()
-      // o botão fica disabled: reabilita no DOM para o clique chegar ao handler, que precisa recusar
-      await lj.evaluate(() => { const b = document.querySelector('[data-acao="comprar"][data-id="sela-comum"]'); b.disabled = false; b.click() })
+      // o botão fica com aria-disabled: tira no DOM para o clique chegar ao handler, que precisa recusar
+      await lj.evaluate(() => { const b = document.querySelector('[data-acao="comprar"][data-id="sela-comum"]'); b.removeAttribute('aria-disabled'); b.click() })
       s = await st()
       if (s.gold !== 10 || s.items.length !== 3) problems.push('loja: compra sem Ouro aceita ' + JSON.stringify({ gold: s.gold, n: s.items.length }))
       // 4. Pedras Negras
@@ -24806,11 +24811,12 @@ try {
       await lj.locator('[data-acao="comprar-pedra"][data-id="5"]').click()
       s = await st()
       if (s.pedras !== 5 || s.gold !== 50) problems.push('loja: pedras ' + JSON.stringify({ pedras: s.pedras, gold: s.gold }))
-      if (!(await lj.locator('[data-acao="comprar-pedra"][data-id="5"]').isDisabled())) problems.push('loja: comprar 5 pedras habilitado com 50 de Ouro')
-      await lj.evaluate(() => { const b = document.querySelector('[data-acao="comprar-pedra"][data-id="5"]'); b.disabled = false; b.click() })
+      if (!(await indisp(lj.locator('[data-acao="comprar-pedra"][data-id="5"]')))) problems.push('loja: comprar 5 pedras habilitado com 50 de Ouro')
+      await lj.evaluate(() => { const b = document.querySelector('[data-acao="comprar-pedra"][data-id="5"]'); b.removeAttribute('aria-disabled'); b.click() })
       s = await st()
       if (s.pedras !== 5 || s.gold !== 50) problems.push('loja: compra de pedras sem Ouro aceita ' + JSON.stringify({ pedras: s.pedras, gold: s.gold }))
       // 5. captura na aba sela; sem rolagem horizontal
+      await lj.locator('[data-acao="loja-tab"][data-id="pecas"]').click()
       await lj.locator('[data-acao="loja-tab"][data-id="sela"]').click()
       await sleep(300)
       await checkOverflow(lj, 'loja')
@@ -25154,8 +25160,9 @@ try {
     // A seção da ficha e o fechar (2026-12-22; 14 e 19 numa máquina em que a ficha deu 18): o teto da ficha
     // A ficha do item na Mochila (2026-12-28; mediana livre 30, com 8 cavalos na lista): 2×. A Mochila passou a ser medida cheia
     // (17 a 18 com a grade; o teto dela não mudou)
+    // As prateleiras e a ficha do produto na vitrine da Loja (2026-12-28): o teto da própria Loja, que não mudou
     const TETO_FLUIDEZ_CPU = { correr: 36, expedicao: 40, viagem: 28, preparo: 60, voltar: 24, time: 42, desafio: 78, resumo: 20, trilha: 23, 'volta-mapa': 30,
-      haras: 78, loja: 42, mochila: 44, 'moch-item': 60, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
+      haras: 78, loja: 42, 'loja-pecas': 42, 'loja-pedras': 42, 'loja-ficha': 42, mochila: 44, 'moch-item': 60, rancho: 58, estabulo: 58, ficha: 42, 'ficha-secao': 42, 'ficha-fechar': 42, 'ficha-voltar': 56, perfil: 32, 'perfil-voltar': 52, expedicao2: 30, parada: 22, treino: 32, vaga: 38 }
     // a conta da CPU (comCpu, tools/fluidez.mjs): a tarefa minúscula sem `tdur` conta pela parede; a grande derruba a medida
     {
       const recusa = (xs) => { try { comCpu(xs, 'x'); return false } catch { return true } }

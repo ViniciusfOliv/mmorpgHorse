@@ -4576,11 +4576,6 @@
     ctx.drawImage(c.buffer, x, y, c.W * k, c.H * k);
   }
   function temTela(tipo, id) { var m = window.__TELAS; return !!(m && m[tipo] && hasOwn(m[tipo], id) && typeof m[tipo][id] === 'string'); }
-  // a cena da aba e a placa do título juntas num painel com moldura (refino de 2026-11-23, escolha do Vinicius: a cena solta
-  // parecia deslocada do fundo); sem a arte, só o título
-  function cenaAbaHtml(aba, titulo) {
-    return temTela('cenas', aba) ? '<div class="caixa cena-painel"><canvas class="cena-aba" data-cena-aba="' + aba + '" aria-hidden="true"></canvas>' + titulo + '</div>' : titulo;
-  }
   // a largura do miolo de el (sem o recuo nem a borda), em px de CSS com a fração: a do getBoundingClientRect. O
   // clientWidth arredonda para o inteiro mais perto: num painel de 318,6 px ele diz 319, e o canvas feito para 319 passava
   // do painel por uma fração de pixel (2026-12-02; no Linux as fontes dão larguras fracionárias ao painel)
@@ -4612,15 +4607,12 @@
     // a palha do chão na frente dos cascos (Regra 7)
     if (chao) SP.drawTufosFrente(ctx, cx, base, 46, chao, k, Math.round(cx), palha !== false);
   }
-  // data-faixa (a cabeça da Loja): só uma tira da cena, da altura do palco; mais larga que a arte, continua espelhada dos lados
+  // a cena da Loja, na cabeça em faixa: só uma tira dela, da altura do palco; mais larga que a arte, continua espelhada dos lados
   var FAIXA_Y = 44;   // a 1ª linha da cena que a faixa mostra (as prateleiras)
   function drawCenaAba(cv) {
-    var aba = cv.getAttribute('data-cena-aba'), faixa = cv.hasAttribute('data-faixa'), L = larguraTela(cv), alt = CENA_ABA_H, y = 0;
-    if (faixa) {
-      var kf = gradeS || Math.max(1, Math.round(1.5 * dpr())), css = kf / dpr();
-      L = { W: Math.max(160, Math.ceil(larguraMiolo(cv.parentElement) / css)) }; L.ox = Math.floor((TELA_W - L.W) / 2);
-      alt = Math.ceil(cv.parentElement.clientHeight / css); y = -FAIXA_Y;
-    }
+    var aba = cv.getAttribute('data-cena-aba'), css = (gradeS || Math.max(1, Math.round(1.5 * dpr()))) / dpr(), L = { W: Math.max(160, Math.ceil(larguraMiolo(cv.parentElement) / css)) };
+    var alt = Math.ceil(cv.parentElement.clientHeight / css), y = -FAIXA_Y;
+    L.ox = Math.floor((TELA_W - L.W) / 2);
     var s = setupCanvasGrade(cv, L.W, alt), k = s.k, ctx = s.ctx;
     cv.setAttribute('data-arte', L.W + 'x' + alt);
     var item = {
@@ -8244,24 +8236,14 @@
     var it = GD.ITEMS[id], nome = it.grupo === 'trofeu' ? 'trofeu-' + it.gymId : id;   // os 15 troféus usam a taça do ginásio deles
     return '<span class="item-icone item-icone--' + esc(nome) + '" aria-hidden="true"></span>';
   }
-  // A linha de um item: ícone, nome, a quantidade e a linha de para que serve. Usada na loja, na mochila e na escolha
-  // do uso. opções: { qtd: número (sem ele, não mostra a quantidade), forma: 'x' (×3, padrão) | 'tem' (tem 3), texto: a
-  // linha de baixo (padrão: o para que serve do catálogo), classe: classe a mais,
-  // extra: html no fim da linha (preço, botões), aviso: texto de um aviso no fim da linha, nivel: 'h2' (padrão) | 'h3' }. O leitor de tela lê a quantidade como
-  // "3 Torrões de açúcar" (o ×3 é aria-hidden).
-  function itemLinhaHtml(id, o) {
+  // A linha de um item, na escolha do uso pela ficha do cavalo: ícone, nome, quantos tem e para que serve. O leitor de tela
+  // lê a quantidade como "Você tem 3 Torrões de açúcar" (o "tem 3" é aria-hidden).
+  function itemLinhaHtml(id) {
     if (!hasOwn(GD.ITEMS, id)) return '';
-    o = o || {};
-    var it = GD.ITEMS[id], h = o.nivel === 'h3' ? 'h3' : 'h2', qtd = '';
-    if (o.qtd != null) {
-      var tem = o.forma === 'tem';
-      qtd = '<span class="item-qtd"><span aria-hidden="true">' + (tem ? 'tem ' : '×') + fmt(o.qtd) + '</span>' +
-        '<span class="sr">' + esc((tem ? 'Você tem ' : '') + itemQtdTxt(id, o.qtd)) + '</span></span>';
-    }
-    var aviso = o.aviso ? '<p class="aviso item-aviso">' + esc(o.aviso) + '</p>' : '';
-    return '<article class="item-linha' + (o.classe ? ' ' + o.classe : '') + '" data-item="' + esc(id) + '">' +
-      itemIconeHtml(id) + '<' + h + ' class="item-nome">' + esc(it.name) + '</' + h + '>' + qtd +
-      '<p class="item-desc">' + esc(o.texto != null ? o.texto : it.desc) + '</p>' + (o.extra || '') + aviso + '</article>';
+    var it = GD.ITEMS[id], n = itemQtd(id);
+    return '<article class="item-linha" data-item="' + esc(id) + '">' + itemIconeHtml(id) + '<h3 class="item-nome">' + esc(it.name) + '</h3>' +
+      '<span class="item-qtd"><span aria-hidden="true">tem ' + fmt(n) + '</span><span class="sr">' + esc('Você tem ' + itemQtdTxt(id, n)) + '</span></span>' +
+      '<p class="item-desc">' + esc(it.desc) + '</p></article>';
   }
   // o Ouro dá para o preço? { ok, curto: o motivo no botão, motivo: a frase inteira }
   function ouroSituacao(price, nome) {
@@ -8287,9 +8269,9 @@
     var it = GD.ITEMS[id], l = IT.podeComprar(id, state.lojaItens, hoje, Infinity, Infinity, 0);
     if (it.everyDays) {
       var txt = l.ok ? 'disponível' : l.emDias ? 'de novo em ' + l.emDias + (l.emDias === 1 ? ' dia' : ' dias') : 'Limite de hoje';
-      return '<span class="item-limite">' + esc(txt) + '</span>';
+      return esc(txt);
     }
-    return '<span class="item-limite">' + esc('Restam ' + (l.ok ? l.restam : 0) + ' de ' + it.perDay + ' hoje') + '</span>';
+    return esc('Restam ' + (l.ok ? l.restam : 0) + ' de ' + it.perDay + ' hoje');
   }
   // o item do dia pode ser comprado? No formato do ouroSituacao
   function itemSituacao(id) {
@@ -8357,15 +8339,15 @@
       { pe: (sit.ok ? '' : '<p class="nota">' + esc(sit.motivo) + '</p>') + '<div class="acoes moch-pe"><button type="button" class="btn" data-acao="gaveta-fechar">Agora não</button>' + lojaPrecoHtml(p[1], p[2], it.price, it.name, sit) + '</div>', fixa: pc, voltar: '‹ Loja' });
   }
   var lojaComprou = -Infinity;   // quando foi a última compra (a guarda do toque duplo no preço, no clique da tela)
-  function lojaPartesHtml(classe, opcao) {
-    return '<div class="' + classe + '" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
-      return '<button type="button"' + (opcao ? ' class="' + opcao + '"' : '') + ' data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
+  function lojaPartesHtml() {
+    return '<div class="haras-seg" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
+      return '<button type="button" data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
     }).join('') + '</div>';
   }
   // a casca da aba, nas duas partes: a cabeça em faixa, o corpo e a gaveta (no PC, o corpo à esquerda e o painel fixo à direita)
   function lojaCascaHtml(corpo, gav, pc, brinde) {
-    var faixa = '<div class="loja-faixa">' + (temTela('cenas', 'loja') ? '<canvas data-cena-aba="loja" data-faixa aria-hidden="true"></canvas>' : '') +
-      '<h1 id="t-loja" tabindex="-1" data-foco>Loja</h1>' + lojaPartesHtml('haras-seg') + '</div>';
+    var faixa = '<div class="loja-faixa">' + (temTela('cenas', 'loja') ? '<canvas data-cena-aba="loja" aria-hidden="true"></canvas>' : '') +
+      '<h1 id="t-loja" tabindex="-1" data-foco>Loja</h1>' + lojaPartesHtml() + '</div>';
     corpo = faixa + noticeHtml() + corpo;   // (com a ficha aberta, o aviso já saiu dentro dela)
     return pc ? '<section class="tela loja-tela loja-tela--pc" aria-labelledby="t-loja"><div class="loja-esq">' + corpo + '</div>' + (brinde || '') + gav + '</section>'
       : '<section class="tela loja-tela" aria-labelledby="t-loja">' + corpo + (brinde || '') + gav + '</section>';
@@ -8728,7 +8710,7 @@
     var F = ui.item, P = itemPassoMiolo(F);
     return '<section class="item-passo" aria-labelledby="t-item">' + noticeHtml() +
       '<h2 class="titulo" id="t-item" tabindex="-1" data-foco-item>' + esc('Usar ' + GD.ITEMS[F.id].name) + '</h2>' +
-      itemLinhaHtml(F.id, { qtd: itemQtd(F.id), forma: 'tem', nivel: 'h3' }) + P.corpo +
+      itemLinhaHtml(F.id) + P.corpo +
       '<div class="acoes">' + P.confirmar + '<button type="button" class="btn" data-acao="item-cancelar">Cancelar</button></div></section>';
   }
   // desenha o passo do uso (ou a tela de origem, sem ele) do topo, com o foco no título do passo

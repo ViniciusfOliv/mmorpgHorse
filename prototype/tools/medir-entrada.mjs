@@ -140,9 +140,9 @@ async function jornada(perfil) {
   await med('afk', { inteira: true })
   // as outras telas, só para o contraste e os botões (não entram na conta das palavras até a 1ª corrida)
   const subabas = async (prefixo) => {
-    const n = await page.locator('#tela .abas button').count()
+    const n = await page.locator('#tela .loja-prats button').count()
     for (let i = 0; i < n; i++) {
-      await passo(`${prefixo}-${i}`, async () => { await page.locator('#tela .abas button').nth(i).click(); await page.waitForTimeout(300) })
+      await passo(`${prefixo}-${i}`, async () => { await page.locator('#tela .loja-prats button').nth(i).click(); await page.waitForTimeout(300) })
       await med(`${prefixo}-${i}`)
     }
   }
