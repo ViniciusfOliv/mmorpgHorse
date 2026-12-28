@@ -22,11 +22,15 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    sistema em `docs/memoria/sistemas/loja.md`). A Entrega 1 (a Mochila) está na `main` (PR 5). A Entrega 2 (a Loja, Tarefas 9 a 15,
    com a L4) está pronta no ramo `feat/loja-vitrine`, sem push. Falta: a revisão visual (coordenação), o Vinicius testar num Android
    o "voltar" com a ficha aberta, e o sim dele para push, PR, merge e publicação.
-2. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; a aba Correr em telas baixas ("Procurar corrida"
+2. Correr, sala e resultado: estudo pronto no ramo `docs/correr-sala-estudo`, sem push
+   (`docs/superpowers/specs/2026-12-28-correr-sala-estudo.md`, com a prévia em `anexos/2026-12-28-correr-sala-previa/`). Três
+   propostas (A enxugar, **B cartão do páreo, a recomendada**, C portão de largada) e as decisões C1 a C16 e R1 a R3. Falta a escolha
+   do Vinicius; nada foi implementado. A B resolve duas sobras do item seguinte ("Procurar corrida" fora da 1ª tela e a coluna "Prêmio").
+3. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; a aba Correr em telas baixas ("Procurar corrida"
    fora da 1ª tela a 360 × 640); o estado "medindo" no Treinar; "Primeiros passos" do novato; a coluna "Prêmio" cortada na
    chegada a 360 px; o logo cortado no cabeçalho com Ouro de 4 dígitos.
-3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-4. V9, o tutorial.
+4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+5. V9, o tutorial.
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
