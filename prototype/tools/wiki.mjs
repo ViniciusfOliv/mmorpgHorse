@@ -90,6 +90,7 @@ function lerFonte() {
     redeasMax: numDe(save, /var REDEAS_MAX = (\d+);/, 'REDEAS_MAX'),
     devDiasMax: numDe(save, /var DEV_DIAS_MAX = (\d+);/, 'DEV_DIAS_MAX'),
     // o que o botão do preço diz quando não dá para comprar (itemSituacao e ouroSituacao), na ordem em que o Itens.podeComprar confere
+    lojaConfirma: numDe(game, /var LOJA_CONFIRMA_DE = (\d+);/, 'LOJA_CONFIRMA_DE'),
     lojaRotulo: [extrair(game, /' dias' : '(Amanhã)' \};/, 'o rótulo do limite (itemSituacao)')[1], extrair(game, /'cheia' \? '([^']+)'/, 'o rótulo da mochila cheia (itemSituacao)')[1],
       extrair(game, /curto: '(Faltam) '/, 'o rótulo de sem Ouro (ouroSituacao)')[1] + ' N', extrair(game, /curto: '(Reservado)'/, 'o rótulo do Ouro reservado (ouroSituacao)')[1]]
   }
@@ -362,7 +363,7 @@ export function descreverAba(rotulo, F) {
     case 'Haras': return 'cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca.'   // o Haras não é mais aba (Rancho A4): o texto entra no do Rancho
     case 'Loja': {
       const venda = G.SHOP_ORDER   // a ordem fixa da loja (Ruling 11)
-      const itens = `em **Comprar**, a prateleira Do dia: os itens de uso (${lista(venda.map((id) => G.ITEMS[id].name))}) em cartões, com Ouro, um toque no preço por compra, dentro do limite do dia; em **Mochila**, uma grade com o que você tem, com os filtros Tudo, Cavalo, Forja e Troféus; tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e é por ela que se usa: escolher o cavalo e, menos nas comidas, confirmar. O que falta fica em "Ainda não tem" (o ${G.ITEMS.pergaminho.name} não se usa ali: a ficha leva à seção Skills do cavalo, onde é gasto ao subir rank)`
+      const itens = `em **Comprar**, a prateleira Do dia: os itens de uso (${lista(venda.map((id) => G.ITEMS[id].name))}) em cartões, com Ouro, um toque no preço por compra (a de ${num(F.lojaConfirma)} de Ouro ou mais pede confirmação), dentro do limite do dia; em **Mochila**, uma grade com o que você tem, com os filtros Tudo, Cavalo, Forja e Troféus; tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e é por ela que se usa: escolher o cavalo e, menos nas comidas, confirmar. O que falta fica em "Ainda não tem" (o ${G.ITEMS.pergaminho.name} não se usa ali: a ficha leva à seção Skills do cavalo, onde é gasto ao subir rank)`
       return F.gearOn ? `${itens}. As prateleiras Peças e Pedras vendem peças de equipamento (menos as de raridade ${lista([...new Set(Object.keys(G.GEAR).filter((id) => !G.GEAR[id].shop).map((id) => nomeRar(G.GEAR[id].rarity)))])}) e Pedras Negras.` : itens + '.'
     }
     default: throw new Error(`wiki: aba desconhecida "${rotulo}" — descreva-a em descreverAba (prototype/tools/wiki.mjs)`)

@@ -9395,7 +9395,29 @@ try {
         await dia(19); v = await mochVe(pg); q('a ficha no dia novo', v.folha && /Restam 1 de 1 hoje/.test(v.txt) && !(await indisp(pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]'))), v.txt)
       } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
     }
-    await Promise.all([...[[360, 640], [390, 844]].map(rotulos), compra(), virada()])
+    // a compra de 1.000 de Ouro ou mais (L4) pede confirmação: hoje, só a Estrela
+    const cara = async ([w, h]) => {
+      const label = `loja-compra cara ${w}x${h}`, q = expQ(label), pg = await lojaAbre(label, mochSaves.media(), { vp: { width: w, height: h } }), pc = w >= 900
+      const preco = () => pg.locator('#tela .loja-cartao [data-acao="item-comprar"][data-id="estrela"]'), sim = pg.locator('#tela .gaveta-pe [data-acao="item-comprar"]'), aberta = async () => /^Comprar Estrela de treino\?$/.test((await mochVe(pg)).titulo)
+      try {
+        // (o save de partida é a amostra crua; o do 1º toque já passou pelo sanitize: compara com o estado)
+        const parte = (d) => JSON.stringify([d.gold, d.mochila, d.lojaItens, d.items, d.pedras]), disco = async () => parte(JSON.parse(await ginDisco(pg, GIN_REAL))), a = parte(await ginEstado(pg))
+        await preco().dblclick(); await sleep(450); let v = await mochVe(pg)
+        q('o preço abre a confirmação', (await aberta()) && v.folha === !pc && /Sobram 3\.000 de Ouro/.test(v.txt) && /Agora não/.test(v.txt) && /2\.000/.test(await sim.textContent()) && (await disco()) === a, v)
+        await checkOverflow(pg, label)
+        await pg.locator('#tela .gaveta-pe [data-acao="gaveta-fechar"]').click(); await sleep(450); v = await mochVe(pg); q('"Agora não"', !(await aberta()) && v.foco === 'item-comprar:estrela' && (await disco()) === a, v)
+        await preco().click(); await pg.keyboard.press('Escape'); q('o Esc', !(await aberta()) && (await disco()) === a, await mochVe(pg)); await sleep(450)
+        if (!pc) { await preco().click(); await pg.goBack({ timeout: 3000 }).catch(() => {}); await sleep(450); v = await mochVe(pg); q('o voltar', !v.folha && v.h1 === 't-loja' && (await disco()) === a, v) }
+        // pela ficha, a mesma pergunta; o toque duplo compra uma vez
+        await mochToca(pg, 'gaveta-abrir', mochG('estrela')); await sleep(450); await sim.click(); await sleep(450); q('pela ficha', (await aberta()) && (await disco()) === a, await mochVe(pg))
+        await sim.dblclick(); const s = await ginEstado(pg), b = await lojaBrinde(pg); v = await mochVe(pg)
+        q('comprar uma vez', s.gold === 3000 && s.mochila.estrela === 2 && s.lojaItens.estrelaDia === (await ginHoje(pg)) && !v.folha && b && /^\+1 Estrela de treino · agora tem 2/.test(b.txt) && JSON.parse(await disco())[0] === 3000, [s.gold, v, b])
+        // abaixo de 1.000, um toque: o Torrão e a peça mais cara
+        await mochToca(pg, 'item-comprar', 'torrao'); q('o Torrão pediu confirmação', (await ginEstado(pg)).gold === 2880, null)
+        await mochToca(pg, 'loja-tab', 'pecas'); await mochToca(pg, 'loja-tab', 'sela'); await mochToca(pg, 'comprar', 'sela-sol-raro'); q('a peça pediu confirmação', (await ginEstado(pg)).gold === 2280 && Object.values(G.GEAR).every((g) => !g.shop || g.price < 1000), null)
+      } catch (e) { problems.push(`[${label}] ` + e.message) } finally { await pg.context().close() }
+    }
+    await Promise.all([...[[360, 640], [390, 844]].map(rotulos), compra(), virada(), ...[[360, 640], [1280, 800]].map(cara)])
   }
   if (quer('loja-pecas')) {
     const mods = (id, plus) => GR.resolve({ equip: { [G.GEAR[id].slot]: 'x' } }, { x: { uid: 'x', id, plus } }).mods, num = (v) => String(Math.round(v * 100) / 100).replace('.', ',')

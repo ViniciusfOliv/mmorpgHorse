@@ -1824,7 +1824,7 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
   `docs/superpowers/specs/2026-12-28-loja-mochila-estudo.md` e `docs/superpowers/plans/2026-12-28-loja-mochila-vitrine-e-grade.md`.
 - **Plano aprovado ("Sim, aprovo"):** L2, L3 e L5 a L11 como recomendadas. **L4 (confirmar compra de
   1.000 de Ouro ou mais) aprovada no mesmo dia** ("Sim, quero a confirmação nas compras caras"): a compra é cara e um toque errado
-  custa muito. Hoje só pega a Estrela de treino; entra no jogo com a Entrega 2 (Tarefa 13).
+  custa muito. No jogo desde a Entrega 2 (`LOJA_CONFIRMA_DE` no `game.js`); hoje só pega a Estrela de treino. Abaixo disso, um toque.
 - **L1 a L3, L5, L6, L10 e L11, no jogo (Entrega 1):** duas entregas, a Mochila primeiro; o que falta fica recolhido em "Ainda não tem"; o cavalo se
   escolhe já na ficha do item; a Pedra Negra aparece na grade (só para ver e ir a Peças).
 - **O resultado do uso fica na ficha até fechar**, também no último item ("Era o último."). Motivo: fechando sozinha, o jogador não lia o

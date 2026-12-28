@@ -31239,6 +31239,24 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
     rerenderKeepScroll();
     motivoVivo(ui.lojaMsg.txt);   // a região viva anuncia (o aviso é só para ver)
   }
+  // a compra de LOJA_CONFIRMA_DE de Ouro ou mais pede confirmação (L4: é cara, e um toque errado custa muito): o 1º toque no
+  // preço abre a gaveta 'compra:<ação>:<id>', e só o botão dela chama a compra. true: abriu a pergunta, não compra
+  var LOJA_CONFIRMA_DE = 1000;
+  function lojaPergunta(b, acao, id, price) {
+    var gid = 'compra:' + acao + ':' + id;
+    if (price < LOJA_CONFIRMA_DE) return false;
+    if (ui.gaveta && ui.gaveta.id === gid && b.closest('.gaveta')) { gavetaFecha(); return false; }   // (no PC, o cartão segue ao alcance: o preço dele não confirma)
+    ui.item = null; ui.itemMsg = null;
+    var tinha = !!ui.gaveta;
+    gavetaAbre(gid, tinha ? ui.gaveta.de : { acao: acao, id: id });
+    return true;
+  }
+  function lojaCompraHtml(gid, pc) {
+    var p = gid.split(':'), it = p[1] === 'item-comprar' ? GD.ITEMS[p[2]] : GD.GEAR[p[2]], sit = p[1] === 'item-comprar' ? itemSituacao(p[2]) : ouroSituacao(it.price, it.name);
+    return gavetaHtml(gid, 'Comprar ' + it.name + '?', noticeHtml() + '<div class="moch-topo">' + (p[1] === 'item-comprar' ? itemIconeHtml(p[2]) : pecaLadrilho(it)) + '<div><p>Custa ' + fmt(it.price) + ' de Ouro.</p>' +
+        (sit.ok ? '<p><b>Sobram ' + fmt(state.gold - it.price) + ' de Ouro.</b></p>' : '') + '</div></div>',
+      { pe: (sit.ok ? '' : '<p class="nota">' + esc(sit.motivo) + '</p>') + '<div class="acoes moch-pe"><button type="button" class="btn" data-acao="gaveta-fechar">Agora não</button>' + lojaPrecoHtml(p[1], p[2], it.price, it.name, sit) + '</div>', fixa: pc, voltar: '‹ Loja' });
+  }
   var lojaComprou = -Infinity;   // quando foi a última compra (a guarda do toque duplo no preço, no clique da tela)
   function lojaPartesHtml(classe, opcao) {
     return '<div class="' + classe + '" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
@@ -31436,6 +31454,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   // a gaveta da parte Comprar: a ficha da peça ou a do item (a mesma da Mochila)
   function lojaGavetaHtml(pc) {
     var gid = ui.gaveta ? String(ui.gaveta.id) : '';
+    if (gid.indexOf('compra:') === 0) return lojaCompraHtml(gid, pc);
     return gid.indexOf('peca:') === 0 && lojaVende(gid.slice(5)) ? pecaFichaHtml(GD.GEAR[gid.slice(5)], pc) : mochGavetaHtml(pc);
   }
 
@@ -34411,6 +34430,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
           recusaItem((b.closest('.gaveta') ? '.gaveta ' : '') + seletorDe(b), lojaMotivo(id, pI));
           break;
         }
+        if (lojaPergunta(b, 'item-comprar', id, itI.price)) break;
         var antesI = clone(state);
         state.gold -= itI.price;
         state.mochila[id] += 1;
@@ -34579,6 +34599,7 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
         if (!pd || !pd.shop || !(pd.price > 0) || !podeGastar(pd.price)) {
           recusaItem((b.closest('.gaveta') ? '.gaveta ' : '') + seletorDe(b), pd ? ouroSituacao(pd.price, pd.name).motivo : ''); break;
         }
+        if (lojaPergunta(b, 'comprar', id, pd.price)) break;
         var antesC = clone(state);
         state.gold -= pd.price;
         newItem(id);

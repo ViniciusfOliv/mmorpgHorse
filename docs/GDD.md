@@ -314,7 +314,8 @@ estábulo e cruza mais rápida; preço e duração na spec da loja.
 
 **No jogo desde a frente de itens (spec `docs/superpowers/specs/2026-11-16-itens-loja-diaria-design.md`):** os cinco
 itens de treino, a mochila e a loja por Ouro. Cada item é de uso único, vale para um cavalo, pede confirmação e não tem
-volta. Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), para ajustar depois de jogar.
+volta. Na loja, a compra é de um toque; a de 1.000 de Ouro ou mais (hoje, só a Estrela de treino) pede confirmação
+(L4, 2026-12-28). Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), para ajustar depois de jogar.
 
 | Item | O que faz | Por Ouro ou jogando (no jogo) | Por Gemas (bloco 6) |
 |---|---|---|---|
