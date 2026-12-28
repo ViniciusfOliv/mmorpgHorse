@@ -314,7 +314,8 @@ estábulo e cruza mais rápida; preço e duração na spec da loja.
 
 **No jogo desde a frente de itens (spec `docs/superpowers/specs/2026-11-16-itens-loja-diaria-design.md`):** os cinco
 itens de treino, a mochila e a loja por Ouro. Cada item é de uso único, vale para um cavalo, pede confirmação e não tem
-volta. Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), para ajustar depois de jogar.
+volta. Na loja, a compra é de um toque; a de 1.000 de Ouro ou mais (hoje, só a Estrela de treino) pede confirmação
+(L4, 2026-12-28). Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), para ajustar depois de jogar.
 
 | Item | O que faz | Por Ouro ou jogando (no jogo) | Por Gemas (bloco 6) |
 |---|---|---|---|
@@ -329,6 +330,8 @@ volta. Os números ficam juntos em `GameData.ITEMS` (`prototype/src/data.js`), p
 - **Mochila:** até 99 de cada item; a Rédea nova tem o teto dela, 999. Fica na aba **Loja**, parte Mochila:
   uma grade com o que o jogador tem, com os filtros Tudo, Cavalo, Forja e Troféus, e o que falta recolhido em "Ainda não
   tem". Tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e o uso acontece ali; Torrão e Estrela também se usam na ficha do cavalo (seção Pontos), Manual e Cupom na seção Skills.
+- **Loja, parte Comprar:** três prateleiras (Do dia, com os itens; Peças; Pedras). Cada produto é um cartão: o preço é o botão da
+  compra e o resto abre a ficha. A Rédea nova não aparece, porque não se vende.
 - **Loja de itens:** só Ouro, e nunca gasta o Ouro guardado para a entrada da sala aberta. Ordem fixa: Torrão, Manual,
   Cupom, Estrela. O limite do dia volta a zero quando o dia muda; o da Estrela conta 7 dias desde a última compra.
 - **Pergaminho de técnica:** só se ganha jogando. Cai no pódio de corrida **valendo** (nunca em treino), sorteado pela

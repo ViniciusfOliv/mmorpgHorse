@@ -367,19 +367,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .acoes-peca { display: flex; flex-wrap: wrap; gap: 8px; }
 .acoes-peca .btn { flex: 1 1 auto; }
 
-/* tela da Loja: abas por slot + pedras e cartões de produto */
-.abas.abas--loja { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
-.abas--loja .opcao { min-height: 44px; min-width: 0; padding-left: 4px; padding-right: 4px; overflow-wrap: anywhere; }
-.loja-grade { display: grid; grid-template-columns: 1fr; gap: 10px; }
-@media (min-width: 601px) { .loja-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.produto { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha); min-width: 0; }
-.produto-nome { margin: 0; font-family: var(--fonte-ui); font-size: var(--t-m); overflow-wrap: anywhere; }
-.produto-stats { margin: 0; font-weight: 700; }
-.produto-diff { margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); color: var(--texto-2); }
-.produto-preco { display: flex; justify-content: flex-end; }
-/* ---------- Loja de itens e mochila (spec de itens §5, §6, §13): a linha de um item — o ícone (peça de 16x16 pixels de
-   arte em 32px), o nome, a quantidade e a linha de para que serve; no produto, o preço, o limite do dia e o botão ---------- */
-.item-lista { gap: 10px; }
+/* ---------- Itens (spec de itens §5, §13): a linha de um item, na escolha do uso pela ficha do cavalo — o ícone (peça de
+   16x16 pixels de arte em 32px), o nome, a quantidade e para que serve ---------- */
 .item-linha {
   display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; align-items: center;
   padding: 8px 10px 8px 12px; min-width: 0; background: var(--painel-2); box-shadow: inset 4px 0 0 0 var(--linha);
@@ -417,11 +406,6 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 400; }
 .item-nome { grid-column: 2; margin: 0; font-family: var(--fonte-ui); font-size: var(--t-m); line-height: 24px; overflow-wrap: anywhere; }
 .item-qtd { grid-column: 3; grid-row: 1; justify-self: end; font-weight: 700; line-height: 24px; white-space: nowrap; }
 .item-desc { grid-column: 2 / -1; margin: 0; font-family: var(--fonte-9); font-size: var(--t-s); line-height: 22px; color: var(--texto-2); }
-.item-compra { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
-.item-preco { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }   /* o preço e, embaixo, o limite do dia */
-.item-compra .btn { margin-left: auto; }   /* sem espaço na linha, o botão desce para a direita */
-.item-limite { font-family: var(--fonte-9); font-size: var(--t-s); line-height: 22px; color: var(--texto-2); }
-.item-linha > .aviso, .item-linha > .motivo { grid-column: 1 / -1; margin: 4px 0 0; }
 /* quantidade 0 (mochila): a linha apagada, com a frase de onde o item vem */
 /* ---------- recompensa diária (spec de itens §7, §8, §13): o cartão no topo do Estábulo. Grande com prêmio para resgatar (o
    título; o dia e o prêmio na largura inteira, em linhas de 24 px; o "Ver os 7 dias" e o Resgatar na mesma linha; os sete dias
@@ -2306,7 +2290,7 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 
 @media (forced-colors: active) {
   .btn, .opcao, .caixa, .app-aba, .montaria--ativa, .montaria-linha { border: 2px solid ButtonText; }
-  .item-linha { border: 2px solid CanvasText; }   /* produto da loja e linha da mochila (a parte aberta: .opcao em Highlight) */
+  .item-linha { border: 2px solid CanvasText; }
   .ficha-cruzas i { border: 2px solid CanvasText; }   /* o que resta: cheio (sem o fundo do tema, a borda e o Highlight dizem) */
   .ficha-cruzas i.on { background: Highlight; }
   .diaria-dia { border: 2px solid CanvasText; }   /* os 7 dias da recompensa: o de hoje em Highlight (o cartão: .caixa) */
@@ -2349,13 +2333,9 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   }
 }
 
-/* ---------- Etapa 6 da direção de arte: cena no topo das abas e mapa da trilha ---------- */
-/* a cena (256×160 em pixels de arte, 1:1 na grade; o canvas tem o tamanho certo) com a placa do título por cima das
-   últimas 40 linhas (as 24 de baixo já somem em pontilhado), as duas num painel com a moldura das caixas (refino de
-   2026-11-23): 4 px de friso em volta, e onde a cena não chega à largura do painel, o --noite-2 */
+/* o painel de uma cena com a moldura das caixas (refino de 2026-11-23): 4 px de friso em volta, e onde a cena não chega à
+   largura do painel, o --noite-2 */
 .cena-painel { padding: 4px; gap: 0; background: var(--noite-2); }
-.cena-aba { display: block; margin: 0 auto calc(var(--px) * -40); image-rendering: pixelated; }
-.cena-aba + .titulo--tela { position: relative; margin: 0; }
 /* ---------- Estábulo E1 (2026-12-09; spec docs/superpowers/specs/2026-12-09-rancho-estabulo-design.md §4.5) ---------- */
 /* o palco é o pai do canvas do pasto (Estábulo em pasto, 2026-12-15; o pastoMedidas mede a largura dele e, no celular, o
    que sobra da 1ª tela); o h1 da tela fica só para o leitor de tela (.sr), a plaquinha do nome e os botões dos cavalos
@@ -2627,12 +2607,48 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .loja-faixa::after { content: ""; position: absolute; inset: 0; background: rgb(46 34 47 / 0.5); }   /* o véu: o título legível em qualquer quadro da cena */
 .loja-faixa > :not(canvas) { position: relative; z-index: 1; }
 .loja-faixa > h1 { flex: 1; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-m); text-shadow: var(--px) var(--px) 0 var(--sombra); }
-.moch-filtros { display: flex; gap: 6px; padding: 2px; }
-.moch-filtros > button, .moch-linha { appearance: none; border: 0; border-radius: 0; margin: 0; cursor: pointer; touch-action: manipulation; min-height: 44px;
+.moch-filtros, .loja-prats, .loja-tipos { display: flex; gap: 6px; padding: 2px; }
+.moch-filtros > button, .loja-prats > button, .loja-tipos > button, .moch-linha { appearance: none; border: 0; border-radius: 0; margin: 0; cursor: pointer; touch-action: manipulation; min-height: 44px;
   background: var(--painel); color: var(--texto-2); box-shadow: 0 0 0 2px var(--sombra); font-family: var(--fonte-display); font-size: var(--t-s); line-height: 1.2; }
-.moch-filtros > button { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; }
-.moch-filtros > button[aria-pressed="true"] { background: var(--painel-3); color: var(--texto); box-shadow: 0 0 0 2px var(--linha-luz); }
+.moch-filtros > button, .loja-prats > button, .loja-tipos > button { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; }
+:is(.moch-filtros, .loja-prats, .loja-tipos) > button[aria-pressed="true"] { background: var(--painel-3); color: var(--texto); box-shadow: 0 0 0 2px var(--linha-luz); }
 .moch-filtros small { font-family: var(--fonte-7); font-size: var(--t-7); }
+.loja-prats > button { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.loja-prats .icone, .loja-tipos .icone { margin: 0; }
+.loja-tipos > button { flex: 1 1 0; min-width: 44px; display: grid; place-items: center; }
+/* a vitrine da Loja: cartões de dois em dois; em cima o ícone e o nome (abre a ficha), no meio uma linha curta, embaixo o preço */
+.loja-vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 2px; }
+.loja-cartao { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 10px; background: var(--painel-2); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 rgb(255 255 255 / 0.12); }
+.loja-topo { appearance: none; border: 0; border-radius: 0; margin: -8px -8px 0; padding: 8px 8px 0; background: none; color: var(--texto); cursor: pointer; touch-action: manipulation; flex: 1 0 auto; min-height: 56px; display: flex; align-items: flex-start; gap: 8px; text-align: left; }
+.loja-topo > :is(.item-icone, .icone) { flex: none; width: 48px; height: 48px; margin: 0; background-size: 48px 48px; image-rendering: pixelated; }
+.loja-topo[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ouro); }
+.loja-nome { flex: 1; min-width: 0; font-family: var(--fonte-display); font-size: var(--t-s); font-weight: 400; line-height: 1.15; }   /* a ExtraBold embutida: o peso 800 sobre a --fonte-ui era engrossado pelo navegador, com largura diferente em cada sistema */
+.loja-lim { margin: 0; min-height: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: 20px; }
+.loja-tem { margin-left: auto; color: var(--texto); }
+.loja-pingos { display: inline-flex; gap: 3px; margin-right: 2px; }
+.loja-pingos > i { width: 8px; height: 8px; background: var(--ouro); box-shadow: 0 0 0 1px var(--sombra); }
+.loja-pingos > i.gasto { background: transparent; box-shadow: inset 0 0 0 1px var(--texto-3); }
+.loja-preco { display: flex; align-items: center; justify-content: center; gap: 6px; }
+/* apagado, o botão diz o motivo: tem de se ler */
+.loja-preco[aria-disabled="true"] { background: var(--painel); color: var(--texto-2); opacity: 1; box-shadow: 0 0 0 2px var(--sombra); }
+.loja-preco .ouro { color: inherit; font-size: inherit; }
+.loja-cartao > .loja-preco { margin: 2px; min-height: 46px; padding: 4px; white-space: nowrap; }
+.loja-cartao > .motivo { margin: 4px 0 0; }
+.loja-diff--mais { color: var(--ganho); }
+.loja-diff--menos { color: var(--perda); }
+.loja-rot { margin: 0 2px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; color: var(--texto-2); font-family: var(--fonte-7); font-size: var(--t-7); line-height: var(--lh-7); }
+.loja-ladrilho { flex: none; width: 48px; height: 48px; display: grid; place-items: center; background: var(--noite-2); box-shadow: inset 0 0 0 4px var(--r-comum); }
+.loja-ladrilho > .icone { margin: 0; }
+.loja-ladrilho--magico { box-shadow: inset 0 0 0 4px var(--r-magico); }
+.loja-ladrilho--raro { box-shadow: inset 0 0 0 4px var(--r-raro); }
+.loja-peca-meta { display: flex; align-items: center; gap: 8px; }
+/* o aviso da compra: por cima da vitrine, logo acima da barra de abas (na folha, no rodapé dela) */
+.loja-brinde { position: fixed; z-index: 40; left: calc(var(--gl) + 2px); right: calc(var(--gr) + 2px); bottom: calc(var(--abas-alt) + 10px + env(safe-area-inset-bottom, 0px)); min-height: 52px; padding: 4px 4px 4px 12px; display: flex; align-items: center; gap: 8px;
+  background: var(--ganho); color: var(--tinta); font-weight: 800; box-shadow: 0 0 0 2px var(--sombra), 0 4px 0 2px var(--sombra); animation: gaveta-sobe .18s ease-out; }
+.loja-brinde > span { flex: 1; min-width: 0; }
+.loja-brinde > button { appearance: none; border: 0; border-radius: 0; margin: 0; flex: none; min-height: 44px; padding: 0 12px; background: var(--sombra); color: var(--texto); font-family: var(--fonte-display); font-size: var(--t-s); cursor: pointer; touch-action: manipulation; }
+.loja-brinde--falha { background: var(--perda); }
+.loja-brinde--dentro { position: static; margin: 2px 2px 8px; animation: none; box-shadow: 0 0 0 2px var(--sombra); }
 .moch-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 2px; }
 .moch-cel { appearance: none; border: 0; border-radius: 0; margin: 0; padding: 0; position: relative; height: 76px; min-width: 44px; display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
   background: var(--painel-2); color: var(--texto); box-shadow: 0 0 0 2px var(--sombra), inset 0 2px 0 0 rgb(255 255 255 / 0.12); }
@@ -2663,7 +2679,6 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .moch-dados > div { display: grid; grid-template-columns: calc(var(--t-7) * 6.4) minmax(0, 1fr); gap: 8px; }
 .moch-dados dt { color: var(--texto-3); }
 .moch-dados dd { margin: 0; }
-.moch-dados .item-limite { font: inherit; }
 .moch-dados .ord { vertical-align: 0.35em; line-height: 0; }
 .moch-pergunta { font-family: var(--fonte-display); font-size: var(--t-s); }
 .montarias.moch-cavalos { margin: 0; gap: 8px; }
@@ -2679,6 +2694,10 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
   .loja-tela > .loja-faixa { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding-inline: var(--gl) var(--gr); }
 }
 @media (max-width: 899.98px) { .app-conteudo > .loja-tela:first-child > .loja-faixa { margin-top: calc(-24px - var(--sat)); } }
+/* no celular mais estreito, menos margem: a palavra mais comprida ("Impermeável") cabe ao lado do ícone com uns 5 px de folga em
+   qualquer densidade (a letra cresce com o --px, até largura / 24) */
+@media (max-width: 409.98px) { .loja-vitrine { gap: 10px 6px; } .loja-cartao { padding-left: 6px; padding-right: 6px; } .loja-topo { gap: 5px; margin: -8px -6px 0; padding: 8px 2px 0 6px; } }
+@media (min-width: 600px) { .loja-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 420px) { .moch-grade { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
 @media (max-height: 500px) { .loja-tela > .gaveta:not(.gaveta--fixa) { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); } }
 /* PC em duas colunas, com as medidas da .haras-tela--pc: a página não rola, cada coluna rola por dentro */
@@ -2690,9 +2709,13 @@ img.icone.icone--n24 { width: calc(var(--px) * 24); height: calc(var(--px) * 24)
 .loja-esq > :not(.loja-faixa) { flex: none; margin-inline: 14px; width: auto; }
 .loja-tela--pc .moch-grade { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .loja-tela--pc .moch-nome { font-size: 14px; }
+.loja-tela--pc { position: relative; }
+.loja-tela--pc .loja-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.loja-tela--pc > .loja-brinde { position: absolute; left: 16px; right: 456px; bottom: 16px; }
 @media (forced-colors: active) {
-  .moch-cel, .moch-filtros > button, .moch-linha { border: 2px solid ButtonText; }
-  .moch-cel[aria-pressed="true"], .moch-filtros > button[aria-pressed="true"] { border-color: Highlight; }
+  .moch-cel, .moch-filtros > button, .moch-linha, .loja-prats > button, .loja-tipos > button, .loja-brinde > button { border: 2px solid ButtonText; }
+  .loja-cartao, .loja-brinde { border: 2px solid CanvasText; }
+  .moch-cel[aria-pressed="true"], .moch-filtros > button[aria-pressed="true"], .loja-prats > button[aria-pressed="true"], .loja-tipos > button[aria-pressed="true"] { border-color: Highlight; }
   .moch-seta { fill: ButtonText; }
 }
 

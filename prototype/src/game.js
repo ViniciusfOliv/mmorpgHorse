@@ -388,7 +388,7 @@
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
   var MOTIVO_ONDE = [['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
-    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
+    ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.loja-cartao', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
   var motivoVivoTimer = 0;
@@ -921,6 +921,8 @@
     // na subtela do ginásio, também: o preparo é desenhado de novo com o save adotado e confere tudo outra vez (o "Desafiar"
     // apagado com o motivo); o progresso que andou volta à trilha; o resumo de um desafio já gravado continua
     // (o aviso de uma gravação que falhou nesta aba sai: o save agora é o da outra aba)
+    // (na Loja, a vitrine e a mochila se atualizam no lugar: o cartão confere o limite e o Ouro de novo)
+    if (ui.screen === 'loja') { ui.item = null; ui.lojaMsg = null; rerenderKeepScroll(); return; }
     if (ui.screen === 'ginasio' && ui.gym) { ui.gym.msg = null; rerenderKeepScroll(); return; }
     go(ui.screen === 'inicial' ? 'inicial' : 'rancho');
   }
@@ -1515,7 +1517,7 @@
     // a Loja guarda o estado enquanto uma sub-tela aberta a partir dela está por cima
     if (screen !== 'loja' && !(kindOf(screen) === 'sub' && ui.tab === 'loja')) ui.loja = null;
     // entrar na aba Loja abre na parte Comprar (voltar de uma sub-tela aberta a partir dela mantém a parte)
-    if (screen === 'loja' && ui.screen !== 'loja' && !voltaMesmaAba) { ui.lojaParte = 'comprar'; ui.lojaMsg = null; ui.moch = { fin: 'tudo', falta: false, de: null }; }
+    if (screen === 'loja' && ui.screen !== 'loja' && !voltaMesmaAba) { ui.lojaParte = 'comprar'; ui.lojaMsg = null; ui.loja = null; ui.moch = { fin: 'tudo', falta: false, de: null }; }
     if (screen !== 'perfil') { ui.perfilVer = null; ui.licencaAberta = false; }   // os Créditos só vivem dentro do Perfil
     if (kindOf(screen) === 'aba') ui.tab = screen;   // a barra de abas lê ui.tab
     ui.screen = screen;
@@ -1661,7 +1663,7 @@
     ui.gaveta = null;
     if (ui.screen === 'loja') { ui.item = null; ui.itemMsg = null; }   // a ficha do item e o uso dele são a mesma gaveta
     rerenderKeepScroll();
-    if (de) focusAction(de.acao, de.id);
+    if (de) focusAction(de.acao, de.id, de.n);
     // o item acabou e a célula saiu da grade: o foco fica no filtro aberto
     if (de && ui.screen === 'loja' && document.activeElement === document.body) focusAction('moch-fin', ui.moch.fin);
     gavetaFechou = performance.now();
@@ -4574,11 +4576,6 @@
     ctx.drawImage(c.buffer, x, y, c.W * k, c.H * k);
   }
   function temTela(tipo, id) { var m = window.__TELAS; return !!(m && m[tipo] && hasOwn(m[tipo], id) && typeof m[tipo][id] === 'string'); }
-  // a cena da aba e a placa do título juntas num painel com moldura (refino de 2026-11-23, escolha do Vinicius: a cena solta
-  // parecia deslocada do fundo); sem a arte, só o título
-  function cenaAbaHtml(aba, titulo) {
-    return temTela('cenas', aba) ? '<div class="caixa cena-painel"><canvas class="cena-aba" data-cena-aba="' + aba + '" aria-hidden="true"></canvas>' + titulo + '</div>' : titulo;
-  }
   // a largura do miolo de el (sem o recuo nem a borda), em px de CSS com a fração: a do getBoundingClientRect. O
   // clientWidth arredonda para o inteiro mais perto: num painel de 318,6 px ele diz 319, e o canvas feito para 319 passava
   // do painel por uma fração de pixel (2026-12-02; no Linux as fontes dão larguras fracionárias ao painel)
@@ -4610,15 +4607,12 @@
     // a palha do chão na frente dos cascos (Regra 7)
     if (chao) SP.drawTufosFrente(ctx, cx, base, 46, chao, k, Math.round(cx), palha !== false);
   }
-  // data-faixa (a cabeça da Loja): só uma tira da cena, da altura do palco; mais larga que a arte, continua espelhada dos lados
+  // a cena da Loja, na cabeça em faixa: só uma tira dela, da altura do palco; mais larga que a arte, continua espelhada dos lados
   var FAIXA_Y = 44;   // a 1ª linha da cena que a faixa mostra (as prateleiras)
   function drawCenaAba(cv) {
-    var aba = cv.getAttribute('data-cena-aba'), faixa = cv.hasAttribute('data-faixa'), L = larguraTela(cv), alt = CENA_ABA_H, y = 0;
-    if (faixa) {
-      var kf = gradeS || Math.max(1, Math.round(1.5 * dpr())), css = kf / dpr();
-      L = { W: Math.max(160, Math.ceil(larguraMiolo(cv.parentElement) / css)) }; L.ox = Math.floor((TELA_W - L.W) / 2);
-      alt = Math.ceil(cv.parentElement.clientHeight / css); y = -FAIXA_Y;
-    }
+    var aba = cv.getAttribute('data-cena-aba'), css = (gradeS || Math.max(1, Math.round(1.5 * dpr()))) / dpr(), L = { W: Math.max(160, Math.ceil(larguraMiolo(cv.parentElement) / css)) };
+    var alt = Math.ceil(cv.parentElement.clientHeight / css), y = -FAIXA_Y;
+    L.ox = Math.floor((TELA_W - L.W) / 2);
     var s = setupCanvasGrade(cv, L.W, alt), k = s.k, ctx = s.ctx;
     cv.setAttribute('data-arte', L.W + 'x' + alt);
     var item = {
@@ -8223,14 +8217,12 @@
 
   // ===========================================================================
   // Loja de itens e mochila (spec 2026-11-16-itens-loja-diaria §5, §6, §8, §13): a aba Loja, sempre na barra, com
-  // as partes Comprar (os itens à venda, um toque por compra, só com Ouro) e Mochila (os cinco itens, com a quantidade).
+  // as partes Comprar (a vitrine: os itens do dia, as peças e as Pedras, só com Ouro) e Mochila (a grade do que ele tem).
   // As regras (limites do dia, a Estrela a cada 7 dias, a mochila cheia, Ouro e Ouro reservado) são do Itens
-  // (itens.js); aqui só se mostra e se grava. Com GEAR_ON, a parte Comprar também mostra as peças e as Pedras.
+  // (itens.js); aqui só se mostra e se grava. Com GEAR_ON, a parte Comprar tem três prateleiras: Do dia, Peças e Pedras; sem
+  // ele, só os itens do dia, sem as prateleiras. O preço é o botão da compra; o resto do cartão abre a ficha, na gaveta.
   // ===========================================================================
   var LOJA_PARTES = [{ id: 'comprar', rotulo: 'Comprar' }, { id: 'mochila', rotulo: 'Mochila' }];
-  // o rótulo do botão de compra por motivo do Itens.podeComprar (motivo sem rótulo: LOJA_ROTULO_OUTRO, nunca "Comprar")
-  var LOJA_ROTULO_OUTRO = 'Indisponível';
-  var LOJA_ROTULO = { 'sem-ouro': 'Sem Ouro', reservado: 'Reservado', limite: 'Limite de hoje', cheia: 'Mochila cheia', 'nao-vende': 'Não está à venda' };
   // quantos o jogador tem do item (a Rédea nova fica em state.redeas; a mochila só a mostra)
   function itemQtd(id) {
     if (id === 'redea') return state.redeas;
@@ -8244,31 +8236,26 @@
     var it = GD.ITEMS[id], nome = it.grupo === 'trofeu' ? 'trofeu-' + it.gymId : id;   // os 15 troféus usam a taça do ginásio deles
     return '<span class="item-icone item-icone--' + esc(nome) + '" aria-hidden="true"></span>';
   }
-  // A linha de um item: ícone, nome, a quantidade e a linha de para que serve. Usada na loja, na mochila e na escolha
-  // do uso. opções: { qtd: número (sem ele, não mostra a quantidade), forma: 'x' (×3, padrão) | 'tem' (tem 3), texto: a
-  // linha de baixo (padrão: o para que serve do catálogo), classe: classe a mais,
-  // extra: html no fim da linha (preço, botões), aviso: texto de um aviso no fim da linha, nivel: 'h2' (padrão) | 'h3' }. O leitor de tela lê a quantidade como
-  // "3 Torrões de açúcar" (o ×3 é aria-hidden).
-  function itemLinhaHtml(id, o) {
+  // A linha de um item, na escolha do uso pela ficha do cavalo: ícone, nome, quantos tem e para que serve. O leitor de tela
+  // lê a quantidade como "Você tem 3 Torrões de açúcar" (o "tem 3" é aria-hidden).
+  function itemLinhaHtml(id) {
     if (!hasOwn(GD.ITEMS, id)) return '';
-    o = o || {};
-    var it = GD.ITEMS[id], h = o.nivel === 'h3' ? 'h3' : 'h2', qtd = '';
-    if (o.qtd != null) {
-      var tem = o.forma === 'tem';
-      qtd = '<span class="item-qtd"><span aria-hidden="true">' + (tem ? 'tem ' : '×') + fmt(o.qtd) + '</span>' +
-        '<span class="sr">' + esc((tem ? 'Você tem ' : '') + itemQtdTxt(id, o.qtd)) + '</span></span>';
-    }
-    var aviso = o.aviso ? '<p class="aviso item-aviso">' + esc(o.aviso) + '</p>' : '';
-    return '<article class="item-linha' + (o.classe ? ' ' + o.classe : '') + '" data-item="' + esc(id) + '">' +
-      itemIconeHtml(id) + '<' + h + ' class="item-nome">' + esc(it.name) + '</' + h + '>' + qtd +
-      '<p class="item-desc">' + esc(o.texto != null ? o.texto : it.desc) + '</p>' + (o.extra || '') + aviso + '</article>';
+    var it = GD.ITEMS[id], n = itemQtd(id);
+    return '<article class="item-linha" data-item="' + esc(id) + '">' + itemIconeHtml(id) + '<h3 class="item-nome">' + esc(it.name) + '</h3>' +
+      '<span class="item-qtd"><span aria-hidden="true">tem ' + fmt(n) + '</span><span class="sr">' + esc('Você tem ' + itemQtdTxt(id, n)) + '</span></span>' +
+      '<p class="item-desc">' + esc(it.desc) + '</p></article>';
+  }
+  // o Ouro dá para o preço? { ok, curto: o motivo no botão, motivo: a frase inteira }
+  function ouroSituacao(price, nome) {
+    if (podeGastar(price)) return { ok: true, curto: '', motivo: '' };
+    if (state.gold >= price) return { ok: false, curto: 'Reservado', motivo: reservaTxt() + ': sobram ' + fmt(ouroLivre()) + ' para gastar.' };
+    return { ok: false, curto: 'Faltam ' + fmt(price - state.gold), motivo: 'Faltam ' + fmt(price - state.gold) + ' de Ouro para comprar ' + nome + '.' };
   }
   // por que o item não pode ser comprado agora (p: o { ok: false, motivo, emDias } do Itens.podeComprar)
   function lojaMotivo(id, p) {
     var it = GD.ITEMS[id];
     switch (p.motivo) {
-      case 'sem-ouro': return 'Faltam ' + fmt(it.price - state.gold) + ' de Ouro para comprar ' + it.name + '.';
-      case 'reservado': return reservaTxt() + ': sobram ' + fmt(ouroLivre()) + ' para gastar.';
+      case 'sem-ouro': case 'reservado': return ouroSituacao(it.price, it.name).motivo;
       case 'cheia': return 'A mochila já tem ' + itemQtdTxt(id, GD.BAG_MAX) + ', o máximo.';
       case 'limite':
         if (it.everyDays && p.emDias) return it.name + ' volta à venda em ' + p.emDias + (p.emDias === 1 ? ' dia.' : ' dias.');
@@ -8282,33 +8269,100 @@
     var it = GD.ITEMS[id], l = IT.podeComprar(id, state.lojaItens, hoje, Infinity, Infinity, 0);
     if (it.everyDays) {
       var txt = l.ok ? 'disponível' : l.emDias ? 'de novo em ' + l.emDias + (l.emDias === 1 ? ' dia' : ' dias') : 'Limite de hoje';
-      return '<span class="item-limite">' + esc(txt) + '</span>';
+      return esc(txt);
     }
-    return '<span class="item-limite">' + esc('Restam ' + (l.ok ? l.restam : 0) + ' de ' + it.perDay + ' hoje') + '</span>';
+    return esc('Restam ' + (l.ok ? l.restam : 0) + ' de ' + it.perDay + ' hoje');
   }
-  function lojaProdutoHtml(id) {
-    var it = GD.ITEMS[id], hoje = hojeDia(), tem = itemQtd(id);
-    var p = IT.podeComprar(id, state.lojaItens, hoje, state.gold, ouroLivre(), tem);
-    var botao = '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="item-comprar" data-id="' + esc(id) + '"' +
-      (p.ok ? '' : indisponivel(lojaMotivo(id, p))) + '>' + esc(p.ok ? 'Comprar' : hasOwn(LOJA_ROTULO, p.motivo) ? LOJA_ROTULO[p.motivo] : LOJA_ROTULO_OUTRO) + '<span class="sr"> ' + esc(it.name) + '</span></button>';
-    return itemLinhaHtml(id, { qtd: tem, forma: 'tem', classe: 'item-linha--produto', aviso: ui.lojaMsg && ui.lojaMsg.id === id ? ui.lojaMsg.txt : null,
-      extra: '<div class="item-compra"><span class="item-preco">' + ouroHtml(it.price) + lojaLimiteHtml(id, hoje) + '</span>' + botao + '</div>' });
+  // o item do dia pode ser comprado? No formato do ouroSituacao
+  function itemSituacao(id) {
+    var it = GD.ITEMS[id], p = IT.podeComprar(id, state.lojaItens, hojeDia(), state.gold, ouroLivre(), itemQtd(id));
+    if (p.ok) return { ok: true, curto: '', motivo: '' };
+    return { ok: false, motivo: lojaMotivo(id, p), curto: p.motivo === 'sem-ouro' || p.motivo === 'reservado' ? ouroSituacao(it.price, it.name).curto
+      : p.motivo === 'cheia' ? 'Mochila cheia' : p.motivo !== 'limite' ? 'Indisponível' : it.everyDays && p.emDias > 1 ? 'Em ' + p.emDias + ' dias' : 'Amanhã' };
   }
-  function lojaComprarHtml() {
-    // a Rédea nova não se vende: uma linha diz de onde ela vem, sem botão
-    return '<section class="caixa item-lista" aria-label="Itens à venda">' + LOJA_ITENS.map(lojaProdutoHtml).join('') +
-      itemLinhaHtml('redea', { qtd: itemQtd('redea'), forma: 'tem', classe: 'item-linha--fora', texto: GD.ITEMS.redea.origem }) + '</section>';
+  // o botão da compra: o preço (ou, sem poder, o motivo curto); rot: o texto antes do preço, na ficha ("Comprar · ")
+  function lojaPrecoHtml(acao, id, price, nome, sit, rot) {
+    return '<button type="button" class="btn btn--ouro loja-preco" data-acao="' + acao + '" data-id="' + esc(id) + '"' + indisponivel(sit.motivo) + '>' +
+      (sit.ok ? (rot ? '<span>' + rot + '</span><span class="sr"> ' + esc(nome) + ' por </span>' : '<span class="sr">Comprar ' + esc(nome) + ' por </span>') + ouroHtml(price)
+        : esc(sit.curto) + '<span class="sr">: ' + esc(nome) + '</span>') + '</button>';
   }
-  function lojaPartesHtml(classe, opcao) {
-    return '<div class="' + classe + '" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
-      return '<button type="button"' + (opcao ? ' class="' + opcao + '"' : '') + ' data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
+  // o cartão da vitrine: em cima, o ícone e o nome (abre a ficha, na gaveta); no meio, uma linha curta; embaixo, o preço.
+  // o: { prod: 'item:torrao' | 'peca:<id>' | 'pedra:<n>', gid: a gaveta, n: o data-n (a mesma gaveta em dois cartões), icone,
+  // nome, lim, classe da linha, preco: html }
+  function lojaCartaoHtml(o, pc) {
+    return '<article class="loja-cartao" data-produto="' + esc(o.prod) + '">' +
+      '<button type="button" class="loja-topo" data-acao="gaveta-abrir" data-id="' + esc(o.gid) + '"' + (o.n ? ' data-n="' + o.n + '"' : '') +
+        (pc ? ' aria-pressed="' + !!(ui.gaveta && ui.gaveta.id === o.gid) + '"' : ' aria-haspopup="dialog"') + '>' + o.icone + '<span class="loja-nome">' + esc(o.nome) + '</span><span class="sr">: ver o que faz</span></button>' +
+      '<p class="loja-lim">' + o.lim + '</p>' + o.preco + '</article>';
+  }
+  // o limite do dia em quadradinhos (cheio: ainda dá para comprar) e num texto curto, sem contar Ouro nem mochila, e quantos ele tem
+  function lojaProdutoHtml(id, pc) {
+    var it = GD.ITEMS[id], l = IT.podeComprar(id, state.lojaItens, hojeDia(), Infinity, Infinity, 0), resta = l.ok ? (it.everyDays ? 1 : l.restam) : 0, pingos = '', txt;
+    for (var i = 0; i < (it.perDay || 1); i++) pingos += '<i' + (i < resta ? '' : ' class="gasto"') + '></i>';
+    if (it.everyDays) txt = l.ok ? '1 a cada ' + it.everyDays + ' dias' : l.emDias > 1 ? 'volta em ' + l.emDias + ' dias' : 'volta amanhã';
+    else txt = resta > 1 ? 'restam ' + resta + ' hoje' : resta ? 'resta 1 hoje' : 'volta amanhã';
+    return lojaCartaoHtml({ prod: 'item:' + id, gid: 'item:' + id, icone: itemIconeHtml(id), nome: it.name,
+      lim: '<span class="loja-pingos" aria-hidden="true">' + pingos + '</span><span>' + txt + '</span> <span class="loja-tem">tem ' + fmt(itemQtd(id)) + '</span>',
+      preco: lojaPrecoHtml('item-comprar', id, it.price, it.name, itemSituacao(id)) }, pc);
+  }
+  // o aviso da última compra (ui.lojaMsg: { tipo: 'item' | 'peca' | 'pedra', id, txt, falha }): sobe por cima da vitrine, sem
+  // empurrar nada, com o atalho para usar ou equipar; com a folha aberta, fica no rodapé dela. Sai no próximo toque
+  function lojaBrindeHtml(dentro) {
+    var M = ui.lojaMsg;
+    if (!M) return '';
+    var ir = M.falha ? '' : M.tipo === 'peca' ? '<button type="button" data-acao="moch-ir" data-id="' + esc('pecas:' + M.id) + '">Equipar ›</button>'
+      : M.tipo === 'item' && !dentro ? '<button type="button" data-acao="gaveta-abrir" data-id="' + esc('item:' + M.id) + '">Usar ›</button>' : '';
+    return '<div class="loja-brinde' + (M.falha ? ' loja-brinde--falha' : '') + (dentro ? ' loja-brinde--dentro' : '') + '"><span>' + esc(M.txt) + '</span>' + ir + '</div>';
+  }
+  function lojaAvisa(tipo, id, txt, falha) {
+    ui.lojaMsg = { tipo: tipo, id: id, txt: falha ? FALHA_SALVAR : txt, falha: !!falha };
+    lojaComprou = performance.now();
+    rerenderKeepScroll();
+    motivoVivo(ui.lojaMsg.txt);   // a região viva anuncia (o aviso é só para ver)
+  }
+  // a compra de LOJA_CONFIRMA_DE de Ouro ou mais pede confirmação (L4: é cara, e um toque errado custa muito): o 1º toque no
+  // preço abre a gaveta 'compra:<ação>:<id>', e só o botão dela chama a compra. true: abriu a pergunta, não compra
+  var LOJA_CONFIRMA_DE = 1000;
+  function lojaPergunta(b, acao, id, price) {
+    var gid = 'compra:' + acao + ':' + id;
+    if (price < LOJA_CONFIRMA_DE) return false;
+    if (ui.gaveta && ui.gaveta.id === gid && b.closest('.gaveta')) { gavetaFecha(); return false; }   // (no PC, o cartão segue ao alcance: o preço dele não confirma)
+    ui.item = null; ui.itemMsg = null;
+    var tinha = !!ui.gaveta;
+    gavetaAbre(gid, tinha ? ui.gaveta.de : { acao: acao, id: id });
+    return true;
+  }
+  function lojaCompraHtml(gid, pc) {
+    var p = gid.split(':'), it = p[1] === 'item-comprar' ? GD.ITEMS[p[2]] : GD.GEAR[p[2]], sit = p[1] === 'item-comprar' ? itemSituacao(p[2]) : ouroSituacao(it.price, it.name);
+    return gavetaHtml(gid, 'Comprar ' + it.name + '?', noticeHtml() + '<div class="moch-topo">' + (p[1] === 'item-comprar' ? itemIconeHtml(p[2]) : pecaLadrilho(it)) + '<div><p>Custa ' + fmt(it.price) + ' de Ouro.</p>' +
+        (sit.ok ? '<p><b>Sobram ' + fmt(state.gold - it.price) + ' de Ouro.</b></p>' : '') + '</div></div>',
+      { pe: (sit.ok ? '' : '<p class="nota">' + esc(sit.motivo) + '</p>') + '<div class="acoes moch-pe"><button type="button" class="btn" data-acao="gaveta-fechar">Agora não</button>' + lojaPrecoHtml(p[1], p[2], it.price, it.name, sit) + '</div>', fixa: pc, voltar: '‹ Loja' });
+  }
+  var lojaComprou = -Infinity;   // quando foi a última compra (a guarda do toque duplo no preço, no clique da tela)
+  function lojaPartesHtml() {
+    return '<div class="haras-seg" role="group" aria-label="Partes da loja">' + LOJA_PARTES.map(function (a) {
+      return '<button type="button" data-acao="loja-parte" data-id="' + esc(a.id) + '" aria-pressed="' + (ui.lojaParte === a.id) + '">' + esc(a.rotulo) + '</button>';
     }).join('') + '</div>';
+  }
+  // a casca da aba, nas duas partes: a cabeça em faixa, o corpo e a gaveta (no PC, o corpo à esquerda e o painel fixo à direita)
+  function lojaCascaHtml(corpo, gav, pc, brinde) {
+    var faixa = '<div class="loja-faixa">' + (temTela('cenas', 'loja') ? '<canvas data-cena-aba="loja" aria-hidden="true"></canvas>' : '') +
+      '<h1 id="t-loja" tabindex="-1" data-foco>Loja</h1>' + lojaPartesHtml() + '</div>';
+    corpo = faixa + noticeHtml() + corpo;   // (com a ficha aberta, o aviso já saiu dentro dela)
+    return pc ? '<section class="tela loja-tela loja-tela--pc" aria-labelledby="t-loja"><div class="loja-esq">' + corpo + '</div>' + (brinde || '') + gav + '</section>'
+      : '<section class="tela loja-tela" aria-labelledby="t-loja">' + corpo + (brinde || '') + gav + '</section>';
   }
   function renderLoja() {
     if (!LOJA_PARTES.some(function (a) { return a.id === ui.lojaParte; })) ui.lojaParte = 'comprar';
     if (ui.lojaParte === 'mochila') return renderMochila();
-    return '<section class="tela" aria-labelledby="t-loja">' + cenaAbaHtml('loja', '<h1 class="titulo titulo--tela" id="t-loja" tabindex="-1" data-foco>Loja</h1>') +
-      lojaPartesHtml('subabas', 'btn opcao opcao--centro') + reservaHtml() + lojaComprarHtml() + (GEAR_ON ? lojaEquipHtml() : '') + '</section>';
+    var pc = colunaFixa(), Q = lojaEstado(), prat = Q ? Q.prat : 'itens', gav = lojaGavetaHtml(pc), folha = !pc && !!gav;
+    var prats = Q ? '<div class="loja-prats" role="group" aria-label="Prateleiras da loja">' + LOJA_PRATS.map(function (p) {
+      return '<button type="button" data-acao="loja-tab" data-id="' + p.id + '" aria-pressed="' + (p.id === prat) + '">' + (p.icone ? iconeHtml(p.icone, '') : '') + esc(p.rotulo) + '</button>';
+    }).join('') + '</div>' : '';
+    var corpo = prat === 'pecas' ? lojaPecasHtml(Q, pc) : prat === 'pedras' ? lojaPedrasHtml(pc)
+      : '<div class="loja-vitrine" role="group" aria-label="Itens do dia">' + LOJA_ITENS.map(function (id) { return lojaProdutoHtml(id, pc); }).join('') + '</div>' +
+        '<p class="loja-rot">Toque no item para ver o que ele faz; no preço, para comprar.</p>';
+    return lojaCascaHtml(prats + reservaHtml() + corpo, gav, pc, folha ? '' : lojaBrindeHtml(false));
   }
 
   // ===========================================================================
@@ -8391,19 +8445,21 @@
   }
   function renderMochila() {
     var pc = colunaFixa(), gav = mochGavetaHtml(pc);
-    var faixa = '<div class="loja-faixa">' + (temTela('cenas', 'loja') ? '<canvas data-cena-aba="loja" data-faixa aria-hidden="true"></canvas>' : '') +
-      '<h1 id="t-loja" tabindex="-1" data-foco>Loja</h1>' + lojaPartesHtml('haras-seg') + '</div>';
-    var corpo = faixa + noticeHtml() + mochGradeHtml(pc);   // (com a ficha aberta, o aviso já saiu dentro dela)
-    return pc ? '<section class="tela loja-tela loja-tela--pc" aria-labelledby="t-loja"><div class="loja-esq">' + corpo + '</div>' + gav + '</section>'
-      : '<section class="tela loja-tela" aria-labelledby="t-loja">' + corpo + gav + '</section>';
+    return lojaCascaHtml(mochGradeHtml(pc), gav, pc);
   }
 
   // ---- a ficha do item e o uso, na mesma gaveta (ui.gaveta.id = 'item:<id>', com ui.item) ----
-  function mochAbre(gid) {
-    var id = String(gid).slice(5);
-    if (ui.lojaParte !== 'mochila' || String(gid).indexOf('item:') !== 0 || !mochDef(id)) return;
+  // (na parte Comprar, a mesma ficha para o que está à venda; e a da peça, 'peca:<id>', que não passa por ui.item)
+  function lojaAbre(gid, n) {
+    var tipo = String(gid).slice(0, 5), id = String(gid).slice(5), de = { acao: 'gaveta-abrir', id: gid, n: n };
+    if (tipo === 'peca:') {
+      if (!GEAR_ON || ui.lojaParte !== 'comprar' || !lojaVende(id)) return;
+      ui.item = null; ui.itemMsg = null;
+      gavetaAbre(gid, de); return;
+    }
+    if (tipo !== 'item:' || !mochDef(id) || (ui.lojaParte !== 'mochila' && id !== 'pedra' && LOJA_ITENS.indexOf(id) < 0)) return;
     ui.item = { id: id, mountUid: null, skillId: null, passo: 'cavalo', origem: 'mochila' }; ui.itemMsg = null;
-    gavetaAbre(gid, { acao: 'gaveta-abrir', id: gid });
+    gavetaAbre(gid, de);
   }
   // outro passo na mesma gaveta (ou o mesmo, conferido de novo): o foco no título dela; a guarda do toque duplo recomeça
   function mochPasso() {
@@ -8445,8 +8501,10 @@
   // a gaveta da Mochila: { titulo, corpo, pe } do passo aberto. No PC, sem item escolhido, o painel com a dica
   function mochGavetaHtml(pc) {
     var F = ui.item, id = ui.gaveta && String(ui.gaveta.id).slice(5), d = F && F.id === id ? mochDef(id) : null;
-    if (!d) return pc ? gavetaHtml('mochila', 'Mochila', '<p class="moch-dica">Toque num item para ver o que ele faz.</p>', { fixa: true }) : '';
-    var n = mochQtd(id), titulo = d.name, corpo, pe = '', P = null;
+    var naLoja = ui.lojaParte === 'comprar';   // a ficha aberta pela vitrine: com o "Comprar" no rodapé
+    if (!d) return !pc ? '' : naLoja ? gavetaHtml('loja', 'Loja', '<p class="moch-dica">Toque num produto para ver o que ele faz.</p>', { fixa: true })
+      : gavetaHtml('mochila', 'Mochila', '<p class="moch-dica">Toque num item para ver o que ele faz.</p>', { fixa: true });
+    var n = mochQtd(id), titulo = d.name, corpo, pe = '', antes = '', P = null;
     if (F.passo === 'cavalo') {
       var onde = itemOnde(id), mot = '';
       corpo = '<div class="moch-topo">' + mochIcone(id) + '<div><p class="moch-tem"><b>' + (n ? 'Você tem ' + fmt(n) : 'Você não tem') + '</b>' + (id === 'pedra' ? '' : comidaFelHtml(id, 'comida-fel')) + '</p><p>' + esc(d.desc) + '</p></div></div>' +
@@ -8457,8 +8515,9 @@
       else if (n && onde === 'direto') { mot = comidaMotivo(id, null); pe = mochBotao('comida-usar', id, 'Usar', 'btn--ouro', mot); }
       else if (n && onde === 'forja') pe = mochBotao('moch-ir', 'forja:' + id, 'Ir para a Forja ›', 'btn--ouro');
       else if (n && onde === 'pecas') pe = mochBotao('moch-ir', 'pecas', 'Ir para Peças ›', 'btn--ouro');
-      else if (!n && (d.price || id === 'pedra')) pe = mochBotao('loja-parte', 'comprar', 'Comprar na Loja ›', 'btn--ouro');
+      else if (!n && !naLoja && (d.price || id === 'pedra')) pe = mochBotao('loja-parte', 'comprar', 'Comprar na Loja ›', 'btn--ouro');
       if (mot) corpo += '<p class="nota">' + esc(mot) + '</p>';
+      if (naLoja && d.price) { P = itemSituacao(id); antes = lojaPeAntes(pc, P, d.price); pe = lojaPrecoHtml('item-comprar', id, d.price, d.name, P, 'Comprar ·'); }
     } else if (F.passo === 'fim') {
       titulo = 'Pronto';
       corpo = '<div class="item-passo moch-passo"><div class="moch-topo">' + mochIcone(id) + '<div><p>' + esc(F.txt) + '</p><p class="nota">' + esc(n ? (n === 1 ? 'Sobra 1.' : 'Sobram ' + fmt(n) + '.') : 'Era o último.') + '</p></div></div></div>';
@@ -8469,7 +8528,16 @@
       corpo = '<div class="item-passo moch-passo"><p class="moch-qual">' + mochIcone(id) + '<b>' + esc(d.name) + '</b></p>' + P.corpo + '</div>';
       pe = mochBotao('item-cancelar', null, 'Cancelar') + P.confirmar;
     }
-    return gavetaHtml(ui.gaveta.id, titulo, noticeHtml() + corpo, { pe: pe ? '<div class="acoes moch-pe">' + pe + '</div>' : '', fixa: pc, voltar: '‹ Mochila' });
+    return gavetaHtml(ui.gaveta.id, titulo, noticeHtml() + corpo, { pe: pe ? antes + '<div class="acoes moch-pe">' + pe + '</div>' : '', fixa: pc, voltar: naLoja ? '‹ Loja' : '‹ Mochila' });
+  }
+  // o que vem em cima do botão de comprar, no rodapé da ficha: o aviso da compra (na folha) e, sem poder comprar, o preço
+  // (o botão está com o motivo no lugar dele) e o porquê
+  function lojaPeAntes(pc, sit, price) { return (pc ? '' : lojaBrindeHtml(true)) + (sit.ok ? '' : '<p class="nota">Custa ' + fmt(price) + ' de Ouro. ' + esc(sit.motivo) + '</p>'); }
+  // a gaveta da parte Comprar: a ficha da peça ou a do item (a mesma da Mochila)
+  function lojaGavetaHtml(pc) {
+    var gid = ui.gaveta ? String(ui.gaveta.id) : '';
+    if (gid.indexOf('compra:') === 0) return lojaCompraHtml(gid, pc);
+    return gid.indexOf('peca:') === 0 && lojaVende(gid.slice(5)) ? pecaFichaHtml(GD.GEAR[gid.slice(5)], pc) : mochGavetaHtml(pc);
   }
 
   // ===========================================================================
@@ -8643,7 +8711,7 @@
     var F = ui.item, P = itemPassoMiolo(F);
     return '<section class="item-passo" aria-labelledby="t-item">' + noticeHtml() +
       '<h2 class="titulo" id="t-item" tabindex="-1" data-foco-item>' + esc('Usar ' + GD.ITEMS[F.id].name) + '</h2>' +
-      itemLinhaHtml(F.id, { qtd: itemQtd(F.id), forma: 'tem', nivel: 'h3' }) + P.corpo +
+      itemLinhaHtml(F.id) + P.corpo +
       '<div class="acoes">' + P.confirmar + '<button type="button" class="btn" data-acao="item-cancelar">Cancelar</button></div></section>';
   }
   // desenha o passo do uso (ou a tela de origem, sem ele) do topo, com o foco no título do passo
@@ -8721,67 +8789,70 @@
   // ===========================================================================
   // Loja: peças do catálogo (shop) por slot e Pedras Negras. Compra não equipa.
   // ===========================================================================
-  var LOJA_TABS = GR.SLOTS.concat(['pedras']);
+  var LOJA_PRATS = [{ id: 'itens', rotulo: 'Do dia' }, { id: 'pecas', rotulo: 'Peças', icone: 'slot-ferraduras' }, { id: 'pedras', rotulo: 'Pedras', icone: 'pedra-negra' }];
+  // o que a loja-tab aceita: uma prateleira ou um tipo de peça (que abre a prateleira Peças nele)
+  var LOJA_TABS = LOJA_PRATS.map(function (p) { return p.id; }).concat(GR.SLOTS);
+  // a prateleira aberta e o tipo de peça (ui.loja, não gravado); null com o equipamento suspenso (só os itens do dia)
+  function lojaEstado() {
+    if (!GEAR_ON) return null;
+    if (!ui.loja) ui.loja = { prat: 'itens', slot: GR.SLOTS[0] };
+    return ui.loja;
+  }
+  function lojaVende(id) { return hasOwn(GD.GEAR, id) && !!GD.GEAR[id].shop && GD.GEAR[id].price > 0; }
 
-  function lojaStatsTxt(def) {
-    var info = GD.GEAR_SLOT_INFO[def.slot];
-    var nl = GE.linhas[def.rarity] || 0;
-    return '+' + statNum2(def.main) + ' ' + GD.STATS[info.main].short + ' · ' + (nl ? nl + (nl === 1 ? ' linha de farm' : ' linhas de farm') + ' (sorteio ao comprar)' : 'sem linha de farm') + ' · só no treino';
-  }
-  // diferença do principal para a peça que a montaria ativa usa no slot (com o +N dela)
-  function lojaDiffTxt(def) {
-    var gear = gearOf(activeMount()), cur = null;
+  // o principal da peça contra o da que a montaria ativa usa no slot (com o +N dela): null com o slot vazio
+  function lojaDiff(def) {
+    var gear = gearOf(activeMount()), cur = null, main = GD.GEAR_SLOT_INFO[def.slot].main;
     gear.pieces.forEach(function (p) { if (p.slot === def.slot) cur = p; });
-    if (!cur) return 'slot vazio';
-    var info = GD.GEAR_SLOT_INFO[def.slot];
-    var d = pieceMods(def.id, 0)[info.main] - pieceMods(cur.id, cur.plus)[info.main];
+    if (!cur) return null;
+    var d = pieceMods(def.id, 0)[main] - pieceMods(cur.id, cur.plus)[main];
+    return Math.abs(d) < 1e-9 ? 0 : d;
+  }
+  // por extenso, na ficha da peça
+  function lojaDiffTxt(def) {
+    var d = lojaDiff(def);
+    if (d === null) return 'slot vazio';
     if (!d) return 'igual à equipada';
-    return (d > 0 ? '+' : '−') + statNum2(Math.abs(d)) + ' ' + GD.STATS[info.main].short + ' em relação à equipada';
+    return (d > 0 ? '+' : '−') + statNum2(Math.abs(d)) + ' ' + GD.STATS[GD.GEAR_SLOT_INFO[def.slot].main].short + ' em relação à equipada';
   }
-  function lojaBotaoHtml(acao, id, price) {
-    var pode = podeGastar(price);
-    var rotulo = pode ? 'Comprar' : state.gold >= price ? 'Reservado' : 'Sem Ouro';
-    return '<button type="button" class="btn btn--ouro btn--pequeno" data-acao="' + acao + '" data-id="' + esc(id) + '"' + (pode ? '' : ' disabled') + '>' +
-      rotulo + ' (' + fmt(price) + ')</button>';
+  // no cartão: a seta e o número (a cor só reforça)
+  function lojaDiffCurtoHtml(def) {
+    var d = lojaDiff(def);
+    if (!d) return '<span class="loja-diff">' + (d === null ? 'slot vazio' : 'igual à sua') + '</span>';
+    return '<span class="loja-diff loja-diff--' + (d > 0 ? 'mais' : 'menos') + '"><span class="sr">' + (d > 0 ? 'melhor em ' : 'pior em ') + '</span><span aria-hidden="true">' + (d > 0 ? '▲ ' : '▼ ') + '</span>' + statNum2(Math.abs(d)) + '</span>';
   }
-  function produtoHtml(def) {
-    var chip = def.set && hasOwn(GD.GEAR_SETS, def.set) ? '<span class="chip">' + esc(GD.GEAR_SETS[def.set].name) + '</span>' : '';
-    return '<article class="produto">' +
-      '<h3 class="produto-nome">' + esc(def.name) + '</h3>' +
-      '<div class="linha-meta">' + rarityHtml(def.rarity) + chip + '</div>' +
-      '<p class="produto-stats">' + esc(lojaStatsTxt(def)) + '</p>' +
-      '<p class="produto-diff">' + esc(lojaDiffTxt(def)) + '</p>' +
-      '<div class="produto-preco">' + lojaBotaoHtml('comprar', def.id, def.price) + '</div>' +
-    '</article>';
+  function pecaMainTxt(def) { return '+' + statNum2(def.main) + ' ' + GD.STATS[GD.GEAR_SLOT_INFO[def.slot].main].short; }
+  // o ícone do tipo num ladrilho com a moldura da cor da raridade
+  function pecaLadrilho(def) { return '<span class="loja-ladrilho loja-ladrilho--' + esc(def.rarity) + '" aria-hidden="true">' + iconeHtml('slot-' + def.slot, '◆', 24) + '</span>'; }
+  function produtoHtml(def, pc) {
+    return lojaCartaoHtml({ prod: 'peca:' + def.id, gid: 'peca:' + def.id, icone: pecaLadrilho(def), nome: def.name, lim: esc(pecaMainTxt(def)) + ' · ' + lojaDiffCurtoHtml(def),
+      preco: lojaPrecoHtml('comprar', def.id, def.price, def.name, ouroSituacao(def.price, def.name)) }, pc);
   }
-  function pedraProdutoHtml(n) {
-    return '<article class="produto">' +
-      '<h3 class="produto-nome">Pedra Negra ×' + n + '</h3>' +
-      '<p class="produto-diff">' + esc('Melhora peças na seção Peças da ficha. Você tem ' + pedrasTxt(state.pedras) + '.') + '</p>' +
-      '<div class="produto-preco">' + lojaBotaoHtml('comprar-pedra', String(n), n * GE.stonePrice) + '</div>' +
-    '</article>';
-  }
-  // a seção de peças e Pedras da aba Loja (só com GEAR_ON; o renderLoja, na seção da Loja de itens, a põe na parte Comprar)
-  function lojaEquipHtml() {
-    if (!ui.loja || LOJA_TABS.indexOf(ui.loja.tab) < 0) ui.loja = { tab: LOJA_TABS[0], msg: null };
-    var Q = ui.loja;
-    var msg = Q.msg ? '<p class="aviso" role="status">' + esc(Q.msg) + '</p>' : '';
-    var abas = '<div class="abas abas--loja" role="group" aria-label="Seção da loja">' + LOJA_TABS.map(function (t) {
-      var nome = t === 'pedras' ? 'Pedras' : GD.GEAR_SLOT_INFO[t].name;
-      return '<button type="button" class="btn opcao opcao--centro" data-acao="loja-tab" data-id="' + esc(t) + '" aria-pressed="' + (Q.tab === t) + '">' + esc(nome) + '</button>';
+  function lojaPecasHtml(Q, pc) {
+    var tipos = '<div class="loja-tipos" role="group" aria-label="Tipo de peça">' + GR.SLOTS.map(function (t) {
+      var nome = GD.GEAR_SLOT_INFO[t].name;
+      return '<button type="button" data-acao="loja-tab" data-id="' + esc(t) + '" aria-pressed="' + (Q.slot === t) + '" aria-label="' + esc(nome) + '" title="' + esc(nome) + '">' + iconeHtml('slot-' + t, '◆', 24) + '</button>';
     }).join('') + '</div>';
-    var produtos;
-    if (Q.tab === 'pedras') {
-      produtos = pedraProdutoHtml(1) + pedraProdutoHtml(GE.stoneBundle);
-    } else {
-      produtos = Object.keys(GD.GEAR).filter(function (k) {
-        return GD.GEAR[k].shop && GD.GEAR[k].slot === Q.tab;
-      }).map(function (k) { return produtoHtml(GD.GEAR[k]); }).join('');
-    }
-    var nota = Q.tab === 'pedras' ? 'Pedras Negras melhoram peças (+1 a +10) na seção Peças da ficha.'
-      : 'A diferença compara com a peça que ' + activeMount().name + ' (ativa) usa neste slot. Comprar não equipa.';
-    return msg + '<section class="caixa" aria-label="Equipamento">' + abas + '<p class="nota">' + esc(nota) + '</p>' +
-        '<div class="loja-grade">' + produtos + '</div></section>';
+    var produtos = Object.keys(GD.GEAR).filter(function (k) { return lojaVende(k) && GD.GEAR[k].slot === Q.slot; }).map(function (k) { return produtoHtml(GD.GEAR[k], pc); }).join('');
+    return tipos + '<p class="loja-rot"><span>só valem no treino</span><span>▲ comparado com ' + esc(activeMount().name) + '</span></p>' +
+      '<div class="loja-vitrine" role="group" aria-label="' + esc(GD.GEAR_SLOT_INFO[Q.slot].name) + '">' + produtos + '</div>';
+  }
+  function lojaPedrasHtml(pc) {
+    return '<p class="loja-rot"><span>Você tem ' + fmt(state.pedras) + '</span><span>melhoram as peças, de +1 a +10</span></p><div class="loja-vitrine" role="group" aria-label="Pedras Negras">' + [1, GE.stoneBundle].map(function (n) {
+      var nome = 'Pedra Negra ×' + n, preco = n * GE.stonePrice;
+      return lojaCartaoHtml({ prod: 'pedra:' + n, gid: 'item:pedra', n: n, icone: iconeHtml('pedra-negra', '🪨'), nome: nome, lim: 'melhora peças',
+        preco: lojaPrecoHtml('comprar-pedra', String(n), preco, nome, ouroSituacao(preco, nome)) }, pc);
+    }).join('') + '</div>';
+  }
+  // a ficha da peça à venda, na gaveta 'peca:<id>'
+  function pecaFichaHtml(def, pc) {
+    var nl = GE.linhas[def.rarity] || 0, conj = def.set && hasOwn(GD.GEAR_SETS, def.set) ? GD.GEAR_SETS[def.set].name : '', sit = ouroSituacao(def.price, def.name);
+    var linha = function (t, d) { return '<div><dt>' + esc(t) + '</dt><dd>' + esc(d) + '</dd></div>'; };
+    var corpo = '<div class="moch-topo">' + pecaLadrilho(def) + '<div><p class="loja-peca-meta">' + rarityHtml(def.rarity) + ' <span>' + esc(GD.GEAR_SLOT_INFO[def.slot].name) + '</span></p>' + (conj ? '<p>Conjunto ' + esc(conj) + '</p>' : '') + '</div></div>' +
+      '<dl class="moch-dados">' + linha('Dá', pecaMainTxt(def) + ' no treino') + linha('Em ' + activeMount().name, lojaDiffTxt(def)) +
+        linha('Linhas de farm', nl ? nl + (nl === 1 ? ', sorteada ao comprar' : ', sorteadas ao comprar') : 'nenhuma') + linha('Vale', 'só no treino; não entra no Poder nem na corrida') + '</dl>' +
+      '<p class="nota">Comprar não equipa. A peça fica guardada na ficha.</p>';
+    return gavetaHtml(ui.gaveta.id, def.name, noticeHtml() + corpo, { pe: lojaPeAntes(pc, sit, def.price) + '<div class="acoes moch-pe">' + lojaPrecoHtml('comprar', def.id, def.price, def.name, sit, 'Comprar ·') + '</div>', fixa: pc, voltar: '‹ Loja' });
   }
 
   // ===========================================================================
@@ -11410,6 +11481,8 @@
     // nem o de um toque duplo que a abriu a fecha (no fundo) ou escolhe uma linha dela
     if (e.detail >= 2 && horaDoToque(e) - forjaPediu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.forja-confirma')) return;
     if (e.detail >= 2 && horaDoToque(e) - gavetaAbriu < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.gaveta, .gaveta-fundo')) return;
+    // nem o de um toque duplo no preço compra de novo
+    if (e.detail >= 2 && horaDoToque(e) - lojaComprou < GAVETA_GUARDA_MS && e.target.closest && e.target.closest('.loja-preco')) return;
     // nem o de um toque duplo no "Trocar os dois" aceita a confirmação que abriu debaixo do dedo (ela não tem volta)
     if (e.detail >= 2 && e.target.closest && e.target.closest('[data-acao="troca-sim"]')) return;
     // nem o de um toque duplo no Cruzar aciona os botões do nascimento, que com movimento reduzido abrem no lugar dele
@@ -11417,6 +11490,11 @@
     // nem o de um toque duplo no "Desafiar", no "Largar" ou no "Próximo" aciona a tela do desafio que abriu (GIN_GUARDA_MS)
     if (e.detail >= 2 && (ui.screen === 'desafio' || ui.screen === 'ginasio') && horaDoToque(e) - ginTelaDesde < GIN_GUARDA_MS) return;
     if (diaVirou()) { redesenhaDia(); return; }   // o dia virou desde o último desenho: a tela nova, e este toque não vale
+    if (ui.lojaMsg) {   // o aviso da compra sai no próximo toque (o botão dele ainda age: o redesenho o tira)
+      ui.lojaMsg = null;
+      var br = telaEl.querySelector('.loja-brinde');
+      if (br && !br.contains(e.target)) br.parentNode.removeChild(br);
+    }
     tiraMotivo(e.target);   // qualquer toque tira a linha do motivo (também o do ⓘ, que abre a ajuda); nunca há duas na tela
     var dc = e.target.closest ? e.target.closest('[data-dica]') : null;
     if (dc) { alternaDica(dc); return; }   // skill em resumo: abre/fecha o texto completo, sem acionar o cartão em volta
@@ -11441,7 +11519,7 @@
         break;
       // ---- a gaveta (peça comum): data-id = qual ----
       case 'gaveta-abrir':
-        if (ui.screen === 'loja') mochAbre(id); else gavetaAbre(id, { acao: acaoClicada, id: id });
+        if (ui.screen === 'loja') lojaAbre(id, b.getAttribute('data-n')); else gavetaAbre(id, { acao: acaoClicada, id: id });
         break;
       case 'gaveta-fechar': gavetaFecha(); break;
       case 'rancho-proximo':
@@ -11461,6 +11539,7 @@
       // ---- Loja de itens (fora do portão do equipamento): a parte aberta e a compra de um toque ----
       case 'loja-parte':
         if (ui.screen !== 'loja' || !LOJA_PARTES.some(function (a) { return a.id === id; })) break;
+        if (id === 'comprar' && ui.gaveta && ui.gaveta.id === 'item:pedra' && lojaEstado()) ui.loja.prat = 'pedras';   // "Comprar na Loja" da Pedra Negra
         ui.lojaParte = id; ui.lojaMsg = null; ui.item = null; ui.itemMsg = null; ui.gaveta = null;
         rerenderKeepScroll(); break;   // o foco volta ao botão da parte
       // ---- a Mochila: o filtro, "Ainda não tem" e os atalhos para onde o item se usa ----
@@ -11472,7 +11551,7 @@
         ui.moch.falta = !ui.moch.falta; rerenderKeepScroll(); break;
       case 'moch-ir': {
         if (ui.screen !== 'loja' || !state) break;
-        var irP = String(id).split(':'), irDe = ui.gaveta ? ui.gaveta.de : { acao: 'moch-ir', id: id };
+        var irP = String(id).split(':'), irDe = ui.gaveta ? ui.gaveta.de : irP[0] === 'pecas' && irP[1] ? { acao: 'gaveta-abrir', id: 'peca:' + irP[1] } : { acao: 'moch-ir', id: id };
         ui.moch.de = irDe;
         if (irP[0] === 'forja') {
           ui.forja = null;
@@ -11493,22 +11572,17 @@
         var pI = IT.podeComprar(id, state.lojaItens, hojeI, state.gold, ouroLivre(), itemQtd(id));
         if (!pI.ok) {
           // a tela estava velha (outra aba, o dia virou): redesenha e diz o porquê como no botão indisponível
-          var txtI = lojaMotivo(id, pI);
-          ui.lojaMsg = null;
-          rerenderKeepScroll();
-          var bI = telaEl.querySelector('[data-acao="item-comprar"][data-id="' + id + '"]');
-          if (bI && bI.getAttribute('data-motivo') === txtI) mostraMotivo(bI); else motivoVivo(txtI);
+          recusaItem((b.closest('.gaveta') ? '.gaveta ' : '') + seletorDe(b), lojaMotivo(id, pI));
           break;
         }
+        if (lojaPergunta(b, 'item-comprar', id, itI.price)) break;
         var antesI = clone(state);
         state.gold -= itI.price;
         state.mochila[id] += 1;
         state.lojaItens = IT.comprar(id, state.lojaItens, hojeI);
         var gI = gravaGasto(sI, antesI);
         if (gI === 'outra-aba') break;
-        ui.lojaMsg = { id: id, txt: gI === 'falhou' ? FALHA_SALVAR : 'Comprou 1 ' + itI.name + '. Agora você tem ' + fmt(state.mochila[id]) + ' na mochila.' };
-        rerenderKeepScroll();
-        motivoVivo(ui.lojaMsg.txt);   // a região viva anuncia (o aviso na linha é só para ver)
+        lojaAvisa('item', id, '+1 ' + itI.name + ' · agora tem ' + fmt(state.mochila[id]), gI === 'falhou');
         break;
       }
       // ---- Recompensa diária (o cartão do Rancho): o resgate no padrão do item-comprar e o "Ver os 7 dias" ----
@@ -11554,7 +11628,7 @@
       // ---- Usar os itens (seção "Usar os itens"): nunca confia no botão; cada passo confere de novo com o estado atual ----
       case 'item-usar': {
         // da ficha do cavalo (data-mount), direto à confirmação, ou à escolha da skill no Cupom ("Trocar" já traz a skill em
-        // data-skill). Pela Mochila o uso começa na ficha do item (mochAbre)
+        // data-skill). Pela Mochila o uso começa na ficha do item (lojaAbre)
         var uidU = b.getAttribute('data-mount'), skU = b.getAttribute('data-skill');
         if (!hasOwn(GD.ITEMS, id) || id === 'redea' || uidU == null || ui.screen !== 'montaria' || !ui.montaria || ui.montaria.uid !== uidU) break;
         var sU = state;
@@ -11657,7 +11731,8 @@
       }
       case 'loja-tab':
         if (!ui.loja || LOJA_TABS.indexOf(id) < 0) break;
-        ui.loja.tab = id; ui.loja.msg = null;
+        if (GR.SLOTS.indexOf(id) < 0) ui.loja.prat = id; else { ui.loja.prat = 'pecas'; ui.loja.slot = id; }
+        ui.lojaMsg = null; ui.item = null; ui.itemMsg = null; ui.gaveta = null;
         rerenderKeepScroll(); break;
       case 'comprar': {
         // nunca confia no botão: confere catálogo, flag da loja e Ouro de novo
@@ -11667,17 +11742,15 @@
         if (state !== sC) break;
         var pd = hasOwn(GD.GEAR, id) ? GD.GEAR[id] : null;
         if (!pd || !pd.shop || !(pd.price > 0) || !podeGastar(pd.price)) {
-          if (pd && state.gold >= pd.price) ui.loja.msg = reservaTxt() + '.';
-          rerenderKeepScroll(); break;
+          recusaItem((b.closest('.gaveta') ? '.gaveta ' : '') + seletorDe(b), pd ? ouroSituacao(pd.price, pd.name).motivo : ''); break;
         }
+        if (lojaPergunta(b, 'comprar', id, pd.price)) break;
         var antesC = clone(state);
         state.gold -= pd.price;
         newItem(id);
         var gC = gravaGasto(sC, antesC);
         if (gC === 'outra-aba') break;
-        if (gC === 'falhou') { ui.loja.msg = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.loja.msg = 'Comprou ' + pd.name + '. Equipe na seção Peças da ficha.';
-        rerenderKeepScroll(); break;
+        lojaAvisa('peca', id, 'Peça guardada: ' + pd.name, gC === 'falhou'); break;
       }
       case 'comprar-pedra': {
         var pn = id === '1' ? 1 : id === String(GE.stoneBundle) ? GE.stoneBundle : 0;
@@ -11686,15 +11759,13 @@
         persist();
         if (state !== sP) break;
         var pc = pn * GE.stonePrice;
-        if (!podeGastar(pc)) { if (state.gold >= pc) ui.loja.msg = reservaTxt() + '.'; rerenderKeepScroll(); break; }
+        if (!podeGastar(pc)) { recusaItem(seletorDe(b), ouroSituacao(pc, 'Pedra Negra ×' + pn).motivo); break; }
         var antesP = clone(state);
         state.gold -= pc;
         state.pedras += pn;
         var gP = gravaGasto(sP, antesP);
         if (gP === 'outra-aba') break;
-        if (gP === 'falhou') { ui.loja.msg = FALHA_SALVAR; rerenderKeepScroll(); break; }
-        ui.loja.msg = 'Comprou ' + pedrasTxt(pn) + ' negra' + (pn === 1 ? '' : 's') + '.';
-        rerenderKeepScroll(); break;
+        lojaAvisa('pedra', id, '+' + pn + (pn === 1 ? ' Pedra Negra' : ' Pedras Negras') + ' · agora tem ' + fmt(state.pedras), gP === 'falhou'); break;
       }
       case 'montaria':                // o nome no cartão do Estábulo: a ficha do cavalo mostrado, no menu
         goMontaria(id, null); break;
@@ -12665,10 +12736,13 @@
   });
 
   // n (opcional): data-n, para os botões que repetem a ação e o id (o "+" de cada status e o passo da seção Pontos)
-  function focusAction(acao, id, n) {
+  // dentro: o botão da gaveta, se ele também existir atrás dela (o preço na ficha e no cartão da Loja)
+  function focusAction(acao, id, n, dentro) {
     var sel = '[data-acao="' + acao + '"]' + (id != null ? '[data-id="' + id + '"]' : '') + (n != null ? '[data-n="' + n + '"]' : '');
     // A7: o mesmo botão pode existir duas vezes (um escondido pelo CSS, como o link do código no inicial): o visível
-    var todos = telaEl.querySelectorAll(sel), el = todos[0] || null;
+    var todos = dentro ? telaEl.querySelectorAll('.gaveta ' + sel) : [];
+    if (!todos.length) todos = telaEl.querySelectorAll(sel);
+    var el = todos[0] || null;
     // (e, dos visíveis, o que o Tab alcança: no PC o botão do mapa sai do Tab e a lista fica com ele; o fundo da gaveta também não é um botão)
     var visto = null;
     for (var iv = 0; iv < todos.length; iv++) if (todos[iv].getClientRects().length) { visto = visto || todos[iv]; if (todos[iv].tabIndex >= 0) { visto = todos[iv]; break; } }
@@ -12693,6 +12767,7 @@
     var acao = active && active.getAttribute && active.getAttribute('data-acao');
     var id = active && active.getAttribute && active.getAttribute('data-id');
     var n = active && active.getAttribute && active.getAttribute('data-n');
+    var naGav = !!(acao && active.closest('.gaveta'));
     var naDiaria = !!(active && active.classList && active.classList.contains('diaria-linha'));   // o foco depois do resgate
     var noTitulo = !!active && active === gavetaTitulo();   // o foco no título da gaveta volta para ele
     render();
@@ -12701,7 +12776,7 @@
     var gn = gavetaCorpo();
     if (gn && gy && gn.id === gv.id) gn.el.scrollTop = gy;
     if (gn && noTitulo) gavetaFoco();
-    if (acao) focusAction(acao, id, n);
+    if (acao) focusAction(acao, id, n, naGav);
     else if (naDiaria) { var ld = telaEl.querySelector('.diaria-linha'); if (ld) { try { ld.focus({ preventScroll: true }); } catch (e) { ld.focus(); } } }
   }
 

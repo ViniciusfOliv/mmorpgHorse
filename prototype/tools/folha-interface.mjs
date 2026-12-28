@@ -45,21 +45,14 @@ const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 // o botão indisponível como o indisponivel(motivo) do game.js: aria-disabled, com o motivo em data-motivo e no title
 const indisp = motivo => motivo ? ` aria-disabled="true" data-motivo="${esc(motivo)}" title="${esc(motivo)}"` : '';
 const itemQtdTxt = (id, n) => `${fmt(n)} ${n === 1 ? G.ITEMS[id].name : G.ITEMS[id].plural}`;
-// a linha de um item (itemLinhaHtml): ícone, nome, quantidade (×3 ou "tem 3"), para que serve e o extra (preço e botão)
-function itemLinha(id, { qtd = null, forma = 'x', texto = null, classe = '', extra = '', aviso = '' } = {}) {
-  const it = G.ITEMS[id], tem = forma === 'tem';
-  const q = qtd == null ? '' : `<span class="item-qtd"><span aria-hidden="true">${tem ? 'tem ' : '×'}${fmt(qtd)}</span>` +
-    `<span class="sr">${esc((tem ? 'Você tem ' : '') + itemQtdTxt(id, qtd))}</span></span>`;
-  return `<article class="item-linha${classe ? ' ' + classe : ''}" data-item="${esc(id)}">` +
-    `<span class="item-icone item-icone--${esc(id)}" aria-hidden="true"></span><h2 class="item-nome">${esc(it.name)}</h2>${q}` +
-    `<p class="item-desc">${esc(texto != null ? texto : it.desc)}</p>${extra}${aviso ? `<p class="aviso item-aviso">${esc(aviso)}</p>` : ''}</article>`;
-}
-// um produto da loja (lojaProdutoHtml): o rótulo do botão e o motivo, como o LOJA_ROTULO e o lojaMotivo do game.js
-function produto(id, { tem, limite, rotulo = 'Comprar', motivo = '', aviso = '' }) {
-  const it = G.ITEMS[id];
-  const botao = `<button type="button" class="btn btn--ouro btn--pequeno" data-acao="item-comprar" data-id="${esc(id)}"${indisp(motivo)}>${esc(rotulo)}<span class="sr"> ${esc(it.name)}</span></button>`;
-  return `<section class="caixa item-lista" aria-label="Itens à venda">` + itemLinha(id, { qtd: tem, forma: 'tem', classe: 'item-linha--produto', aviso,
-    extra: `<div class="item-compra"><span class="item-preco">${moeda(fmt(it.price))}<span class="item-limite">${esc(limite)}</span></span>${botao}</div>` }) + '</section>';
+// um produto da vitrine (lojaCartaoHtml): o limite do dia em quadradinhos, quantos tem e o preço, que é o botão; sem poder
+// comprar, o botão diz o motivo curto, como o itemSituacao e o lojaMotivo do game.js. aviso: o texto da última compra
+function produto(id, { tem, limite, cheios = 1, curto = '', motivo = '', aviso = '' }) {
+  const it = G.ITEMS[id], pingos = Array.from({ length: it.perDay || 1 }, (_, i) => `<i${i < cheios ? '' : ' class="gasto"'}></i>`).join('');
+  return `<div class="loja-vitrine"><article class="loja-cartao" data-produto="item:${esc(id)}"><button type="button" class="loja-topo"><span class="item-icone item-icone--${esc(id)}" aria-hidden="true"></span><span class="loja-nome">${esc(it.name)}</span><span class="sr">: ver o que faz</span></button>` +
+    `<p class="loja-lim"><span class="loja-pingos" aria-hidden="true">${pingos}</span><span>${esc(limite)}</span> <span class="loja-tem">tem ${fmt(tem)}</span></p>` +
+    `<button type="button" class="btn btn--ouro loja-preco" data-acao="item-comprar" data-id="${esc(id)}"${indisp(motivo)}>${curto ? esc(curto) + `<span class="sr">: ${esc(it.name)}</span>` : `<span class="sr">Comprar ${esc(it.name)} por </span>${moeda(fmt(it.price))}`}</button></article></div>` +
+    (aviso ? `<div class="loja-brinde loja-brinde--dentro"><span>${esc(aviso)}</span><button type="button">Usar ›</button></div>` : '');
 }
 // uma célula da mochila (mochCelHtml): com o item, o contador; com 0, a silhueta com "?"
 function mochila(id, n) {
@@ -230,10 +223,9 @@ function secoes() {
     ])));
   // 4.8 Abas
   const aba = (rot, ativa, foco = '') => `<button type="button" class="app-aba${ativa ? ' app-aba--ativa' : ''}${foco}"${ativa ? ' aria-current="page"' : ''}><span class="app-aba-icone" aria-hidden="true">🐎</span><span class="app-aba-rotulo">${esc(rot)}</span></button>`;
-  s.push(secao('4.8', 'Abas', 'Sub-abas (.abas, .abas--loja) e a barra de abas (.app-abas, no desktop vira coluna à esquerda).',
+  s.push(secao('4.8', 'Abas', 'Sub-abas (.abas) e a barra de abas (.app-abas, no desktop vira coluna à esquerda).',
     estados([
       ['sub-abas', '<div class="abas" role="group" aria-label="Exemplo">' + btn('opcao opcao--centro', 'Cruzar', 'aria-pressed="true"') + btn('opcao opcao--centro', 'Troca', 'aria-pressed="false"') + '</div>'],
-      ['sub-abas da Loja', '<div class="abas abas--loja" role="group" aria-label="Loja">' + ['Sela', 'Testeira', 'Peitoral'].map((t, i) => btn('opcao opcao--centro', t, `aria-pressed="${i === 0}"`)).join('') + '</div>'],
       ['barra de abas', '<div class="moldura-fixa"><nav class="app-abas" aria-label="Seções de exemplo">' + aba('Correr', true) + aba('Estábulo', false, ' foco-demo') + aba('Haras', false) + aba('Loja', false, ' apertado-demo') + aba('Perfil', false) + '</nav></div>']
     ])));
   // 4.9 Barras
@@ -297,16 +289,15 @@ function secoes() {
     ])));
   // 4.18 Produto da loja (spec de itens §6): o botão de compra em cada estado, com o motivo do indisponível
   const I = G.ITEMS;
-  s.push(secao('4.18', 'Produto da loja', 'Loja, parte Comprar: .item-linha.item-linha--produto (ícone, nome, quantos tem, para que serve, preço, o limite do dia em .item-limite e o botão). Sem poder comprar, o botão fica apagado (aria-disabled) com o motivo; o aviso da compra fica na linha do produto.',
+  s.push(secao('4.18', 'Produto da loja', 'Loja, parte Comprar: .loja-vitrine com um .loja-cartao por produto. Em cima (.loja-topo), o ícone e o nome, que abrem a ficha; no meio, o limite do dia em quadradinhos e quantos tem; embaixo, o preço, que é o botão. Sem poder comprar, o botão fica apagado (aria-disabled) e diz o motivo curto; o aviso da compra é o .loja-brinde.',
     estados([
-      ['Comprar', produto('torrao', { tem: 3, limite: `Restam ${I.torrao.perDay} de ${I.torrao.perDay} hoje` })],
-      ['Comprar, com o aviso da compra', produto('torrao', { tem: 4, limite: `Restam ${I.torrao.perDay - 1} de ${I.torrao.perDay} hoje`, aviso: `Comprou 1 ${I.torrao.name}. Agora você tem 4 na mochila.` })],
-      ['Limite de hoje', produto('manual', { tem: 1, limite: `Restam 0 de ${I.manual.perDay} hoje`, rotulo: 'Limite de hoje', motivo: `Você já comprou ${I.manual.perDay} hoje, o limite do dia. Amanhã tem de novo.` })],
-      ['Limite de hoje (Estrela)', produto('estrela', { tem: 0, limite: 'de novo em 3 dias', rotulo: 'Limite de hoje', motivo: `${I.estrela.name} volta à venda em 3 dias.` })],
-      ['Sem Ouro', produto('estrela', { tem: 0, limite: 'disponível', rotulo: 'Sem Ouro', motivo: `Faltam ${fmt(I.estrela.price - 1200)} de Ouro para comprar ${I.estrela.name}.` })],
-      ['Reservado', produto('cupom', { tem: 0, limite: `Restam ${I.cupom.perDay} de ${I.cupom.perDay} hoje`, rotulo: 'Reservado', motivo: '100 de Ouro reservados para a entrada do páreo aberto: sobram 150 para gastar.' })],
-      ['Mochila cheia', produto('torrao', { tem: G.BAG_MAX, limite: `Restam ${I.torrao.perDay} de ${I.torrao.perDay} hoje`, rotulo: 'Mochila cheia', motivo: `A mochila já tem ${itemQtdTxt('torrao', G.BAG_MAX)}, o máximo.` })],
-      ['Rédea nova (não se vende)', '<section class="caixa item-lista" aria-label="Itens à venda">' + itemLinha('redea', { qtd: 0, forma: 'tem', classe: 'item-linha--fora', texto: I.redea.origem }) + '</section>']
+      ['preço', produto('torrao', { tem: 3, cheios: 2, limite: 'restam 2 hoje' })],
+      ['preço, com o aviso da compra', produto('torrao', { tem: 4, limite: 'resta 1 hoje', aviso: `+1 ${I.torrao.name} · agora tem 4` })],
+      ['limite do dia', produto('manual', { tem: 1, cheios: 0, limite: 'volta amanhã', curto: 'Amanhã', motivo: `Você já comprou ${I.manual.perDay} hoje, o limite do dia. Amanhã tem de novo.` })],
+      ['limite (Estrela)', produto('estrela', { tem: 0, cheios: 0, limite: 'volta em 3 dias', curto: 'Em 3 dias', motivo: `${I.estrela.name} volta à venda em 3 dias.` })],
+      ['sem Ouro', produto('estrela', { tem: 0, limite: `1 a cada ${I.estrela.everyDays} dias`, curto: `Faltam ${fmt(I.estrela.price - 1200)}`, motivo: `Faltam ${fmt(I.estrela.price - 1200)} de Ouro para comprar ${I.estrela.name}.` })],
+      ['Reservado', produto('cupom', { tem: 0, limite: 'resta 1 hoje', curto: 'Reservado', motivo: '100 de Ouro reservados para a entrada do páreo aberto: sobram 150 para gastar.' })],
+      ['Mochila cheia', produto('torrao', { tem: G.BAG_MAX, cheios: 2, limite: 'restam 2 hoje', curto: 'Mochila cheia', motivo: `A mochila já tem ${itemQtdTxt('torrao', G.BAG_MAX)}, o máximo.` })]
     ])));
   // 4.19 Célula da mochila (plano 2026-12-28-loja-mochila-vitrine-e-grade)
   s.push(secao('4.19', 'Célula da mochila', 'Loja, parte Mochila: .moch-grade com um botão .moch-cel por item, que abre a ficha dele numa gaveta. Com o item, o ícone e o contador; em "Ainda não tem", a silhueta com "?" (.moch-cel--falta).',

@@ -89,8 +89,10 @@ function lerFonte() {
     rankPiso: numDe(sim, /out\[k\] = Math\.max\(([\d.]+), 1 - \(1 - v\) \* f\)/, 'o piso do multiplicador de gasto no rank (skillEffect)'),
     redeasMax: numDe(save, /var REDEAS_MAX = (\d+);/, 'REDEAS_MAX'),
     devDiasMax: numDe(save, /var DEV_DIAS_MAX = (\d+);/, 'DEV_DIAS_MAX'),
-    // os rótulos do botão de compra da loja de itens, por motivo (LOJA_ROTULO), na ordem em que o Itens.podeComprar confere
-    lojaRotulo: Object.fromEntries([...extrair(game, /var LOJA_ROTULO = \{([^}]*)\};/, 'LOJA_ROTULO')[1].matchAll(/'?([\w-]+)'?: '([^']+)'/g)].map((m) => [m[1], m[2]]))
+    // o que o botão do preço diz quando não dá para comprar (itemSituacao e ouroSituacao), na ordem em que o Itens.podeComprar confere
+    lojaConfirma: numDe(game, /var LOJA_CONFIRMA_DE = (\d+);/, 'LOJA_CONFIRMA_DE'),
+    lojaRotulo: [extrair(game, /' dias' : '(Amanhã)' \};/, 'o rótulo do limite (itemSituacao)')[1], extrair(game, /'cheia' \? '([^']+)'/, 'o rótulo da mochila cheia (itemSituacao)')[1],
+      extrair(game, /curto: '(Faltam) '/, 'o rótulo de sem Ouro (ouroSituacao)')[1] + ' N', extrair(game, /curto: '(Reservado)'/, 'o rótulo do Ouro reservado (ouroSituacao)')[1]]
   }
 }
 
@@ -361,8 +363,8 @@ export function descreverAba(rotulo, F) {
     case 'Haras': return 'cruzar com um reprodutor de aluguel ou com outra montaria sua, ou fazer a Troca.'   // o Haras não é mais aba (Rancho A4): o texto entra no do Rancho
     case 'Loja': {
       const venda = G.SHOP_ORDER   // a ordem fixa da loja (Ruling 11)
-      const itens = `em **Comprar**, os itens de uso (${lista(venda.map((id) => G.ITEMS[id].name))}) com Ouro, um toque por compra, dentro do limite do dia; em **Mochila**, uma grade com o que você tem, com os filtros Tudo, Cavalo, Forja e Troféus; tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e é por ela que se usa: escolher o cavalo e, menos nas comidas, confirmar. O que falta fica em "Ainda não tem" (o ${G.ITEMS.pergaminho.name} não se usa ali: a ficha leva à seção Skills do cavalo, onde é gasto ao subir rank)`
-      return F.gearOn ? `${itens}; também peças de equipamento (menos as de raridade ${lista([...new Set(Object.keys(G.GEAR).filter((id) => !G.GEAR[id].shop).map((id) => nomeRar(G.GEAR[id].rarity)))])}) e Pedras Negras.` : itens + '.'
+      const itens = `em **Comprar**, a prateleira Do dia: os itens de uso (${lista(venda.map((id) => G.ITEMS[id].name))}) em cartões, com Ouro, um toque no preço por compra (a de ${num(F.lojaConfirma)} de Ouro ou mais pede confirmação), dentro do limite do dia; em **Mochila**, uma grade com o que você tem, com os filtros Tudo, Cavalo, Forja e Troféus; tocar num item abre a ficha dele (o que faz, de onde vem, onde usa), e é por ela que se usa: escolher o cavalo e, menos nas comidas, confirmar. O que falta fica em "Ainda não tem" (o ${G.ITEMS.pergaminho.name} não se usa ali: a ficha leva à seção Skills do cavalo, onde é gasto ao subir rank)`
+      return F.gearOn ? `${itens}. As prateleiras Peças e Pedras vendem peças de equipamento (menos as de raridade ${lista([...new Set(Object.keys(G.GEAR).filter((id) => !G.GEAR[id].shop).map((id) => nomeRar(G.GEAR[id].rarity)))])}) e Pedras Negras.` : itens + '.'
     }
     default: throw new Error(`wiki: aba desconhecida "${rotulo}" — descreva-a em descreverAba (prototype/tools/wiki.mjs)`)
   }
@@ -1188,7 +1190,7 @@ mods: piso, sol ${mult(T.sunDrain)}, subida, vácuo ${sinalPct(-T.draftSave, 0)}
     { t: 'p', txt: `**Pergaminho:** O ${PG.name} não está à venda: cai no pódio das corridas valendo (${pergPodio}, pela seed da sala; nunca em treino) e vem ${fonteGin('pergaminho')}, entre parênteses quantos. Nunca por Gemas. Custo de cada rank e as regras: ver Skills, Rank das skills.` },
     { t: 'p', txt: `**Onde se usa:** na Loja, parte Mochila, a ficha do item traz a escolha do cavalo (no Cupom, também a da skill que sai) e depois a confirmação. Na ficha do cavalo, só quando a mochila tem o item: ${nomeItem('torrao')} e ${nomeItem('estrela')} na seção Pontos; ${nomeItem('manual')} e o Trocar de cada skill (Cupom) na seção Skills. A ${nomeItem('redea')} usada pela Mochila leva ao Redistribuir da ficha do cavalo escolhido. A ficha do ${PG.name}, na Mochila, leva à seção Skills do cavalo escolhido, que mostra quantos há e o custo de cada subida. O cavalo que não pode receber o item aparece apagado, com o motivo.` },
     { t: 'h3', txt: 'Limites da loja', id: 'loja-limites' },
-    { t: 'p', txt: `A loja mostra os itens sempre nesta ordem: ${lista(G.SHOP_ORDER.map(nomeItem))}. Cada produto diz quantos ainda dá para comprar hoje ("Restam 1 de ${IT.torrao.perDay} hoje"; na ${nomeItem('estrela')}, "disponível" ou "de novo em N dias"). Quando não dá, o botão diz por quê, nesta ordem: ${lista(['limite', 'cheia', 'sem-ouro', 'reservado'].map((k) => { if (!F.lojaRotulo[k]) throw new Error(`wiki: rótulo "${k}" fora do LOJA_ROTULO`); return `"${F.lojaRotulo[k]}"` }), 'ou')} (o Ouro que sobra está guardado para a entrada da sala aberta).` },
+    { t: 'p', txt: `A loja mostra os itens sempre nesta ordem: ${lista(G.SHOP_ORDER.map(nomeItem))}. Cada cartão diz quantos ainda dá para comprar hoje ("restam ${IT.torrao.perDay} hoje"; na ${nomeItem('estrela')}, "1 a cada ${IT.estrela.everyDays} dias" ou "volta em N dias") e quantos você tem; tocar no cartão abre a ficha do item, e o preço é o botão da compra. Quando não dá, o botão diz por quê, nesta ordem: ${lista(F.lojaRotulo.map((r) => `"${r}"`), 'ou')} (o Ouro que sobra está guardado para a entrada da sala aberta).` },
     { t: 'p', txt: `Os limites por dia voltam a zero quando o dia muda; o da ${nomeItem('estrela')} conta ${IT.estrela.everyDays} dias desde a última compra. Com a mochila cheia (${num(G.BAG_MAX)}) aquele item não se compra. A ${nomeItem('redea')} não está à venda: vem no ${ordinal(DY.dias.length)} dia da recompensa diária${fonteGin('redea') ? ' e ' + fonteGin('redea') : ''}.` },
     { t: 'h3', txt: 'Recompensa diária', id: 'diaria' },
     { t: 'p', txt: `Um calendário de ${DY.dias.length} dias com prêmios fixos, sem sorteio. Resgata-se uma vez por dia, só de abrir o jogo e tocar em Resgatar (não precisa correr). Não zera: quem falta continua de onde parou. Depois do ${ordinal(DY.dias.length)} dia recomeça no 1º, e a cada ${DY.estrelaACada} calendários completos o ${ordinal(DY.dias.length)} dia também dá 1 ${nomeItem('estrela')} (o ${ordinal(DY.dias.length * DY.estrelaACada)} resgate é o primeiro). Um save novo já começa com o dia 1 para resgatar.` },

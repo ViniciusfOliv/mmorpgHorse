@@ -145,6 +145,9 @@ A aba **Loja** volta à barra de baixo, como 5ª aba, sempre visível. Ela abre 
   ("1 de 2 hoje"; na Estrela, "disponível" ou "de novo em N dias").
 - A compra é de um toque, como na loja de hoje, e o item vai para a mochila. O botão mostra **Comprar**, **Sem Ouro**,
   **Reservado** (o Ouro que sobra está guardado para a entrada da sala aberta) ou **Limite de hoje**.
+- **Desde 2026-12-28 (L4, aprovada pelo Vinicius):** a compra de 1.000 de Ouro ou mais (hoje, só a Estrela de treino) pede
+  confirmação, com quanto Ouro sobra; abaixo disso continua de um toque. Preço, limite e efeito não mudam. No mesmo dia a loja
+  virou vitrine: o botão mostra o preço e, quando não dá, o motivo curto ("Faltam 500", "Reservado", "Amanhã").
 - O limite por dia volta a zero quando o dia muda (seção 9). O da Estrela conta 7 dias desde a última compra.
 - A mochila cheia (99) bloqueia a compra daquele item, com o motivo.
 - O que existe da loja de equipamento continua como está, escondido atrás do `GEAR_ON`. Hoje a aba Loja inteira e as
