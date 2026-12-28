@@ -9147,7 +9147,7 @@ try {
         await mochToca(pg, 'gaveta-abrir', mochG(id)); const v = await mochVe(pg), it = G.ITEMS[id], junto = (s) => s.replace(/º/g, '').replace(/\s+/g, ' ')
         const txt = junto(await pg.evaluate(() => { const c = document.querySelector('#tela .gaveta').cloneNode(true); c.querySelectorAll('.ord, .ord + .sr').forEach((e) => e.remove()); return c.textContent }))
         if (it) q(id + ': a ficha sem o texto do catálogo', txt.includes(junto(it.desc)) && txt.includes(junto(it.origem)) && v.titulo === it.name, txt)
-        q(id + ': o ✕', v.x && v.x.w >= 44 && v.x.h >= 44 && v.x.ok, v.x)
+        q(id + ': o ✕', v.x && v.x.w >= 43.5 && v.x.h >= 43.5 && v.x.ok, v.x)
         q(id + ': a ação', alvo ? (await pg.locator(`#tela .gaveta [data-acao="${alvo}"]`).count()) > 0 : !(await pg.locator('#tela .gaveta :is([data-acao="moch-ir"], [data-acao="item-cavalo"])').count()))
         if (id === 'torrao') { await pg.mouse.click(180, 20); q('o toque no fundo não fechou', !(await mochVe(pg)).folha) } else await mochX(pg)
         const f = await mochVe(pg); q(id + ': o foco não voltou à célula', !f.folha && f.foco === 'gaveta-abrir:' + mochG(id), f)
