@@ -3846,16 +3846,45 @@
   // ===========================================================================
   // Aba Correr: montaria ativa, entrada e "Procurar corrida" (a sala aberta nunca é re-sorteada)
   // ===========================================================================
-  // Entrada P1 (D5, D6): os três avisos antes da 1ª sala, fixos na aba Correr enquanto não houve corrida e não há sala
-  // aberta. Texto de apoio com um ícone, sem moldura, fundo nem foco (não podem parecer botões); o "12" é o do relógio. Sem
-  // Ouro para a menor entrada eles saem: o aviso do treino gratuito é o que vale (e o botão dele cabe acima das abas)
-  function tresAvisosHtml(P) {
-    if (P || state.races || state.gold < MIN_ENTRY) return '';
+  // Cartão do páreo (C9): os três avisos do novato moram na gaveta "Como funciona ›", agora para todos, com a nota do pote e
+  // a do Dado da Sorte; o "12" é o do relógio. Na tela fica só a frase do compromisso (compromissoHtml)
+  function comoFuncionaHtml() {
     var item = function (ic, txt) { return '<li>' + ic + '<span>' + esc(txt) + '</span></li>'; };
-    return '<ul class="tres-avisos" role="list" aria-label="Antes da primeira corrida">' +
+    return '<ul class="tres-avisos" role="list">' +
       item(iconeHtml('aba-correr', ''), 'A sala larga sozinha em ' + E.preparacaoS + ' s e cobra a entrada.') +
       item(climaIcone('sol'), 'O clima ajuda ou atrapalha cada elemento.') +
-      item(iconeHtml('moeda-ouro', COIN), 'Os primeiros colocados dividem o pote.') + '</ul>';
+      item(iconeHtml('moeda-ouro', COIN), 'Os primeiros colocados dividem o pote.') + '</ul>' +
+      '<p class="nota"><b>O pote.</b> ' + esc(ajudaTxt('pote')) + '</p><p class="nota"><b>Dado da Sorte.</b> ' + esc(ajudaTxt('dado')) + '</p>';
+  }
+  // C17: a sala não se cancela, e quem decide pagar é o "Procurar corrida": a frase fica junto do botão, para todos
+  function compromissoHtml(entrada) {
+    return '<p class="correr-compromisso">Ao procurar, a sala abre e <b>larga em ' + E.preparacaoS + ' s</b>. A entrada (' + fmt(entrada) + ') sai na largada e <b>não dá para desistir</b>.</p>';
+  }
+  // as linhas de cavalo das gavetas de troca (aba Correr e sala): o que corre agora vem marcado, sem botão; extra(m) é a 2ª
+  // linha de cada um e botao(m) os atributos do botão
+  function trocaListaHtml(botao, extra, cls) {
+    return '<ul class="troca-lista' + (cls ? ' ' + cls : '') + '">' + state.mounts.map(function (m) {
+      var on = m.uid === state.activeId, tag = on ? 'div' : 'button';
+      return '<li><' + tag + (on ? '' : ' type="button"' + botao(m)) + ' class="troca-linha' + (on ? ' troca-linha--on' : '') + '">' + iconHtml(elementOf(m.element).id) +
+        '<span class="troca-txt"><b>' + esc(m.name) + '</b><small>' + (on ? '<span class="troca-agora">Corre agora</span> · ' : '') + extra(m) + '</small></span>' +
+        '<span class="troca-poder">Poder <b>' + RS.powerRating(clone(m)) + '</b></span></' + tag + '></li>';
+    }).join('') + '</ul>';
+  }
+  function correrTrocaHtml() {
+    return trocaListaHtml(function (m) { return ' data-acao="ativar" data-id="' + esc(m.uid) + '"'; },
+      function (m) { return esc(elementOf(m.element).name + ' · Nv ' + m.level); });
+  }
+  // C3: o maior 1º prêmio que a PRÓXIMA sala do jogador pode pagar com esta entrada: os tamanhos de campo da faixa dela
+  // (Sala.faixaDaSala: 4 ou 5 na estreia, até 8 depois), a divisão do pote da simulação e o bônus de insígnia da conta. É só
+  // conta: nada é sorteado, montado nem gravado
+  function tetoDoPremio(entrada) {
+    var f = SL.faixaDaSala(RAPIDO ? null : state.raceCounter + 1), teto = 0;
+    for (var n = f.nMin; n <= f.nMax; n++) {
+      var ordem = [];
+      for (var i = 0; i < n; i++) ordem.push(i);
+      teto = Math.max(teto, RS.payouts(entrada, n, ordem).prizes[0].amount);
+    }
+    return CT.comBonusOuro(teto, bonusConta());
   }
   function renderCorrer() {
     var h = playerHorse();
@@ -3868,7 +3897,8 @@
       var can = state.gold >= t && !P;
       var on = P ? (!P.training && P.fee === t) : (state.gold >= t && tier === t);
       return '<button type="button" class="btn opcao opcao--centro" data-acao="tier" data-id="' + t + '" aria-pressed="' + on + '"' + (can ? '' : ' disabled') + '>' +
-        '<span class="opcao-nome">' + ouroHtml(t) + '</span><span class="opcao-desc">' + (state.gold >= t ? 'Entrada' : 'Sem Ouro') + '</span></button>';
+        '<span class="opcao-nome">' + ouroHtml(t) + '</span><span class="opcao-desc">' + (state.gold < t ? 'Sem Ouro' : P ? 'Entrada' :
+          '<span data-teto="' + tetoDoPremio(t) + '">1º leva até ' + fmt(tetoDoPremio(t)) + '</span>') + '</span></button>';
     }).join('');
 
     var cta, eL = salaEstado();
@@ -3884,28 +3914,32 @@
       cta = '<p class="aviso aviso--perda">Seu Ouro não cobre a menor entrada (' + MIN_ENTRY + '). Faça um treino gratuito: sem aposta, rende XP e de 10 a 30 de Ouro.</p>' +
         '<button type="button" class="btn btn--ouro btn--grande" data-acao="treino">Treino gratuito</button>';
     } else {
-      cta = '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">Procurar corrida</button>';
+      cta = compromissoHtml(tier) + '<button type="button" class="btn btn--ouro btn--grande" data-acao="procurar">Procurar corrida</button>';
     }
+    var gav = !ui.gaveta ? '' : ui.gaveta.id === 'correr-como' ? gavetaHtml('correr-como', 'Como funciona', comoFuncionaHtml()) :
+      ui.gaveta.id === 'correr-troca' && !P ? gavetaHtml('correr-troca', 'Trocar de cavalo', correrTrocaHtml()) : '';
 
-    return '<section class="tela" aria-labelledby="t-correr">' +
+    return '<section class="tela tela--correr" aria-labelledby="t-correr">' +
       '<h1 class="titulo titulo--tela" id="t-correr" tabindex="-1" data-foco>Correr</h1>' + noticeHtml() +
-      '<article class="caixa" aria-label="Montaria ativa">' +
+      '<article class="caixa correr-quem" aria-label="Montaria ativa"><span class="rotulo">Quem corre</span>' +
         // Entrada P1 (Tarefa 8): abaixo de 900 px a caixa fica compacta (o retrato pequeno ao lado dos dados), para o
-        // "Procurar corrida" caber acima das abas; no PC, como antes
+        // "Procurar corrida" caber acima das abas; no PC, como antes. XP e os ⓘ de Poder e liga ficam na ficha do cavalo
         '<div class="cavalo-cabeca' + (window.innerWidth < 900 ? ' cavalo-cabeca--compacta' : '') + '">' + portraitHtml(h, window.innerWidth < 900 ? { selo: true, tamanho: 'pequeno' } : { selo: true }) +
           '<div class="cavalo-info"><h2 class="cavalo-nome">' + esc(h.name) + '</h2>' +
-          '<div class="linha-meta">' + rarityHtml(h.rarity) + elementHtml(h.element) + '</div>' +
-          xpHtml(h.level, h.xp, true) +
-          '<div class="linha-meta"><span>Poder <b>' + rating + '</b>' + ajudaBtn('poder', 'o Poder') + '</span>' + leagueHtml(rating) + ajudaBtn('liga', 'a liga') + '</div>' +
-        '</div></div>' +
+          '<div class="linha-meta">' + elementHtml(h.element) + '<span>Poder <b>' + rating + '</b></span></div>' +
+          '<div class="linha-meta">' + leagueHtml(rating) + '</div>' +
+        '</div>' +
+        // C4: trocar de cavalo antes de procurar, sem ir ao Estábulo; com a sala aberta quem troca é ela (só até o Poder dela)
+        (!P && state.mounts.length > 1 ? '<button type="button" class="btn btn--pequeno correr-trocar" data-acao="gaveta-abrir" data-id="correr-troca" aria-haspopup="dialog" aria-label="Trocar de cavalo">Trocar</button>' : '') +
+        '</div>' +
         (GEAR_PVP ? '<div class="tela-cabeca"><span class="rotulo">Equipamento</span>' + gearSummaryHtml(activeMount()) +
           '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="equipar-tela" data-id="' + esc(state.activeId) + '">Equipar</button></div></div>' : '') +
       '</article>' +
-      '<section class="caixa" aria-labelledby="r-entrada">' +
-        '<div class="tela-cabeca"><div class="rotulo-linha"><span class="rotulo" id="r-entrada">Entrada da corrida</span>' + ajudaBtn('pote', 'o pote') + '</div>' +
-          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div></div>' +
-        tresAvisosHtml(P) + cta +
-      '</section>' +
+      '<section class="caixa correr-vale" aria-labelledby="r-entrada">' +
+        '<div class="tela-cabeca"><div class="rotulo-linha correr-vale-cab"><span class="rotulo" id="r-entrada">Quanto vale</span>' +
+          '<button type="button" class="link-gaveta" data-acao="gaveta-abrir" data-id="correr-como" aria-haspopup="dialog">Como funciona ›</button></div>' +
+          '<div class="opcoes opcoes--3 opcoes--tier" role="group" aria-labelledby="r-entrada">' + tierOpts + '</div></div>' + cta +
+      '</section>' + gav +
       '</section>';
   }
 
@@ -12393,7 +12427,9 @@
         break;
       case 'ativar':
         if (state.pending || !mountByUid(id) || id === state.activeId) break;   // nunca confia no botão
-        state.activeId = id; persist(); rerenderKeepScroll();
+        state.activeId = id; persist();
+        if (ui.screen === 'correr' && ui.gaveta) { gavetaFecha(); motivoVivo(mountByUid(id).name + ' corre agora.'); break; }   // a gaveta "Trocar": fecha, e o foco volta ao botão
+        rerenderKeepScroll();
         if (ui.screen === 'estabulo') focusAction('montaria', id);   // o "Tornar ativa" do cartão virou o selo "Ativa": o foco vai para o nome
         if (ui.screen === 'montaria') {   // o "Tornar ativa" some da seção Mais da nova ativa: o foco iria para o body
           var hf = telaEl.querySelector('[data-foco]');

@@ -46,7 +46,7 @@ const G_ELS = Object.keys(G.ELEMENTS)
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // os blocos, na ordem em que aparecem no arquivo: todo if (quer(nome)) usa um nome daqui (quer() lança erro se não), e o
 // ui-test-paralelo.mjs roda exatamente esta lista. Bloco novo entra aqui, no lugar dele.
-const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
+const BLOCOS = ['reserva', 'gravacao2', 'treino', 'largada-aquecida', 'largada-engasgo', 'preparacao', 'entrada-sala', 'entrada-correr', 'correr-teto', 'correr-trocar', 'entrada-fora', 'entrada-ajustes', 'dica-clima', 'aviso', 'gravacao', 'adulterado', 'migracao', 'adulterado-v5', 'retrato',
   'corrompido', 'sem-armazenamento', 'copia-save', 'progresso-codigo', 'areasegura', 'creditos', 'afk', 'entrada-treino', 'entrada-metas', 'equipamento', 'forja', 'reforja', 'bestiario', 'texto', 'producao', 'itens', 'ginasio', 'ginasio-corrida', 'exp-preparo', 'exp-duelo', 'exp-resultado', 'exp-voltar', 'moch-voltar', 'moch-grade', 'moch-ficha', 'moch-usar', 'moch-pc', 'loja-vitrine', 'loja-compra', 'loja-pecas', 'loja-pc', 'exp-pc', 'exp-ilha', 'exp-trilha', 'exp-treino', 'exp-treino-escolha', 'exp-telas', 'redimensiona', 'escala', 'teto', 'ambiente',
   'corrida', 'corrida-390', 'corrida-forcado', 'corrida-girar', 'corrida-paisagem-8', 'corrida-8', 'corrida-lugar-dado',
   'corrida-lugar-dado-redimensiona', 'corrida-camera', 'corrida-etiquetas-dado', 'corrida-faixa-lugar', 'corrida-faixa-lugar-pular',
@@ -655,7 +655,7 @@ const salaAtual = (pg) => pg.evaluate(() => {
 })
 // Entrada P1, D8: o "Voltar" da sala virou "Sair sem cancelar" (a mesma ação); quem tocava no Voltar de qualquer tela
 // (sala, resultado, ficha…) pelo nome acessível usa esta expressão
-const VOLTAR_OU_SAIR = /^(Voltar|Sair sem cancelar)/
+const VOLTAR_OU_SAIR = /^(Voltar|Sair sem cancelar|Sair\. A sala)/
 // Entrada P1, D7: as dicas da pista e a conta do pote da sala moram em dobras (<details>), fechadas na 1ª vez; quem toca ou
 // confere a visibilidade de algo lá dentro abre as duas antes (quem só lê textContent não precisa)
 async function abreDobrasDaSala(page) {
@@ -1540,12 +1540,24 @@ try {
       await escolheInicial(pg, 'Brasa')
       await vaiEstabulo(pg)
       await vaiCorrer(pg)
-      // 1. os três avisos (o "12" é o da constante do relógio) e <= 50 palavras (M5)
+      // 1. os três avisos (o "12" é o da constante do relógio), agora na gaveta "Como funciona" (Cartão do páreo, C9); na tela, a
+      //    frase do compromisso no lugar deles e <= 50 palavras (M5)
+      if (await avisos(pg)) problems.push(`${label}: os três avisos continuam na tela, fora da gaveta`)
+      if (!(await pg.locator('#tela .correr-compromisso').isVisible())) problems.push(`${label}: sem a frase do compromisso`)
+      const abreComo = async () => { await pg.locator('#tela [data-id="correr-como"]').click(); await pg.waitForSelector('.gaveta[data-gaveta="correr-como"]'); await sleep(250) }
+      const m = await pg.evaluate(medirNaPagina)
+      await abreComo()
       const prep = await pg.evaluate(() => window.GameData.ECONOMY.preparacaoS)
       const a = await avisos(pg)
       const esperado = AVISOS.map((t) => t.replace('12 s', prep + ' s'))
-      if (!a || a.rotulo !== 'Antes da primeira corrida' || a.role !== 'list' || JSON.stringify(a.itens) !== JSON.stringify(esperado)) problems.push(`${label}: os avisos ${JSON.stringify(a)}`)
-      const m = await pg.evaluate(medirNaPagina)
+      if (!a || a.role !== 'list' || JSON.stringify(a.itens) !== JSON.stringify(esperado)) problems.push(`${label}: os avisos ${JSON.stringify(a)}`)
+      const jeito = await pg.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#tela .tres-avisos, #tela .tres-avisos > li'), (e) => { const cs = getComputedStyle(e); return { foco: e.tabIndex >= 0 || !!e.querySelector('button, a, [tabindex]'), mao: cs.cursor === 'pointer', moldura: cs.borderStyle !== 'none' && parseFloat(cs.borderWidth) > 0 || cs.boxShadow !== 'none', fundo: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent' } }))
+      const c = await contrasteMin(pg, '#tela .tres-avisos')
+      // 4. a nota do pote de antes, palavra por palavra, dentro da gaveta; Esc fecha
+      if (!(await pg.locator('.gaveta').textContent()).replace(/oº/g, 'º').includes(NOTA_POTE)) problems.push(`${label}: a gaveta sem a nota do pote`)
+      await pg.keyboard.press('Escape'); await sleep(100)
+      if (await pg.locator('.gaveta').count()) problems.push(`${label}: Esc não fechou a gaveta`)
+      if (await pg.getByText('Todos pagam a mesma entrada').count()) problems.push(`${label}: a nota do pote continua na tela`)
       notes['entrada-correr-palavras'] = m.palavras
       if (m.palavras > 50) problems.push(`${label}: M5 ${m.palavras} palavras na aba Correr (alvo 50)`)
       // 2. M6: "Procurar corrida" acima da barra de abas a 360 x 780; medir a 360 x 640
@@ -1555,36 +1567,23 @@ try {
       notes['entrada-correr-360x640'] = await botaoAcimaDasAbas(pg, '#tela [data-acao="procurar"]')
       await pg.setViewportSize({ width: 360, height: 780 }); await sleep(150)
       // 5. não são botões: sem foco, sem mão, sem moldura nem fundo
-      const jeito = await pg.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#tela .tres-avisos, #tela .tres-avisos > li'), (e) => { const cs = getComputedStyle(e); return { foco: e.tabIndex >= 0 || !!e.querySelector('button, a, [tabindex]'), mao: cs.cursor === 'pointer', moldura: cs.borderStyle !== 'none' && parseFloat(cs.borderWidth) > 0 || cs.boxShadow !== 'none', fundo: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent' } }))
       if (jeito.some((j) => j.foco || j.mao || j.moldura || j.fundo)) problems.push(`${label}: os avisos parecem botões ${JSON.stringify(jeito)}`)
-      const c = await contrasteMin(pg, '#tela .tres-avisos')
       if (!contrasteOk(c)) problems.push(`${label}: contraste dos avisos ${JSON.stringify(c)}`)
-      // 4. o ⓘ do pote: a nota de antes, palavra por palavra; Esc fecha
-      if (await pg.getByText('Todos pagam a mesma entrada').count()) problems.push(`${label}: a nota do pote continua na tela`)
-      const aj = pg.locator('#tela [aria-labelledby="r-entrada"] [data-ajuda="pote"]')
-      if ((await aj.count()) !== 1) problems.push(`${label}: sem o ⓘ do pote ao lado de "Entrada da corrida"`)
-      else {
-        await aj.click()
-        const nota = await pg.evaluate(() => { const b = document.querySelector('#tela [data-ajuda="pote"]'), n = b && document.getElementById(b.getAttribute('data-nota') || '-'); return n ? n.textContent : '' })
-        if (nota !== NOTA_POTE) problems.push(`${label}: o ⓘ do pote abriu "${nota}"`)
-        await pg.keyboard.press('Escape'); await sleep(100)
-        if ((await aj.getAttribute('aria-expanded')) !== 'false' || (await pg.locator('#tela .ajuda-txt').count())) problems.push(`${label}: Esc não fechou o ⓘ do pote`)
-      }
-      // 6. com sala aberta, sem os avisos
+      // 6. com sala aberta, sem a frase do compromisso (a da sala aberta vale)
       await pg.locator('#tela [data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada')
       await pg.locator('#tela .topo [data-acao="voltar"]').click(); await pg.waitForSelector('#t-correr')
-      if (await avisos(pg)) problems.push(`${label}: os avisos aparecem com a sala aberta`)
-      // 3. depois da 1ª corrida, sem os avisos; o botão à vista
+      if (await pg.locator('#tela .correr-compromisso').count()) problems.push(`${label}: a frase do compromisso aparece com a sala aberta`)
+      // 3. depois da 1ª corrida, a frase continua (C17: para todos); o botão à vista
       await pg.evaluate(() => { const g = window.__galope; g.state.pending = null; g.state.races = 1; g.go('correr') })
       await pg.waitForSelector('#t-correr')
-      if (await avisos(pg)) problems.push(`${label}: os avisos continuam depois da 1ª corrida`)
+      if (!(await pg.locator('#tela .correr-compromisso').isVisible())) problems.push(`${label}: a frase do compromisso sumiu depois da 1ª corrida`)
       const b2 = await botaoAcimaDasAbas(pg, '#tela [data-acao="procurar"]')
       if (!b2 || !b2.ok) problems.push(`${label}: depois da 1ª corrida o botão ${JSON.stringify(b2)}`)
       // 8. sem Ouro para a menor entrada: o aviso de hoje e o treino gratuito à vista; os três avisos saem (falam da entrada)
       await pg.evaluate(() => { const g = window.__galope; g.state.races = 0; g.state.gold = 10; g.go('correr') })
       await pg.waitForSelector('#t-correr')
       if (!(await pg.locator('#tela .aviso--perda').isVisible())) problems.push(`${label}: sem Ouro, o aviso de hoje sumiu`)
-      if (await avisos(pg)) problems.push(`${label}: sem Ouro, os três avisos continuam junto do aviso do treino`)
+      if (await pg.locator('#tela .correr-compromisso').count()) problems.push(`${label}: sem Ouro, a frase do compromisso continua junto do aviso do treino`)
       const b3 = await botaoAcimaDasAbas(pg, '#tela [data-acao="treino"]')
       if (!b3 || !b3.ok) problems.push(`${label}: sem Ouro, o "Treino gratuito" ${JSON.stringify(b3)}`)
       await checkOverflow(pg, label + ' sem Ouro')
@@ -1597,11 +1596,96 @@ try {
       await vaiEstabulo(pc)
       await vaiCorrer(pc)
       // "cabe sem rolar": o botão e os avisos na 1ª tela (a página da main já passa 18 px dos 800 pela folga de baixo)
-      const q = await pc.evaluate(() => { const c = document.querySelector('#tela [aria-label="Montaria ativa"] canvas.retrato'), b = document.querySelector('#tela [data-acao="procurar"]').getBoundingClientRect(); return { pequeno: c ? c.classList.contains('retrato--pequeno') : null, botao: b.bottom <= innerHeight, avisos: !!document.querySelector('#tela .tres-avisos'), pagina: document.scrollingElement.scrollHeight } })
+      const q = await pc.evaluate(() => { const c = document.querySelector('#tela [aria-label="Montaria ativa"] canvas.retrato'), b = document.querySelector('#tela [data-acao="procurar"]').getBoundingClientRect(); return { pequeno: c ? c.classList.contains('retrato--pequeno') : null, botao: b.bottom <= innerHeight, avisos: !!document.querySelector('#tela .correr-compromisso'), pagina: document.scrollingElement.scrollHeight } })
       notes['entrada-correr-1280'] = q
       if (q.pequeno !== false || !q.botao || !q.avisos) problems.push(`${label}-1280: ${JSON.stringify(q)}`)
     } catch (e) { problems.push(label + '-1280: ' + e.message.split('\n')[0]) }
     await pc.context().close()
+  }
+
+  // ---------------- Cartão do páreo, Tarefa 1 (C3, C9, C17): o teto do prêmio e a frase do compromisso na aba Correr ----------------
+  if (quer('correr-teto')) {
+    const label = 'correr-teto'
+    const pg = await newPage(browser, { width: 360, height: 640 }, label)
+    const vai = async (muda) => { await pg.evaluate((m) => { const g = window.__galope; g.state.pending = null; Object.assign(g.state, m); g.go('correr') }, muda || {}); await pg.waitForSelector('#t-correr') }
+    // a conta refeita aqui, só com as constantes do jogo e a faixa da próxima sala: pote menos a casa, menos o
+    // que levam o 2º e o 3º (a sobra do arredondamento é do 1º)
+    const conta = () => pg.evaluate(() => {
+      const E = window.GameData.ECONOMY, s = window.__galope.state, f = window.Sala.faixaDaSala(s.raceCounter + 1), ouro = window.Ginasio.bonus(s.ginasios).ouro
+      return E.entryTiers.map((t) => { let m = 0; for (let n = f.nMin; n <= f.nMax; n++) { const pote = t * n, resto = pote - Math.round(pote * E.houseFee); const p = E.payoutSplitFor(n).map((x) => Math.floor(resto * Math.round(x * 100) / 100)); m = Math.max(m, resto - p.slice(1).reduce((a, b) => a + b, 0)) } return m + Math.floor(m * ouro + 1e-9) })
+    })
+    const tela = () => pg.evaluate(() => [...document.querySelectorAll('#tela [data-acao="tier"]')].map((b) => { const d = b.querySelector('.opcao-desc'), e = d.querySelector('[data-teto]'), r = b.getBoundingClientRect(), q = d.getBoundingClientRect(); return { n: e && Number(e.dataset.teto), txt: d.innerText.replace(/\s+/g, ' ').trim(), aria: d.textContent.replace(/\s+/g, ' ').trim(), dentro: q.left >= r.left && q.right <= r.right + 0.5 && d.scrollWidth <= d.clientWidth + 1 } }))
+    try {
+      await escolheInicial(pg, 'Brasa'); await vaiEstabulo(pg)
+      for (const [nome, muda, fixo] of [['novato', { raceCounter: 0, gold: 500 }, [158, 315, 788]], ['sala 10', { raceCounter: 9 }, [158, 315, 788]], ['veterano', { raceCounter: 25 }, [216, 432, 1080]]]) {
+        await vai(muda)
+        const c = await conta(), t = await tela()
+        if (JSON.stringify(c) !== JSON.stringify(fixo)) problems.push(`${label}: ${nome}: a conta do teste deu ${c} (esperado ${fixo})`)
+        if (JSON.stringify(t.map((x) => x.n)) !== JSON.stringify(c)) problems.push(`${label}: ${nome}: tetos ${JSON.stringify(t)} (esperado ${c})`)
+        if (t.some((x, i) => !x.aria.endsWith('leva até ' + c[i].toLocaleString('pt-BR')) || !x.dentro)) problems.push(`${label}: ${nome}: o texto do teto ${JSON.stringify(t)}`)
+        // mostrar o teto não abre, não monta nem simula sala
+        const limpo = await pg.evaluate(() => ({ p: window.__galope.state.pending, l: window.__galope.ui.lobby, r: window.__galope.ui.result || null, k: window.__galope.state.raceCounter }))
+        if (limpo.p || limpo.l || limpo.r || limpo.k !== muda.raceCounter) problems.push(`${label}: ${nome}: mostrar o teto mexeu na sala ${JSON.stringify(limpo)}`)
+        const fr = await pg.evaluate(() => { const e = document.querySelector('#tela .correr-compromisso'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null })
+        const ent = await pg.evaluate(() => document.querySelector('#tela [data-acao="tier"][aria-pressed="true"]').getAttribute('data-id'))
+        if (fr !== `Ao procurar, a sala abre e larga em 12 s. A entrada (${ent}) sai na largada e não dá para desistir.`) problems.push(`${label}: ${nome}: a frase "${fr}"`)
+        const b = await pg.evaluate(() => { const r = document.querySelector('#tela [data-acao="procurar"]').getBoundingClientRect(), a = document.querySelector('.app-abas').getBoundingClientRect(); return { baixo: Math.round(r.bottom), abas: Math.round(a.top) } })
+        notes[label + '-' + nome] = b
+        if (b.baixo > b.abas - 4) problems.push(`${label}: ${nome}: "Procurar corrida" sob a barra a 360 x 640 ${JSON.stringify(b)}`)
+      }
+      // a insígnia de Fogo soma no prêmio pago: o teto conta com ela
+      await vai({ raceCounter: 0 })
+      const antes = (await tela()).map((x) => x.n)
+      await pg.evaluate(() => { const g = window.__galope; Object.keys(g.state.ginasios).forEach((k) => { g.state.ginasios[k].etapa = 5 }); g.go('correr') })
+      const com = (await tela()).map((x) => x.n), cCom = await conta()
+      if (JSON.stringify(com) !== JSON.stringify(cCom) || !(com[1] > antes[1])) problems.push(`${label}: com as insígnias ${com} (conta ${cCom}, antes ${antes})`)
+      // a gaveta "Como funciona": os três avisos, o pote e o Dado; fecha e devolve o foco; o teto não muda
+      const link = pg.locator('#tela [data-acao="gaveta-abrir"][data-id="correr-como"]')
+      await link.click(); await pg.waitForSelector('.gaveta[data-gaveta="correr-como"]')
+      const g = await pg.evaluate(() => ({ li: document.querySelectorAll('.gaveta .tres-avisos > li').length, txt: document.querySelector('.gaveta').textContent, dado: window.GameData.HELP.dado }))
+      if (g.li !== 3 || !g.txt.includes('Todos pagam a mesma entrada') || !g.txt.includes(g.dado)) problems.push(`${label}: a gaveta "Como funciona" ${JSON.stringify(g)}`)
+      await pg.keyboard.press('Escape'); await sleep(80)
+      const foco = await pg.evaluate(() => document.activeElement.getAttribute('data-id'))
+      if (await pg.locator('.gaveta').count() || foco !== 'correr-como') problems.push(`${label}: Esc na gaveta (foco ${foco})`)
+      if (JSON.stringify((await tela()).map((x) => x.n)) !== JSON.stringify(com)) problems.push(`${label}: o teto mudou depois da gaveta`)
+      for (const w of [360, 320, 1280]) { await pg.setViewportSize({ width: w, height: 780 }); await sleep(120); await checkOverflow(pg, `${label} ${w}`); const t = await tela(); if (t.some((x) => !x.dentro)) problems.push(`${label}: a ${w} px o teto sai do botão ${JSON.stringify(t)}`) }
+      const ct = await contrasteMin(pg, '#tela .correr-compromisso')
+      if (!contrasteOk(ct)) problems.push(`${label}: contraste da frase ${JSON.stringify(ct)}`)
+    } catch (e) { problems.push(label + ': ' + e.message.split('\n')[0]) }
+    await pg.context().close()
+  }
+
+  // ---------------- Cartão do páreo, Tarefa 2 (C4): "Trocar" na aba Correr ----------------
+  if (quer('correr-trocar')) {
+    const label = 'correr-trocar'
+    const pg = await newPage(browser, { width: 360, height: 640 }, label)
+    const trocar = pg.locator('#tela .correr-quem [data-acao="gaveta-abrir"][data-id="correr-troca"]')
+    try {
+      await escolheInicial(pg, 'Brasa'); await vaiEstabulo(pg)
+      await pg.locator('[data-acao="aba"][data-id="correr"]').click(); await pg.waitForSelector('#t-correr')
+      if (await trocar.count()) problems.push(`${label}: "Trocar" com um cavalo só`)
+      await pg.evaluate(() => { const g = window.__galope, s = g.state, b = JSON.parse(JSON.stringify(s.mounts[0])); Object.assign(b, { uid: 'm2', name: 'Abcdefghijklmnop', element: 'agua', level: 7 }); s.mounts.push(b); s.nextUid = Math.max(s.nextUid, 3); s.stableSlots = Math.max(s.stableSlots, 2); g.go('correr') })
+      const r = await trocar.boundingBox()
+      if (!r || r.height < 43.5 || r.width < 43.5) problems.push(`${label}: o alvo do "Trocar" ${JSON.stringify(r)}`)
+      await trocar.click(); await pg.waitForSelector('.gaveta[data-gaveta="correr-troca"]')
+      const itens = await pg.evaluate(() => [...document.querySelectorAll('.gaveta .troca-lista > li')].map((li) => ({ t: li.textContent.replace(/\s+/g, ' ').trim(), id: (li.querySelector('[data-acao="ativar"]') || { getAttribute: () => null }).getAttribute('data-id') })))
+      if (itens.length !== 2 || itens[0].id || !/Brasa/.test(itens[0].t) || itens[1].id !== 'm2' || !/Poder \d+/.test(itens[1].t)) problems.push(`${label}: a lista ${JSON.stringify(itens)}`)
+      await checkOverflow(pg, label)
+      await pg.locator('.gaveta [data-acao="ativar"][data-id="m2"]').click(); await sleep(80)
+      const d = await pg.evaluate(() => ({ a: window.__galope.state.activeId, salvo: JSON.parse(localStorage.getItem('galope-elemental:v1')).activeId, gav: !!document.querySelector('.gaveta'), foco: document.activeElement.getAttribute('data-id'), nome: document.querySelector('.correr-quem .cavalo-nome').textContent, p: window.__galope.state.pending }))
+      if (d.a !== 'm2' || d.salvo !== 'm2' || d.gav || d.foco !== 'correr-troca' || d.nome !== 'Abcdefghijklmnop' || d.p) problems.push(`${label}: depois da troca ${JSON.stringify(d)}`)
+      const nome = await pg.evaluate(() => { const n = document.querySelector('.correr-quem .cavalo-nome').getBoundingClientRect(), b = document.querySelector('.correr-quem [data-id="correr-troca"]').getBoundingClientRect(), c = document.querySelector('.correr-quem').getBoundingClientRect(); return { sobra: n.right > b.left && n.bottom > b.top && n.top < b.bottom, fora: b.right > c.right } })
+      if (nome.sobra || nome.fora) problems.push(`${label}: o nome de 16 letras e o botão ${JSON.stringify(nome)}`)
+      const bx = await pg.evaluate(() => ({ b: document.querySelector('#tela [data-acao="procurar"]').getBoundingClientRect().bottom, a: document.querySelector('.app-abas').getBoundingClientRect().top }))
+      if (bx.b > bx.a - 4) problems.push(`${label}: com "Trocar" o botão principal sai da 1ª tela ${JSON.stringify(bx)}`)
+      // com a sala aberta: sem o botão, e a ação forçada continua recusada
+      await pg.locator('#tela [data-acao="procurar"]').click(); await pg.waitForSelector('#t-largada')
+      await pg.getByRole('button', { name: VOLTAR_OU_SAIR }).click(); await pg.waitForSelector('#t-correr')
+      if (await trocar.count()) problems.push(`${label}: "Trocar" com a sala aberta`)
+      await pg.evaluate(() => { const b = document.createElement('button'); b.setAttribute('data-acao', 'ativar'); b.setAttribute('data-id', 'm1'); document.querySelector('#tela .tela').appendChild(b); b.click() })
+      if ((await pg.evaluate(() => window.__galope.state.activeId)) !== 'm2') problems.push(`${label}: a ação "ativar" passou com a sala aberta`)
+    } catch (e) { problems.push(label + ': ' + e.message.split('\n')[0]) }
+    await pg.context().close()
   }
 
   // ---------------- Entrada P1, Tarefas 9 e 10 (D9, D10): a contagem da sala fora dela ----------------
@@ -15086,10 +15170,10 @@ try {
       // o texto da descrição da skill de tipo diz o % e "varia"/"cresce" uma vez só
       const vt = ((x) => x.replace(/\s+/g, ' ').trim())(await pg.locator('.vaga-tipo').textContent())
       if (!/\+19%/.test(vt) || (vt.match(/varia com|cresce com/g) || []).length !== 1) problems.push(`ajuda-skills: descrição da skill de tipo "${vt}"`)
-      // aba Correr, cartão "Montaria ativa": Poder e liga
+      // aba Correr (Cartão do páreo): os ⓘ de Poder e liga ficam só na ficha; o do pote e o do Dado são texto da gaveta
       await pg.locator('[data-acao="aba"][data-id="correr"]').click()
       await pg.waitForSelector('#t-correr')
-      for (const k of ['poder', 'liga']) await confereAjuda(pg, '[aria-label="Montaria ativa"]', k, OUTROS[k], 'ajuda-correr')
+      if (await pg.locator('#tela .ajuda').count()) problems.push('ajuda-correr: ⓘ na aba Correr')
       await checkOverflow(pg, 'ajuda-correr')
       // sala de largada: piso, clima e Dado da Sorte
       await abrirSala(pg)
