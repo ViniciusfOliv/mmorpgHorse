@@ -378,7 +378,7 @@
       '" aria-expanded="false" aria-label="' + esc('O que é ' + nome + '?') + '" title="' + esc(ajudaTxt(chave)) + '">' + (conteudo || '') + '</button>';
   }
   // onde o texto aberto entra: 'dt' depois da linha de status (a grade do <dl>), 'in' no fim do bloco, 'after' logo depois dele
-  var AJUDA_ONDE = [['li', 'in'], ['.sala-resumo-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
+  var AJUDA_ONDE = [['li', 'in'], ['.sala-linha', 'after'], ['.vaga-tipo', 'in'], ['.redistribuir', 'in'], ['.tela-cabeca', 'in'],
     ['dt', 'dt'], ['.linha-meta', 'after'], ['.chips', 'after'], ['.build-topo', 'after'], ['.estb-cartao', 'in']];
   // ---- Botão indisponível com motivo (3b §7): aria-disabled em vez de disabled, para o toque e o teclado mostrarem
   // o porquê. O atributo só avisa: cada ação confere a condição de novo e nunca executa com o botão forçado.
@@ -387,7 +387,7 @@
     return ' aria-disabled="true" data-motivo="' + esc(motivo) + '" title="' + esc(motivo) + '"';
   }
   // onde a linha do motivo entra: 'in' no fim do bloco, 'after' logo depois dele (a 1ª regra que casar)
-  var MOTIVO_ONDE = [['.prep-troca > li', 'in'], ['.item-escolha > li', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
+  var MOTIVO_ONDE = [['.troca-lista > li', 'in'], ['.item-escolha > li', 'in'], ['.item-uso', 'in'], ['.build-linha', 'in'], ['.barra-acao', 'in'], ['.build-acoes', 'after'], ['.redistribuir', 'in'],
     ['.montaria-acoes', 'after'], ['.estb-cartao', 'in'], ['.estb-acoes', 'after'], ['.estb-comida', 'in'], ['.acoes', 'after'], ['.item-linha', 'in'], ['.loja-cartao', 'in'], ['.diaria', 'in'], ['.vit-palco', 'after']];
   // região viva fixa (fora da tela que redesenha): leitores de tela anunciam o texto escrito nela, e o .motivo criado já
   // com o texto muitas vezes passa em silêncio. Limpa antes de escrever, para o mesmo texto ser anunciado de novo.
@@ -791,7 +791,6 @@
   // ===========================================================================
   var state = null;
   var ui = { screen: 'inicial', lobby: null, result: null, resultAba: 'chegada',
-    salaDobras: {},         // Entrada P1 (D7): as dobras da sala abertas ({ dicas, pote }); só memória, recarregar fecha
     pareoSozinho: null,     // Entrada P1 (D10): a sala largou em segundo plano ({ fee, treino }) e a corrida não foi vista; só memória
     confirmReset: false, confirmLiberar: null, notice: null, haras: null, montaria: null, gym: null, exp: null, tab: 'rancho',
     harasDe: null,          // de onde o Haras (subtela) foi aberto: 'rancho' (o prédio) ou 'estabulo' (o Cruzar)
@@ -8999,22 +8998,28 @@
     var g = gravaGasto(s0, antes);
     if (g === 'outra-aba') return;
     if (g === 'falhou') ui.notice = FALHA_SALVAR;
-    rerenderKeepScroll();
-    focusAction('prep-trocar', antiga);
+    // a gaveta da troca fecha e o foco volta para o "Trocar" da linha; o novo veredito do clima vai para o leitor de tela
+    gavetaFecha();
+    if (ui.lobby) motivoVivo(m.name + ' corre agora. ' + climaVeredito(m.element, ui.lobby.cond.weather).frase + ' para ' + m.name + '.');
   }
-  function prepTrocaHtml() {
-    var P = state.pending, outros = state.mounts.filter(function (m) { return m.uid !== state.activeId; });
-    if (!P || !outros.length) return '';
-    return '<div class="tela-cabeca"><span class="rotulo">Trocar de cavalo</span><ul class="prep-troca">' + outros.map(function (m) {
-      return '<li><button type="button" class="btn btn--pequeno" data-acao="prep-trocar" data-id="' + esc(m.uid) + '"' + indisponivel(prepMotivo(m)) + '>' +
-        esc(m.name) + ' · Poder ' + RS.powerRating(clone(m)) + '</button></li>';
-    }).join('') + '</ul><p class="nota">' + esc('Só entram cavalos com Poder até o da sala (' + P.pr + '). Rivais, pista e clima não mudam.') + '</p></div>';
+  // o corpo da gaveta "Trocar de cavalo" da sala: cada cavalo com o veredito do clima dela; quem passa do Poder fica
+  // apagado, com o motivo à vista
+  function prepTrocaHtml(L) {
+    var P = state.pending;
+    if (!P) return '';
+    return trocaListaHtml(function (m) { return ' data-acao="prep-trocar" data-id="' + esc(m.uid) + '"' + indisponivel(prepMotivo(m)); }, function (m) {
+      var v = climaVeredito(m.element, L.cond.weather), mot = m.uid === state.activeId ? '' : prepMotivo(m);
+      return mot ? '<span class="troca-motivo">' + esc(mot) + '</span>' : '<span class="tom-' + v.tom + '">' + esc(v.frase) + '</span>';
+    }) + '<p class="nota">' + esc('Só entra cavalo com Poder até o da sala (' + P.pr + '). Rivais, pista e clima não mudam.') + '</p>';
   }
-  // a barra do relógio da sala (Entrada P1, D8): o único relógio da tela; na sala paga diz também o valor que sai ao largar
-  function prepRelogioHtml(L) {
-    if (!state.pending || !state.pending.prazo) return '';
-    var custo = L && !L.training && L.fee > 0 ? ' (−' + fmt(L.fee) + ' de Ouro)' : '';
-    return '<p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s' + custo + '</p>';
+  // a barra do relógio da sala: o número (o único nó que o prepTick troca) e a barra que esvazia, só de CSS, a partir do
+  // tempo que já passou; com o relógio parado ou sem prazo ela fica cheia e parada. O valor da entrada está no botão
+  function prepRelogioHtml() {
+    var P = state.pending;
+    if (!P) return '';
+    var anda = !!P.prazo && !relogioParado, foi = anda ? clamp(PREP_MS - (P.prazo - Date.now()), 0, PREP_MS) : 0;
+    return '<div class="sala-relogio"><p class="prep-relogio">Larga sozinha em <b data-prep-s>' + prepRestante() + '</b> s</p>' +
+      '<span class="relogio-barra" aria-hidden="true"><i' + (anda ? ' class="anda" style="animation-duration:' + PREP_MS + 'ms;animation-delay:-' + Math.round(foi) + 'ms"' : '') + '></i></span></div>';
   }
 
   // ---- Entrada P1 (D9, D10): a sala aberta vista de fora dela ----
@@ -9179,10 +9184,14 @@
     curva: 'Muitas curvas: Manobra segura a velocidade na curva e na saída dela.',
     longa: 'Pista longa: Estamina segura o ritmo até o fim.'
   };
-  function strategyTips(L) {
-    var tips = pistaTracos(L).map(function (t) {
+  // as dicas da pista (a gaveta "Pista") e a do clima ruim (a gaveta "Clima")
+  function pistaDicas(L) {
+    return pistaTracos(L).map(function (t) {
       return t.id === 'subida' ? 'Muitas subidas: Força ajuda a não perder ritmo' + (GEAR_PVP ? ' (a Armadura dá Força).' : '.') : TRACO_DICA[t.id];
     });
+  }
+  function climaDicas(L) {
+    var tips = [];
     // clima contra o elemento: a penalidade vale sempre (o conjunto de 5 peças não a anula mais, porque o
     // equipamento não entra na corrida), e só o Dado da Sorte pode virar o clima
     var h = playerHorse();
@@ -9193,11 +9202,16 @@
         return m.uid !== state.activeId && !prepMotivo(m) && RS.weatherMult(m.element, L.cond.weather, false) >= 1;
       });
       tips.push('Clima ruim para o seu elemento: só o Dado da Sorte pode virá-lo durante a corrida' +
-        (troca ? ', ou troque abaixo para um cavalo seu de outro elemento (Poder até ' + P.pr + ').' : '.'));
+        (troca ? ', ou troque para um cavalo seu de outro elemento (Poder até ' + P.pr + ').' : '.'));
     }
     return tips;
   }
 
+  // o que o clima da sala faz com um elemento: o tom (bom, ruim, neutro) e a frase "Chuva: ruim" (nunca só a cor)
+  function climaVeredito(element, weather) {
+    var m = RS.weatherMult(element, weather, false), tom = m > 1 ? 'bom' : m < 1 ? 'ruim' : 'neutro';
+    return { tom: tom, frase: GD.WEATHERS[weather].name + ': ' + (tom === 'neutro' ? 'não muda nada' : tom) };
+  }
   function climaHints(L) {
     var h = playerHorse();
     var el = elementOf(h.element);
@@ -9211,38 +9225,63 @@
     var dois = Math.round(clamp((sorte - T.sorteDiceLo) / (T.sorteDiceFull - T.sorteDiceLo), 0, 1) * 100);
     var items = '<li' + (pct > 0 ? ' class="bom"' : pct < 0 ? ' class="ruim"' : '') + '>' + esc('Clima inicial ' + w.name + ': ' + eff) + '</li>' +
       '<li class="dica">' + esc('Dado da Sorte a 1/3 e 2/3 da pista: quem tira o maior dado puxa o clima para o seu elemento. Sua Sorte (' + sorte + '): ' + dois + '% de rolar dois dados.') + ajudaBtn('dado', 'o Dado da Sorte') + '</li>';
-    var lista = strategyTips(L), tips = lista.map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('');
-    // Entrada P1 (D7): as dicas ficam numa dobra, fechada na 1ª vez (o clima e o traçado já estão no resumo da sala)
-    return dobraHtml('dicas', 'Ver as ' + (2 + lista.length) + ' dicas da pista', '<ul class="dicas">' + items + tips + '</ul>');
+    return '<ul class="dicas">' + items + climaDicas(L).map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('') + '</ul>';
   }
-  // uma dobra da sala (<details> nativo): aberta se o jogador a abriu desde que o jogo abriu (ui.salaDobras, só memória)
-  function dobraHtml(id, titulo, corpo) {
-    return '<details class="dobra" data-dobra="' + id + '"' + (ui.salaDobras[id] ? ' open' : '') + '><summary>' + esc(titulo) + '</summary>' +
-      '<div class="dobra-corpo">' + corpo + '</div></details>';
-  }
-  // o resumo de 3 linhas da sala (Entrada P1, D7 e D8): o clima para o seu cavalo, o que a pista pede e o pote. Só lê a
-  // sala montada (condições, corredores, entrada): nada da simulação, que só roda ao largar
-  function salaResumoHtml(L) {
-    var h = playerHorse(), el = elementOf(h.element), cond = L.cond, w = GD.WEATHERS[cond.weather];
-    var m = RS.weatherMult(h.element, cond.weather, false), tom = m > 1 ? 'bom' : m < 1 ? 'ruim' : 'neutro';
-    var l1 = '<p class="sala-resumo-linha sala-resumo-clima" data-tom="' + tom + '">' + climaIcone(cond.weather) +
-      '<span class="sala-resumo-txt">' + esc(w.name + ': ') + (tom === 'neutro' ? 'não muda nada' : '<b>' + tom + '</b>') +
-      esc(' para ' + h.name + ' (' + el.name + '). Pode mudar na corrida.') + '</span>' + ajudaBtn('clima', 'o clima') + '</p>';
-    var tr = pistaTracos(L).slice(0, 2);
-    var l2 = '<p class="sala-resumo-linha sala-resumo-pista">' + pisoIcone(cond.surface) + '<span class="sala-resumo-txt">' +
-      '<span class="sr sala-resumo-sr">' + esc('Piso ' + GD.SURFACES[cond.surface].name + '. ') + '</span>' + esc(cond.distance + ' m') +
-      (tr.length ? esc(', ' + tr.map(function (t) { return t.traco; }).join(' e ') + ': pede ') +
-        tr.map(function (t) { return '<b>' + esc(t.status) + '</b>'; }).join(' e ') : '') + '.</span>' + ajudaBtn('piso', 'o piso') + '</p>';
-    var l3, conta = '';
+
+  // ---- Cartão do páreo: a sala em três ladrilhos (clima, pista, prêmio), e o detalhe de cada um numa gaveta ----
+  // Tudo aqui só lê a sala montada (condições, corredores, entrada) e o save: nada da simulação, que só roda ao largar
+  function pagoDaSala(L) { return RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; })); }
+  function salaLadrilhosHtml(L) {
+    var h = playerHorse(), cond = L.cond, w = GD.WEATHERS[cond.weather], v = climaVeredito(h.element, cond.weather);
+    var tr = pistaTracos(L).slice(0, 2).map(function (t) { return t.status; }), pede = tr.length ? 'pede ' + tr.join(', ') : 'equilibrada';
+    function lad(id, gav, rot, aria, tom, miolo) {
+      return '<button type="button" class="ladrilho" data-ladrilho="' + id + '"' + (tom ? ' data-tom="' + tom + '"' : '') + ' data-acao="gaveta-abrir" data-id="' + gav + '" aria-haspopup="dialog" aria-label="' + esc(aria + ' Ver mais.') + '">' +
+        '<span class="rotulo">' + rot + '</span>' + miolo + '</button>';
+    }
+    var premio, ariaP;
     if (L.training) {
-      var ouro = TRAINING_GOLD.slice(0, L.n);
-      // V4 (22/12/2026): o treino rende a metade do XP (conta.js: Math.round(xpBase / 2)) e o Ouro de E.trainingGold
-      l3 = esc('Treino: sem entrada. Rende metade do XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.');
+      ariaP = 'Prêmio: treino, sem entrada.';
+      premio = '<b>Treino</b><small>sem entrada</small>';
     } else {
-      var pay = RS.payouts(L.fee, L.n, L.racers.map(function (r, i) { return i; }));
-      l3 = 'Entrada <b>' + fmt(L.fee) + '</b>. Prêmio: ' + pay.prizes.map(function (p) { return p.place + 'º <b>' + fmt(p.amount) + '</b>'; }).join(' · ') +
-        '. Do ' + (pay.prizes.length + 1) + 'º em diante, nada.';
-      conta = dobraHtml('pote', 'Ver a conta do pote',
+      var pz = pagoDaSala(L).prizes, resto = pz.slice(1).map(function (p) { return p.place + 'º ' + fmt(p.amount); });
+      if (pz.length < 3) resto.push((pz.length + 1) + 'º nada');
+      ariaP = 'Prêmio: 1º ' + fmt(pz[0].amount) + ', ' + resto.join(', ') + '.';
+      premio = '<b>1º ' + fmt(pz[0].amount) + '</b><small>' + resto.map(function (t) { return '<span class="junto">' + t + '</span>'; }).join(' · ') + '</small>';
+    }
+    return '<div class="ladrilhos">' +
+      lad('clima', 'sala-clima', 'Clima', 'Clima: ' + w.name + ', ' + (v.tom === 'neutro' ? 'não muda nada' : v.tom) + ' para ' + h.name + '.', v.tom,
+        climaIcone(cond.weather) + '<b>' + esc(w.name) + '</b><small>' + (v.tom === 'neutro' ? 'neutro' : '<span class="ladrilho-quem">' + v.tom + ' p/ <span class="ladrilho-nome">' + esc(h.name) + '</span></span>') + '</small>') +
+      lad('pista', 'sala-pista', 'Pista', 'Pista: ' + cond.distance + ' m, ' + pede + '.', '',
+        '<canvas class="perfil perfil--mini" data-perfil="mini" aria-hidden="true"></canvas><b>' + fmt(cond.distance) + ' m</b><small>' + esc(pede) + '</small>') +
+      lad('premio', 'sala-pote', 'Prêmio', ariaP, '', iconeHtml('moeda-ouro', COIN) + premio) + '</div>';
+  }
+  // o corpo de cada gaveta da sala: o texto que a tela mostrava antes, agora sob demanda
+  function salaGavetaHtml(L, qual) {
+    var h = playerHorse(), cond = L.cond, D = cond.distance, w = GD.WEATHERS[cond.weather], v = climaVeredito(h.element, cond.weather);
+    if (qual === 'sala-clima') {
+      return gavetaHtml(qual, 'Clima: ' + w.name, '<p class="sala-linha sala-linha-clima" data-tom="' + v.tom + '">' + climaIcone(cond.weather) +
+        '<span class="sala-linha-txt">' + esc(w.name + ': ') + (v.tom === 'neutro' ? 'não muda nada' : '<b>' + v.tom + '</b>') +
+        esc(' para ' + h.name + ' (' + elementOf(h.element).name + '). Pode mudar na corrida.') + '</span>' + ajudaBtn('clima', 'o clima') + '</p>' + climaHints(L));
+    }
+    if (qual === 'sala-pista') {
+      var dic = pistaDicas(L);
+      return gavetaHtml(qual, L.trackName, '<p class="sala-linha sala-linha-pista">' + pisoIcone(cond.surface) + '<span class="sala-linha-txt">' +
+        esc('Páreo nº ' + L.counter + ' · Piso ' + GD.SURFACES[cond.surface].name + ' · ' + fmt(D) + ' m') + '</span>' + ajudaBtn('piso', 'o piso') + '</p>' +
+        '<canvas class="perfil" data-perfil="1" role="img" aria-label="' + esc('Mapa da pista visto de cima, ' + D + ' metros em ' + cond.blocks.length + ' trechos: ' +
+          cond.blocks.map(function (bl) { return GD.BLOCK_TYPES[bl.type].name.toLowerCase(); }).join(', ')) + '"></canvas>' + conditionChips(cond) +
+        '<ul class="dicas">' + (dic.length ? dic : ['Pista equilibrada: nenhum trecho pede um status só.']).map(function (t) { return '<li class="dica">' + esc(t) + '</li>'; }).join('') + '</ul>');
+    }
+    if (qual === 'sala-pote') {
+      if (L.training) {
+        var ouro = TRAINING_GOLD.slice(0, L.n);
+        // V4 (22/12/2026): o treino rende a metade do XP (conta.js: Math.round(xpBase / 2)) e o Ouro de E.trainingGold
+        return gavetaHtml(qual, 'Treino', '<p class="sala-linha sala-linha-pote">' + iconeHtml('moeda-ouro', COIN) + '<span class="sala-linha-txt">' +
+          esc('Treino: sem entrada. Rende metade do XP e de ' + fmt(Math.min.apply(null, ouro)) + ' a ' + fmt(Math.max.apply(null, ouro)) + ' de Ouro.') + '</span></p>');
+      }
+      var pay = pagoDaSala(L);
+      return gavetaHtml(qual, 'A conta do pote', '<p class="sala-linha sala-linha-pote">' + iconeHtml('moeda-ouro', COIN) + '<span class="sala-linha-txt">' +
+        'Entrada <b>' + fmt(L.fee) + '</b>. Prêmio: ' + pay.prizes.map(function (p) { return p.place + 'º <b>' + fmt(p.amount) + '</b>'; }).join(' · ') +
+        '. Do ' + (pay.prizes.length + 1) + 'º em diante, nada.</span></p>' +
         '<dl class="pote"><dt>Entrada ' + fmt(L.fee) + ' × ' + L.n + ' corredores</dt><dd>' + ouroHtml(pay.pot) + '</dd>' +
         '<dt>Taxa da casa (' + Math.round(E.houseFee * 100) + '%)</dt><dd>−' + fmt(pay.fee) + '</dd>' +
         '<div class="total" style="display:contents"><dt>Prêmios</dt><dd>' + ouroHtml(pay.pot - pay.fee) + '</dd></div></dl>' +
@@ -9252,61 +9291,53 @@
         '<p class="nota">' + (pay.prizes.length < 3 ? 'Com ' + L.n + ' corredores só 1º e 2º são pagos. ' : '') +
         'Ao largar, ' + fmt(L.fee) + ' de Ouro saem do seu saldo (fica ' + fmt(state.gold - L.fee) + ').</p>');
     }
-    return '<section class="caixa sala-resumo" aria-label="Resumo da sala">' + l1 + l2 +
-      '<p class="sala-resumo-linha sala-resumo-pote">' + iconeHtml('moeda-ouro', COIN) + '<span class="sala-resumo-txt">' + l3 + '</span></p>' + conta + '</section>';
+    if (qual === 'sala-troca' && state.pending && state.mounts.length > 1) return gavetaHtml(qual, 'Trocar de cavalo', prepTrocaHtml(L));
+    return '';
   }
 
-  function racerRow(r, i) {
-    var h = r.horse;
-    var rating = r.isPlayer ? RS.powerRating(h) : r.rating;
-    return '<li class="' + (r.isPlayer ? 'voce' : '') + '">' + laneChip(r, i) +
-      '<div class="corredor"><b>' + (r.isPlayer ? '<span class="tag-voce">VOCÊ</span>' : '') +
-        '<span class="nome">' + esc(r.isPlayer ? h.name : r.name) + '</span></b>' +
-        '<small>' + (r.isPlayer ? '' : '<span>' + esc(h.name) + '</span>') + elementHtml(h.element) + rarityHtml(h.rarity) +
-        '<span>Nv ' + h.level + '</span>' +
-        (GEAR_PVP ? setBadgeHtml(r.gear) : '') + '</small></div>' +
-      '<div class="poder"><b>' + rating + '</b><small>Poder</small></div></li>';
+  // uma linha por corredor, na ordem das raias (nunca por força): raia, cavalo, dono e nível, elemento, Poder com a barra
+  // (100% no mais forte da sala, 50% no mais fraco: só compara o número que já está ao lado) e, na do jogador, o "Trocar"
+  function racerRow(r, i, faixa, trocar) {
+    var h = r.horse, pod = r.isPlayer ? RS.powerRating(h) : r.rating;
+    var f = faixa.max > faixa.min ? 50 + 50 * (pod - faixa.min) / (faixa.max - faixa.min) : 100;
+    return '<li class="corredor' + (r.isPlayer ? ' voce' : '') + '">' + laneChip(r, i) +
+      '<div class="corredor-nome"><b><span class="nome">' + esc(h.name) + '</span>' + (r.isPlayer ? '<span class="tag-voce">VOCÊ</span>' : '') + '</b>' +
+        '<small>' + esc((r.isPlayer ? '' : r.name + ' · ') + 'Nv ' + h.level) + (GEAR_PVP ? setBadgeHtml(r.gear) : '') + '</small></div>' +
+      '<span class="corredor-el">' + iconHtml(elementOf(h.element).id) + '<span class="sr">' + esc(elementOf(h.element).name) + '</span></span>' +
+      '<div class="poder"><span class="sr">Poder </span><b>' + pod + '</b><i class="forca" style="--f:' + Math.round(f) + '%" aria-hidden="true"></i></div>' +
+      (r.isPlayer && trocar ? '<button type="button" class="btn btn--pequeno corredor-trocar" data-acao="gaveta-abrir" data-id="sala-troca" aria-haspopup="dialog" aria-label="Trocar de cavalo">Trocar</button>' : '') + '</li>';
   }
 
   function renderLargada() {
     var L = ui.lobby;
     refreshPlayerEntry(L);
-    var eu = L.racers[L.playerIdx];
-    var D = L.cond.distance;
-    var label = L.training ? 'Largar treino!' : 'Largar! (−' + fmt(L.fee) + ' Ouro)';
-
-    return '<section class="tela" aria-labelledby="t-largada">' +
+    var pods = L.racers.map(function (r) { return r.isPlayer ? RS.powerRating(r.horse) : r.rating; });
+    var faixa = { min: Math.min.apply(null, pods), max: Math.max.apply(null, pods) };
+    var trocar = !!state.pending && state.mounts.length > 1;
+    return '<section class="tela tela--sala" aria-labelledby="t-largada">' +
       // D8: sair não cancela (CLAUDE.md §8); o rótulo diz isso, a ação continua a do Voltar
-      '<header class="topo"><button type="button" class="btn btn--pequeno" data-acao="voltar" aria-label="Sair sem cancelar. A sala continua aberta e larga sozinha.">Sair sem cancelar</button>' +
-        '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' +
-      '<header class="tela-cabeca placa"><span class="rotulo">Sala de largada · Páreo nº ' + L.counter + '</span>' +
-        '<h1 class="titulo titulo--tela" id="t-largada" tabindex="-1" data-foco>' + esc(L.trackName) + '</h1>' +
-        '</header>' + noticeHtml() + salaResumoHtml(L) +
-      '<section class="caixa" aria-label="Condições da pista">' + conditionChips(L.cond) +
-        '<canvas class="perfil" data-perfil="1" role="img" aria-label="' + esc('Mapa da pista visto de cima, ' + D + ' metros em ' + L.cond.blocks.length + ' trechos: ' +
-          L.cond.blocks.map(function (bl) { return GD.BLOCK_TYPES[bl.type].name.toLowerCase(); }).join(', ')) + '"></canvas>' +
-        climaHints(L) + '</section>' +
-      '<section class="caixa" aria-labelledby="t-estrategia"><h2 class="titulo" id="t-estrategia">Sua estratégia</h2>' +
-        '<div class="cavalo-cabeca">' + portraitHtml(eu.horse, { selo: true }) +
-          '<div class="cavalo-info"><b class="cavalo-nome">' + esc(eu.horse.name) + '</b>' +
-          '<div class="linha-meta">' + rarityHtml(eu.horse.rarity) + elementHtml(eu.horse.element) +
-            '<span>Poder <b>' + RS.powerRating(eu.horse) + '</b></span></div></div></div>' + prepTrocaHtml() +
-        (GEAR_PVP ? '<div class="tela-cabeca"><span class="rotulo">Equipamento</span>' + gearSummaryHtml(activeMount()) +
-          '<div class="acoes"><button type="button" class="btn btn--pequeno" data-acao="equipar-tela" data-id="' + esc(state.activeId) + '">Equipar</button></div>' +
-          (state.pending ? '<p class="nota">' + esc('Com o páreo aberto, só trocas que não passem do Poder da sala (' + state.pending.pr + ').') + '</p>' : '') +
-        '</div>' : '') + '</section>' +
-      '<section class="caixa" aria-labelledby="t-corredores"><h2 class="titulo" id="t-corredores">Corredores<span class="nota">' + L.n + ' na raia</span></h2>' +
-        '<ol class="programa">' + L.racers.map(racerRow).join('') + '</ol></section>' +
-      '<div class="barra-acao">' + prepRelogioHtml(L) + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' + esc(label) + '</button></div>' +
-      '</section>';
+      '<header class="topo"><button type="button" class="btn btn--pequeno sala-sair" data-acao="voltar" aria-label="Sair sem cancelar. A sala continua aberta e larga sozinha.">‹ Sair<small>' + (L.training ? 'larga sozinha' : 'larga e cobra') + '</small></button>' +
+        '<h1 class="sala-pista-nome" id="t-largada" tabindex="-1" data-foco><span class="sr">Sala de largada: </span>' + esc(L.trackName) + '</h1>' +
+        '<span class="saldo" aria-label="Saldo">' + ouroHtml(state.gold) + '</span></header>' + noticeHtml() + salaLadrilhosHtml(L) +
+      '<section class="sala-corredores" aria-labelledby="t-corredores"><div class="sala-corredores-cab"><h2 class="titulo" id="t-corredores">Quem corre</h2><span class="nota">' + L.n + ' na raia · Poder</span></div>' +
+        '<ol class="programa corredores' + (L.n >= 7 ? ' corredores--baixa' : '') + '">' + L.racers.map(function (r, i) { return racerRow(r, i, faixa, trocar); }).join('') + '</ol></section>' +
+      '<div class="barra-acao sala-barra">' + prepRelogioHtml() + '<button type="button" class="btn btn--ouro btn--grande" data-acao="largar">' +
+        (L.training ? 'Largar treino' : 'Largar agora · −' + fmt(L.fee) + ' ' + iconeHtml('moeda-ouro', COIN) + '<span class="sr">de Ouro</span>') + '</button></div>' +
+      (ui.gaveta ? salaGavetaHtml(L, ui.gaveta.id) : '') + '</section>';
   }
 
   // Mapa da pista: o traçado visto de cima (RaceFx.trackPath / drawTrackMap), com retas na cor do piso, curvas e
   // subidas na cor do tipo, largada (quadrado claro) e chegada (xadrez). A altura do canvas acompanha o formato
   // do traçado (escala única, sem distorcer); embaixo, a legenda dos tipos presentes e a distância.
+  var MINI_W = 72, MINI_H = 26;   // px de arte = px de CSS: cabe na altura do ícone dos ladrilhos vizinhos
   function drawProfileCanvas(cv) {
     var L = ui.lobby; if (!L) return;
     var cond = L.cond, D = cond.distance;
+    if (cv.getAttribute('data-perfil') === 'mini') {   // a miniatura do ladrilho Pista: só o traçado, sem a legenda
+      var mi = setupCanvas(cv, MINI_W, MINI_H, 1);
+      FX.drawTrackMap(mi.ctx, FX.trackPath(cond.blocks), { x: 0, y: 0, w: MINI_W, h: MINI_H, P: mi.k }, { piso: (GD.SURFACES[cond.surface] || {}).color || C.palha, linha: 2, semMarcas: true });
+      return;
+    }
     var par = cv.parentNode, avail = 336;
     if (par) {
       var pcs = getComputedStyle(par);
@@ -11498,12 +11529,6 @@
   // equipado, melhorado, vendido nem comprado; peças e Pedras ficam no save como estão)
   var ACOES_EQUIP = { 'loja-tab': 1, comprar: 1, 'comprar-pedra': 1, 'equipar-tela': 1, 'equip-slot': 1, equipar: 1, tirar: 1,
     melhorar: 1, 'melhorar-nao': 1, 'melhorar-sim': 1, vender: 1, 'vender-desfazer': 1 };
-  // Entrada P1 (D7): a dobra da sala aberta ou fechada fica lembrada enquanto o jogo está aberto (o toggle não sobe, por isso
-  // a captura)
-  telaEl.addEventListener('toggle', function (e) {
-    var d = e.target;
-    if (d && d.matches && d.matches('details.dobra[data-dobra]')) ui.salaDobras[d.getAttribute('data-dobra')] = d.open;
-  }, true);
   telaEl.addEventListener('click', function (e) {
     if (saveBloqueado) {   // tela de bloqueio: só o Recarregar faz alguma coisa
       var rb = e.target.closest ? e.target.closest('[data-acao="recarregar"]') : null;
