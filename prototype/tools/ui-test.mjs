@@ -1780,7 +1780,7 @@ try {
     try {
       await escolheInicial(pg, 'Brasa'); await vaiEstabulo(pg)
       await pg.evaluate(() => { const s = window.__galope.state; s.gold = 5000; s.tier = 100; s.stableSlots = Math.max(s.stableSlots, 2); const b = JSON.parse(JSON.stringify(s.mounts[0])); b.uid = 'gem'; s.mounts.push(b) })
-      for (const n of [5, 8]) {
+      for (const n of [5, 6, 8]) {
         await salaNova(pg, null, await contadorDaSala(pg, n))
         const r = await pg.evaluate(() => {
           const L = window.__galope.ui.lobby, GD = window.GameData, box = (e) => e.getBoundingClientRect(), barra = box(document.querySelector('#tela .sala-barra'))
@@ -1794,10 +1794,24 @@ try {
         notes[`${label}-${n}`] = { rola: r.rola, fimDaLista: Math.round(r.fim), barra: Math.round(r.barra.top), linha: r.li[0].h }
         r.li.forEach((x, i) => { if (!x.raia || !x.cavalo || !x.dono || !x.nv || !x.el || !x.elTxt || !x.pod || !x.voce || x.rar || !x.dentro || Math.abs(x.f - x.fq) > 1) problems.push(`${label}: sala de ${n}, linha ${i + 1}: ${JSON.stringify(x)}`) })
         if (r.li.length !== n || r.n !== n) problems.push(`${label}: ${r.li.length} linhas na sala de ${n}`)
-        if (r.baixa !== (n >= 7) || (n === 5 && r.li.some((x) => x.h < 43.5))) problems.push(`${label}: a altura da lista de ${n} ${JSON.stringify(r.li.map((x) => x.h))}`)
+        if (r.baixa !== (n >= 7) || (n < 7 && r.li.some((x) => x.h < 43.5))) problems.push(`${label}: a altura da lista de ${n} ${JSON.stringify(r.li.map((x) => x.h))}`)
         if (r.rola > 8 || r.barra.bottom > r.vh + 0.5 || r.fim > r.barra.top + 8.5) problems.push(`${label}: sala de ${n} a 360 x 640 rola ${r.rola} px, a lista acaba em ${r.fim} e a barra vai de ${r.barra.top} a ${r.barra.bottom}`)
         if (/favorit|chance|vitória|%/i.test(r.txt)) problems.push(`${label}: a sala de ${n} fala de chance: ${r.txt.match(/.*(favorit|chance|vitória|%).*/i)[0]}`)
         for (const sel of ['.corredor-nome', '.poder', '.corredor-trocar']) { const ct = await contrasteMin(pg, '#tela .corredores ' + sel); if (!contrasteOk(ct)) problems.push(`${label}: contraste da lista de ${n} em ${sel} ${JSON.stringify(ct)}`) }
+        // o pior caso: a pista que pede dois status (o ladrilho cresce uma linha) e o nome de 16 letras na sua linha
+        const pior = await pg.evaluate(() => {
+          document.querySelector('[data-ladrilho="pista"] > small').textContent = 'pede Manobra, Estamina'; document.querySelector('.corredor.voce .nome').textContent = 'Ventania Dourada'
+          const nm = document.querySelector('.corredor.voce .nome'), nv = document.querySelector('.corredor.voce .corredor-nome > small'), box = (e) => e.getBoundingClientRect()
+          return { rola: document.documentElement.scrollHeight - innerHeight, falta: nm.scrollWidth - nm.clientWidth, nv: box(nv).height, nvAbaixo: box(nv).top >= box(nm).bottom - 6 }
+        })
+        if (pior.rola > 8 || pior.falta > 0.5 || pior.nv < 10 || !pior.nvAbaixo) problems.push(`${label}: sala de ${n}, pior caso ${JSON.stringify(pior)}`)
+        // as gavetas: respiro embaixo, e a da pista inteira à vista, com o topo da sala livre
+        for (const g of ['sala-troca', 'sala-pote', 'sala-pista']) {
+          await abreGavetaSala(pg, g)
+          const m = await pg.evaluate(() => { const c = document.querySelector('.gaveta-corpo'), b = c.getBoundingClientRect(); return { rola: c.scrollHeight - c.clientHeight, ar: b.bottom - c.lastElementChild.getBoundingClientRect().bottom, topo: document.querySelector('.gaveta').getBoundingClientRect().top - document.querySelector('.sala-sair').getBoundingClientRect().bottom } })
+          if (m.rola > 1 || m.ar < 10 || m.topo < 0) problems.push(`${label}: sala de ${n}, a gaveta ${g} ${JSON.stringify(m)}`)
+          await fechaGavetaSala(pg)
+        }
         for (const w of [320, 360]) { await pg.setViewportSize({ width: w, height: 640 }); await sleep(100); await checkOverflow(pg, `${label} ${n} a ${w}`) }
       }
     } catch (e) { problems.push(label + ': ' + e.message.split('\n')[0]) }

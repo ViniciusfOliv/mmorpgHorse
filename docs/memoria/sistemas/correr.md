@@ -22,6 +22,10 @@ aba Correr; depois o resultado e o PC. Só interface: sorteio, prazo, cobrança 
 - **No zero com a gaveta aberta:** `go('corrida')` limpa `ui.gaveta`; a entrada sai uma vez.
 
 ## Medidas e testes
-- Sala de 8 a 360 × 640: não rola; a lista acaba 16 px antes da barra. Se um texto do ladrilho quebrar em duas linhas, a folga é a que sobra.
+- A 360 × 640 nenhuma sala rola. O pior caso de altura é a de 6 (linha de 44 px abaixo de 700 px de altura), não a de 8, quando o ladrilho
+  Pista pede dois status e cresce uma linha. O `sala-lista` mede esse caso, o nome de 16 letras e o respiro das gavetas.
+- A gaveta da sala pode subir até logo abaixo do topo, para a da pista caber inteira. Uma regra comum de `.gaveta-corpo` zera o
+  `padding-bottom`: gaveta nova destas telas precisa do seletor com `:not(.gaveta--embutida)`.
+- Fica por fazer: em paisagem (844 × 390) a sala rola; uma barra de uma linha só resolveria.
 - Blocos: `correr-teto`, `correr-trocar`, `sala-cartao`, `sala-lista`, `sala-gavetas`. `abreGavetaSala(page, id)` abre uma gaveta; use
   `contadorDaSala` (sem DEV) ou `seedDaSala` (com DEV) para achar uma sala de N corredores. A faixa e o botão DEV mudam as medidas.

@@ -9301,8 +9301,8 @@
     var h = r.horse, pod = r.isPlayer ? RS.powerRating(h) : r.rating;
     var f = faixa.max > faixa.min ? 50 + 50 * (pod - faixa.min) / (faixa.max - faixa.min) : 100;
     return '<li class="corredor' + (r.isPlayer ? ' voce' : '') + '">' + laneChip(r, i) +
-      '<div class="corredor-nome"><b><span class="nome">' + esc(h.name) + '</span>' + (r.isPlayer ? '<span class="tag-voce">VOCÊ</span>' : '') + '</b>' +
-        '<small>' + esc((r.isPlayer ? '' : r.name + ' · ') + 'Nv ' + h.level) + (GEAR_PVP ? setBadgeHtml(r.gear) : '') + '</small></div>' +
+      '<div class="corredor-nome"><b><span class="nome">' + esc(h.name) + '</span></b>' +
+        '<small>' + (r.isPlayer ? '<span class="tag-voce">VOCÊ</span>' : '') + esc((r.isPlayer ? '' : r.name + ' · ') + 'Nv ' + h.level) + (GEAR_PVP ? setBadgeHtml(r.gear) : '') + '</small></div>' +
       '<span class="corredor-el">' + iconHtml(elementOf(h.element).id) + '<span class="sr">' + esc(elementOf(h.element).name) + '</span></span>' +
       '<div class="poder"><span class="sr">Poder </span><b>' + pod + '</b><i class="forca" style="--f:' + Math.round(f) + '%" aria-hidden="true"></i></div>' +
       (r.isPlayer && trocar ? '<button type="button" class="btn btn--pequeno corredor-trocar" data-acao="gaveta-abrir" data-id="sala-troca" aria-haspopup="dialog" aria-label="Trocar de cavalo">Trocar</button>' : '') + '</li>';
@@ -9335,7 +9335,7 @@
     var cond = L.cond, D = cond.distance;
     if (cv.getAttribute('data-perfil') === 'mini') {   // a miniatura do ladrilho Pista: só o traçado, sem a legenda
       var mi = setupCanvas(cv, MINI_W, MINI_H, 1);
-      FX.drawTrackMap(mi.ctx, FX.trackPath(cond.blocks), { x: 0, y: 0, w: MINI_W, h: MINI_H, P: mi.k }, { piso: (GD.SURFACES[cond.surface] || {}).color || C.palha, linha: 2, semMarcas: true });
+      FX.drawTrackMap(mi.ctx, FX.trackPath(cond.blocks), { x: 0, y: 0, w: MINI_W, h: MINI_H, P: mi.k }, { piso: (GD.SURFACES[cond.surface] || {}).color || C.palha, linha: 3, semMarcas: true });
       return;
     }
     var par = cv.parentNode, avail = 336;
@@ -9346,7 +9346,7 @@
     var artW = clamp(Math.floor(avail / 2), 120, 240);
     var path = FX.trackPath(cond.blocks), bb = path.bbox, folga = 4;   // folga = a do drawTrackMap com linha 3
     var sW = bb.w > 0 ? (artW - 2 * folga) / bb.w : 0;
-    var mapH = clamp(Math.ceil(bb.h * sW) + 2 * folga, 28, 84), artH = mapH + 11;
+    var mapH = clamp(Math.ceil(bb.h * sW) + 2 * folga, 28, window.innerHeight < 500 ? 44 : 84), artH = mapH + 11;
     var s = setupCanvas(cv, artW, artH, 2), ctx = s.ctx, k = s.k;
     function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x * k, y * k, w * k, h * k); }
     R(0, 0, artW, artH, C.painel2);
