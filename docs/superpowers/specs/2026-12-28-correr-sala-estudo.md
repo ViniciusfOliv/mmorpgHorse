@@ -216,8 +216,8 @@ Medido na prévia (palavras · botões · rolagem da área de conteúdo), com a 
 - **A favor:** é o que as referências de cartão de páreo e de revisão antes de pagar recomendam; a sala e o resultado cabem sem
   rolar até em 360×640; a cor responde "esta sala é boa para mim?" sem ler; liga a troca de cavalo ao motivo de trocar (o clima);
   usa a gaveta que já existe na ficha, no Haras, na Mochila e na Loja; desenha o PC.
-- **Contra:** a prévia só tem salas de 4 e 5 corredores: com 8, pela altura das linhas, a lista deve rolar perto de 100 px a
-  360×640 e caber a 360×780 (conta minha, não medida); o mapa da pista deixa de estar à vista no celular (um toque); as dicas ficam mais escondidas para o novato; a barra de
+- **Contra:** com 8 corredores a sala rolava 102 px a 360×640 (medido); com "Trocar" dentro da sua linha e a lista baixa não rola
+  mais, mas sobra zero (seção 6); o mapa da pista deixa de estar à vista no celular (um toque); as dicas ficam mais escondidas para o novato; a barra de
   Poder é um desenho novo que pode sugerir favorito (decisão C6); a gaveta dentro da sala precisa conviver com o relógio (se zerar
   com a gaveta aberta, a sala larga e a gaveta fecha) e com o "voltar" do Android.
 - **Tamanho:** médio. **Risco:** médio.
@@ -255,8 +255,87 @@ leitura, mas a pista e os rivais continuam aparecendo só quando o relógio já 
 
 ## 6. Opiniões de fora
 
-Ainda não consultadas. Nas telas anteriores foram dois revisores Fable, só leitura, com o mesmo briefing e sem ver a prévia, e o
-Gemini Pro pelo navegador (que pede o login do Vinicius). Fica com a sessão coordenadora decidir se roda antes de levar a ele.
+Dois revisores Fable independentes, em 2026-12-28, só leitura, com o mesmo briefing (`correr-sala-briefing.md`, na pasta de notas):
+as capturas de hoje, as medidas, as referências e o código; nenhum abriu a prévia nem este estudo. O Gemini ficou de fora (pede o
+login do Vinicius). Ressalva dos dois: o briefing é um arquivo só, então leram a descrição da B antes de escrever a parte
+"independente"; ela saiu das capturas e do código, mas não é cega à B. Os dois conferiram as medidas da seção 2 com o JSON.
+
+**Revisor A (design de interface).** Problema nº 1: "a sala pede 40 s de leitura dentro de um relógio de 12 s". Nº 2: o compromisso
+é invisível (quem decide pagar é o "Procurar corrida", e o veterano não recebe aviso nenhum). Proposta própria: faixa do cavalo com
+"Trocar ›", três entradas com a faixa do prêmio, uma frase de compromisso para todos; sala com três linhas-resumo, lista de 40 a
+44 px com "Trocar" dentro da linha do jogador, barra fixa com relógio em barra; resultado com placar, barra fixa e a saída como
+link no topo. Achou um defeito que eu não tinha medido como tal: a barra fixa de hoje tapa metade do mapa na 1ª tela.
+
+**Revisor B (jogador casual e acessibilidade).** Problema nº 1: "o compromisso acontece num botão chamado Procurar" (o prazo começa
+no mesmo toque e não dá para cancelar). Proposta própria quase igual à do A: faixa do cavalo com "Trocar", entradas com "1º leva
+até N" honesto para a faixa de salas do jogador, linha de compromisso sempre visível, três vereditos, a linha do jogador primeiro
+e fixa com "Trocar" dentro, barra fixa. Na derrota, abriria o palco na foto, não no pódio.
+
+**Onde os dois concordam com a B:** "Quem corre" e "Quanto vale" na aba Correr com a troca em gaveta; os três ladrilhos (o
+conteúdo); a linha de 44 px sem raridade; a gaveta de troca com o clima e o motivo de quem não entra ("o melhor item da B", disse
+o B); a barra fixa com relógio em barra e "Largar agora · −100"; o placar com o líquido grande; chegada e momentos em gaveta; o
+PC em duas colunas; não pôr "tem certeza?"; nada que pareça previsão de resultado. Nenhum viu quebra das regras do §8.
+
+**Onde discordam da B (os dois):**
+1. **"1º leva até 432" é isca para o novato.** Nas salas 1 a 10 o campo tem 4 ou 5 corredores (`data.js`, `sala.estreia`): o teto
+   real é 315. E o prêmio pago leva o bônus da insígnia de Fogo (`comBonusOuro`, `conta.js`), então o "até" pode ficar abaixo do real.
+2. **"Você paga 100 só na largada" tranquiliza na direção errada.** É verdade, mas a largada é inevitável 12 s depois do toque.
+   Falta dizer "larga em 12 s" e "não dá para desistir", para todos, fora do "Como funciona".
+3. **"Trocar de cavalo" deve ir para dentro da linha do jogador** (economiza a altura de um botão e segue o padrão "alterar ao lado").
+4. **8 corredores não cabem a 360×640** pela conta dos dois (650 a 688 px). Saída dos dois: linha mais baixa e "Trocar" na linha.
+5. **O ladrilho precisa de no máximo duas linhas curtas**; com três prêmios (6 a 8 corredores) o texto aperta.
+6. **A gaveta e o relógio:** no zero a sala larga (`prepVence` → `largar`); a gaveta tem de fechar na largada e o relógio tem de
+   continuar à vista com ela aberta. A troca redesenha a tela (`rerenderKeepScroll`), então o estado da gaveta precisa ficar em `ui`.
+   A barra do relógio tem de sair do prazo por CSS, sem `render()` (o tique só troca texto), e respeitar o movimento reduzido.
+7. **Treino e sem Ouro:** o "−100" do botão e o ladrilho do prêmio precisam das variantes de treino (`salaEstado()`).
+8. **O mapa:** perda pequena para decidir, real para a identidade. Os dois deram a mesma saída: a miniatura do traçado no ladrilho
+   Pista, desenhada pelo mesmo `drawProfileCanvas`, sem arte nova.
+
+**Onde discordam entre si:**
+- **Barra de Poder.** O A é contra (os rivais ficam entre 93% e 104,5% do jogador: do zero as barras ficam iguais, de mínimo a
+  máximo 43 pontos parecem um abismo; prefere a diferença em número, "−43"). O B é a favor, com escala relativa à sala.
+- **"Voltar para Correr" ao lado do principal.** O A é contra (um toque errado em "Correr de novo" compromete a entrada sem
+  volta; quer a saída como link no topo). O B concorda com o rótulo e só pede "larga em 12 s" no "Correr de novo".
+- **"‹ Sair · a sala continua".** O A aceita; o B quer que diga que cobra.
+- **Derrota.** O A acha o "−100" grande e vermelho pesado (lugar grande, líquido em tom neutro). O B quer a foto no lugar do pódio.
+- **Rótulo do botão.** O B trocaria "Procurar corrida" por "Entrar na corrida · 100". O A mantém o nome e resolve na frase.
+
+**O que mudei por causa disso (já na prévia, conferida de novo: "99 telas conferidas … prévia sem problema"):**
+- **Teto honesto (C3).** A entrada mostra o maior 1º prêmio possível **na faixa de salas do jogador**: "até 315" nas salas 1 a 10,
+  "até 432" depois (entrada 100). Na implementação o número sai de `Sala.faixaDaSala` e de `payoutSplitFor`, com o bônus da
+  insígnia incluso; nada é sorteado.
+- **Frase de compromisso para todos (C17, nova):** "Ao procurar, a sala abre e **larga em 12 s**. A entrada (100) sai na largada e
+  **não dá para desistir**." O "Como funciona ›" passa a aparecer para todos.
+- **"‹ Sair · larga e cobra" (C18, nova)**, no lugar de "a sala continua".
+- **"Trocar" dentro da sua linha (C19, nova)**; o botão "Trocar de cavalo" separado saiu.
+- **Lista baixa com 7 ou 8 corredores (C20, nova):** linha de 34 px com dono e nível na mesma linha do cavalo; a sua linha fica com 50 px.
+- **Miniatura do traçado no ladrilho Pista (C21, nova)**, no lugar do ícone do piso.
+- **Resultado (C13 e C22):** "Voltar para Correr" foi para baixo do "Correr de novo", com a largura toda, e não mais ao lado;
+  o "Correr de novo" diz "entrada 100 · larga em 12 s".
+- **Ladrilho do prêmio com três lugares:** "1º 432" e, em letra pequena, "2º 180 · 3º 108" (medido: cabe em duas linhas).
+
+**O que mantive e por quê:**
+- **A barra de Poder (C6).** O número continua ao lado, então a barra só ajuda a comparar. A escala fica definida e testada: o
+  mais forte da sala com a barra cheia, o mais fraco com metade. A diferença em número fica como alternativa na decisão.
+- **A ordem das raias.** O B queria a linha do jogador sempre primeiro. Como a lista cabe sem rolar, mantenho a ordem das raias,
+  que é a do portão na corrida.
+- **O pódio na derrota (C11) e o "−100" na cor de perda (C10).** Ficam como estão na prévia; as duas alternativas entram nas decisões.
+- **"Procurar corrida".** O nome fica (está no GDD, nos textos de ajuda e em dezenas de pontos do `ui-test`); a frase de
+  compromisso resolve o problema apontado. A troca do rótulo entra como alternativa.
+- **R1 a R3.** Os dois revisores repetiram que o problema de fundo é ler dentro do relógio e que a saída de verdade (o relógio
+  começar no primeiro toque, ou pausar com a gaveta aberta) é mudança de regra. Continua fora deste refino.
+
+**Sala com 8 corredores, medida na prévia** (`?prop=b&passo=sala&cen=premio&n8=1`, ou o botão "Sala com 8 corredores"):
+
+| Aparelho | B como estava (linha de 44 px e botão "Trocar" separado) | B com "Trocar" na linha, linha de 44 px | B com "Trocar" na linha e lista baixa (34 px) |
+|---|---|---|---|
+| 360×640 | rola 102 px | rola 54 px | **não rola** (488 de 488 px) |
+| 360×780 | não rola | não rola | não rola |
+| PC | não rola | não rola | não rola |
+
+Para comparar: a A com 8 corredores rola 339 px a 360×640 e 199 px a 360×780. A lista baixa só entra com 7 ou 8 corredores; com 4
+a 6 a linha continua com 44 px. Sobra zero a 360×640: se um texto crescer (nome de pista em duas linhas, por exemplo), a lista
+rola alguns pixels, com a barra fixa sempre à vista. Foto: `fotos/previa-b-2-sala-8-corredores-360x640.png`.
 
 ## 7. Decisões para o Vinicius (a recomendada vem primeiro)
 
@@ -281,6 +360,10 @@ Só de interface:
 - **C14 · Nº do páreo:** sai da 1ª tela (fica na gaveta da pista) · fica na placa, como hoje.
 - **C15 · PC:** duas colunas · a coluna de 520 px, como hoje.
 - **C16 · Opiniões de fora antes de fechar:** rodar os dois revisores e o Gemini · seguir sem.
+
+Escolhido pelo Vinicius em 2026-12-28: **C1 = B, "Cartão do páreo"**. A C16 foi feita (dois revisores; o Gemini não). Depois das
+opiniões, a C3 e a C13 mudaram e entraram a C17 a C22 (seção 6); a lista inteira, uma por linha, com a alternativa de cada uma,
+está no topo do plano: `docs/superpowers/plans/2026-12-28-correr-sala-cartao-do-pareo.md`.
 
 Mudança de regra ou de balanceamento (à parte; a recomendação em todas é **não mudar agora**):
 - **R1 · Quando o relógio começa.** Hoje os 12 s começam quando a sala abre. As diretrizes de acessibilidade pedem que a leitura
@@ -308,7 +391,7 @@ Mudança de regra ou de balanceamento (à parte; a recomendação em todas é **
 
 - `ferramentas/conferir.mjs` percorre as três propostas nos três aparelhos (aba Correr, as três salas, os quatro resultados e as
   gavetas da B e da C): sem erro de script, sem imagem quebrada, nada para fora do aparelho, botões com 44 px ou mais. Saída da
-  última rodada: "99 telas conferidas … prévia sem problema".
+  última rodada: "99 telas conferidas … prévia sem problema". Rodada de novo depois dos ajustes da seção 6, com o mesmo resultado.
 - `ferramentas/capturar.mjs` refaz as capturas de hoje; `ferramentas/exportar-imagens.mjs` refaz as imagens e os textos lidos do
   jogo (`assets/lido-do-jogo.json`). Os dois rodam com o relógio parado e a seed fixa: as mesmas quatro corridas a cada vez.
 - As três corridas da prévia (pista, clima, rivais, prêmios, tempos, XP) são as do jogo. O exemplo "com nível e brindes" é

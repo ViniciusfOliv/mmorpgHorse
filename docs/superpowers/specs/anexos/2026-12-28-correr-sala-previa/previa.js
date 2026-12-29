@@ -4,7 +4,7 @@
   'use strict';
   var Q = new URLSearchParams(location.search);
   var S = { prop: Q.get('prop') || 'lado', passo: Q.get('passo') || 'correr', cen: Q.get('cen') || 'vitoria', tam: Q.get('tam') || 'c780',
-    relogio: Q.get('relogio') === '1', gaveta: Q.get('gaveta') || null, tier: +(Q.get('tier') || 100), cavalo: 'm1', palco: null, sub: 'chegada', novato: Q.get('novato') === '1' };
+    relogio: Q.get('relogio') === '1', gaveta: Q.get('gaveta') || null, tier: +(Q.get('tier') || 100), cavalo: 'm1', palco: null, sub: 'chegada', novato: Q.get('novato') === '1', n8: Q.get('n8') === '1', baixa: Q.get('baixa') || 'auto' };
   var resta = 12, timer = 0;
 
   // ---------- dados ----------
@@ -43,6 +43,7 @@
   };
   CEN.nivel = JSON.parse(JSON.stringify(CEN.vitoria));
   CEN.nivel.res.xpDe = 380; CEN.nivel.res.xpAte = 30; CEN.nivel.res.xpMax = 480; CEN.nivel.res.nivel = { para: 17, pontos: 3 }; CEN.nivel.res.brindes = [['pedra-negra', 'Pedra Negra +1'], ['ui-estrela', 'Selo do campeão +1']];
+  var TETO_ESTREIA = { 50: 157, 100: 315, 250: 787 };   // 5 corredores: pote × 0,9 × 70%, arredondado para baixo
   var FAIXA = { 50: [126, 216], 100: [252, 432], 250: [630, 1080] };   // prêmio do 1º com 4 e com 8 corredores (pote × 0,9 × a parte do 1º)
 
   // ---------- peças ----------
@@ -57,7 +58,11 @@
   var liq = function (c) { return c.res.premio - S.tier; };
   var sinal = function (n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)); };
   // os rivais com o cavalo escolhido no lugar do jogador
-  var corredores = function (c) { return c.rivais.map(function (r) { return r.voce ? R(r.raia, r.cor, eu().nome, 'Você', eu().el, eu().nv, eu().poder, 1) : r; }); };
+  // "Sala com 8": completa a sala até 8 corredores com rivais de exemplo (nomes das outras salas lidas do jogo), só para medir a altura
+  var MAIS = [R(0, '#4d9be6', 'Tição', 'Uai_Sô', 'fogo', 11, 722), R(0, '#a884f3', 'Garoa', 'Mineirinho_Trem', 'agua', 7, 734), R(0, '#1ebc73', 'Capim', 'CaipiraTurbo', 'grama', 16, 701), R(0, '#c7dcd0', 'Faísca', 'Tropeiro_BR', 'fogo', 15, 709)];
+  var corredores = function (c) { var l = c.rivais.map(function (r) { return r.voce ? R(r.raia, r.cor, eu().nome, 'Você', eu().el, eu().nv, eu().poder, 1) : r; });
+    if (S.n8 && S.passo === 'sala') MAIS.forEach(function (m) { if (l.length < 8) l.push(R(l.length + 1, m.cor, m.cavalo, m.dono, m.el, m.nv, m.poder)); });
+    return l; };
   var topoAba = '<div class="g-topo"><span class="g-logo">GALOPE<br>ELEMENTAL</span><span class="g-ouro">' + ic('moeda-ouro') + ' 5.000</span></div>';
   var ABAS = [['rancho', 'Rancho'], ['estabulo', 'Estábulo'], ['correr', 'Correr'], ['expedicao', 'Expedição'], ['loja', 'Loja']];
   var abas = '<div class="g-abas">' + ABAS.map(function (a) { return '<span' + (a[0] === 'correr' ? ' class="on"' : '') + '>' + ic('aba-' + a[0], 24) + a[1] + '</span>'; }).join('') + '</div>';
@@ -66,16 +71,16 @@
   var relogio = function () { return '<p class="relogio" style="--resta:' + (resta / 12 * 100) + '%">Larga sozinha em <b data-s>' + resta + '</b> s <i></i></p>'; };
   var btnLargar = function (txt) { return '<button type="button" class="btn btn--ouro btn--grande" data-ir="corrida">' + (txt || 'Largar agora') + ' · −' + S.tier + ' ' + ic('moeda-ouro') + '</button>'; };
   var tiers = function (comFaixa) { return '<div class="tiers">' + [50, 100, 250].map(function (t) {
-    return '<button type="button" class="tier" data-tier="' + t + '" aria-pressed="' + (S.tier === t) + '"><b>' + ic('moeda-ouro') + ' ' + t + '</b>' + (comFaixa ? '<small>1º leva até ' + fmt(FAIXA[t][1]) + '</small>' : '<small>Entrada</small>') + '</button>'; }).join('') + '</div>'; };
+    return '<button type="button" class="tier" data-tier="' + t + '" aria-pressed="' + (S.tier === t) + '"><b>' + ic('moeda-ouro') + ' ' + t + '</b>' + (comFaixa ? '<small>1º leva até ' + fmt(S.novato ? TETO_ESTREIA[t] : FAIXA[t][1]) + '</small>' : '<small>Entrada</small>') + '</button>'; }).join('') + '</div>'; };
   var avisos = '<ul class="avisos"><li>' + ic('aba-correr') + '<span>A sala larga sozinha em 12 s e cobra a entrada.</span></li><li>' + ic('cl-sol') + '<span>O clima ajuda ou atrapalha cada elemento.</span></li><li>' + ic('moeda-ouro') + '<span>Os primeiros colocados dividem o pote.</span></li></ul>';
   var linhaRival = function (r, c, opt) { opt = opt || {};
     var max = Math.max.apply(null, corredores(c).map(function (x) { return x.poder; })), f = Math.round(40 + 60 * (r.poder - 680) / Math.max(1, max - 680));
     return '<li><' + (opt.toque ? 'button type="button" data-gaveta="rival-' + r.raia + '"' : 'div') + ' class="corredor' + (r.voce ? ' voce' : '') + '">' + raia(r) +
       '<span class="corredor-nome"><b>' + r.cavalo + (r.voce ? ' <span class="voce-tag">VOCÊ</span>' : '') + '</b>' + (opt.dono === false ? '' : '<small>' + (r.voce ? 'Nv ' + r.nv : r.dono + ' · Nv ' + r.nv) + '</small>') + '</span>' +
-      ic('el-' + r.el) + '<span class="corredor-poder">' + r.poder + (opt.barra ? '<i class="forca" style="--f:' + f + '%"></i>' : '<small>Poder</small>') + '</span></' + (opt.toque ? 'button' : 'div') + '></li>'; };
+      ic('el-' + r.el) + '<span class="corredor-poder">' + r.poder + (opt.barra ? '<i class="forca" style="--f:' + f + '%"></i>' : '<small>Poder</small>') + '</span>' + (opt.trocar && r.voce ? '<button type="button" class="btn btn--linha" data-gaveta="trocar">Trocar</button>' : '') + '</' + (opt.toque ? 'button' : 'div') + '></li>'; };
   var contaPote = function (c) { return '<dl class="conta"><dt>Entrada ' + S.tier + ' × ' + c.rivais.length + ' corredores</dt><dd>' + fmt(S.tier * c.rivais.length) + '</dd><dt>Taxa da casa (10%)</dt><dd>−' + fmt(S.tier * c.rivais.length / 10) + '</dd>' +
     '<dt class="tot">1º lugar</dt><dd class="tot">' + ouro(premio(c, 0)) + '</dd><dt>2º lugar</dt><dd>' + ouro(premio(c, 1)) + '</dd></dl><p class="nota">Com ' + c.rivais.length + ' corredores só 1º e 2º são pagos. Ao largar, ' + S.tier + ' de Ouro saem do seu saldo.</p>'; };
-  var premio = function (c, i) { return Math.round(c.premios[i] * S.tier / 100); };
+  var premio = function (c, i) { if (S.n8 && S.passo === 'sala') return Math.floor(S.tier * 8 * 0.9 * [0.6, 0.25, 0.15][i]); return Math.round(c.premios[i] * S.tier / 100); };
   var pistaCorpo = function (c) { return '<img class="mapa" src="assets/cena/mapa-' + c.n + '.png" alt="Mapa da pista visto de cima"><p class="nota">' + c.tracado + '</p><ul class="dicas">' + c.dicas.slice(2).map(function (d) { return '<li>' + d + '</li>'; }).join('') + '</ul>'; };
   var climaCorpo = function (c) { return '<ul class="dicas">' + c.dicas.slice(0, 2).map(function (d) { return '<li>' + d + '</li>'; }).join('') + '<li>O clima pode mudar durante a corrida.</li></ul>'; };
   var tabela = function (c) { var rs = c.rivais; return '<table class="chegada"><tbody>' + c.res.chegada.map(function (l, i) { var r = rs.filter(function (x) { return x.raia === l[0]; })[0];
@@ -96,7 +101,7 @@
     if (r.brindes) h += '<div class="brindes">' + r.brindes.map(function (b) { return '<span class="brinde">' + ic(b[0]) + ' ' + b[1] + '</span>'; }).join('') + '</div>';
     return h; };
   var mancheteTxt = function (c) { return c.res.lugar === 1 ? 'Vitória! <em>1º</em> de ' + c.rivais.length : 'Você chegou em <em>' + c.res.lugar + 'º</em> de ' + c.rivais.length; };
-  var denovo = function () { return '<button type="button" class="btn btn--ouro btn--grande btn--col" data-ir="sala">Correr de novo<small>entrada ' + S.tier + ', paga na largada</small></button>'; };
+  var denovo = function (txt) { return '<button type="button" class="btn btn--ouro btn--grande btn--col" data-ir="sala">Correr de novo<small>' + (txt || 'entrada ' + S.tier + ', paga na largada') + '</small></button>'; };
 
   // ---------- gavetas ----------
   function gaveta(c) {
@@ -167,25 +172,25 @@
       '<small>' + (c.res.premio ? 'prêmio ' + premio2(c) + ' − entrada ' + S.tier : 'sem prêmio · entrada ' + S.tier) + '</small></div></div>'; };
   var ladrilhos = function (c) { var tom = tomDe(eu().el, c);
     return '<div class="ladrilhos"><button type="button" class="ladrilho" data-gaveta="clima" data-tom="' + tom + '"><span class="rotulo">Clima</span>' + ic('cl-' + c.clima, 24) + '<b>' + CLIMA[c.clima].nome + '</b><small class="tom-' + tom + '">' + (tom === 'neutro' ? 'neutro' : tom + ' p/ ' + eu().nome) + '</small></button>' +
-      '<button type="button" class="ladrilho" data-gaveta="pista"><span class="rotulo">Pista</span>' + ic('pi-' + c.piso, 24) + '<b>' + fmt(c.dist) + ' m</b><small>' + (c.pede.length ? 'pede ' + c.pede.join(', ') : 'equilibrada') + '</small></button>' +
-      '<button type="button" class="ladrilho" data-gaveta="pote"><span class="rotulo">Prêmio</span>' + ic('moeda-ouro', 24) + '<b>1º ' + premio(c, 0) + '</b><small>2º ' + premio(c, 1) + ' · 3º nada</small></button></div>'; };
+      '<button type="button" class="ladrilho" data-gaveta="pista"><span class="rotulo">Pista</span><span class="mini-mapa" style="background-image:url(assets/cena/mapa-' + c.n + '.png)"></span>' + '<b>' + fmt(c.dist) + ' m</b><small>' + (c.pede.length ? 'pede ' + c.pede.join(', ') : 'equilibrada') + '</small></button>' +
+      '<button type="button" class="ladrilho" data-gaveta="pote"><span class="rotulo">Prêmio</span>' + ic('moeda-ouro', 24) + '<b>1º ' + premio(c, 0) + '</b><small>2º ' + premio(c, 1) + (S.n8 && S.passo === 'sala' ? ' · 3º ' + premio(c, 2) : ' · 3º nada') + '</small></button></div>'; };
   var B = {
     correr: function () { var h = eu();
       return casca(topoAba, '<div class="rola"><div class="meio"><div class="placa"><b>Correr</b></div>' +
         '<div class="caixa"><span class="rotulo">Quem corre</span><div class="cavalo">' + retrato(S.cavalo, 1) + '<div class="cavalo-txt"><b>' + h.nome + '</b> ' + ic('el-' + h.el) + '<span>Nv ' + h.nv + ' · Poder <b>' + h.poder + '</b></span><span>' + ic('liga-prata') + ' Liga ' + h.liga + '</span></div>' +
           '<button type="button" class="btn" data-gaveta="trocar-fora">Trocar</button></div></div>' +
-        '<div class="caixa"><span class="rotulo">Quanto vale</span>' + tiers(true) + '<p class="nota">Você paga <b>' + S.tier + '</b> só na largada.' + (S.novato ? ' <button type="button" class="link" style="display:inline;min-height:0" data-gaveta="como">Como funciona ›</button>' : '') + '</p></div>' +
+        '<div class="caixa"><span class="rotulo">Quanto vale</span>' + tiers(true) + '<p class="nota">Ao procurar, a sala abre e <b>larga em 12 s</b>. A entrada (' + S.tier + ') sai na largada e <b>não dá para desistir</b>. <button type="button" class="link" style="display:inline;min-height:0" data-gaveta="como">Como funciona ›</button></p></div>' +
         '<button type="button" class="btn btn--ouro btn--grande" data-ir="sala">Procurar corrida</button></div></div>', true); },
     sala: function (c) { var cs = corredores(c);
-      var lista = '<div class="titulo-linha"><b>Quem corre</b><small>' + cs.length + ' na raia · Poder</small></div><ol class="corredores">' + cs.map(function (r) { return linhaRival(r, c, { barra: true }); }).join('') + '</ol>' +
-        '<button type="button" class="btn" data-gaveta="trocar">Trocar de cavalo<small>(' + (Object.keys(CAVALOS).length - 1) + ' no estábulo)</small></button>';
-      return casca('<div class="g-topo"><button type="button" class="g-sair" data-ir="correr">‹ Sair<small>a sala continua</small></button><span class="g-pista">' + c.pista + '</span><span class="g-ouro">' + ic('moeda-ouro') + ' 5.000</span></div>',
+      var baixa = S.baixa === 'sim' || (S.baixa === 'auto' && cs.length > 6);
+      var lista = '<div class="titulo-linha"><b>Quem corre</b><small>' + cs.length + ' na raia · Poder</small></div><ol class="corredores' + (baixa ? ' corredores--baixa' : '') + '">' + cs.map(function (r) { return linhaRival(r, c, { barra: true, trocar: true }); }).join('') + '</ol>';
+      return casca('<div class="g-topo"><button type="button" class="g-sair" data-ir="correr">‹ Sair<small>larga e cobra</small></button><span class="g-pista">' + c.pista + '</span><span class="g-ouro">' + ic('moeda-ouro') + ' 5.000</span></div>',
         '<div class="rola"><div class="meio duas"><div>' + ladrilhos(c) +
           '<div class="caixa so-pc">' + pistaCorpo(c) + '</div></div><div>' + lista +
           '<div class="barra barra--pc-dentro so-pc">' + relogio() + btnLargar() + '</div></div></div></div>' +
         '<div class="barra so-cel">' + relogio() + btnLargar() + '</div>'); },
     resultado: function (c) {
-      var acoes = '<div class="acoes">' + denovo() + '<button type="button" class="btn" data-ir="correr">Voltar para Correr</button></div>';
+      var acoes = '<div class="acoes acoes--pilha">' + denovo('entrada ' + S.tier + ' · larga em 12 s') + '<button type="button" class="btn" data-ir="correr">Voltar para Correr</button></div>';
       return casca('<div class="g-topo"><span class="g-pista">' + c.pista + '</span><span class="g-ouro">' + ic('moeda-ouro') + ' ' + fmt(c.res.saldo) + '</span></div>',
         '<div class="rola"><div class="meio duas"><div>' + palco(c, true) +
           '<div class="caixa">' + placar(c) + '<p class="frase">' + c.res.frase + '</p>' + xp(c) + extras(c) + '</div>' + acoes +
@@ -230,8 +235,8 @@
       sala: ['Mesma ordem de leitura, com menos texto.', 'A troca de cavalo sobe para logo depois do resumo.', 'Rivais numa linha cada; mapa, dicas e conta em dobras.', 'O relógio vira barra que esvazia.'],
       corrida: ['Fora deste refino.'],
       resultado: ['Uma linha de dinheiro, uma frase, a barra de XP.', 'Um botão principal; "Voltar para Correr" diz o destino.', 'Chegada e momentos viram dobras (somem os 2 botões de aba).'] },
-    b: { correr: ['"Quem corre" e "Quanto vale": as duas escolhas antes do relógio.', 'Cada entrada mostra o teto do prêmio.', 'Trocar de cavalo aqui, sem ir ao Estábulo.'],
-      sala: ['Cabe numa tela, sem rolar, até em 360 × 640.', 'Três ladrilhos (clima, pista, prêmio) com cor de bom ou ruim; o detalhe abre no toque.', 'Rivais com barra de Poder para comparar de relance.', 'No PC, duas colunas: o mapa já aberto à esquerda.'],
+    b: { correr: ['"Quem corre" e "Quanto vale": as duas escolhas antes do relógio.', 'Cada entrada mostra o teto do prêmio da sua faixa de salas (novato: até 315).', 'Trocar de cavalo aqui, sem ir ao Estábulo.', 'Uma frase de compromisso para todos: larga em 12 s, não dá para desistir.'],
+      sala: ['Cabe numa tela, sem rolar, até em 360 × 640.', 'Três ladrilhos (clima, pista, prêmio) com cor de bom ou ruim; o detalhe abre no toque.', 'Rivais com barra de Poder; "Trocar" dentro da sua linha.', 'Miniatura do traçado no ladrilho Pista; com 7 ou 8 corredores a lista fica baixa.', 'No PC, duas colunas: o mapa já aberto à esquerda.'],
       corrida: ['Fora deste refino.'],
       resultado: ['Um placar: o lugar e o Ouro líquido, grandes.', 'O recibo (prêmio − entrada) em letra pequena.', 'Chegada e momentos numa gaveta; no PC, ao lado.', 'A foto abre sozinha quando você está no lance.'] },
     c: { correr: ['A pista é o fundo; o cavalo e a entrada por cima.', 'Botão "Ir para o portão".'],
@@ -258,7 +263,7 @@
       return '<section class="coluna" data-prop="' + p + '"><h2>' + NOMES[p][0] + ' <small>' + NOMES[p][1] + '</small></h2><div class="ap" data-tam="' + S.tam + '" data-p="' + p + '">' + tela(p) + '</div>' +
         '<div class="nota-prop"><h3>' + NOMES[p][0] + ': ' + ({ correr: 'aba Correr', sala: 'sala', corrida: 'corrida', resultado: 'resultado' })[S.passo] + '</h3><ul>' + NOTAS[p][S.passo].map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul><p class="medida" data-medida></p></div></section>';
     }).join('');
-    document.querySelectorAll('[data-ch]').forEach(function (b) { var k = b.getAttribute('data-ch'); b.setAttribute('aria-pressed', k === 'relogio' ? String(S.relogio) : String(String(S[k]) === b.getAttribute('data-v'))); });
+    document.querySelectorAll('[data-ch]').forEach(function (b) { var k = b.getAttribute('data-ch'); b.setAttribute('aria-pressed', k === 'relogio' ? String(S.relogio) : k === 'n8' ? String(S.n8) : String(String(S[k]) === b.getAttribute('data-v'))); });
     mede();
   }
   // a medida de cada tela desenhada: palavras, botões e se rola
@@ -283,7 +288,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ch], [data-ir], [data-tier], [data-gaveta], [data-fecha], [data-cavalo], [data-palco], [data-sub]');
     if (!b || b.disabled) return;
-    if (b.hasAttribute('data-ch')) { var k = b.getAttribute('data-ch'); if (k === 'relogio') { S.relogio = !S.relogio; resta = 12; } else S[k] = b.getAttribute('data-v'); S.gaveta = null; if (k === 'cen') S.palco = null; }
+    if (b.hasAttribute('data-ch')) { var k = b.getAttribute('data-ch'); if (k === 'relogio') { S.relogio = !S.relogio; resta = 12; } else if (k === 'n8') S.n8 = !S.n8; else S[k] = b.getAttribute('data-v'); S.gaveta = null; if (k === 'cen') S.palco = null; }
     else if (b.hasAttribute('data-ir')) { S.passo = b.getAttribute('data-ir'); S.gaveta = null; S.palco = null; resta = 12; if (S.passo === 'sala') S.cavalo = S.cavalo === 'm3' ? 'm1' : S.cavalo; }
     else if (b.hasAttribute('data-tier')) S.tier = +b.getAttribute('data-tier');
     else if (b.hasAttribute('data-gaveta')) S.gaveta = b.getAttribute('data-gaveta');

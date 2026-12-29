@@ -254,3 +254,17 @@ ul, ol { list-style: none; }
 .duas > * { display: flex; flex-direction: column; gap: 8px; }
 .duas > .so-pc { display: none; }
 @container ap (min-width: 900px) { .duas > .so-pc { display: flex; } }
+
+/* a lista baixa da B, para 7 ou 8 corredores: o dono e o nível vão para a mesma linha do cavalo, a linha cai de 44 para 34 px */
+.corredores--baixa { gap: 3px; }
+.corredores--baixa .corredor { min-height: 34px; padding: 2px 8px; }
+.corredores--baixa .corredor-nome { display: flex; align-items: baseline; gap: 6px; }
+.corredores--baixa .corredor-nome b { flex: none; }
+.corredores--baixa .corredor-nome small { min-width: 0; }
+.corredores--baixa .forca { margin-top: 1px; }
+/* depois das opiniões de fora: "Trocar" dentro da sua linha, miniatura do traçado no ladrilho Pista, saída separada do botão principal */
+.btn--linha { min-height: 44px; padding: 0 12px; flex: none; font-size: 14px; }
+.corredor.voce { min-height: 52px; }
+.corredores--baixa .corredor.voce { min-height: 50px; padding: 3px 8px; }
+.mini-mapa { display: block; width: 72px; height: 20px; background-size: 100% auto; background-position: top center; background-repeat: no-repeat; image-rendering: pixelated; }
+.acoes--pilha { grid-template-columns: 1fr; }
