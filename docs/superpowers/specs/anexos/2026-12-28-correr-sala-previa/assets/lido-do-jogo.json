@@ -1,0 +1,560 @@
+{
+ "corridas": [
+  {
+   "n": 1,
+   "sala": {
+    "pista": "Prado Beira-Rio",
+    "resumo": [
+     "Sol: bom para Brasa (Fogo). Pode mudar na corrida.",
+     "Piso Areia.\n1900 m, muitas curvas e pista longa: pede Manobra e Estamina.",
+     "Entrada 100. Prêmio: 1o\nº\n 252 · 2o\nº\n 108. Do 3o\nº\n em diante, nada."
+    ],
+    "tracado": "47% reta · 42% curva · 11% subida",
+    "corredores": [
+     {
+      "voce": false,
+      "raia": "1",
+      "cor": "rgb(251, 107, 29)",
+      "texto": "1 Coxinha_Crocante Faísca Fogo COMUM Nv 14 697 Poder"
+     },
+     {
+      "voce": true,
+      "raia": "2",
+      "cor": "rgb(249, 194, 43)",
+      "texto": "2 VOCÊ Brasa Fogo COMUM Nv 16 740 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "3",
+      "cor": "rgb(232, 59, 59)",
+      "texto": "3 Cuscuz_Nitro Mandacaru Grama MÁGICO Nv 3 698 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "4",
+      "cor": "rgb(240, 79, 120)",
+      "texto": "4 Peão_do_Asfalto Lambari Água COMUM Nv 19 713 Poder"
+     }
+    ],
+    "dicas": [
+     "Clima inicial Sol: +1,5 em cada status para Fogo",
+     "Dado da Sorte a 1/3 e 2/3 da pista: quem tira o maior dado puxa o clima para o seu elemento. Sua Sorte (46): 15% de rolar dois dados.",
+     "Muitas curvas: Manobra segura a velocidade na curva e na saída dela.",
+     "Pista longa: Estamina segura o ritmo até o fim."
+    ],
+    "pote": [
+     "Entrada 100 × 4 corredores",
+     "400\nOuro",
+     "Taxa da casa (10%)",
+     "−40",
+     "Prêmios",
+     "360\nOuro"
+    ]
+   },
+   "res": {
+    "manchete": "Vitória! 1o\nº\n de 4",
+    "balanco": [
+     "Entrada\n−100",
+     "Prêmio (1o\nº\n lugar)\n+252",
+     "Resultado\n+152"
+    ],
+    "comoFoi": [
+     "Clima: Sol (bom).",
+     "Chegou 0,6 s à frente de Faísca (2o\nº\n)."
+    ],
+    "xp": "EXPERIÊNCIA +100 XP Nv 16 100 / 450 XP Saldo 5.152 Ouro",
+    "podio": [
+     "Faísca\nCoxinha_Crocante",
+     "Brasa\nVocê",
+     "Lambari\nPeão_do_Asfalto"
+    ],
+    "tabela": [
+     [
+      "1o º",
+      "2 Brasa VOCÊ Nv 16 · skills rank I",
+      "2:05,48 vencedor",
+      "252"
+     ],
+     [
+      "2o º",
+      "1 Faísca Coxinha_Crocante · Nv 14 · skills rank I",
+      "2:06,09 +0,61s",
+      "108"
+     ],
+     [
+      "3o º",
+      "4 Lambari Peão_do_Asfalto · Nv 19",
+      "2:06,37 +0,89s",
+      "—"
+     ],
+     [
+      "4o º",
+      "3 Mandacaru Cuscuz_Nitro · Nv 3 · skills rank I",
+      "2:07,77 +2,29s",
+      "—"
+     ]
+    ],
+    "raias": [
+     [
+      "2",
+      "rgb(249, 194, 43)"
+     ],
+     [
+      "1",
+      "rgb(251, 107, 29)"
+     ],
+     [
+      "4",
+      "rgb(240, 79, 120)"
+     ],
+     [
+      "3",
+      "rgb(232, 59, 59)"
+     ]
+    ],
+    "fotoLegenda": [
+     "Brasa vence",
+     "Faísca +0,61 s"
+    ],
+    "momentos": [
+     "0:00\n1\nFaísca ativou Arranque!",
+     "0:00\n2\nBrasa ativou Arranque!",
+     "0:00\n2\nBrasa ativou Labareda!",
+     "0:00\n1\nFaísca ativou Labareda!",
+     "0:48\n2\n Brasa tirou 95 — o clima segura! · você tirou 95 (15, 95)",
+     "0:51\n3\nMandacaru ativou Raízes Firmes!",
+     "1:19\n3\nMandacaru ativou Casco Firme!",
+     "1:30\n2\n Brasa tirou 84 — o clima segura! · você tirou 84 (17, 84)",
+     "1:32\n4\nLambari ativou Maré Alta!",
+     "1:45\n2\nBrasa mostrou GARRA na reta final!",
+     "1:47\n1\nFaísca mostrou GARRA na reta final!",
+     "1:47\n4\nLambari mostrou GARRA na reta final!",
+     "1:49\n3\nMandacaru mostrou GARRA na reta final!"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "sala": {
+    "pista": "Raia da Ventania",
+    "resumo": [
+     "Chuva: ruim para Brasa (Fogo). Pode mudar na corrida.",
+     "Piso Areia.\n1600 m.",
+     "Entrada 100. Prêmio: 1o\nº\n 315 · 2o\nº\n 135. Do 3o\nº\n em diante, nada."
+    ],
+    "tracado": "47% reta · 24% curva · 29% subida",
+    "corredores": [
+     {
+      "voce": false,
+      "raia": "1",
+      "cor": "rgb(168, 132, 243)",
+      "texto": "1 CaipiraTurbo Capim Grama COMUM Nv 16 697 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "2",
+      "cor": "rgb(77, 101, 180)",
+      "texto": "2 Rapadura_Turbo Mandacaru Grama MÁGICO Nv 8 730 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "3",
+      "cor": "rgb(251, 107, 29)",
+      "texto": "3 Mineirinho_Trem Garoa Água MÁGICO Nv 7 734 Poder"
+     },
+     {
+      "voce": true,
+      "raia": "4",
+      "cor": "rgb(249, 194, 43)",
+      "texto": "4 VOCÊ Brasa Fogo COMUM Nv 16 740 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "5",
+      "cor": "rgb(240, 79, 120)",
+      "texto": "5 Bah_Tchê Lambari Água COMUM Nv 19 713 Poder"
+     }
+    ],
+    "dicas": [
+     "",
+     "",
+     ""
+    ],
+    "pote": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "res": {
+    "manchete": "Você chegou em 3o\nº\n de 5",
+    "balanco": [
+     "Entrada\n−100",
+     "Prêmio (3o\nº\n lugar)\n0",
+     "Resultado\n−100"
+    ],
+    "comoFoi": [
+     "Clima: Chuva (ruim) → Névoa → Chuva (ruim).",
+     "Ficou 0,7 s atrás de Garoa (2o\nº\n), o último lugar com prêmio."
+    ],
+    "xp": "EXPERIÊNCIA +50 XP Nv 16 150 / 450 XP Saldo 5.052 Ouro",
+    "podio": [
+     "Garoa\nMineirinho_Trem",
+     "Mandacaru\nRapadura_Turbo",
+     "Brasa\nVocê"
+    ],
+    "tabela": [
+     [
+      "1o º",
+      "2 Mandacaru Rapadura_Turbo · Nv 8 · skills rank I",
+      "1:43,30 vencedor",
+      "315"
+     ],
+     [
+      "2o º",
+      "3 Garoa Mineirinho_Trem · Nv 7 · skills rank I",
+      "1:43,41 +0,11s",
+      "135"
+     ],
+     [
+      "3o º",
+      "4 Brasa VOCÊ Nv 16 · skills rank I",
+      "1:44,15 +0,85s",
+      "—"
+     ],
+     [
+      "4o º",
+      "5 Lambari Bah_Tchê · Nv 19",
+      "1:44,37 +1,07s",
+      "—"
+     ],
+     [
+      "5o º",
+      "1 Capim CaipiraTurbo · Nv 16 · skills rank I",
+      "1:44,90 +1,60s",
+      "—"
+     ]
+    ],
+    "raias": [
+     [
+      "2",
+      "rgb(77, 101, 180)"
+     ],
+     [
+      "3",
+      "rgb(251, 107, 29)"
+     ],
+     [
+      "4",
+      "rgb(249, 194, 43)"
+     ],
+     [
+      "5",
+      "rgb(240, 79, 120)"
+     ],
+     [
+      "1",
+      "rgb(168, 132, 243)"
+     ]
+    ],
+    "fotoLegenda": [
+     "Mandacaru vence",
+     "Garoa +0,11 s"
+    ],
+    "momentos": [
+     "0:00\n4\nBrasa ativou Arranque!",
+     "0:00\n4\nBrasa ativou Labareda!",
+     "0:00\n3\nGaroa ativou Pé na Chuva!",
+     "0:40\n1\n Capim tirou 80 — a névoa desce! · você tirou 9",
+     "0:40\nO clima virou: Névoa!",
+     "0:42\n2\nMandacaru ativou Raízes Firmes!",
+     "0:42\n1\nCapim ativou Raízes Firmes!",
+     "0:55\n2\nMandacaru ativou Casco Firme!",
+     "1:08\n2\nMandacaru ativou Casco Firme!",
+     "1:16\n5\n Lambari tirou 80 — começa a chover! · você tirou 71",
+     "1:16\nO clima virou: Chuva!",
+     "1:17\n3\nGaroa ativou Maré Alta!",
+     "1:17\n5\nLambari ativou Maré Alta!",
+     "1:28\n2\nMandacaru mostrou GARRA na reta final!",
+     "1:28\n4\nBrasa mostrou GARRA na reta final!",
+     "1:29\n3\nGaroa mostrou GARRA na reta final!",
+     "1:29\n5\nLambari mostrou GARRA na reta final!",
+     "1:29\n1\nCapim mostrou GARRA na reta final!",
+     "1:32\n1\nCapim ativou Segundo Ar!",
+     "1:33\n3\nGaroa ativou Segundo Ar!"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "sala": {
+    "pista": "Hipódromo do Planalto",
+    "resumo": [
+     "Sol: bom para Brasa (Fogo). Pode mudar na corrida.",
+     "Piso Terra.\n1600 m.",
+     "Entrada 100. Prêmio: 1o\nº\n 252 · 2o\nº\n 108. Do 3o\nº\n em diante, nada."
+    ],
+    "tracado": "48% reta · 38% curva · 14% subida",
+    "corredores": [
+     {
+      "voce": true,
+      "raia": "1",
+      "cor": "rgb(249, 194, 43)",
+      "texto": "1 VOCÊ Brasa Fogo COMUM Nv 16 740 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "2",
+      "cor": "rgb(30, 188, 115)",
+      "texto": "2 Mineirinho_Trem Capim Grama COMUM Nv 15 700 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "3",
+      "cor": "rgb(232, 59, 59)",
+      "texto": "3 Tropeiro_BR Tição Fogo MÁGICO Nv 1 694 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "4",
+      "cor": "rgb(77, 101, 180)",
+      "texto": "4 Uai_Sô Faísca Fogo COMUM Nv 16 713 Poder"
+     }
+    ],
+    "dicas": [
+     "Clima inicial Sol: +1,5 em cada status para Fogo",
+     "Dado da Sorte a 1/3 e 2/3 da pista: quem tira o maior dado puxa o clima para o seu elemento. Sua Sorte (46): 15% de rolar dois dados."
+    ],
+    "pote": [
+     "Entrada 100 × 4 corredores",
+     "400\nOuro",
+     "Taxa da casa (10%)",
+     "−40",
+     "Prêmios",
+     "360\nOuro"
+    ]
+   },
+   "res": {
+    "manchete": "Vitória! 1o\nº\n de 4",
+    "balanco": [
+     "Entrada\n−100",
+     "Prêmio (1o\nº\n lugar)\n+252",
+     "Resultado\n+152"
+    ],
+    "comoFoi": [
+     "Clima: Sol (bom) → Névoa → Sol (bom).",
+     "Chegou 2,2 s à frente de Tição (2o\nº\n)."
+    ],
+    "xp": "EXPERIÊNCIA +100 XP Nv 16 250 / 450 XP Saldo 5.204 Ouro",
+    "podio": [
+     "Tição\nTropeiro_BR",
+     "Brasa\nVocê",
+     "Faísca\nUai_Sô"
+    ],
+    "tabela": [
+     [
+      "1o º",
+      "1 Brasa VOCÊ Nv 16 · skills rank I",
+      "1:39,11 vencedor",
+      "252"
+     ],
+     [
+      "2o º",
+      "3 Tição Tropeiro_BR · Nv 1 · skills rank I",
+      "1:41,32 +2,21s",
+      "108"
+     ],
+     [
+      "3o º",
+      "4 Faísca Uai_Sô · Nv 16 · skills rank I",
+      "1:41,41 +2,30s",
+      "—"
+     ],
+     [
+      "4o º",
+      "2 Capim Mineirinho_Trem · Nv 15 · skills rank I",
+      "1:41,70 +2,59s",
+      "—"
+     ]
+    ],
+    "raias": [
+     [
+      "1",
+      "rgb(249, 194, 43)"
+     ],
+     [
+      "3",
+      "rgb(232, 59, 59)"
+     ],
+     [
+      "4",
+      "rgb(77, 101, 180)"
+     ],
+     [
+      "2",
+      "rgb(30, 188, 115)"
+     ]
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "sala": {
+    "pista": "Raia da Ventania",
+    "resumo": [
+     "Chuva: ruim para Brasa (Fogo). Pode mudar na corrida.",
+     "Piso Grama.\n2000 m, muitas subidas e pista longa: pede Força e Estamina.",
+     "Entrada 100. Prêmio: 1o\nº\n 315 · 2o\nº\n 135. Do 3o\nº\n em diante, nada."
+    ],
+    "tracado": "47% reta · 18% curva · 35% subida",
+    "corredores": [
+     {
+      "voce": false,
+      "raia": "1",
+      "cor": "rgb(30, 188, 115)",
+      "texto": "1 Tropeiro_BR Tição Fogo MÁGICO Nv 7 729 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "2",
+      "cor": "rgb(251, 107, 29)",
+      "texto": "2 ZéDaBaia Lambari Água COMUM Nv 22 736 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "3",
+      "cor": "rgb(240, 79, 120)",
+      "texto": "3 Oxente_Racing Mandacaru Grama MÁGICO Nv 3 698 Poder"
+     },
+     {
+      "voce": false,
+      "raia": "4",
+      "cor": "rgb(232, 59, 59)",
+      "texto": "4 Bah_Tchê Capim Grama COMUM Nv 14 694 Poder"
+     },
+     {
+      "voce": true,
+      "raia": "5",
+      "cor": "rgb(249, 194, 43)",
+      "texto": "5 VOCÊ Brasa Fogo COMUM Nv 16 740 Poder"
+     }
+    ],
+    "dicas": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "pote": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   "res": {
+    "manchete": "Você chegou em 2o\nº\n de 5",
+    "balanco": [
+     "Entrada\n−100",
+     "Prêmio (2o\nº\n lugar)\n+135",
+     "Resultado\n+35"
+    ],
+    "comoFoi": [
+     "Clima: Chuva (ruim) → Sol (bom) → Chuva (ruim).",
+     "Chegou 0,4 s atrás de Lambari (1o\nº\n)."
+    ],
+    "xp": "EXPERIÊNCIA +70 XP Nv 16 320 / 450 XP Saldo 5.239 Ouro",
+    "podio": [
+     "Brasa\nVocê",
+     "Lambari\nZéDaBaia",
+     "Capim\nBah_Tchê"
+    ],
+    "tabela": [
+     [
+      "1o º",
+      "2 Lambari ZéDaBaia · Nv 22",
+      "2:04,73 vencedor",
+      "315"
+     ],
+     [
+      "2o º",
+      "5 Brasa VOCÊ Nv 16 · skills rank I",
+      "2:05,11 +0,38s",
+      "135"
+     ],
+     [
+      "3o º",
+      "4 Capim Bah_Tchê · Nv 14 · skills rank I",
+      "2:05,82 +1,09s",
+      "—"
+     ],
+     [
+      "4o º",
+      "3 Mandacaru Oxente_Racing · Nv 3 · skills rank I",
+      "2:06,90 +2,17s",
+      "—"
+     ],
+     [
+      "5o º",
+      "1 Tição Tropeiro_BR · Nv 7 · skills rank I",
+      "2:09,56 +4,83s",
+      "—"
+     ]
+    ],
+    "raias": [
+     [
+      "2",
+      "rgb(251, 107, 29)"
+     ],
+     [
+      "5",
+      "rgb(249, 194, 43)"
+     ],
+     [
+      "4",
+      "rgb(232, 59, 59)"
+     ],
+     [
+      "3",
+      "rgb(240, 79, 120)"
+     ],
+     [
+      "1",
+      "rgb(30, 188, 115)"
+     ]
+    ],
+    "fotoLegenda": [
+     "Lambari vence",
+     "Brasa +0,38 s"
+    ],
+    "momentos": [
+     "0:00\n5\nBrasa ativou Arranque!",
+     "0:00\n1\nTição ativou Labareda!",
+     "0:00\n5\nBrasa ativou Labareda!",
+     "0:29\n3\nMandacaru ativou Casco Firme!",
+     "0:47\n5\n Brasa tirou 74 — o sol abre! · você tirou 74",
+     "0:47\nO clima virou: Sol!",
+     "0:48\n3\nMandacaru ativou Raízes Firmes!",
+     "0:48\n4\nCapim ativou Raízes Firmes!",
+     "1:28\n3\nMandacaru ativou Casco Firme!",
+     "1:29\n2\n Lambari tirou 100 — começa a chover! · você tirou 45",
+     "1:29\nO clima virou: Chuva!",
+     "1:31\n2\nLambari ativou Maré Alta!",
+     "1:45\n4\nCapim ativou Segundo Ar!",
+     "1:46\n2\nLambari mostrou GARRA na reta final!",
+     "1:46\n5\nBrasa mostrou GARRA na reta final!",
+     "1:46\n3\nMandacaru mostrou GARRA na reta final!",
+     "1:47\n4\nCapim mostrou GARRA na reta final!",
+     "1:47\n1\nTição ativou Chama Final!",
+     "1:47\n1\nTição mostrou GARRA na reta final!"
+    ]
+   }
+  }
+ ]
+}

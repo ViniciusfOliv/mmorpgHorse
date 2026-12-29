@@ -2242,7 +2242,8 @@
   }
   // drawTrackMap(ctx, path, box, opts) -> { largada: [x, y], chegada: [x, y], enc } (pixels de arte)
   //   box = { x, y, w, h, P } em pixels de arte (P = pixels do canvas por pixel de arte);
-  //   opts = { piso: cor das retas, linha: 2 | 3 (espessura em pixels de arte; padrão 2), fundo: cor }.
+  //   opts = { piso: cor das retas, linha: 2 | 3 (espessura em pixels de arte; padrão 2), fundo: cor,
+  //            semMarcas: sem a largada e a chegada }.
   function drawTrackMap(ctx, path, box, opts) {
     opts = opts || {};
     var P = box.P || 1, t = opts.linha === 3 ? 3 : 2, folga = t + 1;
@@ -2263,8 +2264,9 @@
       var sg = path.segs[g], cor = corBloco(sg.type, opts.piso);
       for (var k = sg.i0; k < sg.i1; k++) carimbos(ctx, P, X(pts[k]), Y(pts[k]), X(pts[k + 1]), Y(pts[k + 1]), t, cor, ult);
     }
-    // largada: quadrado claro (t + 2) com borda escura
     var p0 = pts[0], pn = pts[pts.length - 1];
+    if (opts.semMarcas) return { largada: [X(p0), Y(p0)], chegada: [X(pn), Y(pn)], enc: enc };   // a miniatura da sala: só o traçado
+    // largada: quadrado claro (t + 2) com borda escura
     var lx = Math.round(X(p0) - (t + 4) / 2), ly = Math.round(Y(p0) - (t + 4) / 2);
     ctx.fillStyle = MAPA.borda; ctx.fillRect(lx * P, ly * P, (t + 4) * P, (t + 4) * P);
     ctx.fillStyle = MAPA.largada; ctx.fillRect((lx + 1) * P, (ly + 1) * P, (t + 2) * P, (t + 2) * P);

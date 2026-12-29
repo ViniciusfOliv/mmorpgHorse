@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: refino de Correr, sala e resultado</title>
+<meta name="claude:search" content="Prévia navegável de três propostas para as telas de antes e depois da corrida (aba Correr, sala de largada e resultado) de um jogo de corrida de cavalos em pixel art, ao lado das telas de hoje, em celular e PC. Maquete de interface, mockup, protótipo de tela.">
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="previa.css">
+</head>
+<body>
+<main class="pagina">
+  <header class="cabeca">
+    <h1>Prévia: refino de Correr, sala e resultado</h1>
+    <p>É um <b>desenho de tela</b>, não o jogo: nada aqui grava, sorteia nem muda regra. As três corridas de exemplo (pista, clima, rivais, prêmios, tempos e XP) foram lidas do jogo de hoje, de um save de teste; a cena da largada, o pódio e a foto de chegada são imagens tiradas dele. A corrida animada não faz parte deste refino e aparece só como uma parada no caminho.</p>
+    <p>Caminho para testar em cada proposta: escolha a entrada, toque em <b>Procurar corrida</b>, olhe a sala (toque nos ladrilhos e em "Trocar"), <b>Largar</b>, <b>Ver resultado</b>, <b>Correr de novo</b>. Troque o desfecho para ver a vitória, o 2º lugar pago e a corrida sem prêmio.</p>
+  </header>
+  <section class="controles" aria-label="O que mostrar">
+    <div class="grupo" role="group" aria-label="Proposta"><span>Proposta</span><div>
+      <button type="button" data-ch="prop" data-v="lado">Todas lado a lado</button>
+      <button type="button" data-ch="prop" data-v="hoje">Hoje</button>
+      <button type="button" data-ch="prop" data-v="a">A · Enxugar</button>
+      <button type="button" data-ch="prop" data-v="b">B · Cartão do páreo</button>
+      <button type="button" data-ch="prop" data-v="c">C · Portão de largada</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Passo"><span>Passo</span><div>
+      <button type="button" data-ch="passo" data-v="correr">1 · Aba Correr</button>
+      <button type="button" data-ch="passo" data-v="sala">2 · Sala (12 s)</button>
+      <button type="button" data-ch="passo" data-v="corrida">3 · Corrida (não muda)</button>
+      <button type="button" data-ch="passo" data-v="resultado">4 · Resultado</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Desfecho da corrida"><span>Corrida de exemplo</span><div>
+      <button type="button" data-ch="cen" data-v="vitoria">Vitória (1º de 4)</button>
+      <button type="button" data-ch="cen" data-v="premio">2º com prêmio (de 5)</button>
+      <button type="button" data-ch="cen" data-v="sem">Sem prêmio (3º de 5)</button>
+      <button type="button" data-ch="cen" data-v="nivel">Vitória com nível e brindes*</button>
+    </div></div>
+    <div class="grupo" role="group" aria-label="Aparelho"><span>Aparelho</span><div>
+      <button type="button" data-ch="tam" data-v="c640">Celular baixo 360 × 640</button>
+      <button type="button" data-ch="tam" data-v="c780">Celular 360 × 780</button>
+      <button type="button" data-ch="tam" data-v="pc">PC 1280 × 800</button>
+      <button type="button" data-ch="relogio" data-v="1">Relógio da sala andando</button>
+      <button type="button" data-ch="n8" data-v="1">Sala com 8 corredores</button>
+    </div></div>
+    <p class="asterisco">* A subida de nível, os pontos livres e os brindes (Pedra Negra, Selo) desse exemplo são inventados para mostrar onde aparecem; o resto é a corrida da vitória.</p>
+  </section>
+  <div class="palanque" id="palanque"></div>
+</main>
+<script src="previa.js"></script>
+</body>
+</html>

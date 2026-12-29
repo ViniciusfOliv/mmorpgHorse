@@ -11,7 +11,7 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
 - Protótipo, Fase 2 (visual). Plano em `docs/superpowers/specs/2026-11-29-fase-2-design.md`. Na `main` (`c29664e9`): V1 a V7,
   o Estábulo em pasto, o Rancho (etapa 2), a Entrada P1, a ficha do cavalo (PR 1), o refino do Haras (PR 2) e a Expedição
   "Ilha viva" (PR 3 e 4) e a Mochila (PR 5). Faltam da Fase 2: a vitrine da Loja (pronta num ramo), V8 (som) e V9 (tutorial).
-- Como cada sistema é por dentro: `docs/memoria/sistemas/` (rancho, haras, ficha, expedicao, galope, loja).
+- Como cada sistema é por dentro: `docs/memoria/sistemas/` (rancho, haras, ficha, expedicao, galope, loja, correr).
 - Se o CI falhar, o motivo sai como anotação pública (`scripts/anota-falha.sh`), sem login. Os blocos de tempo por quadro
   (`ambiente`, `expedicao-mapa`, `marcas-corrida`, `portes-corrida`, `fluxo-capturas-ginasio`) falham com a máquina ocupada:
   repita sozinhos. Próximo conserto de testes: passar `ambiente` e `expedicao-mapa` para tempo de CPU.
@@ -22,11 +22,14 @@ Só o presente, com menos de 100 linhas. O histórico até 2026-12-15 está inte
    sistema em `docs/memoria/sistemas/loja.md`). A Entrega 1 (a Mochila) está na `main` (PR 5). A Entrega 2 (a Loja, Tarefas 9 a 15,
    com a L4) está pronta no ramo `feat/loja-vitrine`, sem push. Falta: a revisão visual (coordenação), o Vinicius testar num Android
    o "voltar" com a ficha aberta, e o sim dele para push, PR, merge e publicação.
-2. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; a aba Correr em telas baixas ("Procurar corrida"
-   fora da 1ª tela a 360 × 640); o estado "medindo" no Treinar; "Primeiros passos" do novato; a coluna "Prêmio" cortada na
+2. Correr, sala e resultado (**proposta B, cartão do páreo**; plano `docs/superpowers/plans/2026-12-28-correr-sala-cartao-do-pareo.md`,
+   sistema em `docs/memoria/sistemas/correr.md`). Plano e decisões C2 a C22 aprovados. A Entrega 1 (a sala e a aba Correr, Tarefas 1
+   a 8) está pronta no ramo `feat/correr-sala-cartao`, sem push. Falta: a revisão da coordenação e o sim do Vinicius para push, PR e
+   merge. Depois, a Entrega 2 (o resultado e o PC, Tarefas 9 a 14).
+3. Sobras da Entrada P1 (prioridade 2): o número da raia sobre placa escura; o estado "medindo" no Treinar; "Primeiros passos" do novato; a coluna "Prêmio" cortada na
    chegada a 360 px; o logo cortado no cabeçalho com Ouro de 4 dígitos.
-3. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
-4. V9, o tutorial.
+4. V8, o som. O Vinicius decide quais sons, se saem de código ou de geração paga e onde fica o controle.
+5. V9, o tutorial.
 
 ## Pendências do Vinicius
 - Sim para o merge e o envio de cada ramo pronto.
