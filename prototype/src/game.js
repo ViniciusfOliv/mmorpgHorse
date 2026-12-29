@@ -9250,7 +9250,7 @@
     }
     return '<div class="ladrilhos">' +
       lad('clima', 'sala-clima', 'Clima', 'Clima: ' + w.name + ', ' + (v.tom === 'neutro' ? 'não muda nada' : v.tom) + ' para ' + h.name + '.', v.tom,
-        climaIcone(cond.weather) + '<b>' + esc(w.name) + '</b><small>' + (v.tom === 'neutro' ? 'neutro' : '<span class="ladrilho-quem">' + v.tom + ' p/ <span class="ladrilho-nome">' + esc(h.name) + '</span></span>') + '</small>') +
+        climaIcone(cond.weather) + '<b>' + esc(w.name) + '</b><small>' + (v.tom === 'neutro' ? 'não muda nada' : '<span class="ladrilho-quem">' + v.tom + ' p/ <span class="ladrilho-nome">' + esc(h.name) + '</span></span>') + '</small>') +
       lad('pista', 'sala-pista', 'Pista', 'Pista: ' + cond.distance + ' m, ' + pede + '.', '',
         '<canvas class="perfil perfil--mini" data-perfil="mini" aria-hidden="true"></canvas><b>' + fmt(cond.distance) + ' m</b><small>' + esc(pede) + '</small>') +
       lad('premio', 'sala-pote', 'Prêmio', ariaP, '', iconeHtml('moeda-ouro', COIN) + premio) + '</div>';

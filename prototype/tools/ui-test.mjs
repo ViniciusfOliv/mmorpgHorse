@@ -1723,7 +1723,7 @@ try {
         await salaNova(pg, { seed: 777, cond: { weather: w } }, 25)
         const l = await ladr(), nome = await pg.evaluate((x) => window.GameData.WEATHERS[x].name, w)
         if (Object.keys(l).join() !== 'clima,pista,premio') { problems.push(`${label}: ladrilhos ${Object.keys(l)}`); break }
-        if (l.clima.tom !== tom || !l.clima.t.includes(nome) || !l.clima.t.includes(tom === 'neutro' ? 'neutro' : tom + ' p/ Brasa')) problems.push(`${label}: ${w}: ${JSON.stringify(l.clima)}`)
+        if (l.clima.tom !== tom || !l.clima.t.includes(nome) || !l.clima.t.includes(tom === 'neutro' ? 'não muda nada' : tom + ' p/ Brasa')) problems.push(`${label}: ${w}: ${JSON.stringify(l.clima)}`)
         if (Object.values(l).some((x) => x.h < 44 || x.corta)) problems.push(`${label}: ${w}: ladrilho baixo ou texto cortado ${JSON.stringify(l)}`)
       }
       // o prêmio do ladrilho = a tabela do pote (refeita aqui), com 4, 6 e 8 corredores
@@ -13047,8 +13047,9 @@ try {
         await sl.locator('[data-acao="aba"][data-id="correr"]').click()
         await sl.locator('[data-acao="procurar"]').click()
         await sl.waitForSelector('#t-largada')
-        if ((await seloEm('#tela .retrato-moldura .selo-nivel')) !== 'Nv 12') problems.push(tag + ': sala de largada sem o selo "Nv 12" no retrato')
-        await confereLegivel(sl, ['.selo-nivel'], tag + '-sala')
+        // Cartão do páreo: a sala não tem retrato; o nível está na linha do jogador
+        if (!/Nv 12$/.test((await sl.locator('#tela .corredor.voce .corredor-nome > small').innerText()).trim())) problems.push(tag + ': sala de largada sem o "Nv 12" na linha do jogador')
+        await confereLegivel(sl, ['.corredor.voce .corredor-nome > small'], tag + '-sala')
         if (/Neutro/i.test((await sl.locator('#tela').textContent()) || '')) problems.push(tag + ': "Neutro" na sala')
       } catch (e) {
         problems.push(tag + ': ' + e.message)
