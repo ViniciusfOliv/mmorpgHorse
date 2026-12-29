@@ -1833,3 +1833,16 @@ Resumo completo no `docs/GDD.md` §8. Tudo decidido em conversa com o Vinicius, 
 - **O resultado do uso fica na ficha até fechar**, também no último item ("Era o último."). Motivo: fechando sozinha, o jogador não lia o
   que o Cupom ou o Manual sortearam. O botão "Usar outro" poupa reabrir a ficha.
 - **O save de outra aba é adotado ao escolher o cavalo**, não ao abrir a ficha: olhar um item não grava nada.
+
+## 2026-12-28 · Correr, sala e resultado: proposta B, cartão do páreo
+Estudo `docs/superpowers/specs/2026-12-28-correr-sala-estudo.md`; plano `docs/superpowers/plans/2026-12-28-correr-sala-cartao-do-pareo.md`,
+com o texto inteiro das decisões C1 a C22 no topo.
+- **C1, proposta B:** escolhida pelo Vinicius. **C2 a C22 aprovadas com o plano** ("Sim, aprovo"), como recomendadas. Nenhuma muda regra;
+  R1 a R3 (o relógio, os 12 s e a entrada antes da sala) ficam como estavam.
+- **No jogo desde a Entrega 1 (a sala e a aba Correr):** C3 (teto do prêmio em cada entrada), C4 e C5 (trocar de cavalo em gaveta), C6
+  (barra de Poder: o mais forte cheia, o mais fraco metade), C7 e C8 (sem raridade; tocar no rival não abre nada), C9 (avisos em "Como
+  funciona ›"), C14 (nº do páreo na gaveta da pista), C17 (frase de compromisso para todos), C18 ("‹ Sair · larga e cobra"), C19
+  ("Trocar" na sua linha), C20 (lista baixa com 7 ou 8) e C21 no celular (mapa na gaveta, miniatura no ladrilho).
+- **Ficam para a Entrega 2:** C10 a C13 e C22 (o resultado), C15 e o resto da C21 (o PC em duas colunas, com o mapa aberto).
+- **O teto é 158, 315 e 788 nas dez primeiras salas**, e não 157, 315 e 787 como dizia o plano: a sobra do arredondamento vai para o 1º
+  lugar (`RaceSim.payouts`). A tela usa a conta do jogo, então mostra o que se paga de verdade.

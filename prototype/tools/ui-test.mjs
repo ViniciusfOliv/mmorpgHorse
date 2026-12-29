@@ -15592,7 +15592,7 @@ try {
     // o texto do título fica dentro da placa (quebra a linha em vez de sair dela)
     const tituloCabe = async (pg, tag) => {
       // o h1 só para leitor de tela (.sr, o do Estábulo em pasto, G1) não tem placa: fica de fora
-      const fora = await pg.evaluate(() => [...document.querySelectorAll('h1.titulo--tela')].filter((e) => !e.classList.contains('sr') && e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))
+      const fora = await pg.evaluate(() => [...document.querySelectorAll('h1.titulo--tela, h1.sala-pista-nome')].filter((e) => !e.classList.contains('sr') && e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.id))
       if (fora.length) problems.push(`acabamento (${tag}): o texto sai da placa do título (${fora.join(', ')})`)
     }
     // ---- Tarefa 4: botões, abas, barras, selos, ⓘ e fonte display ----
@@ -15793,13 +15793,12 @@ try {
         await semBorderImage(pg, 'correr')
         await pecasNoLugar(pg, 'correr', ['.caixa', '.saldo', 'h1.titulo--tela'])
         await temCores(pg, 'correr', '.opcao[aria-pressed="true"]', ['--sombra', '--ouro-escuro', '--ouro'])
-        // sala de largada: a .placa de hoje (rótulo + título) é uma placa só, sem placa dentro de placa
+        // sala de largada (Cartão do páreo): o nome da pista mora no topo, entre o Sair e o saldo, sem placa
         await pg.locator('[data-acao="procurar"]').click()
         await pg.waitForSelector('#t-largada')
         await semBorderImage(pg, 'largada')
-        await pecasNoLugar(pg, 'largada', ['.placa', 'h1.titulo--tela', '.saldo', '.caixa'])
-        const dupla = await pg.evaluate(() => [...document.querySelectorAll('.placa .titulo--tela')].filter((e) => getComputedStyle(e).backgroundImage !== 'none' || getComputedStyle(e, '::before').content !== 'none').length)
-        if (dupla) problems.push(`acabamento (largada): título com placa própria dentro da .placa (${dupla})`)
+        await pecasNoLugar(pg, 'largada', ['.saldo'])
+        await temCores(pg, 'largada', '.ladrilho[data-ladrilho="pista"]', ['--sombra', '--linha-luz'])
         await tituloCabe(pg, 'largada')
       } catch (e) {
         problems.push('acabamento-altura: ' + e.message)
@@ -16212,14 +16211,18 @@ try {
         await selosRecortados(pg, 'ficha', '.ficha-placa .raridade, .ficha-placa .badge-ativa', true)
         await aba('correr')
         await confere('correr')
-        await ajudaDesenhada(pg, 'correr')
+        // (a aba Correr não tem mais ⓘ: Cartão do páreo)
         // a opção escolhida (entrada da corrida) apertada continua com o destaque e só desce 2 px
         await apertaEConfere(pg, 'correr', '.opcao[aria-pressed="true"][data-acao="tier"]', ['--sombra', '--ouro-escuro', '--ouro'])
         await pg.locator('[data-acao="procurar"]').click()
         await pg.waitForSelector('#t-largada')
         await confere('largada')
-        await ajudaDesenhada(pg, 'largada')
+        // Cartão do páreo: o ⓘ do piso e o chip do traçado estão na gaveta da pista; a troca e a conta também se conferem abertas
+        await abreGavetaSala(pg, 'sala-pista')
+        await confere('largada, pista')
+        await ajudaDesenhada(pg, 'largada, pista')
         await selosRecortados(pg, 'largada', '.chip', false)
+        await fechaGavetaSala(pg)
         // uma corrida até o resultado (com subida de nível), pelo "Pular para o resultado"
         await pg.evaluate(() => { window.__galope.state.mounts[0].xp = 10000 })
         await pg.getByRole('button', { name: /^Largar/ }).click()

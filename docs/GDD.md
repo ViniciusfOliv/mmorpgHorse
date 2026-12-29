@@ -287,12 +287,14 @@ jogadores · cosméticos por Gemas · desmanche · transferência de peças entr
   - **1ª tela:** os três iniciais de uma vez, numa carta curta (nome, elemento, lema, "Fortes: X e Y", "Bom" e "Ruim"
     de clima); o resto fica em "Ver detalhes". Nenhum vem marcado: o botão começa em "Toque num cavalo" e vira
     "Escolher <nome>". "Ajustes" no topo abre as Animações.
-  - **Aba Correr antes da 1ª sala:** três avisos fixos acima de "Procurar corrida": "A sala larga sozinha em 12 s e
-    cobra a entrada.", "O clima ajuda ou atrapalha cada elemento." e "Os primeiros colocados dividem o pote."
-  - **Sala:** o botão do topo é "Sair sem cancelar"; a barra diz "Larga sozinha em N s (−50 de Ouro)". Um resumo de três
-    linhas (o clima para o elemento, a distância e o que ela pede, a entrada e o prêmio de cada lugar pago); as dicas da
-    pista e a conta do pote ficam a um toque. Na sala de treino gratuito, a 3ª linha diz "Treino: sem entrada. Rende
-    metade do XP e de 10 a 30 de Ouro." (V4).
+  - **Aba Correr (Cartão do páreo, 2026-12-28):** "Quem corre" (o cavalo, com "Trocar") e "Quanto vale" (cada entrada com "1º leva
+    até N", o maior 1º prêmio que a próxima sala pode pagar). Junto do botão, para todos: "Ao procurar, a sala abre e larga em 12 s.
+    A entrada (E) sai na largada e não dá para desistir." Os três avisos do novato, o pote e o Dado estão em "Como funciona ›".
+  - **Sala (Cartão do páreo, 2026-12-28):** cabe numa tela a 360 × 640 com até 8 corredores. Três ladrilhos (clima, com "bom" ou
+    "ruim" para o cavalo; pista, com a distância e o que ela pede; prêmio), a lista de quem corre na ordem das raias, com o Poder
+    em número e barra, e a barra presa com o relógio e "Largar agora · −50". Tocar num ladrilho abre uma gaveta com o detalhe; o
+    "Trocar" da sua linha abre os seus cavalos com o clima para cada um. O botão do topo é "‹ Sair · larga e cobra". No treino
+    gratuito, o ladrilho diz "Treino, sem entrada" e a gaveta, "Rende metade do XP e de 10 a 30 de Ouro." (V4).
   - **Fora da sala:** a aba Correr diz que a sala do Páreo nº N larga sozinha em N s e cobra a entrada mesmo com o
     jogador fora, com "Voltar à sala"; nas outras abas um chip no lugar do logo conta o tempo e o valor. Depois da
     largada sozinha, o chip diz "Sala largou" e leva à corrida já paga; na aba Correr a frase "Sua sala do Páreo nº N

@@ -28084,8 +28084,8 @@ window.__GLIFOS = {"fonte":"Galmuri (Lee Minseo, OFL 1.1)","fontes":{"g7":{"px":
   }
   // as linhas de cavalo das gavetas de troca (aba Correr e sala): o que corre agora vem marcado, sem botão; extra(m) é a 2ª
   // linha de cada um e botao(m) os atributos do botão
-  function trocaListaHtml(botao, extra, cls) {
-    return '<ul class="troca-lista' + (cls ? ' ' + cls : '') + '">' + state.mounts.map(function (m) {
+  function trocaListaHtml(botao, extra) {
+    return '<ul class="troca-lista">' + state.mounts.map(function (m) {
       var on = m.uid === state.activeId, tag = on ? 'div' : 'button';
       return '<li><' + tag + (on ? '' : ' type="button"' + botao(m)) + ' class="troca-linha' + (on ? ' troca-linha--on' : '') + '">' + iconHtml(elementOf(m.element).id) +
         '<span class="troca-txt"><b>' + esc(m.name) + '</b><small>' + (on ? '<span class="troca-agora">Corre agora</span> · ' : '') + extra(m) + '</small></span>' +
